@@ -2,8 +2,10 @@ import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
 import {
   addCanvas,
   deleteCanvas,
@@ -18,8 +20,24 @@ import i18n from '@core/helpers/i18n';
 
 const getLang = () => i18n.lang.beambox.right_panel.canvas_panel;
 
-/** Show a canvas; false when the editor is busy (Path Preview, an output being prepared) */
-export const switchCanvasWithFeedback = (canvasId: string): boolean => switchCanvas(canvasId);
+/**
+ * Show a canvas; false when the editor is busy. While a job, a frame, an import or a generator holds
+ * the canvas being edited, say so instead of doing nothing.
+ */
+export const switchCanvasWithFeedback = (canvasId: string): boolean => {
+  if (switchCanvas(canvasId)) return true;
+
+  if (isCanvasSwitchLocked()) {
+    MessageCaller.openMessage({
+      content: getLang().switch_busy,
+      duration: 3,
+      key: 'canvas-switch-busy',
+      level: MessageLevel.INFO,
+    });
+  }
+
+  return false;
+};
 
 /** Says why no canvas can be added to this document; false when one can */
 const showAddCanvasBlocker = (): boolean => {

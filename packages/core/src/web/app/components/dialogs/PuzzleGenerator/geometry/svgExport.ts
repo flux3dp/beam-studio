@@ -2,6 +2,7 @@ import { dpmm } from '@core/app/actions/beambox/constant';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import { getCutLayers, showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -323,7 +324,8 @@ const exportImageLayer = async (
  */
 const getUniqueLayerNames = <T extends string>(nameMap: Record<T, string>): Record<T, string> => {
   const baseNames: string[] = Object.values(nameMap);
-  const hasCollision = (s: string) => baseNames.some((name) => layerManager.getLayerByName(`${name}${s}`));
+  // layer names are unique in the whole document: another canvas's "Puzzle Pieces" counts too
+  const hasCollision = (s: string) => baseNames.some((name) => layerManager.hasLayer(`${name}${s}`));
 
   if (!hasCollision('')) {
     return nameMap;
@@ -353,7 +355,7 @@ const getUniqueLayerNames = <T extends string>(nameMap: Record<T, string>): Reco
  * The result is placed in view as one piece (placeNewContent), and every created element is selected
  * afterwards so the import can be moved as one piece.
  */
-export const exportToCanvas = async (
+const exportToCanvasUnlocked = async (
   state: PuzzleState,
   typeConfig: PuzzleTypeConfig,
   geometry?: PuzzleGeometry,
@@ -476,3 +478,8 @@ export const exportToCanvas = async (
     showCutSettingsNotice(getCutLayers([layerNames.pieces, layerNames.raisedEdges, layerNames.boardBase]));
   }
 };
+
+// an insert that awaits keeps the canvas it started on: no canvas can be shown until it is done
+export const exportToCanvas = (
+  ...args: Parameters<typeof exportToCanvasUnlocked>
+): ReturnType<typeof exportToCanvasUnlocked> => withCanvasLocked(() => exportToCanvasUnlocked(...args));

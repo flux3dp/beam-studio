@@ -6,6 +6,7 @@ import ReactDomServer from 'react-dom/server';
 
 import progressCaller from '@core/app/actions/progress-caller';
 import { builtInElements } from '@core/app/constants/element-panel-constants';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { importPathAsStl, importSvgElementAsStl } from '@core/app/svgedit/operations/import/importStl/importPath';
@@ -189,7 +190,7 @@ const importNPIcon = async (
  * - key with builtInElements[fileName] → importJsonElement
  * - otherwise → importBuiltinIcon
  */
-export const importElementToCanvas = async (
+const importElementToCanvasUnlocked = async (
   key: string,
   placement?: PlaceNewContentOptions,
   options?: ImportElementOptions,
@@ -249,3 +250,8 @@ export const frameInsertedElement = async (elem: SVGElement): Promise<void> => {
   workareaManager.zoom(Math.min(...ratios));
   elem.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' });
 };
+
+// an insert that awaits keeps the canvas it started on: no canvas can be shown until it is done
+export const importElementToCanvas = (
+  ...args: Parameters<typeof importElementToCanvasUnlocked>
+): ReturnType<typeof importElementToCanvasUnlocked> => withCanvasLocked(() => importElementToCanvasUnlocked(...args));

@@ -754,6 +754,7 @@ const lang: ILang = {
         preview_unavailable: '無法預覽',
         print_and_cut_single_canvas: '「精準對位」只適用於單一畫布的文件。請將這個設計移到獨立的檔案，再進行精準對位。',
         rename: '重新命名',
+        switch_busy: '請等目前畫布上的作業完成後，再切換畫布。',
         switch_canvas: '選擇畫布',
       },
       laser_panel: {

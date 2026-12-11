@@ -9,6 +9,7 @@ import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { LaserType } from '@core/app/constants/promark-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import { acquireCanvasLock } from '@core/app/svgedit/canvases/canvasLock';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -319,6 +320,10 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
   useEffect(() => {
     workareaManager.resetView();
   }, []);
+
+  // the preview is drawn on the canvas being edited and replaced as the settings change: that canvas
+  // stays shown until the panel closes
+  useEffect(() => acquireCanvasLock(), []);
 
   useEffect(() => {
     handlePreview();

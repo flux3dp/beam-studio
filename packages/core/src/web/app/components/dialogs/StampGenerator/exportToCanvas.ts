@@ -1,5 +1,6 @@
 import type { CutLayer } from '@core/app/components/Generators/cutSettingsNotice';
 import { showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -38,7 +39,7 @@ const exportLayer = async (
  * A stamp face is a mirror image, so `flipHorizontal` mirrors the geometry here, not in the preview.
  * Every created element is selected afterwards so the import can be moved as one piece.
  */
-export const exportToCanvas = async (): Promise<void> => {
+const exportToCanvasUnlocked = async (): Promise<void> => {
   const { shape, sizeRatio, state } = useStampStore.getState();
 
   if (!shape || !state) throw new Error('No template selected');
@@ -80,3 +81,8 @@ export const exportToCanvas = async (): Promise<void> => {
     showCutSettingsNotice(cutLayers);
   }
 };
+
+// an insert that awaits keeps the canvas it started on: no canvas can be shown until it is done
+export const exportToCanvas = (
+  ...args: Parameters<typeof exportToCanvasUnlocked>
+): ReturnType<typeof exportToCanvasUnlocked> => withCanvasLocked(() => exportToCanvasUnlocked(...args));

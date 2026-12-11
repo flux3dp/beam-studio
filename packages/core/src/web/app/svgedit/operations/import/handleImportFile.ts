@@ -2,6 +2,7 @@ import Alert from '@core/app/actions/alert-caller';
 import canvasEvents from '@core/app/actions/canvas/canvasEvents';
 import Progress from '@core/app/actions/progress-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import type { ImportFileType } from '@core/app/svgedit/operations/import/getImportFileType';
@@ -76,7 +77,7 @@ const canAddToCurrentCanvas = (fileType: ImportFileType): boolean => {
  * Open or import a file picked, dropped or pasted on the editor. Scene files (.beam / .bvg)
  * replace the document, after the unsaved changes prompt; everything else is added to it.
  */
-export const handleImportFile = async (file: File, { additiveOnly = false }: HandleImportFileOptions = {}) => {
+const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: HandleImportFileOptions = {}) => {
   const lang = i18n.lang.beambox;
   const path = fileSystem.getPathForFile(file as File);
 
@@ -236,5 +237,10 @@ export const handleImportFile = async (file: File, { additiveOnly = false }: Han
   }
   canvasEvents.addImage();
 };
+
+// an insert that awaits keeps the canvas it started on: no canvas can be shown until it is done
+export const handleImportFile = (
+  ...args: Parameters<typeof handleImportFileUnlocked>
+): ReturnType<typeof handleImportFileUnlocked> => withCanvasLocked(() => handleImportFileUnlocked(...args));
 
 export default handleImportFile;

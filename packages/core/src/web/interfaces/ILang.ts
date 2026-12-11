@@ -756,6 +756,7 @@ export interface ILang {
         preview_unavailable: string;
         print_and_cut_single_canvas: string;
         rename: string;
+        switch_busy: string;
         switch_canvas: string;
       };
       laser_panel: {

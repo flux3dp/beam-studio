@@ -6,6 +6,7 @@ import { Button, Form, InputNumber, Modal, Pagination, Switch } from 'antd';
 
 import { getCutLayers, showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import { useBoxgenStore } from '@core/app/stores/boxgenStore';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -47,12 +48,13 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
   const { canvasHeight, canvasWidth } = workarea;
   const layouts = getLayouts(canvasWidth, canvasHeight, boxData, options);
 
-  const handleOk = async () => {
+  const exportBoxes = async () => {
     setConfirmLoading(true);
 
     const boxLayers: string[] = [];
 
-    layerManager.getAllLayers().forEach((layer) => {
+    // layer names are unique in the whole document, so every canvas's boxes count
+    layerManager.getDocumentLayers().forEach((layer) => {
       const name = layer.getName();
 
       if (name.startsWith('Box ')) {
@@ -124,6 +126,9 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
       showCutSettingsNotice(getCutLayers(layouts.pages.map((_, idx) => `${uniqBoxName}-${idx + 1}`)));
     }
   };
+
+  // the insert keeps the canvas it started on: no canvas can be shown until it is done
+  const handleOk = () => withCanvasLocked(exportBoxes);
 
   return (
     <Modal
