@@ -115,6 +115,8 @@ const LayerList = ({
   for (let i = layers.length - 1; i >= 0; i -= 1) {
     const layerObject = layers[i];
     const layerName = layerObject.getName();
+    // the key stays in data-layer and the handlers; people see and hear the display name
+    const displayName = layerObject.getDisplayName();
 
     if (layerObject) {
       const layer = layerObject.getGroup();
@@ -149,7 +151,7 @@ const LayerList = ({
       const menuLabel =
         isSelected && selectedLayers.length > 1
           ? sprintf(tLayers.actions_for_layers, selectedLayers.length)
-          : sprintf(tLayers.actions_for_layer, layerName);
+          : sprintf(tLayers.actions_for_layer, displayName);
 
       const layerItem = (
         <div
@@ -205,7 +207,7 @@ const LayerList = ({
                     colorPresets={colorPresets}
                     initColor={color}
                     onChange={(color) => onLayerColorChange(layerName, color)}
-                    triggerButton={{ ariaLabel: sprintf(tLayers.color_for_layer, layerName) }}
+                    triggerButton={{ ariaLabel: sprintf(tLayers.color_for_layer, displayName) }}
                     triggerSize="small"
                   />
                 )}
@@ -218,7 +220,7 @@ const LayerList = ({
             </Tooltip>
             <div className={styles['name-group']}>
               <div
-                aria-label={layerName}
+                aria-label={displayName}
                 className={classNames(styles.name, {
                   [styles.hidden]: !isVisible,
                   [styles['with-module']]: shouldShowModuleIcon,
@@ -231,9 +233,9 @@ const LayerList = ({
                 }}
                 ref={focusLayer === layer ? onFocusNameMount : undefined}
                 tabIndex={-1}
-                title={layerName}
+                title={displayName}
               >
-                {layerName}
+                {displayName}
               </div>
               {isLocked && (
                 <Tooltip title={tLayers.unlock}>
@@ -254,7 +256,7 @@ const LayerList = ({
             </div>
             <Tooltip title={tLayers.toggle_visibility} trigger={['hover', 'focus']}>
               <button
-                aria-label={`${tLayers.toggle_visibility} ${layerName}`}
+                aria-label={`${tLayers.toggle_visibility} ${displayName}`}
                 aria-pressed={isVisible}
                 className={styles.vis}
                 id={`layervis-${i}`}

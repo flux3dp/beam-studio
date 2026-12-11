@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
 
@@ -20,7 +21,8 @@ function ElementTitle(): React.ReactNode {
   if (nodeType === 'no_selection') return null;
 
   const multiple = nodeType === 'multi_select' || nodeType === 'stl_multi';
-  const layer = multiple ? undefined : getObjectLayer(selectedElement as SVGElement)?.title;
+  const layerTitle = multiple ? undefined : getObjectLayer(selectedElement as SVGElement)?.title;
+  const layer = layerTitle === undefined ? undefined : toDisplayLayerName(layerTitle);
 
   return (
     <div className={styles['element-title']} data-breadcrumb>

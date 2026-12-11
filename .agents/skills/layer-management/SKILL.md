@@ -8,7 +8,7 @@ description: Layer system architecture — layerManager as the single mutation A
 ## Purpose
 
 Layers are `<g class="layer">` elements inside `#svgcontent`, each with a `<title>` child holding the
-layer name (names are unique and are the primary key everywhere). The DOM is the source of truth for
+layer's logical name (unique in the document and the primary key everywhere; see Two Names). The DOM is the source of truth for
 layer *content*; an in-memory cache of `Layer` objects plus selection state lives in a Zustand store
 so React can subscribe. One rule keeps the two consistent:
 
@@ -17,6 +17,21 @@ so React can subscribe. One rule keeps the two consistent:
 (specs and `__mocks__` are exempt; specs seed state with `useLayerStore.setState`). To keep the
 rule un-bypassable, `layerStore.ts` has no default export and importing `useLayerStore` under an
 alias is also lint-banned — always `import { useLayerStore } from '@core/app/stores/layer/layerStore'`.
+
+## Two Names (multi-canvas)
+
+The `<title>` is the **logical name**: the key every layerManager method, the store, `writeData`,
+history and the clipboard use, unique in the document. People see the **display name**, unique per
+canvas only (`svgedit/layer/layerNames.ts`). On the first canvas (`c0`) they are equal; elsewhere the
+title is `<display>@@<canvasId>` and the group carries `data-layer-verbal-name`.
+
+- Anything that shows, announces, engraves or records a name: `layer.getDisplayName()` /
+  `toDisplayLayerName(name)`. Never print `getName()` or `getObjectLayer().title` as is.
+- Anything that looks a layer up by a name it built itself ("Bitmap", a DXF layer, "Layer 1"):
+  `layerManager.getLayerByDisplayName(name)`; then use that layer's `getName()`. After
+  `createLayer(name)`, use the returned name, not the one passed in.
+- Free-name loops ("Layer N", copy names): `layerManager.isLayerNameTaken(name)`, not `hasLayer`
+  (which checks a logical name anywhere in the document).
 
 ## File Locations
 

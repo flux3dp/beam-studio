@@ -16,12 +16,15 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
 const mockImportedLayers = new Set<string>();
 
 /** layers of another canvas: they take a name, but this canvas cannot find them */
+/** Names other layers of the canvas being edited already show */
+const mockCanvasLayers = new Set<string>();
 const mockOtherCanvasLayers = new Set<string>();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
-  getLayerByName: (name: string) =>
-    mockImportedLayers.has(name) ? { getGroup: () => ({}), setColor: jest.fn() } : null,
-  hasLayer: (name: string) => mockImportedLayers.has(name) || mockOtherCanvasLayers.has(name),
+  getLayerByDisplayName: (name: string) =>
+    mockImportedLayers.has(name) ? { getGroup: () => ({}), getName: () => name, setColor: jest.fn() } : null,
+  // names are unique per canvas: another canvas's layers never count
+  isLayerNameTaken: (name: string) => mockImportedLayers.has(name) || mockCanvasLayers.has(name),
   resync: jest.fn(),
   setCurrentLayer: jest.fn(),
 }));
@@ -82,6 +85,7 @@ describe('PuzzleGenerator exportToCanvas', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockImportedLayers.clear();
+    mockCanvasLayers.clear();
     mockOtherCanvasLayers.clear();
   });
 
@@ -144,8 +148,30 @@ describe('PuzzleGenerator exportToCanvas', () => {
     );
   });
 
-  it('takes the next free suffix when another canvas already has puzzle layers', async () => {
+  it('keeps the plain names when only another canvas has puzzle layers', async () => {
     mockOtherCanvasLayers.add('Puzzle Pieces');
+    mockImportSvgString.mockImplementation(async (_svg: string, { layerName }: { layerName: string }) => {
+      mockImportedLayers.add(layerName);
+
+      return [document.createElementNS(NS_SVG, 'use')];
+    });
+    mockComputeExportLayout.mockReturnValue({ boardOffsetX: 0, hasBorder: false, totalHeight: 10, totalWidth: 10 });
+
+    await exportToCanvas(
+      { border: { enabled: false }, image: { enabled: false } } as any,
+      { id: 'rectangle' } as any,
+      {
+        boundaryPath: 'M1 1',
+        edges: { horizontalEdges: 'M2 2', verticalEdges: '' },
+        meta: { fillsBoundingBox: true },
+      } as any,
+    );
+
+    expect(mockImportSvgString.mock.calls.map(([, { layerName }]) => layerName)).toEqual(['Puzzle Pieces']);
+  });
+
+  it('takes the next free suffix when this canvas already has puzzle layers', async () => {
+    mockCanvasLayers.add('Puzzle Pieces');
     mockImportSvgString.mockImplementation(async (_svg: string, { layerName }: { layerName: string }) => {
       mockImportedLayers.add(layerName);
 

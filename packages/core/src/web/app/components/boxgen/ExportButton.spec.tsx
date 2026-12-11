@@ -48,7 +48,9 @@ const mockGetLayerByName = jest.fn();
 const mockResync = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
-  getDocumentLayers: (...args: unknown[]) => mockGetAllLayers(...args),
+  // the display names of the canvas being edited
+  getCanvasDisplayNames: () => mockGetAllLayers().map((layer: { getName: () => string }) => layer.getName()),
+  getLayerByDisplayName: () => null,
   getLayerByName: (...args: unknown[]) => mockGetLayerByName(...args),
   resync: () => mockResync(),
 }));

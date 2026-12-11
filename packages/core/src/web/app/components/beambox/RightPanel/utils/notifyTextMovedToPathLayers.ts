@@ -1,6 +1,7 @@
 import { sprintf } from 'sprintf-js';
 
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import i18n, { getActiveLang } from '@core/helpers/i18n';
 import { toBcp47 } from '@core/helpers/locale-codes';
 
@@ -32,7 +33,7 @@ export const formatLayerNames = (names: string[], lang: string = getActiveLang()
  * @param destinations the path's layer name for every text that changed layer, in pairing order
  */
 const notifyTextMovedToPathLayers = (destinations: string[]): void => {
-  const names = [...new Set(destinations)];
+  const names = [...new Set(destinations)].map(toDisplayLayerName);
 
   if (names.length === 0) return;
 

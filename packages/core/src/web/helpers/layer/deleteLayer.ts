@@ -76,8 +76,9 @@ export const deleteLayers = (layerNames: string[]): DeleteLayersResult => {
 };
 
 export const removeDefaultLayerIfEmpty = ({ parentCmd }: { parentCmd?: IBatchCommand } = {}): ICommand | null => {
-  const defaultLayerName = i18n.lang.beambox.right_panel.layer_panel.layer1;
-  const layer = layerManager.getLayerElementByName(defaultLayerName);
+  // the canvas being edited's "Layer 1", as a new document or a new canvas starts with
+  const defaultLayer = layerManager.getLayerByDisplayName(i18n.lang.beambox.right_panel.layer_panel.layer1);
+  const layer = defaultLayer?.getGroup();
   const layerCount = layerManager.getNumLayers();
 
   if (layer && layerCount > 1) {
@@ -85,7 +86,7 @@ export const removeDefaultLayerIfEmpty = ({ parentCmd }: { parentCmd?: IBatchCom
     const isEmpty = childNodes.every((node) => CanvasElements.defElems.includes((node as Element).tagName));
 
     if (isEmpty) {
-      return deleteLayerByName(defaultLayerName, { parentCmd });
+      return deleteLayerByName(defaultLayer!.getName(), { parentCmd });
     }
   }
 

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import Select from '@core/app/widgets/AntdSelect';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -20,7 +21,7 @@ const LayerLabel = ({ name }: { name: string }): React.JSX.Element => {
   return (
     <span className={styles.option}>
       <ColorBlock color={isFullColor ? 'fullcolor' : color} size="mini" />
-      <span className={styles.name}>{name}</span>
+      <span className={styles.name}>{toDisplayLayerName(name)}</span>
     </span>
   );
 };

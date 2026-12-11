@@ -213,7 +213,7 @@ const ObjectListContent = ({
         .map((layer) => ({
           disabled: !canDrop(row, { anchorKey: null, layerKey: layer.key, position: 'top' }),
           key: `layer:${layer.key}`,
-          label: <span className={styles.menuLayer}>{layer.name}</span>,
+          label: <span className={styles.menuLayer}>{layer.displayName}</span>,
         }));
 
       return [

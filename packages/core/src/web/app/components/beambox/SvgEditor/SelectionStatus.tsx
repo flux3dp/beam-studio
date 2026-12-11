@@ -5,6 +5,7 @@ import { sprintf } from 'sprintf-js';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getDerivedData, useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
 import type { ILang } from '@core/interfaces/ILang';
@@ -41,7 +42,9 @@ const getMessage = (lang: ILang, members: Element[]): string => {
   const type = lang.topbar.tag_names[getDerivedData(members[0]).nodeType];
   const layerName = getObjectLayer(members[0] as SVGElement)?.title;
 
-  return layerName ? sprintf(t.selected_in_layer, type, layerName) : sprintf(t.selected_object, type);
+  return layerName
+    ? sprintf(t.selected_in_layer, type, toDisplayLayerName(layerName))
+    : sprintf(t.selected_object, type);
 };
 
 /**

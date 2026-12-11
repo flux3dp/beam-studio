@@ -56,9 +56,9 @@ jest.mock('@core/app/components/dialogs/PrintAndCut/resumeConfigStore', () => ({
   useResumeConfigStore: { getState: () => ({ config: null }) },
 }));
 jest.mock('@core/helpers/layer/layer-helper', () => ({
-  cloneLayer: (name: string, { parentCmd, source }: any) => {
+  cloneLayer: (name: string, { name: copyName, parentCmd, source }: any) => {
     const { layerManager } = jest.requireActual('@core/app/svgedit/layer/layerManager');
-    const layer = layerManager.createLayer(`${name} copy`, { parentCmd });
+    const layer = layerManager.createLayer(copyName ?? `${name} copy`, { parentCmd });
 
     Array.from(source.children as HTMLCollection)
       .filter((child) => child.tagName !== 'title')
@@ -78,6 +78,7 @@ import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { redo, undo } from '@core/app/svgedit/history/utils';
 import { layerManager } from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 
 import {
   addCanvas,
@@ -121,6 +122,9 @@ const setUpDocument = (layers: string[]): SVGSVGElement => {
 };
 
 const layerNames = () => useLayerStore.getState().layers.map((layer) => layer.getName());
+/** What the Layers list shows: names are unique per canvas, keys (`layerNames`) in the document */
+const displayNames = () => layerNames().map(toDisplayLayerName);
+const BACK_ID = 'c-mock-uuid-v4';
 const metadataText = () => document.querySelector('#svgcontent > metadata.beam-canvases')?.textContent ?? null;
 
 describe('canvasManager', () => {
@@ -149,10 +153,13 @@ describe('canvasManager', () => {
         { id, name: 'Canvas 2' },
       ],
     });
-    expect(newGroup?.querySelector('title')?.textContent).toBe('Layer 1');
-    expect(layerNames()).toEqual(['Layer 1']);
-    expect(layerManager.getCurrentLayerName()).toBe('Layer 1');
-    expect(layerManager.getDocumentLayerNames()).toEqual(['Cut', 'Star', 'Layer 1']);
+    // "Layer 1" again, as on a new document: its key carries the canvas ID, its display name is kept beside it
+    expect(id).toBe(BACK_ID);
+    expect(newGroup?.querySelector('title')?.textContent).toBe(`Layer 1@@${id}`);
+    expect(newGroup?.getAttribute('data-layer-verbal-name')).toBe('Layer 1');
+    expect(displayNames()).toEqual(['Layer 1']);
+    expect(layerManager.getCurrentLayerName()).toBe(`Layer 1@@${id}`);
+    expect(layerManager.getDocumentLayerNames()).toEqual(['Cut', 'Star', `Layer 1@@${id}`]);
     expect(JSON.parse(metadataText()!)).toEqual({
       canvases: [
         { id: 'c0', name: 'Canvas 1' },
@@ -175,7 +182,7 @@ describe('canvasManager', () => {
     redo();
 
     expect(useCanvasesStore.getState().activeCanvasId).toBe(id);
-    expect(layerNames()).toEqual(['Layer 1']);
+    expect(displayNames()).toEqual(['Layer 1']);
   });
 
   test('switching shows the other stack, restores its working layer and never enters the history', () => {
@@ -192,7 +199,7 @@ describe('canvasManager', () => {
     expect(mockClearSelection).toHaveBeenCalled();
 
     expect(switchCanvas(id)).toBe(true);
-    expect(layerNames()).toEqual(['Layer 1']);
+    expect(displayNames()).toEqual(['Layer 1']);
     expect(mockStack).toHaveLength(historySize);
   });
 
@@ -202,13 +209,91 @@ describe('canvasManager', () => {
 
     layerManager.createLayer('Back mark');
     expect(svgContent.querySelector('g[data-canvas-id] title:not(:empty)')).not.toBeNull();
-    expect(layerManager.getCanvasLayers(id).map((layer) => layer.getName())).toEqual(['Layer 1', 'Back mark']);
+    expect(layerManager.getCanvasDisplayNames(id)).toEqual(['Layer 1', 'Back mark']);
 
     switchCanvas('c0');
     layerManager.createLayer('Front mark');
     expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Cut', 'Front mark']);
-    expect(layerManager.hasLayer('Back mark')).toBe(true);
+    // by-name lookups are about the canvas being edited; the document still has the other one
+    expect(layerManager.hasLayer('Back mark')).toBe(false);
     expect(layerManager.getLayerByName('Back mark')).toBeNull();
+    expect(layerManager.getDocumentLayerByName(`Back mark@@${id}`)).not.toBeNull();
+  });
+
+  test('every canvas can have a layer of the same name; each name is free again per canvas', () => {
+    const svgContent = setUpDocument(['Cut']);
+    const id = addCanvas()!;
+
+    const back = layerManager.createLayer('Cut')!;
+
+    expect(back.getName()).toBe(`Cut@@${id}`);
+    expect(layerManager.getCanvasDisplayNames(id)).toEqual(['Layer 1', 'Cut']);
+    // a key lookup never takes a display name; asking for the name shown is explicit
+    expect(layerManager.getLayerByName('Cut')).toBeNull();
+    expect(layerManager.getLayerByDisplayName('Cut')).toBe(back);
+    expect(layerManager.isLayerNameTaken('Cut')).toBe(true);
+    expect(layerManager.isLayerNameTaken('Cut', 'c0')).toBe(true);
+    expect(layerManager.isLayerNameTaken('Back', 'c0')).toBe(false);
+    expect(layerManager.getCurrentLayerName()).toBe(`Cut@@${id}`);
+    // a second "Cut" on the same canvas is numbered
+    expect(layerManager.createLayer('Cut')!.getName()).toBe(`Cut 1@@${id}`);
+
+    // renaming takes a display name and keeps the key on its canvas, in one undo step
+    layerManager.setSelectedLayers([`Layer 1@@${id}`]);
+    expect(layerManager.setCurrentLayerName('Back')).toBe(`Back@@${id}`);
+    expect(svgContent.querySelector(`g[data-layer-verbal-name="Back"] title`)?.textContent).toBe(`Back@@${id}`);
+
+    undo();
+    layerManager.resync();
+    expect(layerManager.getCanvasDisplayNames(id)).toEqual(['Layer 1', 'Cut', 'Cut 1']);
+    expect(svgContent.querySelector('g[data-layer-verbal-name="Layer 1"]')).not.toBeNull();
+  });
+
+  test('a file from an older version gets its names in order: suffix, verbal name, one display name per canvas', () => {
+    const svgContent = setUpDocument([]);
+    const group = (title: string, canvasId?: string, verbalName?: string) => {
+      const g = document.createElementNS(NS, 'g');
+      const t = document.createElementNS(NS, 'title');
+
+      t.textContent = title;
+      g.appendChild(t);
+
+      if (canvasId) g.setAttribute('data-canvas-id', canvasId);
+
+      if (verbalName) g.setAttribute('data-layer-verbal-name', verbalName);
+
+      svgContent.appendChild(g);
+
+      return g;
+    };
+
+    svgContent.replaceChildren();
+    group('Cut');
+    // written before the two names: unique titles only
+    group('Cut 1', BACK_ID);
+    // renamed by a version that does not know the verbal name
+    group(`Old@@${BACK_ID}`, BACK_ID, 'Older');
+    // two of the same name on one canvas
+    group('Engrave', BACK_ID);
+    group('Engrave', BACK_ID);
+    layerManager.reset(svgContent, true);
+
+    expect(layerManager.getCanvasDisplayNames('c0')).toEqual(['Cut']);
+    expect(layerManager.getCanvasDisplayNames(BACK_ID)).toEqual(['Cut 1', 'Old', 'Engrave', 'Engrave 1']);
+    expect(Array.from(svgContent.querySelectorAll('g'), (g) => g.getAttribute('data-layer-verbal-name'))).toEqual([
+      null,
+      'Cut 1',
+      'Old',
+      'Engrave',
+      'Engrave 1',
+    ]);
+    expect(layerManager.getDocumentLayerNames()).toEqual([
+      'Cut',
+      `Cut 1@@${BACK_ID}`,
+      `Old@@${BACK_ID}`,
+      `Engrave@@${BACK_ID}`,
+      `Engrave 1@@${BACK_ID}`,
+    ]);
   });
 
   test('undoing an edit made on another canvas shows that canvas first', () => {
@@ -244,7 +329,7 @@ describe('canvasManager', () => {
     });
 
     expect(useCanvasesStore.getState().activeCanvasId).toBe('c0');
-    expect(layerManager.hasLayer('Back mark')).toBe(true);
+    expect(layerManager.getCanvasDisplayNames(BACK_ID)).toContain('Back mark');
   });
 
   test('identifying the same document again stays on its canvas; another document starts as one canvas', () => {
@@ -254,7 +339,7 @@ describe('canvasManager', () => {
     // a layer clone, merge or full-colour split identifies the layers of the open document again
     layerManager.identifyLayers();
     expect(useCanvasesStore.getState().activeCanvasId).toBe(id);
-    expect(layerNames()).toEqual(['Layer 1']);
+    expect(displayNames()).toEqual(['Layer 1']);
 
     // New document: the same root is emptied and repointed
     svgContent.replaceChildren();
@@ -290,9 +375,10 @@ describe('canvasManager', () => {
     expect(order()).toEqual(domOrder);
     expect(tags()).toEqual(['c0', 'c0', null]);
     expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Cut', 'Star']);
-    expect(layerManager.getCanvasLayers(back).map((layer) => layer.getName())).toEqual(['Layer 1']);
+    // the IDs stay, so no layer is renamed by a reorder
+    expect(layerManager.getCanvasLayers(back).map((layer) => layer.getName())).toEqual([`Layer 1@@${back}`]);
     expect(useCanvasesStore.getState().activeCanvasId).toBe(back);
-    expect(layerNames()).toEqual(['Layer 1']);
+    expect(displayNames()).toEqual(['Layer 1']);
 
     undo();
     expect(useCanvasesStore.getState().canvases.map(({ id }) => id)).toEqual(['c0', back]);
@@ -335,7 +421,7 @@ describe('canvasManager', () => {
     expect(deleteCanvas('c0')).toBe(true);
     expect(useCanvasesStore.getState().canvases).toEqual([{ id: back, name: 'Canvas 2' }]);
     expect(svgContent.querySelector('g[data-canvas-id]')).toBeNull();
-    expect(layerNames()).toEqual(['Layer 1']);
+    expect(layerNames()).toEqual([`Layer 1@@${back}`]);
     // a sole canvas that is not the implicit default keeps its record
     expect(JSON.parse(metadataText()!).canvases).toEqual([{ id: back, name: 'Canvas 2' }]);
   });
@@ -352,8 +438,10 @@ describe('canvasManager', () => {
       { id: copy, name: 'Canvas 1 copy' },
     ]);
     expect(useCanvasesStore.getState().activeCanvasId).toBe(copy);
-    expect(layerNames()).toEqual(['Cut copy', 'Star copy']);
-    expect(layerManager.getLayerByName('Star copy')!.getGroup().getAttribute('display')).toBe('none');
+    // the same names as the source: names are unique per canvas
+    expect(displayNames()).toEqual(['Cut', 'Star']);
+    expect(layerNames()).toEqual([`Cut@@${copy}`, `Star@@${copy}`]);
+    expect(layerManager.getLayerByDisplayName('Star')!.getGroup().getAttribute('display')).toBe('none');
     expect(svgContent.querySelectorAll('rect')).toHaveLength(4);
 
     undo();
@@ -368,13 +456,15 @@ describe('canvasManager', () => {
     switchCanvas('c0');
     expect(moveLayersToCanvas(['Star'], back)).toBe(true);
     expect(useCanvasesStore.getState().activeCanvasId).toBe(back);
-    expect(layerNames()).toEqual(['Layer 1', 'Star']);
-    expect(layerManager.getSelectedLayers()).toEqual(['Star']);
-    expect(svgContent.querySelector('g:last-of-type title')?.textContent).toBe('Star');
+    expect(displayNames()).toEqual(['Layer 1', 'Star']);
+    expect(layerManager.getSelectedLayers()).toEqual([`Star@@${back}`]);
+    expect(svgContent.querySelector('g:last-of-type title')?.textContent).toBe(`Star@@${back}`);
+    expect(svgContent.querySelector('g:last-of-type')?.getAttribute('data-layer-verbal-name')).toBe('Star');
 
     undo();
     expect(useCanvasesStore.getState().activeCanvasId).toBe('c0');
     expect(layerNames()).toEqual(['Cut', 'Star']);
+    expect(layerManager.getLayerElementByName('Star')?.hasAttribute('data-layer-verbal-name')).toBe(false);
 
     redo();
     expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Cut']);
@@ -387,8 +477,18 @@ describe('canvasManager', () => {
 
     switchCanvas('c0');
     expect(moveLayersToCanvas(['Cut'], back)).toBe(true);
-    expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Layer 2']);
-    expect(layerNames()).toEqual(['Layer 1', 'Cut']);
+    expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Layer 1']);
+    expect(displayNames()).toEqual(['Layer 1', 'Cut']);
+  });
+
+  test('a moved layer whose name the destination uses is numbered there', () => {
+    setUpDocument(['Cut', 'Layer 1']);
+
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+    expect(moveLayersToCanvas(['Layer 1'], back)).toBe(true);
+    expect(displayNames()).toEqual(['Layer 1', 'Layer 1 1']);
   });
 
   test('an output in progress keeps the active canvas', async () => {
@@ -419,6 +519,7 @@ describe('canvasManager', () => {
     expect(useCanvasesStore.getState().canvases.map(({ name }) => name)).toEqual(['Canvas 1', 'Back']);
     expect(useCanvasesStore.getState().activeCanvasId).toBe('c0');
     expect(layerNames()).toEqual(['Cut']);
-    expect(layerManager.getDocumentLayerNames()).toEqual(['Cut', 'Layer 1']);
+    expect(layerManager.getDocumentLayerNames()).toEqual(['Cut', `Layer 1@@${BACK_ID}`]);
+    expect(reopened.querySelector('g[data-canvas-id]')?.getAttribute('data-layer-verbal-name')).toBe('Layer 1');
   });
 });

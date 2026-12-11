@@ -11,6 +11,7 @@ import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { sanitizeDisplayLayerName, toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -256,17 +257,21 @@ class LayerPanel extends React.PureComponent<Props, State> {
 
   renameLayer = (): void => {
     const oldName = layerManager.getCurrentLayerName()!;
+    // people rename by the name they see; the key follows it (docs/prd/multi-canvas.md, "Layer names")
+    const oldDisplayName = toDisplayLayerName(oldName);
     const lang = i18n.lang.beambox.right_panel.layer_panel;
 
     Dialog.promptDialog({
       caption: lang.layers.rename,
-      defaultValue: oldName,
-      onYes: (newName?: string) => {
-        if (!newName || oldName === newName) {
+      defaultValue: oldDisplayName,
+      onYes: (typedName?: string) => {
+        const newName = typedName && sanitizeDisplayLayerName(typedName);
+
+        if (!newName || oldDisplayName === newName) {
           return;
         }
 
-        if (layerManager.hasLayer(newName)) {
+        if (layerManager.isLayerNameTaken(newName)) {
           Alert.popUp({
             id: 'dupli_layer_name',
             message: lang.notification.enterUniqueLayerName,
@@ -277,8 +282,11 @@ class LayerPanel extends React.PureComponent<Props, State> {
         }
 
         svgCanvas.renameCurrentLayer(newName);
-        cloneLayerConfig(oldName, newName);
-        layerManager.setSelectedLayers([newName]);
+
+        const newKey = layerManager.getCurrentLayerName();
+
+        cloneLayerConfig(oldName, newKey);
+        layerManager.setSelectedLayers([newKey]);
       },
       selectOnOpen: true,
     });

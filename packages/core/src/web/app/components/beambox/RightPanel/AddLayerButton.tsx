@@ -19,7 +19,7 @@ function AddLayerButton({ onAdded }: { onAdded?: (layer: SVGGElement) => void })
     let i = 1;
     let uniqName = `${lang.layers.layer} ${i}`;
 
-    while (layerManager.hasLayer(uniqName)) {
+    while (layerManager.isLayerNameTaken(uniqName)) {
       i += 1;
       uniqName = `${lang.layers.layer} ${i}`;
     }
@@ -30,7 +30,8 @@ function AddLayerButton({ onAdded }: { onAdded?: (layer: SVGGElement) => void })
       TutorialController.handleNextStep();
     }
 
-    layerManager.setSelectedLayers([uniqName]);
+    // the key of the new layer, which carries its canvas off the first one
+    layerManager.setSelectedLayers([created.name]);
     onAdded?.(created.layer);
   };
 

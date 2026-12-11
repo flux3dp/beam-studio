@@ -68,7 +68,7 @@ const makeSymbol = (): SVGSymbolElement => {
 describe('appendUseElement on a multi-canvas document', () => {
   beforeEach(() => mockCreateLayer.mockClear());
 
-  test('a layer name another canvas uses gets a new layer here, and every part of the import goes into it', () => {
+  test('a layer name another canvas uses gets its own layer here, and every part of the import goes into it', () => {
     setUp();
 
     const layerNames = new Map<string, string>();
@@ -77,11 +77,24 @@ describe('appendUseElement on a multi-canvas document', () => {
 
     expect(mockCreateLayer).toHaveBeenCalledTimes(1);
     expect(useCanvasesStore.getState().activeCanvasId).toBe('c-back');
-    expect(layerManager.getCanvasLayers('c-back').map((layer) => layer.getName())).toEqual(['Layer 1', 'Cut 1']);
-    expect(first.element.closest('g.layer')?.querySelector('title')?.textContent).toBe('Cut 1');
+    // the same name as Front's layer: names are unique per canvas
+    expect(layerManager.getCanvasDisplayNames('c-back')).toEqual(['Layer 1', 'Cut']);
+    expect(first.element.closest('g.layer')?.querySelector('title')?.textContent).toBe('Cut@@c-back');
     expect(second.element.closest('g.layer')).toBe(first.element.closest('g.layer'));
     // Front's layer is untouched
     expect(layerManager.getCanvasLayers('c0')[0].getGroup().querySelector('use')).toBeNull();
+  });
+
+  test('a layer showing the requested name on this canvas takes the parts of a later import', () => {
+    setUp();
+    appendUseElement(makeSymbol(), { layerName: 'Cut', layerNames: new Map(), type: 'layer' });
+    mockCreateLayer.mockClear();
+
+    const { element } = appendUseElement(makeSymbol(), { layerName: 'Cut', layerNames: new Map(), type: 'layer' })!;
+
+    expect(mockCreateLayer).not.toHaveBeenCalled();
+    expect(element.closest('g.layer')?.querySelector('title')?.textContent).toBe('Cut@@c-back');
+    expect(layerManager.getCurrentLayerName()).toBe('Cut@@c-back');
   });
 
   test('without a layer name, artwork goes into the current layer of the active canvas', () => {

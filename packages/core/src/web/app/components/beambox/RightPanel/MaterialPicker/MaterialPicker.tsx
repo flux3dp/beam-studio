@@ -14,6 +14,7 @@ import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import { getPresetsList, usePresetList } from '@core/helpers/presets/preset-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -246,7 +247,9 @@ const MaterialPicker = ({ onClose, onStage, showGenerator = false, type }: Mater
         : t.apply_to_layer;
   const machineLabel = getMachineLabel(context.workarea, context.module);
   const targetLabel =
-    context.targets.length === 1 ? context.targets[0].name : sprintf(t.layer_count, { count: context.targets.length });
+    context.targets.length === 1
+      ? toDisplayLayerName(context.targets[0].name)
+      : sprintf(t.layer_count, { count: context.targets.length });
   const radioName = `${baseId}-preset`;
 
   /** One choice: a radio row; a preset that cannot be used stays listed, disabled, with its reason. */

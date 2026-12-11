@@ -12,6 +12,7 @@ import { PanelType } from '@core/app/constants/right-panel-types';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import { showPanel } from '@core/app/widgets/dockable/utils';
 import i18n from '@core/helpers/i18n';
@@ -109,7 +110,7 @@ export const showCutSettingsNotice = (layers: CutLayer[]): void => {
         <div>{t.cut_settings_body}</div>
         <ul className={styles.layers}>
           {layers.map(({ name }) => (
-            <li key={name}>{name}</li>
+            <li key={name}>{toDisplayLayerName(name)}</li>
           ))}
         </ul>
       </>

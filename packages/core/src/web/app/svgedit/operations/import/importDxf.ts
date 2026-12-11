@@ -146,19 +146,27 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
 
   const batchCmd = HistoryCommandFactory.createBatchCommand('Import DXF');
   const layerNames = Object.keys(outputLayers);
+  // the layers that took the parts, by key, for the selection
+  const importedLayers: string[] = [];
   const promises = [];
 
   for (let i = 0; i < layerNames.length; i += 1) {
     const layerName = layerNames[i];
     const layer = outputLayers[layerName];
-    const isLayerExist = layerManager.setCurrentLayer(layerName);
+    // a DXF layer goes to the layer showing its name on the canvas being edited, or a new one
+    const existingLayer = layerManager.getLayerByDisplayName(layerName);
 
-    if (!isLayerExist) {
-      createLayer(layerName, {
+    if (existingLayer) {
+      layerManager.setCurrentLayer(existingLayer.getName());
+      importedLayers.push(existingLayer.getName());
+    } else {
+      const { name } = createLayer(layerName, {
         hexCode: layer.rgbCode,
         initConfig: true,
         parentCmd: batchCmd,
       });
+
+      importedLayers.push(name);
     }
 
     const id = svgCanvas.getNextId();
@@ -220,7 +228,7 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
   await Promise.all(promises);
 
   removeDefaultLayerIfEmpty({ parentCmd: batchCmd });
-  layerManager.setSelectedLayers(layerNames);
+  layerManager.setSelectedLayers(importedLayers);
   undoManager.addCommandToHistory(batchCmd);
 
   return 'imported';

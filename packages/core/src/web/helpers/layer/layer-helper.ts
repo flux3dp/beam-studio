@@ -12,6 +12,7 @@ import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFacto
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { handlePastedRef } from '@core/app/svgedit/operations/clipboard';
 import selectionManager from '@core/app/svgedit/selection';
 import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
@@ -147,12 +148,14 @@ export const cloneLayer = (
 
   const drawing = svgCanvas.getCurrentDrawing();
   const color = layer.getAttribute('data-color') || '#333';
-  // Duplicate Layer and Duplicate Canvas: the localized "<name> copy", "<name> copy 2"…
-  let newName = clonedLayerName || getCopyName(layerName, layerManager.hasLayer);
+  // names here are display names, free on the active canvas (the copy's canvas)
+  // Duplicate Layer: the localized "<name> copy", "<name> copy 2"…
+  const isTaken = (name: string) => layerManager.isLayerNameTaken(name);
+  let newName = clonedLayerName || getCopyName(toDisplayLayerName(layerName), isTaken);
   let j = 0;
 
-  // a name given by the caller (the split CMYK layers) is numbered on its own
-  while (layerManager.hasLayer(newName)) {
+  // a name given by the caller (the split CMYK layers, Duplicate Canvas) is numbered on its own
+  while (isTaken(newName)) {
     j += 1;
     newName = `${clonedLayerName} ${j}`;
   }
@@ -160,6 +163,10 @@ export const cloneLayer = (
   const batchCmd = HistoryCommandFactory.createBatchCommand('Clone Layer');
   const newLayer = layerManager.createLayer(newName, { parentCmd: batchCmd })!;
   const newLayerElem = newLayer.getGroup();
+
+  // the key of the copy, which differs from its display name off the first canvas
+  newName = newLayer.getName();
+
   const clonedStlObjects: StlObject[] = [];
 
   newLayer.setColor(color);
@@ -180,7 +187,7 @@ export const cloneLayer = (
     handlePastedRef(newLayerElem, { parentCmd: batchCmd });
   }
 
-  cloneLayerConfig(newName, layerName);
+  cloneLayerConfig(newName, layer);
 
   if (clonedStlObjects.length) {
     syncStlObjectsWithDom(clonedStlObjects);
@@ -287,9 +294,9 @@ export const showMergeAlert = async (baseLayerName: string, layerNames: string[]
       alertCaller.popUp({
         buttonType: alertConstants.CONFIRM_CANCEL,
         // the caption is rendered as text, the message as HTML: the layer name is the user's own text
-        caption: sprintf(t.mergeIntoLayerTitle, { layer: baseLayerName }),
+        caption: sprintf(t.mergeIntoLayerTitle, { layer: toDisplayLayerName(baseLayerName) }),
         id: 'merge-layers',
-        message: sprintf(t.mergeIntoLayerMsg, { layer: escapeHtml(baseLayerName), module }),
+        message: sprintf(t.mergeIntoLayerMsg, { layer: escapeHtml(toDisplayLayerName(baseLayerName)), module }),
         messageIcon: 'notice',
         onCancel: () => resolve(false),
         onConfirm: () => resolve(true),
@@ -546,12 +553,12 @@ export const confirmPrintingBoundary = (
   alertCaller.popUp({
     buttonType: alertConstants.CONFIRM_CANCEL,
     caption: moveOutFromFullColorLayer
-      ? sprintf(t.moveElemFromPrintingLayerTitle, destLayer)
-      : sprintf(t.moveElemToPrintingLayerTitle, destLayer),
+      ? sprintf(t.moveElemFromPrintingLayerTitle, toDisplayLayerName(destLayer))
+      : sprintf(t.moveElemToPrintingLayerTitle, toDisplayLayerName(destLayer)),
     id: 'move layer',
     message: moveOutFromFullColorLayer
-      ? sprintf(t.moveElemFromPrintingLayerMsg, destLayer)
-      : sprintf(t.moveElemToPrintingLayerMsg, destLayer),
+      ? sprintf(t.moveElemFromPrintingLayerMsg, toDisplayLayerName(destLayer))
+      : sprintf(t.moveElemToPrintingLayerMsg, toDisplayLayerName(destLayer)),
     messageIcon: 'notice',
     onConfirm,
   });

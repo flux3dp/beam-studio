@@ -6,6 +6,7 @@ import { funnel } from 'remeda';
 
 import { laserModules } from '@core/app/constants/layer-module/layer-modules';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import Select from '@core/app/widgets/AntdSelect';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -154,7 +155,7 @@ const StepSetup = (): React.JSX.Element => {
               label: (
                 <span className={styles.optionLabel}>
                   {color && <span className={styles.swatch} style={{ backgroundColor: color }} />}
-                  {name}
+                  {toDisplayLayerName(name)}
                 </span>
               ),
               value: name,

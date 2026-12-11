@@ -17,6 +17,7 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { getStorage } from '@core/app/stores/storageStore';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { getAutoFeeder } from '@core/helpers/addOn';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import alertConfig from '@core/helpers/api/alert-config';
@@ -53,7 +54,11 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
       if (!(strength > 70 && diode !== 1)) return [];
 
       return [
-        sprintf(lang.topbar.alerts.high_power_layer_value, getLayerName(layer) || lang.topbar.untitled, `${strength}%`),
+        sprintf(
+          lang.topbar.alerts.high_power_layer_value,
+          toDisplayLayerName(getLayerName(layer)) || lang.topbar.untitled,
+          `${strength}%`,
+        ),
       ];
     });
 
@@ -290,7 +295,7 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
         const { curve, vector } = isLayerTooFast(layer);
 
         if (curve || vector) {
-          const layerName = getLayerName(layer);
+          const layerName = toDisplayLayerName(getLayerName(layer));
 
           if (curve) {
             acc.curveLayers.push(layerName);

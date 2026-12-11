@@ -14,6 +14,7 @@ import autoAlign from '@core/app/svgedit/autoAlign';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager, { formatDefaultCanvasName } from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import textActions from '@core/app/svgedit/text/textactions';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
@@ -128,12 +129,12 @@ const writeCanvasRecords = (records: CanvasRecord[], batchCmd: IBatchCommand): v
   batchCmd.addSubCommand(new history.InsertElementCommand(element));
 };
 
-/** The first free localized "Layer N" in the whole document */
+/** The first free localized "Layer N" on the active canvas (another canvas may have one too) */
 const getNewLayerName = (): string => {
   const base = i18n.lang.beambox.right_panel.layer_panel.layers.layer;
   let i = 1;
 
-  while (layerManager.hasLayer(`${base} ${i}`)) i += 1;
+  while (layerManager.isLayerNameTaken(`${base} ${i}`)) i += 1;
 
   return `${base} ${i}`;
 };
@@ -314,8 +315,8 @@ const COPIED_LAYER_ATTRIBUTES = ['display', 'data-lock', 'data-fullcolor', 'opac
 
 /**
  * Duplicate a canvas after itself and show the copy: every layer (empty, hidden and locked ones too)
- * with its order, parameters, colour, eye, lock and artwork, under new layer names and element IDs.
- * One undo step removes the copy.
+ * with its order, parameters, colour, eye, lock, artwork and display name, under new logical layer
+ * names (the copy's canvas ID) and element IDs. One undo step removes the copy.
  */
 export const duplicateCanvas = (canvasId: string): null | string => {
   if (!canAddCanvas()) return null;
@@ -342,11 +343,9 @@ export const duplicateCanvas = (canvasId: string): null | string => {
   // the copy becomes active first, so each cloned layer is created on it
   layerManager.resync(id, { repairEmptyCanvases: false });
   sources.forEach((source) => {
-    const res = cloneLayer(source.querySelector('title')?.textContent ?? '', {
-      isSub: true,
-      parentCmd: batchCmd,
-      source,
-    });
+    const title = source.querySelector('title')?.textContent ?? '';
+    // the same name the source shows: names are unique per canvas
+    const res = cloneLayer(title, { isSub: true, name: toDisplayLayerName(title), parentCmd: batchCmd, source });
 
     if (!res) return;
 

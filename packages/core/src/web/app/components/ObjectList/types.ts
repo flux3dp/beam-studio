@@ -42,12 +42,15 @@ export interface ObjectEntry {
 
 export interface LayerEntry {
   color: string;
+  /** The name the list shows and searches */
+  displayName: string;
   group: SVGGElement;
   isFullColor: boolean;
   isHidden: boolean;
   isLocked: boolean;
   /** Session-local identity of the layer group; survives a rename and a resync */
   key: string;
+  /** The layer's logical name, its key for layer operations (docs/prd/multi-canvas.md, "Layer names") */
   name: string;
   /** Direct artwork, frontmost first */
   objects: ObjectEntry[];

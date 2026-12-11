@@ -1,4 +1,5 @@
 import { getDerivedData } from '@core/app/stores/selectedElementStore';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
 import { getTextContent } from '@core/app/svgedit/text/textedit/getters';
 import type { ILang } from '@core/interfaces/ILang';
@@ -400,6 +401,7 @@ export const buildProjection = (
 
     const layer: LayerEntry = {
       color: group.getAttribute('data-color') || '#333333',
+      displayName: toDisplayLayerName(name),
       group,
       isFullColor: group.getAttribute('data-fullcolor') === '1',
       isHidden: group.getAttribute('display') === 'none',

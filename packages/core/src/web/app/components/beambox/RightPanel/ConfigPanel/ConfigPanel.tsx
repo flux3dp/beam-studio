@@ -25,6 +25,7 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import Select from '@core/app/widgets/AntdSelect';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -337,7 +338,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
     dropdownValue === lang.custom_preset || dropdownValue === lang.various_preset
       ? undefined
       : presetList?.find((p) => (p.key ?? p.name) === dropdownValue);
-  const displayName = selectedLayers.length === 1 ? selectedLayers[0] : lang.multi_layer;
+  const displayName = selectedLayers.length === 1 ? toDisplayLayerName(selectedLayers[0]) : lang.multi_layer;
   // the merged module is the current layer's: with a mixed selection, check every layer
   const isAllLaser = module.hasMultiValue
     ? selectedLayers.every((name) => {
@@ -583,16 +584,17 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
       const layer = allLayers[i];
       const layerElement = layer.getGroup();
       const layerName = layer.getName();
+      const layerDisplayName = layer.getDisplayName();
       const layerModule = getData(layerElement, 'module') as LayerModuleType;
       const isFullColor = getData(layerElement, 'fullcolor')!;
       const color = getData(layerElement, 'color') ?? '#333333';
 
       layerOptions.push(
-        <Select.Option key={layerName} label={layerName} value={layerName}>
+        <Select.Option key={layerName} label={layerDisplayName} value={layerName}>
           <div className={styles.option}>
             <ColorBlock color={isFullColor ? 'fullcolor' : color} size="mini" />
             {printingModules.has(layerModule) ? <LayerPanelIcons.Print /> : <LayerPanelIcons.Laser />}
-            <span>{layerName}</span>
+            <span>{layerDisplayName}</span>
           </div>
         </Select.Option>,
       );

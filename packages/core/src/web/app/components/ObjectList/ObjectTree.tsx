@@ -285,8 +285,8 @@ const ObjectTree = ({
   const dropLabel =
     dropLayer?.kind === 'layer'
       ? dragRow?.kind === 'object' && dragRow.layer.key !== dropLayer.key
-        ? sprintf(t.move_to_layer, { name: dropLayer.layer.name })
-        : dropLayer.layer.name
+        ? sprintf(t.move_to_layer, { name: dropLayer.layer.displayName })
+        : dropLayer.layer.displayName
       : null;
 
   const moveFocus = (index: number): null | Row => {

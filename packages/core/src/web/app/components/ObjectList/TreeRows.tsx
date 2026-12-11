@@ -53,7 +53,9 @@ export const LayerHeading = memo(({ id, isFocused, onPointerActivate, row, style
   const { layer } = row;
   const count = row.matchCount;
   const statuses = [layer.isHidden && t.layer_hidden, layer.isLocked && t.layer_locked].filter(Boolean);
-  const label = [sprintf(t.layer_summary, { name: layer.name, objects: objectCount(count) }), ...statuses].join(', ');
+  const label = [sprintf(t.layer_summary, { name: layer.displayName, objects: objectCount(count) }), ...statuses].join(
+    ', ',
+  );
 
   return (
     <div
@@ -75,8 +77,8 @@ export const LayerHeading = memo(({ id, isFocused, onPointerActivate, row, style
       ) : (
         <span className={styles.swatch} style={{ backgroundColor: layer.color }} />
       )}
-      <span className={classNames(styles.name, { [styles.muted]: layer.isHidden })} title={layer.name}>
-        {layer.name}
+      <span className={classNames(styles.name, { [styles.muted]: layer.isHidden })} title={layer.displayName}>
+        {layer.displayName}
       </span>
       <span className={styles.badges}>
         {layer.isHidden && <EyeInvisibleOutlined className={styles.status} />}
@@ -191,9 +193,12 @@ export const ObjectItem = memo(
     const reason = protection ? protectionLabel(protection) : null;
     const shownLabel = entry.suffix ? `${entry.label} ${entry.suffix}` : entry.label;
     const members = entry.memberCount === null ? null : objectCount(entry.memberCount);
-    const details = [entry.label === entry.typeLabel ? null : entry.typeLabel, members, layer.name, reason].filter(
-      Boolean,
-    );
+    const details = [
+      entry.label === entry.typeLabel ? null : entry.typeLabel,
+      members,
+      layer.displayName,
+      reason,
+    ].filter(Boolean);
     // the glyph takes the layer colour; a full-colour (printing) layer has none, so it stays neutral
     const color = layer.isFullColor ? undefined : layer.color;
 

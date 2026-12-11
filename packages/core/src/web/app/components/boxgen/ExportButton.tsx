@@ -53,10 +53,8 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
 
     const boxLayers: string[] = [];
 
-    // layer names are unique in the whole document, so every canvas's boxes count
-    layerManager.getDocumentLayers().forEach((layer) => {
-      const name = layer.getName();
-
+    // layer names are unique on a canvas: the boxes of the canvas being edited count
+    layerManager.getCanvasDisplayNames().forEach((name) => {
       if (name.startsWith('Box ')) {
         boxLayers.push(name.split('-')[0]);
       }
@@ -123,7 +121,15 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
 
     // the shape layers of every page, in page order; label layers are engraved, not cut
     if (elems.length > 0) {
-      showCutSettingsNotice(getCutLayers(layouts.pages.map((_, idx) => `${uniqBoxName}-${idx + 1}`)));
+      showCutSettingsNotice(
+        getCutLayers(
+          layouts.pages.map((_, idx) => {
+            const name = `${uniqBoxName}-${idx + 1}`;
+
+            return layerManager.getLayerByDisplayName(name)?.getName() ?? name;
+          }),
+        ),
+      );
     }
   };
 

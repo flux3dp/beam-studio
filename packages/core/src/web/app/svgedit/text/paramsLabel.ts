@@ -11,6 +11,7 @@ import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { getStorage, setStorage } from '@core/app/stores/storageStore';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import i18n from '@core/helpers/i18n';
 import isDev, { isParamsLabelDev } from '@core/helpers/is-dev';
 import { attributeMap, getConfigKeys, getData, objectConfig } from '@core/helpers/layer/layer-config-helper';
@@ -424,7 +425,9 @@ export const renderParamsLabel = (
 
   const layer = getObjectLayer(elem);
   const columnCount = getColumnCount(elem) ?? 1;
-  const newValue = getParamsLabelLines(getLabelKeys(elem), columnCount, layer?.elem, layer?.title).join('\u0085');
+  // the label is engraved: it carries the name people see, never the canvas suffix of the key
+  const layerTitle = layer ? toDisplayLayerName(layer.title) : undefined;
+  const newValue = getParamsLabelLines(getLabelKeys(elem), columnCount, layer?.elem, layerTitle).join('\u0085');
   const oldValue = getLabelValue(elem);
   const oldAttributes = {
     'font-size': elem.getAttribute('font-size'),

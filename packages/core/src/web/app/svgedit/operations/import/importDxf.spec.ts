@@ -33,6 +33,8 @@ const mockLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getCurrentLayer: () => ({ appendChildren: (elems: Element[]) => mockLayer.append(...elems) }),
+  // every DXF layer already shows on the canvas being edited
+  getLayerByDisplayName: (name: string) => ({ getName: () => name }),
   setCurrentLayer: () => true,
   setSelectedLayers: (...args: unknown[]) => mockSetSelectedLayers(...args),
 }));

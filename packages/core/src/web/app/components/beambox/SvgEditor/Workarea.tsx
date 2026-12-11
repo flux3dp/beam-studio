@@ -10,6 +10,7 @@ import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { cloneSelectedElements, pasteElements } from '@core/app/svgedit/operations/clipboard';
 import { flipSelectedElements } from '@core/app/svgedit/operations/flip';
 import selectionManager from '@core/app/svgedit/selection';
@@ -232,7 +233,7 @@ const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: Wor
         children: layerNames.map((layerName) => ({
           disabled: layerName === currentLayer,
           key: `layer_${layerName}`,
-          label: layerName,
+          label: toDisplayLayerName(layerName),
           onClick: () => moveToOtherLayer(layerName, () => {}),
         })),
         disabled: !select,

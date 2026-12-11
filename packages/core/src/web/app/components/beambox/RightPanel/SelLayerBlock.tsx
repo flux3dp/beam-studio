@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import React, { memo } from 'react';
 
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import Select from '@core/app/widgets/AntdSelect';
 import useI18n from '@core/helpers/useI18n';
 
@@ -28,7 +29,7 @@ function SelLayerBlock(): ReactNode {
     options.push({ label: lang.move_elems_to, value: defaultOption });
   }
 
-  layerNames.forEach((layerName) => options.push({ label: layerName, value: layerName }));
+  layerNames.forEach((layerName) => options.push({ label: toDisplayLayerName(layerName), value: layerName }));
 
   const onChange = (value: string) => {
     if (value !== defaultOption) moveTo(value);

@@ -47,7 +47,7 @@ export const flattenRows = (projection: Projection, { expanded, query, searchCol
       return;
     }
 
-    const objects = layer.name.toLowerCase().includes(query)
+    const objects = layer.displayName.toLowerCase().includes(query)
       ? layer.objects
       : layer.objects.filter((entry) => entry.searchText.includes(query));
 

@@ -53,7 +53,8 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getCurrentLayerElement: () => mockGetCurrentLayerElement(),
   getLayerElementByName: (name: string) => mockFindLayer(name),
   getNumLayers: () => mockLayerCount(),
-  hasLayer: (name: string) => Boolean(mockFindLayer(name)),
+  // one canvas: a display name is taken when a layer has that title
+  isLayerNameTaken: (name: string) => Boolean(mockFindLayer(name)),
   setSelectedLayers: (...args: unknown[]) => mockSetSelectedLayers(...args),
 }));
 

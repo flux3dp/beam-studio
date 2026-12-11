@@ -12,6 +12,7 @@ import { keepFocusDuring } from '@core/app/stores/selectedElementStore';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import i18n from '@core/helpers/i18n';
 import { deleteLayerByName } from '@core/helpers/layer/deleteLayer';
@@ -29,7 +30,7 @@ const getNewLayerName = (): string => {
   const base = i18n.lang.beambox.right_panel.layer_panel.layers.layer;
   let index = 1;
 
-  while (layerManager.hasLayer(`${base} ${index}`)) index += 1;
+  while (layerManager.isLayerNameTaken(`${base} ${index}`)) index += 1;
 
   return `${base} ${index}`;
 };
@@ -138,7 +139,7 @@ export const applySwatch = (color: string, target: SwatchTarget): void => {
       content: createElement(
         'span',
         { role: 'alert' },
-        sprintf(getLayerColorBarLabels(i18n.lang).layer_unavailable, target.name),
+        sprintf(getLayerColorBarLabels(i18n.lang).layer_unavailable, toDisplayLayerName(target.name)),
       ),
       key: LAYER_UNAVAILABLE_MESSAGE_KEY,
       level: MessageLevel.WARNING,
@@ -173,9 +174,9 @@ export const applySwatch = (color: string, target: SwatchTarget): void => {
 
     alertCaller.popUp({
       buttonType: alertConstants.CONFIRM_CANCEL,
-      caption: sprintf(t.moveElemFromPrintingLayerTitle, destination.name),
+      caption: sprintf(t.moveElemFromPrintingLayerTitle, toDisplayLayerName(destination.name)),
       id: 'move layer',
-      message: sprintf(t.moveElemFromPrintingLayerMsg, destination.name),
+      message: sprintf(t.moveElemFromPrintingLayerMsg, toDisplayLayerName(destination.name)),
       messageIcon: 'notice',
       onConfirm: move,
     });

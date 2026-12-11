@@ -1,6 +1,7 @@
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 
 import type { JobLayer, PreparedJobSource } from './types';
 
@@ -19,7 +20,8 @@ const getProcessedLayers = (): JobLayer[] | undefined => {
       .filter((group) => group.getAttribute('display') !== 'none')
       .map((group) => ({
         color: group.getAttribute('data-color') ?? '',
-        name: group.querySelector(':scope > title')?.textContent ?? '',
+        // what the layer list showed: a job record keeps no canvas IDs
+        name: toDisplayLayerName(group.querySelector(':scope > title')?.textContent ?? ''),
       }));
   } catch (error) {
     console.warn('Failed to read the layers of the prepared job', error);

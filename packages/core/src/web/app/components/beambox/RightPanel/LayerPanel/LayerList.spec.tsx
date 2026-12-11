@@ -117,11 +117,13 @@ describe('test LayerList', () => {
     const mockLayer2 = { getAttribute: jest.fn() };
 
     const mockLayerObject1 = {
+      getDisplayName: () => 'layer1',
       getGroup: () => mockLayer1,
       getName: () => 'layer1',
       isVisible: jest.fn().mockReturnValue(false),
     };
     const mockLayerObject2 = {
+      getDisplayName: () => 'layer2',
       getGroup: () => mockLayer2,
       getName: () => 'layer2',
       isVisible: jest.fn().mockReturnValue(true),
@@ -180,6 +182,7 @@ describe('test LayerList', () => {
       'white ink': 8,
     };
     const layerObjects = Object.keys(modules).map((name) => ({
+      getDisplayName: () => name,
       getGroup: () => ({ getAttribute: () => null, name }),
       getName: () => name,
       isVisible: () => true,
@@ -234,11 +237,13 @@ describe('test LayerList', () => {
     const mockLayer2 = { getAttribute: jest.fn() };
 
     const mockLayerObject1 = {
+      getDisplayName: () => 'layer1',
       getGroup: () => mockLayer1,
       getName: () => 'layer1',
       isVisible: jest.fn().mockReturnValue(false),
     };
     const mockLayerObject2 = {
+      getDisplayName: () => 'layer2',
       getGroup: () => mockLayer2,
       getName: () => 'layer2',
       isVisible: jest.fn().mockReturnValue(true),
@@ -300,11 +305,13 @@ describe('test LayerList', () => {
     };
 
     const mockLayerObject1 = {
+      getDisplayName: () => 'layer1',
       getGroup: () => mockLayer1,
       getName: () => 'layer1',
       isVisible: jest.fn().mockReturnValue(false),
     };
     const mockLayerObject2 = {
+      getDisplayName: () => 'layer2',
       getGroup: () => mockLayer2,
       getName: () => 'layer2',
       isVisible: jest.fn().mockReturnValue(true),
@@ -429,8 +436,18 @@ describe('test LayerList', () => {
 
     const mockLayer1 = { getAttribute: jest.fn().mockReturnValue('true') };
     const mockLayer2 = { getAttribute: jest.fn().mockReturnValue('false') };
-    const mockLayerObject1 = { getGroup: () => mockLayer1, getName: () => 'layer1', isVisible: () => true };
-    const mockLayerObject2 = { getGroup: () => mockLayer2, getName: () => 'layer2', isVisible: () => true };
+    const mockLayerObject1 = {
+      getDisplayName: () => 'layer1',
+      getGroup: () => mockLayer1,
+      getName: () => 'layer1',
+      isVisible: () => true,
+    };
+    const mockLayerObject2 = {
+      getDisplayName: () => 'layer2',
+      getGroup: () => mockLayer2,
+      getName: () => 'layer2',
+      isVisible: () => true,
+    };
 
     mockGetData.mockImplementation((layer, key) => {
       if (key === 'fullcolor') return layer === mockLayer2;
@@ -481,7 +498,12 @@ describe('test LayerList', () => {
     mockGetSupportedModules.mockReturnValue([1, 5]);
 
     const mockLayer1 = { getAttribute: jest.fn().mockReturnValue('false') };
-    const mockLayerObject1 = { getGroup: () => mockLayer1, getName: () => 'layer1', isVisible: () => true };
+    const mockLayerObject1 = {
+      getDisplayName: () => 'layer1',
+      getGroup: () => mockLayer1,
+      getName: () => 'layer1',
+      isVisible: () => true,
+    };
 
     mockGetData.mockImplementation((_layer, key) => key === 'ref');
     useLayerStore.setState({
@@ -515,8 +537,18 @@ describe('test LayerList', () => {
   test('hidden layer is muted and the eye is a toggle button', () => {
     const mockLayer1 = { getAttribute: jest.fn().mockReturnValue('false') };
     const mockLayer2 = { getAttribute: jest.fn().mockReturnValue('false') };
-    const mockLayerObject1 = { getGroup: () => mockLayer1, getName: () => 'Layer 1', isVisible: () => false };
-    const mockLayerObject2 = { getGroup: () => mockLayer2, getName: () => 'Layer 2', isVisible: () => true };
+    const mockLayerObject1 = {
+      getDisplayName: () => 'Layer 1',
+      getGroup: () => mockLayer1,
+      getName: () => 'Layer 1',
+      isVisible: () => false,
+    };
+    const mockLayerObject2 = {
+      getDisplayName: () => 'Layer 2',
+      getGroup: () => mockLayer2,
+      getName: () => 'Layer 2',
+      isVisible: () => true,
+    };
 
     mockGetData.mockReturnValue(undefined);
     useLayerStore.setState({
@@ -568,6 +600,7 @@ describe('test LayerList', () => {
   describe('row menu button', () => {
     const renderRows = (selectedLayers: string[]) => {
       const layerObjects = ['Layer 1', 'Layer 2', 'Layer 3'].map((name) => ({
+        getDisplayName: () => name,
         getGroup: () => ({ getAttribute: () => 'false' }),
         getName: () => name,
         isVisible: () => true,

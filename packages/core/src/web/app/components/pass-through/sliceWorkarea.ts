@@ -6,6 +6,7 @@ import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { changeDocumentStoreValue, useDocumentStore } from '@core/app/stores/documentStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { handlePastedRef } from '@core/app/svgedit/operations/clipboard';
 import { deleteUseRef } from '@core/app/svgedit/operations/delete';
 import { recalculateDimensions } from '@core/app/svgedit/transform/recalculate';
@@ -135,7 +136,7 @@ const sliceWorkarea = async (
       anyLayer = true;
       clonedLayers[j].hasNewLayer = true;
 
-      const { layer, name: newLayerName } = createLayer(`${name} - ${i + 1}`, {
+      const { layer, name: newLayerName } = createLayer(`${toDisplayLayerName(name)} - ${i + 1}`, {
         parentCmd: batchCmd,
       });
 

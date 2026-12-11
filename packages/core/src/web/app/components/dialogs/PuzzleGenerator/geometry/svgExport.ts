@@ -34,8 +34,9 @@ getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
 
+/** `layerName` is the name the import asked for: the layer shows it on the canvas being edited */
 const setLayerColor = async (layerName: string, color: string): Promise<void> => {
-  const layer = layerManager.getLayerByName(layerName);
+  const layer = layerManager.getLayerByDisplayName(layerName);
 
   if (!layer) {
     throw new Error(
@@ -324,8 +325,8 @@ const exportImageLayer = async (
  */
 const getUniqueLayerNames = <T extends string>(nameMap: Record<T, string>): Record<T, string> => {
   const baseNames: string[] = Object.values(nameMap);
-  // layer names are unique in the whole document: another canvas's "Puzzle Pieces" counts too
-  const hasCollision = (s: string) => baseNames.some((name) => layerManager.hasLayer(`${name}${s}`));
+  // layer names are unique on a canvas: another canvas may have its own "Puzzle Pieces"
+  const hasCollision = (s: string) => baseNames.some((name) => layerManager.isLayerNameTaken(`${name}${s}`));
 
   if (!hasCollision('')) {
     return nameMap;
@@ -475,7 +476,13 @@ const exportToCanvasUnlocked = async (
     selectionManager.selectOnly(createdElements, true);
     selectionManager.tempGroupSelectedElements();
     // the cut layers this import created, in this order; image and guide lines are not cut
-    showCutSettingsNotice(getCutLayers([layerNames.pieces, layerNames.raisedEdges, layerNames.boardBase]));
+    showCutSettingsNotice(
+      getCutLayers(
+        [layerNames.pieces, layerNames.raisedEdges, layerNames.boardBase].map(
+          (name) => layerManager.getLayerByDisplayName(name)?.getName() ?? name,
+        ),
+      ),
+    );
   }
 };
 

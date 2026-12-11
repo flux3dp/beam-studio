@@ -177,8 +177,12 @@ const funcs = {
     img.src = insertedImageSrc;
     img.style.opacity = '0';
     img.onload = () => {
-      if (!useCurrentLayer && !layerManager.setCurrentLayer(layerName)) {
-        createLayer(layerName);
+      if (!useCurrentLayer) {
+        // the canvas being edited's "Bitmap" layer, or a new one
+        const bitmapLayer = layerManager.getLayerByDisplayName(layerName);
+
+        if (bitmapLayer) layerManager.setCurrentLayer(bitmapLayer.getName());
+        else createLayer(layerName);
       }
 
       const { height, width, x, y } = dimension;

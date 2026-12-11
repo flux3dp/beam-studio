@@ -8,9 +8,11 @@
 import NS from '@core/app/constants/namespaces';
 import type { HistoryActionOptions, ICommand } from '@core/interfaces/IHistory';
 
-import { ChangeElementCommand, RemoveElementCommand } from '../history/history';
+import { BatchCommand, ChangeElementCommand, RemoveElementCommand } from '../history/history';
 import undoManager from '../history/undoManager';
 import { handleHistoryActionOptions } from '../history/utils/handleHistoryActionOptions';
+
+import { LAYER_VERBAL_NAME_ATTR, toDisplayLayerName } from './layerNames';
 
 /**
  * Layer construction options
@@ -73,7 +75,9 @@ export class Layer {
   constructor(name: string, group?: null | SVGGElement, svgElem?: null | SVGElement, color?: string) {
     this.name_ = name;
 
-    if (name.match(/#[0-9A-F]{6}\b/i)) color = name; // If name is a color, use it
+    const displayName = toDisplayLayerName(name);
+
+    if (displayName.match(/#[0-9A-F]{6}\b/i)) color = displayName; // If name is a color, use it
 
     if (svgElem) {
       // Create a group element with title and add it to the DOM
@@ -121,6 +125,11 @@ export class Layer {
   /**
    * Get the layer's name
    */
+  /** The name people see: the logical name without its canvas suffix (`./layerNames.ts`) */
+  public getDisplayName(): string {
+    return toDisplayLayerName(this.name_);
+  }
+
   public getName(): string {
     return this.name_;
   }
@@ -249,11 +258,13 @@ export class Layer {
   }
 
   /**
-   * Set the name of this layer
-   * @param name - The new name
+   * Set the name of this layer, in one undo step
+   * @param name - The new logical name (the title)
+   * @param verbalName - The display name to keep in the verbal-name attribute; null removes it (a layer
+   * of the first canvas, whose title is its display name)
    * @returns The new name if changed; otherwise, null
    */
-  public setName(name: string): null | string {
+  public setName(name: string, verbalName: null | string = null): null | string {
     const previousName = this.name_;
 
     // Change the underlying title element contents
@@ -268,14 +279,34 @@ export class Layer {
       title.textContent = name;
       this.name_ = name;
 
-      const cmd = new ChangeElementCommand(title, { '#text': previousName });
+      const titleCmd = new ChangeElementCommand(title, { '#text': previousName });
+      const previousVerbalName = this.group_.getAttribute(LAYER_VERBAL_NAME_ATTR);
 
-      undoManager.addCommandToHistory(cmd);
+      if (previousVerbalName === verbalName) {
+        undoManager.addCommandToHistory(titleCmd);
+      } else {
+        const batchCmd = new BatchCommand('Rename Layer');
+
+        if (verbalName === null) this.group_.removeAttribute(LAYER_VERBAL_NAME_ATTR);
+        else this.group_.setAttribute(LAYER_VERBAL_NAME_ATTR, verbalName);
+
+        batchCmd.addSubCommand(titleCmd);
+        batchCmd.addSubCommand(new ChangeElementCommand(this.group_, { [LAYER_VERBAL_NAME_ATTR]: previousVerbalName }));
+        undoManager.addCommandToHistory(batchCmd);
+      }
 
       return this.name_;
     }
 
     return null;
+  }
+
+  /**
+   * Take the name the title now holds, after layerManager rewrote it outside history (identifying
+   * the layers of a document, see `normalizeLayerNames`)
+   */
+  public syncName(name: string): void {
+    this.name_ = name;
   }
 
   /**

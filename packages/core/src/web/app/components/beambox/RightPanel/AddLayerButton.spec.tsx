@@ -8,7 +8,7 @@ const mockHasLayer = jest.fn();
 const mockSetSelectedLayers = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
-  hasLayer: (...args) => mockHasLayer(...args),
+  isLayerNameTaken: (...args) => mockHasLayer(...args),
   setSelectedLayers: (...args) => mockSetSelectedLayers(...args),
 }));
 
@@ -59,8 +59,10 @@ describe('test AddLayerButton', () => {
     expect(onAdded).toHaveBeenCalledWith(layer);
   });
 
-  test('add new layer when name is used', () => {
+  test('add new layer when name is used, and select it by the key createLayer returns', () => {
     mockHasLayer.mockReturnValueOnce(true).mockReturnValueOnce(false);
+    // off the first canvas the key carries the canvas ID
+    mockCreateLayer.mockReturnValueOnce({ layer: null, name: 'Layer 2@@c-back' });
 
     const { container } = render(<AddLayerButton />);
 
@@ -71,7 +73,7 @@ describe('test AddLayerButton', () => {
     expect(mockCreateLayer).toHaveBeenCalledTimes(1);
     expect(mockCreateLayer).toHaveBeenLastCalledWith('Layer 2', { initConfig: true });
     expect(mockSetSelectedLayers).toHaveBeenCalledTimes(1);
-    expect(mockSetSelectedLayers).toHaveBeenLastCalledWith(['Layer 2']);
+    expect(mockSetSelectedLayers).toHaveBeenLastCalledWith(['Layer 2@@c-back']);
   });
 
   test('has an accessible name', () => {

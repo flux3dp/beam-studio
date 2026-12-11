@@ -190,8 +190,9 @@ const click = (color: string) =>
     color,
     resolveTarget(color, getBarLayers(layerManager.getAllLayers()), layerManager.getCurrentLayerName()),
   );
+/** The layers of a canvas as the Layers list shows them: display name and colour */
 const canvasLayers = (id: string) =>
-  layerManager.getCanvasLayers(id).map((layer) => `${layer.getName()} ${layer.getColor()}`);
+  layerManager.getCanvasLayers(id).map((layer) => `${layer.getDisplayName()} ${layer.getColor()}`);
 
 describe('the layer colour pill on a multi-canvas document', () => {
   test('a new canvas starts with one black 1 layer, and the pill shows black 1', () => {
@@ -227,10 +228,10 @@ describe('the layer colour pill on a multi-canvas document', () => {
     click(BLUE);
 
     expect(useCanvasesStore.getState().activeCanvasId).toBe(back);
-    // the name is unique in the whole document: "Cut" stays Front's
+    // a new layer is named like the "+" button's, on this canvas; Front's "Cut" is not taken over
     expect(canvasLayers(back)).toEqual([`Layer 1 ${BLACK}`, `Layer 2 ${BLUE}`]);
     expect(canvasLayers('c0')).toEqual([`Cut ${BLUE}`]);
-    expect(layerManager.getCurrentLayerName()).toBe('Layer 2');
+    expect(layerManager.getCurrentLayerName()).toBe(`Layer 2@@${back}`);
   });
 
   test('moving the only layer of a canvas to a new colour keeps a layer on that canvas', () => {

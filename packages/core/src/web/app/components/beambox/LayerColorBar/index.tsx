@@ -15,6 +15,7 @@ import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './LayerColorBar.module.scss';
@@ -120,7 +121,7 @@ const LayerColorBar = (): React.ReactNode => {
       : swatch.color;
 
     return swatch.layers.length
-      ? sprintf(t.color_layers, { color, layers: swatch.layers.join(t.separator) })
+      ? sprintf(t.color_layers, { color, layers: swatch.layers.map(toDisplayLayerName).join(t.separator) })
       : sprintf(t.color_new_layer, { color });
   };
 

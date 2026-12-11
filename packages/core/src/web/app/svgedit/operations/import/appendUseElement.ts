@@ -5,6 +5,7 @@ import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import rgbToHex from '@core/helpers/color/rgbToHex';
 import i18n from '@core/helpers/i18n';
 import { getData, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
@@ -40,8 +41,8 @@ const appendUseElement = (
     hidden?: boolean;
     layerName?: string;
     /**
-     * Requested layer name → the layer this import created for it. A name another canvas of the
-     * document already uses gets a unique one; every later part of the same import follows it there.
+     * Requested layer name → the layer (its logical name) this import created for it: every later
+     * part of the same import follows it there, even when the name was numbered to stay unique.
      */
     layerNames?: Map<string, string>;
     targetModule?: LayerModuleType;
@@ -84,10 +85,13 @@ const appendUseElement = (
     }
 
     const requestedLayerName = targetLayerName;
+    const importedLayerName = layerNames?.get(requestedLayerName);
+    // otherwise a layer showing the requested name on the canvas being edited takes the part
+    const targetLayer = importedLayerName
+      ? layerManager.getLayerElementByName(importedLayerName)
+      : (layerManager.getLayerByDisplayName(requestedLayerName)?.getGroup() ?? null);
 
-    targetLayerName = layerNames?.get(requestedLayerName) ?? requestedLayerName;
-
-    const targetLayer = layerManager.getLayerElementByName(targetLayerName);
+    targetLayerName = importedLayerName ? toDisplayLayerName(importedLayerName) : requestedLayerName;
 
     if (!targetLayer || !checkLayerModule(targetLayer, targetModule)) {
       const { layer: newLayer, name: newLayerName } = createLayer(targetLayerName, {
@@ -141,7 +145,7 @@ const appendUseElement = (
         writeDataLayer(newLayer, 'fullcolor', true);
       }
     } else if (layerManager.getCurrentLayerElement() !== targetLayer) {
-      layerManager.setCurrentLayer(targetLayerName);
+      layerManager.setCurrentLayer(targetLayer.querySelector('title')?.textContent ?? '');
     }
   } else {
     let targetLayer = layerManager.getCurrentLayerElement();

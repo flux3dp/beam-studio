@@ -234,8 +234,10 @@
       'data-blendKWithCmy',
       'data-crossHatch',
       'data-dottingTime',
-      // multiple canvases: the canvas a layer belongs to (docs/prd/multi-canvas.md)
+      // multiple canvases: the canvas a layer belongs to, and its display name off the first canvas
+      // (docs/prd/multi-canvas.md)
       'data-canvas-id',
+      'data-layer-verbal-name',
       // inner engraving
       'data-stl-cap-interval',
       'data-stl-fill-caps',

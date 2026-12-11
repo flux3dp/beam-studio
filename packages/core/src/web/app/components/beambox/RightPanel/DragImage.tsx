@@ -49,7 +49,7 @@ function DragImage({ draggingLayer = null }: Props): React.JSX.Element {
               <ColorPicker disabled initColor={color} onChange={(color) => console.log(color)} triggerSize="small" />
             )}
           </div>
-          <div className={styles.name}>{draggingLayer}</div>
+          <div className={styles.name}>{layerObject.getDisplayName()}</div>
           <div className={classNames(styles.vis, { [styles.invis]: !isVisible })}>
             <img
               alt="vis-icon"

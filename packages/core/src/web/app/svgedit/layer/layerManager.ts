@@ -28,6 +28,14 @@ import { InsertElementCommand } from '../history/history';
 import { handleHistoryActionOptions } from '../history/utils/handleHistoryActionOptions';
 
 import { Layer } from './layer';
+import {
+  getLayerGroupDisplayName,
+  LAYER_VERBAL_NAME_ATTR,
+  sanitizeDisplayLayerName,
+  toDisplayLayerName,
+  toLogicalLayerName,
+  writeLayerGroupNames,
+} from './layerNames';
 
 /**
  * Visible SVG elements that can be orphaned
@@ -87,8 +95,14 @@ export const formatDefaultCanvasName = (n: number): string =>
  * first canvas). The layer store's `layers` is the **active canvas's** stack, so the Layers list,
  * colour swatches, pickers, Select All and the other editing surfaces see one canvas, and outputs
  * prepared while a canvas is active see that canvas. Document-wide callers (machine and DPI
- * changes, scene migrations, name allocation) use the `getDocument…` getters. A single-canvas
- * document has one canvas holding every layer, so both views are the same list.
+ * changes, scene migrations) use the `getDocument…` getters. A single-canvas document has one
+ * canvas holding every layer, so both views are the same list.
+ *
+ * Names (`./layerNames.ts`): a layer's title is its logical name, the key every method here takes and
+ * unique in the document; people see and type its display name, unique on its canvas only. On the
+ * first canvas (`c0`) the two are the same. Display names come in only where a layer is named
+ * (`createLayer`, `setCurrentLayerName`, loading, moving to another canvas) and are asked about only by
+ * `isLayerNameTaken` and `getLayerByDisplayName`; every other method takes logical names.
  */
 export class LayerManager {
   private svgContent: SVGSVGElement;
@@ -155,11 +169,23 @@ export class LayerManager {
   };
 
   /**
-   * Check if a layer with the given name exists anywhere in the document. Layer names are unique
-   * document-wide, so this is the check for a free name.
+   * Check if a layer with the given logical name exists anywhere in the document
    */
   public hasLayer = (name: string): boolean => {
     return this.getDocumentLayers().some((layer) => layer.getName() === name);
+  };
+
+  /**
+   * Whether a canvas (the active one by default) has a layer showing this display name: the check for a
+   * free name before creating or renaming a layer there. Another canvas may use the same display name.
+   */
+  public isLayerNameTaken = (displayName: string, canvasId = this.getCanvasesState().activeCanvasId): boolean => {
+    return this.getCanvasDisplayNames(canvasId).includes(displayName);
+  };
+
+  /** The display names of one canvas's layers (the active one by default), bottom to top */
+  public getCanvasDisplayNames = (canvasId = this.getCanvasesState().activeCanvasId): string[] => {
+    return this.getCanvasLayers(canvasId).map((layer) => toDisplayLayerName(layer.getName()));
   };
 
   /**
@@ -189,6 +215,7 @@ export class LayerManager {
     return this.getDocumentLayers().map((layer) => layer.getName());
   };
 
+  /** A layer of any canvas by its logical name */
   public getDocumentLayerByName = (name: string): Layer | null => {
     return this.getDocumentLayers().find((layer) => layer.getName() === name) ?? null;
   };
@@ -214,10 +241,18 @@ export class LayerManager {
   };
 
   /**
-   * Get a layer of the active canvas by name
+   * Get a layer of the active canvas by its logical name
    */
   public getLayerByName = (name: string): Layer | null => {
     return this.getState().layers.find((layer) => layer.getName() === name) ?? null;
+  };
+
+  /**
+   * Get a layer of the active canvas by the name it shows (unique on a canvas): for code that reuses a
+   * layer it names itself, such as an import's "Bitmap" layer, on whichever canvas is being edited
+   */
+  public getLayerByDisplayName = (displayName: string): Layer | null => {
+    return this.getState().layers.find((layer) => toDisplayLayerName(layer.getName()) === displayName) ?? null;
   };
 
   public getLayerElementByName = (name: string): null | SVGGElement => {
@@ -245,14 +280,21 @@ export class LayerManager {
   };
 
   /**
-   * Set the current layer's name
+   * Rename the current layer: `name` is the display name to show; the layer's logical name follows it on
+   * its canvas. Callers check the name is free on the canvas (`isLayerNameTaken`) first.
+   * @returns the new logical name, or null when there is no current layer
    */
   public setCurrentLayerName = (name: string): null | string => {
     const currentLayer = this.getCurrentLayer();
 
     if (!currentLayer) return null;
 
-    const finalName = currentLayer.setName(name);
+    const displayName = sanitizeDisplayLayerName(toDisplayLayerName(name));
+    const canvasId = this.getLayerCanvasId(currentLayer.getGroup());
+    const finalName = currentLayer.setName(
+      toLogicalLayerName(displayName, canvasId),
+      canvasId === FIRST_CANVAS_ID ? null : displayName,
+    );
 
     if (finalName) {
       this.publish(this.getDocumentLayers(), { currentLayerName: finalName });
@@ -405,13 +447,9 @@ export class LayerManager {
           }
 
           if (name) {
-            // Duplicate names would make by-name lookups ambiguous; rename later occurrences
-            const finalName = layerNames.includes(name) ? this.getNewLayerName(layerNames, name) : name;
-
-            if (finalName !== name) element.querySelector('title')!.textContent = finalName;
-
-            layerNames.push(finalName);
-            layers.push(new Layer(finalName, element as SVGGElement, null, color || undefined));
+            // duplicate names are told apart per canvas once the canvases are known (normalizeLayerNames)
+            layerNames.push(toDisplayLayerName(name));
+            layers.push(new Layer(name, element as SVGGElement, null, color || undefined));
           } else {
             // Group without name is an orphan
             orphans.push(element);
@@ -448,19 +486,47 @@ export class LayerManager {
       formatDefaultCanvasName,
     );
 
-    if (!repairEmptyCanvases) return { canvases, layers };
+    if (repairEmptyCanvases) {
+      emptyCanvasIds.forEach((canvasId) => {
+        // named "Layer 1" on its own canvas by normalizeLayerNames
+        const layer = new Layer(this.getNewLayerName([]), null, this.svgContent);
 
-    emptyCanvasIds.forEach((canvasId) => {
-      const names = layers.map((layer) => layer.getName());
-      const layer = new Layer(this.getNewLayerName(names), null, this.svgContent);
+        if (canvasId !== canvases[0].id) layer.getGroup().setAttribute(CANVAS_ID_ATTR, canvasId);
 
-      if (canvasId !== canvases[0].id) layer.getGroup().setAttribute(CANVAS_ID_ATTR, canvasId);
+        layers.push(layer);
+      });
+    }
 
-      layers.push(layer);
-    });
+    this.normalizeLayerNames(layers, canvases[0].id);
 
     return { canvases, layers };
   }
+
+  /**
+   * Make every layer's names follow its canvas (`./layerNames.ts`): a display name unique on its
+   * canvas (a later duplicate is numbered, as on load before canvases), the logical name in the title
+   * and the verbal-name attribute off the first canvas. A no-op for a document already in order; it
+   * repairs a file written by an older version, a layer that came from another document, and a group
+   * whose canvas changed. Not a history step: the result depends only on the DOM.
+   */
+  private normalizeLayerNames = (layers: Layer[], firstCanvasId: string): void => {
+    const takenByCanvas = new Map<string, string[]>();
+
+    layers.forEach((layer) => {
+      const group = layer.getGroup();
+      const canvasId = getGroupCanvasId(group, firstCanvasId);
+      const taken = takenByCanvas.get(canvasId) ?? [];
+      let displayName = sanitizeDisplayLayerName(getLayerGroupDisplayName(group));
+
+      if (!displayName || taken.includes(displayName)) {
+        displayName = this.getNewLayerName(taken, displayName || 'Layer');
+      }
+
+      taken.push(displayName);
+      takenByCanvas.set(canvasId, taken);
+      layer.syncName(writeLayerGroupNames(group, displayName, canvasId));
+    });
+  };
 
   /**
    * The layer to work on when a canvas becomes active: the one last worked on there if it still
@@ -566,13 +632,21 @@ export class LayerManager {
   };
 
   /**
-   * Creates a new top-level layer on the active canvas with the given name (unique in the document)
+   * Creates a new top-level layer on the active canvas. `name` is the display name wanted (a logical
+   * name is read as its display name); one already used on this canvas, or none, gets the next free
+   * "<name> N". Another canvas may have a layer of the same display name.
+   * @returns the layer; its `getName()` is the logical name to use as its key
    */
   public createLayer = (name?: string, options?: HistoryActionOptions): Layer | null => {
-    // Check for duplicate name or generate new one
-    if (!name || name === '' || this.hasLayer(name)) {
-      name = this.getNewLayerName(this.getDocumentLayerNames(), name || 'Layer');
+    const { activeCanvasId } = this.getCanvasesState();
+    const taken = this.getCanvasDisplayNames(activeCanvasId);
+    let displayName = sanitizeDisplayLayerName(toDisplayLayerName(name ?? ''));
+
+    if (!displayName || taken.includes(displayName)) {
+      displayName = this.getNewLayerName(taken, displayName || 'Layer');
     }
+
+    name = toLogicalLayerName(displayName, activeCanvasId);
 
     // Create new layer and add to DOM as last layer, the top of the active canvas's stack
     const layer = new Layer(name, null, this.svgContent);
@@ -580,11 +654,11 @@ export class LayerManager {
 
     if (!group) return null;
 
-    const { activeCanvasId } = this.getCanvasesState();
-
     if (this.isMultiCanvas() && activeCanvasId !== this.getFirstCanvasId()) {
       group.setAttribute(CANVAS_ID_ATTR, activeCanvasId);
     }
+
+    if (name !== displayName) group.setAttribute(LAYER_VERBAL_NAME_ATTR, displayName);
 
     const cmd = new InsertElementCommand(group, `Create Layer: ${name}`);
 
@@ -608,7 +682,9 @@ export class LayerManager {
 
     if (!color) {
       // Set default color based on layer name
-      color = layerName === 'Traced Path' ? '#ff00ff' : layerName;
+      const displayName = toDisplayLayerName(layerName);
+
+      color = displayName === 'Traced Path' ? '#ff00ff' : displayName;
       layer.setColor(color);
     }
 

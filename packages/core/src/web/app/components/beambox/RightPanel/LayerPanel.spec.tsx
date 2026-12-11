@@ -16,7 +16,7 @@ const mockSetSelectedLayers = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getCurrentLayerName: (...args: any[]) => mockGetCurrentLayerName(...args),
-  hasLayer: (...args: any[]) => mockHasLayer(...args),
+  isLayerNameTaken: (...args: any[]) => mockHasLayer(...args),
   setSelectedLayers: (...args: any[]) => mockSetSelectedLayers(...args),
 }));
 
@@ -95,10 +95,28 @@ describe('test LayerPanel renameLayer', () => {
     const { onYes } = mockPromptDialog.mock.calls[0][0];
 
     mockHasLayer.mockReturnValue(false);
+    // the layer's key after the rename
+    mockGetCurrentLayerName.mockReturnValue('Layer 3');
     expect(onYes('Layer 3')).toBeUndefined();
     expect(mockRenameCurrentLayer).toHaveBeenCalledWith('Layer 3');
     expect(mockCloneLayerConfig).toHaveBeenCalledWith('Layer 1', 'Layer 3');
     expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Layer 3']);
+  });
+
+  test('off the first canvas: the prompt shows the display name and the renamed layer is selected by its key', () => {
+    mockGetCurrentLayerName.mockReturnValue('Cut@@c-back');
+    panel.renameLayer();
+
+    const { defaultValue, onYes } = mockPromptDialog.mock.calls[0][0];
+
+    expect(defaultValue).toBe('Cut');
+    mockHasLayer.mockReturnValue(false);
+    mockGetCurrentLayerName.mockReturnValue('Engrave@@c-back');
+    // a typed splitter could be read as a key: it is kept as one "@"
+    expect(onYes('Engrave@@x')).toBeUndefined();
+    expect(mockHasLayer).toHaveBeenCalledWith('Engrave@x');
+    expect(mockRenameCurrentLayer).toHaveBeenCalledWith('Engrave@x');
+    expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Engrave@@c-back']);
   });
 
   test('empty or unchanged name just closes', () => {

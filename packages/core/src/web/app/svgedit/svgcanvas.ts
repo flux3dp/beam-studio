@@ -2004,14 +2004,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     // create empty first layer
     const defaultLayerName = i18n.lang.beambox.right_panel.layer_panel.layer1;
 
-    LayerHelper.createLayer(defaultLayerName);
-
-    const defaultLayer = layerManager.getLayerElementByName(defaultLayerName)!;
+    const { layer: defaultLayer, name: defaultLayerKey } = LayerHelper.createLayer(defaultLayerName);
 
     initLayerConfig(defaultLayer);
 
     // force update selected layers
-    layerManager.setSelectedLayers([defaultLayerName]);
+    layerManager.setSelectedLayers([defaultLayerKey]);
     presprayArea.togglePresprayArea();
 
     // clear the undo stack
