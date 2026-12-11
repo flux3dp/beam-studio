@@ -1,0 +1,27 @@
+@use '@core/styles/variables' as variables;
+
+.mesh {
+  width: 100%;
+  max-height: 52vh;
+  touch-action: none;
+  user-select: none;
+  background: white;
+  border: 1px solid variables.$panelBorderColor;
+  cursor: grab;
+  display: block;
+}
+
+.net, .edge {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  pointer-events: none;
+  stroke: #2976aa;
+}
+.net { stroke-dasharray: 4 4; opacity: 0.55; }
+.handle {
+  cursor: move;
+  .dot { fill: white; stroke: #2976aa; vector-effect: non-scaling-stroke; }
+  &:focus-visible .dot { fill: #2976aa; stroke: black; }
+}
+.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.body { display: grid; gap: 12px; }

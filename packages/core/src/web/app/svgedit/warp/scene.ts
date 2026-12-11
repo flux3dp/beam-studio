@@ -4,16 +4,18 @@ import { SVGPathData } from 'svg-pathdata';
 import NS from '@core/app/constants/namespaces';
 import { elementMatrix, segmentPath, shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes, readPattern } from '@core/app/svgedit/dashes/pattern';
+import getRealSymbol from '@core/helpers/symbol-helper/getRealSymbol';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 
 import type { BitmapInput, BitmapResult } from './bitmap';
 import { renderBitmap } from './bitmap';
+import { outlineText } from './outlineText';
 import type { Box, Field, Point } from './utils/field';
 import { mapPath, preparePath } from './utils/path';
 import { MAX_PIXELS } from './utils/raster';
 
-const protectedSelector = '[data-stl],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],[filter],[data-pnc-hidden],[data-pnc-cut]';
-const retained = ['id','fill','fill-opacity','fill-rule','stroke','stroke-width','stroke-opacity','stroke-linecap','stroke-linejoin','opacity','display','visibility','vector-effect','data-ratiofixed','data-object-name'];
+const protectedSelector = '[data-stl],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],[filter],[data-pnc-hidden],[data-pnc-cut],[data-pass-through],[data-textpath],[data-tabs],[data-stl-source]';
+const retained = ['id','fill','fill-opacity','fill-rule','stroke','stroke-width','stroke-miterlimit','stroke-opacity','stroke-linecap','stroke-linejoin','opacity','display','visibility','vector-effect','data-ratiofixed','data-object-name'];
 
 interface Leaf {
   element: SVGElement;
@@ -34,7 +36,7 @@ const node = (tag: string) => document.createElementNS(NS.SVG, tag) as SVGElemen
 const number = (elem: Element, attr: string) => Number(elem.getAttribute(attr) || 0);
 
 export function canWarp(elem: Element | null): boolean {
-  return Boolean(elem && !elem.closest(protectedSelector) && !elem.querySelector(protectedSelector) && elem.matches('g,image,' + dashShapes));
+  return Boolean(elem && !elem.closest(protectedSelector) && !elem.querySelector(protectedSelector) && elem.matches('g,image,text,use,' + dashShapes));
 }
 
 function copyPaint(from: Element, to: Element) {
@@ -66,10 +68,51 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
 
   async function build(el: SVGElement, parent: paper.Matrix, fullColor: boolean): Promise<SVGElement> {
     if (el.matches(protectedSelector) || Array.from(el.attributes).some((a) => a.value.includes('url(')) ||
-      Array.from(el.style).some((key) => key !== 'pointer-events') || el.hasAttribute('class')) throw new Error('Unsupported appearance');
+      Array.from(el.style).some((key) => !['pointer-events','cursor'].includes(key)) || el.hasAttribute('class')) throw new Error('Unsupported appearance');
     const matrix = elementMatrix(el, parent);
 
+    if (el.localName === 'use') {
+      const symbol = getRealSymbol(el);
+      const wireframe = el.getAttribute('data-wireframe') === 'true';
+      // Beam appends these rules to a symbol's defs even for an unstyled wireframe import.
+      // Any preceding source CSS still needs the full disassembly/appearance pipeline.
+      const sheets = symbol?.querySelectorAll('style');
+      const onlyWireframeStyle = wireframe && !fullColor && sheets?.length === 1 &&
+        sheets[0].textContent?.trimStart().startsWith('#' + symbol!.id + ':not([data-fullcolor="1"]) ellipse[fill=none]') &&
+        !(sheets[0].textContent ?? '').includes('url(');
+      if (!symbol || symbol.localName !== 'symbol' || (sheets?.length && !onlyWireframeStyle) ||
+        symbol.matches(protectedSelector) || symbol.hasAttribute('viewBox') || symbol.hasAttribute('transform') ||
+        symbol.querySelector('use,image,text,' + protectedSelector) || symbol.hasAttribute('class') || symbol.hasAttribute('style')) {
+        throw new Error('Disassemble symbol first');
+      }
+      const wrapper = node('g');
+      const group = node('g');
+
+      copyPaint(el,wrapper);
+      copyPaint(symbol,group);
+      group.removeAttribute('id');
+      wrapper.appendChild(group);
+      matrix.translate(new paper.Point(number(el,'x'),number(el,'y')));
+      for (const child of Array.from(symbol.children)) {
+        if (child.matches('title,desc,defs')) continue;
+        const expanded = await build(child as SVGElement,matrix,fullColor);
+        group.appendChild(expanded);
+      }
+      // Every instance gets its own editable objects. Allocate editor IDs at commit.
+      for (const child of wrapper.querySelectorAll('[id]')) child.removeAttribute('id');
+      if (wireframe) {
+        for (const path of wrapper.querySelectorAll('path')) {
+          path.setAttribute('fill','none');
+          path.setAttribute('fill-opacity','0');
+          path.setAttribute('stroke',getObjectLayer(el)?.elem?.getAttribute('data-color') || '#000');
+          path.setAttribute('stroke-width','1');
+          path.setAttribute('vector-effect','non-scaling-stroke');
+        }
+      }
+      return wrapper;
+    }
     if (el.localName === 'g') {
+      if (el.hasAttribute('stroke-dasharray')) throw new Error('Inherited dashes');
       const group = node('g');
 
       copyPaint(el, group);
@@ -100,9 +143,9 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
       return element;
     }
 
-    if (!el.matches(dashShapes)) throw new Error('Unsupported leaf');
+    if (el.localName !== 'text' && !el.matches(dashShapes)) throw new Error('Unsupported leaf');
 
-    let d = shapePath(el);
+    let d = el.localName === 'text' ? await outlineText(el) : shapePath(el);
     const pattern = readPattern(el);
     const filled = el.getAttribute('fill');
 
@@ -110,7 +153,7 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
       d = segmentPath(d, pattern, number(el, 'stroke-dashoffset'), matrix);
     } else if (pattern.length) throw new Error('Filled dashed shape');
 
-    const parsed = new SVGPathData(d).toAbs().matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
+    const parsed = new SVGPathData(d).toAbs().normalizeHVZ(false).matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
     const bounds = parsed.getBounds();
 
     include(bounds.minX,bounds.minY);

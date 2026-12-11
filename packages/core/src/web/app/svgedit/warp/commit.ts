@@ -27,6 +27,7 @@ export function commit(scene: Scene, revision: number) {
     batch.addSubCommand(remove);
     batch.addSubCommand(new InsertElementCommand(replacement));
     for (const el of [replacement, ...replacement.querySelectorAll('path,image,g')]) {
+      if (!el.id) el.id = canvas.getNextId();
       el.addEventListener('mouseover', canvas.handleGenerateSensorArea as EventListener);
       el.addEventListener('mouseleave', canvas.handleGenerateSensorArea as EventListener);
     }

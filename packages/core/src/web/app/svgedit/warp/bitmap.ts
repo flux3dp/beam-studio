@@ -29,7 +29,7 @@ type Reply = { progress: number } | { result: BitmapResult } | { error: string }
 
 export function renderBitmap(request: BitmapRequest, signal: AbortSignal, progress: (percent: number) => void): Promise<BitmapResult> {
   return new Promise((resolve, reject) => {
-    signal.throwIfAborted();
+    if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
     const worker = new Worker(new URL('./bitmap.worker.ts', import.meta.url));
     const finish = () => {
       signal.removeEventListener('abort', abort);

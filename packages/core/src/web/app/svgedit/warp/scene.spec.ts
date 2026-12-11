@@ -4,8 +4,9 @@ import selectionManager from '@core/app/svgedit/selection';
 import { renderBitmap } from './bitmap';
 import { commit } from './commit';
 import { bake, prepareScene, renderImages } from './scene';
-import { createField, shearGrid } from './utils/field';
+import { createField, grid, shearGrid } from './utils/field';
 
+jest.mock('./outlineText', () => ({ outlineText: jest.fn(async () => 'M5 5h10v5z') }));
 jest.mock('./bitmap', () => ({ renderBitmap: jest.fn() }));
 jest.mock('@core/app/svgedit/selection', () => ({
   clearSelection: jest.fn(), getSelectedElements: jest.fn(), multiSelect: jest.fn(),
@@ -19,7 +20,7 @@ jest.mock('@core/app/stores/canvas/canvasStore', () => ({ useCanvasStore: { getS
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({ setHasUnsavedChanges: jest.fn() }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
-  getSVGAsync: (cb) => cb({ Canvas: { call: jest.fn(), handleGenerateSensorArea: jest.fn() } }),
+  getSVGAsync: (cb) => cb({ Canvas: { call: jest.fn(), getNextId: jest.fn(() => 'svg_' + Math.random()), handleGenerateSensorArea: jest.fn() } }),
   getSVGEdit: () => window.svgedit,
 }));
 
@@ -83,4 +84,44 @@ test.each(['data-np="1"', 'data-stl="x"', 'data-lock="true"', 'clip-path="url(#c
   const root = load('<g id="object"><rect width="10" height="10"/><path '+attr+' d="M0 0L10 10"/></g>');
   await expect(prepareScene(root)).rejects.toThrow();
   expect(undoManager.getUndoStackSize()).toBe(0);
+});
+
+test('one field spans two restored layers, a text outline and two instances with different offsets', async () => {
+  document.body.innerHTML = '<svg id="svgcontent"><defs><symbol id="symbol"><path id="shared" d="M0 0L10 10"/></symbol></defs><g id="first" class="layer"/><g id="second" class="layer"/><g data-tempgroup="true" id="temp"><use id="u1"/><use id="u2" x="30"/><text font-postscript="A" id="label"><tspan>Hi</tspan></text><rect data-imageborder="true"/></g></svg>';
+  const temp = document.querySelector<SVGElement>('#temp')!;
+  const [u1,u2,label] = Array.from(temp.children);
+  for (const use of [u1,u2]) use.setAttributeNS('http://www.w3.org/1999/xlink','xlink:href','#symbol');
+  jest.mocked(selectionManager.getSelectedElements).mockReturnValue([temp]);
+  jest.mocked(selectionManager.clearSelection).mockImplementationOnce(()=>{
+    document.querySelector('#first')!.append(u1,label);
+    document.querySelector('#second')!.append(u2);
+    temp.remove();
+  });
+
+  const scene = await prepareScene(temp);
+  expect(scene.box).toEqual({x:0,y:0,width:40,height:10});
+  const points = grid(scene.box,4);
+  points[5].y += 1;
+  bake(scene,createField(points),new Map());
+  commit(scene,undoManager.getRevision());
+  expect(document.querySelectorAll('.layer path')).toHaveLength(3);
+  expect(document.querySelectorAll('#shared')).toHaveLength(1);
+  const serialized = new XMLSerializer().serializeToString(document.querySelector('#second')!);
+  const reopened = new DOMParser().parseFromString(serialized,'image/svg+xml');
+  expect(reopened.querySelector('path')!.getAttribute('d')).toMatch(/^M30 0L/);
+  expect(reopened.querySelector('use, [transform]')).toBeNull();
+  expect(undoManager.undo()).toBe(true);
+  expect(label.parentElement?.id).toBe('first');
+  expect(u2.parentElement?.id).toBe('second');
+  expect(undoManager.redo()).toBe(true);
+  expect(document.querySelectorAll('.layer path')).toHaveLength(3);
+});
+
+test('history change while preparing leaves the original scene intact', async () => {
+  const root = load('<rect id="object" width="10" height="10"/>');
+  const scene = await prepareScene(root);
+  const revision = undoManager.getRevision();
+  undoManager.resetUndoStack();
+  expect(()=>commit(scene,revision)).toThrow('Selection changed');
+  expect(document.querySelector('#object')).toBe(root);
 });
