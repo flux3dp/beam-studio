@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Draft — Codex review 2026-12-11 |
+| Status | In progress — PR 1 (find and select) landed 2026-12-11 on `simon-r2-objlist-prd` |
 | Author | Product design (Codex) |
 | Created | 2026-12-11 |
 | Target product | Beam Studio, Electron and web, 2D drawing workspace |
@@ -199,9 +199,11 @@ For inter-layer placement, share the printing confirmation decision in `helpers/
 
 ## Performance
 
-Use one flattened virtual list of visible headers and rows. `rc-virtual-list` is already a core dependency (`packages/core/package.json:51`) used by `app/components/beambox/RightPanel/OptionsBlocks/TextOptions/components/GoogleFontsPanel.tsx:410`. Use constant height per input density, measured viewport height, stable keys and a small overscan. Calculate insertion targets against the logical row sequence, including the offscreen neighbours. Scrolling and pointer movement must cost work proportional to the visible window.
+Use one flattened virtual list of visible headers and rows. ~~`rc-virtual-list` is already a core dependency (`packages/core/package.json:51`) used by `app/components/beambox/RightPanel/OptionsBlocks/TextOptions/components/GoogleFontsPanel.tsx:410`.~~ Decided 2026-12-11: a small fixed-height window in `ObjectList/ObjectTree.tsx` instead, because every row has one height: native scrolling and scroll bar (rc-virtual-list draws its own and translates wheel events), arithmetic positions for keyboard paging and drag edge-scroll, and the focused active descendant pinned in the DOM. Use constant height per input density, measured viewport height, stable keys and a small overscan. Calculate insertion targets against the logical row sequence, including the offscreen neighbours. Scrolling and pointer movement must cost work proportional to the visible window.
 
 Index direct artwork and search text once on open. Patch changed layer membership, labels and layer flags using scoped DOM mutation records while open. Coalesce bursts from import, temporary reparenting and Undo/Redo into one post-commit update. Observe structural changes plus the attributes/text that determine rows. Ignore pan, zoom, transforms and continuous pointer motion. Use layer subscriptions and history revision (`app/svgedit/history/historyStore.ts:6`) to reconcile after a committed edit. Rebuild after document replacement or bulk import. Release observers, cached row references and queued work on close. Avoid scanning group geometry, expanding a use's symbol, decoding images or binding another handler to the canvas events.
+
+**Measured 2026-12-11 (jsdom, Jest, 20 layers × 500 direct objects of rect/text/group/image/use):** cold projection 24 ms, rebuild after an edit with the per-opening row cache 6 ms, flattening all 10,020 rows 0.3 ms, a search over them 0.7 ms (`ObjectList/projection.spec.ts`, “scale”). At most 15 visible + 2 × 4 overscan rows (plus the focused row) are mounted at the 480 px cap. jsdom is slower than Chromium for DOM reads; the Electron/Chromium trials below are still to run.
 
 **Release targets, pending measurement.** Profile a production Electron build and the web build in Chromium on the same recorded reference laptop. Use 20 layers × 500 direct objects, including text, groups, images and uses. After document load, run 20 open/search/reveal trials at a 1280 × 800 viewport.
 
@@ -214,13 +216,13 @@ Index direct artwork and search text once on open. Patch changed layer membershi
 
 ## Rollout
 
-| PR | Independently shippable outcome | Exit criteria |
-|---|---|---|
-| 1 · Find and select | Wire the supplied icon above FLUX 101. Ship the desktop/tablet panel, layer projection, temporary-group handling, status, search, virtualisation, keyboard and two-way single/multi-selection. Include guide/mode arbitration, empty states and translations. A user can already select a covered label and edit it in Objects. | A1–A6, desktop portion of A9, A10 for current documents and the scale targets. |
-| 2 · Name objects | Add single-row Rename, metadata whitelist, undo and save/load. Names immediately participate in search. | A7, A5 search, old/new .beam, copy/paste and output parity. |
-| 3 · Reorder inside a layer | Add single-object/group grip, keyboard placement, virtual edge scroll, insertion line, history and cancel. Foreign layers reject drops until PR 4. | A8 within one layer, including blocked rows, no-op, hidden metadata and undo/redo. |
-| 4 · Move between layers | Enable existing-layer destinations, named position or header placement, printing-boundary confirmation, colour/selection refresh and one-step history. | A8 across layers, cancellation after scope change, and existing callers of the printing move helper. |
-| 5 · Phone picker | Expose the compact sheet from CanvasTabBar, with search, protected states, accessible dismissal and single selection. | Phone portion of A2, A3, A5, A6 and A9. |
+| PR | Independently shippable outcome | Exit criteria | Status |
+|---|---|---|---|
+| 1 · Find and select | Wire the supplied icon above FLUX 101. Ship the desktop/tablet panel, layer projection, temporary-group handling, status, search, virtualisation, keyboard and two-way single/multi-selection. Include guide/mode arbitration, empty states and translations. A user can already select a covered label and edit it in Objects. | A1–A6, desktop portion of A9, A10 for current documents and the scale targets. | Landed 2026-12-11. Feature code in `app/components/ObjectList/`; en + zh-TW strings, other dictionaries pending. Visual and screen-reader passes not yet run. |
+| 2 · Name objects | Add single-row Rename, metadata whitelist, undo and save/load. Names immediately participate in search. | A7, A5 search, old/new .beam, copy/paste and output parity. | Not started |
+| 3 · Reorder inside a layer | Add single-object/group grip, keyboard placement, virtual edge scroll, insertion line, history and cancel. Foreign layers reject drops until PR 4. | A8 within one layer, including blocked rows, no-op, hidden metadata and undo/redo. | Not started |
+| 4 · Move between layers | Enable existing-layer destinations, named position or header placement, printing-boundary confirmation, colour/selection refresh and one-step history. | A8 across layers, cancellation after scope change, and existing callers of the printing move helper. | Not started |
+| 5 · Phone picker | Expose the compact sheet from CanvasTabBar, with search, protected states, accessible dismissal and single selection. | Phone portion of A2, A3, A5, A6 and A9. | Not started |
 
 Complete each PR's user-facing strings in every registered dictionary before opening that PR. Add real active-canvas integration and the two-canvas portion of A10 when the companion feature provides its scope API. The present single-canvas release has no dependency on that work.
 

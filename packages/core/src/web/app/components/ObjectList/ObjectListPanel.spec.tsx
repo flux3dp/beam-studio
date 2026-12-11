@@ -1,0 +1,287 @@
+import React from 'react';
+
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { useLayerStore } from '@core/app/stores/layer/layerStore';
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+
+const mockGetSelectedElements = jest.fn((): SVGElement[] => []);
+const mockSelectOnly = jest.fn();
+const mockMultiSelect = jest.fn();
+const mockClearSelection = jest.fn();
+
+jest.mock('@core/app/svgedit/selection', () => ({
+  clearSelection: (...args: unknown[]) => mockClearSelection(...args),
+  getSelectedElements: () => mockGetSelectedElements(),
+  multiSelect: (...args: unknown[]) => mockMultiSelect(...args),
+  selectOnly: (...args: unknown[]) => mockSelectOnly(...args),
+}));
+
+const mockSetSelectedLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  getAllLayers: () =>
+    Array.from(document.querySelectorAll('#svgcontent > g.layer')).map((group) => ({
+      getGroup: () => group,
+      getName: () => group.querySelector('title')!.textContent,
+    })),
+  getCurrentLayerElement: () =>
+    Array.from(document.querySelectorAll('#svgcontent > g.layer')).find(
+      (group) => group.querySelector('title')!.textContent === useLayerStore.getState().currentLayerName,
+    ) ?? null,
+  setSelectedLayers: (...args: unknown[]) => mockSetSelectedLayers(...args),
+}));
+
+jest.mock('@core/helpers/layer/layer-helper', () => ({
+  getObjectLayer: (element: Element) => {
+    const layer = element.closest('g.layer');
+
+    return layer ? { elem: layer, title: layer.querySelector('title')!.textContent } : null;
+  },
+}));
+
+let mockMouseMode = 'select';
+const mockClickSelect = jest.fn(() => {
+  mockMouseMode = 'select';
+});
+
+jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ getMouseMode: () => mockMouseMode }));
+jest.mock('@core/app/actions/canvas/clickSelect', () => ({
+  clickSelect: (...args: unknown[]) => mockClickSelect(...args),
+}));
+jest.mock('@core/helpers/system-helper', () => ({ isMac: () => false }));
+jest.mock('@core/app/widgets/dockable/utils', () => ({
+  getDrawerContainer: () => document.getElementById('drawer-container'),
+}));
+
+import ObjectListPanel from './ObjectListPanel';
+import { useObjectListStore } from './store';
+
+const fixture = `
+  <svg id="svgcontent" xmlns="http://www.w3.org/2000/svg">
+    <g class="layer" data-color="#ff0000"><title>Cut</title><rect id="rect" /><ellipse id="oval" /></g>
+    <g class="layer" data-color="#0000ff"><title>Mark</title>
+      <text id="label"><tspan>Front plate</tspan></text><image id="photo" />
+    </g>
+  </svg>
+  <div id="drawer-container"></div>
+  <button id="left-ObjectList" type="button">Object list</button>`;
+
+const element = (id: string) => document.getElementById(id) as unknown as SVGElement;
+const row = (name: RegExp | string) => screen.getByRole('treeitem', { name });
+const tree = () => screen.getByRole('tree');
+
+/** What the editor reports after a selection change: the store update the panel follows */
+const reportSelection = (elements: SVGElement[]) => {
+  mockGetSelectedElements.mockReturnValue(elements);
+  act(() => useSelectedElementStore.getState().setSelectedElement(elements[0] ?? null, elements));
+};
+
+const renderPanel = (currentLayerName = 'Mark') => {
+  useLayerStore.setState({ currentLayerName, layers: [{} as never, {} as never] });
+  useCanvasStore.setState({ drawerMode: 'object-list' });
+
+  return render(<ObjectListPanel />);
+};
+
+describe('ObjectListPanel', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML = fixture;
+    mockMouseMode = 'select';
+    mockGetSelectedElements.mockReturnValue([]);
+    useObjectListStore.setState({
+      anchorKey: null,
+      expanded: new Set(),
+      focusKey: null,
+      isInitialized: false,
+      query: '',
+      savedScrollTop: null,
+      scope: null,
+      searchCollapsed: new Set(),
+    });
+  });
+
+  test('opens beside the toolbar with layers frontmost first and the current layer open', () => {
+    renderPanel();
+
+    const panel = screen.getByRole('region', { name: 'Object list' });
+
+    expect(document.getElementById('drawer-container')).toContainElement(panel);
+    expect(within(panel).getByRole('note')).toHaveTextContent('4');
+    expect(screen.getAllByRole('treeitem').map((item) => item.getAttribute('aria-label'))).toEqual([
+      'Mark, 2 objects',
+      'Image, Mark',
+      'Front plate, Text, Mark',
+      'Cut, 2 objects',
+    ]);
+    expect(row('Mark, 2 objects')).toHaveAttribute('aria-expanded', 'true');
+    expect(row('Cut, 2 objects')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('stays closed outside Draw and when another drawer owns the slot', () => {
+    useCanvasStore.setState({ drawerMode: 'ai-generate' });
+
+    const { container } = render(<ObjectListPanel />);
+
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByRole('region')).toBeNull();
+  });
+
+  test('selects a covered label on click and makes its layer current, without closing', () => {
+    renderPanel('Cut');
+    fireEvent.click(row('Mark, 2 objects'));
+    fireEvent.click(row('Front plate, Text, Mark'));
+
+    expect(mockSelectOnly).toHaveBeenCalledWith([element('label')], true);
+    expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Mark']);
+    expect(useCanvasStore.getState().drawerMode).toBe('object-list');
+
+    reportSelection([element('label')]);
+    expect(row('Front plate, Text, Mark')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('a drawing tool hands over to Select before the list selects', () => {
+    mockMouseMode = 'rect';
+    renderPanel();
+    fireEvent.click(row('Image, Mark'));
+
+    expect(mockClickSelect).toHaveBeenCalledWith(false);
+    expect(mockSelectOnly).toHaveBeenCalledWith([element('photo')], true);
+  });
+
+  test('a tutorial that keeps the drawing tool keeps the selection too', () => {
+    mockMouseMode = 'rect';
+    mockClickSelect.mockImplementationOnce(() => {});
+    renderPanel();
+    fireEvent.click(row('Image, Mark'));
+
+    expect(mockSelectOnly).not.toHaveBeenCalled();
+  });
+
+  test('Shift selects the range in list order across layers, Ctrl toggles, and the last toggle clears', () => {
+    renderPanel();
+    fireEvent.click(row('Cut, 2 objects'));
+    fireEvent.click(row('Image, Mark'));
+    reportSelection([element('photo')]);
+
+    fireEvent.click(row('Oval, Cut'), { shiftKey: true });
+    expect(mockMultiSelect).toHaveBeenLastCalledWith([element('photo'), element('label'), element('oval')]);
+
+    reportSelection([element('photo'), element('label'), element('oval')]);
+    fireEvent.click(row('Front plate, Text, Mark'), { ctrlKey: true });
+    expect(mockMultiSelect).toHaveBeenLastCalledWith([element('photo'), element('oval')]);
+
+    reportSelection([element('oval')]);
+    fireEvent.click(row('Oval, Cut'), { ctrlKey: true });
+    expect(mockClearSelection).toHaveBeenCalled();
+  });
+
+  test('a canvas selection opens its layer and highlights its row', () => {
+    renderPanel();
+    expect(screen.queryByRole('treeitem', { name: 'Oval, Cut' })).toBeNull();
+
+    reportSelection([element('oval')]);
+
+    expect(row('Cut, 2 objects')).toHaveAttribute('aria-expanded', 'true');
+    expect(row('Oval, Cut')).toHaveAttribute('aria-selected', 'true');
+
+    reportSelection([]);
+    expect(row('Oval, Cut')).toHaveAttribute('aria-selected', 'false');
+  });
+
+  test('protected objects stay discoverable but cannot be selected', () => {
+    document.querySelector('g.layer')!.setAttribute('data-lock', 'true');
+    renderPanel();
+    fireEvent.click(row('Cut, 2 objects, Layer locked'));
+
+    const locked = row('Oval, Cut, Layer locked');
+
+    expect(locked).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(locked);
+    expect(mockSelectOnly).not.toHaveBeenCalled();
+  });
+
+  test('search keeps headings for matches, says when nothing matches, and Clear search restores the list', () => {
+    renderPanel();
+
+    const search = screen.getByRole('textbox', { name: 'Search objects' });
+
+    fireEvent.change(search, { target: { value: 'plate' } });
+    expect(screen.getAllByRole('treeitem').map((item) => item.getAttribute('aria-label'))).toEqual([
+      'Mark, 1 object',
+      'Front plate, Text, Mark',
+    ]);
+    expect(screen.getByText('1 of 4 objects')).toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'nothing here' } });
+    expect(screen.getByText('No matching objects')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+
+    expect(search).toHaveValue('');
+    expect(screen.getAllByRole('treeitem')).toHaveLength(4);
+  });
+
+  test('a search that hides part of the selection says so', () => {
+    renderPanel();
+    reportSelection([element('photo')]);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search objects' }), { target: { value: 'plate' } });
+
+    expect(screen.getByText(/Selected but hidden by the search: 1/)).toBeInTheDocument();
+  });
+
+  test('the keyboard moves focus without selecting, Enter selects, arrows never reach the canvas', () => {
+    const onWindowKey = jest.fn();
+
+    window.addEventListener('keydown', onWindowKey);
+    renderPanel();
+    act(() => tree().focus());
+    expect(tree()).toHaveAttribute('aria-activedescendant', row('Mark, 2 objects').id);
+
+    fireEvent.keyDown(tree(), { key: 'ArrowDown' });
+    fireEvent.keyDown(tree(), { key: 'ArrowDown' });
+    expect(tree()).toHaveAttribute('aria-activedescendant', row('Front plate, Text, Mark').id);
+    expect(mockSelectOnly).not.toHaveBeenCalled();
+    expect(onWindowKey).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(tree(), { key: 'Enter' });
+    expect(mockSelectOnly).toHaveBeenCalledWith([element('label')], true);
+
+    // Left goes to the layer, Left again closes it
+    fireEvent.keyDown(tree(), { key: 'ArrowLeft' });
+    fireEvent.keyDown(tree(), { key: 'ArrowLeft' });
+    expect(row('Mark, 2 objects')).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.keyDown(tree(), { key: 'ArrowRight' });
+    expect(row('Mark, 2 objects')).toHaveAttribute('aria-expanded', 'true');
+    window.removeEventListener('keydown', onWindowKey);
+  });
+
+  test('Escape closes the panel and hands focus back to its toolbar button', () => {
+    renderPanel();
+    act(() => tree().focus());
+    fireEvent.keyDown(tree(), { key: 'Escape' });
+
+    expect(useCanvasStore.getState().drawerMode).toBe('none');
+    expect(document.activeElement).toBe(document.getElementById('left-ObjectList'));
+  });
+
+  test('the close button closes the panel', () => {
+    renderPanel();
+    fireEvent.click(screen.getByRole('button', { name: 'Close object list' }));
+
+    expect(useCanvasStore.getState().drawerMode).toBe('none');
+  });
+
+  test('a blank document says so, with its layer counted at zero', () => {
+    document.body.innerHTML = `
+      <svg id="svgcontent"><g class="layer"><title>Layer 1</title></g></svg>
+      <div id="drawer-container"></div>`;
+    useLayerStore.setState({ currentLayerName: 'Layer 1', layers: [{} as never] });
+    useCanvasStore.setState({ drawerMode: 'object-list' });
+    render(<ObjectListPanel />);
+
+    expect(screen.getByText('No objects yet')).toBeInTheDocument();
+    expect(row('Layer 1, 0 objects')).toBeInTheDocument();
+  });
+});

@@ -11,6 +11,7 @@ import ToolbarRail from '@core/app/components/beambox/LeftPanel/components/Toolb
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import { LESSONS } from '@core/app/components/dialogs/Flux101/catalog';
 import { completedCount, useFlux101Bucket } from '@core/app/components/dialogs/Flux101/progress';
+import { useObjectListAvailability } from '@core/app/components/ObjectList/useObjectListAvailability';
 import { showPassThrough } from '@core/app/components/pass-through';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import GeneratorIcons from '@core/app/icons/generator/GeneratorIcons';
@@ -57,6 +58,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
   const { isDrawing, isStarting } = useCameraPreviewStore();
   const { drawerMode, mouseMode, setDrawerMode, toggleDrawerMode } = useCanvasStore();
   const lessonsLeft = LESSONS.length - completedCount(useFlux101Bucket());
+  const objectList = useObjectListAvailability();
   const activeButton = useMemo(
     () =>
       match(mouseMode)
@@ -286,6 +288,18 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
 
       <div className={styles.separator} />
 
+      {renderToolButton({
+        disabled: !objectList.isAvailable,
+        expanded: drawerMode === 'object-list',
+        icon: <LeftPanelIcons.ObjectList />,
+        // OBJECT_LIST_TRIGGER_ID: the panel returns focus here when it closes
+        id: 'ObjectList',
+        // finding and selecting artwork works on the current selection
+        keepSelection: true,
+        label: objectList.reason ?? lang.object_list.title,
+        onClick: () => toggleDrawerMode('object-list'),
+        touchTarget: true,
+      })}
       {renderToolButton({
         icon: (
           <>

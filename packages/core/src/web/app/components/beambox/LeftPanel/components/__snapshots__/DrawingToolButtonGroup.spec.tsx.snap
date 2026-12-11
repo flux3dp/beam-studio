@@ -185,6 +185,19 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
         class="separator"
       />
       <button
+        aria-expanded="false"
+        aria-label="Object list"
+        class="container touchTarget"
+        id="left-ObjectList"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
         aria-label="FLUX 101 (23 of 23 lessons left)"
         class="container touchTarget"
         id="left-Flux101"
@@ -416,6 +429,19 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       <div
         class="separator"
       />
+      <button
+        aria-expanded="false"
+        aria-label="Object list"
+        class="container touchTarget"
+        id="left-ObjectList"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
       <button
         aria-label="FLUX 101 (23 of 23 lessons left)"
         class="container touchTarget"

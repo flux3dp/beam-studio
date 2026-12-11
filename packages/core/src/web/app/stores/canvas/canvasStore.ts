@@ -33,7 +33,7 @@ export type CanvasMouseIntermediateMode =
   | 'rotate';
 export type CanvasMouseMode = CanvasMouseIntermediateMode | CanvasMouseOperationMode;
 
-export type CanvasDrawerMode = 'ai-chat' | 'ai-generate' | 'element-panel' | 'generator' | 'none';
+export type CanvasDrawerMode = 'ai-chat' | 'ai-generate' | 'element-panel' | 'generator' | 'none' | 'object-list';
 
 interface CanvasStore {
   drawerMode: CanvasDrawerMode;

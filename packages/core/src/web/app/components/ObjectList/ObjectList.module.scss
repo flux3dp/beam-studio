@@ -1,0 +1,331 @@
+@use '@core/styles/variables' as variables;
+@use '@core/styles/tokens' as tokens;
+
+// antd's colorPrimary: the bright blue of the app's primary buttons and focused fields
+$accent: #1677ff;
+// the selected row: the pale blue of a pressed secondary button, a little deeper under the pointer
+$selected-wash: tokens.$secondary-button-pressed-bg;
+$selected-wash-hover: #d9ecff;
+$hover-wash: rgba(0, 0, 0, 0.04);
+$divider: #f0f0f0;
+$ink: variables.$primary-gray;
+$muted: variables.$tertiary-gray;
+$ease: 0.12s ease-out;
+
+// ===== Desktop panel =====
+
+// A compact card in the toolbar drawer slot (the slot itself lets clicks through to the canvas)
+.panel {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: min(288px, calc(100% - 16px));
+  max-height: min(480px, calc(100% - 16px));
+  overflow: hidden;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 12px;
+  background: #fff;
+  // the guide rail's shadow: one family of floating surfaces over the canvas
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  color: $ink;
+  font-size: 13px;
+  line-height: 20px;
+  pointer-events: auto;
+  animation: panel-in 0.16s ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px);
+  }
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 4px 16px;
+}
+
+.title {
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.total {
+  flex: 1;
+  color: $muted;
+  font-variant-numeric: tabular-nums;
+}
+
+.close {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  color: variables.$secondary-gray;
+
+  &:hover {
+    color: $ink;
+  }
+}
+
+// ===== Shared content =====
+
+.search {
+  flex: none;
+  padding: 4px 12px 8px;
+
+  :global(.ant-input-affix-wrapper) {
+    border-radius: 8px;
+  }
+}
+
+.searchIcon {
+  color: $muted;
+}
+
+// one quiet line under the search: the match count, and when the search hides part of the selection
+.status {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  padding: 0 16px 4px;
+  color: $muted;
+  font-size: 12px;
+  line-height: 20px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.hiddenSelection {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 4px;
+}
+
+.linkButton {
+  height: 20px;
+  padding: 0;
+  font-size: 12px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 16px 20px;
+  border-top: 1px solid $divider;
+  color: $muted;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+.emptyNote {
+  flex: none;
+  margin: 0;
+  padding: 4px 16px 16px;
+  color: $muted;
+  text-align: center;
+}
+
+// ===== Tree =====
+
+// The only scrolling part. Its own height is the rows' (a spacer), shrunk by the panel's max-height.
+.tree {
+  position: relative;
+  flex: 0 1 auto;
+  min-height: 0;
+  padding-bottom: 4px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid $divider;
+  outline: none;
+  scrollbar-width: thin;
+}
+
+.spacer {
+  position: relative;
+  // the rows sit 4px in from the panel's sides, so their wash reads as a soft pill, not a band
+  margin: 4px 4px 0;
+}
+
+.row {
+  position: absolute;
+  inset-inline: 0;
+  box-sizing: border-box;
+  display: grid;
+  // chevron or indent | swatch or glyph | name | extras | count or mark — the swatch and the glyph share
+  // a column, so layer names and object labels start on one line
+  grid-template-columns: 16px 16px minmax(0, 1fr) auto auto;
+  column-gap: 8px;
+  align-items: center;
+  padding-inline: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color $ease,
+    color $ease;
+
+  &:hover {
+    background: $hover-wash;
+  }
+
+  // keyboard focus: a clear ring inside the row, distinct from the selection wash
+  &.focused {
+    .tree[data-keyboard] & {
+      box-shadow: inset 0 0 0 2px variables.$focus-edge-color;
+    }
+  }
+}
+
+.layer {
+  font-weight: 600;
+
+  .chevron {
+    color: $muted;
+    font-size: 10px;
+    justify-self: center;
+    transition: transform $ease;
+
+    &.open {
+      transform: rotate(90deg);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+}
+
+.swatch {
+  justify-self: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  // a hairline keeps a white or pale layer colour visible on the white panel
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.fullColor {
+  justify-self: center;
+  font-size: 14px;
+}
+
+.name,
+.label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.muted {
+  color: $muted;
+}
+
+.badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.status {
+  color: $muted;
+  font-size: 12px;
+}
+
+.count {
+  min-width: 16px;
+  color: $muted;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  text-align: end;
+}
+
+.object {
+  .glyph {
+    display: flex;
+    justify-content: center;
+    color: variables.$secondary-gray;
+    font-size: 16px;
+  }
+
+  .label {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+
+  .text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .suffix {
+    flex: none;
+    color: $muted;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .end {
+    display: flex;
+    justify-content: center;
+    width: 16px;
+  }
+
+  .check {
+    color: $accent;
+    font-size: 12px;
+  }
+
+  &.selected {
+    background: $selected-wash;
+
+    &:hover {
+      background: $selected-wash-hover;
+    }
+  }
+
+  // discoverable and readable, not actionable: the layer badge says why
+  &.disabled {
+    cursor: default;
+    color: $muted;
+
+    .glyph {
+      opacity: 0.5;
+    }
+
+    &:hover {
+      background: transparent;
+    }
+  }
+}

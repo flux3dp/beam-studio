@@ -3297,6 +3297,25 @@ export interface ILang {
     search: string;
     shapes: string;
   };
+  object_list: {
+    clear_search: string;
+    close: string;
+    empty: string;
+    hidden_by_search: string;
+    layer_hidden: string;
+    layer_locked: string;
+    layer_summary: string;
+    match_count: string;
+    no_match: string;
+    object_count: string;
+    object_count_one: string;
+    object_hidden: string;
+    search_placeholder: string;
+    title: string;
+    tree_label: string;
+    unavailable_during_guide: string;
+    unavailable_during_preview: string;
+  };
   params_label: {
     check_all: string;
     layer_name: string;
