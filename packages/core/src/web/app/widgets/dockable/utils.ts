@@ -26,6 +26,7 @@ import {
   drawerContainerId,
   fixedGroupIds,
   fixedPanelIds,
+  maximumWidth,
   minFloatingHeight,
   panelConfigs,
   rightPanelWidth,
@@ -152,8 +153,7 @@ export const showPanel = (panelId: TDynamicPanelKey): void => {
     newGroup = false;
     config.position = { referenceGroup: restoreInfo[panelId].parentGroup };
   } else if (panelId === 'panelCanvases' && !restoreInfo[panelId]) {
-    // first opened from a layout saved before the pane existed: a tab beside Layers, where a reset
-    // layout puts it, rather than a floating box
+    // opened from Window › Canvases for the first time: a tab beside Layers rather than a floating box
     const layersGroup = api.getPanel('panelLayerControls')?.group;
 
     if (layersGroup) {
@@ -281,6 +281,46 @@ useCanvasStore.subscribe(
     beamboxGlobalInteraction.onCanvasModeChange(isPathPreviewMode);
   },
 );
+
+/**
+ * Width at which a docked group shows every tab whole beside its float button. Tabs keep their natural width
+ * (the strip scrolls when they do not fit), so the strip needs the sum of their widths.
+ */
+const getTabsFitWidth = (group: DockviewGroupPanel): number => {
+  const header = group.element.querySelector<HTMLElement>('.dv-tabs-and-actions-container');
+
+  if (!header) return 0;
+
+  const tabs = [...header.querySelectorAll<HTMLElement>('.dv-tab')].reduce((sum, tab) => sum + tab.scrollWidth, 0);
+  const actions = header.querySelector<HTMLElement>('.dv-right-actions-container')?.offsetWidth ?? 0;
+
+  return Math.ceil(tabs + actions);
+};
+
+/**
+ * The right-hand group starts at the panels' minimum width (260 px), where three tabs (Layers, Objects,
+ * Canvases) fit in Chinese but not in English (about 300 px) or Japanese (about 355 px). A layout that is new
+ * to the user (the default one, or Canvases added to a saved one) widens the group once to show every tab,
+ * within the panels' maximum; a width the user dragged is never changed.
+ */
+const fitControlsGroupToTabs = (framesLeft = 30): void => {
+  requestAnimationFrame(() => {
+    const group = api?.getPanel('panelLayerControls')?.group;
+
+    if (!group || group.api.location.type !== 'grid') return;
+
+    // the tab components render a frame or more after the layout is applied (longer on the first start)
+    if ([...group.element.querySelectorAll('.dv-tab')].some((tab) => !tab.textContent)) {
+      if (framesLeft > 0) fitControlsGroupToTabs(framesLeft - 1);
+
+      return;
+    }
+
+    const needed = Math.min(getTabsFitWidth(group), maximumWidth);
+
+    if (needed > group.width) group.api.setSize({ width: needed });
+  });
+};
 
 // ===== move panel =====
 export const setMovedPanel = (panel: DockviewPanelApi | null) => {
@@ -455,30 +495,21 @@ export const saveLayout = () => {
 };
 
 /**
- * A layout saved before the Canvases pane existed gets its tab once, as Window › Canvases would add
- * it: in the group of Layers and Objects, behind the tab that is showing, without taking focus. The
- * flag is set when the tab is added (or found in a new user's default layout), so a user who closes
- * it never gets it back unasked. Returns whether the tab was added.
+ * Canvases is not part of the right-hand group any more: its tab crowded Layers and Objects, and the canvas pill
+ * at the lower left of the drawing area is the chooser (owner, 2026-12-11). A saved layout that got the tab
+ * automatically while it was (`canvases-pane-introduced`) loses it once; Window › Canvases still opens the pane on
+ * demand, beside Layers. Returns whether the tab was taken out.
  */
-const introduceCanvasesPane = (): boolean => {
-  if (!api || storage.get('canvases-pane-introduced')) return false;
+const retireCanvasesPane = (): boolean => {
+  if (!api || !storage.get('canvases-pane-introduced')) return false;
 
-  if (api.getPanel('panelCanvases')) {
-    storage.set('canvases-pane-introduced', true);
+  storage.removeAt('canvases-pane-introduced');
 
-    return false;
-  }
+  const panel = api.getPanel('panelCanvases');
 
-  const group = (api.getPanel('panelLayerControls') ?? api.getPanel('panelObjectProperties'))?.group;
+  if (!panel) return false;
 
-  if (!group) return false;
-
-  const config = structuredClone(panelConfigs.panelCanvases);
-
-  config.inactive = true;
-  config.position = { referenceGroup: group.id };
-  api.addPanel(config);
-  storage.set('canvases-pane-introduced', true);
+  api.removePanel(panel);
 
   return true;
 };
@@ -506,13 +537,15 @@ export const loadLayout = (type: 'cached' | 'default' | 'storage' | 'tutorial') 
     layout = defaultLayout;
   }
 
-  let isCanvasesPaneIntroduced = false;
+  let isCanvasesPaneRetired = false;
+  // a new user (nothing saved yet) gets the default layout too
+  const isDefaultLayout = type === 'default' || !layout;
 
   try {
     disableSaveLayout = true;
     api.fromJSON(layout ?? defaultLayout);
 
-    if (type === 'storage') isCanvasesPaneIntroduced = introduceCanvasesPane();
+    if (type === 'storage') isCanvasesPaneRetired = retireCanvasesPane();
 
     api.layout(window.innerWidth, window.innerHeight - layoutConstants.topBarHeight);
 
@@ -546,8 +579,11 @@ export const loadLayout = (type: 'cached' | 'default' | 'storage' | 'tutorial') 
       disableSaveLayout = false;
     }
 
-    // keep the added tab in the saved layout, so the next start does not depend on a later layout change
-    if (isCanvasesPaneIntroduced) saveLayout();
+    // keep the layout without the tab, so the next start does not depend on a later layout change
+    if (isCanvasesPaneRetired) saveLayout();
+
+    // the resize is a layout change, saved like one the user makes
+    if (isDefaultLayout) fitControlsGroupToTabs();
   }
 };
 

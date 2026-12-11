@@ -100,7 +100,7 @@ export const defaultLayout: SerializedDockview = {
           data: {
             activeView: 'panelLayerControls',
             id: 'groupControls',
-            views: ['panelLayerControls', 'panelObjectProperties', 'panelCanvases'],
+            views: ['panelLayerControls', 'panelObjectProperties'],
           },
           size: 260,
           type: 'leaf',
@@ -117,14 +117,6 @@ export const defaultLayout: SerializedDockview = {
       id: 'panelCanvas',
       tabComponent: 'props.defaultTabComponent',
       title: 'panelCanvas',
-    },
-    panelCanvases: {
-      contentComponent: 'rightPanelCanvases',
-      id: 'panelCanvases',
-      maximumWidth: 520,
-      minimumWidth: 260,
-      tabComponent: 'props.defaultTabComponent',
-      title: 'Canvases',
     },
     panelLayerControls: {
       contentComponent: 'rightPanelLayer',

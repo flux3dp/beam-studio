@@ -142,7 +142,9 @@
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 4px 8px;
-  margin: 0 20px 20px 31px;
+  // the same 20 px from the tool bar on the left as from the right-hand panel and the bottom edge: the ruler
+  // between the tool bar and the canvas is a pale band that reads as background, not as an edge
+  margin: 0 20px 20px;
 
   @media (max-width: 600px) {
     margin-inline: 25px 10px;

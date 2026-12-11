@@ -8,7 +8,7 @@ import classNames from 'classnames';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import TabBarIcons from '@core/app/icons/tab-bar/TabBarIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
-import { useCanvasesStore, useIsMultiCanvas } from '@core/app/stores/canvases/canvasesStore';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import useI18n from '@core/helpers/useI18n';
 
@@ -45,18 +45,18 @@ export const CanvasChooserSheet = (): ReactNode => {
 };
 
 /**
- * The canvas being edited, named at the edge of the drawing area of a multi-canvas document so it
- * is clear even with the pane closed. Activating it opens the chooser.
+ * The canvas being edited, named at the lower left of the drawing area. It is the way to the canvases (the
+ * right-hand group has no Canvases tab by default), so it shows in every document, a single canvas included, where
+ * it is how the second one is added. Activating it opens the chooser.
  */
 const ActiveCanvasChip = (): ReactNode => {
   const lang = useI18n().beambox.right_panel.canvas_panel;
   const isMobile = useIsMobile();
-  const isMultiCanvas = useIsMultiCanvas();
   const isEditing = useCanvasStore((state) => state.mode === CanvasMode.Draw);
   const name = useCanvasesStore((state) => state.canvases.find(({ id }) => id === state.activeCanvasId)?.name);
   const isOpen = useCanvasChooserStore((state) => state.isOpen);
 
-  if (!isMultiCanvas || !isEditing) return null;
+  if (!isEditing || !name) return null;
 
   const chip = (
     <button

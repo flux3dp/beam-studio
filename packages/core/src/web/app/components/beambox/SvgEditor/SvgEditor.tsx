@@ -171,7 +171,7 @@ const SvgEditor = (): ReactNode => {
               {!isMobile && <PreviewFloatingBar />}
               <div className={styles['bottom-right']} ref={overlaysRef}>
                 <div className={styles.readouts}>
-                  {/* a multi-canvas document names the canvas being edited, first in the row */}
+                  {/* the canvas being edited, first in the row: it opens the canvases */}
                   <ActiveCanvasChip />
                   {/* the layer colour pill; the resolution is in the layer parameters */}
                   <div className={styles['layer-colors']} data-canvas-obstacle>

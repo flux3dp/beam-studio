@@ -12,6 +12,7 @@ jest.mock('./constants', () => ({
   drawerContainerId: 'drawer-container',
   fixedGroupIds: ['groupTools', 'groupCanvas'],
   fixedPanelIds: ['panelTools', 'panelCanvas'],
+  maximumWidth: 520,
   minFloatingHeight: 200,
   panelConfigs: { panelCanvases: { component: 'rightPanelCanvases', id: 'panelCanvases' } },
   rightPanelWidth: 260,
@@ -46,6 +47,7 @@ const mockLayout = jest.fn();
 const mockToJSON = jest.fn();
 
 const mockAddPanel = jest.fn();
+const mockRemovePanel = jest.fn();
 
 const mockApi = {
   addFloatingGroup: (...args: unknown[]) => mockAddFloatingGroup(...args),
@@ -60,6 +62,7 @@ const mockApi = {
   onWillDrop: jest.fn(),
   onWillShowOverlay: jest.fn(),
   panels: [] as unknown[],
+  removePanel: (...args: unknown[]) => mockRemovePanel(...args),
   toJSON: () => mockToJSON(),
 };
 
@@ -191,50 +194,157 @@ describe('docking a floated group back', () => {
   });
 });
 
-describe('the Canvases tab for a layout saved before the pane', () => {
-  const layersGroup = { id: 'groupControls' };
+describe('a Canvases tab added to the saved layout automatically', () => {
+  const canvasesPanel = { group: { id: 'groupControls' } };
 
   beforeEach(() => {
-    storage.removeAt('canvases-pane-introduced');
     storage.set('dockviewLayout', '{}');
     mockApi.getPanel.mockReset();
+    mockApi.getPanel.mockImplementation((id: string) => (id === 'panelCanvases' ? canvasesPanel : undefined));
   });
 
-  test('is added once beside Layers, behind the tab that shows, and the layout is saved with it', () => {
-    mockApi.getPanel.mockImplementation((id: string) =>
-      id === 'panelLayerControls' ? { group: layersGroup } : undefined,
-    );
+  test('is taken out once, and the layout is saved without it', () => {
+    storage.set('canvases-pane-introduced', true);
     loadLayout('storage');
 
-    expect(mockAddPanel).toHaveBeenCalledTimes(1);
-    expect(mockAddPanel).toHaveBeenCalledWith(
-      expect.objectContaining({ inactive: true, position: { referenceGroup: 'groupControls' } }),
-    );
-    expect(storage.get('canvases-pane-introduced')).toBe(true);
+    expect(mockRemovePanel).toHaveBeenCalledTimes(1);
+    expect(mockRemovePanel).toHaveBeenCalledWith(canvasesPanel);
+    expect(storage.get('canvases-pane-introduced')).toBeUndefined();
     expect(storage.get('dockviewLayout')).toBe(JSON.stringify({ floatingGroups: [] }));
 
-    // closed by the user, or simply the next start: never again
-    mockAddPanel.mockClear();
+    // opened again from Window › Canvases: it stays
+    mockRemovePanel.mockClear();
     loadLayout('storage');
-    expect(mockAddPanel).not.toHaveBeenCalled();
+    expect(mockRemovePanel).not.toHaveBeenCalled();
   });
 
-  test('a layout that already has it (a new user, a reset layout) only records that', () => {
-    mockApi.getPanel.mockImplementation((id: string) => (id === 'panelCanvases' ? { group: layersGroup } : undefined));
+  test('a layout never given the tab is left alone, and no tab is added', () => {
+    storage.removeAt('canvases-pane-introduced');
     loadLayout('storage');
 
+    expect(mockRemovePanel).not.toHaveBeenCalled();
     expect(mockAddPanel).not.toHaveBeenCalled();
-    expect(storage.get('canvases-pane-introduced')).toBe(true);
+    expect(storage.get('dockviewLayout')).toBe('{}');
   });
 
   test('the tutorial and default layouts are left as they are', () => {
-    mockApi.getPanel.mockImplementation((id: string) =>
-      id === 'panelLayerControls' ? { group: layersGroup } : undefined,
-    );
+    storage.set('canvases-pane-introduced', true);
     loadLayout('tutorial');
     loadLayout('default');
 
-    expect(mockAddPanel).not.toHaveBeenCalled();
-    expect(storage.get('canvases-pane-introduced')).toBeUndefined();
+    expect(mockRemovePanel).not.toHaveBeenCalled();
+    expect(storage.get('canvases-pane-introduced')).toBe(true);
+    storage.removeAt('canvases-pane-introduced');
+  });
+});
+
+describe('the right-hand group on a layout new to the user', () => {
+  const mockSetSize = jest.fn();
+
+  /** A docked group 260 px wide whose tabs are `tabWidths` px wide, beside a 28 px float button */
+  const createControlsGroup = (tabWidths: number[], location = 'grid') => {
+    const element = document.createElement('div');
+    const header = document.createElement('div');
+    const actions = document.createElement('div');
+
+    header.className = 'dv-tabs-and-actions-container';
+    tabWidths.forEach((width) => {
+      const tab = document.createElement('div');
+
+      tab.className = 'dv-tab';
+      tab.textContent = 'Tab';
+      Object.defineProperty(tab, 'scrollWidth', { value: width });
+      header.appendChild(tab);
+    });
+    actions.className = 'dv-right-actions-container';
+    Object.defineProperty(actions, 'offsetWidth', { value: 28 });
+    header.appendChild(actions);
+    element.appendChild(header);
+
+    return { api: { location: { type: location }, setSize: mockSetSize }, element, id: 'groupControls', width: 260 };
+  };
+
+  const useGroup = (group: ReturnType<typeof createControlsGroup>) =>
+    mockApi.getPanel.mockImplementation((id: string) => (id === 'panelLayerControls' ? { group } : undefined));
+
+  beforeEach(() => {
+    mockSetSize.mockClear();
+    mockApi.getPanel.mockReset();
+    storage.removeAt('canvases-pane-introduced');
+    jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      callback(0);
+
+      return 0;
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  test('a reset layout widens the group so its tabs show whole (long labels, a Path Edit tab)', () => {
+    useGroup(createControlsGroup([84, 91, 100]));
+    loadLayout('default');
+
+    expect(mockSetSize).toHaveBeenCalledWith({ width: 303 });
+  });
+
+  test('a new user (nothing saved) gets the same fit', () => {
+    storage.removeAt('dockviewLayout');
+    useGroup(createControlsGroup([84, 91, 100]));
+    loadLayout('storage');
+
+    expect(mockSetSize).toHaveBeenCalledWith({ width: 303 });
+  });
+
+  test('tabs that already fit leave the width alone, and the width stops at the panels maximum', () => {
+    useGroup(createControlsGroup([70, 70, 70]));
+    loadLayout('default');
+    expect(mockSetSize).not.toHaveBeenCalled();
+
+    useGroup(createControlsGroup([200, 200, 200]));
+    loadLayout('default');
+    expect(mockSetSize).toHaveBeenCalledWith({ width: 520 });
+  });
+
+  test('waits for the tab components to render before measuring', () => {
+    const group = createControlsGroup([84, 91, 100]);
+    const tabs = [...group.element.querySelectorAll('.dv-tab')];
+    let frames = 0;
+
+    tabs.forEach((tab) => {
+      tab.textContent = '';
+    });
+    (window.requestAnimationFrame as jest.Mock).mockImplementation((callback) => {
+      frames += 1;
+
+      // the labels arrive on the third frame
+      if (frames === 3) {
+        tabs.forEach((tab) => {
+          tab.textContent = 'Tab';
+        });
+      }
+
+      callback(0);
+
+      return 0;
+    });
+    useGroup(group);
+    loadLayout('default');
+
+    expect(frames).toBe(3);
+    expect(mockSetSize).toHaveBeenCalledWith({ width: 303 });
+  });
+
+  test('a saved layout, the tutorial layout and a floating group keep their width', () => {
+    storage.set('dockviewLayout', '{}');
+    useGroup(createControlsGroup([84, 91, 100]));
+    loadLayout('storage');
+    loadLayout('tutorial');
+
+    useGroup(createControlsGroup([84, 91, 100], 'floating'));
+    loadLayout('default');
+
+    expect(mockSetSize).not.toHaveBeenCalled();
   });
 });
