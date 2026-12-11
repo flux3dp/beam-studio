@@ -94,6 +94,13 @@ const applyPromarkExampleParams = () => {
   initState();
 };
 
+/**
+ * Where an example's bytes are read from: bundled with the desktop app (served over file://),
+ * downloaded from FLUX's bucket on web
+ */
+export const getExampleFileUrl = (path: string): string =>
+  isWeb() ? `https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/${path}` : path;
+
 const downloadExampleFile = (key: ExampleFileKey, path: string, workarea?: WorkAreaModel): void => {
   const oReq = new XMLHttpRequest();
 
@@ -106,7 +113,7 @@ const downloadExampleFile = (key: ExampleFileKey, path: string, workarea?: WorkA
     });
   };
 
-  oReq.open('GET', isWeb() ? `https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/${path}` : path, true);
+  oReq.open('GET', getExampleFileUrl(path), true);
   oReq.responseType = 'blob';
   oReq.onerror = handleFailure;
 

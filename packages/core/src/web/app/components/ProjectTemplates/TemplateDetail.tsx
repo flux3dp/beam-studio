@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { FileOutlined, LeftOutlined } from '@ant-design/icons';
+import { LeftOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
@@ -13,6 +13,7 @@ import { formatOperations, formatSize, formatStock, getEntryTitle } from '@core/
 import type { CatalogEntry } from '@core/helpers/projectTemplates/types';
 import useI18n from '@core/helpers/useI18n';
 
+import EntryPreview from './EntryPreview';
 import styles from './ProjectTemplates.module.scss';
 
 export type TemplateBrowserContext = 'editor' | 'welcome';
@@ -77,16 +78,7 @@ const TemplateDetail = ({ context, entry, homeModel, idPrefix, onBack }: Templat
         {title}
       </h3>
       <div className={styles.kind}>{entry.kind === 'machine-example' ? t.kind_machine_example : t.kind_template}</div>
-      <div className={styles.preview}>
-        {entry.kind === 'template' ? (
-          <img alt={title} src={entry.item.thumbnail} />
-        ) : (
-          <>
-            <FileOutlined aria-hidden className={styles.icon} />
-            {t.preview_unavailable}
-          </>
-        )}
-      </div>
+      <EntryPreview entry={entry} size="detail" title={title} />
       <dl className={styles.facts}>
         {entry.kind === 'template' && (
           <>

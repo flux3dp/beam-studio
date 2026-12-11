@@ -1,11 +1,10 @@
 import React from 'react';
 
-import { FileOutlined } from '@ant-design/icons';
-
 import { getEntrySummary, getEntryTitle } from '@core/helpers/projectTemplates/text';
 import type { CatalogEntry } from '@core/helpers/projectTemplates/types';
 import useI18n from '@core/helpers/useI18n';
 
+import EntryPreview from './EntryPreview';
 import styles from './ProjectTemplates.module.scss';
 
 interface TemplateCardProps {
@@ -30,10 +29,7 @@ const TemplateCard = ({ entry, id, onOpen }: TemplateCardProps): React.JSX.Eleme
         onClick={onOpen}
         type="button"
       >
-        {/* decorative: the card says the same in words */}
-        <span aria-hidden className={styles.thumbnail}>
-          {entry.kind === 'template' ? <img alt="" src={entry.item.thumbnail} /> : <FileOutlined />}
-        </span>
+        <EntryPreview entry={entry} size="card" title={title} />
         <span className={styles.text}>
           <span className={styles.name}>{title}</span>
           <span className={styles.summary} id={`${id}-summary`}>

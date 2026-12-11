@@ -2,12 +2,12 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Partly implemented on branch simon, 2026-12-10 — awaiting product-owner review. Built: the catalog, Welcome > Templates and Elements > Templates with the machine examples that ship today, the shared detail view, the independent project launch (new desktop tab, new browser tab, Welcome hand-off) and the catalog publication check. Not built: the two authored pilot templates (Leaf bookmark, Geometric gift tag), which need artwork rights and a machine QA sign-off per model and material; the catalog takes them as data (see Implementation status). |
+| Status | Partly implemented on branch simon, 2026-12-10 — awaiting product-owner review. Built: the catalog, Welcome > Templates and Elements > Templates with the machine examples that ship today, the shared detail view, the independent project launch (new desktop tab, new browser tab, Welcome hand-off) and the catalog publication check; since 2026-12-11 machine example cards and details show a picture of the example, drawn from its file and cached (decision 6). Not built: the two authored pilot templates (Leaf bookmark, Geometric gift tag), which need artwork rights and a machine QA sign-off per model and material; the catalog takes them as data (see Implementation status). |
 | Author | Product design (Codex, UI/UX designer role) |
 | Created | 2026-12-10 |
 | Target product | Beam Studio Welcome and 2D editor, Electron and web including phone |
 | Owner area | Welcome, Elements and FLUX design content, with application engineering and machine QA |
-| Related code | `packages/core/src/web/app/pages/Welcome.tsx`, `packages/core/src/web/app/components/welcome/StartSection.tsx`, `packages/core/src/web/helpers/menubar/exampleFiles.ts`, `packages/core/src/web/app/components/dialogs/ElementPanel/ElementPanelContent.tsx`, `apps/app/public/examples/`; built: `packages/core/src/web/helpers/projectTemplates/` (catalog, launch, open, publication check), `packages/core/src/web/app/components/ProjectTemplates/` (browser, list, card, detail, Welcome and drawer entries), `packages/core/src/web/app/components/dialogs/ElementPanel/SectionTabs.tsx` |
+| Related code | `packages/core/src/web/app/pages/Welcome.tsx`, `packages/core/src/web/app/components/welcome/StartSection.tsx`, `packages/core/src/web/helpers/menubar/exampleFiles.ts`, `packages/core/src/web/app/components/dialogs/ElementPanel/ElementPanelContent.tsx`, `apps/app/public/examples/`; built: `packages/core/src/web/helpers/projectTemplates/` (catalog, launch, open, publication check; example previews: `renderExampleThumbnail.ts`, `thumbnailCache.ts`, `exampleThumbnails.ts`), `packages/core/src/web/app/components/ProjectTemplates/` (browser, list, card, detail, `EntryPreview.tsx`, Welcome and drawer entries), `packages/core/src/web/app/components/dialogs/ElementPanel/SectionTabs.tsx` |
 | Source finding(s) | [40-M1, Elements](../../uiux_analytics/40-elements-library.md), [10-M1, Welcome](../../uiux_analytics/10-welcome-page.md), [21-6, menus](../../uiux_analytics/21-main-menu-and-shortcuts.md), [81-4(a), opportunities](../../uiux_analytics/81-missing-features-and-opportunities.md), [implementation index](../../uiux_analytics/00-all-findings.md) |
 | Companion PRDs | [Beginner generators](beginner-generators.md) for parameterized artwork, [Favorites and My Assets](favorites-and-my-assets.md) for personal artwork in the same drawer |
 | External repos | None for a bundled catalog. Content design and physical validation are release dependencies. |
@@ -54,6 +54,7 @@ In `apps/app/public/examples/badge.bvg` the actual layer titles are Cutting and 
 2. Open the project. Measure the 120 × 30 mm cutting outline and select the engraved leaf design independently. The work area is beamo. The document has a localized name and no previous disk or cloud destination. Changing the pattern and saving makes a personal file.
 3. Reopen the template. It has the original geometry and reviewed parameters. No task runs. The existing Welcome starter still opens its original example in one activation.
 4. In an examples-only build, find the machine example, open it and compare it with File > Examples. It has the same artwork and parameters. The card makes no tested-stock claim.
+5. Open Welcome > Templates (or Elements > Templates) without having opened any example. Within a moment the machine example card shows a small picture of the example's design, cropped to the design rather than the whole bed, and **View example** shows the same picture larger. Until the picture is drawn, the frame shows a soft light passing over a file icon (still with reduced motion) and the detail says **Loading preview…**. Reopen the catalog, or the app: the picture appears at once, without being drawn again. Edge cases: switching the model filter draws the new model's example the same way; a file that cannot be read (web offline, nothing cached yet) or drawn leaves the file icon on the card and **Preview unavailable** in the detail — never a broken image, an empty box or a sweep that does not end; the open document, its selection and undo history are untouched throughout.
 
 **P2 — browse from a work in progress**
 
@@ -66,7 +67,7 @@ In `apps/app/public/examples/badge.bvg` the actual layer titles are Cutting and 
 
 1. At 375 and 768 px with no connected device, choose Templates. Use the configured model if available. With no known model, choose beamo from **Machine model**. Browsing a model changes only the catalog filter.
 2. Select a model with no authored entries. If a valid starter exists, offer it in Machine examples and explain the empty Templates section. With neither, offer Choose another model. Show zero false-compatible designs.
-3. Load the web catalog online, then disconnect. Open a packaged template whose bytes are available locally. If only the manifest/preview is available, keep the detail and offer Retry after reconnecting. On Electron the installed authored templates work offline. Account state has no effect.
+3. Load the web catalog online, then disconnect. Open a packaged template whose bytes are available locally. If only the manifest/preview is available, keep the detail and offer Retry after reconnecting. On Electron the installed authored templates work offline. Account state has no effect. A machine example's picture drawn while online still shows offline; one never drawn shows the file icon and **Preview unavailable**, and the example's Open keeps its existing download retry.
 4. Switch models while details are loading. A previous response cannot replace the new model's results. Open a supported starter for the second model. Verify its name and work area in the destination, then return to the original project and verify its machine, bed and settings.
 
 **P4 — publish and retire content**
@@ -95,6 +96,7 @@ In `apps/app/public/examples/badge.bvg` the actual layer titles are Cutting and 
 | `helpers/fileImportHelper.ts`, tab handoff | `apps/app/src/implementations/recentMenuUpdater.ts` — an existing desktop recent opened from Welcome still reaches another tab. |
 | `interfaces/ILang.ts` and `app/lang/*.ts` | `app/lang/createI18n.ts` — existing menu and example labels resolve in all supported locales. |
 | `helpers/menubar/exampleFiles.ts`, optional `{ workarea }` on `loadExampleFile` (built 2026-12-10) | `app/components/welcome/StartSection.tsx` — Open an Example still opens the preference model's starter in one activation. `helpers/menubar/AbstractMenu.ts` — File > Examples still resolves the file against the document's work area, keeps its retry and its names. `helpers/fileImportHelper.ts` — an `example` request still opens unchanged. Without the option nothing changes; with it, the work area changes only once the bytes have arrived. |
+| `helpers/menubar/exampleFiles.ts`, the example address moved into an exported `getExampleFileUrl` (built 2026-12-11) | `loadExampleFile`, through `StartSection.tsx`, `AbstractMenu.ts`, `fileImportHelper.ts` and `openTemplate.ts` — downloads the same address as before: the bundled `examples/…` path on desktop, the FLUX S3 bucket on web; retry, names and work-area handling unchanged. `helpers/projectTemplates/exampleThumbnails.ts` — reads the same address for the preview. |
 | `app/components/dialogs/ElementPanel/ElementPanelContent.tsx`, optional `sections` (built 2026-12-10) | `app/widgets/ElementPicker/index.tsx` passes none: no tabs, the existing DOM and snapshots unchanged. |
 | `app/pages/Welcome.tsx` snapshots | `app/pages/__snapshots__/Welcome.spec.tsx.snap` gains the Templates menu item only. |
 
@@ -136,6 +138,23 @@ Check the material and layer settings before starting a job.
 4. Initialize the fresh destination document to the selected work area before calling the example loader, which resolves filenames against the target document. Use the document-local work area contract in `app/svgedit/operations/changeWorkarea.ts` and `app/stores/documentStore.ts`. The originating canvas, global preference model and physical machine selection stay intact. For authored files validate bytes, revision and variant before setting project identity. If embedded work area and manifest disagree, show the load error. Keep ordinary importer compatibility prompts for the machine features that need them. After success initialize as a fresh, named local copy with no original path, remote UUID or cloud binding. Treat it like a newly opened example until edited.
 5. Show the saved layers and settings in the normal editor. The gallery never starts a job. A user can still use the approved file as a design starting point with different stock, after reviewing its settings.
 
+### Example previews
+
+The legacy machine examples ship without a picture, so their preview is drawn from the example file itself (decision 6). The same picture serves the card and the detail (`app/components/ProjectTemplates/EntryPreview.tsx`); an authored template keeps its static, reviewed thumbnail and asks for nothing to be drawn.
+
+1. **When.** A card asks for its picture once it scrolls within 120 px of the view (`IntersectionObserver`); the detail asks at once. Each example path is asked for once per session (`requestExampleThumbnail`); examples are read and drawn one at a time, in the order asked, and the drawing waits for an idle moment (`requestIdleCallback`, at most 1 s).
+2. **How** (`helpers/projectTemplates/renderExampleThumbnail.ts`). The file is read from the address the example's Open uses (`getExampleFileUrl`). It is parsed apart from the editor and drawn as an `<img>` of an SVG data URL onto a canvas — an isolated document: nothing in it runs, it loads nothing external, its ids cannot collide with the canvas and the open document is never touched. Before drawing: scripts and `foreignObject` are removed; `use` elements that point at an `_image` preview symbol (its blob URL died with the session that saved it) point back at their vector symbol; `clip-path`, `filter` and `mask` references to ids the file does not hold (the editor's `scene_mask`, layer-colour filters) are dropped; a text with a PostScript name and no family is drawn in that family; every stroke is drawn as a hairline, as on the canvas. A first pass draws the whole work area at 1024 px on its long side to find the design (every non-transparent pixel); the design plus a 6% margin is then drawn again from the vectors at 112 px (the 56 px card frame at 2x) and 640 px (the detail) on the long side, so a hairline stays one pixel thin in both. PNG.
+3. **Cache** (`helpers/projectTemplates/thumbnailCache.ts`, contract under Data contracts). IndexedDB, shared by all tabs on desktop and by the origin on web. One record per example path; it is shown at once on the next visit, then the file is read again and hashed: the same sha-256 keeps it, other bytes (an updated example on S3 or in a release) or a raised render version draw it again and replace the picture in place. Offline, a cached picture keeps showing.
+4. **States.**
+
+| State | Card frame (56 px, decorative) | Detail preview | When |
+| --- | --- | --- | --- |
+| Loading | File icon at half strength under a slow, soft light sweep (no motion with reduced motion) | The same, with **Loading preview…**, `aria-busy` | Not drawn yet, being read or drawn |
+| Ready | The picture, fading in over 0.24 s (no fade with reduced motion) | The larger picture, alt text = project title | Drawn this session or cached |
+| Failed | File icon, still | File icon and **Preview unavailable** | File unreadable with nothing cached, not an SVG drawing, draws nothing, or the picture itself fails to load |
+
+The card's **View example** label and the detail's Open action are the same in every state: a preview that is loading or failed never blocks opening the example. Opening an example does not refresh its picture; the picture is always of the file as shipped, not of a user's edits.
+
 ### Launch content brief
 
 | Proposed item | Deliverable for content design | Release evidence |
@@ -158,7 +177,7 @@ Target beamo and Beambox II first. The dimensions and stock specify the design b
 | View example / Open example / Open project / Open in new tab | 查看範例／開啟範例／開啟專案／在新分頁開啟 |
 | Check the material and layer settings before starting a job. | 開始工作前，請確認材質與圖層參數。 |
 | No project templates for %s yet. / This project opens in the %s work area. | 目前沒有適用於 %s 的專案範本。／此專案將在 %s 的工作範圍中開啟。 |
-| Loading projects… / Opening project… | 正在載入專案⋯／正在開啟專案⋯ |
+| Loading projects… / Opening project… / Loading preview… | 正在載入專案⋯／正在開啟專案⋯／正在載入預覽… |
 | Preview unavailable / This project isn't available offline yet. | 無法顯示預覽／此專案尚無法離線開啟。 |
 | Couldn't open this project. / Allow a new tab to open this project. | 無法開啟此專案。／請允許開啟新分頁以開啟此專案。 |
 | Tab count limit reached / Example of beamo | 已達開啟分頁上限／beamo 範例 |
@@ -166,7 +185,7 @@ Target beamo and Beambox II first. The dimensions and stock specify the design b
 
 Localize existing example names via `helpers/menubar/exampleLabels.ts`. Give each card one focusable button named for the project, with size, stock and type as its description. Decorative previews have empty alt text when the card supplies the same information. Tabs support arrows/Home/End, buttons Enter/Space. On drill-down, focus the title. Esc returns to the list before closing the drawer. Announce loading and completion once. Keep Back active on failure. Wrap action rows at 375 px, keep primary action visible above the phone safe area and retain focus when rotating the tablet.
 
-Loading shows reserved rows. Missing preview for a legacy example shows its name and a generic file icon. A failed load retains the selected item and offers Retry. A signed-out or disconnected user sees the full locally eligible catalog. In an inner-engraving canvas omit Templates. Welcome can still start a separate 2D project. Marketplace links and generator shortcuts stay at their existing entries to keep this list about whole projects.
+Loading shows reserved rows. A legacy example's preview is drawn from its file, with the loading and failed states of Example previews; until then, or if it cannot be drawn, the card shows its name and a generic file icon. A failed load retains the selected item and offers Retry. A signed-out or disconnected user sees the full locally eligible catalog. In an inner-engraving canvas omit Templates. Welcome can still start a separate 2D project. Marketplace links and generator shortcuts stay at their existing entries to keep this list about whole projects.
 
 ## Data contracts
 
@@ -178,12 +197,13 @@ Loading shows reserved rows. Missing preview for a legacy example shows its name
 | variants | Explicit work area/model, module, scene asset, content checksum, layer-role mapping and reviewed settings for that combination. Publish only approved combinations. |
 | content record | Maintainer, artwork provenance/reuse permission, sample and QA sign-off tied to the scene checksum, stock and module. Internal sign-off stays out of the customer UI. |
 | launch request | Item ID + revision + variant ID, or eligible existing example key. Destination resolves local manifest again. Unknown/retired requests fail closed with Back. |
+| example preview cache (built 2026-12-11) | IndexedDB database `beam-studio-example-thumbnails`, store `thumbnails`, key = example path (`examples/badge.bvg`; models sharing a file share its record). Value `{ card: Blob, detail: Blob, checksum, renderVersion, usedAt }`: PNGs at 112 and 640 px on the long side, sha-256 (hex) of the example bytes they were drawn from, `THUMBNAIL_RENDER_VERSION` of the renderer, last time shown (ms). A record is used only when its render version is current, and kept only while the file's checksum matches. At most 16 records, least recently shown evicted first; a record over 1 MiB is not stored. Derived data only: no user content, safe to delete at any time. |
 
 Bundle authored vector scenes without external fonts/images, scripts, cloud references, machine IDs or saved task state. Each user project contains its geometry and settings and can outlive its template version. Never update users' copies from the catalog.
 
 ## Performance / packaging
 
-Use the shared assets copy already configured in `apps/app/webpack.config.js` and `apps/web/webpack.config.js` for the pilot. Load only manifest and visible card thumbnails when browsing, and one scene on Open. Budget 2 MiB for the pilot’s compressed scenes and thumbnails combined, with 100 KiB per thumbnail. Check actual build outputs and web precache impact (`apps/web/webpack.prod.js`). Desktop assets ship in the release. A web install can use available cached assets. First-time web access requires the app and catalog bytes. Legacy web examples retain their existing download path.
+Use the shared assets copy already configured in `apps/app/webpack.config.js` and `apps/web/webpack.config.js` for the pilot. Load only manifest and visible card thumbnails when browsing, and one scene on Open. Budget 2 MiB for the pilot’s compressed scenes and thumbnails combined, with 100 KiB per thumbnail. Check actual build outputs and web precache impact (`apps/web/webpack.prod.js`). Desktop assets ship in the release. A web install can use available cached assets. First-time web access requires the app and catalog bytes. Legacy web examples retain their existing download path. A machine example's preview reads that same file once per session (a desktop file read, or a web download the browser can usually serve from its cache) and draws it at most once per file version: in Jest's DOM, preparing the eight starter files takes 0.4–17 ms each and serialising them for the three draws 0.3–26 ms, and finding the design on a 1024 × 683 scan about 1 ms; the image decoding and drawing itself is measured only in a browser. The cache holds about 8 records of tens of KiB.
 
 ## Rollout (PR plan)
 
@@ -198,12 +218,13 @@ Use the shared assets copy already configured in `apps/app/webpack.config.js` an
 3. ~~**Where a web launch request travels.**~~ Built 2026-12-10; the product owner has not confirmed it yet. In the editor hash (`#/studio/beambox?template-example=…&template-workarea=…`, or `template-id`/`template-revision`/`template-variant`), taken and removed with `history.replaceState` when the editor starts, before any exact-hash check runs. Not in the page query: the web service worker precaches the bare page URL only, so a query string would break an offline launch.
 4. ~~**Geometry mismatch in the publication check.**~~ Built 2026-12-10; the product owner has not confirmed it yet. The check compares the card's finished size with QA's measured sample (±0.5 mm) and requires a layer for every operation on the card. Reading bounds out of the scene itself is left to QA's card/detail/canvas comparison in P4.1.
 5. ~~**Desktop tab limit.**~~ Built 2026-12-10; the product owner has not confirmed it yet. The detail view says "Tab count limit reached" in place, instead of the generic alert `checkTabCount` raises, and keeps the detail open.
+6. ~~**Where machine example previews come from.**~~ Decided and built 2026-12-11; the product owner has not confirmed it yet. The owner suggested rendering and caching an example's thumbnail once it has been opened. Built instead: the card draws the example from its own file, off-screen, without opening it, and caches the picture (Example previews). Every card has a picture on the first visit instead of only after each example has been opened once; a picture taken from the canvas after opening would race with the user's first edits and would show the editor's view rather than the file. The capture after open was not added on top: there is one example per model, so the off-screen drawing already costs one file read per model.
 
 ## Risks & follow-ups
 
 No cut, stock, module compatibility, content rights, staffing or live example URL was verified for the proposed items. A store integration would separately need catalog/search, entitlement verification, licensed download and revocation from Design Market. There is no such dependency in this release. If trial participants need a size or name field before opening the file, route that evidence to the beginner generator brief.
 
-## Implementation status (2026-12-10)
+## Implementation status (2026-12-11)
 
 | Item | State | Where |
 | --- | --- | --- |
@@ -213,6 +234,7 @@ No cut, stock, module compatibility, content rights, staffing or live example UR
 | Elements > Icons / Templates tabs on the canvas drawer and the phone sheet; none in the generators' picker or an inner engraving document | Built | `ElementPanel/SectionTabs.tsx`, `ElementPanelContent.spec.tsx`, `ElementPanel.spec.tsx`, `SectionTabs.spec.tsx`, `widgets/ElementPicker/index.spec.tsx` |
 | Launch: Welcome hand-off (web same tab, desktop new tab), editor → new desktop tab with tab-count guard, editor → new browser tab with blocked-tab message, double-activation guard | Built | `helpers/projectTemplates/launch.ts`, `launch.spec.ts` |
 | Destination: resolve again, set the selected work area once the bytes are in, fresh named copy without path or cloud link; authored scenes checked against their checksum | Built | `helpers/projectTemplates/openTemplate.ts`, `openTemplate.spec.ts`, `helpers/menubar/exampleFiles.spec.ts`, `helpers/fileImportHelper.spec.ts` |
+| Machine example previews: drawn off-screen from the example file when a card comes into view, cropped to the design, cached by path and file checksum in IndexedDB; loading, ready and failed states shared by card and detail | Built 2026-12-11 | `helpers/projectTemplates/renderExampleThumbnail.ts`, `thumbnailCache.ts`, `exampleThumbnails.ts` and their specs, `app/components/ProjectTemplates/EntryPreview.tsx`, `TemplateBrowser.spec.tsx` |
 | Leaf bookmark and Geometric gift tag artwork, thumbnails, `project_templates.items` titles, QA sign-offs | Not built: needs artwork rights and a physical test per model/material | add entries to `projectTemplates` in `catalog.ts` and files to `packages/core/src/web/assets/assets/project-templates/` |
 | Reserved loading rows, "This project isn't available offline yet." | Not built: the catalog is bundled and synchronous, so nothing loads; machine examples keep their existing download path and retry alert | — |
 | Moderated trial (rollout step 3) | Not built: product research | — |
@@ -226,4 +248,5 @@ Acceptance criteria that need the authored pilot (P1.1–P1.3, P2.1–P2.2 as wr
 | P1 | Compare legacy starter from Welcome card, gallery and menu. Compare every new variant with its signed-off dimensions, layers and stock. Save/edit/reopen twice. |
 | P2 | Modified local and cloud-bound originals, new/blocked/max tabs, double activation, read failure, canceled mode switch, ordinary Elements insert and embedded keychain/stamp picker. Compare original identity, selection and undo stack. |
 | P3 | No connected device, skipped setup, model changed mid-read, unsupported model/Promark source, published/unpublished variants, cold and warm offline web, offline desktop. Check keyboard and screen-reader navigation at 375/768/1440 px in en/zh-TW. |
+| P1.5 (example previews) | Unit: `renderExampleThumbnail.spec.ts` (preparation of every shipped starter file, crop and sizes), `exampleThumbnails.spec.ts` (once per session, one at a time, cache hit, changed bytes, older renderer, offline with and without a cached picture, undrawable file), `thumbnailCache.spec.ts` (bound and eviction), `TemplateBrowser.spec.tsx` (card and detail in each state, broken image). In a browser, on desktop and web: each model's starter picture against the opened example (design, crop, text font, raster images of Beambox II, HEXA RF and Promark), the time to the first picture with an empty cache, the sweep with and without reduced motion, a second visit and a reload served from the cache, web offline with and without a cached picture. |
 | P4 | Build fixtures with ambiguous model, missing artwork, bad checksum and incorrect bounds. Retest physical samples per revision. Open an earlier saved user copy after removing its source from the new catalog. |

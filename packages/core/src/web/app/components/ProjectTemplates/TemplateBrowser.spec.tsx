@@ -15,6 +15,14 @@ jest.mock('@core/helpers/projectTemplates/launch', () => ({
   launchTemplate: (...args: unknown[]) => mockLaunchTemplate(...args),
 }));
 
+const mockRequestExampleThumbnail = jest.fn();
+
+// the store is real, so a test can put a picture in it; reading and drawing are covered in exampleThumbnails.spec
+jest.mock('@core/helpers/projectTemplates/exampleThumbnails', () => ({
+  ...jest.requireActual('@core/helpers/projectTemplates/exampleThumbnails'),
+  requestExampleThumbnail: (...args: unknown[]) => mockRequestExampleThumbnail(...args),
+}));
+
 let mockTemplates: any[] = [];
 
 jest.mock('@core/helpers/projectTemplates/catalog', () => {
@@ -26,6 +34,7 @@ jest.mock('@core/helpers/projectTemplates/catalog', () => {
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import i18n from '@core/helpers/i18n';
+import { useExampleThumbnailStore } from '@core/helpers/projectTemplates/exampleThumbnails';
 import type { AuthoredTemplate } from '@core/helpers/projectTemplates/types';
 
 import TemplateBrowser from './TemplateBrowser';
@@ -71,6 +80,7 @@ describe('TemplateBrowser', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockTemplates = [];
+    useExampleThumbnailStore.setState({ thumbnails: {} });
     mockGetStarterExampleKey.mockImplementation((model: string) => starters[model] ?? null);
     mockLaunchTemplate.mockReturnValue('opened');
   });
@@ -232,5 +242,83 @@ describe('TemplateBrowser', () => {
     expect(() => getByRole('button', { name: 'Geometric gift tag' })).toThrow();
 
     delete i18n.lang.project_templates.items;
+  });
+  describe('previews of machine examples', () => {
+    const badge = 'examples/badge.bvg';
+    const setThumbnail = (state: any) =>
+      act(() => useExampleThumbnailStore.setState({ thumbnails: { [badge]: state } }));
+
+    test('a card asks for its example drawn, and shows a soft placeholder until it is ready', () => {
+      const { container, getByRole } = render(<TemplateBrowser context="welcome" homeModel="fbm1" />);
+      const frame = () => getByRole('button', { name: 'Example of beamo' }).querySelector('.thumbnail')!;
+
+      expect(mockRequestExampleThumbnail).toHaveBeenCalledWith(badge);
+      expect(frame()).toHaveClass('pending');
+      expect(frame().querySelector('img')).toBeNull();
+
+      setThumbnail({ card: 'blob:card', detail: 'blob:detail', status: 'ready' });
+      expect(frame()).not.toHaveClass('pending');
+      // decorative on the card: the card names the project in words
+      expect(container.querySelector('.thumbnail img')).toHaveAttribute('src', 'blob:card');
+      expect(container.querySelector('.thumbnail img')).toHaveAttribute('alt', '');
+    });
+
+    test('the detail shows the larger picture, named for the project', () => {
+      setThumbnail({ card: 'blob:card', detail: 'blob:detail', status: 'ready' });
+
+      const { getByRole } = render(<TemplateBrowser context="welcome" homeModel="fbm1" />);
+
+      fireEvent.click(getByRole('button', { name: 'Example of beamo' }));
+      expect(getByRole('img', { name: 'Example of beamo' })).toHaveAttribute('src', 'blob:detail');
+    });
+
+    test('the detail says the preview is loading, then that it is unavailable when it fails', () => {
+      setThumbnail({ status: 'loading' });
+
+      const { getByRole, getByText, queryByText } = render(<TemplateBrowser context="editor" homeModel="fbm1" />);
+
+      fireEvent.click(getByRole('button', { name: 'Example of beamo' }));
+
+      const preview = getByText('Loading preview…');
+
+      expect(preview).toHaveAttribute('aria-busy', 'true');
+      expect(preview).toHaveClass('pending');
+
+      setThumbnail({ status: 'failed' });
+      expect(queryByText('Loading preview…')).toBeNull();
+      expect(getByText('Preview unavailable')).not.toHaveClass('pending');
+
+      // the card falls back to the file icon, not a broken picture
+      fireEvent.click(getByRole('button', { name: 'Back' }));
+
+      const frame = getByRole('button', { name: 'Example of beamo' }).querySelector('.thumbnail')!;
+
+      expect(frame).not.toHaveClass('pending');
+      expect(frame.querySelector('img')).toBeNull();
+      expect(frame.querySelector('.anticon-file')).not.toBeNull();
+    });
+
+    test('a picture that does not load falls back to the icon instead of a broken image', () => {
+      setThumbnail({ card: 'blob:revoked', detail: 'blob:revoked-detail', status: 'ready' });
+
+      const { getByRole } = render(<TemplateBrowser context="welcome" homeModel="fbm1" />);
+      const frame = getByRole('button', { name: 'Example of beamo' }).querySelector('.thumbnail')!;
+
+      fireEvent.error(frame.querySelector('img')!);
+      expect(frame.querySelector('img')).toBeNull();
+      expect(frame).not.toHaveClass('pending');
+      expect(frame.querySelector('.anticon-file')).not.toBeNull();
+    });
+
+    test('an authored template uses its own preview and asks for nothing to be drawn', () => {
+      mockTemplates = [giftTag];
+      mockGetStarterExampleKey.mockReturnValue(null);
+
+      const { container } = render(<TemplateBrowser context="welcome" homeModel="fbb2" />);
+
+      expect(container.querySelector('.thumbnail img')).toHaveAttribute('src', 'assets/project-templates/gift-tag.png');
+      expect(container.querySelector('.thumbnail')).not.toHaveClass('pending');
+      expect(mockRequestExampleThumbnail).not.toHaveBeenCalled();
+    });
   });
 });
