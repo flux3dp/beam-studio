@@ -162,7 +162,7 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
         showColorPanel ? (
           <ColorPanel elem={elem} key="color" />
         ) : isMobile && !is3d && !isSingleLineFont(matchedElem) ? (
-          <InFillBlock elems={[elem]} key="fill" />
+          <InFillBlock elems={[elem]} key="fill" variant="text" />
         ) : null,
       ])
       .with(P.union('image', 'img'), () =>
@@ -182,7 +182,7 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
           return [
             <TextOptions elem={elem} isTextPath={includeTextPath} key="textpath" textElements={textElems} />,
             !includeTextPath && isMobile && !isAllSingleLineFont(textElems) ? (
-              <InFillBlock elems={[elem]} key="fill" />
+              <InFillBlock elems={[elem]} key="fill" variant="text" />
             ) : null,
           ];
         }

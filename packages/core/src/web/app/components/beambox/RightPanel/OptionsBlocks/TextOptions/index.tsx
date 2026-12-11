@@ -629,7 +629,7 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
       <LineSpacingBlock onSizeChange={handleSizeChange} textElements={textElements} />
       <LetterSpacingBlock onSizeChange={handleSizeChange} textElements={textElements} />
       {renderVerticalTextSwitch()}
-      {!showColorPanel && !isMobile && !isSingleLine && <InFillBlock elems={[elem]} />}
+      {!showColorPanel && !isMobile && !isSingleLine && <InFillBlock elems={[elem]} variant="text" />}
     </>
   );
 
@@ -650,8 +650,8 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
           onValueChange={handleVerticalAlignChange}
           value={verticalAlign.value}
         />
-        {!isSingleLine && <InFillBlock elems={textElements} label={langOptionPanel.text_infill} />}
-        <InFillBlock elems={path} id="path_infill" label={langOptionPanel.path_infill} />
+        {!isSingleLine && <InFillBlock elems={textElements} label={langOptionPanel.text_infill} variant="text" />}
+        <InFillBlock elems={path} id="path_infill" label={langOptionPanel.path_infill} variant="text" />
       </>
     );
   };

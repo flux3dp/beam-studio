@@ -46,7 +46,7 @@ An operator alternates between engraving the interior of a shape and cutting a p
 | Shared entry point | Caller and regression contract |
 |---|---|
 | InFillBlock and its stylesheet | OptionsPanel — same eligibility, tutorial target and fill history. |
-| InFillBlock | TextOptions — preserve ordinary text and independently labelled text/path fill controls. |
+| InFillBlock | TextOptions — preserve ordinary text and independently labelled text/path fill controls. The first build broke this (the bucket, label and switch row squeezed into the font row); since 2026-12-12 every text call site passes `variant="text"`, which renders the original controls: the bucket button alone on desktop, the labelled switch on a text path, the panel item on mobile (`InFillBlock.spec.tsx`, "text variant"). |
 | OptionsPanel | ObjectPanel — leave colour, variable text, image, group and 3D options available in their current cases. |
 | svgcanvas.setElementFill | setElemsFill and colour operations — preserve fill colour/opacity and restore all changed attributes on undo. |
 | Job serialization | Go / Export FLUX Task — use the active canvas and the same thumbnail, layer identities and machine parameters. |

@@ -233,6 +233,61 @@ describe('should render correctly', () => {
   });
 });
 
+describe('text variant', () => {
+  afterEach(() => {
+    jest.resetAllMocks();
+    useScreenStore.setState({ isMobile: false });
+  });
+
+  test.each([
+    [{ isAllFilled: false, isAnyFilled: false }, 'false'],
+    [{ isAllFilled: true, isAnyFilled: true }, 'true'],
+    [{ isAllFilled: false, isAnyFilled: true }, 'mixed'],
+  ])('ordinary text keeps the bucket button alone (%j)', (filledInfo, pressed) => {
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue(filledInfo);
+    document.body.innerHTML = '<div id="flux" />';
+
+    render(<InFillBlock elems={[document.getElementById('flux')]} variant="text" />);
+
+    const button = screen.getByRole('button', { name: tOption.fill });
+
+    expect(button).toHaveAttribute('aria-pressed', pressed);
+    expect(screen.queryByRole('switch')).toBeNull();
+    // no visible label beside the bucket: it shares its row with the spacing controls
+    expect(screen.queryByText(tOption.fill)).toBeNull();
+
+    fireEvent.click(button);
+    expect(pressed === 'false' ? setElemsFill : setElemsUnfill).toHaveBeenCalledTimes(1);
+  });
+
+  test('a text path keeps its labelled switches, without the bucket', () => {
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue({ isAllFilled: true, isAnyFilled: true });
+    document.body.innerHTML = '<div id="flux" />';
+
+    const { container } = render(
+      <InFillBlock elems={[document.getElementById('flux')]} label={tOption.path_infill} variant="text" />,
+    );
+
+    expect(screen.getByRole('switch', { name: tOption.path_infill })).toBeChecked();
+    expect(container.querySelector('svg')).toBeNull();
+  });
+
+  test('mobile keeps the panel item', () => {
+    useScreenStore.setState({ isMobile: true });
+    isElemFillable.mockReturnValue(true);
+    calcElemFilledInfo.mockReturnValue({ isAllFilled: false, isAnyFilled: false });
+    document.body.innerHTML = '<div id="flux" />';
+
+    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} variant="text" />);
+
+    expect(container.querySelector('#infill')).toHaveTextContent(tOption.fill);
+    fireEvent.click(container.querySelector('#infill')!);
+    expect(setElemsFill).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('should render correctly in mobile', () => {
   beforeEach(() => {
     jest.resetAllMocks();

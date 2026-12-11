@@ -22,3 +22,25 @@
 .control {
   display: inline-flex;
 }
+
+// variant="text": the text panel keeps its own controls. Filled turns the bucket blue; a partly filled
+// selection has its own half-filled glyph and needs no frame around the button.
+.tooltip-wrapper {
+  display: inline-flex;
+
+  .filled {
+    @include mixins.selected-tool;
+  }
+
+  .mixed {
+    position: relative;
+  }
+}
+
+.option-block {
+  @include mixins.option-block();
+
+  .option-label {
+    @include mixins.option-label();
+  }
+}
