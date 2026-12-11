@@ -35,7 +35,7 @@ const getImportLayerNames = (importCmd: object): Map<string, string> => {
 };
 
 const importSvgString = async (
-  xmlString: string,
+  source: Document | string,
   {
     hidden = false,
     layerName,
@@ -71,7 +71,7 @@ const importSvgString = async (
     return use_el;
   }
 
-  const newDoc = svgedit.utilities.text2xml(xmlString);
+  const newDoc = typeof source === 'string' ? svgedit.utilities.text2xml(source) : source;
 
   svgCanvas.prepareSvg(newDoc);
 

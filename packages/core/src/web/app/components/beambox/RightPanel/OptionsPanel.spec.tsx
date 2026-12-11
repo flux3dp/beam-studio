@@ -8,6 +8,7 @@ jest.mock('@core/helpers/variableText', () => ({
   isVariableTextSupported: () => true,
 }));
 
+jest.mock('./OptionsBlocks/DashOptions', () => 'dummy-dash-options');
 jest.mock('./OptionsBlocks/ImageOptions', () => 'dummy-image-options');
 jest.mock('./OptionsBlocks/InFillBlock', () => 'dummy-infill-block');
 jest.mock('./OptionsBlocks/RectOptions', () => 'dummy-rect-options');
@@ -73,7 +74,7 @@ describe('should render correctly', () => {
   test.each([
     ['line', '<line id="elem" />'],
     ['open path', '<path id="elem" d="M0 0 L10 10" />'],
-  ])('a %s shows no empty Options heading', (_, html) => {
+  ])('a %s shows dash options without infill', (_, html) => {
     // not a full-colour layer, so the infill block is what would be shown
     mockGetData.mockReturnValue(false);
     mockIsElemFillable.mockReturnValue(false);
@@ -81,7 +82,8 @@ describe('should render correctly', () => {
 
     const { container } = render(<OptionsPanel elem={getElem('elem')} />);
 
-    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.getByRole('heading')).toBeInTheDocument();
+    expect(container.querySelector('dummy-dash-options')).toBeInTheDocument();
     expect(container.querySelector('dummy-infill-block')).not.toBeInTheDocument();
   });
 

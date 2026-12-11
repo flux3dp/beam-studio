@@ -22,6 +22,17 @@ export interface IRect {
   y: number;
 }
 
+export interface SvgStringOptions {
+  canvasId?: string;
+  expandDashes?: boolean;
+  fixTopExpansion?: boolean;
+  /** a file writer's scene: adds the file notes metadata (never with canvasId) */
+  includeFileNotes?: boolean;
+  unit?: Units;
+}
+
+export type PrepareJobScene = (detached: Element) => Promise<unknown>;
+
 export default interface ISVGCanvas {
   addCommandToHistory: (command: ICommand) => void;
   addSvgElementFromJson<T = SVGElement>(obj: { attr: any; curStyles?: boolean; element: string }): T;
@@ -78,12 +89,8 @@ export default interface ISVGCanvas {
    * @param opts.canvasId a job's scene: only that canvas's layers (and no canvas registry) of a
    * multi-canvas document; omitted for a save, which always holds the whole document
    */
-  getSvgString: (opts?: {
-    canvasId?: string;
-    fixTopExpansion?: boolean;
-    includeFileNotes?: boolean;
-    unit?: Units;
-  }) => string;
+  getSvgString(opts: SvgStringOptions & { prepareJobScene: PrepareJobScene }): Promise<string>;
+  getSvgString(opts?: SvgStringOptions): string;
   getVisibleElementsAndBBoxes: (elems?: SVGElement[]) => Array<{ bbox: IRect; elem: Element }>;
   getZoom: () => number; // Old getter for current_zoom
   groupSelectedElements: (isSubCmd?: boolean) => void | { command: BaseHistoryCommand; group: SVGGElement };

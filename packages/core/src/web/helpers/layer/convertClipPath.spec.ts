@@ -338,3 +338,26 @@ describe('convertClipPath', () => {
     expect(document.body.innerHTML).toBe(before);
   });
 });
+
+test('clips the already segmented job scene and leaves a matching live clip alone', async () => {
+  buildDom({ content: '<path id="original" d="M0 0h40" stroke-dasharray="5 5" />' });
+
+  const before = document.body.innerHTML;
+  const doc = new DOMParser().parseFromString(
+    '<svg xmlns="http://www.w3.org/2000/svg" id="svgcontent"><defs><clipPath id="cut"><rect x="3" y="0" width="20" height="10"/></clipPath></defs>' +
+      '<g class="layer"><path fill="none" stroke="black" clip-path="url(#cut)" d="M0 5h5M10 5h5M20 5h5"/></g></svg>',
+    'image/svg+xml',
+  );
+
+  await convertClipPath(doc.documentElement);
+
+  const item = paper.PathItem.create(doc.querySelector('g path')!.getAttribute('d'));
+
+  expect(item.children.map((child) => [child.firstSegment.point.x, child.lastSegment.point.x])).toEqual([
+    [3, 5],
+    [10, 15],
+    [20, 23],
+  ]);
+  expect(doc.querySelector('clipPath')).toBeNull();
+  expect(document.body.innerHTML).toBe(before);
+});

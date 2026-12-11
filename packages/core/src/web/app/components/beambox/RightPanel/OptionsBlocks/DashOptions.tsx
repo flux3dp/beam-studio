@@ -1,0 +1,182 @@
+import React, { useEffect, useReducer, useState } from 'react';
+
+import { Pagination, Select } from 'antd';
+
+import alertCaller from '@core/app/actions/alert-caller';
+import constant from '@core/app/actions/beambox/constant';
+import { useIsMobile } from '@core/app/stores/screenStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
+import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
+import { dashArray, dashed, dashOffset, dotted, hasComplexPath, readPattern } from '@core/app/svgedit/dashes/pattern';
+import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import useI18n from '@core/helpers/useI18n';
+import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+
+import styles from './DashOptions.module.scss';
+import OptionsInput from './OptionsInput';
+import SelectionSwitch from './SelectionSwitch';
+
+let svgCanvas: ISVGCanvas;
+
+getSVGAsync(({ Canvas }) => {
+  svgCanvas = Canvas;
+});
+
+interface DashOptionsProps {
+  elems: Element[];
+  infill: React.ReactNode;
+}
+
+const same = <T,>(values: T[]) => values.every((value) => value === values[0]);
+const preset = (array: number[]) => {
+  const matches = (expected: number[]) =>
+    array.length === expected.length && array.every((v, i) => Math.abs(v - expected[i]) < 1e-4);
+
+  if (matches(dotted)) return 'dotted';
+
+  if (matches(dashed)) return 'dashed';
+
+  return 'custom';
+};
+
+export default function DashOptions({ elems, infill }: DashOptionsProps): React.JSX.Element {
+  const lang = useI18n().beambox.right_panel.object_panel.option_panel;
+  const t = lang.dash;
+  const mobile = useIsMobile();
+  const isInch = useStorageStore((state) => state.isInch);
+  const [page, setPage] = useState(1);
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+
+  useEffect(() => {
+    const observer = new MutationObserver(refresh);
+
+    elems.forEach((elem) =>
+      observer.observe(elem, { attributeFilter: ['fill', 'fill-opacity', dashArray, dashOffset] }),
+    );
+
+    return () => observer.disconnect();
+  }, [elems]);
+
+  const disabled = elems.some((elem) => svgCanvas.calcElemFilledInfo(elem).isAnyFilled);
+  const arrays = elems.map(readPattern);
+  const active = arrays.some((array) => array.length > 0);
+  const mixed = active && arrays.some((array) => !array.length);
+  const presets = arrays.map(preset);
+  const entries = arrays.reduce((count, array) => Math.min(count, array.length), arrays[0]?.length ?? 0);
+  const currentPage = Math.min(page, Math.ceil(entries / 4));
+  const start = Math.max(0, (currentPage - 1) * 4);
+  const apply = (attributes: Parameters<typeof editDashes>[1]) => {
+    const batch = editDashes(elems, attributes);
+
+    if (batch.isEmpty()) return;
+
+    svgCanvas.addCommandToHistory(batch);
+    svgCanvas.call('changed', elems);
+    refresh();
+  };
+  const toggle = () => {
+    if (disabled) return;
+
+    if (!active && elems.some(hasComplexPath)) {
+      alertCaller.popUp({ message: t.warning, messageIcon: 'notice' });
+    }
+
+    apply(active ? clearDashes : () => ({ [dashArray]: dashed.join(' ') }));
+  };
+  const field = (label: string, values: number[], commit: (value: number) => void, key: string, min?: number) => (
+    <label className={styles.field} key={key}>
+      {label}
+      <OptionsInput
+        aria-label={label}
+        displayMultiValue={!same(values)}
+        isInch={isInch}
+        min={min}
+        onChange={(value) => {
+          if (value !== null) commit(Number((value * constant.dpmm).toFixed(6)));
+        }}
+        outOfRange="reject"
+        precision={4}
+        unit={isInch ? 'in' : 'mm'}
+        value={(values[0] || 0) / constant.dpmm}
+        width={80}
+      />
+    </label>
+  );
+
+  return (
+    <div className={mobile ? styles.mobile : styles.block}>
+      <div className={styles.toggles}>
+        {infill}
+        <div className={styles.row}>
+          <label htmlFor="dashed-line">{t.title}</label>
+          <SelectionSwitch
+            aria-description={disabled ? t.disabled : undefined}
+            aria-label={t.title}
+            checked={active && !disabled}
+            disabled={disabled}
+            id="dashed-line"
+            mixed={mixed && !disabled}
+            onChange={toggle}
+          />
+        </div>
+      </div>
+      {disabled && <span className={styles.hint}>{t.disabled}</span>}
+      {active && !disabled && !mixed && (
+        <div className={styles.fields}>
+          <label className={styles.field}>
+            {t.pattern}
+            <Select
+              aria-label={t.pattern}
+              onChange={(value) => apply(() => ({ [dashArray]: (value === 'dotted' ? dotted : dashed).join(' ') }))}
+              options={[
+                { label: t.dashed, value: 'dashed' },
+                { label: t.dotted, value: 'dotted' },
+                ...(presets.includes('custom') ? [{ disabled: true, label: t.custom, value: 'custom' }] : []),
+              ]}
+              placeholder="—"
+              size="small"
+              value={same(presets) ? presets[0] : undefined}
+            />
+          </label>
+          {entries > 4 && (
+            <Pagination
+              current={currentPage}
+              onChange={setPage}
+              pageSize={4}
+              showSizeChanger={false}
+              simple
+              size="small"
+              total={entries}
+            />
+          )}
+          {Array.from({ length: Math.min(4, entries - start) }, (_, entry) => {
+            const i = entry + start;
+            const label = i % 2 ? t.gap : t.length;
+            const name = arrays.some((array) => array.length > 2) ? `${label} ${Math.floor(i / 2) + 1}` : label;
+
+            return field(
+              name,
+              arrays.map((array) => array[i]),
+              (value) =>
+                apply((elem) => {
+                  const array = readPattern(elem);
+
+                  array[i] = value;
+
+                  return { [dashArray]: array.some(Boolean) ? array.join(' ') : elem.getAttribute(dashArray) };
+                }),
+              String(i),
+              0,
+            );
+          })}
+          {field(
+            lang.offset,
+            elems.map((elem) => Number(elem.getAttribute(dashOffset))),
+            (value) => apply(() => ({ [dashOffset]: value ? String(value) : null })),
+            'offset',
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

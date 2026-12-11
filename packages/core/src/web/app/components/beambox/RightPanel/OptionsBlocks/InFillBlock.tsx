@@ -1,9 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
-import { Button, ConfigProvider, Switch } from 'antd';
-import classNames from 'classnames';
-
-import { iconButtonTheme } from '@core/app/constants/antd-config';
 import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -13,9 +9,9 @@ import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import HintTooltip from '../HintTooltip';
-import ObjectPanelItem from '../ObjectPanelItem';
 
 import styles from './InFillBlock.module.scss';
+import SelectionSwitch from './SelectionSwitch';
 
 let svgCanvas: ISVGCanvas;
 
@@ -54,11 +50,19 @@ const InFillBlock = ({ elems, id = 'infill', label }: Props): React.ReactNode =>
       isFillable,
     };
   };
-  const [fillInfo, setFillInfo] = useState(calculateFillInfo(elems));
+  const [fillInfo, setFillInfo] = useState(() => calculateFillInfo(elems));
   const { isAllFilled, isAnyFilled, isFillable } = fillInfo;
 
   useDidUpdateEffect(() => {
     setFillInfo(calculateFillInfo(elems));
+  }, [elems]);
+
+  useEffect(() => {
+    const observer = new MutationObserver(() => setFillInfo(calculateFillInfo(elems)));
+
+    elems.forEach((element) => observer.observe(element, { attributeFilter: ['fill', 'fill-opacity'], subtree: true }));
+
+    return () => observer.disconnect();
   }, [elems]);
 
   if (!isFillable) {
@@ -82,41 +86,31 @@ const InFillBlock = ({ elems, id = 'infill', label }: Props): React.ReactNode =>
 
   const isPartiallyFilled = isAnyFilled && !isAllFilled;
 
-  return isMobile ? (
-    <ObjectPanelItem.Item
-      content={<Switch checked={isAnyFilled} />}
+  const control = (
+    <SelectionSwitch
+      aria-description={lang.fill_desc}
+      aria-label={label || lang.fill}
+      checked={isAnyFilled}
       id={id}
-      label={label || lang.fill}
-      onClick={onClick}
+      mixed={isPartiallyFilled}
+      onChange={onClick}
     />
-  ) : label ? (
-    <div className={styles['option-block']} key="infill">
-      <div className={styles.label}>{label}</div>
-      <HintTooltip className={styles['tooltip-wrapper']} inline title={lang.fill_desc}>
-        <Switch
-          aria-description={lang.fill_desc}
-          aria-label={label}
-          checked={isAnyFilled}
-          onClick={onClick}
-          size="small"
-        />
-      </HintTooltip>
+  );
+
+  return (
+    <div className={styles.row}>
+      <label className={styles.label} htmlFor={id}>
+        {isPartiallyFilled ? <OptionPanelIcons.InfillPartial /> : <OptionPanelIcons.Infill />}
+        {label || lang.fill}
+      </label>
+      {isMobile ? (
+        control
+      ) : (
+        <HintTooltip className={styles.control} inline title={lang.fill_desc}>
+          {control}
+        </HintTooltip>
+      )}
     </div>
-  ) : (
-    <ConfigProvider theme={iconButtonTheme}>
-      <HintTooltip className={styles['tooltip-wrapper']} inline title={lang.fill_desc}>
-        <Button
-          aria-description={lang.fill_desc}
-          aria-label={lang.fill}
-          aria-pressed={isPartiallyFilled ? 'mixed' : isAllFilled}
-          className={classNames({ [styles.filled]: isAllFilled, [styles.mixed]: isPartiallyFilled })}
-          icon={isPartiallyFilled ? <OptionPanelIcons.InfillPartial /> : <OptionPanelIcons.Infill />}
-          id={id}
-          onClick={onClick}
-          type="text"
-        />
-      </HintTooltip>
-    </ConfigProvider>
   );
 };
 

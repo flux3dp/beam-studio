@@ -1138,6 +1138,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Farbe',
           current_time: 'Aktuelle Uhrzeit',
+          dash: {
+            custom: 'Benutzerdefiniert',
+            dashed: 'Gestrichelt',
+            dense: 'Dieses Muster erzeugt zu viele Segmente. Vergrößere die Strichlänge oder den Abstand.',
+            disabled: 'Schalte die Füllung aus, um gestrichelte Linien zu verwenden.',
+            dotted: 'Gepunktet',
+            gap: 'Lücke',
+            length: 'Strichlänge',
+            pattern: 'Muster',
+            title: 'Gestrichelte Linie',
+            warning: 'Gestrichelte Pfade mit mehr als 1.000 Knoten können die Konvertierung verlangsamen. Verwende gestrichelte Linien möglichst für einfachere Pfade.',
+          },
           depth_engraving: 'Prägung',
           fill: 'Füllen',
           fill_desc: 'Schalten Sie für Laserarbeiten Füllen ein, um die Innenfläche zu gravieren, oder aus, um der Kontur zu folgen.',

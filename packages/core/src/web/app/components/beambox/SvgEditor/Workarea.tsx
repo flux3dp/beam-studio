@@ -9,6 +9,7 @@ import { handleCanvasKeyDown } from '@core/app/stores/canvas/utils/registerCanva
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { observeDashDisplay } from '@core/app/svgedit/dashes/display';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { cloneSelectedElements, pasteElements } from '@core/app/svgedit/operations/clipboard';
@@ -115,6 +116,12 @@ const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: Wor
   const lang = useI18n().beambox;
   const t = lang.context_menu;
   const isMobile = useIsMobile();
+
+  useEffect(() => {
+    const canvas = document.getElementById('svgcanvas');
+
+    if (canvas) return observeDashDisplay(canvas);
+  }, []);
 
   // Note: Keep context to update current layer(trigger rerender) when moving a single element
   useLayerStore();

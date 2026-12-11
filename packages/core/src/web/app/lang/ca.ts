@@ -1138,6 +1138,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Color',
           current_time: 'Hora actual',
+          dash: {
+            custom: 'Personalitzat',
+            dashed: 'Guions',
+            dense: 'Aquest patró genera massa segments. Augmenta la longitud del guió o de l’espai.',
+            disabled: 'Desactiva el farciment per utilitzar línies discontínues.',
+            dotted: 'Punts',
+            gap: 'Espai',
+            length: 'Longitud del guió',
+            pattern: 'Patró',
+            title: 'Línia discontínua',
+            warning: 'Els guions en traçats de més de 1.000 nodes poden alentir la conversió. Si pots, utilitza’ls en traçats més senzills.',
+          },
           depth_engraving: 'Relleu',
           fill: 'Farciment',
           fill_desc: "Per al treball làser, activa el farciment per gravar l'interior o desactiva'l per seguir el contorn.",

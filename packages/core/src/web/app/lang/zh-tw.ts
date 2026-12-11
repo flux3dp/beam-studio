@@ -1138,6 +1138,18 @@ const lang: ILang = {
         option_panel: {
           color: '顏色',
           current_time: '目前時間',
+          dash: {
+            custom: '自訂',
+            dashed: '虛線',
+            dense: '此樣式會產生過多線段。請增加線段長度或間距。',
+            disabled: '關閉填充即可使用虛線。',
+            dotted: '點線',
+            gap: '間距',
+            length: '線段長度',
+            pattern: '樣式',
+            title: '虛線',
+            warning: '在超過 1,000 個節點的路徑上使用虛線可能會拖慢轉檔速度，建議用於較簡單的路徑。',
+          },
           depth_engraving: '浮雕',
           fill: '填充',
           fill_desc: '雷射加工時，開啟填充會雕刻內部區域，關閉則沿輪廓線加工。',

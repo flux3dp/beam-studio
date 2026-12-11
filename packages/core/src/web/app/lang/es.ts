@@ -1138,6 +1138,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Color',
           current_time: 'Hora actual',
+          dash: {
+            custom: 'Personalizado',
+            dashed: 'Guiones',
+            dense: 'Este patrón genera demasiados segmentos. Aumenta la longitud del guion o del espacio.',
+            disabled: 'Desactiva el relleno para usar líneas discontinuas.',
+            dotted: 'Puntos',
+            gap: 'Espacio',
+            length: 'Longitud del guion',
+            pattern: 'Patrón',
+            title: 'Línea discontinua',
+            warning: 'Los guiones en trazados de más de 1000 nodos pueden ralentizar la conversión. Úsalos en trazados más sencillos siempre que sea posible.',
+          },
           depth_engraving: 'Grabado en relieve',
           fill: 'Relleno',
           fill_desc: 'Para el trabajo láser, active el relleno para grabar el interior o desactívelo para seguir el contorno.',

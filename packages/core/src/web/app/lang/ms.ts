@@ -1138,6 +1138,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Warna',
           current_time: 'Masa semasa',
+          dash: {
+            custom: 'Tersuai',
+            dashed: 'Sempang',
+            dense: 'Corak ini menghasilkan terlalu banyak segmen. Tingkatkan panjang sempang atau jaraknya.',
+            disabled: 'Matikan isian untuk menggunakan garis putus-putus.',
+            dotted: 'Titik',
+            gap: 'Jarak',
+            length: 'Panjang sempang',
+            pattern: 'Corak',
+            title: 'Garis putus-putus',
+            warning: 'Garis putus-putus pada laluan dengan lebih daripada 1,000 nod boleh melambatkan penukaran. Sebaiknya gunakan pada laluan yang lebih ringkas.',
+          },
           depth_engraving: 'Embos',
           fill: 'Isi',
           fill_desc: 'Untuk kerja laser, hidupkan infill untuk mengukir bahagian dalam, atau matikannya untuk mengikut garis luar.',

@@ -1138,6 +1138,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Färg',
           current_time: 'Aktuell tid',
+          dash: {
+            custom: 'Anpassat',
+            dashed: 'Streckad',
+            dense: 'Det här mönstret skapar för många segment. Öka strecklängden eller mellanrummet.',
+            disabled: 'Stäng av fyllningen för att använda streckade linjer.',
+            dotted: 'Prickad',
+            gap: 'Mellanrum',
+            length: 'Strecklängd',
+            pattern: 'Mönster',
+            title: 'Streckad linje',
+            warning: 'Streckade banor med fler än 1 000 noder kan göra konverteringen långsammare. Använd helst streckade linjer på enklare banor.',
+          },
           depth_engraving: 'Präglning',
           fill: 'Fyllning',
           fill_desc: 'Vid laserbearbetning: slå på fyllning för att gravera insidan, eller stäng av den för att följa konturen.',

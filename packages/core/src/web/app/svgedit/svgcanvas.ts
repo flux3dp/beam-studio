@@ -47,6 +47,9 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
+import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
+import { dashedJobScene, isSegmentedJobPath } from '@core/app/svgedit/dashes/jobScene';
+import { dashArray, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import elementIntersectsRect from '@core/app/svgedit/utils/elementIntersectsRect';
 import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
@@ -66,6 +69,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { Units } from '@core/helpers/units';
 import units from '@core/helpers/units';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+import type { PrepareJobScene, SvgStringOptions } from '@core/interfaces/ISVGCanvas';
 import type ISVGConfig from '@core/interfaces/ISVGConfig';
 
 import autoAlign from './autoAlign';
@@ -1354,7 +1358,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   //
   // Returns:
   // String containing the SVG image for output
-  this.svgCanvasToString = function (opts: { canvasId?: string; fixTopExpansion?: boolean; unit?: Units } = {}) {
+  this.svgCanvasToString = function (opts: SvgStringOptions & { prepareJobScene?: PrepareJobScene } = {}) {
     // keep calling it until there are none to remove
     const { canvasId, fixTopExpansion, unit } = opts;
 
@@ -1400,17 +1404,32 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       svgcontent.removeAttribute(MATERIAL_ATTRIBUTE);
     }
 
-    const output = this.svgToString(svgcontent, 0, unit, fixTopExpansion, canvasId);
+    const serialize = (scene: Element): string => {
+      const output = this.svgToString(scene, 0, unit, fixTopExpansion, canvasId);
 
-    logMemory('svgCanvasToString: serialized', output.length);
+      logMemory('svgCanvasToString: serialized', output.length);
 
-    svgedit.utilities.moveDefsOutfromSvgContent();
+      const sanitized = sanitizeXmlString(output);
 
-    const outputSanitized = sanitizeXmlString(output);
+      console.log('Sanitized Result', output.length, sanitized.length);
 
-    console.log('Sanitized Result', output.length, outputSanitized.length);
+      return sanitized;
+    };
 
-    return outputSanitized;
+    let scene: Element;
+
+    try {
+      scene = opts.expandDashes ? dashedJobScene(svgcontent, canvasId) : svgcontent;
+
+      if (!opts.prepareJobScene) return serialize(scene);
+
+      if (scene === svgcontent) scene = scene.cloneNode(true) as Element;
+    } finally {
+      svgedit.utilities.moveDefsOutfromSvgContent();
+    }
+
+    // Clipping may await bitmap work. Release the live defs before handing off the detached scene.
+    return opts.prepareJobScene(scene).then(() => serialize(scene));
   };
 
   // Function: svgToString
@@ -1542,7 +1561,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
             out.push(' ');
 
-            if (elem.tagName === 'path' && attr.localName === 'd') {
+            if (elem.tagName === 'path' && attr.localName === 'd' && !isSegmentedJobPath(elem)) {
               attrVal = pathActions.convertPath(elem, true);
             }
 
@@ -1748,13 +1767,16 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   //
   // Returns:
   // The current drawing as raw SVG XML text.
-  this.getSvgString = function (opts: Parameters<ISVGCanvas['getSvgString']>[0] = {}) {
+  this.getSvgString = function (opts: SvgStringOptions & { prepareJobScene?: PrepareJobScene } = {}) {
     if (selectionManager.isMultiSelecting) {
       selectionManager.ungroupTempGroup();
     }
 
     selectionManager.ungroupAllTempGroup();
     save_options.apply = false;
+
+    // A job scene prepared asynchronously is never a file, so it never carries the notes.
+    if (opts.prepareJobScene) return this.svgCanvasToString(opts);
 
     const scene = this.svgCanvasToString(opts);
 
@@ -2252,6 +2274,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const batchCmd = new history.BatchCommand('set elem fill');
     let cmd;
 
+    if (readPattern(elem).length) batchCmd.addSubCommand(editDashes([elem], clearDashes));
+
     canvas.undoMgr.beginUndoableChange('fill', [elem]);
     elem.setAttribute('fill', color);
     cmd = canvas.undoMgr.finishUndoableChange();
@@ -2341,6 +2365,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       opacity: cur_shape.opacity,
       'stroke-dasharray': cur_shape.stroke_dasharray,
       'stroke-linecap': cur_shape.stroke_linecap,
+      ...(readPattern(elem).length > 0 &&
+        getAttributes(
+          elem,
+          [dashArray, 'stroke-dashoffset', 'stroke-linecap'].filter((key) => elem.hasAttribute(key)),
+        )),
       'stroke-linejoin': cur_shape.stroke_linejoin,
       'stroke-opacity': cur_shape.stroke_opacity,
     };

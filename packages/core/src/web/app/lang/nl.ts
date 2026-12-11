@@ -1138,6 +1138,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Kleur',
           current_time: 'Huidige tijd',
+          dash: {
+            custom: 'Aangepast',
+            dashed: 'Streepjes',
+            dense: 'Dit patroon levert te veel segmenten op. Vergroot de streeplengte of de tussenruimte.',
+            disabled: 'Schakel de vulling uit om stippellijnen te gebruiken.',
+            dotted: 'Stippen',
+            gap: 'Tussenruimte',
+            length: 'Streeplengte',
+            pattern: 'Patroon',
+            title: 'Stippellijn',
+            warning: 'Stippellijnen op paden met meer dan 1.000 knooppunten kunnen de conversie vertragen. Gebruik ze bij voorkeur op eenvoudigere paden.',
+          },
           depth_engraving: 'Reliëf',
           fill: 'Vulling',
           fill_desc: 'Zet voor laserwerk de vulling aan om het binnenvlak te graveren, of zet deze uit om de omtrek te volgen.',

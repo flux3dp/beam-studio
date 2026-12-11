@@ -1138,6 +1138,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Couleur',
           current_time: 'Heure actuelle',
+          dash: {
+            custom: 'Personnalisé',
+            dashed: 'Tirets',
+            dense: 'Ce motif génère trop de segments. Augmentez la longueur des tirets ou leur espacement.',
+            disabled: 'Désactivez le remplissage pour utiliser les lignes en pointillés.',
+            dotted: 'Points',
+            gap: 'Espacement',
+            length: 'Longueur du tiret',
+            pattern: 'Motif',
+            title: 'Ligne en pointillés',
+            warning: 'Les pointillés sur un tracé de plus de 1 000 nœuds peuvent ralentir la conversion. Privilégiez les tracés plus simples.',
+          },
           depth_engraving: 'Gaufrage',
           fill: 'Remplissage',
           fill_desc: 'Pour le laser, activez le remplissage pour graver l’intérieur, ou désactivez-le pour suivre le contour.',

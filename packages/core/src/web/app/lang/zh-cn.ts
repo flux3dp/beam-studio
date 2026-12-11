@@ -1138,6 +1138,18 @@ const lang: ILang = {
         option_panel: {
           color: '颜色',
           current_time: '当前时间',
+          dash: {
+            custom: '自定义',
+            dashed: '虚线',
+            dense: '此样式会产生过多线段。请增加线段长度或间距。',
+            disabled: '关闭填充即可使用虚线。',
+            dotted: '点线',
+            gap: '间距',
+            length: '线段长度',
+            pattern: '样式',
+            title: '虚线',
+            warning: '在超过 1,000 个节点的路径上使用虚线可能会减慢转换速度，建议用于较简单的路径。',
+          },
           depth_engraving: '浮雕',
           fill: '填充',
           fill_desc: '激光加工时，开启填充会雕刻内部区域，关闭则沿轮廓线加工。',
