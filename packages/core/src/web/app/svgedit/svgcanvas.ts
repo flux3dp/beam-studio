@@ -45,6 +45,7 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStlStore } from '@core/app/stores/stlStore';
+import { isEditableRootChild } from '@core/app/svgedit/canvases/scope';
 import elementIntersectsRect from '@core/app/svgedit/utils/elementIntersectsRect';
 import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
@@ -761,7 +762,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // An array with all "visible" elements.
   var getVisibleElements = (this.getVisibleElements = function (parent?) {
     if (!parent) {
-      parent = $(svgcontent).children(); // Prevent layers from being included
+      // Prevent layers from being included; another canvas of the document takes no part in editing
+      parent = $(svgcontent)
+        .children()
+        .filter((_: number, child: Element) => isEditableRootChild(child));
     }
 
     var contentElems = [];
@@ -791,7 +795,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // * bbox - The element's BBox as retrieved from getBBox
   var getVisibleElementsAndBBoxes = (this.getVisibleElementsAndBBoxes = function (parent?) {
     if (!parent) {
-      parent = $(svgcontent).children(); // Prevent layers from being included
+      // Prevent layers from being included; another canvas of the document takes no part in editing
+      parent = $(svgcontent)
+        .children()
+        .filter((_: number, child: Element) => isEditableRootChild(child));
     }
 
     const contentElems = [];

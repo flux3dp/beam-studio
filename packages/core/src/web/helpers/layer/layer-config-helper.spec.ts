@@ -59,6 +59,7 @@ const mockGetAllLayers = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getAllLayers: () => mockGetAllLayers(),
+  getDocumentLayers: () => mockGetAllLayers(),
 }));
 
 const mockToggleFullColorLayer = jest.fn();

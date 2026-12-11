@@ -24,6 +24,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import workareaManager from '@core/app/svgedit/workarea';
 import { createPointerFocusGuard } from '@core/helpers/a11y/pointerFocusGuard';
 import { getSpinningAxis } from '@core/helpers/addOn/rotary';
+import { checkMultiCanvasOutput } from '@core/helpers/canvases/checkMultiCanvasOutput';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import { checkBlockedSerial } from '@core/helpers/device/checkBlockedSerial';
 import getDevice from '@core/helpers/device/get-device';
@@ -814,6 +815,12 @@ class PathPreview extends React.Component<Props, State> {
   };
 
   updateTaskCode = async (): Promise<void> => {
+    if (!checkMultiCanvasOutput('path-preview')) {
+      useCanvasStore.getState().togglePathPreview();
+
+      return;
+    }
+
     // Promark previews rely on gcode-only behavior (wobble, dotting, variable text);
     // everything else previews the fcode directly.
     if (promarkModels.has(workareaManager.model)) {

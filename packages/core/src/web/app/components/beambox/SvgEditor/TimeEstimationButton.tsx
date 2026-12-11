@@ -7,6 +7,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import ExportFuncs from '@core/app/actions/beambox/export-funcs';
 import { TimeEstimationButtonContext } from '@core/app/contexts/TimeEstimationButtonContext';
 import WorkareaIcons from '@core/app/icons/workarea/WorkareaIcons';
+import { checkMultiCanvasOutput } from '@core/helpers/canvases/checkMultiCanvasOutput';
 import FormatDuration from '@core/helpers/duration-formatter';
 import { isCanvasEmpty } from '@core/helpers/layer/checkContent';
 import useI18n from '@core/helpers/useI18n';
@@ -36,6 +37,8 @@ const TimeEstimationButton = (): ReactNode => {
 
   const calculateEstimatedTime = async () => {
     if (isCalculatingRef.current) return;
+
+    if (!checkMultiCanvasOutput('time-estimate')) return;
 
     if (isCanvasEmpty({ clearSelection: false })) return;
 

@@ -111,7 +111,7 @@ const countObjectsLeavingWorkarea = (
   let count = 0;
   let unmeasured = false;
 
-  layerManager.getAllLayers().forEach((layer) => {
+  layerManager.getDocumentLayers().forEach((layer) => {
     if (!layer.isVisible()) return;
 
     Array.from(layer.getGroup().children).forEach((elem) => {
@@ -265,7 +265,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
       return opt || defaultDpi;
     };
 
-    return getDpiFromGroups(layerManager.getAllLayers().map((l) => l.getGroup()));
+    return getDpiFromGroups(layerManager.getDocumentLayers().map((l) => l.getGroup()));
   });
   const [dpiValue, setDpiValue] = useState<'mixed' | EngraveDpiOption>(initialDpi);
   // a document opened with mixed layer resolutions keeps Mixed selectable, so a pick can be undone
@@ -578,7 +578,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
     update(newState);
 
     if (dpiValue !== 'mixed') {
-      layerManager.getAllLayers().forEach((layer) => {
+      layerManager.getDocumentLayers().forEach((layer) => {
         writeDataLayer(layer.getGroup(), 'dpi', dpiValue);
       });
       useConfigPanelStore.getState().change({ dpi: dpiValue });
@@ -786,7 +786,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
             if (!modeChanging && openedMixed && dpiValue !== 'mixed') {
               reviewParagraphs.push(
                 sprintf(tDocument.notification.replaceLayerResolutions, {
-                  count: layerManager.getAllLayers().length,
+                  count: layerManager.getDocumentLayers().length,
                   dpi: dpiValueMap[dpiValue],
                 }),
               );

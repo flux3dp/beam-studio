@@ -1,6 +1,7 @@
 import type { FloatingGroupOptions } from 'dockview';
 import { type AddPanelOptions, Orientation, type SerializedDockview } from 'dockview';
 
+import CanvasesPanel from '@core/app/components/beambox/CanvasesPanel';
 import LeftPanel from '@core/app/components/beambox/LeftPanel';
 import type { DockHintGeometry } from '@core/app/components/beambox/RightPanel/HintTooltip';
 import LayerPanel from '@core/app/components/beambox/RightPanel/LayerPanel';
@@ -17,6 +18,7 @@ export const borderSize = 2;
 
 export const createComponents = (dockGeometry: DockHintGeometry) => ({
   leftPanel: LeftPanel,
+  rightPanelCanvases: () => <CanvasesPanel />,
   rightPanelLayer: () => <LayerPanel />,
   rightPanelObject: () => <ObjectPanel dockGeometry={dockGeometry} />,
   rightPanelPath: PathEditPanel,
@@ -32,6 +34,13 @@ type TAddPanelOptions = AddPanelOptions & {
   id: TDynamicPanelKey;
 };
 export const panelConfigs: Record<TDynamicPanelKey, TAddPanelOptions> = {
+  panelCanvases: {
+    component: 'rightPanelCanvases',
+    defaultFloatingOption: { position: { right: 20, top: 65 } },
+    id: 'panelCanvases',
+    maximumWidth,
+    minimumWidth: rightPanelWidth,
+  },
   panelLayerControls: {
     component: 'rightPanelLayer',
     defaultFloatingOption: { position: { right: 5, top: 5 } },
@@ -89,7 +98,7 @@ export const defaultLayout: SerializedDockview = {
           data: {
             activeView: 'panelLayerControls',
             id: 'groupControls',
-            views: ['panelLayerControls', 'panelObjectProperties'],
+            views: ['panelLayerControls', 'panelObjectProperties', 'panelCanvases'],
           },
           size: 260,
           type: 'leaf',
@@ -106,6 +115,14 @@ export const defaultLayout: SerializedDockview = {
       id: 'panelCanvas',
       tabComponent: 'props.defaultTabComponent',
       title: 'panelCanvas',
+    },
+    panelCanvases: {
+      contentComponent: 'rightPanelCanvases',
+      id: 'panelCanvases',
+      maximumWidth: 520,
+      minimumWidth: 260,
+      tabComponent: 'props.defaultTabComponent',
+      title: 'Canvases',
     },
     panelLayerControls: {
       contentComponent: 'rightPanelLayer',

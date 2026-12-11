@@ -1,0 +1,85 @@
+@use '@core/styles/variables' as variables;
+
+// A light pill at the lower left of the drawing area, past the vertical ruler: the canvas name with
+// the pane's icon, quiet until the pointer or the keyboard reaches it.
+.chip {
+  --focus-edge-color: #{variables.$focus-edge-color};
+  position: absolute;
+  inset-inline-start: 32px;
+  bottom: 12px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  max-width: min(240px, calc(100% - 64px));
+  height: 28px;
+  padding: 0 8px 0 4px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  color: variables.$primary-gray;
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+  transition:
+    background-color 0.14s ease-out,
+    box-shadow 0.14s ease-out;
+
+  &:hover,
+  &.open {
+    background: white;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--focus-edge-color);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 600px) {
+    inset-inline-start: 12px;
+    bottom: auto;
+    top: 52px;
+    height: 32px;
+    border-radius: 16px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+.icon {
+  flex: none;
+  color: variables.$primary-blue;
+  font-size: 20px;
+
+  svg {
+    display: block;
+  }
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.caret {
+  flex: none;
+  color: variables.$tertiary-gray;
+  font-size: 10px;
+}
+
+.popover-body {
+  padding: 0 !important;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.sheet-body {
+  padding: 0 !important;
+}

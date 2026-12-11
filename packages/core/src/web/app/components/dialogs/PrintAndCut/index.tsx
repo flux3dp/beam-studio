@@ -2,6 +2,7 @@ import React from 'react';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import { isMultiCanvasDocument } from '@core/app/stores/canvases/canvasesStore';
 import selectionManager from '@core/app/svgedit/selection';
 import { checkOpenCvSupport } from '@core/helpers/api/open-cv';
 import i18n from '@core/helpers/i18n';
@@ -25,6 +26,14 @@ getSVGAsync((globalSVG) => {
 export const showPrintAndCut = async (): Promise<void> => {
   // the calibration borrows this dialog's store, so the two cannot coexist
   if (isIdExist(PRINT_AND_CUT_DIALOG_ID) || isIdExist(PRINT_AND_CUT_CALIBRATION_DIALOG_ID)) return;
+
+  // one saved alignment belongs to one design: a multi-canvas document is told so before anything
+  // (Start Over, Finish) can change a layer (docs/prd/multi-canvas.md, decision 3)
+  if (isMultiCanvasDocument()) {
+    alertCaller.popUp({ message: i18n.lang.beambox.right_panel.canvas_panel.print_and_cut_single_canvas });
+
+    return;
+  }
 
   // the desktop app bundles its own fluxghost; the web version talks to the
   // machine's, which may predate the opencv commands the whole flow relies on

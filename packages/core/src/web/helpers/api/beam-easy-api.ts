@@ -7,6 +7,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
 import { discoverManager } from '@core/helpers/api/discover';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
+import { checkMultiCanvasOutput } from '@core/helpers/canvases/checkMultiCanvasOutput';
 import DeviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { stageDispatch } from '@core/helpers/job-history/capture';
@@ -131,6 +132,8 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
       </g>
     </svg>`; */
     await importBvgString(this.bvg);
+
+    if (!checkMultiCanvasOutput('task-export')) return false;
 
     const { uploadFile } = await ExportFuncs.prepareFileWrappedFromSvgStringAndThumbnail();
     const { workarea } = useDocumentStore.getState();

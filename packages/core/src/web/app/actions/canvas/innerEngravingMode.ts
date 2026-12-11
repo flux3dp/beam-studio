@@ -69,7 +69,7 @@ export const switchInnerEngravingMode = async (
   // area were still in force, so it carries the old document's defaults (2D speed and frequency in
   // a 3D document, or the K9 crystal values in a 2D one): initialise it again now that the switch
   // is complete. The ConfigPanel re-reads the layer when the mode flips, so the panel follows.
-  layerManager.getAllLayers().forEach((layer) => {
+  layerManager.getDocumentLayers().forEach((layer) => {
     const group = layer.getGroup();
 
     if (!group) return;

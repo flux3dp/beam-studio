@@ -111,6 +111,7 @@ const useMenuData = (email?: string): MenuNode[] => {
 
   const isInnerEngraving = useInnerEngravingActive();
 
+  const isPanelCanvasesShown = useDockableStore((state) => state.panelCanvases);
   const isPanelLayerControlsShown = useDockableStore((state) => state.panelLayerControls);
   const isPanelObjectControlsShown = useDockableStore((state) => state.panelObjectProperties);
   const isPanelPathControlsShown = useDockableStore((state) => state.panelPathEdit);
@@ -774,6 +775,12 @@ const useMenuData = (email?: string): MenuNode[] => {
         checked: isPanelPathControlsShown,
         id: 'SHOW_PATH_CONTROLS_PANEL',
         label: menuCms.tab_path_edit,
+        type: 'checkbox',
+      },
+      {
+        checked: isPanelCanvasesShown,
+        id: 'SHOW_CANVASES_PANEL',
+        label: menuCms.tab_canvases,
         type: 'checkbox',
       },
     ],

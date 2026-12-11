@@ -1,4 +1,5 @@
 import autoAlign from '@core/app/svgedit/autoAlign';
+import { recordCommandCanvas } from '@core/app/svgedit/canvases/historyCanvas';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import isDev from '@core/helpers/is-dev';
@@ -67,6 +68,11 @@ export class UndoManager implements IUndoManager {
     return this.undoStackPointer > 0 ? this.undoStack[this.undoStackPointer - 1] : undefined;
   }
 
+  /** The command the next redo() would re-apply, if any. */
+  getNextRedoCommand(): BaseHistoryCommand | undefined {
+    return this.undoStackPointer < this.undoStack.length ? this.undoStack[this.undoStackPointer] : undefined;
+  }
+
   getNextUndoCommandText(): string {
     return this.undoStackPointer > 0 ? this.undoStack[this.undoStackPointer - 1].getText() : '';
   }
@@ -116,6 +122,7 @@ export class UndoManager implements IUndoManager {
 
     this.undoStack.push(cmd);
     this.revision += 1;
+    recordCommandCanvas(cmd);
 
     if (isDevMode) {
       console.log('add to undo stack: ', cmd.getText());
@@ -164,6 +171,7 @@ export class UndoManager implements IUndoManager {
 
     batch.addSubCommand(previous);
     batch.addSubCommand(cmd);
+    recordCommandCanvas(batch);
     this.undoStack.push(batch);
     this.undoStackPointer = this.undoStack.length;
     this.updateHistoryStore();

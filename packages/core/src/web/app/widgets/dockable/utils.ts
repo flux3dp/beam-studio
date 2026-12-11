@@ -151,6 +151,15 @@ export const showPanel = (panelId: TDynamicPanelKey): void => {
   if (restoreInfo[panelId] && api.getGroup(restoreInfo[panelId].parentGroup)) {
     newGroup = false;
     config.position = { referenceGroup: restoreInfo[panelId].parentGroup };
+  } else if (panelId === 'panelCanvases' && !restoreInfo[panelId]) {
+    // first opened from a layout saved before the pane existed: a tab beside Layers, where a reset
+    // layout puts it, rather than a floating box
+    const layersGroup = api.getPanel('panelLayerControls')?.group;
+
+    if (layersGroup) {
+      newGroup = false;
+      config.position = { referenceGroup: layersGroup.id };
+    }
   }
 
   if (newGroup) {

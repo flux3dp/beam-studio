@@ -24,7 +24,7 @@ jest.mock('@core/helpers/device/promark/promark-info');
 jest.mock('@core/helpers/exclusiveModes', () => ({
   disableOtherExclusiveModes: (...args) => mockDisableOtherExclusiveModes(...args),
 }));
-jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getAllLayers: () => mockGetAllLayers() }));
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getDocumentLayers: () => mockGetAllLayers() }));
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   attributeMap: { stlLayerSpacing: 'data-stl-layer-spacing', stlMode: 'data-stl-mode' },
   initLayerConfig: (...args) => mockInitLayerConfig(...args),

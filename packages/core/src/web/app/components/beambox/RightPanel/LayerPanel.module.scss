@@ -150,7 +150,8 @@ $layer-background: white;
 
 .drawer-header {
   display: grid;
-  grid-template-columns: 44px 1fr 44px;
+  // add layer, canvases, title, and the panel's close button over the last column
+  grid-template-columns: 44px 44px 1fr 44px;
   align-items: center;
   padding-inline: 8px;
   min-height: 48px;

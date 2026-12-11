@@ -8,6 +8,7 @@ import svgEditor from '@core/app/actions/beambox/svg-editor';
 import AiGenerate from '@core/app/components/AiGenerate';
 import MobileAiGenerate from '@core/app/components/AiGenerate/mobile/MobileAiGenerate';
 import EditorBackupRecovery from '@core/app/components/autoSaveRecovery/EditorBackupRecovery';
+import ActiveCanvasChip, { CanvasChooserSheet } from '@core/app/components/beambox/CanvasesPanel/CanvasChooser';
 import InnerEngravingCanvas from '@core/app/components/beambox/InnerEngraving/InnerEngravingCanvas';
 import LayerColorBar from '@core/app/components/beambox/LayerColorBar';
 import { useLayerColorBarVisible } from '@core/app/components/beambox/LayerColorBar/useLayerColorBarVisible';
@@ -166,6 +167,7 @@ const SvgEditor = (): ReactNode => {
             isActiveSurface={!innerEngraving}
           />
           {innerEngraving && <InnerEngravingCanvas />}
+          <ActiveCanvasChip />
           <FileDropOverlay />
           {mode !== CanvasMode.PathPreview && (
             <>
@@ -225,6 +227,7 @@ const SvgEditor = (): ReactNode => {
           </ToolBarDrawer>
         )}
         <ElementPanel />
+        <CanvasChooserSheet />
       </div>
       {mode === CanvasMode.PathPreview && <PathPreview />}
     </div>

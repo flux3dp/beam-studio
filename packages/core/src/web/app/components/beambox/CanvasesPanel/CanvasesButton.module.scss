@@ -1,0 +1,20 @@
+@use '../RightPanel/mixins' as panel;
+
+.button {
+  @include panel.tool-states;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: #333;
+  background: transparent;
+  font-size: 28px;
+  cursor: pointer;
+
+  svg {
+    display: block;
+  }
+}

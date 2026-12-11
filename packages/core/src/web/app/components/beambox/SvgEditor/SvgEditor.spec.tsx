@@ -26,6 +26,11 @@ jest.mock('@core/helpers/projectTemplates/launch', () => ({
 }));
 
 jest.mock('@core/app/components/beambox/PathPreview', () => () => <div>MockPathPreview</div>);
+jest.mock('@core/app/components/beambox/CanvasesPanel/CanvasChooser', () => ({
+  __esModule: true,
+  CanvasChooserSheet: () => null,
+  default: () => null,
+}));
 jest.mock('@core/app/components/beambox/LayerColorBar', () => () => <div>MockLayerColorBar</div>);
 
 const mockUseLayerColorBarVisible = jest.fn(() => true);

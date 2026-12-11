@@ -6,6 +6,7 @@ import { CanvasElements } from '@core/app/constants/canvasElements';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import type { StlObject } from '@core/app/stores/stlStore';
+import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
 import history from '@core/app/svgedit/history/history';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -379,7 +380,8 @@ export const mergeLayers = async (layerNames: string[], baseLayerName?: string):
 // array: | 0 | 1 | 2 | 3 | 4 | 5 |
 // use insertBefore node[pos], so moving from i to pos i or i+1 means nothing.
 export const moveLayerToPosition = (layerName: string, newPosition: number): { cmd?: ICommand; success: boolean } => {
-  const allLayers = document.querySelectorAll('g.layer');
+  // positions count the active canvas's layers, the ones the Layers list shows
+  const allLayers = filterCanvasLayers(document.querySelectorAll('g.layer'));
   let layer: Element | null = null;
   let currentPosition = -1;
 

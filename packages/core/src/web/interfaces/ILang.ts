@@ -731,6 +731,30 @@ export interface ILang {
       title: string;
     };
     right_panel: {
+      canvas_panel: {
+        actions_for_canvas: string;
+        add_canvas: string;
+        add_canvas_unavailable_inner_engraving: string;
+        add_canvas_unavailable_print_and_cut: string;
+        canvases: string;
+        copy_name: string;
+        default_name: string;
+        delete: string;
+        delete_confirm: string;
+        delete_confirm_one: string;
+        duplicate: string;
+        editing: string;
+        move_down: string;
+        move_to_canvas: string;
+        move_up: string;
+        name_empty: string;
+        name_taken: string;
+        output_unavailable: string;
+        preview_unavailable: string;
+        print_and_cut_single_canvas: string;
+        rename: string;
+        switch_canvas: string;
+      };
       laser_panel: {
         adjust_backlash: string;
         adjust_backlash_desc: string;
@@ -4187,6 +4211,7 @@ export interface ILang {
       svg_edit: string;
       switch_to_beta: string;
       switch_to_latest: string;
+      tab_canvases: string;
       tab_layers: string;
       tab_objects: string;
       tab_path_edit: string;

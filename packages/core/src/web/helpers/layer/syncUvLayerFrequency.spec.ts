@@ -2,7 +2,7 @@ import { syncUvLayerFrequency } from './syncUvLayerFrequency';
 
 const mockGetAllLayers = jest.fn();
 
-jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getAllLayers: () => mockGetAllLayers() }));
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getDocumentLayers: () => mockGetAllLayers() }));
 
 const mockGetAllPresets = jest.fn();
 

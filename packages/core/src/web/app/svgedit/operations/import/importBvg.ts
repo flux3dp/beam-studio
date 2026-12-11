@@ -173,7 +173,7 @@ const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<
       // Backward compatibility for global preference 'engrave_dpi'
       const regulatedDpi = regulateEngraveDpiOption(currentWorkarea, engraveDpi as EngraveDpiOption);
 
-      layerManager.getAllLayers().forEach((layer) => {
+      layerManager.getDocumentLayers().forEach((layer) => {
         writeDataLayer(layer.getGroup(), 'dpi', regulatedDpi);
       });
     }
