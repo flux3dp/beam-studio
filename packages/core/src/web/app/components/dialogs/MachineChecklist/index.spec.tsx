@@ -490,6 +490,51 @@ describe('MachineChecklist', () => {
       });
     });
 
+    test('View steps shows this model’s focus film above its directions, and records nothing', () => {
+      const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+      const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+
+      open(KEY_A);
+      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
+
+      const sources = () => [...document.querySelectorAll('source')].map((source) => source.getAttribute('src'));
+
+      // original beamo: without the autofocus add-on unless the owner picks it
+      expect(sources()).toEqual(['video/bm_focus.webm', 'video/bm_focus.mp4']);
+      expect(screen.getByText(en.calibration.please_refocus.beamo)).toBeInTheDocument();
+      expect(screen.getByText(en.calibration.with_af)).toBeInTheDocument();
+      expect(document.querySelectorAll('video')).toHaveLength(1);
+      expect(getDecision(KEY_A, 'test-engraving')).toBeUndefined();
+
+      // Back puts the film away
+      fireEvent.click(screen.getByText(t.back_to_checklist));
+      expect(document.querySelector('video')).toBeNull();
+      expect(pause).toHaveBeenCalled();
+      play.mockRestore();
+      pause.mockRestore();
+    });
+
+    test('a beamo II without the example gets the original beamo II focus film', () => {
+      const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+      const bm2 = {
+        ...deviceA,
+        model: 'fbm2',
+        name: 'Studio',
+        serial: 'FAKESN0009',
+        uuid: 'fake-uuid-9',
+      } as IDeviceInfo;
+
+      rememberMachine(bm2);
+      mockDevices.mockReturnValue([bm2]);
+      open('serial:FAKESN0009');
+      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
+
+      expect(document.querySelector('source')).toHaveAttribute('src', 'video/bm2-focus.webm');
+      expect(screen.getByText(en.calibration.beamo2_autofocus_material)).toBeInTheDocument();
+      expect(screen.getByText(en.first_project_guide.focus_stow_probe)).toBeInTheDocument();
+      play.mockRestore();
+    });
+
     test('with an approved project the row makes it, bound to this machine, and its completion marks this row', () => {
       mockCanMakeFirstProject.mockReturnValue(true);
       open(KEY_A);
