@@ -400,6 +400,13 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
         undoManager.addCommandToHistory(cmd);
         currentFileManager.setHasUnsavedChanges(true);
       }
+    } catch (error) {
+      console.error('Failed to create the array', error);
+      // leave the dialog open with Create usable again, rather than stuck disabled
+      creatingRef.current = false;
+      setIsCreating(false);
+
+      return;
     } finally {
       committingRef.current = false;
       progressRef.current = undefined;
