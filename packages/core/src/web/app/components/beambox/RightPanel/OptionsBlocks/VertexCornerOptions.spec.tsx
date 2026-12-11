@@ -88,6 +88,7 @@ test('choosing a style hands the keyboard back to the canvas', async () => {
   fireEvent.mouseDown(combobox);
   await act(async () => fireEvent.click(screen.getByText('Round')));
   expect(mockApply).toHaveBeenCalledWith(expect.anything(), undefined, { style: 'round' });
+  await act(() => new Promise((resolve) => setTimeout(resolve)));
   expect(document.activeElement).toBe(workarea);
   workarea.remove();
 });

@@ -69,8 +69,9 @@ export default function VertexCornerOptions({ divider, elem, selected }: VertexC
             aria-label={t.title}
             onChange={(value) => {
               apply(value === 'sharp' ? { size: 0 } : { style: value });
-              // the list keeps the keyboard otherwise, and Esc or Undo never reach the canvas
-              focusCanvas();
+              // the list keeps the keyboard otherwise, and Esc or Undo never reach the canvas; the Select
+              // takes focus back while it finishes the choice, so hand it over once that is done
+              setTimeout(focusCanvas);
             }}
             options={(['sharp', 'round', 'chamfer'] as const).map((value) => ({ label: t[value], value }))}
             placeholder={t.mixed}
