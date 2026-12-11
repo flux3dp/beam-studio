@@ -70,7 +70,10 @@ const PanelSurface = (): React.JSX.Element => {
       aria-labelledby={titleId}
       className={styles.panel}
       onKeyDown={(event) => {
+        // a menu portalled out of the panel handles its own Escape
         if (event.key !== 'Escape' || event.defaultPrevented) return;
+
+        if (!event.currentTarget.contains(event.target as Node)) return;
 
         // the panel's own controls: no editor shortcut sees this Escape
         event.stopPropagation();

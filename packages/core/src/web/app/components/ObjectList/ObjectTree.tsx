@@ -1,19 +1,14 @@
-import React, { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { CheckOutlined, EyeInvisibleOutlined, LockOutlined, RightOutlined } from '@ant-design/icons';
-import classNames from 'classnames';
-import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
-import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import { isMac } from '@core/helpers/system-helper';
-import useI18n from '@core/helpers/useI18n';
 
 import styles from './ObjectList.module.scss';
 import { useObjectListStore } from './store';
-import TypeGlyph from './TypeGlyph';
-import type { LayerRow, ObjectRow, ProtectionReason, Row } from './types';
-import useObjectCount from './useObjectCount';
+import type { MenuItems } from './TreeRows';
+import { LayerHeading, ObjectItem } from './TreeRows';
+import type { ObjectRow, Row } from './types';
 import type { RevealRequest } from './useObjectListModel';
 
 /** Rows kept mounted beyond each edge of the viewport */
@@ -29,11 +24,17 @@ export interface ActivateOptions {
 }
 
 export interface ObjectTreeProps {
+  canRename: (row: ObjectRow) => boolean;
+  /** The row's actions menu (Rename is handled here; the rest go to onMenuAction) */
+  getMenuItems: (row: ObjectRow) => MenuItems;
   isSearching: boolean;
   label: string;
   onActivate: (row: ObjectRow, options: ActivateOptions) => void;
   /** Escape with focus in the list (and nothing inside it to cancel first) */
   onEscape?: () => void;
+  onMenuAction: (row: ObjectRow, key: string) => void;
+  /** Commit a name typed into the row */
+  onRename: (row: ObjectRow, value: string) => void;
   ref?: React.Ref<HTMLDivElement>;
   reveal: null | RevealRequest;
   rowHeight: number;
@@ -52,135 +53,20 @@ const matchesFocusVisible = (element: Element): boolean => {
   }
 };
 
-const useProtectionLabel = () => {
-  const { object_list: t } = useI18n();
-
-  return useCallback(
-    (reason: ProtectionReason) =>
-      match(reason)
-        .with('layer-hidden', () => t.layer_hidden)
-        .with('layer-locked', () => t.layer_locked)
-        .with('object-hidden', () => t.object_hidden)
-        .exhaustive(),
-    [t],
-  );
-};
-
-interface RowProps<T extends Row> {
-  id: string;
-  isFocused: boolean;
-  onPointerActivate: (row: T, event: React.MouseEvent) => void;
-  row: T;
-  style: React.CSSProperties;
-}
-
-const LayerHeading = memo(({ id, isFocused, onPointerActivate, row, style }: RowProps<LayerRow>) => {
-  const { object_list: t } = useI18n();
-  const objectCount = useObjectCount();
-  const { layer } = row;
-  const count = row.matchCount;
-  const statuses = [layer.isHidden && t.layer_hidden, layer.isLocked && t.layer_locked].filter(Boolean);
-  const label = [sprintf(t.layer_summary, { name: layer.name, objects: objectCount(count) }), ...statuses].join(', ');
-
-  return (
-    <div
-      aria-expanded={row.expanded}
-      aria-label={label}
-      aria-level={1}
-      aria-posinset={row.posInSet}
-      aria-setsize={row.setSize}
-      className={classNames(styles.row, styles.layer, { [styles.focused]: isFocused })}
-      data-key={row.key}
-      id={id}
-      onClick={(event) => onPointerActivate(row, event)}
-      role="treeitem"
-      style={style}
-    >
-      <RightOutlined className={classNames(styles.chevron, { [styles.open]: row.expanded })} />
-      {layer.isFullColor ? (
-        <LayerPanelIcons.FullColor className={styles.fullColor} />
-      ) : (
-        <span className={styles.swatch} style={{ backgroundColor: layer.color }} />
-      )}
-      <span className={classNames(styles.name, { [styles.muted]: layer.isHidden })} title={layer.name}>
-        {layer.name}
-      </span>
-      <span className={styles.badges}>
-        {layer.isHidden && <EyeInvisibleOutlined className={styles.status} />}
-        {layer.isLocked && <LockOutlined className={styles.status} />}
-      </span>
-      <span className={styles.count}>{count}</span>
-    </div>
-  );
-});
-
-interface ObjectItemProps extends RowProps<ObjectRow> {
-  isSelected: boolean;
-}
-
-const ObjectItem = memo(({ id, isFocused, isSelected, onPointerActivate, row, style }: ObjectItemProps) => {
-  const objectCount = useObjectCount();
-  const protectionLabel = useProtectionLabel();
-  const { entry, layer, protection } = row;
-  const reason = protection ? protectionLabel(protection) : null;
-  const shownLabel = entry.suffix ? `${entry.label} ${entry.suffix}` : entry.label;
-  const members = entry.memberCount === null ? null : objectCount(entry.memberCount);
-  const details = [entry.label === entry.typeLabel ? null : entry.typeLabel, members, layer.name, reason].filter(
-    Boolean,
-  );
-  // the glyph takes the layer colour; a full-colour (printing) layer has none, so it stays neutral
-  const color = layer.isFullColor ? undefined : layer.color;
-
-  return (
-    <div
-      aria-disabled={protection ? true : undefined}
-      aria-label={[shownLabel, ...details].join(', ')}
-      aria-level={2}
-      aria-posinset={row.posInSet}
-      aria-selected={isSelected}
-      aria-setsize={row.setSize}
-      className={classNames(styles.row, styles.object, {
-        [styles.disabled]: Boolean(protection),
-        [styles.focused]: isFocused,
-        [styles.selected]: isSelected,
-      })}
-      data-key={row.key}
-      id={id}
-      onClick={(event) => onPointerActivate(row, event)}
-      role="treeitem"
-      style={style}
-      title={[shownLabel, details.join(' · ')].join(' — ')}
-    >
-      <span aria-hidden="true" />
-      <span className={styles.glyph} style={color ? { color } : undefined}>
-        <TypeGlyph kind={entry.glyph} />
-      </span>
-      <span className={styles.label}>
-        <span className={styles.text}>{entry.label}</span>
-        {entry.suffix && <span className={styles.suffix}>{entry.suffix}</span>}
-      </span>
-      {entry.memberCount !== null ? <span className={styles.count}>{entry.memberCount}</span> : <span />}
-      <span className={styles.end}>
-        {protection === 'layer-locked' && <LockOutlined className={styles.status} />}
-        {(protection === 'layer-hidden' || protection === 'object-hidden') && (
-          <EyeInvisibleOutlined className={styles.status} />
-        )}
-        {!protection && isSelected && <CheckOutlined className={styles.check} />}
-      </span>
-    </div>
-  );
-});
-
 /**
  * The list's one keyboard stop: a multi-select tree over a flat, virtualised sequence of layer
  * headings and objects. Only the rows in view (plus a few, plus the focused one) are mounted;
  * every row has the same height, so positions are arithmetic and scrolling costs the visible window.
  */
 const ObjectTree = ({
+  canRename,
+  getMenuItems,
   isSearching,
   label,
   onActivate,
   onEscape,
+  onMenuAction,
+  onRename,
   ref,
   reveal,
   rowHeight,
@@ -193,10 +79,14 @@ const ObjectTree = ({
   const [viewport, setViewport] = useState(0);
   const [isKeyboard, setIsKeyboard] = useState(false);
   const [hasFocus, setHasFocus] = useState(false);
+  const [menuKey, setMenuKey] = useState<null | string>(null);
+  const [renamingKey, setRenamingKey] = useState<null | string>(null);
   const focusKey = useObjectListStore((state) => state.focusKey);
   const setFocusKey = useObjectListStore((state) => state.setFocusKey);
   const toggleLayer = useObjectListStore((state) => state.toggleLayer);
   const indexByKey = useMemo(() => new Map(rows.map((row, index) => [row.key, index])), [rows]);
+  const menuIndex = menuKey === null ? -1 : (indexByKey.get(menuKey) ?? -1);
+  const renamingIndex = renamingKey === null ? -1 : (indexByKey.get(renamingKey) ?? -1);
   const lastFocusIndex = useRef(0);
   const keyedIndex = focusKey === null ? -1 : (indexByKey.get(focusKey) ?? -1);
   // a focused row that went away (deleted, filtered out, collapsed) hands focus to the row now in its place
@@ -295,6 +185,69 @@ const ObjectTree = ({
 
     setScrollTop(next);
   }, [isSearching, rows]);
+
+  // a row that went away (deleted, filtered out, another document) takes its menu or name field with it
+  useEffect(() => {
+    if (menuKey !== null && menuIndex < 0) setMenuKey(null);
+
+    if (renamingKey !== null && renamingIndex < 0) setRenamingKey(null);
+  }, [menuIndex, menuKey, renamingIndex, renamingKey]);
+
+  const focusTree = useCallback(() => scrollerRef.current?.focus({ preventScroll: true }), []);
+
+  const onMenuOpenChange = useCallback(
+    (row: ObjectRow, isOpen: boolean) => {
+      setMenuKey(isOpen ? row.key : null);
+
+      if (isOpen) {
+        setFocusKey(row.key);
+
+        return;
+      }
+
+      // back to the list when the menu took focus (keyboard), not when a click elsewhere closed it
+      setTimeout(() => {
+        const active = document.activeElement;
+
+        if (!active || active === document.body || active.closest('.ant-dropdown')) focusTree();
+      });
+    },
+    [focusTree, setFocusKey],
+  );
+
+  const onRenameStart = useCallback(
+    (row: ObjectRow) => {
+      setMenuKey(null);
+      setFocusKey(row.key);
+      setRenamingKey(row.key);
+    },
+    [setFocusKey],
+  );
+
+  const handleMenuAction = useCallback(
+    (row: ObjectRow, key: string) => {
+      setMenuKey(null);
+
+      if (key === 'rename') {
+        onRenameStart(row);
+      } else {
+        onMenuAction(row, key);
+        focusTree();
+      }
+    },
+    [focusTree, onMenuAction, onRenameStart],
+  );
+
+  const onRenameEnd = useCallback(
+    (row: ObjectRow, value: null | string) => {
+      setRenamingKey(null);
+
+      if (value !== null) onRename(row, value);
+
+      focusTree();
+    },
+    [focusTree, onRename],
+  );
 
   const moveFocus = (index: number): null | Row => {
     if (rows.length === 0) return null;
@@ -407,6 +360,15 @@ const ObjectTree = ({
 
         return true;
       })
+      .with('ContextMenu', 'F10', () => {
+        if (event.key === 'F10' && !event.shiftKey) return false;
+
+        if (current?.kind !== 'object' || current.protection) return current !== null;
+
+        setMenuKey(current.key);
+
+        return true;
+      })
       .with('Escape', () => {
         if (!onEscape) return false;
 
@@ -431,8 +393,10 @@ const ObjectTree = ({
 
   for (let index = first; index <= last; index += 1) mounted.push(index);
 
-  // the active descendant stays mounted wherever it scrolled to
-  if (focusIndex >= 0 && (focusIndex < first || focusIndex > last)) mounted.push(focusIndex);
+  // the active descendant, an open menu and a name being typed stay mounted wherever they scrolled to
+  [focusIndex, menuIndex, renamingIndex].forEach((index) => {
+    if (index >= 0 && (index < first || index > last) && !mounted.includes(index)) mounted.push(index);
+  });
 
   return (
     <div
@@ -482,11 +446,19 @@ const ObjectTree = ({
             />
           ) : (
             <ObjectItem
+              canRename={canRename(row)}
               id={rowId(row.key)}
               isFocused={isFocused}
+              isMenuOpen={index === menuIndex}
+              isRenaming={index === renamingIndex}
               isSelected={selectedKeys.has(row.key)}
               key={row.key}
+              menuItems={index === menuIndex ? getMenuItems(row) : null}
+              onMenuAction={handleMenuAction}
+              onMenuOpenChange={onMenuOpenChange}
               onPointerActivate={onPointerActivate}
+              onRenameEnd={onRenameEnd}
+              onRenameStart={onRenameStart}
               row={row}
               style={style}
             />

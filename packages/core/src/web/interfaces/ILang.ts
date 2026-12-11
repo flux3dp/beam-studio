@@ -3298,6 +3298,7 @@ export interface ILang {
     shapes: string;
   };
   object_list: {
+    actions_for: string;
     clear_search: string;
     close: string;
     empty: string;
@@ -3306,10 +3307,13 @@ export interface ILang {
     layer_locked: string;
     layer_summary: string;
     match_count: string;
+    name_field: string;
+    name_too_long: string;
     no_match: string;
     object_count: string;
     object_count_one: string;
     object_hidden: string;
+    rename: string;
     search_placeholder: string;
     title: string;
     tree_label: string;

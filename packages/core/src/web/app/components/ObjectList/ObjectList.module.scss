@@ -181,7 +181,7 @@ $ease: 0.12s ease-out;
   display: grid;
   // chevron or indent | swatch or glyph | name | extras | count or mark — the swatch and the glyph share
   // a column, so layer names and object labels start on one line
-  grid-template-columns: 16px 16px minmax(0, 1fr) auto auto;
+  grid-template-columns: 16px 16px minmax(0, 1fr) auto minmax(24px, auto);
   column-gap: 8px;
   align-items: center;
   padding-inline: 8px;
@@ -296,15 +296,87 @@ $ease: 0.12s ease-out;
     font-variant-numeric: tabular-nums;
   }
 
+  // the selection check, or the row's actions button in its place under the pointer or keyboard focus
   .end {
+    position: relative;
     display: flex;
+    align-items: center;
     justify-content: center;
-    width: 16px;
+    width: 24px;
+    height: 24px;
   }
 
   .check {
     color: $accent;
     font-size: 12px;
+    transition: opacity $ease;
+  }
+
+  .more {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: variables.$secondary-gray;
+    font-size: 16px;
+    cursor: pointer;
+    opacity: 0;
+    transition:
+      opacity $ease,
+      background-color $ease;
+
+    &:hover {
+      background: rgba(0, 0, 0, 0.06);
+      color: $ink;
+    }
+  }
+
+  &:hover,
+  &.menuOpen,
+  .tree[data-keyboard] &.focused {
+    .more {
+      opacity: 1;
+    }
+
+    .check {
+      opacity: 0;
+    }
+  }
+
+  &.menuOpen .more {
+    background: rgba(0, 0, 0, 0.06);
+    color: $ink;
+  }
+
+  &.renaming,
+  &.renaming:hover {
+    background: #fff;
+  }
+
+  .renameInput {
+    box-sizing: border-box;
+    width: calc(100% + 4px);
+    min-width: 0;
+    height: 24px;
+    margin-left: -4px;
+    padding: 0 4px;
+    border: 1px solid $accent;
+    border-radius: 4px;
+    outline: none;
+    background: #fff;
+    box-shadow: 0 0 0 2px rgba($accent, 0.12);
+    color: $ink;
+    font: inherit;
+
+    &.invalid {
+      border-color: variables.$status-critical;
+      box-shadow: 0 0 0 2px rgba(variables.$status-critical, 0.12);
+    }
   }
 
   &.selected {

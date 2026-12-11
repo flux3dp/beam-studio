@@ -6,12 +6,14 @@ import { sprintf } from 'sprintf-js';
 
 import useI18n from '@core/helpers/useI18n';
 
+import { canRename, renameObject } from './commands';
 import styles from './ObjectList.module.scss';
 import type { ActivateOptions } from './ObjectTree';
 import ObjectTree from './ObjectTree';
 import { getProtection, getRange, normalizeQuery } from './rows';
 import { applySelection } from './selection';
 import { useObjectListStore } from './store';
+import type { MenuItems } from './TreeRows';
 import type { ObjectEntry, ObjectRow } from './types';
 import type { ObjectListModel } from './useObjectListModel';
 
@@ -81,6 +83,42 @@ const ObjectListContent = ({
     [noteListSelection, onSelected, projection, rows, selectedKeys],
   );
 
+  /** The row's object, still in this document and still editable; null when the list went stale */
+  const resolve = useCallback(
+    (row: ObjectRow): null | ObjectEntry => {
+      const entry = projection.byKey.get(row.key);
+      const layer = entry && projection.layerByKey.get(entry.layerKey);
+
+      if (!entry || !layer || entry.element !== row.entry.element || !entry.element.isConnected) return null;
+
+      return getProtection(layer, entry) ? null : entry;
+    },
+    [projection],
+  );
+
+  const isRenameable = useCallback((row: ObjectRow) => !row.protection && canRename(row.entry), []);
+
+  const getMenuItems = useCallback(
+    (row: ObjectRow): MenuItems => [{ disabled: !isRenameable(row), key: 'rename', label: t.rename }],
+    [isRenameable, t],
+  );
+
+  const onMenuAction = useCallback(() => {}, []);
+
+  const onRename = useCallback(
+    (row: ObjectRow, value: string) => {
+      const entry = resolve(row);
+
+      if (!entry || !canRename(entry)) return;
+
+      // the fallback label left as it was is not a name
+      if (!entry.name && value.trim() === entry.label) return;
+
+      renameObject(entry.element, value);
+    },
+    [resolve],
+  );
+
   const focusFirstMatch = () => {
     const firstObject = rows.find((row) => row.kind === 'object');
 
@@ -141,10 +179,14 @@ const ObjectListContent = ({
       ) : (
         <>
           <ObjectTree
+            canRename={isRenameable}
+            getMenuItems={getMenuItems}
             isSearching={isSearching}
             label={t.tree_label}
             onActivate={onActivate}
             onEscape={onEscape}
+            onMenuAction={onMenuAction}
+            onRename={onRename}
             ref={treeRef}
             reveal={reveal}
             rowHeight={rowHeight}

@@ -57,6 +57,7 @@
     ],
     circle: [
       'data-original-layer',
+      'data-object-name',
       'data-np',
       'vector-effect',
       'class',
@@ -92,6 +93,7 @@
     ellipse: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-object-name',
       'data-np',
       'vector-effect',
       'class',
@@ -153,6 +155,7 @@
     g: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-object-name',
       'data-np',
       'data-textpath-g',
       'class',
@@ -289,6 +292,7 @@
       'data-shading',
       'data-threshold',
       'data-original-layer',
+      'data-object-name',
       'data-fullcolor',
       'display-fullcolor',
       'class',
@@ -328,6 +332,7 @@
     ],
     line: [
       'data-original-layer',
+      'data-object-name',
       'vector-effect',
       'data-np',
       'class',
@@ -394,6 +399,7 @@
       'data-nodeTypes',
       'data-segInfo',
       'data-original-layer',
+      'data-object-name',
       'data-np',
       'vector-effect',
       'class',
@@ -442,6 +448,7 @@
     polygon: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-object-name',
       'data-np',
       'vector-effect',
       'class',
@@ -475,6 +482,7 @@
     ],
     polyline: [
       'data-original-layer',
+      'data-object-name',
       'data-np',
       'vector-effect',
       'class',
@@ -522,6 +530,7 @@
     rect: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-object-name',
       'data-np',
       'vector-effect',
       'class',
@@ -656,6 +665,7 @@
       'data-verti',
       'data-line-spacing',
       'data-original-layer',
+      'data-object-name',
       'font-postscript',
       'data-vt-type',
       'data-vt-offset',
@@ -726,6 +736,7 @@
       'data-ratiofixed',
       'data-xform',
       'data-original-layer',
+      'data-object-name',
       'data-np',
       'class',
       'clip-path',

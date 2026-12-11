@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
@@ -19,6 +19,11 @@ jest.mock('@core/app/svgedit/selection', () => ({
 }));
 
 const mockSetSelectedLayers = jest.fn();
+const mockAddCommandToHistory = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
+}));
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getAllLayers: () =>
@@ -271,6 +276,88 @@ describe('ObjectListPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close object list' }));
 
     expect(useCanvasStore.getState().drawerMode).toBe('none');
+  });
+
+  describe('rename', () => {
+    const nameField = () => screen.getByRole('textbox', { name: 'Object name' });
+
+    test('double-clicking a name edits it in place; Enter saves one undo step and the row and search follow', async () => {
+      renderPanel();
+      fireEvent.doubleClick(within(row('Image, Mark')).getByText('Image'));
+
+      const field = nameField() as HTMLInputElement;
+
+      expect(field).toHaveValue('Image');
+      expect(document.activeElement).toBe(field);
+      expect([field.selectionStart, field.selectionEnd]).toEqual([0, 5]);
+
+      fireEvent.change(field, { target: { value: '  Front artwork ' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+
+      expect(element('photo').getAttribute('data-object-name')).toBe('Front artwork');
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(screen.queryByRole('textbox', { name: 'Object name' })).toBeNull();
+      expect(document.activeElement).toBe(tree());
+      await waitFor(() => expect(row('Front artwork, Image, Mark')).toBeInTheDocument());
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search objects' }), { target: { value: 'artwork' } });
+      expect(row('Front artwork, Image, Mark')).toBeInTheDocument();
+    });
+
+    test('Escape, leaving the field or an untouched fallback label change nothing', () => {
+      renderPanel();
+      fireEvent.doubleClick(within(row('Image, Mark')).getByText('Image'));
+      fireEvent.keyDown(nameField(), { key: 'Escape' });
+      // the Escape stayed in the field: the panel is still open
+      expect(useCanvasStore.getState().drawerMode).toBe('object-list');
+
+      fireEvent.doubleClick(within(row('Image, Mark')).getByText('Image'));
+      fireEvent.change(nameField(), { target: { value: 'Typed but left' } });
+      fireEvent.blur(nameField());
+
+      fireEvent.doubleClick(within(row('Image, Mark')).getByText('Image'));
+      fireEvent.keyDown(nameField(), { key: 'Enter' });
+
+      expect(element('photo').hasAttribute('data-object-name')).toBe(false);
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test('a name over 128 characters is explained and not saved; a blank one clears the name', async () => {
+      element('label').setAttribute('data-object-name', 'Plate');
+      renderPanel();
+      fireEvent.doubleClick(within(row('Plate, Text, Mark')).getByText('Plate'));
+      expect(nameField()).toHaveValue('Plate');
+
+      fireEvent.change(nameField(), { target: { value: 'x'.repeat(129) } });
+      fireEvent.keyDown(nameField(), { key: 'Enter' });
+      expect(nameField()).toHaveAttribute('aria-invalid', 'true');
+      expect(await screen.findByText('Names can be up to 128 characters')).toBeInTheDocument();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+
+      fireEvent.change(nameField(), { target: { value: '   ' } });
+      fireEvent.keyDown(nameField(), { key: 'Enter' });
+      expect(element('label').hasAttribute('data-object-name')).toBe(false);
+      await waitFor(() => expect(row('Front plate, Text, Mark')).toBeInTheDocument());
+    });
+
+    test('Shift+F10 opens the row menu, whose Rename edits the focused row', async () => {
+      renderPanel();
+      act(() => tree().focus());
+      fireEvent.keyDown(tree(), { key: 'ArrowDown' });
+      fireEvent.keyDown(tree(), { key: 'F10', shiftKey: true });
+
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+      expect(nameField()).toHaveValue('Image');
+    });
+
+    test('protected rows offer no rename', () => {
+      document.querySelectorAll('g.layer')[1].setAttribute('display', 'none');
+      renderPanel();
+      fireEvent.doubleClick(within(row('Image, Mark, Layer hidden')).getByText('Image'));
+
+      expect(screen.queryByRole('textbox', { name: 'Object name' })).toBeNull();
+      expect(within(row('Image, Mark, Layer hidden')).queryByRole('button')).toBeNull();
+    });
   });
 
   test('a blank document says so, with its layer counted at zero', () => {
