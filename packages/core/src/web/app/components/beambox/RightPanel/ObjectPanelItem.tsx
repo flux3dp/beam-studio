@@ -167,10 +167,15 @@ const ObjectPanelNumber = ({
 
     return displayValue.split('.')[1]?.length >= precision;
   };
+  // '-' stands for values that differ across the selection: there is no number in it to step from
+  // or to delete a digit of, and `+'-' || 0` would write 0 to every selected item
+  const isMixedDisplay = displayValue === '-';
   const stepValue = (direction: -1 | 1) => {
-    if (step === undefined) return (+displayValue + direction).toString();
+    const base = isMixedDisplay ? +valueInUnit : +displayValue;
 
-    return (+(+displayValue + direction * step).toFixed(precision)).toString();
+    if (step === undefined) return (base + direction).toString();
+
+    return (+(base + direction * step).toFixed(precision)).toString();
   };
   const NumberKeyboard = () => (
     <>
@@ -198,7 +203,11 @@ const ObjectPanelNumber = ({
             {key}
           </Button>
         ))}
-        <Button onClick={() => onChange(displayValue.substring(0, displayValue.length - 1))} shape="rounded">
+        <Button
+          disabled={isMixedDisplay}
+          onClick={() => onChange(displayValue.substring(0, displayValue.length - 1))}
+          shape="rounded"
+        >
           <Icon className={styles.icon} component={ObjectPanelIcons.Delete} />
         </Button>
       </div>
