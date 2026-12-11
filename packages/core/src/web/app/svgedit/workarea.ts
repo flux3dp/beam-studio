@@ -2,6 +2,7 @@ import { shallow } from 'zustand/shallow';
 
 import constant from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import rotaryConstants, { getPromarkRotaryConstants } from '@core/app/constants/rotary-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { workareaConstants } from '@core/app/constants/workarea-constants';
@@ -29,11 +30,29 @@ export type WorkareaDocumentState = Pick<
   | 'auto-feeder-height'
   | 'borderless'
   | 'customized-dimension'
+  | 'enable-4c'
   | 'extend-rotary-workarea'
   | 'pass-through'
   | 'pass-through-height'
   | 'rotary_mode'
 >;
+
+/**
+ * Whether the canvas grows by the model's top expansion: the strip above the laser origin that only
+ * the printing head reaches (beamo II, y = 0 … −40 mm). Shown only while the document has printing
+ * switched on and the model offers it here, never in rotary mode. Artwork keeps its machine
+ * coordinates either way; with the strip hidden, anything in it simply lies above the work area.
+ */
+export const isTopExpansionShown = (
+  model: WorkAreaModel,
+  state: Pick<WorkareaDocumentState, 'enable-4c' | 'rotary_mode'>,
+): boolean => {
+  const { supportedModules, topExpansion } = workareaConstants[model] || workareaConstants.fbm1;
+
+  return Boolean(
+    topExpansion && !state.rotary_mode && state['enable-4c'] && supportedModules?.includes(LayerModule.PRINTER_4C),
+  );
+};
 
 export interface WorkareaBoundary {
   maxX: number;
@@ -117,7 +136,7 @@ export const getWorkareaLayout = (model: WorkAreaModel, state: WorkareaDocumentS
       height += extra;
       expansionType = ExpansionType.AUTO_FEEDER;
     }
-  } else if (workarea.topExpansion && !isRotaryMode) {
+  } else if (workarea.topExpansion && isTopExpansionShown(model, state)) {
     expansion = [workarea.topExpansion, 0];
     height += workarea.topExpansion;
     expansionType = ExpansionType.MODULE;
@@ -199,6 +218,8 @@ class WorkareaManager {
         // used in getAddOnInfo
         state['auto-feeder'],
         state['auto-feeder-height'],
+        // the printing band: switching printing on a model without one leaves the canvas alone
+        isTopExpansionShown(state.workarea, state),
       ],
       ([newWorkarea]) => {
         this.setWorkarea(newWorkarea as WorkAreaModel);
