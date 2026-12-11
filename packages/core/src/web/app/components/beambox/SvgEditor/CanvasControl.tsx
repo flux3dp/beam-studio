@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import React, { useEffect, useMemo, useState } from 'react';
 
-import { AimOutlined, DownOutlined, EyeOutlined } from '@ant-design/icons';
-import { Dropdown } from 'antd';
-import type { MenuProps } from 'antd';
+import { AimOutlined, CameraOutlined, DownOutlined, EyeOutlined } from '@ant-design/icons';
+import { ConfigProvider, Dropdown, Tooltip } from 'antd';
+import type { MenuProps, ThemeConfig } from 'antd';
 import classNames from 'classnames';
 
 import constant from '@core/app/actions/beambox/constant';
@@ -20,13 +20,32 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './CanvasControl.module.scss';
 import OpacitySlider from './OpacitySlider';
 import PreviewSlider from './PreviewSlider';
-import formatPreviewPhotoTime from './utils/formatPreviewPhotoTime';
+import formatPreviewPhotoTime, { formatPreviewPhotoTimeShort } from './utils/formatPreviewPhotoTime';
 
 type CanvasControlMode = 'exposure' | 'innerEngravingObject' | 'innerEngravingView' | 'opacity' | 'zoom';
+
+// The sliders and the auto-exposure switch sit on dark glass, where antd's light-theme greys (a 4% black rail, an
+// unchecked switch track at 25% black, a 20% blue focus halo) all but vanish. Light washes take their place; the
+// blue track and knob are antd's own, the same for Exposure and Opacity.
+const darkGlassTheme: ThemeConfig = {
+  components: {
+    Slider: {
+      handleActiveOutlineColor: 'rgba(255, 255, 255, 0.24)',
+      railBg: 'rgba(255, 255, 255, 0.24)',
+      railHoverBg: 'rgba(255, 255, 255, 0.32)',
+      trackBgDisabled: 'rgba(255, 255, 255, 0.5)',
+    },
+    Switch: {
+      colorTextQuaternary: 'rgba(255, 255, 255, 0.3)',
+      colorTextTertiary: 'rgba(255, 255, 255, 0.4)',
+    },
+  },
+};
 
 const CanvasControl = (): ReactNode => {
   const [activeMode, setActiveMode] = useState<CanvasControlMode>('zoom');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isTooltipOpen, setIsTooltipOpen] = useState(false);
   const isInnerEngraving = useInnerEngravingActive();
   const isPreviewMode = useCameraPreviewStore((state) => state.isPreviewMode);
   const isClean = useCameraPreviewStore((state) => state.isClean);
@@ -34,10 +53,16 @@ const CanvasControl = (): ReactNode => {
   const i18n = useI18n();
   const lang = i18n.canvas_control;
   // static text: no ticking timer, it only changes when a photo is drawn or cleared
-  const previewPhotoCaption = useMemo(
-    () => (previewPhotoTime === undefined ? null : formatPreviewPhotoTime(previewPhotoTime, lang, toBcp47())),
-    [lang, previewPhotoTime],
-  );
+  const previewPhoto = useMemo(() => {
+    if (previewPhotoTime === undefined) return null;
+
+    const locale = toBcp47();
+
+    return {
+      caption: formatPreviewPhotoTime(previewPhotoTime, lang, locale),
+      time: formatPreviewPhotoTimeShort(previewPhotoTime, lang, locale),
+    };
+  }, [lang, previewPhotoTime]);
 
   useEffect(() => {
     if (isPreviewMode) {
@@ -155,9 +180,22 @@ const CanvasControl = (): ReactNode => {
     return <WorkareaIcons.Zoom className={styles.icon} />;
   };
 
+  // With a photo on the canvas, a camera chip says when it was taken. Where the canvas is wide it leads the
+  // control row inside the one pill; where it is narrow it rides above the pill as a small tag of its own, so the
+  // row itself never wraps (CanvasControl.module.scss)
   return (
-    <div className={classNames(styles.surface, { [styles['with-caption']]: previewPhotoCaption })}>
-      {previewPhotoCaption && <div className={styles.caption}>{previewPhotoCaption}</div>}
+    <div className={classNames(styles.surface, { [styles['with-photo']]: previewPhoto })}>
+      {previewPhoto && (
+        <Tooltip placement="top" title={previewPhoto.caption}>
+          <div className={styles.photo}>
+            <CameraOutlined aria-hidden className={styles['photo-icon']} />
+            <span aria-hidden className={styles['photo-time']}>
+              {previewPhoto.time}
+            </span>
+            <span className={styles['visually-hidden']}>{previewPhoto.caption}</span>
+          </div>
+        </Tooltip>
+      )}
       <div className={styles.container} data-canvas-control-row>
         {hasOtherModes && (
           <>
@@ -167,25 +205,36 @@ const CanvasControl = (): ReactNode => {
                 onClick: ({ key }) => setActiveMode(key as CanvasControlMode),
                 selectedKeys: [activeMode],
               }}
-              onOpenChange={setIsMenuOpen}
+              onOpenChange={(open) => {
+                setIsMenuOpen(open);
+                setIsTooltipOpen(false);
+              }}
               placement="top"
               trigger={['click']}
             >
-              <button
-                aria-expanded={isMenuOpen}
-                aria-haspopup="menu"
-                aria-label={activeItem ? `${lang.choose_control}, ${activeItem.label}` : lang.choose_control}
-                className={styles.triggerArea}
-                type="button"
+              {/* the icon alone names the control: its name on hover, never over the open menu */}
+              <Tooltip
+                onOpenChange={setIsTooltipOpen}
+                open={isTooltipOpen && !isMenuOpen}
+                placement="top"
+                title={activeItem?.label}
               >
-                {renderModeIcon()}
-                <DownOutlined style={{ fontSize: '10px' }} />
-              </button>
+                <button
+                  aria-expanded={isMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label={activeItem ? `${lang.choose_control}, ${activeItem.label}` : lang.choose_control}
+                  className={styles.triggerArea}
+                  type="button"
+                >
+                  {renderModeIcon()}
+                  <DownOutlined style={{ fontSize: '10px' }} />
+                </button>
+              </Tooltip>
             </Dropdown>
             <div className={styles.divider} />
           </>
         )}
-        {renderContent()}
+        <ConfigProvider theme={darkGlassTheme}>{renderContent()}</ConfigProvider>
       </div>
     </div>
   );

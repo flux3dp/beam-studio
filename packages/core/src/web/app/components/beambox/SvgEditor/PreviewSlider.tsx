@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 
-import { ConfigProvider, Slider, Switch } from 'antd';
+import { Slider, Switch } from 'antd';
 
 import constant, { supportCameraAutoExposureModels } from '@core/app/actions/beambox/constant';
 import PreviewModeController from '@core/app/actions/beambox/preview-mode-controller';
@@ -102,11 +102,12 @@ const PreviewSlider = (): React.ReactNode => {
     return <div className={styles.notSupported}>{lang.not_supported}</div>;
   }
 
+  // CanvasControl themes the slider and switch for its dark glass
   return (
-    <ConfigProvider
-      theme={{ components: { Slider: { trackBgDisabled: '#bfbfbf' } }, token: { colorPrimary: '#1890ff' } }}
-    >
+    <>
       <Slider
+        // antd's types leave out rc-slider's handle labels, which antd forwards to the handle
+        {...({ ariaLabelForHandle: lang.exposure } as object)}
         className={styles.slider}
         disabled={(isRawMode && isDrawing) || (Boolean(autoExposure) && showAutoExposure)}
         max={Math.min(exposureSetting.max, 2000)}
@@ -140,7 +141,7 @@ const PreviewSlider = (): React.ReactNode => {
           value={autoExposure!}
         />
       )}
-    </ConfigProvider>
+    </>
   );
 };
 

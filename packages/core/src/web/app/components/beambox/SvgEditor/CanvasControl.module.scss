@@ -1,40 +1,78 @@
 @use '@core/styles/variables' as variables;
 
-// The dark glass pill; grows upward when the preview photo caption sits above the control row. It keeps one
-// quiet tone whatever the pointer does: the controls inside answer for themselves with a light wash. A fine
-// light edge on top and a soft shade underneath let it float over the canvas.
-.surface {
-  display: flex;
-  flex-direction: column;
-  border-radius: 60px;
+// The dark glass the canvas controls are made of. It keeps one quiet tone whatever the pointer does: the controls
+// inside answer for themselves with a light wash. A fine light edge on top and a soft shade underneath let it float
+// over the canvas.
+@mixin glass {
   background-color: rgba(0, 0, 0, 0.6);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 1px 3px rgba(0, 0, 0, 0.14);
-  color: #ffffff;
-  max-width: 100%;
-
-  &.with-caption {
-    padding-top: 8px;
-  }
 }
 
-.caption {
-  padding: 0 16px;
-  margin-bottom: 4px;
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 16px;
+// Lays out the control row and, while a camera photo is on the canvas, the chip that says when it was taken.
+// Without a photo it holds the row alone. With one, the chip rides above the right end of the row as a small tag of
+// its own; from 800px of canvas width the chip and the row join into one pill instead. 800px holds the longest chip
+// (a range across midnight), the Exposure row with its A/M switch and the Estimate time button beside them, with the
+// slider's 56px of give to spare. Either way the row stays a single 40px line, level with the Estimate time button.
+.surface {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  max-width: 100%;
   color: #ffffff;
-  overflow-wrap: anywhere;
+}
+
+.photo {
+  @include glass;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.photo-icon {
+  flex: none;
+  font-size: 14px;
+}
+
+.photo-time {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .container {
+  @include glass;
   display: flex;
+  max-width: 100%;
   min-height: 40px;
   padding: 0px 16px;
   align-items: center;
   gap: 12px;
+  border-radius: 60px;
 
   .icon {
     font-size: 22px;
@@ -58,6 +96,44 @@
   @media screen and (max-width: 600px) {
     .icon {
       font-size: 18px;
+    }
+  }
+}
+
+// one pill: the chip leads the row, parted from the mode picker by the same hairline that parts the picker from
+// its control (12px either side), so the row sits exactly where it sits without a photo
+@container (min-width: 800px) {
+  .with-photo {
+    @include glass;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+    border-radius: 60px;
+
+    .photo {
+      flex: none;
+      height: auto;
+      padding: 0 0 0 16px;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+
+      // the hairline sits 12px after the time (4px gap + 8px)
+      &::after {
+        content: '';
+        flex: none;
+        width: 1px;
+        height: 16px;
+        margin-left: 8px;
+        background-color: rgba(255, 255, 255, 0.3);
+      }
+    }
+
+    .container {
+      padding-left: 12px;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
     }
   }
 }
