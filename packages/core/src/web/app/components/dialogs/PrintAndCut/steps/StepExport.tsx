@@ -90,7 +90,11 @@ const StepExport = (): React.JSX.Element => {
       {markBase.enabled && (
         <div className={styles.row}>
           <span className={styles.label}>{tColor}</span>
-          <ColorPicker colorPresets={MARK_BASE_PRESETS} initColor={markBase.color} onChange={(color) => changeMarkBase({ ...markBase, color })} />
+          <ColorPicker
+            colorPresets={MARK_BASE_PRESETS}
+            initColor={markBase.color}
+            onChange={(color) => changeMarkBase({ ...markBase, color })}
+          />
         </div>
       )}
       {markBase.enabled && isMarkBaseTooDark(markBase.color) && (

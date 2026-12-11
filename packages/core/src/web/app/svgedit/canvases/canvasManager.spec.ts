@@ -553,7 +553,9 @@ describe('canvasManager', () => {
 
     const copy = duplicateCanvas('c0')!;
     const groupIds = (selector: string) =>
-      Array.from(svgContent.querySelectorAll(`${selector} > [data-group-ids]`), (e) => e.getAttribute('data-group-ids'));
+      Array.from(svgContent.querySelectorAll(`${selector} > [data-group-ids]`), (e) =>
+        e.getAttribute('data-group-ids'),
+      );
     const copyIds = groupIds(`g.layer[data-canvas-id="${copy}"]`);
 
     expect(groupIds('g.layer:not([data-canvas-id])')).toEqual(['xg_source', 'xg_source']);
