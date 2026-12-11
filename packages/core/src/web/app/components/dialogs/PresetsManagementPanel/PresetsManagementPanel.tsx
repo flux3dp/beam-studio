@@ -436,6 +436,15 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
     delete newPreset.isDefault;
     delete newPreset.key;
 
+    if (newPreset.module === undefined) {
+      // some built-ins (fbm2 printing) carry no module field, only the variant's key says which it is;
+      // a custom preset without one counts as laser and would show on every laser layer
+      const variantModules = Object.keys(presets[selectedPreset.key!]?.[getPresetModel(workarea)] ?? {}).map(Number);
+      const variantModule = variantModules.includes(selectedModule) ? selectedModule : variantModules[0];
+
+      if (printingModules.has(variantModule)) newPreset.module = variantModule as LayerModuleType;
+    }
+
     setEditingPresets([...editingPresets, newPreset]);
     setSelectedPreset(newPreset);
     focusFirstFieldRef.current = true;
