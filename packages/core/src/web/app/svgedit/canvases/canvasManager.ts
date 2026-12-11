@@ -3,8 +3,6 @@
  * edits of the Canvases pane. Layer and canvas state is still written by layerManager alone; this
  * module edits the SVG through history commands and asks layerManager to resync.
  */
-import { sprintf } from 'sprintf-js';
-
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { useResumeConfigStore } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
 import { CanvasMode } from '@core/app/constants/canvasMode';
@@ -18,6 +16,7 @@ import layerManager, { formatDefaultCanvasName } from '@core/app/svgedit/layer/l
 import selectionManager from '@core/app/svgedit/selection';
 import textActions from '@core/app/svgedit/text/textactions';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import getCopyName from '@core/helpers/getCopyName';
 import i18n from '@core/helpers/i18n';
 import { cloneLayer, createLayer } from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -327,10 +326,9 @@ export const duplicateCanvas = (canvasId: string): null | string => {
   const previousId = layerManager.getActiveCanvasId();
   const sources = layerManager.getCanvasLayers(canvasId).map((layer) => layer.getGroup());
   const id = generateCanvasId(canvases.map((canvas) => canvas.id));
-  const name = getNextCanvasName(
-    canvases.map((canvas) => canvas.name),
-    (n) => sprintf(i18n.lang.beambox.right_panel.canvas_panel.copy_name, canvases[index].name) + (n > 1 ? ` ${n}` : ''),
-  );
+  const takenNames = new Set(canvases.map((canvas) => canvas.name));
+  // named as Duplicate Layer names its copy: "Canvas 1 copy", "Canvas 1 copy 2"…
+  const name = getCopyName(canvases[index].name, (candidate) => takenNames.has(candidate));
   const records = [...canvases];
 
   records.splice(index + 1, 0, { id, name });

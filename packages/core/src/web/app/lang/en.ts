@@ -738,7 +738,6 @@ const lang: ILang = {
         add_canvas_unavailable_inner_engraving: 'Canvases are not available in inner engraving.',
         add_canvas_unavailable_print_and_cut: 'This document has a saved Print and Cut run. Finish or clear it in Print and Cut before adding a canvas.',
         canvases: 'Canvases',
-        copy_name: '%s copy',
         default_name: 'Canvas %d',
         delete: 'Delete',
         delete_confirm: 'Delete “%(name)s” and its %(count)d layers?',
@@ -2144,6 +2143,8 @@ const lang: ILang = {
     apply: 'Apply',
     back: 'Back',
     cancel: 'Cancel',
+    copy_name: '%s copy',
+    copy_name_numbered: '%(name)s copy %(number)d',
     editing: {
       redo: 'Redo',
       reset: 'Reset',

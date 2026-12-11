@@ -738,7 +738,6 @@ const lang: ILang = {
         add_canvas_unavailable_inner_engraving: '內雕模式無法使用多個畫布。',
         add_canvas_unavailable_print_and_cut: '此文件保存了一次精準對位。請先在「精準對位」中完成或清除，再新增畫布。',
         canvases: '畫布',
-        copy_name: '%s 副本',
         default_name: '畫布 %d',
         delete: '刪除',
         delete_confirm: '要刪除「%(name)s」及其 %(count)d 個圖層嗎？',
@@ -2144,6 +2143,8 @@ const lang: ILang = {
     apply: '套用',
     back: '返回',
     cancel: '取消',
+    copy_name: '%s 副本',
+    copy_name_numbered: '%(name)s 副本 %(number)d',
     editing: {
       redo: '重做',
       reset: '重設',

@@ -18,6 +18,7 @@ import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
 import { escapeHtml } from '@core/helpers/device-error-handler';
+import getCopyName from '@core/helpers/getCopyName';
 import i18n from '@core/helpers/i18n';
 import { cloneLayerConfig, getData, initLayerConfig } from '@core/helpers/layer/layer-config-helper';
 import { moveSelectedToLayer } from '@core/helpers/layer/moveToLayer';
@@ -134,7 +135,7 @@ export const cloneLayer = (
   }: {
     configOnly?: boolean; // if true, only clone layer config
     isSub?: boolean; // if true, do not add command to history
-    name?: string; // if provided, use this name instead of auto generated name
+    name?: string; // if provided, use this name instead of auto generated name ("<name> copy", see getCopyName)
     parentCmd?: IBatchCommand;
     /** the layer group to copy when it is not on the active canvas (Duplicate canvas) */
     source?: SVGGElement;
@@ -146,13 +147,14 @@ export const cloneLayer = (
 
   const drawing = svgCanvas.getCurrentDrawing();
   const color = layer.getAttribute('data-color') || '#333';
-  const baseName = clonedLayerName || `${layerName} copy`;
-  let newName = baseName;
+  // Duplicate Layer and Duplicate Canvas: the localized "<name> copy", "<name> copy 2"…
+  let newName = clonedLayerName || getCopyName(layerName, layerManager.hasLayer);
   let j = 0;
 
+  // a name given by the caller (the split CMYK layers) is numbered on its own
   while (layerManager.hasLayer(newName)) {
     j += 1;
-    newName = `${baseName} ${j}`;
+    newName = `${clonedLayerName} ${j}`;
   }
 
   const batchCmd = HistoryCommandFactory.createBatchCommand('Clone Layer');
