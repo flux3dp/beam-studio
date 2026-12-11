@@ -280,10 +280,11 @@ const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<
     }
   }
 
+  // recorded with the load: undoing it gives the previous document its own modules back, and with
+  // them beamo II's printing band (see isTopExpansionShown)
   if (getAddOnInfo(newWorkarea).multiModules) {
     if (has4CLayer) {
-      useDocumentStore.getState().set('enable-4c', true);
-      useDocumentStore.getState().set('enable-1064', false);
+      changeMultipleDocumentStoreValues({ 'enable-4c': true, 'enable-1064': false }, { parentCmd: batchCmd });
 
       const layers = getLayersByModule([LayerModule.LASER_1064]);
 
@@ -291,8 +292,7 @@ const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<
         await changeLayersModule(Array.from(layers), LayerModule.LASER_1064, getDefaultModule(newWorkarea));
       }
     } else if (hasModuleLayer([LayerModule.LASER_1064])) {
-      useDocumentStore.getState().set('enable-4c', false);
-      useDocumentStore.getState().set('enable-1064', true);
+      changeMultipleDocumentStoreValues({ 'enable-4c': false, 'enable-1064': true }, { parentCmd: batchCmd });
     }
   }
 
