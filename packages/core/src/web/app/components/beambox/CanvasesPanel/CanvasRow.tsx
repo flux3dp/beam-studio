@@ -15,10 +15,20 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './CanvasesPanel.module.scss';
 import { setCanvasRowVisible, useCanvasThumbnailStore } from './thumbnails/thumbnailService';
 
+export interface CanvasRowDropProps {
+  onDragEnd: () => void;
+  onDragOver: (e: React.DragEvent<HTMLLIElement>) => void;
+  onDragStart: (e: React.DragEvent<HTMLLIElement>) => void;
+  onDrop: (e: React.DragEvent<HTMLLIElement>) => void;
+}
+
 export interface CanvasRowProps {
   /** the bed's picture box inside the 56 px tile, shared by every row */
   bedSize: { height: number; width: number };
   canvas: CanvasRecord;
+  /** where a dragged canvas would land relative to this row */
+  dropEdge?: 'after' | 'before' | null;
+  dropProps?: CanvasRowDropProps;
   isActive: boolean;
   /** whether the row takes the list's single Tab stop */
   isFocusTarget: boolean;
@@ -161,6 +171,8 @@ const CanvasThumbnail = ({
 const CanvasRow = ({
   bedSize,
   canvas,
+  dropEdge,
+  dropProps,
   isActive,
   isFocusTarget,
   isRenaming,
@@ -185,10 +197,14 @@ const CanvasRow = ({
     <li
       className={classNames(styles.row, {
         [styles.active]: isActive,
+        [styles['drop-after']]: dropEdge === 'after',
+        [styles['drop-before']]: dropEdge === 'before',
         [styles['menu-open']]: isMenuOpen,
       })}
       data-canvas-id={canvas.id}
+      draggable={!isRenaming && Boolean(dropProps)}
       ref={rowRef}
+      {...dropProps}
     >
       <button
         aria-current={isActive ? 'true' : undefined}

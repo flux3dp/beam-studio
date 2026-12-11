@@ -1,7 +1,18 @@
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import alertCaller from '@core/app/actions/alert-caller';
-import { addCanvas, getAddCanvasBlocker, renameCanvas, switchCanvas } from '@core/app/svgedit/canvases/canvasManager';
+import alertConstants from '@core/app/constants/alert-constants';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import {
+  addCanvas,
+  deleteCanvas,
+  getAddCanvasBlocker,
+  hasCanvasContent,
+  renameCanvas,
+  switchCanvas,
+} from '@core/app/svgedit/canvases/canvasManager';
+import layerManager from '@core/app/svgedit/layer/layerManager';
 import i18n from '@core/helpers/i18n';
 
 const getLang = () => i18n.lang.beambox.right_panel.canvas_panel;
@@ -34,3 +45,35 @@ export const renameCanvasWithFeedback = (canvasId: string, name: string): null |
     .with('taken', () => getLang().name_taken)
     .with('ok', 'unchanged', () => null)
     .exhaustive();
+
+/**
+ * Delete a canvas. A canvas with something drawn on it (hidden and locked layers count) is deleted
+ * only after the user confirms; an empty one goes at once and can be brought back with Undo.
+ * Resolves to whether it was deleted.
+ */
+export const deleteCanvasWithFeedback = async (canvasId: string): Promise<boolean> => {
+  const canvas = useCanvasesStore.getState().canvases.find(({ id }) => id === canvasId);
+
+  if (!canvas) return false;
+
+  if (hasCanvasContent(canvasId)) {
+    const count = layerManager.getCanvasLayers(canvasId).length;
+    const message =
+      count === 1
+        ? sprintf(getLang().delete_confirm_one, canvas.name)
+        : sprintf(getLang().delete_confirm, { count, name: canvas.name });
+    const isConfirmed = await new Promise<boolean>((resolve) => {
+      alertCaller.popUp({
+        buttonType: alertConstants.CONFIRM_CANCEL,
+        message,
+        onCancel: () => resolve(false),
+        onClose: () => resolve(false),
+        onConfirm: () => resolve(true),
+      });
+    });
+
+    if (!isConfirmed) return false;
+  }
+
+  return deleteCanvas(canvasId);
+};

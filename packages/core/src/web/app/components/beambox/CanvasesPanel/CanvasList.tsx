@@ -1,10 +1,11 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { DragEvent, KeyboardEvent, ReactNode } from 'react';
 import React, { useEffect, useRef, useState } from 'react';
 
 import classNames from 'classnames';
 import { match } from 'ts-pattern';
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { moveCanvas } from '@core/app/svgedit/canvases/canvasManager';
 import workareaManager from '@core/app/svgedit/workarea';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 
@@ -44,7 +45,12 @@ const CanvasList = ({ className, onActivated }: CanvasListProps): ReactNode => {
   const buttonRefs = useRef(new Map<string, HTMLButtonElement>());
   const workarea = useWorkarea();
   const bedSize = getBedSize(workareaManager.width, workareaManager.height);
-  const getMenuItems = useCanvasMenuItems({ onRename: setRenamingId });
+  // where a dragged row would land: the index it would take in the list
+  const [drag, setDrag] = useState<null | { dropIndex: null | number; id: string }>(null);
+  const getMenuItems = useCanvasMenuItems({
+    onDeleted: (successorId) => requestAnimationFrame(() => focusRow(successorId)),
+    onRename: setRenamingId,
+  });
 
   useEffect(() => startCanvasThumbnails(), []);
 
@@ -76,18 +82,66 @@ const CanvasList = ({ className, onActivated }: CanvasListProps): ReactNode => {
       return;
     }
 
+    // Alt + Up/Down moves the canvas itself, the keyboard's drag
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      moveCanvas(canvasId, index + (e.key === 'ArrowUp' ? -1 : 1));
+      requestAnimationFrame(() => buttonRefs.current.get(canvasId)?.focus());
+
+      return;
+    }
+
     if (!target) return;
 
     e.preventDefault();
     focusRow(target.id);
   };
 
+  const getDropProps = (canvasId: string, index: number) => ({
+    onDragEnd: () => setDrag(null),
+    onDragOver: (e: DragEvent<HTMLLIElement>) => {
+      if (!drag) return;
+
+      e.preventDefault();
+
+      const { height, top } = e.currentTarget.getBoundingClientRect();
+      const dropIndex = e.clientY < top + height / 2 ? index : index + 1;
+
+      if (dropIndex !== drag.dropIndex) setDrag({ ...drag, dropIndex });
+    },
+    onDragStart: (e: DragEvent<HTMLLIElement>) => {
+      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+
+      setDrag({ dropIndex: null, id: canvasId });
+    },
+    onDrop: (e: DragEvent<HTMLLIElement>) => {
+      e.preventDefault();
+
+      if (drag?.dropIndex !== null && drag?.dropIndex !== undefined) {
+        const from = canvases.findIndex(({ id }) => id === drag.id);
+
+        // the list closes up behind the row taken out
+        moveCanvas(drag.id, drag.dropIndex > from ? drag.dropIndex - 1 : drag.dropIndex);
+      }
+
+      setDrag(null);
+    },
+  });
+
+  const getDropEdge = (index: number): 'after' | 'before' | null => {
+    if (drag?.dropIndex === index) return 'before';
+
+    return drag?.dropIndex === index + 1 && index === canvases.length - 1 ? 'after' : null;
+  };
+
   return (
     <ul className={classNames(styles.list, className)} data-workarea={workarea}>
-      {canvases.map((canvas) => (
+      {canvases.map((canvas, index) => (
         <CanvasRow
           bedSize={bedSize}
           canvas={canvas}
+          dropEdge={getDropEdge(index)}
+          dropProps={getDropProps(canvas.id, index)}
           isActive={canvas.id === activeCanvasId}
           isFocusTarget={canvas.id === focusTarget}
           isRenaming={canvas.id === renamingId}

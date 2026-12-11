@@ -1,4 +1,5 @@
 @use '@core/styles/mixins' as core;
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 @use '../RightPanel/mixins' as panel;
 
@@ -108,6 +109,27 @@ $tile: 56px;
       background-color: rgba(variables.$primary-blue, 0.12);
     }
   }
+}
+
+// where a dragged canvas will land: the Layers list's insertion line
+.row.drop-before::before,
+.row.drop-after::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-inline: 12px 0;
+  height: 2px;
+  border-radius: 1px;
+  pointer-events: none;
+  background: tokens.$layer-indicator;
+}
+
+.row.drop-before::before {
+  top: 0;
+}
+
+.row.drop-after::after {
+  bottom: 0;
 }
 
 .main {

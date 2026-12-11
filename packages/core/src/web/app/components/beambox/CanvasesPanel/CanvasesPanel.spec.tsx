@@ -8,8 +8,16 @@ const mockSwitchCanvas = jest.fn();
 const mockAddCanvas = jest.fn();
 const mockRenameCanvas = jest.fn();
 
+const mockMoveCanvas = jest.fn();
+const mockDeleteCanvas = jest.fn();
+
+jest.mock('@core/app/svgedit/canvases/canvasManager', () => ({
+  moveCanvas: (...args: any[]) => mockMoveCanvas(...args),
+}));
+
 jest.mock('./utils', () => ({
   addCanvasWithFeedback: () => mockAddCanvas(),
+  deleteCanvasWithFeedback: (...args: any[]) => mockDeleteCanvas(...args),
   renameCanvasWithFeedback: (...args: any[]) => mockRenameCanvas(...args),
   switchCanvasWithFeedback: (...args: any[]) => mockSwitchCanvas(...args),
 }));
@@ -89,6 +97,41 @@ describe('CanvasesPanel', () => {
     expect(front).toHaveFocus();
     fireEvent.keyDown(front, { key: 'ArrowDown' });
     expect(back).toHaveFocus();
+  });
+
+  test('Alt + arrows and a drag move a canvas in the list', () => {
+    render(<CanvasesPanel />);
+
+    const back = screen.getByRole('button', { current: true });
+
+    fireEvent.keyDown(back, { altKey: true, key: 'ArrowUp' });
+    expect(mockMoveCanvas).toHaveBeenLastCalledWith('c-back', 0);
+
+    const [front, backRow] = screen.getAllByRole('listitem');
+
+    // dropped on the lower half of the last row: Front goes to the end
+    jest.spyOn(backRow, 'getBoundingClientRect').mockReturnValue({ height: 64, top: -100 } as DOMRect);
+    fireEvent.dragStart(front);
+    fireEvent.dragOver(backRow);
+    expect(backRow.className).toContain('drop-after');
+    fireEvent.drop(backRow);
+    expect(mockMoveCanvas).toHaveBeenLastCalledWith('c0', 1);
+  });
+
+  test('the row menu offers rename, moves and delete, each only where it applies', async () => {
+    render(<CanvasesPanel />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for Front' }));
+
+    const items = await screen.findAllByRole('menuitem');
+
+    expect(items.map((item) => item.textContent)).toEqual(['Rename', 'Move up', 'Move down', 'Delete']);
+    expect(items[1]).toHaveAttribute('aria-disabled', 'true');
+    expect(items[2]).toHaveAttribute('aria-disabled', 'false');
+
+    mockDeleteCanvas.mockResolvedValue(true);
+    fireEvent.click(items[3]);
+    expect(mockDeleteCanvas).toHaveBeenCalledWith('c0');
   });
 
   test('F2 renames in place; Escape keeps the old name, Enter commits', () => {

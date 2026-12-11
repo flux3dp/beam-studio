@@ -69,7 +69,15 @@ import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { redo, undo } from '@core/app/svgedit/history/utils';
 import { layerManager } from '@core/app/svgedit/layer/layerManager';
 
-import { addCanvas, renameCanvas, switchCanvas, withCanvasLocked } from './canvasManager';
+import {
+  addCanvas,
+  deleteCanvas,
+  hasCanvasContent,
+  moveCanvas,
+  renameCanvas,
+  switchCanvas,
+  withCanvasLocked,
+} from './canvasManager';
 import { getAppliedCanvasMask } from './mask';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -256,6 +264,68 @@ describe('canvasManager', () => {
     undo();
 
     expect(useCanvasesStore.getState().canvases[1]).toEqual({ id, name: 'Canvas 2' });
+  });
+
+  test('moving Back first re-encodes ownership without moving any artwork, and undo restores the tags', () => {
+    const svgContent = setUpDocument(['Cut', 'Star']);
+    const back = addCanvas()!;
+    const order = () => Array.from(svgContent.querySelectorAll('g')).map((g) => g.querySelector('title')?.textContent);
+    const tags = () => Array.from(svgContent.querySelectorAll('g')).map((g) => g.getAttribute('data-canvas-id'));
+    const domOrder = order();
+
+    expect(moveCanvas(back, 0)).toBe(true);
+    expect(useCanvasesStore.getState().canvases.map(({ id }) => id)).toEqual([back, 'c0']);
+    expect(order()).toEqual(domOrder);
+    expect(tags()).toEqual(['c0', 'c0', null]);
+    expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Cut', 'Star']);
+    expect(layerManager.getCanvasLayers(back).map((layer) => layer.getName())).toEqual(['Layer 1']);
+    expect(useCanvasesStore.getState().activeCanvasId).toBe(back);
+    expect(layerNames()).toEqual(['Layer 1']);
+
+    undo();
+    expect(useCanvasesStore.getState().canvases.map(({ id }) => id)).toEqual(['c0', back]);
+    expect(tags()).toEqual([null, null, back]);
+
+    redo();
+    expect(tags()).toEqual(['c0', 'c0', null]);
+  });
+
+  test('deleting the active canvas shows its neighbour; one undo brings back its name, place and layers', () => {
+    const svgContent = setUpDocument(['Cut']);
+    const back = addCanvas()!;
+
+    renameCanvas(back, 'Back');
+    expect(hasCanvasContent(back)).toBe(false);
+    layerManager.getCanvasLayers(back)[0].getGroup().appendChild(document.createElementNS(NS, 'circle'));
+    expect(hasCanvasContent(back)).toBe(true);
+
+    expect(deleteCanvas(back)).toBe(true);
+    expect(useCanvasesStore.getState().canvases).toEqual([{ id: 'c0', name: 'Canvas 1' }]);
+    expect(useCanvasesStore.getState().activeCanvasId).toBe('c0');
+    expect(metadataText()).toBeNull();
+    expect(svgContent.querySelector('circle')).toBeNull();
+    expect(deleteCanvas('c0')).toBe(false);
+
+    undo();
+    expect(useCanvasesStore.getState().canvases).toEqual([
+      { id: 'c0', name: 'Canvas 1' },
+      { id: back, name: 'Back' },
+    ]);
+    expect(useCanvasesStore.getState().activeCanvasId).toBe(back);
+    expect(svgContent.querySelector('circle')).not.toBeNull();
+  });
+
+  test('deleting the first canvas makes the next one own the untagged layers', () => {
+    const svgContent = setUpDocument(['Cut']);
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+    expect(deleteCanvas('c0')).toBe(true);
+    expect(useCanvasesStore.getState().canvases).toEqual([{ id: back, name: 'Canvas 2' }]);
+    expect(svgContent.querySelector('g[data-canvas-id]')).toBeNull();
+    expect(layerNames()).toEqual(['Layer 1']);
+    // a sole canvas that is not the implicit default keeps its record
+    expect(JSON.parse(metadataText()!).canvases).toEqual([{ id: back, name: 'Canvas 2' }]);
   });
 
   test('an output in progress keeps the active canvas', async () => {

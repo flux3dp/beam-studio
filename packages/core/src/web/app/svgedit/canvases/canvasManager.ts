@@ -22,6 +22,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 import { isCanvasSwitchLocked } from './canvasLock';
 import type { CanvasRecord } from './constants';
+import { CANVAS_ID_ATTR } from './constants';
 import { setCommandCanvasNavigation } from './historyCanvas';
 import {
   createCanvasMetadataElement,
@@ -31,6 +32,8 @@ import {
   needsCanvasMetadata,
   serializeCanvasRecords,
 } from './registry';
+
+const NON_DRAWABLE_TAGS = new Set(['clipPath', 'defs', 'filter', 'linearGradient', 'mask', 'radialGradient', 'title']);
 
 const getSvgContent = (): null | SVGSVGElement =>
   document.getElementById('svgcontent') as unknown as null | SVGSVGElement;
@@ -201,6 +204,108 @@ export const renameCanvas = (canvasId: string, name: string): RenameCanvasResult
   return 'ok';
 };
 
+/** Set or remove an attribute of an element as one undoable change inside `batchCmd` */
+const setTag = (group: Element, value: null | string, batchCmd: IBatchCommand): void => {
+  const previous = group.getAttribute(CANVAS_ID_ATTR);
+
+  if (previous === value) return;
+
+  if (value === null) group.removeAttribute(CANVAS_ID_ATTR);
+  else group.setAttribute(CANVAS_ID_ATTR, value);
+
+  batchCmd.addSubCommand(new history.ChangeElementCommand(group, { [CANVAS_ID_ATTR]: previous }));
+};
+
+/**
+ * Re-encode membership for a new first row (Data contracts, "Changing the first row"): the groups
+ * of the old first canvas get its ID, the new first canvas's groups lose theirs. Owners are read
+ * against the old order before anything changes; nothing moves in the DOM.
+ */
+const rebaseFirstCanvas = (oldFirstId: string, newFirstId: string, batchCmd: IBatchCommand): void => {
+  if (oldFirstId === newFirstId) return;
+
+  const groups = layerManager
+    .getDocumentLayers()
+    .map((layer) => layer.getGroup())
+    .filter((group) => group.parentNode);
+  const owners = groups.map((group) => group.getAttribute(CANVAS_ID_ATTR) || oldFirstId);
+
+  groups.forEach((group, i) => {
+    if (owners[i] === oldFirstId) setTag(group, oldFirstId, batchCmd);
+    else if (owners[i] === newFirstId) setTag(group, null, batchCmd);
+  });
+};
+
+/**
+ * Move a canvas to another place in the list. The artwork never moves; when the first row changes,
+ * so does the file cover and the implicit owner of untagged layers. One undo step.
+ */
+export const moveCanvas = (canvasId: string, toIndex: number): boolean => {
+  const canvases = getCanvases();
+  const from = canvases.findIndex(({ id }) => id === canvasId);
+  const to = Math.max(0, Math.min(toIndex, canvases.length - 1));
+
+  if (from < 0 || from === to) return false;
+
+  const records = [...canvases];
+  const [moved] = records.splice(from, 1);
+
+  records.splice(to, 0, moved);
+
+  const activeId = layerManager.getActiveCanvasId();
+  const batchCmd = new history.BatchCommand('Move Canvas');
+
+  rebaseFirstCanvas(canvases[0].id, records[0].id, batchCmd);
+  writeCanvasRecords(records, batchCmd);
+  setCommandCanvasNavigation(batchCmd, activeId, activeId);
+  undoManager.addCommandToHistory(batchCmd);
+  layerManager.resync();
+
+  return true;
+};
+
+/** Whether any layer of the canvas holds something drawn, hidden and locked layers included */
+export const hasCanvasContent = (canvasId: string): boolean =>
+  layerManager
+    .getCanvasLayers(canvasId)
+    .some((layer) => Array.from(layer.getGroup().children).some((child) => !NON_DRAWABLE_TAGS.has(child.tagName)));
+
+/**
+ * Delete a canvas with all its layers, in one undo step that brings back its name, place, layers
+ * and eyes. The last canvas cannot be deleted. If it was the one being edited, the next row (or the
+ * previous one at the end of the list) is shown.
+ */
+export const deleteCanvas = (canvasId: string): boolean => {
+  const canvases = getCanvases();
+  const index = canvases.findIndex(({ id }) => id === canvasId);
+
+  if (index < 0 || canvases.length <= 1) return false;
+
+  const activeId = layerManager.getActiveCanvasId();
+  const records = canvases.filter(({ id }) => id !== canvasId);
+  const nextActiveId = activeId === canvasId ? (records[index] ?? records[index - 1]).id : activeId;
+  const batchCmd = new history.BatchCommand('Delete Canvas');
+
+  if (activeId === canvasId) prepareCanvasChange();
+
+  layerManager.getCanvasLayers(canvasId).forEach((layer) => {
+    const group = layer.getGroup();
+    const { nextSibling, parentNode } = group;
+
+    group.remove();
+    batchCmd.addSubCommand(new history.RemoveElementCommand(group, nextSibling, parentNode!));
+  });
+  // deleting the first row makes the next one the owner of untagged layers
+  rebaseFirstCanvas(canvases[0].id, records[0].id, batchCmd);
+  writeCanvasRecords(records, batchCmd);
+  setCommandCanvasNavigation(batchCmd, activeId, nextActiveId);
+  undoManager.addCommandToHistory(batchCmd);
+  layerManager.resync(nextActiveId);
+  afterCanvasChange();
+
+  return true;
+};
+
 /** The canvas records as they are now, for the pane */
 export const getCanvasRecords = getCanvases;
 
@@ -218,7 +323,10 @@ export default {
   addCanvas,
   canAddCanvas,
   canSwitchCanvas,
+  deleteCanvas,
   getAddCanvasBlocker,
+  hasCanvasContent,
+  moveCanvas,
   prepareCanvasChange,
   renameCanvas,
   switchCanvas,
