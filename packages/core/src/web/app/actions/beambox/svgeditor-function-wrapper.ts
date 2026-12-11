@@ -107,7 +107,9 @@ const funcs = {
 
     if (file) await svgEditor.handleFile(file, { additiveOnly: true });
 
-    svgEditor.clickSelect();
+    // back to the select tool, keeping the selection: the importer has selected what it added by now
+    // (and a file turned away leaves the user's selection as it was)
+    svgEditor.clickSelect(false);
   },
   // main panel
   importImage: async (): Promise<void> => {

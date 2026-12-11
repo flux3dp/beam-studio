@@ -3,7 +3,10 @@ const mockClickSelect = jest.fn();
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback: (globalSVG: unknown) => void) =>
-    callback({ Canvas: {}, Editor: { clickSelect: () => mockClickSelect(), handleFile: mockHandleFile } }),
+    callback({
+      Canvas: {},
+      Editor: { clickSelect: (...args: unknown[]) => mockClickSelect(...args), handleFile: mockHandleFile },
+    }),
 }));
 jest.mock('@core/app/actions/tabController', () => ({}));
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
@@ -102,6 +105,8 @@ describe('svgeditor-function-wrapper file pickers', () => {
       await funcs.importArtwork();
 
       expect(mockHandleFile).toHaveBeenCalledWith(file, { additiveOnly: true });
+      // back to the select tool without deselecting what the import just selected
+      expect(mockClickSelect).toHaveBeenCalledWith(false);
     });
 
     it('does nothing outside the editor', async () => {
