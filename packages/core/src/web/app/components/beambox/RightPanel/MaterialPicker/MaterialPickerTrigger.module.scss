@@ -1,6 +1,7 @@
 @use '@core/styles/variables' as variables;
 
-// the current preset's name, then Choose material on the same line; the reason wraps under both
+// the current material's swatch and preset name, then Choose material on the same line; the
+// reason wraps under all of them
 @use '../mixins' as panel;
 
 .trigger {
@@ -12,6 +13,11 @@
   padding-block: 4px;
   gap: 4px 8px;
   width: 100%;
+
+  // 24 px, the height of the button beside it
+  .thumbnail {
+    flex: none;
+  }
 
   .current {
     flex: 1 1 64px;
@@ -41,4 +47,9 @@
     line-height: 16px;
     color: variables.$tertiary-gray;
   }
+}
+
+// the phone's preset pill: a 16 px swatch before the name, closer to it than the pill's 12 px gap
+.item-thumbnail {
+  margin-right: -4px;
 }
