@@ -170,7 +170,7 @@ Each row identifies a caller, the shared code it depends on, and the behaviour t
 
 ### The pane and the bed
 
-On a fresh desktop or wide web layout, put **Canvases / 畫布** in the right controls group beside Layers and Objects. Layers stays frontmost. Give the pane its own Dockview ID, `panelCanvases`. The fixed `panelCanvas` continues to host the drawing. Canvases can float, close, redock or share a tab group. Window → Canvases reopens it. Preserve a saved custom layout. On first invocation from an older layout, dock beside Layers when available, otherwise use the standard floating placement. Reset Layout uses the new default.
+On a fresh desktop or wide web layout, put **Canvases / 畫布** in the right controls group beside Layers and Objects. Layers stays frontmost. Give the pane its own Dockview ID, `panelCanvases`. The fixed `panelCanvas` continues to host the drawing. Canvases can float, close, redock or share a tab group. Window → Canvases reopens it. Preserve a saved custom layout, except for one addition: the first editor load of this version adds the Canvases tab to a layout saved before the pane existed, exactly where Window → Canvases would dock it (in the Layers/Objects group, behind the tab that is showing, no focus change), once (`canvases-pane-introduced` in storage; decision 4). Window → Canvases from an older layout docks beside Layers when available, otherwise uses the standard floating placement. Reset Layout uses the new default.
 
 Use a single column of rows with a 56 px bed preview, canvas name, active check and actions button. The header has **Add canvas / 新增畫布**. Row actions are **Duplicate, Rename, Delete, Move up, Move down**. Drag the handle to reorder. Arrow keys move focus, Home/End reach either end, Enter/Space activates, and Escape cancels renaming. Give each row its name and active state for assistive technology. Use the checkmark and selected-state announcement for people who cannot distinguish the highlight colour. Close a menu back to its row. Focus the successor after deletion.
 
@@ -291,11 +291,12 @@ Each PR has a user-visible or fixture-verifiable boundary. Keep the initial edit
 
 ## Open decisions
 
-All three have working defaults for implementation and acceptance testing.
+Decisions 1–3 have working defaults for implementation and acceptance testing; the rest are settled.
 
 1. **Which drawing represents a saved document?** *Working default in use since 2026-12-11: the first row.* Recommend the first pane row for both the file cover and the reopened editor. It lets the author choose a cover by reordering and avoids updating the file when merely browsing. The alternative is last-active, which would require persisting navigation state. Owner to confirm before PR 1, when covers first ship.
 2. **Where should Canvases first appear?** *Working default in use since 2026-12-11: a tab beside Layers and Objects, Layers selected.* Recommend a tab beside Layers and Objects, with Layers initially selected. A permanently split pane would show thumbnails and layers simultaneously at the cost of vertical room for parameters. Owner to confirm the initial layout. Users can subsequently redock the pane.
 3. **Which specialist workflows belong in the first public release?** *Working default in use since 2026-12-11: both stay single-canvas.* Recommend 2D canvases with shared machine settings, keeping inner engraving and resumable Print and Cut single-canvas. Supporting either in multi-canvas documents calls for scoped 3D resources or ownership of saved alignment state, respectively. Owner to confirm priority before enabling Add in those workflows.
+4. ~~**Does an existing user see the pane without looking for it?**~~ Settled 2026-12-11 by the owner: yes. The first load of this version adds the tab once, as Window → Canvases would; a user who closes it does not get it back unasked (`app/widgets/dockable/utils.ts`, `introduceCanvasesPane`). Phones have no dock layout and keep the Layers-sheet button and the drawing-area chip.
 
 ## Risks & follow-ups
 

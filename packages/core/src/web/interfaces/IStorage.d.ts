@@ -36,6 +36,8 @@ export interface Storage {
   'black-list': string;
   /** device uuid -> true once the user accepted the 'laser head will move' notice before Camera Preview */
   'camera-preview-motion-acknowledged'?: Record<string, true>;
+  /** one-shot: the Canvases tab was added to a dock layout saved before the pane existed */
+  'canvases-pane-introduced'?: boolean;
   /** @deprecated Customized laser configurations for version <= 2.3.9 */
   customizedLaserConfigs: any;
   'default-font': IDefaultFont;
