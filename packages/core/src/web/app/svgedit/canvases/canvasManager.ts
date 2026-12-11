@@ -14,7 +14,7 @@ import autoAlign from '@core/app/svgedit/autoAlign';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager, { formatDefaultCanvasName } from '@core/app/svgedit/layer/layerManager';
-import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
+import { remapOriginalLayers, toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import textActions from '@core/app/svgedit/text/textactions';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
@@ -342,6 +342,10 @@ export const duplicateCanvas = (canvasId: string): null | string => {
   writeCanvasRecords(records, batchCmd);
   // the copy becomes active first, so each cloned layer is created on it
   layerManager.resync(id, { repairEmptyCanvases: false });
+
+  const copies: SVGGElement[] = [];
+  const copyKeys = new Map<string, string>();
+
   sources.forEach((source) => {
     const title = source.querySelector('title')?.textContent ?? '';
     // the same name the source shows: names are unique per canvas
@@ -349,12 +353,18 @@ export const duplicateCanvas = (canvasId: string): null | string => {
 
     if (!res) return;
 
+    copies.push(res.elem);
+    copyKeys.set(title, res.name);
+
     COPIED_LAYER_ATTRIBUTES.forEach((attribute) => {
       const value = source.getAttribute(attribute);
 
       if (value !== null) res.elem.setAttribute(attribute, value);
     });
   });
+  // copied groups remember the source canvas's layers: point them at the copies (new elements, so the
+  // insertions' undo takes this along)
+  copies.forEach((copy) => remapOriginalLayers(copy, (oldKey) => copyKeys.get(oldKey)));
   layerManager.resync(id);
   setCommandCanvasNavigation(batchCmd, previousId, id);
   undoManager.addCommandToHistory(batchCmd);

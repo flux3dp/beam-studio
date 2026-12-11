@@ -7,17 +7,29 @@
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 
 const origins = new WeakMap<object, string>();
-const navigations = new WeakMap<object, { after: string; before: string }>();
+const navigations = new WeakMap<object, { after: string; before: string; layerGroups?: Element[] }>();
 
 /** Called when a step enters the history: it was made on the active canvas */
 export const recordCommandCanvas = (command: object): void => {
   if (!origins.has(command)) origins.set(command, useCanvasesStore.getState().activeCanvasId);
 };
 
-/** A structural step: Undo shows `before`, Redo shows `after` */
-export const setCommandCanvasNavigation = (command: object, before: string, after: string): void => {
-  navigations.set(command, { after, before });
+/**
+ * A structural step: Undo shows `before`, Redo shows `after`. `layerGroups`, the layers the step moved,
+ * are selected again after either, in place of the shown canvas's working layer.
+ */
+export const setCommandCanvasNavigation = (
+  command: object,
+  before: string,
+  after: string,
+  layerGroups?: Element[],
+): void => {
+  navigations.set(command, { after, before, layerGroups });
 };
+
+/** The layer groups a structural step selects after Undo and Redo, if it names any */
+export const getCommandLayerGroups = (command: null | object | undefined): Element[] | undefined =>
+  command ? navigations.get(command)?.layerGroups : undefined;
 
 export const getUndoCanvas = (command: null | object | undefined): string | undefined =>
   command ? (navigations.get(command)?.before ?? origins.get(command)) : undefined;

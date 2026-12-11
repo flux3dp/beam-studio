@@ -1,8 +1,12 @@
 import NS from '@core/app/constants/namespaces';
 
 import {
+  decodeLayerTitle,
   getLayerGroupDisplayName,
   LAYER_VERBAL_NAME_ATTR,
+  normalizeDisplayLayerName,
+  ORIGINAL_LAYER_ATTR,
+  remapOriginalLayers,
   sanitizeDisplayLayerName,
   toDisplayLayerName,
   toLogicalLayerName,
@@ -48,7 +52,7 @@ describe('layer names', () => {
     expect(writeLayerGroupNames(group, 'Layer 1', OTHER)).toBe(`Layer 1@@${OTHER}`);
     expect(group.querySelector('title')!.textContent).toBe(`Layer 1@@${OTHER}`);
     expect(group.getAttribute(LAYER_VERBAL_NAME_ATTR)).toBe('Layer 1');
-    expect(getLayerGroupDisplayName(group)).toBe('Layer 1');
+    expect(getLayerGroupDisplayName(group, OTHER)).toBe('Layer 1');
 
     // back on the first canvas: a plain title and no attribute, as a single-canvas file has
     expect(writeLayerGroupNames(group, 'Layer 1', 'c0')).toBe('Layer 1');
@@ -60,6 +64,45 @@ describe('layer names', () => {
     const group = createGroup('Renamed');
 
     group.setAttribute(LAYER_VERBAL_NAME_ATTR, 'Layer 1');
-    expect(getLayerGroupDisplayName(group)).toBe('Renamed');
+    expect(getLayerGroupDisplayName(group, 'c0')).toBe('Renamed');
+  });
+
+  it('reads a suffix in a title as a key only for its own canvas or a generated canvas ID', () => {
+    expect(decodeLayerTitle('Cut@@c-back', 'c-back')).toBe('Cut');
+    // an older version's key whose canvas tag was dropped
+    expect(decodeLayerTitle(`Cut@@${OTHER}`, 'c0')).toBe('Cut');
+    expect(decodeLayerTitle(`Cut@@${OTHER}-2`, 'c-back')).toBe('Cut');
+    // a name an older version allowed, and one from a DXF file
+    expect(decodeLayerTitle('Mark@@rough', 'c0')).toBe('Mark@@rough');
+    expect(decodeLayerTitle('Ink@@c-123', 'c-back')).toBe('Ink@@c-123');
+    expect(normalizeDisplayLayerName('Mark@@rough', 'c0')).toBe('Mark@rough');
+    expect(normalizeDisplayLayerName('Ink@@c-123', OTHER)).toBe('Ink@c-123');
+    expect(normalizeDisplayLayerName(`Ink@@${OTHER}`, OTHER)).toBe('Ink');
+  });
+
+  it('gives a layer group without a title one', () => {
+    const group = document.createElementNS(NS.SVG, 'g');
+
+    expect(writeLayerGroupNames(group, 'Layer 2', OTHER)).toBe(`Layer 2@@${OTHER}`);
+    expect(group.firstElementChild!.tagName).toBe('title');
+    expect(group.firstElementChild!.textContent).toBe(`Layer 2@@${OTHER}`);
+  });
+
+  it('points remembered layers at their new names and reports what it changed', () => {
+    const root = document.createElementNS(NS.SVG, 'svg');
+    const a = document.createElementNS(NS.SVG, 'path');
+    const b = document.createElementNS(NS.SVG, 'path');
+    const c = document.createElementNS(NS.SVG, 'path');
+
+    a.setAttribute(ORIGINAL_LAYER_ATTR, 'A');
+    b.setAttribute(ORIGINAL_LAYER_ATTR, 'B');
+    root.append(a, b, c);
+
+    const changed = remapOriginalLayers(root, (oldKey) => (oldKey === 'A' ? `A 1@@${OTHER}` : undefined));
+
+    expect(a.getAttribute(ORIGINAL_LAYER_ATTR)).toBe(`A 1@@${OTHER}`);
+    expect(b.getAttribute(ORIGINAL_LAYER_ATTR)).toBe('B');
+    expect(c.hasAttribute(ORIGINAL_LAYER_ATTR)).toBe(false);
+    expect(changed).toEqual([{ element: a, oldValue: 'A' }]);
   });
 });

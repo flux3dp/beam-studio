@@ -7,7 +7,13 @@ import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
-import { LAYER_VERBAL_NAME_ATTR, toDisplayLayerName, writeLayerGroupNames } from '@core/app/svgedit/layer/layerNames';
+import {
+  LAYER_VERBAL_NAME_ATTR,
+  ORIGINAL_LAYER_ATTR,
+  remapOriginalLayers,
+  toDisplayLayerName,
+  writeLayerGroupNames,
+} from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import i18n from '@core/helpers/i18n';
 import { createLayer } from '@core/helpers/layer/layer-helper';
@@ -38,6 +44,7 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
   const targetTag = targetCanvasId === canvases[0].id ? null : targetCanvasId;
   const batchCmd = new history.BatchCommand('Move Layers to Canvas');
   const takenNames = layerManager.getCanvasDisplayNames(targetCanvasId);
+  const newKeys = new Map<string, string>();
 
   selectionManager.clearSelection();
   groups.forEach((group) => {
@@ -60,7 +67,7 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
     for (let i = 1; takenNames.includes(finalName); i += 1) finalName = `${displayName} ${i}`;
 
     takenNames.push(finalName);
-    writeLayerGroupNames(group, finalName, targetCanvasId);
+    newKeys.set(previousTitle ?? '', writeLayerGroupNames(group, finalName, targetCanvasId));
     batchCmd.addSubCommand(
       new history.ChangeElementCommand(group, {
         [CANVAS_ID_ATTR]: previousTag,
@@ -68,6 +75,11 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
       }),
     );
     batchCmd.addSubCommand(new history.ChangeElementCommand(title, { '#text': previousTitle }));
+  });
+
+  // grouped artwork remembers the layers its members came from, by their old names
+  remapOriginalLayers(svgContent, (oldKey) => newKeys.get(oldKey)).forEach(({ element, oldValue }) => {
+    batchCmd.addSubCommand(new history.ChangeElementCommand(element, { [ORIGINAL_LAYER_ATTR]: oldValue }));
   });
 
   // the source keeps one layer to draw on
@@ -81,10 +93,11 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
     createLayer(`${base} ${i}`, { hexCode: layerColorPalette[0].hex, initConfig: true, parentCmd: batchCmd });
   }
 
-  setCommandCanvasNavigation(batchCmd, sourceId, targetCanvasId);
+  // Undo and Redo select the moved layers again, wherever they are then
+  setCommandCanvasNavigation(batchCmd, sourceId, targetCanvasId, groups);
   undoManager.addCommandToHistory(batchCmd);
   layerManager.resync(targetCanvasId);
-  layerManager.setSelectedLayers(groups.map((group) => group.querySelector('title')?.textContent ?? ''));
+  layerManager.selectLayerGroups(groups);
 
   return true;
 };

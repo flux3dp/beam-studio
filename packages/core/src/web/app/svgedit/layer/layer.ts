@@ -12,7 +12,7 @@ import { BatchCommand, ChangeElementCommand, RemoveElementCommand } from '../his
 import undoManager from '../history/undoManager';
 import { handleHistoryActionOptions } from '../history/utils/handleHistoryActionOptions';
 
-import { LAYER_VERBAL_NAME_ATTR, toDisplayLayerName } from './layerNames';
+import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, remapOriginalLayers, toDisplayLayerName } from './layerNames';
 
 /**
  * Layer construction options
@@ -279,21 +279,30 @@ export class Layer {
       title.textContent = name;
       this.name_ = name;
 
-      const titleCmd = new ChangeElementCommand(title, { '#text': previousName });
+      const batchCmd = new BatchCommand('Rename Layer');
       const previousVerbalName = this.group_.getAttribute(LAYER_VERBAL_NAME_ATTR);
 
-      if (previousVerbalName === verbalName) {
-        undoManager.addCommandToHistory(titleCmd);
-      } else {
-        const batchCmd = new BatchCommand('Rename Layer');
+      batchCmd.addSubCommand(new ChangeElementCommand(title, { '#text': previousName }));
 
+      if (previousVerbalName !== verbalName) {
         if (verbalName === null) this.group_.removeAttribute(LAYER_VERBAL_NAME_ATTR);
         else this.group_.setAttribute(LAYER_VERBAL_NAME_ATTR, verbalName);
 
-        batchCmd.addSubCommand(titleCmd);
         batchCmd.addSubCommand(new ChangeElementCommand(this.group_, { [LAYER_VERBAL_NAME_ATTR]: previousVerbalName }));
-        undoManager.addCommandToHistory(batchCmd);
       }
+
+      // grouped artwork remembers the layers its members came from by name
+      const root = this.group_.parentElement;
+
+      if (root && previousName !== name) {
+        remapOriginalLayers(root, (oldKey) => (oldKey === previousName ? name : undefined)).forEach(
+          ({ element, oldValue }) => {
+            batchCmd.addSubCommand(new ChangeElementCommand(element, { [ORIGINAL_LAYER_ATTR]: oldValue }));
+          },
+        );
+      }
+
+      undoManager.addCommandToHistory(batchCmd);
 
       return this.name_;
     }

@@ -76,13 +76,15 @@ never subscribes (e.g. a class component like LayerPanel) should not import the 
 
 - `setSelectedLayers(names, currentLayer?)` — sets selection AND current layer (defaults to
   `names[0]`; empty input falls back to `[currentLayerName]`), then re-runs `checkVector`/`checkGradient`.
-  Never pair it with a preceding `setCurrentLayer` call — that's redundant.
+  Names not on the active canvas are dropped (multi-canvas), so show a layer's canvas before selecting
+  it. Never pair it with a preceding `setCurrentLayer` call — that's redundant. `selectLayerGroups(groups)`
+  selects by group when the caller holds groups whose names may have changed.
 - `identifyLayers()` — **fresh-document semantics**: rebuilds `Layer[]` from the DOM, adopts orphan
   visible elements into a new `Layer N`, resets current layer to the top. Use after loading/replacing
   a document (`setSvgContent` does this).
 - `resync()` — **same-document semantics**: rebuilds from the DOM but PRESERVES current layer and
-  selection when the names survive (dead current → first surviving selected → top layer; empty
-  selection → `[current]`). Use after undo/redo or any operation that mutated layer groups behind the
+  selection, followed by group so a renamed layer (an undone rename) stays selected (dead current →
+  first surviving selected → top layer; empty selection → `[current]`). Use after undo/redo or any operation that mutated layer groups behind the
   manager's back. Undo/redo already calls it centrally in `svgedit/history/utils/index.ts` — do NOT
   add `cmd.onAfter = resync` sprinkles or re-call it after undoable commands. (Exception:
   `setLayerVisibility` calls `resync()` right after acting and as `onAfter`, only while inner

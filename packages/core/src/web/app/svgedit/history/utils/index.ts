@@ -1,6 +1,6 @@
 import autoAlign from '@core/app/svgedit/autoAlign';
 import { canSwitchCanvas, prepareCanvasChange } from '@core/app/svgedit/canvases/canvasManager';
-import { getRedoCanvas, getUndoCanvas } from '@core/app/svgedit/canvases/historyCanvas';
+import { getCommandLayerGroups, getRedoCanvas, getUndoCanvas } from '@core/app/svgedit/canvases/historyCanvas';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import shortcuts, { isFocusingOnInputs } from '@core/helpers/shortcuts';
@@ -11,6 +11,13 @@ interface Options {
   checkFocus?: boolean;
   checkShortCutsScope?: boolean;
 }
+
+/** After a step that moved layers between canvases, select those layers again (`historyCanvas.ts`) */
+const selectStepLayers = (command: null | object | undefined): void => {
+  const groups = getCommandLayerGroups(command);
+
+  if (groups) layerManager.selectLayerGroups(groups);
+};
 
 export const undo = ({ checkFocus = true, checkShortCutsScope = true }: Options = {}): void => {
   if (checkShortCutsScope && !shortcuts.isInBaseScope()) return;
@@ -27,7 +34,8 @@ export const undo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
   }
 
   // a step made on another canvas shows that canvas, so the user sees what was undone
-  const canvasId = getUndoCanvas(undoManager.getNextUndoCommand());
+  const command = undoManager.getNextUndoCommand();
+  const canvasId = getUndoCanvas(command);
   const showsOtherCanvas = Boolean(canvasId && canvasId !== layerManager.getActiveCanvasId());
 
   // never behind an output that holds its canvas (Path Preview, a frame, a job being prepared)
@@ -39,6 +47,7 @@ export const undo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
 
   if (res) {
     layerManager.resync(canvasId);
+    selectStepLayers(command);
     currentFileManager.setHasUnsavedChanges(true);
 
     if (showsOtherCanvas) autoAlign.collectAlignPoints();
@@ -59,7 +68,8 @@ export const redo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
     return;
   }
 
-  const canvasId = getRedoCanvas(undoManager.getNextRedoCommand());
+  const command = undoManager.getNextRedoCommand();
+  const canvasId = getRedoCanvas(command);
   const showsOtherCanvas = Boolean(canvasId && canvasId !== layerManager.getActiveCanvasId());
 
   if (showsOtherCanvas && !canSwitchCanvas()) return;
@@ -70,6 +80,7 @@ export const redo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
 
   if (res) {
     layerManager.resync(canvasId);
+    selectStepLayers(command);
     currentFileManager.setHasUnsavedChanges(true);
 
     if (showsOtherCanvas) autoAlign.collectAlignPoints();

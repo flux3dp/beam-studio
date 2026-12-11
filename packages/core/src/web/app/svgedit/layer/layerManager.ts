@@ -31,6 +31,8 @@ import { Layer } from './layer';
 import {
   getLayerGroupDisplayName,
   LAYER_VERBAL_NAME_ATTR,
+  normalizeDisplayLayerName,
+  remapOriginalLayers,
   sanitizeDisplayLayerName,
   toDisplayLayerName,
   toLogicalLayerName,
@@ -138,7 +140,12 @@ export class LayerManager {
 
   /** The layers of one canvas, bottom to top, out of a document-ordered list */
   private projectLayers = (layers: Layer[], canvasId = this.getCanvasesState().activeCanvasId): Layer[] => {
-    if (!this.isMultiCanvas()) return layers;
+    if (!this.isMultiCanvas()) {
+      // a single-canvas document has every layer on its one canvas, and none on a canvas it does not have
+      const firstId = this.getCanvasesState().canvases[0]?.id;
+
+      return !firstId || canvasId === firstId ? layers : [];
+    }
 
     return layers.filter((layer) => this.getLayerCanvasId(layer.getGroup()) === canvasId);
   };
@@ -289,8 +296,8 @@ export class LayerManager {
 
     if (!currentLayer) return null;
 
-    const displayName = sanitizeDisplayLayerName(toDisplayLayerName(name));
     const canvasId = this.getLayerCanvasId(currentLayer.getGroup());
+    const displayName = normalizeDisplayLayerName(name, canvasId);
     const finalName = currentLayer.setName(
       toLogicalLayerName(displayName, canvasId),
       canvasId === FIRST_CANVAS_ID ? null : displayName,
@@ -347,7 +354,9 @@ export class LayerManager {
    */
   public setSelectedLayers = (selectedLayers: string[], currentLayer?: string): void => {
     const state = this.getState();
-    const newLayers = selectedLayers.length === 0 && state.currentLayerName ? [state.currentLayerName] : selectedLayers;
+    // the selection is a set of layers the Layers list shows: another canvas's layer is never in it
+    const shown = selectedLayers.filter((name) => state.layers.some((layer) => layer.getName() === name));
+    const newLayers = shown.length === 0 && state.currentLayerName ? [state.currentLayerName] : shown;
     const newCurrentLayer = currentLayer || newLayers[0];
 
     if (newCurrentLayer && newCurrentLayer !== state.currentLayerName) {
@@ -446,8 +455,9 @@ export class LayerManager {
             continue;
           }
 
-          if (name) {
-            // duplicate names are told apart per canvas once the canvases are known (normalizeLayerNames)
+          if (name || element.classList.contains('layer')) {
+            // duplicate and missing names are settled per canvas once the canvases are known
+            // (normalizeLayerNames): a layer whose title was lost stays a layer of its own canvas
             layerNames.push(toDisplayLayerName(name));
             layers.push(new Layer(name, element as SVGGElement, null, color || undefined));
           } else {
@@ -511,12 +521,15 @@ export class LayerManager {
    */
   private normalizeLayerNames = (layers: Layer[], firstCanvasId: string): void => {
     const takenByCanvas = new Map<string, string[]>();
+    // per canvas, a changed title's new logical name: a group's members come from layers of its canvas
+    const renamedByCanvas = new Map<string, Map<string, string>>();
 
     layers.forEach((layer) => {
       const group = layer.getGroup();
       const canvasId = getGroupCanvasId(group, firstCanvasId);
       const taken = takenByCanvas.get(canvasId) ?? [];
-      let displayName = sanitizeDisplayLayerName(getLayerGroupDisplayName(group));
+      const previousTitle = group.querySelector('title')?.textContent ?? '';
+      let displayName = sanitizeDisplayLayerName(getLayerGroupDisplayName(group, canvasId));
 
       if (!displayName || taken.includes(displayName)) {
         displayName = this.getNewLayerName(taken, displayName || 'Layer');
@@ -524,7 +537,29 @@ export class LayerManager {
 
       taken.push(displayName);
       takenByCanvas.set(canvasId, taken);
-      layer.syncName(writeLayerGroupNames(group, displayName, canvasId));
+
+      const logicalName = writeLayerGroupNames(group, displayName, canvasId);
+
+      layer.syncName(logicalName);
+
+      // the first layer of a canvas to have held a title keeps the references to it
+      if (previousTitle && previousTitle !== logicalName) {
+        const renamed = renamedByCanvas.get(canvasId) ?? new Map<string, string>();
+
+        if (!renamed.has(previousTitle)) renamed.set(previousTitle, logicalName);
+
+        renamedByCanvas.set(canvasId, renamed);
+      }
+    });
+
+    if (renamedByCanvas.size === 0) return;
+
+    remapOriginalLayers(this.svgContent, (oldKey, element) => {
+      let group: Element | null = element;
+
+      while (group && group.parentNode !== this.svgContent) group = group.parentElement;
+
+      return group ? renamedByCanvas.get(getGroupCanvasId(group, firstCanvasId))?.get(oldKey) : undefined;
     });
   };
 
@@ -589,7 +624,18 @@ export class LayerManager {
   public resync = (preferredCanvasId?: string, { repairEmptyCanvases = true } = {}): void => {
     const { activeCanvasId } = this.getCanvasesState();
     const { currentLayerName, selectedLayers } = this.getState();
+    // followed by group, not by name: an undone rename or move gives the same layer its old name back
+    const groupOf = (name: null | string) =>
+      name
+        ? this.getDocumentLayers()
+            .find((layer) => layer.getName() === name)
+            ?.getGroup()
+        : undefined;
+    const currentGroup = groupOf(currentLayerName);
+    const selectedGroups = selectedLayers.map(groupOf);
     const { canvases, layers } = this.buildDocumentFromDom(repairEmptyCanvases);
+    const nameNow = (group: Element | undefined, name: string) =>
+      (group && layers.find((layer) => layer.getGroup() === group)?.getName()) ?? name;
     const exists = (id?: string) => Boolean(id && canvases.some((canvas) => canvas.id === id));
     const nextCanvasId = exists(preferredCanvasId)
       ? preferredCanvasId!
@@ -604,11 +650,30 @@ export class LayerManager {
 
       const layerNames = this.projectLayers(layers).map((layer) => layer.getName());
 
-      this.publish(layers, resolveSelectionAfterResync(currentLayerName, selectedLayers, layerNames));
+      this.publish(
+        layers,
+        resolveSelectionAfterResync(
+          currentLayerName && nameNow(currentGroup, currentLayerName),
+          selectedLayers.map((name, i) => nameNow(selectedGroups[i], name)),
+          layerNames,
+        ),
+      );
     }
 
     this.checkVector();
     this.checkGradient();
+  };
+
+  /**
+   * Select the layers of these groups that are on the active canvas, the first one current: for a step
+   * that remembers which layers it acted on by group, since their names may differ now. Does nothing
+   * when none of them is shown.
+   */
+  public selectLayerGroups = (groups: Element[]): void => {
+    const { layers } = this.getState();
+    const names = groups.flatMap((group) => layers.find((layer) => layer.getGroup() === group)?.getName() ?? []);
+
+    if (names.length > 0) this.setSelectedLayers(names);
   };
 
   /**
@@ -640,7 +705,7 @@ export class LayerManager {
   public createLayer = (name?: string, options?: HistoryActionOptions): Layer | null => {
     const { activeCanvasId } = this.getCanvasesState();
     const taken = this.getCanvasDisplayNames(activeCanvasId);
-    let displayName = sanitizeDisplayLayerName(toDisplayLayerName(name ?? ''));
+    let displayName = normalizeDisplayLayerName(name ?? '', activeCanvasId);
 
     if (!displayName || taken.includes(displayName)) {
       displayName = this.getNewLayerName(taken, displayName || 'Layer');

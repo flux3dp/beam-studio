@@ -296,6 +296,89 @@ describe('canvasManager', () => {
     ]);
   });
 
+  test('loading keeps an untitled layer on its canvas, a suffix that is no key in the name, and grouped artwork on its layer', () => {
+    const svgContent = setUpDocument([]);
+    const group = (title: null | string, canvasId?: string) => {
+      const g = document.createElementNS(NS, 'g');
+
+      g.setAttribute('class', 'layer');
+
+      if (title !== null) {
+        const t = document.createElementNS(NS, 'title');
+
+        t.textContent = title;
+        g.appendChild(t);
+      }
+
+      if (canvasId) g.setAttribute('data-canvas-id', canvasId);
+
+      svgContent.appendChild(g);
+
+      return g;
+    };
+
+    svgContent.replaceChildren();
+    group('Cut');
+    group('Mark@@rough');
+
+    const untitled = group(null, BACK_ID);
+    const artwork = document.createElementNS(NS, 'rect');
+
+    untitled.appendChild(artwork);
+
+    // an older version's Back layer without its suffix, holding a group whose path came from it
+    const backCut = group('Cut', BACK_ID);
+    const member = document.createElementNS(NS, 'path');
+
+    member.setAttribute('data-original-layer', 'Cut');
+    backCut.appendChild(document.createElementNS(NS, 'g')).appendChild(member);
+    layerManager.reset(svgContent, true);
+
+    expect(layerManager.getCanvasDisplayNames('c0')).toEqual(['Cut', 'Mark@rough']);
+    expect(layerManager.getCanvasDisplayNames(BACK_ID)).toEqual(['Layer 1', 'Cut']);
+    // its artwork stays on Back, in its own layer, not adopted by a new layer on the first canvas
+    expect(artwork.parentElement).toBe(untitled);
+    expect(untitled.querySelector('title')?.textContent).toBe(`Layer 1@@${BACK_ID}`);
+    expect(member.getAttribute('data-original-layer')).toBe(`Cut@@${BACK_ID}`);
+  });
+
+  test('a canvas the document does not have has no layers, and the selection never holds another canvas’s layer', () => {
+    setUpDocument(['Cut']);
+
+    expect(layerManager.getCanvasDisplayNames('c-elsewhere')).toEqual([]);
+    expect(layerManager.isLayerNameTaken('Cut', 'c-elsewhere')).toBe(false);
+
+    const back = addCanvas()!;
+
+    layerManager.setSelectedLayers(['Cut', `Layer 1@@${back}`]);
+    expect(layerManager.getSelectedLayers()).toEqual([`Layer 1@@${back}`]);
+    layerManager.setSelectedLayers(['Cut']);
+    expect(layerManager.getSelectedLayers()).toEqual([`Layer 1@@${back}`]);
+  });
+
+  test('a rename and its undo keep the layer selected and grouped artwork pointing at it', () => {
+    setUpDocument(['Lower', 'Upper']);
+
+    const member = document.createElementNS(NS, 'path');
+
+    member.setAttribute('data-original-layer', 'Lower');
+    layerManager.getLayerElementByName('Upper')!.appendChild(member);
+    layerManager.setSelectedLayers(['Lower']);
+    // as the Layers panel does: rename, then select the new key
+    layerManager.setSelectedLayers([layerManager.setCurrentLayerName('Bottom')!]);
+    expect(member.getAttribute('data-original-layer')).toBe('Bottom');
+
+    undo();
+    expect(layerNames()).toEqual(['Lower', 'Upper']);
+    expect(layerManager.getCurrentLayerName()).toBe('Lower');
+    expect(layerManager.getSelectedLayers()).toEqual(['Lower']);
+    expect(member.getAttribute('data-original-layer')).toBe('Lower');
+
+    redo();
+    expect(layerManager.getCurrentLayerName()).toBe('Bottom');
+    expect(member.getAttribute('data-original-layer')).toBe('Bottom');
+  });
+
   test('undoing an edit made on another canvas shows that canvas first', () => {
     setUpDocument(['Cut']);
 
@@ -428,7 +511,10 @@ describe('canvasManager', () => {
 
   test('duplicate copies every layer with its eye after the source and shows the copy; undo removes it', () => {
     const svgContent = setUpDocument(['Cut', 'Star']);
+    const member = document.createElementNS(NS, 'path');
 
+    member.setAttribute('data-original-layer', 'Cut');
+    layerManager.getLayerByName('Star')!.getGroup().appendChild(member);
     layerManager.getLayerByName('Star')!.getGroup().setAttribute('display', 'none');
 
     const copy = duplicateCanvas('c0')!;
@@ -443,6 +529,12 @@ describe('canvasManager', () => {
     expect(layerNames()).toEqual([`Cut@@${copy}`, `Star@@${copy}`]);
     expect(layerManager.getLayerByDisplayName('Star')!.getGroup().getAttribute('display')).toBe('none');
     expect(svgContent.querySelectorAll('rect')).toHaveLength(4);
+    // a copied group's path came from the copy's Cut, not the source canvas's
+    expect(
+      Array.from(svgContent.querySelectorAll('path[data-original-layer]'), (path) =>
+        path.getAttribute('data-original-layer'),
+      ),
+    ).toEqual(['Cut', `Cut@@${copy}`]);
 
     undo();
     expect(useCanvasesStore.getState().canvases).toHaveLength(1);
@@ -468,6 +560,37 @@ describe('canvasManager', () => {
 
     redo();
     expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Cut']);
+  });
+
+  test('moved layers keep grouped artwork pointing at them and are selected again after undo and redo', () => {
+    setUpDocument(['A', 'B', 'Keep']);
+
+    const back = addCanvas()!;
+
+    layerManager.createLayer('A');
+    layerManager.createLayer('B');
+    switchCanvas('c0');
+
+    // a group in B with a path that came from A
+    const member = document.createElementNS(NS, 'path');
+
+    member.setAttribute('data-original-layer', 'A');
+    layerManager.getLayerElementByName('B')!.appendChild(document.createElementNS(NS, 'g')).appendChild(member);
+    layerManager.setSelectedLayers(['A', 'B']);
+
+    expect(moveLayersToCanvas(['A', 'B'], back)).toBe(true);
+    expect(displayNames()).toEqual(['Layer 1', 'A', 'B', 'A 1', 'B 1']);
+    expect(member.getAttribute('data-original-layer')).toBe(`A 1@@${back}`);
+    expect(layerManager.getSelectedLayers()).toEqual([`A 1@@${back}`, `B 1@@${back}`]);
+
+    undo();
+    expect(useCanvasesStore.getState().activeCanvasId).toBe('c0');
+    expect(member.getAttribute('data-original-layer')).toBe('A');
+    expect(layerManager.getSelectedLayers()).toEqual(['A', 'B']);
+
+    redo();
+    expect(useCanvasesStore.getState().activeCanvasId).toBe(back);
+    expect(layerManager.getSelectedLayers()).toEqual([`A 1@@${back}`, `B 1@@${back}`]);
   });
 
   test('a canvas that gives away all its layers keeps one empty layer', () => {
