@@ -5,6 +5,7 @@ exports[`test AddLayerButton should render correctly 1`] = `
   <button
     aria-label="New Layer"
     class="btn"
+    id="add-layer-button"
     type="button"
   >
     <span

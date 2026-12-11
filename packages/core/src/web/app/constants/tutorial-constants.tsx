@@ -201,25 +201,17 @@ export const generateNewUserTutorial = (workarea: WorkAreaModel): ITutorial => {
       text: t.newUser.set_preset_wood_cut,
     },
     {
+      // positions are offsets from the add-layer button itself: it sits in the toolbar above the
+      // layer list, no longer in the list's bottom corner, so the list's height says nothing about it
       dialogBoxStyles: {
         arrowDirection: 'right',
-        position: {
-          right: calculateRight(40, RightRef.RIGHT_SCROLL_BAR),
-          top: calculateTop(11, TopRef.LAYER_LIST),
-        },
+        position: { right: 38, top: 14 },
       },
-      hintCircle: {
-        height: 30,
-        right: calculateRight(2, RightRef.RIGHT_SCROLL_BAR),
-        top: calculateTop(-4, TopRef.LAYER_LIST),
-        width: 30,
-      },
-      holePosition: {
-        right: calculateRight(0, RightRef.RIGHT_SCROLL_BAR),
-        top: calculateTop(-8, TopRef.LAYER_LIST),
-      },
-      holeSize: { height: 35, width: 35 },
+      hintCircle: { height: 30, right: -1, top: -1, width: 30 },
+      holePosition: { right: -4, top: -4 },
+      holeSize: { height: 36, width: 36 },
       nextStepRequirement: nextStepRequirements.ADD_NEW_LAYER,
+      refElementId: 'add-layer-button',
       text: t.newUser.add_new_layer,
     },
     {

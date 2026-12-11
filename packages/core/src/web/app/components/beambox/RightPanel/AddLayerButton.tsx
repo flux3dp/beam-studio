@@ -36,7 +36,14 @@ function AddLayerButton({ onAdded }: { onAdded?: (layer: SVGGElement) => void })
 
   return (
     <Tooltip title={lang.layers.new}>
-      <button aria-label={lang.layers.new} className={styles.btn} onClick={addNewLayer} type="button">
+      {/* the id anchors the new-user tutorial's "add a new layer" step */}
+      <button
+        aria-label={lang.layers.new}
+        className={styles.btn}
+        id="add-layer-button"
+        onClick={addNewLayer}
+        type="button"
+      >
         <Icon component={LayerPanelIcons.Add} />
       </button>
     </Tooltip>
