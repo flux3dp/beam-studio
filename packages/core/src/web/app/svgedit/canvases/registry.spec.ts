@@ -6,6 +6,7 @@ import {
   parseCanvasMetadata,
   readCanvasRegistry,
   serializeCanvasRecords,
+  stripCanvasOwnership,
 } from './registry';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -170,5 +171,15 @@ describe('canvas registry', () => {
     expect(first).toMatch(/^c-/);
     expect(generateCanvasId([first])).not.toBe(first);
     expect(getNextCanvasName(['Canvas 1', 'Canvas 3'], format)).toBe('Canvas 2');
+  });
+
+  test('artwork added to a document leaves its canvas tags and registry behind', () => {
+    const { root } = createRoot(['c-b', null], '{}');
+
+    stripCanvasOwnership(root);
+
+    expect(root.querySelector('[data-canvas-id]')).toBeNull();
+    expect(root.querySelector('metadata')).toBeNull();
+    expect(root.querySelectorAll('g')).toHaveLength(2);
   });
 });

@@ -1,4 +1,5 @@
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
+import { stripCanvasOwnership } from '@core/app/svgedit/canvases/registry';
 import history from '@core/app/svgedit/history/history';
 import appendUseElement from '@core/app/svgedit/operations/import/appendUseElement';
 import parseSvg from '@core/app/svgedit/operations/parseSvg';
@@ -21,6 +22,17 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
   svgedit = globalSVG.Edit;
 });
+
+/** The layers one import created, by requested name, shared by its parts (strokes, colours, layers) */
+const importLayerNames = new WeakMap<object, Map<string, string>>();
+
+const getImportLayerNames = (importCmd: object): Map<string, string> => {
+  const names = importLayerNames.get(importCmd) ?? new Map<string, string>();
+
+  importLayerNames.set(importCmd, names);
+
+  return names;
+};
 
 const importSvgString = async (
   xmlString: string,
@@ -64,11 +76,16 @@ const importSvgString = async (
   svgCanvas.prepareSvg(newDoc);
 
   const svg = document.adoptNode(newDoc.documentElement);
+
+  // added artwork belongs to the canvas being edited, whatever canvas it came from
+  stripCanvasOwnership(svg);
+
   const { symbols } = parseSvg(batchCmd, svg, type);
+  const layerNames = getImportLayerNames(parentCmd ?? batchCmd);
 
   const results = (
     await Promise.all(
-      symbols.map(async (symbol) => appendUseElement(symbol, { hidden, layerName, targetModule, type })),
+      symbols.map(async (symbol) => appendUseElement(symbol, { hidden, layerName, layerNames, targetModule, type })),
     )
   ).filter((res) => res?.element) as Array<{ command: ICommand; element: SVGUseElement }>;
 
