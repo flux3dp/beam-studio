@@ -336,21 +336,20 @@
   align-items: center;
 }
 
-// the machine model select shows the model's silhouette, then the size next to the name; the name and
-// size wrap to a second line when tight while the silhouette stays beside the first one
+// the machine model select: the model's silhouette, then its name. The field holds one line (name only,
+// truncated if a translation is long) so it keeps the height of every other control in the dialog; the
+// list adds the nominal size in a quieter tone, pushed to the end of the row so the names line up.
 .model-option {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   column-gap: 8px;
+  min-width: 0;
 }
 
-// one line of the label tall (30 px in the field, 22 px in the list), so the silhouette centres on the
-// first line; the silhouette's size is set on it rather than here, where it would change the line
 .model-icon {
   display: inline-flex;
   flex: none;
   align-items: center;
-  height: 1lh;
   color: variables.$tertiary-gray;
 
   > * {
@@ -358,27 +357,34 @@
   }
 }
 
-
-.model-label {
-  display: inline-flex;
-  flex-wrap: wrap;
+.model-name {
   min-width: 0;
-  column-gap: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.model-dimensions {
+  flex: none;
+  margin-inline-start: auto;
+  padding-inline-start: 8px;
+  color: variables.$tertiary-gray;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .model-select {
-  :global(.ant-select-selector) {
-    height: auto !important;
-  }
-
   :global(.ant-select-selection-item) {
-    white-space: normal;
+    display: flex;
+    align-items: center;
+    min-width: 0;
   }
 }
 
+// the list is as wide as its longest row (antd sizes it to its content, at least the field's width)
 .model-select-popup {
   :global(.ant-select-item-option-content) {
-    white-space: normal;
+    overflow: visible;
   }
 }
 

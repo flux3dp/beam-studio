@@ -213,8 +213,10 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
   const [watt, setWatt] = useState(useCanvasStore.getState().watt);
   const isInch = useStorageStore((state) => state.isInch);
   const prefDpi = useGlobalPreferenceStore((state) => state.engrave_dpi);
-  // each model's silhouette, then the nominal size of every fixed-size model next to its name; Promark
-  // sizes are chosen separately
+  // each model's silhouette and name; in the list the nominal size of every fixed-size model follows in a
+  // quieter tone (Promark sizes are chosen separately). The field shows the name only, on one line: with the
+  // size it wrapped to two lines and pushed the dialog's rows apart (Beambox Pro, Beambox II); the size stays
+  // in the field's tooltip.
   const modelOptions = useMemo(
     () =>
       workareaOptions.map((option) => {
@@ -229,29 +231,42 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
                 width: toDisplay(constants.width),
               })
             : null;
+        const icon = (
+          <span className={styles['model-icon']}>
+            <MachineModelIcon fallback={<GenericMachineIcon />} model={model} />
+          </span>
+        );
 
         return {
           ...option,
+          dimensions,
+          icon,
           label: (
             <span className={styles['model-option']}>
-              <span className={styles['model-icon']}>
-                <MachineModelIcon fallback={<GenericMachineIcon />} model={model} />
-              </span>
-              <span className={styles['model-label']}>
-                <span>{option.label}</span>
-                {dimensions && (
-                  <>
-                    {' '}
-                    <span>{dimensions}</span>
-                  </>
-                )}
-              </span>
+              {icon}
+              <span className={styles['model-name']}>{option.label}</span>
             </span>
           ),
+          name: option.label,
           title: dimensions ? `${option.label} ${dimensions}` : option.label,
         };
       }),
     [isInch, tDocument.model_dimensions],
+  );
+  const renderModelOption = useCallback(
+    ({ data }: { data: (typeof modelOptions)[number] }) => (
+      <span className={styles['model-option']}>
+        {data.icon}
+        <span className={styles['model-name']}>{data.name}</span>
+        {data.dimensions && (
+          <>
+            {' '}
+            <span className={styles['model-dimensions']}>{data.dimensions}</span>
+          </>
+        )}
+      </span>
+    ),
+    [],
   );
   const [initialDpi] = useState<'mixed' | EngraveDpiOption>(() => {
     const defaultDpi = defaultEngraveDpiOptions[0];
@@ -840,6 +855,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
                 className={classNames(styles.control, styles['model-select'])}
                 id="workareaSelect"
                 onChange={onWorkareaChange}
+                optionRender={renderModelOption}
                 options={modelOptions}
                 popupClassName={styles['model-select-popup']}
                 value={encodeWorkareaAnnotation(workarea, workareaAnnotation)}

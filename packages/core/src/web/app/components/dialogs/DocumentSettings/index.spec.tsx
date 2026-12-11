@@ -388,16 +388,22 @@ describe('test DocumentSettings', () => {
       mockStorageState.isInch = false;
     });
 
-    it('labels the field Machine model and shows each fixed model size', () => {
+    it('labels the field Machine model, names the model in the field and shows each fixed model size in the list', () => {
       const { baseElement, getByLabelText } = render(<DocumentSettings unmount={mockUnmount} />);
 
       expect(getByLabelText('Machine model')).toHaveAttribute('id', 'workareaSelect');
-      expect(baseElement.querySelector('.ant-select-selection-item').textContent).toBe('beamo 300 × 210 mm');
+
+      const selected = baseElement.querySelector('.ant-select-selection-item');
+
+      // one line in the field: the name only, the size in its tooltip
+      expect(selected.textContent).toBe('beamo');
+      expect(selected).toHaveAttribute('title', 'beamo 300 × 210 mm');
       act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
 
       const beamo2 = baseElement.querySelector('.rc-virtual-list [title="beamo II 360 × 240 mm"]');
 
       expect(beamo2.textContent).toBe('beamo II 360 × 240 mm');
+      expect(beamo2.querySelector('.model-dimensions').textContent).toBe('360 × 240 mm');
       expect(baseElement.querySelector('.rc-virtual-list [title="Ador 430 × 300 mm"]')).toBeInTheDocument();
       expect(baseElement.querySelector('.rc-virtual-list [title="Promark"]').textContent).toBe('Promark');
     });
@@ -857,7 +863,7 @@ describe('test DocumentSettings', () => {
       expect(
         baseElement.querySelector('#workareaSelect').closest('.ant-select').querySelector('.ant-select-selection-item')
           .textContent,
-      ).toBe('beamo II 360 × 240 mm');
+      ).toBe('beamo II');
 
       // Save is available again after cancelling
       fireEvent.click(getByText('Save'));
