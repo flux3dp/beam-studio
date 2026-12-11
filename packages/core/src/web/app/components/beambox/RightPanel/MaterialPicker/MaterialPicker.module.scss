@@ -293,6 +293,10 @@ $row-indent: 28px;
     font-size: 13px;
     line-height: 20px;
     color: variables.$tertiary-gray;
+    // break between phrases (at the comma in zh-TW), never inside a word like 參數, and keep the lines even
+    text-wrap: balance;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
   }
 }
 
