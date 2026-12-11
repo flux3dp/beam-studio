@@ -4,10 +4,14 @@ import React, { useCallback } from 'react';
 import { Slider } from 'antd';
 
 import { setCameraPreviewState, useCameraPreviewStore } from '@core/app/stores/cameraPreview';
+import useI18n from '@core/helpers/useI18n';
 
 import styles from './OpacitySlider.module.scss';
 
+const formatPercent = (val: number): string => `${val * 100}%`;
+
 const OpacitySlider = (): ReactNode => {
+  const lang = useI18n().canvas_control;
   const opacity = useCameraPreviewStore((state) => state.bgOpacity);
 
   const updateBgOpacity = useCallback((val: number) => {
@@ -24,6 +28,8 @@ const OpacitySlider = (): ReactNode => {
   return (
     <>
       <Slider
+        // antd's types leave out rc-slider's handle labels, which antd forwards to the handle
+        {...({ ariaLabelForHandle: lang.opacity, ariaValueTextFormatterForHandle: formatPercent } as object)}
         className={styles.slider}
         max={1}
         min={0}
@@ -32,7 +38,7 @@ const OpacitySlider = (): ReactNode => {
         tooltip={{ open: false }}
         value={opacity}
       />
-      <div className={styles.value}>{opacity * 100}%</div>
+      <div className={styles.value}>{formatPercent(opacity)}</div>
     </>
   );
 };

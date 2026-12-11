@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 
@@ -80,6 +80,22 @@ describe('test CanvasControl', () => {
     expect(screen.queryByRole('button', { name: /Choose canvas control/ })).not.toBeInTheDocument();
   });
 
+  test('the mode icon names the active control on hover, and stays out of the way of the open menu', async () => {
+    useCameraPreviewStore.setState({ isClean: false, isPreviewMode: true });
+
+    const { baseElement } = render(<CanvasControl />);
+    const trigger = screen.getByRole('button', { name: 'Choose canvas control, Exposure' });
+
+    fireEvent.mouseEnter(trigger);
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Exposure'));
+
+    await act(async () => {
+      fireEvent.click(trigger);
+    });
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await waitFor(() => expect(baseElement.querySelector('.ant-tooltip-hidden')).toHaveTextContent('Exposure'));
+  });
+
   test('inner engraving keeps the picker', () => {
     mockUseInnerEngravingActive.mockReturnValue(true);
     render(<CanvasControl />);
@@ -100,6 +116,7 @@ describe('test CanvasControl preview photo time', () => {
     const { container } = render(<CanvasControl />);
 
     expect(screen.queryByText(/Preview photo/)).not.toBeInTheDocument();
+    expect(container.firstChild).not.toHaveClass('with-photo');
     expect(container).toMatchSnapshot();
   });
 
@@ -112,6 +129,24 @@ describe('test CanvasControl preview photo time', () => {
     expect(container).toMatchSnapshot();
   });
 
+  it('should show the time beside a camera icon, the full caption for screen readers and on hover', async () => {
+    useCameraPreviewStore.setState({ isClean: false, previewPhotoTime: { first: T0, last: T0 } });
+
+    const { container } = render(<CanvasControl />);
+    const chip = container.querySelector('.photo')!;
+
+    expect(container.firstChild).toHaveClass('surface', 'with-photo');
+    // the chip comes before the control row, which keeps its own element for the DPI readout to centre on
+    expect(chip.nextElementSibling).toHaveAttribute('data-canvas-control-row');
+    expect(chip.querySelector('.photo-icon')).toHaveAttribute('aria-hidden', 'true');
+    expect(chip.querySelector('.photo-time')).toHaveTextContent('Dec 10 9:10 AM');
+    expect(chip.querySelector('.photo-time')).toHaveAttribute('aria-hidden', 'true');
+    expect(chip.querySelector('.visually-hidden')).toHaveTextContent('Preview photo · Dec 10 9:10 AM');
+
+    fireEvent.mouseEnter(chip);
+    await waitFor(() => expect(screen.getByRole('tooltip')).toHaveTextContent('Preview photo · Dec 10 9:10 AM'));
+  });
+
   it('should render a same-day range', () => {
     useCameraPreviewStore.setState({ isClean: false, previewPhotoTime: { first: T0, last: T0 + 14 * 60_000 } });
     render(<CanvasControl />);
@@ -121,9 +156,11 @@ describe('test CanvasControl preview photo time', () => {
 
   it('should render unknown time', () => {
     useCameraPreviewStore.setState({ isClean: false, previewPhotoTime: 'unknown' });
-    render(<CanvasControl />);
+
+    const { container } = render(<CanvasControl />);
 
     expect(screen.getByText('Preview photo · Time unavailable')).toBeInTheDocument();
+    expect(container.querySelector('.photo-time')).toHaveTextContent('Time unavailable');
   });
 
   it('should show the caption on the inner-engraving canvas too', () => {

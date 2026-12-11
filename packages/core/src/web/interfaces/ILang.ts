@@ -1567,6 +1567,7 @@ export interface ILang {
     preview_photo_range: string;
     preview_photo_time: string;
     preview_time_unknown: string;
+    time_unavailable: string;
   };
   caption: {
     connectionTimeout: string;

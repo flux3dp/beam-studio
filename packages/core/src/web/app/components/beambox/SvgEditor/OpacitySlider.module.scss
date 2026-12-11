@@ -1,15 +1,19 @@
+// Same measures as PreviewSlider.module.scss, so Opacity and Exposure share one rail length and one readout column:
+// a 120px rail (it gives up to 56px when the row is squeezed) and a fixed 40px right-aligned readout, room for
+// "100%" and "2000".
 .slider {
   width: 120px;
-  min-width: 0;
+  min-width: 64px;
   flex: 0 1 120px;
 }
 
 .value {
-  width: 32px;
+  width: 40px;
   font-size: 14px;
   flex: none;
   font-weight: 400;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
   text-align: right;
+  white-space: nowrap;
 }

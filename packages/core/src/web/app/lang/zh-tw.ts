@@ -1563,6 +1563,7 @@ const lang: ILang = {
     preview_photo_range: '多張預覽照片 · %s',
     preview_photo_time: '預覽照片 · %s',
     preview_time_unknown: '預覽照片 · 無拍攝時間',
+    time_unavailable: '無拍攝時間',
   },
   caption: {
     connectionTimeout: '連線逾時',

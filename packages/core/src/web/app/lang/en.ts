@@ -1563,6 +1563,7 @@ const lang: ILang = {
     preview_photo_range: 'Preview photos · %s',
     preview_photo_time: 'Preview photo · %s',
     preview_time_unknown: 'Preview photo · Time unavailable',
+    time_unavailable: 'Time unavailable',
   },
   caption: {
     connectionTimeout: 'Connection timeout',
