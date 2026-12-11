@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Etälukitus aktivoitu\nTarkista etälukituksen liitin ja varmista, että se on kunnolla kiinni ennen työn uudelleenkäynnistystä.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Pyörivää moduulia ei havaittu',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kriittinen virhe: Alijärjestelmä ei vastaa. Ota yhteyttä FLUX-tukeen.',
-    HARDWARE_ERROR_TILT: 'Laite on kallistunut. Aseta se vaakasuoralle pinnalle ennen käynnistystä.',
+    HARDWARE_ERROR_TILT: 'Laite on kallistunut. Aseta se vaakasuoralle pinnalle aloittaaksesi tai jatkaaksesi.',
     HARDWARE_FAILURE: 'Jotain meni pieleen\nKäynnistä uudelleen',
     hour: 'h',
     MAINBOARD_OFFLINE: '#905 Virhe yhdistettäessä pääkorttiin.\nKäynnistä uudelleen.',

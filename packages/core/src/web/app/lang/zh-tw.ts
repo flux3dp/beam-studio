@@ -2565,7 +2565,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 遠端連鎖保護觸發\n請檢查遠端連鎖保護連接器，確認已牢固連接後再重新啟動工作。',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 未偵測到旋轉軸',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 子系統沒有回應。請聯繫 FLUX 客服。', // Deprecated in FW 3.3.1
-    HARDWARE_ERROR_TILT: '機器傾斜，請放置於水平表面後再開始。',
+    HARDWARE_ERROR_TILT: '機器傾斜，請放置於水平表面後再開始或繼續。',
     HARDWARE_FAILURE: '韌體發生錯誤<br/>請重新啟動機器', // Deprecated in FW 3.3.1
     hour: '小時',
     MAINBOARD_OFFLINE: '#905 連接主板時發生錯誤<br/>請重新啟動機器',

@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: "#927 Verrouillage à distance déclenché\nVeuillez vérifier le connecteur de verrouillage à distance et vous assurer qu'il est correctement connecté avant de redémarrer le travail.",
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Aucun module rotatif détecté',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Erreur critique : Sous-système sans réponse. Veuillez contacter le support FLUX.',
-    HARDWARE_ERROR_TILT: 'La machine est inclinée. Placez-la sur une surface horizontale avant de démarrer.',
+    HARDWARE_ERROR_TILT: 'La machine est inclinée. Placez-la sur une surface horizontale pour démarrer ou reprendre.',
     HARDWARE_FAILURE: "Quelque chose s'est mal passé\\nVeuillez redémarrer la machine",
     hour: 'h',
     MAINBOARD_OFFLINE: '#905 Erreur de connexion à la carte mère.\\nVeuillez redémarrer la machine.',

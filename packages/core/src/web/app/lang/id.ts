@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Interlock Jarak Jauh Terpicu\nSilakan periksa konektor interlock jarak jauh dan pastikan terhubung dengan aman sebelum memulai ulang pekerjaan.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Tidak terdeteksi modul putar',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kesalahan Kritis: Subsistem tidak merespons. Silakan hubungi Dukungan FLUX.',
-    HARDWARE_ERROR_TILT: 'Mesin miring. Letakkan di permukaan datar sebelum memulai.',
+    HARDWARE_ERROR_TILT: 'Mesin miring. Letakkan di permukaan datar untuk memulai atau melanjutkan.',
     HARDWARE_FAILURE: 'Ada kesalahan\nHarap mulai ulang mesin',
     hour: 'j',
     MAINBOARD_OFFLINE: '#905 Kesalahan saat menyambung ke papan utama.\nHarap mulai ulang mesin.',

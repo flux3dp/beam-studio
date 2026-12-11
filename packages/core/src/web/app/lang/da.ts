@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Ekstern sikkerhedsafbryder aktiveret\nKontroller venligst stikket til den eksterne sikkerhedsafbryder og sørg for, at det sidder korrekt, før du genstarter arbejdet.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Ingen roterende modul registreret',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kritisk fejl: Intet svar fra subsystem. Kontakt venligst FLUX-support.',
-    HARDWARE_ERROR_TILT: 'Maskinen hælder. Placer den på en vandret overflade før start.',
+    HARDWARE_ERROR_TILT: 'Maskinen hælder. Placer den på en vandret overflade for at starte eller fortsætte.',
     HARDWARE_FAILURE: 'Der opstod en fejl. \nGenstart venligst maskinen',
     hour: 't',
     MAINBOARD_OFFLINE: '#905 Fejl ved forbindelse til hovedprintkort. \nGenstart venligst maskinen',

@@ -2565,7 +2565,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Remote Interlock Triggered\nPlease check the remote interlock connector and make sure it’s securely connected before restarting the job.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 No rotary module detected',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Critical Error: Subsystem no response. Please contact FLUX Support.', // Deprecated in FW 3.3.1
-    HARDWARE_ERROR_TILT: 'The machine is tilted. Place it on a level surface before starting.',
+    HARDWARE_ERROR_TILT: 'The machine is tilted. Place it on a level surface to start or continue.',
     HARDWARE_FAILURE: 'Something went wrong\nPlease restart the machine', // Deprecated in FW 3.3.1
     hour: 'h',
     MAINBOARD_OFFLINE: '#905 Error when connecting to the mainboard.\nPlease restart the machine. ',

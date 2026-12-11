@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Fjerninterlock utløst\nSjekk fjerninterlock-kontakten og sørg for at den er sikkert tilkoblet før du starter jobben på nytt.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Ingen roterende modul oppdaget',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kritisk feil: Undersystem svarer ikke. Kontakt FLUX-støtte.',
-    HARDWARE_ERROR_TILT: 'Maskinen er skjev. Plasser den på en vannrett overflate før start.',
+    HARDWARE_ERROR_TILT: 'Maskinen er skjev. Plasser den på en vannrett overflate for å starte eller fortsette.',
     HARDWARE_FAILURE: 'Noe gikk galt. Vennligst start maskinen på nytt',
     hour: 't',
     MAINBOARD_OFFLINE: '#905 Feil ved tilkobling til hovedkort. Vennligst start maskinen på nytt.',

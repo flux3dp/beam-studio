@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: "#927 Interblocco remoto attivato\nControllare il connettore dell'interblocco remoto e assicurarsi che sia collegato saldamente prima di riavviare il lavoro.",
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Nessun modulo rotante rilevato',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Errore critico: Nessuna risposta dal sottosistema. Contattare assistenza FLUX.',
-    HARDWARE_ERROR_TILT: 'La macchina è inclinata. Posizionarla su una superficie piana prima di avviare.',
+    HARDWARE_ERROR_TILT: 'La macchina è inclinata. Posizionarla su una superficie piana per avviare o riprendere.',
     HARDWARE_FAILURE: 'Errore imprevisto\nRiavvia la macchina',
     hour: 'h',
     MAINBOARD_OFFLINE: '#905 Errore di connessione alla scheda madre.\nRiavvia la macchina.',

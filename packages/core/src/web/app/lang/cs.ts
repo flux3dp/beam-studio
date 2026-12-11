@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Vzdálený bezpečnostní spínač aktivován\nProsím zkontrolujte konektor vzdáleného bezpečnostního spínače a ujistěte se, že je bezpečně připojen, než obnovíte práci.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Nebyl identifikován rotační modul',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kritická chyba: Subsystém neodpovídá. Kontaktujte prosím FLUX podporu.', // Deprecated in FW 3.3.1
-    HARDWARE_ERROR_TILT: 'Zařízení je nakloněné. Před spuštěním jej položte na vodorovný povrch.',
+    HARDWARE_ERROR_TILT: 'Zařízení je nakloněné. Pro spuštění nebo pokračování jej položte na vodorovný povrch.',
     HARDWARE_FAILURE: 'Něco je v nepořádku\nRestartujte prosím přístroj', // Deprecated in FW 3.3.1
     hour: 'h',
     MAINBOARD_OFFLINE: '#905 Chyba při připojování k základní desce.\nRestartujte prosím přístroj.',

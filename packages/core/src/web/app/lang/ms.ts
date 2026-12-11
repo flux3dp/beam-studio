@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Kunci Saling Jauh Dicetuskan\nSila semak penyambung kunci saling jauh dan pastikan ia disambungkan dengan selamat sebelum memulakan semula kerja.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Tiada modul putar dikesan',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Ralat Kritikal: Tiada respons subsistem. Sila hubungi Sokongan FLUX.',
-    HARDWARE_ERROR_TILT: 'Mesin condong. Letakkan pada permukaan rata sebelum bermula.',
+    HARDWARE_ERROR_TILT: 'Mesin condong. Letakkan pada permukaan rata untuk bermula atau meneruskan.',
     HARDWARE_FAILURE: 'Sesuatu telah berlaku\nSila mulakan semula mesin',
     hour: 'j',
     MAINBOARD_OFFLINE: '#905 Ralat semasa menyambung ke papan induk.\nSila mulakan semula mesin.',

@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Externe vergrendeling geactiveerd\nControleer de connector van de externe vergrendeling en zorg ervoor dat deze goed is aangesloten voordat u het werk herstart.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Geen draaitafelmodule gedetecteerd',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kritieke fout: Geen reactie van subsysteem. Neem contact op met FLUX-ondersteuning.',
-    HARDWARE_ERROR_TILT: 'De machine staat schuin. Plaats deze vóór het starten op een vlakke ondergrond.',
+    HARDWARE_ERROR_TILT: 'De machine staat schuin. Plaats deze op een vlakke ondergrond om te starten of door te gaan.',
     HARDWARE_FAILURE: 'Er ging iets mis. Start de machine opnieuw op.',
     hour: 'u',
     MAINBOARD_OFFLINE: '#905 Fout bij verbinden met moederbord. Start de machine opnieuw op.',

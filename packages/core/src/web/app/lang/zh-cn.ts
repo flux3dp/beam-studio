@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 远程联锁装置已触发\n请检查远程联锁接头，确保连接牢固后再重新开始作业。',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 未侦测到旋转轴',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 子系统没有回应。请联系 FLUX 客服。', // Deprecated in FW 3.3.1
-    HARDWARE_ERROR_TILT: '机器倾斜，请放在水平表面后再启动。',
+    HARDWARE_ERROR_TILT: '机器倾斜，请放在水平表面后再启动或继续。',
     HARDWARE_FAILURE: '固件发生错误\n请重新启动机器', // Deprecated in FW 3.3.1
     hour: '小时',
     MAINBOARD_OFFLINE: '#905 连接主板时发生错误\n请重新启动机器。',

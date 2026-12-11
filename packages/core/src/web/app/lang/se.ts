@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Fjärrinterlock utlöst\nKontrollera fjärrinterlock-kontakten och se till att den är säkert ansluten innan du startar om jobbet.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Ingen roterande modul detekterad',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kritiskt fel: Inget svar från delsystem. Kontakta FLUX support.',
-    HARDWARE_ERROR_TILT: 'Maskinen lutar. Placera den på en plan yta före start.',
+    HARDWARE_ERROR_TILT: 'Maskinen lutar. Placera den på en plan yta för att starta eller fortsätta.',
     HARDWARE_FAILURE: 'Något gick fel. Starta om maskinen',
     hour: 'h',
     MAINBOARD_OFFLINE: '#905 Fel vid anslutning till huvudkortet. Starta om maskinen.',

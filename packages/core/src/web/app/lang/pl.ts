@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Zdalny interlock wyzwolony\nSprawdź złącze zdalnego interlocka i upewnij się, że jest bezpiecznie podłączone przed ponownym uruchomieniem zadania.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Nie wykryto modułu obrotowego',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Błąd krytyczny: Brak odpowiedzi podsystemu. Skontaktuj się z pomocą techniczną FLUX.', // Deprecated in FW 3.3.1
-    HARDWARE_ERROR_TILT: 'Urządzenie jest przechylone. Przed uruchomieniem ustaw je na poziomej powierzchni.',
+    HARDWARE_ERROR_TILT: 'Urządzenie jest przechylone. Ustaw je na poziomej powierzchni, aby rozpocząć lub kontynuować.',
     HARDWARE_FAILURE: 'Coś poszło nie tak\nProszę ponownie uruchomić komputer', // Deprecated in FW 3.3.1
     hour: 'h',
     MAINBOARD_OFFLINE: '#905 Błąd podczas łączenia z płytą główną.\nPlease restart the machine. ',

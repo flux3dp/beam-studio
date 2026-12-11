@@ -2564,7 +2564,7 @@ const lang: ILang = {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: '#927 Fernverriegelung ausgelöst\nBitte überprüfen Sie den Fernverriegelungsanschluss und stellen Sie sicher, dass er sicher verbunden ist, bevor Sie den Auftrag neu starten.',
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: '#914 Kein Drehmodul erkannt',
     HARDWARE_ERROR_SUBSYSTEM_ERROR: '#402 Kritischer Fehler: Subsystem keine Antwort. Bitte wenden Sie sich an den FLUX Support', // Deprecated in FW 3.3.1
-    HARDWARE_ERROR_TILT: 'Das Gerät ist geneigt. Stellen Sie es vor dem Start auf eine ebene Fläche.',
+    HARDWARE_ERROR_TILT: 'Das Gerät ist geneigt. Stellen Sie es auf eine ebene Fläche, um zu starten oder fortzufahren.',
     HARDWARE_FAILURE: 'Etwas ist schief gelaufen\nBitte starte die Maschine neu', // Deprecated in FW 3.3.1
     hour: 'h',
     MAINBOARD_OFFLINE: '#905 Fehler beim Verbinden mit dem Mainboard.\nBitte starte die Maschine neu.',
