@@ -76,8 +76,7 @@ const reachPhysical = async (step: PhysicalStep, options = {}, starterPack = pac
 
   if (step === 'focus') return;
 
-  store().setFocused(true);
-  store().next();
+  store().confirmFocus();
 
   if (step === 'place') return;
 
@@ -203,7 +202,7 @@ describe('useFirstProjectGuideStore', () => {
       await store().openStarter();
       store().next();
       store().next();
-      store().setFocused(true);
+      store().confirmFocus();
       store().next();
       takePhoto();
       store().confirmPlacement();
@@ -360,13 +359,10 @@ describe('useFirstProjectGuideStore', () => {
 
       const before = Date.now();
 
-      store().setFocused(true);
+      // one press: focused, a new placement session, on to placing
+      store().confirmFocus();
+      expect(store()).toMatchObject({ isFocused: true, isPlaced: false, step: 'place' });
       expect(store().placementSince).toBeGreaterThanOrEqual(before);
-      store().setFocused(false);
-      expect(store()).toMatchObject({ isFocused: false, placementSince: null });
-      store().setFocused(true);
-      store().next();
-      expect(store().step).toBe('place');
     });
 
     test('Placement checked needs a photo taken after focusing', async () => {

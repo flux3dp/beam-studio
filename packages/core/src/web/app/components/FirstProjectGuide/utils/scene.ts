@@ -60,7 +60,8 @@ const findStarter = (pack: StarterPack): null | { image: Element; layer: SVGGEle
 
   const [layer] = layers;
 
-  if (layer.getName() !== pack.layers[0] || !layer.isVisible()) return null;
+  // its name does not change the job (and is the user's language on the canvas): not compared
+  if (!layer.isVisible()) return null;
 
   const group = layer.getGroup();
   const content = Array.from(group.children).filter((child) => !['filter', 'title'].includes(child.tagName));

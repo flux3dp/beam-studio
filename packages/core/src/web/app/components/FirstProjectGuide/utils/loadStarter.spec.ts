@@ -162,6 +162,21 @@ describe('loadStarter', () => {
     expect(mockUndo).not.toHaveBeenCalled();
   });
 
+  test('names the imported layer in the user’s language, inside the same import', async () => {
+    const titled = '<svg xmlns="http://www.w3.org/2000/svg"><g class="layer"><title>engraving</title></g></svg>';
+
+    mockReadBundledAsset.mockResolvedValue(new TextEncoder().encode(titled).buffer);
+    await load({}, { ...pack, layers: ['engraving'] });
+
+    // the checks ran on the bytes as bundled; the canvas gets the editor's own word for the layer
+    expect(mockIsValidStarterSvg).toHaveBeenCalledWith(titled, ['engraving']);
+    expect(mockImportBvgString).toHaveBeenCalledWith(
+      '<svg xmlns="http://www.w3.org/2000/svg"><g class="layer"><title>Engraving</title></g></svg>',
+      { parentCmd: lastCommand() },
+    );
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
   test('a checksum mismatch never reaches the canvas', async () => {
     mockSha256Hex.mockResolvedValue('def456');
     await expect(load()).rejects.toThrow('checksum');

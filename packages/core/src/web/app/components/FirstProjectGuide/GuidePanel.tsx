@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 
 import { CloseOutlined, MinusOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
+import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
@@ -9,7 +10,7 @@ import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './FirstProjectGuide.module.scss';
-import { FOCUS_CHECK_ID, PHOTO_NEEDED_ID } from './ids';
+import { PHOTO_NEEDED_ID } from './ids';
 import { READING_EXAMPLE_MODEL } from './manifest';
 import StepBody from './StepBody';
 import { useFirstProjectGuideStore } from './store';
@@ -37,9 +38,9 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     back,
     close,
     completion,
+    confirmFocus,
     confirmMade,
     confirmPlacement,
-    isFocused,
     isPaused,
     machine,
     markDifferent,
@@ -100,7 +101,14 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     .with('focus', () => (
       <>
         {backButton}
-        {isPhysical ? nextButton(!isFocused || isPaused, isFocused ? undefined : FOCUS_CHECK_ID) : nextButton()}
+        {/* one statement, one press: the wood is focused, on to placing the picture */}
+        {isPhysical ? (
+          <Button disabled={isPaused} onClick={confirmFocus} type="primary">
+            {t.focus_checked}
+          </Button>
+        ) : (
+          nextButton()
+        )}
       </>
     ))
     .with('place', () => (
@@ -212,7 +220,12 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
       <p className={styles.identity}>{machine ? machine.name : exampleMachine}</p>
       {/* a machine the app does not know reads the beamo II example, labeled as such */}
       {machine && !modelLabelOf(machine.model) && <p className={styles.identity}>{exampleMachine}</p>}
-      <h3 className={styles.step} ref={stepHeadingRef} tabIndex={-1}>
+      {/* the celebration shows its title large under the picture; the heading stays for focus and screen readers */}
+      <h3
+        className={classNames(styles.step, { [styles['visually-hidden']]: step === 'success' })}
+        ref={stepHeadingRef}
+        tabIndex={-1}
+      >
         {stepLabel}
       </h3>
       <div aria-live="polite" className={styles.notices}>

@@ -149,15 +149,18 @@ $rail-z-index: 999;
   font-weight: 600;
 }
 
-.check {
-  padding: 8px 12px;
-  border: 1px solid rgba(variables.$primary-blue, 0.16);
-  border-radius: 8px;
-  background: rgba(variables.$primary-blue, 0.04);
-}
+// the example is on the canvas: one line with a small check
 .done {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   color: variables.$status-normal;
   font-weight: 600;
+}
+
+.done-icon {
+  flex: none;
+  font-size: 16px;
 }
 
 
@@ -188,11 +191,21 @@ $rail-z-index: 999;
   font-size: 13px;
 }
 
-// the piece is made: the picture with the large check landing on its corner
+// the piece is made: the picture with the large check landing on its corner, the warm line large and
+// centred under it, where it was saved as a quiet line below
+.celebration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  align-self: stretch;
+  padding: 16px 0 8px;
+  text-align: center;
+}
+
 .trophy {
   position: relative;
-  align-self: center;
-  margin: 8px 0 4px;
+  margin-bottom: 12px;
   padding: 16px;
   border: 1px solid rgba(variables.$primary-blue, 0.12);
   border-radius: 16px;
@@ -217,17 +230,27 @@ $rail-z-index: 999;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
-.trophy-name {
-  align-self: center;
-  font-weight: 600;
-  text-align: center;
+.trophy-title {
+  max-width: 280px;
+  color: variables.$primary-gray;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
 }
 
 .saved {
-  align-self: center;
   color: variables.$tertiary-gray;
   font-size: 13px;
-  text-align: center;
+}
+
+// shown to screen readers and kept focusable, out of sight (the celebration's own heading)
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .recovery {

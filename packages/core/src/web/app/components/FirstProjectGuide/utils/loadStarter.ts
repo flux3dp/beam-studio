@@ -10,10 +10,12 @@ import type { StarterPack } from '../types';
 
 import { hasStarterLayers } from './document';
 import { createAbortError, StarterTargetChangedError } from './errors';
-import { getPackCopy } from './packs';
+import { getPackCopy, getStarterLayerNames } from './packs';
 import type { StarterScene } from './scene';
 import { verifyStarterScene } from './scene';
 import { checkRasterStarterSvg, isValidStarterSvg, readBundledAsset, sha256Hex } from './starterAsset';
+
+const escapeXml = (text: string): string => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 export interface LoadedStarter {
   /** the name the new document got */
@@ -61,6 +63,13 @@ export const loadStarter = async (
 
   if (!canImport()) throw new StarterTargetChangedError();
 
+  // the canvas names the layers in the user's language, as an opened example does: renamed in the
+  // checked text, so the import (one command) brings the localized names and the bytes stay checked
+  const localized = getStarterLayerNames(pack).reduce(
+    (text, name, index) => text.replace(`<title>${pack.layers[index]}</title>`, `<title>${escapeXml(name)}</title>`),
+    svg,
+  );
+
   // the import keeps the document's work area, and the starter needs the pack's: switch first, as
   // opening a template or an example does, inside the same command
   const command = new history.BatchCommand('Open the first project');
@@ -76,7 +85,7 @@ export const loadStarter = async (
   let isApplied = false;
 
   try {
-    isApplied = await importBvgString(svg, { parentCmd: command });
+    isApplied = await importBvgString(localized, { parentCmd: command });
   } catch (error) {
     giveUp(error instanceof Error ? error : new Error(String(error)));
   }

@@ -386,8 +386,7 @@ describe('FirstProjectGuide', () => {
       click('Next');
       await act(async () => click('Open the example image'));
       click('Next');
-      fireEvent.click(screen.getByRole('checkbox', { name: 'I’ve focused on the wood' }));
-      click('Next');
+      click('I’ve focused it');
       takePhoto();
       click('Placement checked');
       settle();
@@ -415,15 +414,15 @@ describe('FirstProjectGuide', () => {
       expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
       await act(async () => click('Open the example image'));
       expect(mockLoadStarter).toHaveBeenCalledWith(pack, expect.anything());
-      expect(screen.getByText('Fake badge · 1 engraving layer')).toBeInTheDocument();
+      // one line that it is on the canvas, nothing repeated
+      expect(screen.getByRole('status')).toHaveTextContent(/^Placed on the canvas$/);
       click('Next');
 
-      // 3: the film with the pack's own directions; the operator confirms focusing
+      // 3: the film with the pack's own directions; one press says it is focused and moves on
       expect(document.querySelector('video source[src="video/bm2-focus.webm"]')).toBeInTheDocument();
       expect(screen.getByText('Fake focus step one')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Next' })).toHaveAccessibleDescription('I’ve focused on the wood');
-      fireEvent.click(screen.getByRole('checkbox', { name: 'I’ve focused on the wood' }));
-      click('Next');
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      click('I’ve focused it');
 
       // 4: Camera Preview is ringed on arrival; using it keeps the rail open on the right
       settle();
@@ -432,7 +431,8 @@ describe('FirstProjectGuide', () => {
       expect(mockPreviewClick).toHaveBeenCalledTimes(1);
       expect(spotlight()).toBeNull();
       expect(screen.getByRole('region', { name: 'Engrave the example' })).toBeInTheDocument();
-      // the placement waits for a photo taken since focusing
+      // the placement waits for a photo taken since focusing; before it there is nothing to have moved
+      expect(screen.queryByRole('button', { name: 'I moved the wood' })).toBeNull();
       expect(screen.getByRole('button', { name: 'Placement checked' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Placement checked' })).toHaveAccessibleDescription(
         'Take a new photo of this blank before confirming its position.',
@@ -468,8 +468,9 @@ describe('FirstProjectGuide', () => {
       await act(async () => click('I made this piece'));
       expect(onComplete).toHaveBeenCalledTimes(1);
 
-      // the celebration: the picture with the large check, a warm title, confetti, then the way back
-      expect(heading('You made your first piece!')).toBeInTheDocument();
+      // the celebration: the picture with the large check, the warm line as its hero, confetti, the way back
+      expect(heading('You made your first piece!')).toHaveClass('visually-hidden');
+      expect(document.querySelector('.celebration')!.textContent).toContain('You made your first piece!');
       expect(screen.getByTestId('check-medallion')).toHaveClass('land');
       expect(mockPopConfetti).toHaveBeenCalledTimes(1);
       expect(mockRainConfetti).toHaveBeenCalledTimes(1);
@@ -504,12 +505,12 @@ describe('FirstProjectGuide', () => {
       click('Next');
       await act(async () => click('Open the example image'));
       click('Next');
-      fireEvent.click(screen.getByRole('checkbox', { name: 'I’ve focused on the wood' }));
-      click('Next');
+      click('I’ve focused it');
+      takePhoto();
 
       click('I moved the wood');
       expect(heading('Step 3 of 7 · Focus')).toHaveFocus();
-      expect(screen.getByRole('checkbox', { name: 'I’ve focused on the wood' })).not.toBeChecked();
+      expect(useFirstProjectGuideStore.getState()).toMatchObject({ isFocused: false, placementSince: null });
     });
 
     test('a changed example offers to put it back in one tap', async () => {
@@ -525,7 +526,7 @@ describe('FirstProjectGuide', () => {
       mockCompareStarterScene.mockReturnValue('same');
       await act(async () => click('Put the example back'));
       expect(mockLoadStarter).toHaveBeenCalledTimes(2);
-      expect(screen.getByText('Fake badge · 1 engraving layer')).toBeInTheDocument();
+      expect(screen.getByText('Placed on the canvas')).toBeInTheDocument();
     });
 
     test('asks for a new project instead of loading over other work', async () => {
@@ -548,7 +549,7 @@ describe('FirstProjectGuide', () => {
       await act(async () => {});
       click('Next');
 
-      expect(screen.getByText('Fake badge · 1 engraving layer')).toBeInTheDocument();
+      expect(screen.getByText('Placed on the canvas')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
       expect(mockLoadStarter).not.toHaveBeenCalled();
     });

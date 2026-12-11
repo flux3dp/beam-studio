@@ -148,8 +148,7 @@ describe('the product owner’s beamo II run', () => {
     await store().openStarter();
     expect(store().starter).toBe('loaded');
     store().next();
-    store().setFocused(true);
-    store().next();
+    store().confirmFocus();
     expect(store().step).toBe('place');
 
     // Camera Preview: the rail stays (no collapse), a new photo lands on the canvas background
@@ -193,8 +192,7 @@ describe('the product owner’s beamo II run', () => {
     store().next();
     await store().openStarter();
     store().next();
-    store().setFocused(true);
-    store().next();
+    store().confirmFocus();
 
     // another object on the canvas
     const extra = document.createElementNS(NS_SVG, 'rect');
@@ -208,8 +206,7 @@ describe('the product owner’s beamo II run', () => {
 
     // a changed layer setting, then Put the example back
     store().next();
-    store().setFocused(true);
-    store().next();
+    store().confirmFocus();
     await edit(() => group.setAttribute('data-strength', '40'));
     expect(store().starter).toBe('changed');
 
@@ -229,8 +226,7 @@ describe('the product owner’s beamo II run', () => {
     store().next();
     await store().openStarter();
     store().next();
-    store().setFocused(true);
-    store().next();
+    store().confirmFocus();
 
     await edit(() => {
       file.name = 'Customer job';

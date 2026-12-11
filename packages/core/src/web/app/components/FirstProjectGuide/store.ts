@@ -89,6 +89,11 @@ interface GuideActions {
    */
   checkEdits: () => void;
   close: () => void;
+  /**
+   * Focus: the operator says the wood is focused (the page's main button). Starts a new placement
+   * session, so the placement needs a photo taken after it, and moves on to Place the image.
+   */
+  confirmFocus: () => void;
   confirmMade: () => Promise<void>;
   /** Place the image: needs a photo taken since focusing; keeps the position it confirms */
   confirmPlacement: () => void;
@@ -121,8 +126,6 @@ interface GuideActions {
   restoreStarter: () => Promise<void>;
   retryCompletion: () => Promise<void>;
   setCollapsed: (isCollapsed: boolean) => void;
-  /** Focus on the material: confirming starts a new placement session (a new photo is needed) */
-  setFocused: (isFocused: boolean) => void;
   /** physical edition: whether the bound machine is the editor's selected, discovered machine */
   setTargetLive: (isLive: boolean) => void;
   /**
@@ -355,6 +358,12 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
       abortLoading();
       set({ attempt: get().attempt + 1, isOpen: false });
     },
+    confirmFocus: () => {
+      if (!isMaking('focus') || get().isPaused || get().starter !== 'loaded') return;
+
+      // a new placement session: the photo has to be taken after this
+      set({ ...placementConfirmations, isFocused: true, notice: null, placementSince: Date.now(), step: 'place' });
+    },
     confirmMade: async () => {
       const { completion, isPaused } = get();
 
@@ -539,12 +548,7 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
     },
     runReport: null,
     setCollapsed: (isCollapsed) => set({ isCollapsed }),
-    setFocused: (isFocused) => {
-      if (!isMaking('focus')) return;
 
-      // confirming focus starts a new placement session; the photo has to be taken after it
-      set(isFocused ? { ...placementConfirmations, isFocused, placementSince: Date.now() } : focusConfirmations);
-    },
     setTargetLive: (isLive) => {
       const { isOpen, isPaused, mode, step } = get();
 

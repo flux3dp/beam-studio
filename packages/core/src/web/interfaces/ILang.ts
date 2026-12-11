@@ -1842,6 +1842,7 @@ export interface ILang {
     end_guide: string;
     example_changed: string;
     example_machine: string;
+    example_placed: string;
     focus_caption: string;
     focus_checked: string;
     focus_manual: string;

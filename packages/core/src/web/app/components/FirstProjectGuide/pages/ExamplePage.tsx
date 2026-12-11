@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { CheckCircleFilled } from '@ant-design/icons';
 import { Button, Spin } from 'antd';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
@@ -14,7 +15,6 @@ import useGuideExample from '../useGuideExample';
 /** Open the example image, with its busy, failed, changed and new-project states */
 const StarterBlock = (): React.ReactNode => {
   const { first_project_guide: t, topbar } = useI18n();
-  const { copy } = useGuideExample();
   const starter = useFirstProjectGuideStore((state) => state.starter);
   const isPaused = useFirstProjectGuideStore((state) => state.isPaused);
   const openStarter = useFirstProjectGuideStore((state) => state.openStarter);
@@ -38,7 +38,12 @@ const StarterBlock = (): React.ReactNode => {
             <Button onClick={cancelStarter}>{t.cancel}</Button>
           </>
         ))
-        .with('loaded', () => <p className={styles.done} role="status">{`${copy.name} · ${t.one_engraving_layer}`}</p>)
+        .with('loaded', () => (
+          <p className={styles.done} role="status">
+            <CheckCircleFilled aria-hidden className={styles['done-icon']} />
+            {t.example_placed}
+          </p>
+        ))
         .with('changed', () => (
           <>
             <p role="alert">{t.example_changed}</p>

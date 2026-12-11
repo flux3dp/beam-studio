@@ -5,6 +5,8 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 
 import type { StarterPack } from '../types';
 
+import { getStarterLayerNames } from './packs';
+
 /**
  * A new project nobody has touched: still fresh (no committed edit, import or open), unnamed, not
  * bound to a local or cloud file and with nothing to save. The only document the starter may load
@@ -20,13 +22,15 @@ export const isPristineDocument = (): boolean =>
 /** The open document's name (the example's own document keeps the name it was loaded or recognised with) */
 export const getDocumentName = (): null | string => currentFileManager.getName();
 
-/** The document's work area is the pack's model and its layers are exactly the pack's */
+/** The document's work area is the pack's model and its layers are exactly the pack's (by their names on the canvas) */
 export const hasStarterLayers = (pack: StarterPack): boolean => {
   if (useDocumentStore.getState().workarea !== pack.model) return false;
 
   const names = layerManager.getAllLayerNames();
 
-  return names.length === pack.layers.length && names.every((name, index) => name === pack.layers[index]);
+  const expected = getStarterLayerNames(pack);
+
+  return names.length === expected.length && names.every((name, index) => name === expected[index]);
 };
 
 /**

@@ -15,6 +15,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './Figures.module.scss';
 import useGuideExample from './useGuideExample';
+import { getStarterLayerNames } from './utils/packs';
 
 /**
  * The guide's illustrations: the example picture itself, and small diagrams laid out in HTML and
@@ -72,7 +73,7 @@ export const LayerFigure = (): React.ReactNode => {
         <div className={styles['layer-row']}>
           <span className={styles.swatch} />
           <PictureOutlined className={styles['layer-glyph']} />
-          <span className={styles['layer-name']}>{pack.layers[0]}</span>
+          <span className={styles['layer-name']}>{getStarterLayerNames(pack)[0]}</span>
           {picture && <img alt="" className={styles['layer-thumb']} draggable={false} src={picture} />}
         </div>
       </div>

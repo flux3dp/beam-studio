@@ -51,9 +51,12 @@ const PlacePage = (): React.ReactNode => {
               {t.photo_needed}
             </p>
           )}
-          <Button className={styles.link} onClick={moved} type="link">
-            {t.moved}
-          </Button>
+          {/* only once this attempt has a photo of the wood: before that there is nothing to have moved */}
+          {hasPhoto && (
+            <Button className={styles.link} onClick={moved} type="link">
+              {t.moved}
+            </Button>
+          )}
         </>
       )}
     </>
