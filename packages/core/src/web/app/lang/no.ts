@@ -2547,6 +2547,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'Det ble ikke oppdaget nok justeringsmerker. Ta kameraforhåndsvisningen på nytt, og prøv igjen.',
+      duplicate_marks: 'Mer enn ett sett justeringsmerker passer til designet. Fjern andre utskrevne ark eller overflødige merker fra arbeidsområdet og prøv igjen.',
       fit_error: 'Tilpasningsfeil (X / Y)',
       no_preview: 'Fant ingen kameraforhåndsvisning. Kjør først kameraforhåndsvisningen for å ta bilde av det utskrevne materialet.',
       refine_failed: 'Nærkontrollen av merkene kunne ikke fullføres, så justeringen kan være mindre nøyaktig. Kjør forhåndsvisningen på nytt hvis skjærelinjene ikke stemmer med utskriften.',

@@ -1,4 +1,4 @@
-import { findAlignment } from './detectMarks';
+import { findAlignment, hasRepeatedId } from './detectMarks';
 
 jest.mock('@core/app/actions/beambox/preview-mode-background-drawer', () => ({}));
 jest.mock('@core/app/svgedit/workarea', () => ({}));
@@ -38,10 +38,28 @@ describe('findAlignment with ArUco marks', () => {
     expect(detectedCount).toBe(3);
   });
 
-  it('fails on a repeated tag instead of picking one', () => {
-    const { transform } = findAlignment(expected, [...shifted, { id: 0, x: 400, y: 400 }]);
+  it('ignores a stray copy of a tag that does not fit the printed rectangle', () => {
+    const { detectedCount, isAmbiguous, transform } = findAlignment(expected, [{ id: 0, x: 400, y: 400 }, ...shifted]);
+
+    expect(detectedCount).toBe(4);
+    expect(isAmbiguous).toBe(false);
+    expect(transform!.tx).toBeCloseTo(50);
+    expect(transform!.ty).toBeCloseTo(30);
+  });
+
+  it('fails when two copies of a tag both fit, instead of picking one', () => {
+    // 15 px from the sheet's own tag: within the 20 px tolerance of this rectangle either way
+    const { closest, isAmbiguous, transform } = findAlignment(expected, [...shifted, { id: 0, x: 65, y: 30 }]);
 
     expect(transform).toBeNull();
+    expect(isAmbiguous).toBe(true);
+    expect(closest).not.toBeNull();
+  });
+
+  it('fails on two whole sheets', () => {
+    const second = shifted.map((mark) => ({ ...mark, y: mark.y + 800 }));
+
+    expect(findAlignment(expected, [...shifted, ...second]).transform).toBeNull();
   });
 
   it('fails when the tags do not form the printed rectangle', () => {
@@ -50,5 +68,27 @@ describe('findAlignment with ArUco marks', () => {
 
     expect(transform).toBeNull();
     expect(closest).not.toBeNull();
+  });
+
+  it('tells a repeated tag id from dots and distinct ids', () => {
+    expect(
+      hasRepeatedId([
+        { id: 0, x: 0, y: 0 },
+        { id: 1, x: 9, y: 0 },
+        { id: 0, x: 50, y: 0 },
+      ]),
+    ).toBe(true);
+    expect(
+      hasRepeatedId([
+        { id: 0, x: 0, y: 0 },
+        { id: 1, x: 9, y: 0 },
+      ]),
+    ).toBe(false);
+    expect(
+      hasRepeatedId([
+        { x: 0, y: 0 },
+        { x: 9, y: 0 },
+      ]),
+    ).toBe(false);
   });
 });

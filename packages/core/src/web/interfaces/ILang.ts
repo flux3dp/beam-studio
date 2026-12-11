@@ -2445,6 +2445,7 @@ export interface ILang {
     };
     alignment: {
       detect_failed: string;
+      duplicate_marks: string;
       fit_error: string;
       no_preview: string;
       refine_failed: string;

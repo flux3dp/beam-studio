@@ -2547,6 +2547,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'Er zijn niet genoeg uitlijnmarkeringen gedetecteerd. Maak opnieuw een cameravoorvertoning en probeer het nogmaals.',
+      duplicate_marks: 'Meer dan één set uitlijnmarkeringen komt overeen met het ontwerp. Verwijder andere bedrukte vellen of overgebleven markeringen uit het werkgebied en probeer het opnieuw.',
       fit_error: 'Pasfout (X / Y)',
       no_preview: 'Geen cameravoorvertoning gevonden. Voer eerst de cameravoorvertoning uit om het bedrukte materiaal vast te leggen.',
       refine_failed: 'De controle van de markeringen van dichtbij kon niet worden voltooid, waardoor de uitlijning minder nauwkeurig kan zijn. Voer de voorvertoning opnieuw uit als de snijlijnen niet overeenkomen met de afdruk.',

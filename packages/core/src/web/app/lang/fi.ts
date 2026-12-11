@@ -2547,6 +2547,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'Kohdistusmerkkejä ei tunnistettu riittävästi. Ota kameran esikatselu uudelleen ja yritä uudestaan.',
+      duplicate_marks: 'Useampi kuin yksi kohdistusmerkkien sarja vastaa mallia. Poista työalueelta muut tulostetut arkit tai ylimääräiset merkit ja yritä uudelleen.',
       fit_error: 'Sovitusvirhe (X / Y)',
       no_preview: 'Kameran esikatselukuvaa ei löytynyt. Suorita ensin kameran esikatselu ja kuvaa tulostettu materiaali.',
       refine_failed: 'Merkkien lähitarkistusta ei voitu suorittaa loppuun, joten kohdistus voi olla epätarkempi. Suorita esikatselu uudelleen, jos leikkausviivat eivät vastaa tulostetta.',

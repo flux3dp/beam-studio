@@ -18,7 +18,7 @@ import {
 import { logAlign, pointMm } from './alignLog';
 import { reportAlignProgress } from './alignProgress';
 import type { DetectedMark } from './detectMarks';
-import { detectMarkPoints } from './detectMarks';
+import { detectMarkPoints, findAlignment, hasRepeatedId } from './detectMarks';
 
 /**
  * Search radius around a translation-only prediction: must tolerate the error a
@@ -432,7 +432,16 @@ export const runSmartMarkSweep = async (expectedMarks: Point[], markType: MarkTy
       while (hypothesis && hypothesisEnabled && !stopped) {
         const marks = await confirmHypothesis(hypothesis);
 
-        if (marks) return { detectedMarks: marks, failed: false, stopped: false };
+        if (marks) {
+          // a second copy of one of the ids was seen: the hypothesis locked onto one of them, and the fit over
+          // everything seen says whether that was the only choice. If not, the search of what was captured
+          // turns the alignment down
+          if (hasRepeatedId(found) && !findAlignment(expectedMarks, found).transform) {
+            return { detectedMarks: null, failed: false, stopped };
+          }
+
+          return { detectedMarks: marks, failed: false, stopped: false };
+        }
 
         hypothesis = selectHypothesis();
       }

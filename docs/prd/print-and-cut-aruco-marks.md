@@ -117,7 +117,8 @@ Decisions already made (2026-12-09): ArUco only, no AprilTag; start with a 12 mm
 
 **Detection failures (all types)**
 
-- Fewer than four expected ids found, or an expected id found twice: alignment fails as "marks not found" does today, and the log records which ids were seen.
+- Fewer than four expected ids found: alignment fails as "marks not found" does today, and the log records which ids were seen.
+- An expected id found more than once (every sheet prints the same four ids, so an offcut or the previous sheet on the bed does this): each choice of one copy per id is fitted against the printed rectangle. Exactly one choice within tolerance aligns; none, or more than one (two whole sheets, or a stray copy within tolerance of the sheet's own tag), fails the same way. The full-image search and the regional sweep follow the same rule.
 
 ---
 
@@ -216,10 +217,10 @@ New one-shot command on `/ws/opencv`, same upload flow as `detect_blobs`:
 `utils/align/detectMarks.ts`:
 
 - `detectMarkPoints(blob, ratio, markType)` → `DetectedMark[]` (`Point` plus an optional `id`) for both types. Tags: `tag_size = TAG_SIZE_MM × dpmm × ratio`, ids above 3 dropped, centre = mean of the four corners (the preview image is rectified, so the mean is the centre).
-- Matching by id: expected mark *i* ↔ tag id *i*. All four present exactly once → one `fitRigidTransform` call, checked against the same tolerance. Anything else → no fit; `detectedCount` is the number of expected ids seen.
+- Matching by id: expected mark *i* ↔ tag id *i*. All four present exactly once → one `fitRigidTransform` call, checked against the same tolerance. An id missing → no fit. An id present more than once → every choice of one copy per id is fitted (at most `MAX_TAG_CHOICES`), and the fit counts only when it is the single one within tolerance. `detectedCount` is the number of expected ids seen.
 - `detectFromBackground` branches on `markType`; its return type (`MarkSearch`) is unchanged, so `capture.ts` and `alignByCamera.ts` need no new branches beyond passing the type down.
 
-`smartMarkSweep.ts`: the hypothesis machinery stays. With tags each point comes with its mark index, so the pair lock only considers the pair the two ids name, and the single anchor skips its priority list. Rotation limits (`MAX_SMART_ANGLE_RAD`) no longer apply to an id-matched fit.
+`smartMarkSweep.ts`: the hypothesis machinery stays. With tags each point comes with its mark index, so the pair lock only considers the pair the two ids name, and the single anchor skips its priority list. Rotation limits (`MAX_SMART_ANGLE_RAD`) no longer apply to an id-matched fit. A hypothesis picks the copy of an id that lies where it predicts; when the sweep has seen an id twice (`hasRepeatedId`), the marks it confirmed are only returned if `findAlignment` over everything seen agrees there was a single choice.
 
 A tag only decodes whole, and on a small tile (beamo: about 45 mm) it often lies across two. For tags each tile is searched together with a tag's width (`2 × markReachPx`) of what its neighbours already stamped; dots keep the tile-only search, a blob cut by the tile edge being filtered as before.
 
@@ -234,7 +235,7 @@ The sweep stamps one tile at a time and the snap-to-object detection took each f
 - **`.beam` miscData `pnc`** (`ResumeConfig`): `+ markType: 'aruco' | 'dot'`. Absent = `'dot'`.
 - **fluxghost `/ws/opencv`**: `+ detect_tags <file_length> [<json_params>]` (`tag_size`, optional) → `{status: 'ok', tags: [{id: number, corners: [[number, number] × 4]}]}`. Documented in `../fluxghost/docs/api/opencv.md`; covered by `tools/ws_smoke.py`.
 - **Tag ↔ mark mapping**: id 0 top-left, 1 top-right, 2 bottom-left, 3 bottom-right — the index into `markPositions`. Fixed; a printed sheet depends on it.
-- **i18n**: `print_and_cut.mark_type`, `mark_type_dot`, `mark_type_aruco`, `mark_type_unsupported`.
+- **i18n**: `print_and_cut.mark_type`, `mark_type_dot`, `mark_type_aruco`, `mark_type_unsupported`, `alignment.refine_failed`, `alignment.duplicate_marks` (shown instead of `detect_failed` when several sets of tags fit).
 
 ---
 
@@ -276,7 +277,7 @@ The sweep stamps one tile at a time and the snap-to-object detection took each f
 
 Maps onto §4.1.
 
-- **Unit (beam-studio)**: `computeMarkPositions` / `getContentBBox` per mark type; `buildMarksSvg` per type and base state; id matching (all four, one missing, duplicate id, foreign ids ignored, 180° placement); `initFromConfig` with a config lacking `markType`; existing dot specs unchanged.
+- **Unit (beam-studio)**: `computeMarkPositions` / `getContentBBox` per mark type; `buildMarksSvg` per type and base state; id matching (all four, one missing, a stray copy, two copies that both fit, two whole sheets, foreign ids ignored, 180° placement); `initFromConfig` with a config lacking `markType`; existing dot specs unchanged.
 - **fluxghost**: `ws_smoke.py` — generated image with tags 0–3 returns four ids with corners within 1 px; an image with no tag returns an empty list; `ALL PASS`. Promark `auto_pnp_tags` fixtures give identical output before and after the helper split.
 - **Manual**: S1–S5 on one regional machine and one full-area machine; printed size check with a ruler; base on / off / gray; grid 2 × 2; paper *fit* and A4 at the fit boundary.
 - **Hardware matrix for decision 1**: decode rate of 12 mm tags per machine and preview mode, recorded in this PRD when measured.

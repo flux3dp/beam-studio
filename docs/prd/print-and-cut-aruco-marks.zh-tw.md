@@ -119,7 +119,8 @@ Print and Cut 靠四個黑色圓點找出印好的紙張，排版的每個角落
 
 **偵測失敗（所有類型）**
 
-- 找到的預期 id 少於四個，或某個預期 id 出現兩次：對位失敗，行為與目前的「找不到標記」相同，log 記錄看到了哪些 id。
+- 找到的預期 id 少於四個：對位失敗，行為與目前的「找不到標記」相同，log 記錄看到了哪些 id。
+- 某個預期 id 出現不只一次（每張紙印的都是同一組四個 id，床面上留著裁下的邊角或上一張紙就會這樣）：每個 id 各取一個的每種選法，都對印刷的矩形擬合一次。剛好只有一種選法在容許誤差內就對位；沒有，或不只一種（兩張完整的紙，或多出來的方塊落在紙張自己那個方塊的容許誤差內），則同樣失敗。全圖搜尋與分區掃描遵循同一條規則。
 
 ---
 
@@ -218,10 +219,10 @@ export const buildMarksSvg = (marks: MarkPosition[], markType: MarkType, baseCol
 `utils/align/detectMarks.ts`：
 
 - `detectMarkPoints(blob, ratio, markType)` → `DetectedMark[]`（`Point` 加上可選的 `id`），兩種類型共用。tag：`tag_size = TAG_SIZE_MM × dpmm × ratio`，id 大於 3 的捨棄，中心 = 四個角的平均（預覽影像已校正，所以平均就是中心）。
-- 依 id 配對：預期標記 *i* ↔ tag id *i*。四個都剛好出現一次 → 呼叫一次 `fitRigidTransform`，以相同的容許誤差檢查。其他情況 → 不擬合；`detectedCount` 是看到的預期 id 數量。
+- 依 id 配對：預期標記 *i* ↔ tag id *i*。四個都剛好出現一次 → 呼叫一次 `fitRigidTransform`，以相同的容許誤差檢查。缺少某個 id → 不擬合。某個 id 出現不只一次 → 每個 id 各取一個的每種選法都擬合一次（最多 `MAX_TAG_CHOICES` 種），只有它是唯一在容許誤差內的擬合時才算數。`detectedCount` 是看到的預期 id 數量。
 - `detectFromBackground` 依 `markType` 分支；回傳型別（`MarkSearch`）不變，所以 `capture.ts` 和 `alignByCamera.ts` 除了把類型往下傳之外不需要新的分支。
 
-`smartMarkSweep.ts`：假設機制保留。使用 tag 時每個點都帶著自己的標記 index，所以成對鎖定只考慮兩個 id 所指的那一對，單點錨定則略過它的優先順序清單。旋轉限制（`MAX_SMART_ANGLE_RAD`）不再套用於依 id 配對的擬合。
+`smartMarkSweep.ts`：假設機制保留。使用 tag 時每個點都帶著自己的標記 index，所以成對鎖定只考慮兩個 id 所指的那一對，單點錨定則略過它的優先順序清單。旋轉限制（`MAX_SMART_ANGLE_RAD`）不再套用於依 id 配對的擬合。假設會挑選落在預測位置的那個方塊；當掃描看過同一個 id 兩次（`hasRepeatedId`）時，只有在 `findAlignment` 對所有看到的點也認定只有一種選法的情況下，才回傳它確認的標記。
 
 tag 必須完整才解得出來，而在小的分區（beamo：約 45 mm）上它常常橫跨兩張。使用 tag 時，每張分區會連同相鄰分區已經貼上的部分一起搜尋，範圍是一個 tag 的寬度（`2 × markReachPx`）；圓點維持只搜尋分區本身，被分區邊緣切到的色塊照舊被濾掉。
 
@@ -236,7 +237,7 @@ tag 必須完整才解得出來，而在小的分區（beamo：約 45 mm）上�
 - **`.beam` miscData `pnc`**（`ResumeConfig`）：`+ markType: 'aruco' | 'dot'`。沒有此欄位 = `'dot'`。
 - **fluxghost `/ws/opencv`**：`+ detect_tags <file_length> [<json_params>]`（`tag_size`，可選）→ `{status: 'ok', tags: [{id: number, corners: [[number, number] × 4]}]}`。文件在 `../fluxghost/docs/api/opencv.md`；由 `tools/ws_smoke.py` 涵蓋。
 - **Tag ↔ 標記對應**：id 0 左上、1 右上、2 左下、3 右下 — 即 `markPositions` 的 index。固定不變；印好的紙依賴它。
-- **i18n**：`print_and_cut.mark_type`、`mark_type_dot`、`mark_type_aruco`、`mark_type_unsupported`。
+- **i18n**：`print_and_cut.mark_type`、`mark_type_dot`、`mark_type_aruco`、`mark_type_unsupported`、`alignment.refine_failed`、`alignment.duplicate_marks`（有不只一組 tag 符合時，取代 `detect_failed` 顯示）。
 
 ---
 
@@ -278,7 +279,7 @@ tag 必須完整才解得出來，而在小的分區（beamo：約 45 mm）上�
 
 對應 §4.1。
 
-- **單元測試（beam-studio）**：各標記類型的 `computeMarkPositions` / `getContentBBox`；各類型與底色狀態的 `buildMarksSvg`；id 配對（四個都有、缺一個、id 重複、忽略外來的 id、180° 擺放）；`initFromConfig` 搭配沒有 `markType` 的設定；現有的圓點測試不變。
+- **單元測試（beam-studio）**：各標記類型的 `computeMarkPositions` / `getContentBBox`；各類型與底色狀態的 `buildMarksSvg`；id 配對（四個都有、缺一個、多出一個不相干的、兩個都符合、兩張完整的紙、忽略外來的 id、180° 擺放）；`initFromConfig` 搭配沒有 `markType` 的設定；現有的圓點測試不變。
 - **fluxghost**：`ws_smoke.py` — 含 tag 0–3 的產生影像回傳四個 id，角點誤差在 1 px 內；沒有 tag 的影像回傳空清單；`ALL PASS`。Promark 的 `auto_pnp_tags` fixture 在拆出 helper 前後輸出相同。
 - **手動**：在一台分區預覽機型與一台全幅機型上跑 S1–S5；用尺檢查列印尺寸；底色開 / 關 / 灰；格線 2 × 2；紙張 *fit* 以及剛好放得下的 A4。
 - **決策 1 的硬體矩陣**：各機型與預覽模式下 12 mm tag 的解碼率，量測後記錄在本 PRD。

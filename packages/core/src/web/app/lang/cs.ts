@@ -2547,6 +2547,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'Nebyl rozpoznán dostatečný počet zarovnávacích značek. Zopakujte prosím náhled kamery a zkuste to znovu.',
+      duplicate_marks: 'Návrhu odpovídá více než jedna sada zarovnávacích značek. Odstraňte z pracovní plochy ostatní vytištěné archy nebo zbylé značky a zkuste to znovu.',
       fit_error: 'Chyba lícování (X / Y)',
       no_preview: 'Nebyl nalezen žádný snímek z náhledu kamery. Nejprve prosím spusťte náhled kamery a nasnímejte potištěný materiál.',
       refine_failed: 'Kontrolu značek zblízka se nepodařilo dokončit, zarovnání proto může být méně přesné. Pokud řezné čáry neodpovídají tisku, spusťte náhled znovu.',

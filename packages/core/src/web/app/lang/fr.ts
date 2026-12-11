@@ -2547,6 +2547,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'Le nombre de repères d’alignement détectés est insuffisant. Veuillez relancer l’aperçu de la caméra et réessayer.',
+      duplicate_marks: "Plusieurs jeux de repères d'alignement correspondent au design. Retirez les autres feuilles imprimées ou les repères restants de la zone de travail, puis réessayez.",
       fit_error: 'Erreur d’ajustement (X / Y)',
       no_preview: 'Aucune image d’aperçu de la caméra n’a été trouvée. Veuillez d’abord lancer l’aperçu de la caméra pour capturer le matériau imprimé.',
       refine_failed: "La vérification rapprochée des repères n'a pas pu être terminée ; l'alignement peut donc être moins précis. Relancez l'aperçu si les lignes de coupe ne correspondent pas à l'impression.",

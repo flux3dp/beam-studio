@@ -2547,6 +2547,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     },
     alignment: {
       detect_failed: 'No s’han detectat prou marques d’alineació. Torna a fer la vista prèvia de càmera i prova-ho de nou.',
+      duplicate_marks: "Més d'un conjunt de marques d'alineació coincideix amb el disseny. Retireu altres fulls impresos o marques sobrants de l'àrea de treball i torneu-ho a provar.",
       fit_error: 'Error d’ajust (X / Y)',
       no_preview: 'No s’ha trobat cap imatge de vista prèvia de càmera. Executa primer la vista prèvia de càmera per capturar el material imprès.',
       refine_failed: "No s'ha pogut completar la comprovació de prop de les marques, de manera que l'alineació pot ser menys precisa. Torneu a executar la previsualització si les línies de tall no coincideixen amb la impressió.",

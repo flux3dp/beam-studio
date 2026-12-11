@@ -2548,6 +2548,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     },
     alignment: {
       detect_failed: 'Not enough alignment marks were detected. Please retake the camera preview and try again.',
+      duplicate_marks: 'More than one set of alignment marks matches the design. Remove other printed sheets or leftover marks from the work area and try again.',
       fit_error: 'Fit Error (X / Y)',
       no_preview: 'No camera preview image found. Please run the camera preview to capture the printed material first.',
       refine_failed: 'The close-up check of the marks could not be completed, so the alignment may be less accurate. Run the preview again if the cut lines do not match the print.',

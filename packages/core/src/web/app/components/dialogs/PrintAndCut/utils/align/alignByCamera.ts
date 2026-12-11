@@ -129,9 +129,12 @@ export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<n
     setAlignmentFit(capture.closestFit);
 
     if (!capture.detectedMarks) {
-      logAlign('detect-failed', { closestFit: capture.closestFit && fitSummary(capture.closestFit) });
+      logAlign('detect-failed', {
+        closestFit: capture.closestFit && fitSummary(capture.closestFit),
+        isAmbiguous: Boolean(capture.isAmbiguous),
+      });
       await saveFailureImage();
-      alertCaller.popUpError({ message: t.detect_failed });
+      alertCaller.popUpError({ message: capture.isAmbiguous ? t.duplicate_marks : t.detect_failed });
 
       return null;
     }

@@ -2547,6 +2547,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'Tanda penjajaran yang dikesan tidak mencukupi. Ulang pratonton kamera dan cuba lagi.',
+      duplicate_marks: 'Lebih daripada satu set tanda penjajaran sepadan dengan reka bentuk. Alihkan helaian bercetak lain atau tanda yang tertinggal dari kawasan kerja dan cuba lagi.',
       fit_error: 'Ralat padanan (X / Y)',
       no_preview: 'Tiada imej pratonton kamera ditemui. Jalankan pratonton kamera terlebih dahulu untuk menangkap bahan yang telah dicetak.',
       refine_failed: 'Semakan jarak dekat pada tanda tidak dapat diselesaikan, jadi penjajaran mungkin kurang tepat. Jalankan pratonton sekali lagi jika garisan potong tidak sepadan dengan cetakan.',

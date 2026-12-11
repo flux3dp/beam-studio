@@ -92,6 +92,8 @@ export interface MarkSearch {
   closest: null | RigidTransform;
   /** Number of mark-like blobs found, whatever the fit did with them */
   detectedCount: number;
+  /** Tags only: more than one choice of copies fits, so there is no telling which is the sheet */
+  isAmbiguous?: boolean;
   /** Where the fit puts the expected marks, in canvas px (`expected` order); null without a fit */
   marks: null | Point[];
   /** Best fit within tolerance, null when the marks could not be matched */
@@ -100,26 +102,49 @@ export interface MarkSearch {
 
 /**
  * Registration of ArUco marks: tag `id` is expected mark `id`, so there is one
- * assignment to fit and no orientation to guess. A missing or a repeated id
- * fails (a repeat is two sheets in view, and picking one would be a guess).
+ * assignment to fit and no orientation to guess. A missing id fails; so does
+ * a repeated one unless the printed rectangle leaves a single choice.
  */
+/** Most ways to pick one copy of each tag id that are worth fitting: up to two sheets' worth and a few strays */
+const MAX_TAG_CHOICES = 64;
+
+/**
+ * Whether two of the points carry the same tag id. The caller has already merged repeated sightings of one
+ * printed tag, so this means a second tag with that id lies on the bed, and nothing says which one is the sheet's
+ */
+export const hasRepeatedId = (points: DetectedMark[]): boolean => {
+  const ids = points.flatMap(({ id }) => (id === undefined ? [] : [id]));
+
+  return new Set(ids).size < ids.length;
+};
+
 const findAlignmentById = (expected: Point[], detected: DetectedMark[]): MarkSearch => {
   const copies = expected.map((_, index) => detected.filter(({ id }) => id === index));
   const detectedCount = copies.filter((points) => points.length > 0).length;
+  const choices = copies.reduce((count, points) => count * points.length, 1);
 
-  if (copies.some((points) => points.length !== 1)) {
+  // ponytail: every choice of one copy per id is fitted, fine for a stray tag or a second sheet (16 fits);
+  // a bed littered with copies is turned down instead of searched
+  if (choices === 0 || choices > MAX_TAG_CHOICES) {
     return { closest: null, detectedCount, marks: null, transform: null };
   }
 
-  const fit = fitRigidTransform(
-    expected,
-    copies.map(([point]) => point),
-  );
-  const transform = exceedsTolerance(fit, getMatchTolerance(expected)) ? null : fit;
+  // all sheets print the same four ids, so a second tag with one of them (an offcut, the previous sheet) is
+  // an ordinary sight. The printed rectangle tells the copies apart: one choice fitting is the sheet, none or
+  // several is no answer
+  const tolerance = getMatchTolerance(expected);
+  const fits = copies
+    .reduce<DetectedMark[][]>((picks, points) => picks.flatMap((pick) => points.map((point) => [...pick, point])), [[]])
+    .map((pick) => fitRigidTransform(expected, pick))
+    .sort((a, b) => a.residual - b.residual);
+  const [fit, second] = fits;
+  const isAmbiguous = Boolean(second) && !exceedsTolerance(second, tolerance);
+  const transform = !isAmbiguous && !exceedsTolerance(fit, tolerance) ? fit : null;
 
   return {
     closest: fit,
     detectedCount,
+    isAmbiguous,
     marks: transform && expected.map((point) => applyRigidTransform(point, transform)),
     transform,
   };

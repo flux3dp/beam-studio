@@ -2547,6 +2547,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'Non sono stati rilevati marcatori di allineamento sufficienti. Ripeti l’anteprima fotocamera e riprova.',
+      duplicate_marks: "Più di un gruppo di segni di allineamento corrisponde al design. Rimuovi altri fogli stampati o segni rimasti dall'area di lavoro e riprova.",
       fit_error: 'Errore di allineamento (X / Y)',
       no_preview: 'Nessuna immagine di anteprima fotocamera trovata. Esegui prima l’anteprima fotocamera per acquisire il materiale stampato.',
       refine_failed: "Non è stato possibile completare il controllo ravvicinato dei segni, quindi l'allineamento potrebbe essere meno preciso. Esegui di nuovo l'anteprima se le linee di taglio non corrispondono alla stampa.",

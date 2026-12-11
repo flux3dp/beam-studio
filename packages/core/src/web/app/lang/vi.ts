@@ -2547,6 +2547,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'Không phát hiện đủ dấu căn chỉnh. Vui lòng chụp lại ảnh xem trước camera và thử lại.',
+      duplicate_marks: 'Có nhiều hơn một bộ dấu căn chỉnh khớp với thiết kế. Hãy lấy các tờ in khác hoặc dấu thừa ra khỏi vùng làm việc rồi thử lại.',
       fit_error: 'Sai số khớp (X / Y)',
       no_preview: 'Không tìm thấy ảnh xem trước camera. Vui lòng chạy xem trước camera để chụp vật liệu đã in trước.',
       refine_failed: 'Không thể hoàn tất việc kiểm tra cận cảnh các dấu, nên việc căn chỉnh có thể kém chính xác hơn. Hãy chạy lại bản xem trước nếu đường cắt không khớp với bản in.',

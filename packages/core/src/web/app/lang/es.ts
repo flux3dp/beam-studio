@@ -2546,6 +2546,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'No se detectaron suficientes marcas de alineación. Vuelve a realizar la vista previa de la cámara e inténtalo de nuevo.',
+      duplicate_marks: 'Más de un conjunto de marcas de alineación coincide con el diseño. Retire otras hojas impresas o marcas sobrantes del área de trabajo e inténtelo de nuevo.',
       fit_error: 'Error de ajuste (X / Y)',
       no_preview: 'No se encontró ninguna imagen de vista previa de la cámara. Ejecuta primero la vista previa de la cámara para capturar el material impreso.',
       refine_failed: 'No se pudo completar la comprobación de cerca de las marcas, por lo que la alineación puede ser menos precisa. Vuelva a ejecutar la vista previa si las líneas de corte no coinciden con la impresión.',

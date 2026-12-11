@@ -2547,6 +2547,7 @@ const lang: ILang = {
     },
     alignment: {
       detect_failed: 'Es wurden nicht genügend Passermarken erkannt. Bitte wiederholen Sie die Kameravorschau und versuchen Sie es erneut.',
+      duplicate_marks: 'Mehr als ein Satz Ausrichtungsmarken passt zum Design. Entfernen Sie andere bedruckte Bögen oder übrige Marken aus dem Arbeitsbereich und versuchen Sie es erneut.',
       fit_error: 'Passfehler (X / Y)',
       no_preview: 'Kein Kameravorschaubild gefunden. Bitte führen Sie zuerst die Kameravorschau aus, um das bedruckte Material aufzunehmen.',
       refine_failed: 'Die Nahaufnahme-Prüfung der Marken konnte nicht abgeschlossen werden, daher ist die Ausrichtung möglicherweise weniger genau. Führen Sie die Vorschau erneut aus, wenn die Schnittlinien nicht zum Druck passen.',

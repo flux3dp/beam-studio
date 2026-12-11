@@ -19,6 +19,8 @@ export interface CaptureResult {
   closestFit: null | RigidTransform;
   /** Mark centers in canvas px, ordered like `expectedMarks`; null when they could not be located */
   detectedMarks: null | Point[];
+  /** Several sets of tags fit the sheet (see `MarkSearch`): the failure has its own message */
+  isAmbiguous?: boolean;
   /** The user stopped the sweep: partial image, not a failure */
   stopped: boolean;
   /** Image of the workarea; only valid until the next capture is drawn */
@@ -60,11 +62,11 @@ const sweepRegion = async (expectedMarks: Point[], markType: MarkType): Promise<
   // leaves the whole bed in the background: search it
   reportAlignProgress('detect');
 
-  const { closest, marks } = await detectFromBackground(expectedMarks, 'plain-sweep', markType);
+  const { closest, isAmbiguous, marks } = await detectFromBackground(expectedMarks, 'plain-sweep', markType);
 
   logAlign('sweep', { located: Boolean(marks), mode: 'plain', stopped: false });
 
-  return { closestFit: marks ? null : closest, detectedMarks: marks, stopped: false };
+  return { closestFit: marks ? null : closest, detectedMarks: marks, isAmbiguous, stopped: false };
 };
 
 /**
@@ -114,9 +116,13 @@ export const captureWorkareaImage = async ({
 
       reportAlignProgress('detect');
 
-      const { closest, detectedCount, marks } = await detectFromBackground(expectedMarks, 'full-area', markType);
+      const { closest, detectedCount, isAmbiguous, marks } = await detectFromBackground(
+        expectedMarks,
+        'full-area',
+        markType,
+      );
 
-      result = { closestFit: marks ? null : closest, detectedMarks: marks, stopped: false };
+      result = { closestFit: marks ? null : closest, detectedMarks: marks, isAmbiguous, stopped: false };
 
       // the wide-angle shot saw marks but could not fit them: sweep up close
       if (!marks && detectedCount > 0 && (await ensureRegionPreview())) {
