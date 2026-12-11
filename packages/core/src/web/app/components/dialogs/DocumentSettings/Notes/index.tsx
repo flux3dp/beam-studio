@@ -352,6 +352,21 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
             // The canvas has window-level shortcuts for Space, Backspace, Undo and Select All.
             if (event.key !== 'Escape' && event.key !== 'Tab') event.stopPropagation();
 
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              // Chromium copies the formatting around the caret into the new line, even after Cmd+B turned it off.
+              const typing = (['bold', 'italic'] as const).map(
+                (name) => [name, document.queryCommandState(name)] as const,
+              );
+
+              setTimeout(() => {
+                typing.forEach(([name, on]) => {
+                  if (document.queryCommandState(name) !== on) document.execCommand(name);
+                });
+              });
+
+              return;
+            }
+
             if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
 
             const key = event.key.toLowerCase();

@@ -91,7 +91,7 @@ exports[`test DocumentSettings should render correctly 1`] = `
                         class="sectionHeading"
                         id="document-setup-title"
                       >
-                        Machine setup
+                        Machine Setup
                       </h3>
                       <div
                         class="block"
@@ -928,7 +928,7 @@ exports[`test DocumentSettings should render correctly 2`] = `
                         class="sectionHeading"
                         id="document-setup-title"
                       >
-                        Machine setup
+                        Machine Setup
                       </h3>
                       <div
                         class="block"
@@ -2708,7 +2708,7 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                         class="sectionHeading"
                         id="document-setup-title"
                       >
-                        Machine setup
+                        Machine Setup
                       </h3>
                       <div
                         class="block"
@@ -4113,7 +4113,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                         class="sectionHeading"
                         id="document-setup-title"
                       >
-                        Machine setup
+                        Machine Setup
                       </h3>
                       <div
                         class="block"
@@ -5604,7 +5604,7 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         class="sectionHeading"
                         id="document-setup-title"
                       >
-                        Machine setup
+                        Machine Setup
                       </h3>
                       <div
                         class="block"
@@ -7141,7 +7141,7 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                         class="sectionHeading"
                         id="document-setup-title"
                       >
-                        Machine setup
+                        Machine Setup
                       </h3>
                       <div
                         class="block"

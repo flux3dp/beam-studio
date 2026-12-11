@@ -330,7 +330,7 @@ const lang: ILang = {
       job_origin: 'Job Origin',
       laser_source: 'Laser Source',
       machine: 'Machine model',
-      machine_setup: 'Machine setup',
+      machine_setup: 'Machine Setup',
       manual: 'Manual',
       model_dimensions: '%(width)s × %(height)s %(unit)s',
       notification: {

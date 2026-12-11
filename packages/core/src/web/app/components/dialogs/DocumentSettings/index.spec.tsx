@@ -256,7 +256,7 @@ describe('test DocumentSettings', () => {
     it('commits the editor draft and the existing settings together', async () => {
       const { getByRole } = render(<DocumentSettings unmount={mockUnmount} />);
 
-      expect(getByRole('region', { name: 'Machine setup' })).toContainElement(
+      expect(getByRole('region', { name: 'Machine Setup' })).toContainElement(
         document.getElementById('workareaSelect'),
       );
 
