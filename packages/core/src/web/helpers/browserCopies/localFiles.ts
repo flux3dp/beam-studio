@@ -62,7 +62,12 @@ const keepRecent = async ({
   if (generation !== getDocumentGeneration()) return;
 
   // a checkpoint still being written would land after the promotion and bring the draft back
-  if (retireUpTo !== undefined) await waitForCheckpoint();
+  if (retireUpTo !== undefined) {
+    await waitForCheckpoint();
+
+    // the wait can outlast this document (a save then Open): the writer read below would be the next one's
+    if (generation !== getDocumentGeneration()) return;
+  }
 
   const writer = getWriterSnapshot();
   const result = await repository.saveRecent({
@@ -182,8 +187,13 @@ export const recordLocalSave = async ({
 export const retireAfterCloudSave = async (): Promise<void> => {
   if (!isWeb()) return;
 
+  const generation = getDocumentGeneration();
+
   try {
     await waitForCheckpoint();
+
+    // another document opened meanwhile: its draft is not the one the upload saved
+    if (generation !== getDocumentGeneration()) return;
 
     const draft = getDraftToRetire(getWriterSnapshot().revision);
 
