@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress, 2026-12-11. PR 1 (bar and rows) and PR 3 (focus lesson) built on `simon-ui-i1-bar`; PR 2 (Read vs Make), PR 4 (seven-page reader), PR 5 (candidate starter and loader) and PR 6 (physical guide behind approval) built on `simon-ui-i-onboarding`, which has merged PR 1 and PR 3. Production approval stays empty (`BM2_SPACE_BADGE.approvedReview: null` in `Guide/manifest.ts`), so every machine still reads. Release is PR 7. |
+| Status | In progress, 2026-12-11. PR 1 (bar and rows) and PR 3 (focus lesson) built on `simon-ui-i1-bar`; PR 2 (Read vs Make), PR 4 (seven-page reader), PR 5 (candidate starter and loader) and PR 6 (physical guide behind approval) built on `simon-ui-i-onboarding`, which has merged PR 1 and PR 3. **2026-12-11: the product owner enabled the beamo II pack for testing** (`BM2_SPACE_BADGE.approvedReview: 'owner-test-2026-12-11 (hardware safety review pending)'` in `Guide/manifest.ts`), so a selected, live beamo II on a computer or tablet gets Engrave the example; every other machine still reads. This is not the Product + Hardware Safety review of open decision 3: replace the reference with that review's, or set it back to null before a release without it. Release is PR 7. |
 | Author | Product design (Codex, UI/UX designer role) |
 | Created | 2026-12-11 |
 | Target product | Beam Studio Electron and web. First physical project on beamo II (`fbm2`), computer and tablet. Illustrated reading edition on all screen sizes. |

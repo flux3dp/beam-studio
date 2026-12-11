@@ -29,10 +29,11 @@ describe('the beamo II starter pack', () => {
     Object.defineProperty(window.crypto, 'subtle', { configurable: true, value: originalSubtle });
   });
 
-  test('ships unapproved: no model can make it until its review is recorded', () => {
-    expect(BM2_SPACE_BADGE.approvedReview).toBeNull();
-    expect(getApprovedPack('fbm2')).toBeNull();
-    expect(getPilotModels()).toEqual([]);
+  test("is enabled for beamo II only, for the owner's test until its safety review is recorded", () => {
+    expect(BM2_SPACE_BADGE.approvedReview).toMatch(/^owner-test-/);
+    expect(getApprovedPack('fbm2')).toBe(BM2_SPACE_BADGE);
+    expect(getApprovedPack('fbm1')).toBeNull();
+    expect(getPilotModels()).toEqual(['fbm2']);
     expect(STARTER_PACKS).toContain(BM2_SPACE_BADGE);
   });
 

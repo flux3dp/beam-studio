@@ -14,9 +14,13 @@ import type { StarterPack } from './types';
  * sequence, localized safety copy and the finished specimen's photo; PRD §9 PR 7). Until then it is
  * null and every machine reads. A changed byte, setting, stock or sentence is a new revision that
  * needs its own approval; nulling this again is the rollback.
+ *
+ * Enabled 2026-12-11 by the product owner so the physical edition can be tested on beamo II. This
+ * is not the Product + Hardware Safety review (PRD open decision 3 is still open): replace the
+ * reference with that review's once it is done, or set it back to null before a release without it.
  */
 export const BM2_SPACE_BADGE: StarterPack = {
-  approvedReview: null,
+  approvedReview: 'owner-test-2026-12-11 (hardware safety review pending)',
   artwork: {
     kind: 'bm2-example-raster',
     picture: {

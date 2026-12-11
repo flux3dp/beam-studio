@@ -51,16 +51,17 @@ describe('openFirstProjectGuide', () => {
     mockGetApprovedPack.mockImplementation((model) => jest.requireActual('./utils/packs').getApprovedPack(model));
   });
 
-  test('ships no approved starter yet, so no model can make the project', () => {
-    expect(STARTER_PACKS.filter((pack) => pack.approvedReview)).toEqual([]);
+  test("lets only beamo II make the project (its pack is enabled for the owner's test)", () => {
+    expect(STARTER_PACKS.filter((pack) => pack.approvedReview).map(({ model }) => model)).toEqual(['fbm2']);
     expect(canMakeFirstProject('fbm1')).toBe(false);
-    expect(canMakeFirstProject('fbm2')).toBe(false);
+    expect(canMakeFirstProject('fbm2')).toBe(true);
     expect(canMakeFirstProject(undefined)).toBe(false);
   });
 
-  test('a make request reads until the pack for its model is approved, and records nothing', () => {
+  test('a make request reads while its model has no approved pack, and records nothing', () => {
     const onBackToChecklist = jest.fn();
 
+    mockGetApprovedPack.mockReturnValue(null);
     mockGetSelectedDevice.mockReturnValue(machine);
     openFirstProjectGuide({ intent: 'make', machine, onBackToChecklist, onComplete: jest.fn() });
 
