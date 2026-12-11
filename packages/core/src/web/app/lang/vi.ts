@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: 'Thép không gỉ',
             stainless_steel_304: 'Thép không gỉ 304',
             stainless_steel_430: 'Thép không gỉ 430',
+            stainless_steel_spray: 'Thép không gỉ (dùng bình xịt)',
             sticker: 'Nhãn dán',
             stone: 'Đá',
             titanium: 'Titan',

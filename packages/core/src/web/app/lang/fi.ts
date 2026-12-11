@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: 'Ruostumaton teräs',
             stainless_steel_304: 'Ruostumaton teräs 304',
             stainless_steel_430: 'Ruostumaton teräs 430',
+            stainless_steel_spray: 'Ruostumaton teräs suihkeella',
             sticker: 'Tarra',
             stone: 'Kivi',
             titanium: 'Titaani',

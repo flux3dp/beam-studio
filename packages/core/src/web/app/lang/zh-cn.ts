@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: '不锈钢',
             stainless_steel_304: '304 不锈钢',
             stainless_steel_430: '430 不锈钢',
+            stainless_steel_spray: '不锈钢（搭配喷剂）',
             sticker: '贴纸',
             stone: '石头',
             titanium: '钛',

@@ -829,6 +829,7 @@ export interface ILang {
             stainless_steel: string;
             stainless_steel_304: string;
             stainless_steel_430: string;
+            stainless_steel_spray: string;
             sticker: string;
             stone: string;
             titanium: string;

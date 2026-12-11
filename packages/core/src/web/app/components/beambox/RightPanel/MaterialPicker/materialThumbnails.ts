@@ -63,6 +63,7 @@ export const materialFamilies: Readonly<Record<MaterialKey, MaterialFamily>> = {
   stainless_steel: 'metal',
   stainless_steel_304: 'metal',
   stainless_steel_430: 'metal',
+  stainless_steel_spray: 'metal',
   sticker: 'paper',
   stone: 'stone',
   titanium: 'metal',
@@ -82,8 +83,8 @@ export const MATERIAL_PHOTO_DIR = 'core-img/materials';
  * docs/prd/material-picker.md, open decision 5). The other 34 were generated on 2026-12-11 with Codex image
  * generation from one shared prompt that restages those ten (a corner of one sheet on a white table, the near
  * edge across the bottom, soft light from the upper left), each prompt naming the exact substrate, so the set
- * reads as one shoot. Materials that differ only in grade share a photo (304 and 430 stainless steel, canvas
- * fabric). A photo that fails to load falls back to the family tile.
+ * reads as one shoot. Materials that differ only in grade or finish share a photo (304, 430 and sprayed stainless steel,
+ * canvas fabric). A photo that fails to load falls back to the family tile.
  */
 export const materialPhotos: Readonly<Partial<Record<MaterialKey, string>>> = {
   acrylic: 'acrylic.jpg',
@@ -128,6 +129,7 @@ export const materialPhotos: Readonly<Partial<Record<MaterialKey, string>>> = {
   stainless_steel: 'stainless-steel.jpg',
   stainless_steel_304: 'stainless-steel.jpg',
   stainless_steel_430: 'stainless-steel.jpg',
+  stainless_steel_spray: 'stainless-steel.jpg',
   sticker: 'sticker.jpg',
   stone: 'stone.jpg',
   titanium: 'titanium.jpg',

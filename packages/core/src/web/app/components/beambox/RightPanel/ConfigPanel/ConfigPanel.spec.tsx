@@ -63,7 +63,12 @@ jest.mock('@core/helpers/layer/check-cut-layer-fill', () => ({
 
 const mockPresetList = [
   { isDefault: true, key: 'wood_engraving', name: 'Wood - Engraving', power: 20, speed: 150 },
-  { isDefault: true, key: 'stainless_steel_bw_engraving_diode', name: 'Metal - Engraving (Diode Laser)', power: 100 },
+  {
+    isDefault: true,
+    key: 'stainless_steel_bw_engraving_diode',
+    name: 'Stainless Steel with Spray - Engraving (Diode Laser)',
+    power: 100,
+  },
 ];
 
 jest.mock('@core/helpers/presets/preset-helper', () => ({ usePresetList: () => mockPresetList }));
@@ -142,7 +147,9 @@ const openDropdown = () => {
   fireEvent.mouseDown(screen.getByRole('combobox'));
 };
 const getDiodeOption = () =>
-  document.querySelector('.ant-select-item-option[title="Metal - Engraving (Diode Laser)"]') as HTMLElement;
+  document.querySelector(
+    '.ant-select-item-option[title="Stainless Steel with Spray - Engraving (Diode Laser)"]',
+  ) as HTMLElement;
 
 beforeEach(() => {
   mockUseMaterialPickerShown.mockReturnValue(false);
@@ -190,7 +197,7 @@ describe('ConfigPanel preset dropdown: the diode preset', () => {
     const option = getDiodeOption();
 
     expect(option).not.toHaveClass('ant-select-item-option-disabled');
-    expect(option).toHaveTextContent('Metal - Engraving (Diode Laser)');
+    expect(option).toHaveTextContent('Stainless Steel with Spray - Engraving (Diode Laser)');
     expect(option).not.toHaveTextContent('Diode Laser for each');
     fireEvent.click(option);
     expect(mockChange).toHaveBeenCalledWith(
@@ -267,7 +274,7 @@ describe('ConfigPanel preset dropdown: search and groups', () => {
 
     const groups = Array.from(document.querySelectorAll('.ant-select-item-group')).map((el) => el.textContent);
 
-    expect(groups).toEqual(['Wood', 'Metal']);
+    expect(groups).toEqual(['Wood', 'Stainless Steel with Spray']);
     fireEvent.change(screen.getByRole('combobox'), { target: { value: 'engraving wood' } });
 
     const options = Array.from(document.querySelectorAll('.ant-select-item-option')).map((el) =>

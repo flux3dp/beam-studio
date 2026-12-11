@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: 'Nerezová ocel',
             stainless_steel_304: 'Nerezová ocel 304',
             stainless_steel_430: 'Nerezová ocel 430',
+            stainless_steel_spray: 'Nerezová ocel se sprejem',
             sticker: 'Samolepka',
             stone: 'Kámen',
             titanium: 'Titan',

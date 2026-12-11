@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: 'สแตนเลส',
             stainless_steel_304: 'สแตนเลส 304',
             stainless_steel_430: 'สแตนเลส 430',
+            stainless_steel_spray: 'สแตนเลส (ใช้สเปรย์)',
             sticker: 'สติกเกอร์',
             stone: 'หิน',
             titanium: 'ไทเทเนียม',

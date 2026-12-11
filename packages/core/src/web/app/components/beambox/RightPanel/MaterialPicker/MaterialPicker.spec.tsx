@@ -61,8 +61,11 @@ const beamoList: Preset[] = [
   builtin('wood_5mm_cutting', 'Wood - 5mm Cutting', { power: 55, repeat: 2, speed: 4 }),
   builtin('wood_engraving', 'Wood - Engraving', { power: 25, speed: 150 }),
   builtin('acrylic_3mm_cutting', 'Acrylic - 3mm Cutting', { power: 55, speed: 4 }),
-  builtin('steel_engraving_spray_engraving', 'Metal - Engraving', { power: 50, speed: 80 }),
-  builtin('stainless_steel_bw_engraving_diode', 'Metal - Engraving (Diode Laser)', { power: 100, speed: 10 }),
+  builtin('steel_engraving_spray_engraving', 'Stainless Steel with Spray - Engraving', { power: 50, speed: 80 }),
+  builtin('stainless_steel_bw_engraving_diode', 'Stainless Steel with Spray - Engraving (Diode Laser)', {
+    power: 100,
+    speed: 10,
+  }),
   { name: 'Friday acrylic', power: 30, repeat: 2, speed: 10 },
 ];
 
@@ -135,7 +138,7 @@ describe('MaterialPicker', () => {
       within(dialog())
         .getAllByRole('heading')
         .map((h) => h.textContent),
-    ).toEqual(['My presets', 'Wood', 'Acrylic', 'Metal']);
+    ).toEqual(['My presets', 'Wood', 'Acrylic', 'Stainless Steel with Spray']);
     // no second level: the presets of every material are listed right away
     expect(within(dialog()).getAllByRole('radio')).toHaveLength(beamoList.length);
     expect(choiceNames('Wood')).toEqual(['3 mm · Cutting', '5 mm · Cutting', 'Engraving']);
@@ -178,7 +181,7 @@ describe('MaterialPicker', () => {
       within(dialog()).getByRole('heading', { name }).querySelector('img')?.getAttribute('src');
 
     expect(swatch('Wood')).toBe('core-img/materials/wood-board.jpg');
-    expect(swatch('Metal')).toBe('core-img/materials/stainless-steel.jpg');
+    expect(swatch('Stainless Steel with Spray')).toBe('core-img/materials/stainless-steel.jpg');
     expect(swatch('Acrylic')).toBe('core-img/materials/acrylic.jpg');
     expect(
       within(dialog()).getByRole('heading', { name: 'My presets' }).querySelector('[data-tone="custom"]'),
@@ -222,7 +225,7 @@ describe('MaterialPicker', () => {
     expect(screen.getByRole('status')).toHaveTextContent('2 results');
     expect(choiceNames('Wood')).toEqual(['3 mm · Cutting']);
     expect(choiceNames('Acrylic')).toEqual(['3 mm · Cutting']);
-    expect(within(dialog()).queryByRole('radiogroup', { name: 'Metal' })).toBeNull();
+    expect(within(dialog()).queryByRole('radiogroup', { name: 'Stainless Steel with Spray' })).toBeNull();
     // two choices: none is made for the user
     expect(apply()).toBeDisabled();
     // Enter in the search box never applies anything
@@ -289,7 +292,7 @@ describe('MaterialPicker', () => {
   test('M5: the diode row gives its own reason for the document and for a layer, and allows no write', () => {
     renderPicker();
 
-    const diodeRow = () => choice('Metal', 'Engraving (Diode Laser)');
+    const diodeRow = () => choice('Stainless Steel with Spray', 'Engraving (Diode Laser)');
 
     expect(diodeRow()).toBeDisabled();
     expect(diodeRow()).toHaveAccessibleDescription('Enable Diode Laser in Document Settings to use this preset.');
@@ -334,9 +337,9 @@ describe('MaterialPicker', () => {
 
   test('presets outside the first reviewed set are listed under their material too', () => {
     renderPicker();
-    // steel_engraving_spray_engraving, labelled "Metal - Engraving" in the preset list
-    expect(choiceNames('Metal')).toEqual(['Engraving', 'Engraving (Diode Laser)']);
-    fireEvent.click(choice('Metal', 'Engraving'));
+    // steel_engraving_spray_engraving, labelled "Stainless Steel with Spray - Engraving" in the preset list
+    expect(choiceNames('Stainless Steel with Spray')).toEqual(['Engraving', 'Engraving (Diode Laser)']);
+    fireEvent.click(choice('Stainless Steel with Spray', 'Engraving'));
     expect(reviewValues()).toEqual({ power: '50 %', repeat: '1', speed: '80 mm/s' });
     fireEvent.click(apply());
     expect(mockApplyMaterialPreset).toHaveBeenCalledWith(['Outline'], beamoList[4]);

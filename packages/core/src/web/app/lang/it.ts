@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: 'Acciaio inossidabile',
             stainless_steel_304: 'Acciaio inossidabile 304',
             stainless_steel_430: 'Acciaio inossidabile 430',
+            stainless_steel_spray: 'Acciaio inossidabile con spray',
             sticker: 'Adesivo',
             stone: 'Pietra',
             titanium: 'Titanio',

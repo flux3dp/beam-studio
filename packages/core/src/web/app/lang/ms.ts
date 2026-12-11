@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: 'Keluli Tahan Karat',
             stainless_steel_304: 'Keluli Tahan Karat 304',
             stainless_steel_430: 'Keluli Tahan Karat 430',
+            stainless_steel_spray: 'Keluli Tahan Karat dengan Semburan',
             sticker: 'Pelekat',
             stone: 'Batu',
             titanium: 'Titanium',

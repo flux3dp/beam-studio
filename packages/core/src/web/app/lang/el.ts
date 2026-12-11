@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: 'Ανοξείδωτος χάλυβας',
             stainless_steel_304: 'Ανοξείδωτος χάλυβας 304',
             stainless_steel_430: 'Ανοξείδωτος χάλυβας 430',
+            stainless_steel_spray: 'Ανοξείδωτος χάλυβας με σπρέι',
             sticker: 'Αυτοκόλλητο',
             stone: 'Πέτρα',
             titanium: 'Τιτάνιο',

@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: '스테인리스 스틸',
             stainless_steel_304: '304 스테인리스 스틸',
             stainless_steel_430: '430 스테인리스 스틸',
+            stainless_steel_spray: '스테인리스 스틸 (스프레이 사용)',
             sticker: '스티커',
             stone: '돌',
             titanium: '티타늄',

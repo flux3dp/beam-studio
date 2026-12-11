@@ -8,6 +8,16 @@ import { buildMaterialIndex, findPresetByIdentity, formatThickness, searchMateri
 
 const { presets: realPresets } = jest.requireActual('@core/app/constants/presets');
 
+// no two built-ins share a material, process and thickness today; a made-up twin tests the case anyway
+jest.mock('@core/app/constants/presetNames', () => {
+  const actual = jest.requireActual('@core/app/constants/presetNames');
+
+  return {
+    ...actual,
+    presetNames: { ...actual.presetNames, twin_metal_engraving: { material: 'metal', preset: 'engraving' } },
+  };
+});
+
 const builtin = (key: string, name: string, values: Partial<Preset> = {}): Preset => ({
   hide: false,
   isDefault: true,
@@ -23,8 +33,11 @@ const beamoList: Preset[] = [
   { name: 'Friday acrylic', power: 30, speed: 10 },
   builtin('wood_5mm_cutting', 'Wood - 5mm Cutting', { power: 55, repeat: 2, speed: 4 }),
   builtin('acrylic_3mm_cutting', 'Acrylic - 3mm Cutting', { power: 55, speed: 4 }),
-  builtin('steel_engraving_spray_engraving', 'Metal - Engraving', { power: 50, speed: 80 }),
-  builtin('stainless_steel_bw_engraving_diode', 'Metal - Engraving (Diode Laser)', { power: 100, speed: 10 }),
+  builtin('steel_engraving_spray_engraving', 'Stainless Steel with Spray - Engraving', { power: 50, speed: 80 }),
+  builtin('stainless_steel_bw_engraving_diode', 'Stainless Steel with Spray - Engraving (Diode Laser)', {
+    power: 100,
+    speed: 10,
+  }),
   { name: 'Acrylic 3mm test', power: 60, speed: 3 },
 ];
 
@@ -35,7 +48,7 @@ describe('buildMaterialIndex', () => {
     expect(index.materials.map(({ id, label, material }) => [id, label, material])).toEqual([
       ['wood', 'Wood', 'wood'],
       ['acrylic', 'Acrylic', 'acrylic'],
-      ['metal', 'Metal', 'metal'],
+      ['stainless_steel_spray', 'Stainless Steel with Spray', 'stainless_steel_spray'],
     ]);
     // numeric thickness ascending, then the one without a thickness
     expect(index.materials[0].variants.map((v) => [v.thicknessLabel, v.processLabel])).toEqual([
@@ -49,7 +62,7 @@ describe('buildMaterialIndex', () => {
       ['5 mm · Cutting', '5 mm'],
       ['Engraving', undefined],
     ]);
-    // the spray-prepared metal preset is listed under Metal like the rest
+    // beamo marks stainless steel only through a marking spray: its metal presets are listed under that material
     expect(index.materials[2].variants.map(({ identity, rowLabel }) => [identity, rowLabel])).toEqual([
       [{ key: 'steel_engraving_spray_engraving', kind: 'builtin' }, 'Engraving'],
       [{ key: 'stainless_steel_bw_engraving_diode', kind: 'builtin' }, 'Engraving (Diode Laser)'],
@@ -108,15 +121,15 @@ describe('buildMaterialIndex', () => {
   test('rows a material cannot tell apart by thickness and process keep their full labels', () => {
     const list = [
       builtin('metal_bw_engraving', 'Metal - Engraving'),
-      builtin('steel_engraving_spray_engraving', 'Metal - Engraving'),
-      builtin('stainless_steel_bw_engraving_diode', 'Metal - Engraving (Diode Laser)'),
+      builtin('twin_metal_engraving', 'Metal - Engraving'),
+      builtin('metal_engraving', 'Metal - Marking'),
     ];
     const index = buildMaterialIndex(list, { isInch: false, lang: en });
 
     expect(index.materials[0].variants.map(({ rowLabel, rowThickness }) => [rowLabel, rowThickness])).toEqual([
       ['Metal - Engraving', undefined],
       ['Metal - Engraving', undefined],
-      ['Engraving (Diode Laser)', undefined],
+      ['Marking', undefined],
     ]);
     expect(index.all).toHaveLength(3);
   });
@@ -178,10 +191,10 @@ describe('searchMaterialIndex', () => {
 
   test('the original labels match too', () => {
     expect(
-      searchMaterialIndex(index, 'metal - engraving').materials.flatMap(({ variants }) =>
+      searchMaterialIndex(index, 'spray - engraving').materials.flatMap(({ variants }) =>
         variants.map(({ label }) => label),
       ),
-    ).toEqual(['Metal - Engraving', 'Metal - Engraving (Diode Laser)']);
+    ).toEqual(['Stainless Steel with Spray - Engraving', 'Stainless Steel with Spray - Engraving (Diode Laser)']);
     expect(searchMaterialIndex(index, '').count).toBe(beamoList.length);
   });
 });

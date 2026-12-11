@@ -827,6 +827,7 @@ const lang: ILang = {
             stainless_steel: 'Roestvrij Staal',
             stainless_steel_304: '304 Roestvrij Staal',
             stainless_steel_430: '430 Roestvrij Staal',
+            stainless_steel_spray: 'Roestvrij Staal met Spray',
             sticker: 'Sticker',
             stone: 'Steen',
             titanium: 'Titaan',
