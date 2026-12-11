@@ -111,4 +111,33 @@ describe('BeamGoSettings', () => {
     expect(mockOpenMessage).toHaveBeenCalledWith({ content: 'Saved', level: 'success' });
     expect(onClose).not.toHaveBeenCalled();
   });
+  it('shows the readback error and restores the pre-write values', async () => {
+    const backupLens = { fieldMm: 90, reverseX: false, reverseY: false, swapXY: false };
+
+    mockBeamGoAction.mockImplementation(async (_device, action: string) => {
+      if (action === 'getCalibration') return { ...calibration, success: true };
+
+      if (action === 'getDeviceInfo') return { success: true };
+
+      if (action === 'setCalibration') {
+        return { backupHex: 'aa', backupLens, error: 'READBACK_MISMATCH', readback: calibration, success: false };
+      }
+
+      return { readback: calibration, success: true };
+    });
+
+    const onClose = jest.fn();
+
+    render(<BeamGoSettings calibration device={device} onClose={onClose} />);
+    await clickSave();
+
+    expect(await screen.findByText(/Could not verify the saved values.*\(READBACK_MISMATCH\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Previous Values' }));
+
+    await waitFor(() =>
+      expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'restoreCalibration', { lens: backupLens, rawHex: 'aa' }),
+    );
+    await waitFor(() => expect(screen.queryByText(/READBACK_MISMATCH/)).not.toBeInTheDocument());
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
