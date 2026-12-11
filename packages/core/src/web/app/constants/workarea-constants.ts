@@ -2,7 +2,7 @@ import constant from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
-import { checkBM2UV, checkBM24C, checkFpm1, checkFUV1 } from '@core/helpers/checkFeature';
+import { checkBM2UV, checkBM24C, checkFbg1, checkFpm1, checkFUV1 } from '@core/helpers/checkFeature';
 import isDev from '@core/helpers/is-dev';
 import type { TAccelerationOverride } from '@core/interfaces/ITaskConfig';
 
@@ -295,7 +295,7 @@ export const workareaOptions: Array<{ label: string; value: AnnotatedWorkareaMod
   { label: 'HEXA', value: 'fhexa1' },
   { label: 'HEXA RF', value: 'fhx2rf' },
   { label: 'Ador', value: 'ado1' },
-  { label: 'BeamGo', value: 'fbg1' },
+  checkFbg1() && { label: 'BeamGo', value: 'fbg1' },
   checkFpm1() && { label: 'Promark', value: 'fpm1' },
   checkFpm1() && { label: 'Promark (Safe+)', value: 'fpm1_safe' },
   { label: 'Beambox II', value: 'fbb2' },
