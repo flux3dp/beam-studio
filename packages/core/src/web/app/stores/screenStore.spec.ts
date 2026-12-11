@@ -1,4 +1,12 @@
-import { antdScreenTokens, initScreenStore, isMobile, isTablet, isTabletOrMobile, useScreenStore } from './screenStore';
+import {
+  antdScreenTokens,
+  initScreenStore,
+  isDesktopOrLandscapeTablet,
+  isMobile,
+  isTablet,
+  isTabletOrMobile,
+  useScreenStore,
+} from './screenStore';
 
 describe('screenStore', () => {
   beforeEach(() => {
@@ -105,5 +113,34 @@ describe('screenStore', () => {
 
       expect(matchMediaSpy).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('desktop and landscape tablet widths for the default web toolbar', () => {
+  const { innerHeight, innerWidth } = window;
+
+  afterEach(() => {
+    Object.assign(window, { innerHeight, innerWidth });
+    jest.restoreAllMocks();
+  });
+
+  it.each([
+    [600, 400, false, false],
+    [601, 570, true, true],
+    [844, 390, true, false],
+    [844, 390, false, true],
+    [1024, 1024, true, false],
+    [1024, 1366, true, false],
+    [1024, 768, true, true],
+    [1025, 1366, false, true],
+  ])('%s × %s with a coarse pointer of %s gives %s', (width, height, coarse, expected) => {
+    Object.assign(window, { innerHeight: height, innerWidth: width });
+    jest.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: query === '(pointer: coarse)' && coarse,
+        }) as MediaQueryList,
+    );
+    expect(isDesktopOrLandscapeTablet()).toBe(expected);
   });
 });

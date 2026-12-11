@@ -26,7 +26,7 @@ Paths beginning with `app/`, `helpers/` or `interfaces/` in this document are re
 
 ## Goals & non-goals
 
-Provide persistent controls, truthful platform shortcuts, keyboard access and one undoable same-size operation available in both menu systems and the object panel. Exclude first-run questions or preselection, telemetry and A/B tests, additional shortcut schemes, button text labels, first-open hints, the 44 px tablet variant, additions to the zoom menu, and a numeric-edit toolbar.
+Provide persistent controls, truthful platform shortcuts, keyboard access and one undoable same-size operation available in both menu systems and the object panel. Exclude first-run toolbar questions, telemetry and A/B tests, additional shortcut schemes, button text labels, first-open hints, the 44 px tablet variant, additions to the zoom menu, and a numeric-edit toolbar.
 
 ## Scenarios
 
@@ -38,7 +38,7 @@ Provide persistent controls, truthful platform shortcuts, keyboard access and on
 
 ## Acceptance criteria
 
-1. New and existing profiles start with Standard Toolbar off and Arrange Buttons on. Both check marks follow changes in other desktop tabs. Disabling the parent preserves the child preference. Welcome and widths at or below 600 px show no compatibility row.
+1. Saved toolbar choices take precedence. Without a saved choice, web enables Standard Toolbar above 1024 CSS pixels and on landscape tablets above 600 px. Portrait tablets and phones, including short landscape touchscreens, keep the compact layout. On desktop, a new profile starts with Standard Toolbar on when setup finishes in English with an en-US system locale. Other desktop profiles default to off. Arrange Buttons defaults to on and appears within the desktop Standard Toolbar. Both check marks follow changes in other desktop tabs. Disabling the parent preserves the child preference. Welcome and widths at or below 600 px show no compatibility row.
 2. With the desktop row on, Open starts at x=25 (centre). File/edit and arrange groups stay at opposite ends even at 800 px. One object enables Align and Flip, a group enables Ungroup, two objects enable Group and Same Size, and three enable Distribute. Image selection outlines count as zero objects. In node editing Delete follows the existing node action. Outside Draw all row commands are disabled and the 36 px height persists.
 3. Select objects from different layers, including a rotated shape, a locked-ratio shape and a group. Invoke Same Width or Same Height from each entry point. Each object's own top-left anchors the resize to the largest value on that axis. One Undo restores all dimensions and one Redo reapplies them. Selection and layer membership survive. STL projections never receive 2D resizing.
 4. Resize web with a long file name and an active machine. Reserve 104 px for the name including its dirty mark. First collapse Copy, Cut, Paste and Delete into More, then collapse Open and Import into File. Save/Undo/Redo remain visible. Widen past the recovery margin to expand. Save names the actual web destination.

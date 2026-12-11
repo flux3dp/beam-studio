@@ -6,6 +6,18 @@ const breakpoints = {
   tablet: 1024,
 };
 
+// A short, coarse-pointer landscape viewport is the sideways phone layout (see LandscapeHint).
+export const isDesktopOrLandscapeTablet = (): boolean => {
+  const { innerHeight, innerWidth } = window;
+
+  return (
+    innerWidth > breakpoints.tablet ||
+    (innerWidth > breakpoints.mobile &&
+      innerWidth > innerHeight &&
+      (innerHeight > 500 || !window.matchMedia?.('(pointer: coarse)').matches))
+  );
+};
+
 /* eslint-disable perfectionist/sort-objects */
 export const antdScreenTokens: Partial<AliasToken> = {
   screenSMMax: breakpoints.mobile,

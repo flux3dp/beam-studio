@@ -114,17 +114,15 @@
   }
 }
 
-// a quiet tool button on its own line under the preset dropdown: the icon's left edge on the dropdown's
-// border, the 6px padding hanging outside it; a long label wraps under the
-// label's first line and the icon stays on that line
+// The button sits at the right edge of the preset row. Long labels wrap beside the icon.
 .generator-link {
   display: flex;
   align-items: flex-start;
   gap: 6px;
   width: fit-content;
-  max-width: calc(100% + 6px);
+  max-width: 100%;
   min-height: 24px;
-  margin: 4px 0 0 -6px;
+  margin: 4px 0 0 auto;
   padding: 2px 6px;
   border: none;
   border-radius: 4px;

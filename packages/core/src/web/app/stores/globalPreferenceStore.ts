@@ -2,11 +2,14 @@ import { create } from 'zustand';
 import { combine, subscribeWithSelector } from 'zustand/middleware';
 
 import { TabEvents } from '@core/app/constants/ipcEvents';
+import isWeb from '@core/helpers/is-web';
 import communicator from '@core/implementations/communicator';
 import storage from '@core/implementations/storage';
 import type { BeamboxPreference, GlobalPreference, GlobalPreferenceKey } from '@core/interfaces/Preference';
 
-import beamboxPreference from '../actions/beambox/beambox-preference';
+import beamboxPreference, { isUsEnglishToolbarDefault } from '../actions/beambox/beambox-preference';
+
+import { isDesktopOrLandscapeTablet } from './screenStore';
 
 export type GlobalPreferenceStore = GlobalPreference & {
   reload: () => void;
@@ -70,7 +73,8 @@ const getInitStore = (): GlobalPreference => {
     show_rulers: preference.show_rulers,
     simplify_clipper_path: preference.simplify_clipper_path,
     snap_to_object_center: preference.snap_to_object_center,
-    standard_toolbar: preference.standard_toolbar ?? false,
+    standard_toolbar:
+      preference.standard_toolbar ?? (isWeb() ? isDesktopOrLandscapeTablet() : isUsEnglishToolbarDefault()),
     'use-auto-exposure': preference['use-auto-exposure'],
     'use-real-boundary': preference['use-real-boundary'],
     'use-union-boundary': preference['use-union-boundary'],
@@ -112,6 +116,22 @@ export const useGlobalPreferenceStore = create(
     })),
   ),
 );
+
+if (isWeb()) {
+  let previousDefault = isDesktopOrLandscapeTablet();
+
+  window.addEventListener('resize', () => {
+    const nextDefault = isDesktopOrLandscapeTablet();
+
+    if (nextDefault === previousDefault) return;
+
+    previousDefault = nextDefault;
+
+    if (storage.get('beambox-preference')?.standard_toolbar == null) {
+      useGlobalPreferenceStore.setState({ standard_toolbar: nextDefault });
+    }
+  });
+}
 
 communicator.on(
   TabEvents.GlobalPreferenceChanged,

@@ -139,7 +139,6 @@ test('test beambox-preference', () => {
     simplify_clipper_path: false,
     skip_prespray: false,
     snap_to_object_center: true,
-    standard_toolbar: false,
     'swap-4c-ink-order': false,
     'use-real-boundary': false,
     'use-union-boundary': true,
@@ -156,11 +155,11 @@ test('test beambox-preference', () => {
     mouse_input_device: 'TOUCHPAD',
   });
   expect(beamboxPreference.read('mouse_input_device')).toBe('TOUCHPAD');
-  expect(mockGet).toHaveBeenNthCalledWith(2, 'beambox-preference');
+  expect(mockGet).toHaveBeenLastCalledWith('beambox-preference');
 
   mockGet.mockReturnValue({});
   beamboxPreference.write('mouse_input_device', 'MOUSE');
-  expect(mockGet).toHaveBeenNthCalledWith(3, 'beambox-preference');
+  expect(mockGet).toHaveBeenLastCalledWith('beambox-preference');
   expect(mockSet).toHaveBeenNthCalledWith(2, 'beambox-preference', { mouse_input_device: 'MOUSE' });
 });
 
@@ -226,5 +225,62 @@ describe('show_rulers default', () => {
     window.FLUX.version = '2.6.9' as any;
     setWidth(1200);
     expect(initPreference({ abc: '123' }).show_rulers).toBe(false);
+  });
+});
+
+describe('desktop toolbar defaults', () => {
+  const stored: Record<string, unknown> = {};
+  const start = () => {
+    jest.isolateModules(() => require('./beambox-preference'));
+
+    return stored['beambox-preference'] as { arrange_buttons: boolean; standard_toolbar?: boolean };
+  };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGet.mockImplementation((key: string) => stored[key]);
+    mockSet.mockImplementation((key: string, value: unknown) => {
+      stored[key] = value;
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    for (const key of Object.keys(stored)) delete stored[key];
+  });
+
+  test.each([
+    ['en-US', undefined, true],
+    ['en-US', 'en', true],
+    ['en-US', 'fr', false],
+    ['en-GB', 'en', false],
+    ['fr-FR', undefined, false],
+  ])('uses locale %s and language %s at the end of first-run setup', (locale, language, enabled) => {
+    jest.spyOn(navigator, 'language', 'get').mockReturnValue(locale);
+
+    // Preferences load before the user has seen the language picker.
+    expect(start().standard_toolbar).toBeUndefined();
+    stored['active-lang'] = language;
+    stored['new-user'] = true;
+    stored['printer-is-ready'] = true;
+    expect(start()).toMatchObject({ arrange_buttons: true, standard_toolbar: enabled });
+
+    delete stored['new-user'];
+    stored['active-lang'] = language === 'fr' ? 'en' : 'fr';
+    expect(start().standard_toolbar).toBe(enabled);
+  });
+
+  test('an upgrade missing the toolbar key keeps the historical default', () => {
+    jest.spyOn(navigator, 'language', 'get').mockReturnValue('en-US');
+    stored['printer-is-ready'] = true;
+    stored['beambox-preference'] = { arrange_buttons: false };
+    expect(start()).toMatchObject({ arrange_buttons: false, standard_toolbar: false });
+  });
+
+  test.each([true, false])('keeps an explicit Standard Toolbar choice of %s during setup', (choice) => {
+    stored['printer-is-ready'] = true;
+    stored['new-user'] = true;
+    stored['beambox-preference'] = { arrange_buttons: false, standard_toolbar: choice };
+    expect(start()).toMatchObject({ arrange_buttons: false, standard_toolbar: choice });
   });
 });
