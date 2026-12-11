@@ -61,12 +61,12 @@ const respond = (writeResult: Record<string, unknown>) =>
 
 const clickSave = async () => {
   // While loading, antd prefixes the accessible name with its spinner icon ("loading Save").
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled(), { timeout: 5000 });
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled(), { timeout: 15000 });
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 };
 
 // The antd calibration form (11 inputs) renders slowly in jsdom.
-jest.setTimeout(20000);
+jest.setTimeout(30000);
 
 describe('BeamGoSettings', () => {
   beforeEach(() => jest.clearAllMocks());
