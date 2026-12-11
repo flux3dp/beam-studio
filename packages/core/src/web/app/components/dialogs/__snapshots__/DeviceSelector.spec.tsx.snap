@@ -236,26 +236,37 @@ exports[`should render correctly no devices 2`] = `
                         type="button"
                       >
                         <span
-                          class="line"
+                          aria-hidden="true"
+                          class="icon model-icon"
+                          data-model-generic=""
                         >
-                          <span
-                            class="name"
-                          >
-                            name
-                          </span>
-                          <span
-                            class="status blue"
-                          >
-                            Initiating
-                             
-                          </span>
+                          <svgr-url />
                         </span>
                         <span
-                          class="meta"
-                          data-testid="device-meta"
+                          class="details"
                         >
-                          <span>
-                            Serial Number serial
+                          <span
+                            class="line"
+                          >
+                            <span
+                              class="name"
+                            >
+                              name
+                            </span>
+                            <span
+                              class="status blue"
+                            >
+                              Initiating
+                               
+                            </span>
+                          </span>
+                          <span
+                            class="meta"
+                            data-testid="device-meta"
+                          >
+                            <span>
+                              Serial Number serial
+                            </span>
                           </span>
                         </span>
                       </button>
@@ -381,42 +392,53 @@ exports[`should render correctly second line: model, address, serial, firmware n
                         type="button"
                       >
                         <span
-                          class="line"
+                          aria-hidden="true"
+                          class="icon model-icon"
+                          data-model="fbm2"
                         >
-                          <span
-                            class="name"
-                          >
-                            beamo II (Test)
-                          </span>
-                          <span
-                            class="status green"
-                          >
-                            Ready
-                             
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            class="connection-type"
-                          >
-                            <svgr-url />
-                          </span>
+                          <svgr-url />
                         </span>
                         <span
-                          class="meta"
-                          data-testid="device-meta"
+                          class="details"
                         >
-                          <span>
-                            beamo II
-                          </span>
-                           · 
                           <span
-                            class="ip"
+                            class="line"
                           >
-                            192.0.2.10
+                            <span
+                              class="name"
+                            >
+                              beamo II (Test)
+                            </span>
+                            <span
+                              class="status green"
+                            >
+                              Ready
+                               
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              class="connection-type"
+                            >
+                              <svgr-url />
+                            </span>
                           </span>
-                           · 
-                          <span>
-                            v6.5.7
+                          <span
+                            class="meta"
+                            data-testid="device-meta"
+                          >
+                            <span>
+                              beamo II
+                            </span>
+                             · 
+                            <span
+                              class="ip"
+                            >
+                              192.0.2.10
+                            </span>
+                             · 
+                            <span>
+                              v6.5.7
+                            </span>
                           </span>
                         </span>
                       </button>

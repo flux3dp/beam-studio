@@ -36,6 +36,18 @@ jest.mock('@core/app/components/dialogs/MachineChecklist/showMachineChecklist', 
   showMachineChecklistForDevice: (...args) => mockShowMachineChecklistForDevice(...args),
 }));
 
+const mockShowMaintenanceChecklist = jest.fn();
+
+jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({
+  showMaintenanceChecklist: (...args) => mockShowMaintenanceChecklist(...args),
+}));
+
+const mockUseHasOverdueEssential = jest.fn();
+
+jest.mock('@core/helpers/maintenance/useHasOverdueEssential', () => ({
+  useHasOverdueEssential: (...args) => mockUseHasOverdueEssential(...args),
+}));
+
 jest.mock('@core/app/contexts/CanvasContext', () => ({
   CanvasContext: React.createContext({
     selectedDevice: null,
@@ -71,6 +83,7 @@ describe('test SelectMachineButton', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUseDeviceList.mockReturnValue([]);
+    mockUseHasOverdueEssential.mockReturnValue(false);
     useScreenStore.setState({ isMobile: false });
     useCanvasStore.getState().setMode(CanvasMode.Draw);
     mockGetIsPreviewMode.mockReturnValue(false);
@@ -443,7 +456,7 @@ describe('test SelectMachineButton', () => {
       const liveDevice = { ...selectedDevice, ipaddr: '192.0.2.10', model: 'fbm2', name: 'device name', st_id: 0 };
       const menuButtonName = 'device name · Ready';
 
-      test('live machine in drawing: click opens the menu with a summary and four items', async () => {
+      test('live machine in drawing: click opens the menu with a summary and five items', async () => {
         mockUseDeviceList.mockReturnValue([liveDevice]);
 
         const { getByRole } = renderButton();
@@ -465,10 +478,55 @@ describe('test SelectMachineButton', () => {
 
         const items = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map((el) => el.textContent);
 
-        expect(items).toEqual(['Dashboard', 'Machine Info', 'Machine checklist', 'Select a machine']);
+        expect(items).toEqual([
+          'Dashboard',
+          'Machine Info',
+          'Maintenance Checklist',
+          'Machine checklist',
+          'Select a machine',
+        ]);
+        expect(document.body.querySelector('[data-testid="maintenance-overdue"]')).not.toBeInTheDocument();
+
+        // every item leads with its own icon, hidden from the item's name
+        const icons = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map((el) =>
+          el.querySelector('[data-icon]'),
+        );
+
+        expect(icons.map((icon) => icon?.getAttribute('data-icon'))).toEqual([
+          'dashboard',
+          'machine-info',
+          'maintenance-checklist',
+          'machine-checklist',
+          'select-machine',
+        ]);
+        icons.forEach((icon) => {
+          expect(icon).toHaveAttribute('aria-hidden');
+          expect(icon).toHaveClass('item-icon');
+        });
         expect(document.body.querySelector('[data-testid="machine-menu-summary"]')).toHaveTextContent(
           'device nameReady',
         );
+        // the live machine's silhouette heads the menu; the bar keeps its plain glyph
+        expect(document.body.querySelector('[data-testid="machine-menu-summary"] [data-model="fbm2"]')).toHaveAttribute(
+          'aria-hidden',
+        );
+        expect(button.querySelector('[data-model]')).toBeNull();
+      });
+
+      test('a model without a drawing: the summary shows the name alone', async () => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, model: 'flv1' }]);
+
+        const { getByRole } = renderButton();
+
+        await act(async () => {
+          fireEvent.click(getByRole('button', { name: menuButtonName }));
+        });
+
+        const summary = document.body.querySelector('[data-testid="machine-menu-summary"]');
+
+        expect(summary).toHaveTextContent('device nameReady');
+        expect(summary.querySelector('[data-model]')).toBeNull();
+        expect(summary.querySelector('[data-model-generic]')).toBeNull();
       });
 
       test('working: the description and the summary lead with the percentage', async () => {
@@ -514,6 +572,28 @@ describe('test SelectMachineButton', () => {
         expect(action).toHaveBeenCalledWith(liveDevice);
         expect(mockGetDevice).not.toHaveBeenCalled();
         expect(getByRole('button', { name: menuButtonName })).toHaveAttribute('aria-expanded', 'false');
+      });
+
+      test('Maintenance Checklist opens the checklist on the live machine', async () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+
+        await act(async () => {
+          fireEvent.click(getByRole('button', { name: menuButtonName }));
+        });
+
+        const item = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
+          (el) => el.textContent === 'Maintenance Checklist',
+        );
+
+        await act(async () => {
+          fireEvent.click(item);
+        });
+        // keyed like the Machines menu and the checklist's own records: serial first
+        expect(mockShowMaintenanceChecklist).toHaveBeenCalledTimes(1);
+        expect(mockShowMaintenanceChecklist).toHaveBeenCalledWith('S1');
+        expect(mockGetDevice).not.toHaveBeenCalled();
       });
 
       test('a second item is ignored until the first action resolves', async () => {
@@ -639,6 +719,100 @@ describe('test SelectMachineButton', () => {
         expect(button).toHaveAttribute('aria-expanded', 'true');
         expect(mockDashboard).not.toHaveBeenCalled();
         expect(mockGetDevice).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('overdue maintenance', () => {
+      const liveDevice = { ...selectedDevice, ipaddr: '192.0.2.10', model: 'fbm2', st_id: 0 };
+
+      beforeEach(() => {
+        mockUseHasOverdueEssential.mockReturnValue(true);
+      });
+
+      test('follows the selected machine', () => {
+        renderButton();
+
+        expect(mockUseHasOverdueEssential).toHaveBeenCalledWith(selectedDevice);
+      });
+
+      test('nothing overdue: no badge and no description of it', () => {
+        mockUseHasOverdueEssential.mockReturnValue(false);
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole, queryByTestId } = renderButton();
+        const button = getByRole('button', { name: 'device name · Ready' });
+
+        expect(queryByTestId('maintenance-overdue-badge')).not.toBeInTheDocument();
+        expect(button).toHaveAccessibleDescription('beamo II · 192.0.2.10');
+        expect(button.getAttribute('title')).not.toContain('Maintenance overdue');
+      });
+
+      test('a badge on the button, said in its description and its tooltip', () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole, getByTestId } = renderButton();
+        const button = getByRole('button', { name: 'device name · Ready' });
+
+        expect(getByTestId('maintenance-overdue-badge')).toHaveAttribute('aria-hidden');
+        expect(button).toHaveAccessibleDescription('beamo II · 192.0.2.10 · Maintenance overdue');
+        expect(button).toHaveAttribute(
+          'title',
+          'Current machine: device name · Ready · beamo II · 192.0.2.10 (open machine menu)\nMaintenance overdue',
+        );
+      });
+
+      test('while working, the hidden description carries it after the percentage', () => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, st_id: 16, st_prog: 0.42 }]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: 'device name · Working' });
+
+        expect(button).toHaveAccessibleDescription('42% beamo II · 192.0.2.10 Maintenance overdue');
+        expect(button).not.toHaveAttribute('aria-description');
+      });
+
+      test('the menu item carries the same mark', async () => {
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+
+        await act(async () => {
+          fireEvent.click(getByRole('button', { name: 'device name · Ready' }));
+        });
+
+        const mark = document.body.querySelector('[data-testid="maintenance-overdue"]');
+
+        expect(mark).toHaveTextContent('Overdue');
+        expect(mark.closest('[role="menuitem"]')).toHaveTextContent(/^Maintenance ChecklistOverdue$/);
+      });
+
+      test('no machine selected: no badge', () => {
+        mockUseHasOverdueEssential.mockReturnValue(false);
+
+        const { queryByTestId } = render(
+          <CanvasContext value={{ selectedDevice: null } as any}>
+            <SelectMachineButton />
+          </CanvasContext>,
+        );
+
+        expect(mockUseHasOverdueEssential).toHaveBeenCalledWith(null);
+        expect(queryByTestId('maintenance-overdue-badge')).not.toBeInTheDocument();
+      });
+
+      test('offline machine: the badge stays and the click still opens the picker', async () => {
+        const { getByRole, getByTestId } = renderButton();
+
+        act(() => jest.advanceTimersByTime(OFFLINE_AFTER_MS));
+
+        const button = getByRole('button', { name: "device name · Can't find this machine. Click to choose another." });
+
+        expect(getByTestId('maintenance-overdue-badge')).toBeInTheDocument();
+        expect(button).toHaveAccessibleDescription('Maintenance overdue');
+        await act(async () => {
+          fireEvent.click(button);
+        });
+        expect(mockGetDevice).toHaveBeenCalledWith(true);
+        expect(mockShowMaintenanceChecklist).not.toHaveBeenCalled();
       });
     });
   });

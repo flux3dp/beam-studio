@@ -27,7 +27,6 @@ import DrawerMenu from './DrawerMenu';
 import FileName from './FileName';
 import FrameButton from './FrameButton';
 import GoButton from './GoButton';
-import MaintenanceButton from './MaintenanceButton';
 import Menu from './Menu';
 import PathPreviewButton from './PathPreviewButton';
 import SelectMachineButton from './SelectMachineButton';
@@ -135,7 +134,6 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
         <div className={classNames(styles.controls, styles.right)} ref={webLayout.machines}>
           <SelectMachineButton />
           <div className={styles.tools}>
-            <MaintenanceButton />
             <DocumentButton />
             <AutoFocusButton />
             <FrameButton />

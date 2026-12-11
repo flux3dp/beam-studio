@@ -219,6 +219,24 @@ describe('should render correctly', () => {
       expect(getByTestId('device-meta')).toHaveTextContent(/^beamo II · Serial Number SN-NET-1 · v6\.5\.7$/);
     });
 
+    test('each row leads with its model silhouette, a generic machine when the model has none', () => {
+      const { getByTestId } = renderWith([
+        network,
+        usb,
+        { ...network, model: 'flv1', serial: 'SN-LV', uuid: 'uuid-lv' },
+      ]);
+
+      expect(getByTestId('SN-NET-1').querySelector('[data-model="fbm2"]')).toHaveClass('model-icon');
+      expect(getByTestId('SN-USB-1').querySelector('[data-model="fpm1"]')).toHaveClass('model-icon');
+
+      const generic = getByTestId('SN-LV').querySelector('[data-model-generic]');
+
+      expect(generic).toHaveClass('model-icon');
+      expect(getByTestId('SN-LV').querySelector('[data-model]')).toBeNull();
+      // the row's name is its aria-label; the drawing is decoration
+      expect(generic).toHaveAttribute('aria-hidden');
+    });
+
     test('rows are native buttons; aria-current marks the selected machine; one activation selects once', () => {
       const { getByTestId, onClose, onSelect } = renderWith([network, usb], network);
       const selectedRow = getByTestId('SN-NET-1');

@@ -7,6 +7,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import { showConnectionIssueGuide } from '@core/app/actions/dialog-controller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
+import MachineModelIcon, { GenericMachineIcon } from '@core/app/components/common/MachineModelIcon';
 import { DEVICE_PICKER_EXITED, type DevicePickerResult } from '@core/app/constants/connection-constants';
 import ConnectionTypeIcons from '@core/app/icons/connection-type/ConnectionTypeIcons';
 import { openMachineSetup } from '@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup';
@@ -184,27 +185,35 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
               }}
               type="button"
             >
-              <span className={styles.line}>
-                <span className={styles.name}>{device.name}</span>
-                <span className={classNames(badge.status, badge[statusColor])}>
-                  {statusText} {progress}
+              {/* the model's silhouette tells a beamo from a HEXA before the name is read */}
+              <MachineModelIcon
+                className={styles['model-icon']}
+                fallback={<GenericMachineIcon className={styles['model-icon']} />}
+                model={device.model}
+              />
+              <span className={styles.details}>
+                <span className={styles.line}>
+                  <span className={styles.name}>{device.name}</span>
+                  <span className={classNames(badge.status, badge[statusColor])}>
+                    {statusText} {progress}
+                  </span>
+                  {Icon && (
+                    <span aria-hidden className={styles['connection-type']}>
+                      <Icon />
+                    </span>
+                  )}
                 </span>
-                {Icon && (
-                  <span aria-hidden className={styles['connection-type']}>
-                    <Icon />
+                {metaParts.length > 0 && (
+                  <span className={styles.meta} data-testid="device-meta">
+                    {metaParts.map(({ isAddress, key, text }, index) => (
+                      <React.Fragment key={key}>
+                        {index > 0 && ' · '}
+                        <span className={isAddress ? styles.ip : undefined}>{text}</span>
+                      </React.Fragment>
+                    ))}
                   </span>
                 )}
               </span>
-              {metaParts.length > 0 && (
-                <span className={styles.meta} data-testid="device-meta">
-                  {metaParts.map(({ isAddress, key, text }, index) => (
-                    <React.Fragment key={key}>
-                      {index > 0 && ' · '}
-                      <span className={isAddress ? styles.ip : undefined}>{text}</span>
-                    </React.Fragment>
-                  ))}
-                </span>
-              )}
             </button>
           </li>
         );
