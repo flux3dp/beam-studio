@@ -561,6 +561,24 @@ describe('MachineChecklist', () => {
       expect(getDecision(KEY_A, 'test-engraving')?.rev).toBe(1);
     });
 
+    test('beside Engrave the example the row reads the same machine’s guide, which records nothing', () => {
+      mockCanMakeFirstProject.mockReturnValue(true);
+      open(KEY_A);
+
+      fireEvent.click(within(row('test-engraving')).getByRole('button', { name: guide.title_read }));
+      expect(guideOptions()).toMatchObject({ intent: 'read', machine: machineA });
+      expect(guideOptions().onComplete).toBeUndefined();
+
+      act(() => guideOptions().onBackToChecklist());
+      expect(useMachineChecklistStore.getState()).toMatchObject({ focusTarget: 'test-engraving', machineKey: KEY_A });
+    });
+
+    test('without Engrave the example the row has no separate read action (View steps links to it)', () => {
+      open(KEY_A);
+
+      expect(within(row('test-engraving')).queryByRole('button', { name: guide.title_read })).toBeNull();
+    });
+
     test('an approved model that is offline or not the editor target keeps View steps', () => {
       mockCanMakeFirstProject.mockReturnValue(true);
       mockIsEditorTarget.mockReturnValue(false);

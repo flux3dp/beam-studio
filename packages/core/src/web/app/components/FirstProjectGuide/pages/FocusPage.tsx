@@ -2,31 +2,30 @@ import React from 'react';
 
 import useI18n from '@core/helpers/useI18n';
 
-import styles from '../FirstProjectGuide.module.scss';
-import FocusSlot from '../FocusSlot';
-import HelpLinks from '../HelpLinks';
+import FocusDemo from '../FocusDemo';
+import { useFirstProjectGuideStore } from '../store';
 import useGuideExample from '../useGuideExample';
 
 /**
- * 3 · Focus on the material: why focusing matters, the focus demonstration (FocusSlot), and in the
- * physical edition the pack's three numbered directions. Never the toolbar's autofocus.
+ * 3 · Focus on the material: why focusing matters, then the machine's own focus demonstration
+ * (`FocusDemo`: the original film, numbered directions, stills and the focus article). The physical
+ * edition passes its pack's reviewed directions. Never the toolbar's autofocus.
  */
 const FocusPage = (): React.ReactNode => {
   const { first_project_guide: t } = useI18n();
-  const { copy, isPhysical, model } = useGuideExample();
+  const { copy, isPhysical, pack } = useGuideExample();
+  const machine = useFirstProjectGuideStore((state) => state.machine);
 
   return (
     <>
       <p>{t.focus_why}</p>
-      <FocusSlot model={model} withDirections={isPhysical} />
-      {isPhysical && (
-        <ol className={styles.directions}>
-          {copy.focusSteps.map((direction) => (
-            <li key={direction}>{direction}</li>
-          ))}
-        </ol>
-      )}
-      <HelpLinks lessonIds={['2-2']} model={model} />
+      {/* reading: the machine's exact model (an unknown one gets the generic direction, no film), or the
+          labelled beamo II example without a machine */}
+      <FocusDemo
+        model={isPhysical ? pack.model : machine?.model}
+        steps={isPhysical ? copy.focusSteps : undefined}
+        variant="page"
+      />
     </>
   );
 };

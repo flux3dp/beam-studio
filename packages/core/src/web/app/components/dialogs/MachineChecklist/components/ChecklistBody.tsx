@@ -160,23 +160,29 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
       {rows.length === 0 && <div className={styles.empty}>{t.no_steps}</div>}
       {!isCollapsed && rows.length > 0 && (
         <ul aria-label={machineLabel(machine)} className={styles.rows} id={ROWS_ID}>
-          {rows.map(({ status, task, unsaved: isUnsaved }) => (
-            <TaskRow
-              key={task}
-              machine={machine}
-              onPrimary={() => handlePrimary(task)}
-              onReviewed={
-                task === 'maintenance-review' && reviewOffered
-                  ? () => changeStatus('maintenance-review', 'done')
-                  : undefined
-              }
-              onStatusChange={(status) => changeStatus(task, status)}
-              primary={getPrimaryActionState(task, machine, { isMobile })}
-              status={status}
-              task={task}
-              unsaved={isUnsaved}
-            />
-          ))}
+          {rows.map(({ status, task, unsaved: isUnsaved }) => {
+            const primary = getPrimaryActionState(task, machine, { isMobile });
+
+            return (
+              <TaskRow
+                key={task}
+                machine={machine}
+                onPrimary={() => handlePrimary(task)}
+                // beside Engrave the example, the same machine's guide can always just be read
+                onReadGuide={primary.firstProject ? () => readFirstProjectGuide(machine) : undefined}
+                onReviewed={
+                  task === 'maintenance-review' && reviewOffered
+                    ? () => changeStatus('maintenance-review', 'done')
+                    : undefined
+                }
+                onStatusChange={(status) => changeStatus(task, status)}
+                primary={primary}
+                status={status}
+                task={task}
+                unsaved={isUnsaved}
+              />
+            );
+          })}
         </ul>
       )}
     </div>

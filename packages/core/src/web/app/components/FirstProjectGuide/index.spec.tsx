@@ -166,6 +166,8 @@ describe('FirstProjectGuide', () => {
 
       click('Next');
       expect(heading('Step 3 of 7 · Focus on the material')).toHaveFocus();
+      // the restored beamo II film and its directions (FocusDemo)
+      expect(document.querySelector('video source[src="video/bm2-focus.webm"]')).toBeInTheDocument();
       expect(
         screen.getByText(
           'Manually move the laser head above the material, then lower the focus probe to trigger autofocus.',
@@ -366,7 +368,8 @@ describe('FirstProjectGuide', () => {
       expect(screen.getByText('Fake badge · 1 engraving layer')).toBeInTheDocument();
       click('Next');
 
-      // 3: the pack's own numbered directions
+      // 3: the film with the pack's own directions in place of the shipped ones
+      expect(document.querySelector('video source[src="video/bm2-focus.webm"]')).toBeInTheDocument();
       expect(screen.getByText('Fake focus step one')).toBeInTheDocument();
       click('Next');
 
