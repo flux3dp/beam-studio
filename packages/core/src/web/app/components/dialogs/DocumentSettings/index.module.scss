@@ -9,7 +9,27 @@
   }
 }
 
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+  padding-top: 8px;
+
+  @media (max-width: 839px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sectionHeading {
+  margin: 0 0 -4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
 .container {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;

@@ -36,6 +36,8 @@ import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { getFileNotes, MAX_MARKDOWN, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
@@ -70,6 +72,7 @@ import { FeatureIcon } from './icons';
 import styles from './index.module.scss';
 import InnerEngravingBlock from './InnerEngravingBlock';
 import JobOriginBlock from './JobOriginBlock';
+import NotesEditor from './Notes';
 import RotaryBlock from './RotaryBlock';
 import { showModuleSettings4C, showPassthroughSettings } from './utils';
 
@@ -171,6 +174,10 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
 
     return { autoFeeder, passThrough, workarea };
   }, []);
+  const [originalNotes] = useState(() => getFileNotes(document.getElementById('svgcontent')));
+  const notesDraft = useRef(originalNotes);
+  const [notesPending, setNotesPending] = useState(false);
+  const [notesTooLong, setNotesTooLong] = useState(false);
   const [pmInfo, setPmInfo] = useState(getPromarkInfo());
   const [workarea, setWorkarea] = useState(origWorkarea || 'fbb1b');
   const [workareaAnnotation, setWorkareaAnnotation] = useState<ModelAnnotation>(
@@ -708,13 +715,13 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
             />
             <div className={classNames(styles.sub)}>
               <div className={classNames(styles.desc, autoFeeder ? styles.left : styles.right)}>
-                {`${tDocument.object_length}: `}
+                {`${tDocument.object_length}:`}
                 <span className={styles.value}>
-                  {autoFeeder
-                    ? lengthDisplay(
-                        Math.min(Math.max(autoFeederHeight ?? minHeight, minHeight), addOnInfo.autoFeeder!.maxHeight),
-                      )
-                    : lengthDisplay(Math.max(passThroughHeight ?? minHeight, minHeight))}
+                  {` ${lengthDisplay(
+                    autoFeeder
+                      ? Math.min(Math.max(autoFeederHeight ?? minHeight, minHeight), addOnInfo.autoFeeder!.maxHeight)
+                      : Math.max(passThroughHeight ?? minHeight, minHeight),
+                  )}`}
                 </span>
                 {autoFeeder && `, ${tDocument.scale}: ${autoFeederScale}`}
                 <Button
@@ -762,6 +769,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
           if (open && focusWorkarea) document.getElementById('workareaSelect')?.focus();
         }}
         cancelText={tGlobal.cancel}
+        okButtonProps={{ disabled: notesPending || notesTooLong }}
         okText={tGlobal.save}
         onCancel={unmount}
         onOk={async () => {
@@ -834,7 +842,17 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
 
             // awaited: turning inner engraving on or off starts a new document, and cancelling that
             // save prompt has to leave the dialog open with everything untouched
-            if (await handleSave()) unmount();
+            if (await handleSave()) {
+              const notes = notesDraft.current;
+              const root = document.getElementById('svgcontent');
+
+              if (root && notes.markdown !== originalNotes.markdown) {
+                setFileNotes(root, notes);
+                currentFileManager.setHasUnsavedChanges(true, false);
+              }
+
+              unmount();
+            }
           } finally {
             savingRef.current = false;
           }
@@ -842,332 +860,348 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
         open
         scrollableContent
         title={tDocument.document_settings}
-        width={440}
+        width="min(960px, calc(100vw - 32px))"
         wrapClassName={styles.modal}
       >
-        <div className={styles.container}>
-          <div className={styles.block}>
-            <div className={styles.row}>
-              <label className={styles.title} htmlFor="workareaSelect">
-                {tDocument.machine}
-              </label>
-              <Select
-                className={classNames(styles.control, styles['model-select'])}
-                id="workareaSelect"
-                onChange={onWorkareaChange}
-                optionRender={renderModelOption}
-                options={modelOptions}
-                popupClassName={styles['model-select-popup']}
-                value={encodeWorkareaAnnotation(workarea, workareaAnnotation)}
-                variant="outlined"
-              />
-            </div>
-            {isPromark && (
-              <div className={styles.row}>
-                <label className={styles.title} htmlFor="pm-laser-source">
-                  {tDocument.laser_source}
-                </label>
-                <Select
-                  className={styles.control}
-                  id="pm-laser-source"
-                  onChange={(val) => {
-                    const [type, watt] = val.split('-').map(Number);
-
-                    setPmInfo({ laserType: type, watt } as PromarkInfo);
-                  }}
-                  options={getPromarkLaserOptions()}
-                  value={`${pmInfo.laserType}-${pmInfo.watt}`}
-                  variant="outlined"
-                />
-              </div>
-            )}
-            {workareaObj.dimensionCustomizable && (
-              <div className={styles.row}>
-                <label className={styles.title} htmlFor="customDimension">
-                  {tDocument.workarea}
-                </label>
-                <Select
-                  className={styles.control}
-                  id="customDimension"
-                  onChange={(val) => {
-                    setCustomDimension((cur) => ({
-                      ...cur,
-                      [workarea]: { height: val, width: val },
-                    }));
-                  }}
-                  options={pmWorkareaOptions.map((value) => ({ label: `${value} x ${value} mm`, value }))}
-                  value={customDimension[workarea]?.width ?? workareaObj.width}
-                  variant="outlined"
-                />
-              </div>
-            )}
-            {wattsOptions && (
-              <div className={styles.row}>
-                <label className={styles.title} htmlFor="laser-source">
-                  {tDocument.laser_source}
-                </label>
-                <Select
-                  className={styles.control}
-                  id="laser-source"
-                  onChange={(val) => setWatt(val)}
-                  options={wattsOptions}
-                  value={watt}
-                  variant="outlined"
-                />
-              </div>
-            )}
-            <div className={classNames(styles.row, styles.wrap)}>
-              <label className={styles.title} htmlFor="dpi-select">
-                {tDocument.resolution_all_layers}
-              </label>
-              <Select
-                aria-describedby={showDpiDefaultHint ? 'dpi-default-hint' : undefined}
-                className={styles.control}
-                id="dpi-select"
-                onChange={(val) => setDpiValue(val)}
-                options={dpiOptions}
-                value={dpiValue}
-                variant="outlined"
-              />
-              <div aria-live="polite" className={styles['hint-container']}>
-                {showDpiDefaultHint && (
-                  <div className={styles.hint} id="dpi-default-hint">
-                    {tDocument.resolution_default_hint}
-                  </div>
-                )}
-              </div>
-            </div>
-            {!isPromark && (
-              <div className={styles.row}>
-                <div className={styles.title}>
-                  <label htmlFor="autoShrink">{tDocument.auto_shrink}</label>
-                  <Popover
-                    content={
-                      <div
-                        className={styles['help-popover']}
-                        onKeyDown={(e) => {
-                          if (e.key !== 'Escape') return;
-
-                          // close only the help, not Document Settings
-                          e.stopPropagation();
-                          setAutoShrinkHelpOpen(false);
-                          autoShrinkHelpRef.current?.focus();
-                        }}
-                      >
-                        <p>
-                          {workareaObj.autoShrink ? tDocument.auto_shrink_tooltip : tDocument.auto_shrink_unavailable}
-                        </p>
-                        <Button
-                          className={styles['learn-more']}
-                          onClick={() => browser.open(tDocument.auto_shrink_url)}
-                          type="link"
-                        >
-                          {tAlert.learn_more}
-                          <AlertIcons.ExtLink />
-                        </Button>
-                      </div>
-                    }
-                    // rendered next to the button so Learn More is the next tab stop
-                    getPopupContainer={(trigger) => trigger.parentElement ?? document.body}
-                    onOpenChange={setAutoShrinkHelpOpen}
-                    open={autoShrinkHelpOpen}
-                    trigger="click"
-                  >
-                    <Button
-                      aria-expanded={autoShrinkHelpOpen}
-                      aria-label={tDocument.auto_shrink_help}
-                      className={styles['help-button']}
-                      icon={<QuestionCircleOutlined />}
-                      onKeyDown={(e) => {
-                        if (e.key !== 'Escape' || !autoShrinkHelpOpen) return;
-
-                        e.stopPropagation();
-                        setAutoShrinkHelpOpen(false);
-                      }}
-                      ref={autoShrinkHelpRef}
-                      size="small"
-                      type="text"
-                    />
-                  </Popover>
-                </div>
-                <div className={styles.control}>
-                  <Switch checked={autoShrink} id="autoShrink" onChange={setAutoShrink} />
-                </div>
-              </div>
-            )}
-          </div>
-          {addOnInfo.jobOrigin && (
-            <JobOriginBlock
-              enableJobOrigin={enableJobOrigin}
-              jobOrigin={jobOrigin}
-              setEnableJobOrigin={setEnableJobOrigin}
-              setJobOrigin={setJobOrigin}
-            />
-          )}
-          {(isPromark || addOnInfo.autoFocus || addOnInfo.hybridLaser) && (
-            <>
-              <div className={styles.separator}>{tDocument.add_on}</div>
-              <div className={styles.block}>
-                {isPromark && (
-                  <>
-                    <div className={styles.row}>
-                      <div className={styles.title}>
-                        <label htmlFor="start_button">{tDocument.start_work_button}</label>
-                        <Button
-                          aria-label={tDocument.execute_button_guide}
-                          className={styles['help-button']}
-                          icon={<AlertIcons.ExtLink />}
-                          onClick={() => browser.open(tDocument.frame_before_start_url)}
-                          role="link"
-                          size="small"
-                          type="link"
-                        />
-                      </div>
-                      <div className={styles.control}>
-                        <Switch checked={enableStartButton} id="start_button" onChange={setEnableStartButton} />
-                      </div>
-                    </div>
-                    {enableStartButton && (
-                      <div className={styles.row}>
-                        <Checkbox
-                          checked={shouldFrame}
-                          id="frame_before_start"
-                          onChange={(e) => setShouldFrame(e.target.checked)}
-                        >
-                          {tDocument.frame_before_start}
-                        </Checkbox>
-                      </div>
-                    )}
-                    <div className={styles.row}>
-                      <div className={styles.title}>
-                        <label htmlFor="door_protect">{tDocument.door_protect}</label>
-                        <Tooltip title={tDocument.door_protect_desc}>
-                          <QuestionCircleOutlined className={styles.icon} />
-                        </Tooltip>
-                      </div>
-                      <div className={styles.control}>
-                        <Switch checked={checkSafetyDoor} id="door_protect" onChange={setCheckSafetyDoor} />
-                      </div>
-                    </div>
-                  </>
-                )}
-                {addOnInfo.autoFocus && (
-                  <div className={styles.row}>
-                    <div className={styles.title}>
-                      <label htmlFor="autofocus-module">{tDocument.enable_autofocus}</label>
-                    </div>
-                    <div className={styles.control}>
-                      <Switch
-                        checked={addOnInfo.autoFocus && enableAutofocus}
-                        disabled={!addOnInfo.autoFocus}
-                        id="autofocus-module"
-                        onChange={setEnableAutofocus}
-                      />
-                    </div>
-                  </div>
-                )}
-                {addOnInfo.hybridLaser && (
-                  <div className={styles.row}>
-                    <div className={styles.title}>
-                      <label htmlFor="diode_module">{tDocument.enable_diode}</label>
-                    </div>
-                    <div className={styles.control}>
-                      <Switch
-                        checked={addOnInfo.hybridLaser && enableDiode}
-                        disabled={!addOnInfo.hybridLaser}
-                        id="diode_module"
-                        onChange={setEnableDiode}
-                      />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-          {addOnInfo.multiModules && (
-            <>
-              <div className={classNames(styles.separator, styles['with-icon'])}>
-                <FeatureIcon feature="beamoIIModules" />
-                {tDevice.submodule_type}
-              </div>
-              <div className={styles.block}>
-                {workareaObj.supportedModules?.includes(LayerModule.PRINTER_4C) && (
-                  <div className={styles.row}>
-                    <div className={classNames(styles.title, styles['with-icon'])}>
-                      <FeatureIcon active={enable4C} feature="printing" />
-                      <label htmlFor="print_4c_module">{getModulesTranslations()[LayerModule.PRINTER]}</label>
-                      <button
-                        // named after the dialog it opens (ModuleSettings4C)
-                        aria-label={sprintf('%s (%s)', tDevice.submodule_type, tModule.printing)}
-                        className={styles['icon-button']}
-                        onClick={showModuleSettings4C}
-                        type="button"
-                      >
-                        <SettingOutlined aria-hidden />
-                      </button>
-                    </div>
-                    <div className={styles.control}>
-                      <Switch checked={enable4C} id="print_4c_module" onChange={setEnable4C} />
-                    </div>
-                  </div>
-                )}
-                {workareaObj.supportedModules?.includes(LayerModule.LASER_1064) && (
-                  <div className={styles.row}>
-                    <div className={classNames(styles.title, styles['with-icon'])}>
-                      <FeatureIcon active={enable1064} feature="infraredLaser" />
-                      <label htmlFor="laser_1064_module">{getModulesTranslations()[LayerModule.LASER_1064]}</label>
-                    </div>
-                    <div className={styles.control}>
-                      <Switch checked={enable1064} id="laser_1064_module" onChange={setEnable1064} />
-                    </div>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-          <RotaryBlock
-            addOnInfo={addOnInfo}
-            borderless={borderless}
-            isCurveEngraving={isCurveEngraving}
-            lengthDisplay={lengthDisplay}
-            renderWarningIcon={renderWarningIcon}
-            rotaryMode={rotaryMode}
-            rotaryType={rotaryType}
-            setBorderless={setBorderless}
-            setRotaryMode={setRotaryMode}
-            setRotaryType={setRotaryType}
-            workarea={workarea}
-          />
-          {addOnInfo.openBottom ? (
+        <div className={styles.columns}>
+          <section aria-labelledby="document-setup-title" className={styles.container}>
+            <h3 className={styles.sectionHeading} id="document-setup-title">
+              {tDocument.machine_setup}
+            </h3>
             <div className={styles.block}>
               <div className={styles.row}>
-                <label className={styles.title} htmlFor="openBottomMaster">
-                  <strong>{tDocument.borderless_mode}</strong>
+                <label className={styles.title} htmlFor="workareaSelect">
+                  {tDocument.machine}
                 </label>
-                <div className={styles.control}>
-                  <Switch
-                    checked={borderless && !rotaryMode}
-                    id="openBottomMaster"
+                <Select
+                  className={classNames(styles.control, styles['model-select'])}
+                  id="workareaSelect"
+                  onChange={onWorkareaChange}
+                  optionRender={renderModelOption}
+                  options={modelOptions}
+                  popupClassName={styles['model-select-popup']}
+                  value={encodeWorkareaAnnotation(workarea, workareaAnnotation)}
+                  variant="outlined"
+                />
+              </div>
+              {isPromark && (
+                <div className={styles.row}>
+                  <label className={styles.title} htmlFor="pm-laser-source">
+                    {tDocument.laser_source}
+                  </label>
+                  <Select
+                    className={styles.control}
+                    id="pm-laser-source"
                     onChange={(val) => {
-                      if (val) setRotaryMode(false);
+                      const [type, watt] = val.split('-').map(Number);
 
-                      setBorderless(val);
+                      setPmInfo({ laserType: type, watt } as PromarkInfo);
                     }}
+                    options={getPromarkLaserOptions()}
+                    value={`${pmInfo.laserType}-${pmInfo.watt}`}
+                    variant="outlined"
                   />
                 </div>
-              </div>
-              {!rotaryMode && borderless && renderPassThroughBlock(false)}
+              )}
+              {workareaObj.dimensionCustomizable && (
+                <div className={styles.row}>
+                  <label className={styles.title} htmlFor="customDimension">
+                    {tDocument.workarea}
+                  </label>
+                  <Select
+                    className={styles.control}
+                    id="customDimension"
+                    onChange={(val) => {
+                      setCustomDimension((cur) => ({
+                        ...cur,
+                        [workarea]: { height: val, width: val },
+                      }));
+                    }}
+                    options={pmWorkareaOptions.map((value) => ({ label: `${value} x ${value} mm`, value }))}
+                    value={customDimension[workarea]?.width ?? workareaObj.width}
+                    variant="outlined"
+                  />
+                </div>
+              )}
+              {wattsOptions && (
+                <div className={styles.row}>
+                  <label className={styles.title} htmlFor="laser-source">
+                    {tDocument.laser_source}
+                  </label>
+                  <Select
+                    className={styles.control}
+                    id="laser-source"
+                    onChange={(val) => setWatt(val)}
+                    options={wattsOptions}
+                    value={watt}
+                    variant="outlined"
+                  />
+                </div>
+              )}
             </div>
-          ) : (
-            (showPassThrough || showAutoFeeder) && <div className={styles.block}>{renderPassThroughBlock(true)}</div>
-          )}
-          <InnerEngravingBlock
-            innerEngraving={innerEngraving}
-            isCurveEngraving={isCurveEngraving}
-            renderWarningIcon={renderWarningIcon}
-            setInnerEngraving={setInnerEngraving}
-            show={supportsInnerEngraving}
-            workarea={workarea}
+            <h3 className={styles.sectionHeading}>{tDocument.engraving}</h3>
+            <div className={styles.block}>
+              <div className={classNames(styles.row, styles.wrap)}>
+                <label className={styles.title} htmlFor="dpi-select">
+                  {tDocument.resolution_all_layers}
+                </label>
+                <Select
+                  aria-describedby={showDpiDefaultHint ? 'dpi-default-hint' : undefined}
+                  className={styles.control}
+                  id="dpi-select"
+                  onChange={(val) => setDpiValue(val)}
+                  options={dpiOptions}
+                  value={dpiValue}
+                  variant="outlined"
+                />
+                <div aria-live="polite" className={styles['hint-container']}>
+                  {showDpiDefaultHint && (
+                    <div className={styles.hint} id="dpi-default-hint">
+                      {tDocument.resolution_default_hint}
+                    </div>
+                  )}
+                </div>
+              </div>
+              {!isPromark && (
+                <div className={styles.row}>
+                  <div className={styles.title}>
+                    <label htmlFor="autoShrink">{tDocument.auto_shrink}</label>
+                    <Popover
+                      content={
+                        <div
+                          className={styles['help-popover']}
+                          onKeyDown={(e) => {
+                            if (e.key !== 'Escape') return;
+
+                            // close only the help, not Document Settings
+                            e.stopPropagation();
+                            setAutoShrinkHelpOpen(false);
+                            autoShrinkHelpRef.current?.focus();
+                          }}
+                        >
+                          <p>
+                            {workareaObj.autoShrink ? tDocument.auto_shrink_tooltip : tDocument.auto_shrink_unavailable}
+                          </p>
+                          <Button
+                            className={styles['learn-more']}
+                            onClick={() => browser.open(tDocument.auto_shrink_url)}
+                            type="link"
+                          >
+                            {tAlert.learn_more}
+                            <AlertIcons.ExtLink />
+                          </Button>
+                        </div>
+                      }
+                      // rendered next to the button so Learn More is the next tab stop
+                      getPopupContainer={(trigger) => trigger.parentElement ?? document.body}
+                      onOpenChange={setAutoShrinkHelpOpen}
+                      open={autoShrinkHelpOpen}
+                      trigger="click"
+                    >
+                      <Button
+                        aria-expanded={autoShrinkHelpOpen}
+                        aria-label={tDocument.auto_shrink_help}
+                        className={styles['help-button']}
+                        icon={<QuestionCircleOutlined />}
+                        onKeyDown={(e) => {
+                          if (e.key !== 'Escape' || !autoShrinkHelpOpen) return;
+
+                          e.stopPropagation();
+                          setAutoShrinkHelpOpen(false);
+                        }}
+                        ref={autoShrinkHelpRef}
+                        size="small"
+                        type="text"
+                      />
+                    </Popover>
+                  </div>
+                  <div className={styles.control}>
+                    <Switch checked={autoShrink} id="autoShrink" onChange={setAutoShrink} />
+                  </div>
+                </div>
+              )}
+            </div>
+            {addOnInfo.jobOrigin && (
+              <JobOriginBlock
+                enableJobOrigin={enableJobOrigin}
+                jobOrigin={jobOrigin}
+                setEnableJobOrigin={setEnableJobOrigin}
+                setJobOrigin={setJobOrigin}
+              />
+            )}
+            {(isPromark || addOnInfo.autoFocus || addOnInfo.hybridLaser) && (
+              <>
+                <div className={styles.separator}>{tDocument.add_on}</div>
+                <div className={styles.block}>
+                  {isPromark && (
+                    <>
+                      <div className={styles.row}>
+                        <div className={styles.title}>
+                          <label htmlFor="start_button">{tDocument.start_work_button}</label>
+                          <Button
+                            aria-label={tDocument.execute_button_guide}
+                            className={styles['help-button']}
+                            icon={<AlertIcons.ExtLink />}
+                            onClick={() => browser.open(tDocument.frame_before_start_url)}
+                            role="link"
+                            size="small"
+                            type="link"
+                          />
+                        </div>
+                        <div className={styles.control}>
+                          <Switch checked={enableStartButton} id="start_button" onChange={setEnableStartButton} />
+                        </div>
+                      </div>
+                      {enableStartButton && (
+                        <div className={styles.row}>
+                          <Checkbox
+                            checked={shouldFrame}
+                            id="frame_before_start"
+                            onChange={(e) => setShouldFrame(e.target.checked)}
+                          >
+                            {tDocument.frame_before_start}
+                          </Checkbox>
+                        </div>
+                      )}
+                      <div className={styles.row}>
+                        <div className={styles.title}>
+                          <label htmlFor="door_protect">{tDocument.door_protect}</label>
+                          <Tooltip title={tDocument.door_protect_desc}>
+                            <QuestionCircleOutlined className={styles.icon} />
+                          </Tooltip>
+                        </div>
+                        <div className={styles.control}>
+                          <Switch checked={checkSafetyDoor} id="door_protect" onChange={setCheckSafetyDoor} />
+                        </div>
+                      </div>
+                    </>
+                  )}
+                  {addOnInfo.autoFocus && (
+                    <div className={styles.row}>
+                      <div className={styles.title}>
+                        <label htmlFor="autofocus-module">{tDocument.enable_autofocus}</label>
+                      </div>
+                      <div className={styles.control}>
+                        <Switch
+                          checked={addOnInfo.autoFocus && enableAutofocus}
+                          disabled={!addOnInfo.autoFocus}
+                          id="autofocus-module"
+                          onChange={setEnableAutofocus}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {addOnInfo.hybridLaser && (
+                    <div className={styles.row}>
+                      <div className={styles.title}>
+                        <label htmlFor="diode_module">{tDocument.enable_diode}</label>
+                      </div>
+                      <div className={styles.control}>
+                        <Switch
+                          checked={addOnInfo.hybridLaser && enableDiode}
+                          disabled={!addOnInfo.hybridLaser}
+                          id="diode_module"
+                          onChange={setEnableDiode}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+            {addOnInfo.multiModules && (
+              <>
+                <div className={classNames(styles.separator, styles['with-icon'])}>
+                  <FeatureIcon feature="beamoIIModules" />
+                  {tDevice.submodule_type}
+                </div>
+                <div className={styles.block}>
+                  {workareaObj.supportedModules?.includes(LayerModule.PRINTER_4C) && (
+                    <div className={styles.row}>
+                      <div className={classNames(styles.title, styles['with-icon'])}>
+                        <FeatureIcon active={enable4C} feature="printing" />
+                        <label htmlFor="print_4c_module">{getModulesTranslations()[LayerModule.PRINTER]}</label>
+                        <button
+                          // named after the dialog it opens (ModuleSettings4C)
+                          aria-label={sprintf('%s (%s)', tDevice.submodule_type, tModule.printing)}
+                          className={styles['icon-button']}
+                          onClick={showModuleSettings4C}
+                          type="button"
+                        >
+                          <SettingOutlined aria-hidden />
+                        </button>
+                      </div>
+                      <div className={styles.control}>
+                        <Switch checked={enable4C} id="print_4c_module" onChange={setEnable4C} />
+                      </div>
+                    </div>
+                  )}
+                  {workareaObj.supportedModules?.includes(LayerModule.LASER_1064) && (
+                    <div className={styles.row}>
+                      <div className={classNames(styles.title, styles['with-icon'])}>
+                        <FeatureIcon active={enable1064} feature="infraredLaser" />
+                        <label htmlFor="laser_1064_module">{getModulesTranslations()[LayerModule.LASER_1064]}</label>
+                      </div>
+                      <div className={styles.control}>
+                        <Switch checked={enable1064} id="laser_1064_module" onChange={setEnable1064} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+            <RotaryBlock
+              addOnInfo={addOnInfo}
+              borderless={borderless}
+              isCurveEngraving={isCurveEngraving}
+              lengthDisplay={lengthDisplay}
+              renderWarningIcon={renderWarningIcon}
+              rotaryMode={rotaryMode}
+              rotaryType={rotaryType}
+              setBorderless={setBorderless}
+              setRotaryMode={setRotaryMode}
+              setRotaryType={setRotaryType}
+              workarea={workarea}
+            />
+            {addOnInfo.openBottom ? (
+              <div className={styles.block}>
+                <div className={styles.row}>
+                  <label className={styles.title} htmlFor="openBottomMaster">
+                    <strong>{tDocument.borderless_mode}</strong>
+                  </label>
+                  <div className={styles.control}>
+                    <Switch
+                      checked={borderless && !rotaryMode}
+                      id="openBottomMaster"
+                      onChange={(val) => {
+                        if (val) setRotaryMode(false);
+
+                        setBorderless(val);
+                      }}
+                    />
+                  </div>
+                </div>
+                {!rotaryMode && borderless && renderPassThroughBlock(false)}
+              </div>
+            ) : (
+              (showPassThrough || showAutoFeeder) && <div className={styles.block}>{renderPassThroughBlock(true)}</div>
+            )}
+            <InnerEngravingBlock
+              innerEngraving={innerEngraving}
+              isCurveEngraving={isCurveEngraving}
+              renderWarningIcon={renderWarningIcon}
+              setInnerEngraving={setInnerEngraving}
+              show={supportsInnerEngraving}
+              workarea={workarea}
+            />
+          </section>
+          <NotesEditor
+            initial={originalNotes}
+            onChange={(notes) => {
+              notesDraft.current = notes;
+              setNotesTooLong(notes.markdown.length > MAX_MARKDOWN);
+            }}
+            onPending={setNotesPending}
           />
         </div>
       </DraggableModal>

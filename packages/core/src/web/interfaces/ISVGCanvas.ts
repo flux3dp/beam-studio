@@ -78,7 +78,12 @@ export default interface ISVGCanvas {
    * @param opts.canvasId a job's scene: only that canvas's layers (and no canvas registry) of a
    * multi-canvas document; omitted for a save, which always holds the whole document
    */
-  getSvgString: (opts?: { canvasId?: string; fixTopExpansion?: boolean; unit?: Units }) => string;
+  getSvgString: (opts?: {
+    canvasId?: string;
+    fixTopExpansion?: boolean;
+    includeFileNotes?: boolean;
+    unit?: Units;
+  }) => string;
   getVisibleElementsAndBBoxes: (elems?: SVGElement[]) => Array<{ bbox: IRect; elem: Element }>;
   getZoom: () => number; // Old getter for current_zoom
   groupSelectedElements: (isSubCmd?: boolean) => void | { command: BaseHistoryCommand; group: SVGGElement };

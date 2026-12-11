@@ -1,0 +1,240 @@
+import { type FileNotes, validImageId } from '@core/app/svgedit/fileNotes/storage';
+
+export const safeLink = (value: string): boolean => {
+  if (!/^(https?:\/\/|mailto:)/i.test(value) || /[\s<>]/.test(value)) return false;
+
+  try {
+    const url = new URL(value);
+
+    return Boolean(url.pathname || url.host);
+  } catch {
+    return false;
+  }
+};
+
+const escapeText = (s: string) => s.replace(/[\\*_![\]]/g, '\\$&');
+const unescapeText = (s: string) => s.replace(/\\([\\*_![\]()#.-])/g, '$1');
+const escapeDestination = (s: string) => s.replace(/[\\()]/g, '\\$&');
+const escapeLineStart = (s: string) => s.replace(/^(##|-)(?= )/gm, '\\$1').replace(/^(\d+)\.(?= )/gm, '$1\\.');
+
+export const makeImage = (id: string, url: string, alt: string): HTMLImageElement => {
+  const image = document.createElement('img');
+
+  image.dataset.noteId = id;
+  image.alt = alt;
+  image.src = url;
+
+  return image;
+};
+
+// Match only the inline vocabulary. Everything between tokens is appended as a text node.
+// An image can itself be the label of a link. Other links cannot nest.
+const tokens =
+  /\\[\\*_![\]()#.-]|(!?)\[((?:\\.|!\[(?:\\.|[^\\[\]\n])*\]\(notes:[a-zA-Z0-9-]{1,64}\)|[^\\[\]\n])*)\]\(((?:\\.|[^\\()\s])*)\)|\*\*|_|\n/g;
+
+const appendInline = (root: HTMLElement, source: string, images: FileNotes['images']) => {
+  const marks: Array<{ element: HTMLElement; marker: string }> = [];
+  const current = () => marks.at(-1)?.element || root;
+  let start = 0;
+
+  for (const token of source.matchAll(tokens)) {
+    current().append(source.slice(start, token.index));
+
+    const [raw, image, label, dest] = token;
+
+    start = token.index! + raw.length;
+
+    if (raw[0] === '\\') {
+      current().append(raw.slice(1));
+    } else if (raw === '\n') {
+      current().append(document.createElement('br'));
+    } else if (dest !== undefined) {
+      const url = unescapeText(dest);
+      const id = url.slice('notes:'.length);
+
+      if (image && url.startsWith('notes:') && validImageId(id) && Object.hasOwn(images, id)) {
+        current().append(makeImage(id, images[id], unescapeText(label)));
+      } else if (!image && safeLink(url)) {
+        const link = document.createElement('a');
+
+        link.href = url;
+        appendInline(link, label, images);
+        current().append(link);
+      } else {
+        current().append(raw);
+      }
+    } else if (marks.at(-1)?.marker === raw) {
+      marks.pop();
+    } else if (marks.some(({ marker }) => marker === raw)) {
+      current().append(raw);
+    } else {
+      const element = document.createElement(raw === '**' ? 'strong' : 'em');
+
+      current().append(element);
+      marks.push({ element, marker: raw });
+    }
+  }
+
+  current().append(source.slice(start));
+  // Leave an unmatched delimiter visible, including one a user typed literally in another editor.
+  for (const { element, marker } of marks.reverse()) element.replaceWith(marker, ...Array.from(element.childNodes));
+};
+
+export const renderMarkdown = ({ images, markdown }: FileNotes): DocumentFragment => {
+  const fragment = document.createDocumentFragment();
+  let paragraph: string[] = [];
+  let list: HTMLElement | null = null;
+  const flushParagraph = () => {
+    if (!paragraph.length) return;
+
+    const p = document.createElement('p');
+
+    appendInline(p, paragraph.join('\n'), images);
+    fragment.append(p);
+    paragraph = [];
+  };
+
+  for (const line of markdown.replace(/\r\n?/g, '\n').split('\n')) {
+    const item = line.match(/^(-|\d+\.) (.*)$/);
+
+    if (item) {
+      flushParagraph();
+
+      const tag = item[1] === '-' ? 'ul' : 'ol';
+
+      if (!list || fragment.lastElementChild?.localName !== tag) {
+        list = document.createElement(tag);
+        fragment.append(list);
+      }
+
+      const li = document.createElement('li');
+
+      appendInline(li, item[2], images);
+      list.append(li);
+    } else {
+      list = null;
+
+      if (line.startsWith('## ')) {
+        flushParagraph();
+
+        const heading = document.createElement('h2');
+
+        appendInline(heading, line.slice(3), images);
+        fragment.append(heading);
+      } else if (line === '') {
+        flushParagraph();
+      } else {
+        paragraph.push(line);
+      }
+    }
+  }
+  flushParagraph();
+
+  return fragment;
+};
+
+const blockTags = new Set(['p', 'div', 'h2', 'ul', 'ol']);
+
+export const readEditor = (root: HTMLElement, assets: FileNotes['images']): FileNotes => {
+  const images: FileNotes['images'] = Object.create(null);
+
+  const inline = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) return escapeText((node.textContent ?? '').replace(/\u00A0/g, ' '));
+
+    if (!(node instanceof HTMLElement)) return '';
+
+    const tag = node.localName;
+
+    if (tag === 'br') return '\n';
+
+    if (tag === 'img') {
+      // Some editing engines retain only src when copying or undoing an inline image.
+      const id = node.dataset.noteId || Object.keys(assets).find((key) => assets[key] === node.getAttribute('src'));
+
+      if (!id || !Object.hasOwn(assets, id)) return '';
+
+      images[id] = assets[id];
+
+      return `![${escapeText((node.getAttribute('alt') || '').replace(/[\r\n]+/g, ' '))}](notes:${id})`;
+    }
+
+    const content = Array.from(node.childNodes).map(inline).join('');
+
+    if (!content) return '';
+
+    if (tag === 'span') {
+      const { fontStyle, fontWeight } = node.style;
+      const styled = fontStyle === 'italic' ? `_${content}_` : content;
+
+      return fontWeight === 'bold' || Number(fontWeight) >= 600 ? `**${styled}**` : styled;
+    }
+
+    if (tag === 'b' || tag === 'strong') return `**${content}**`;
+
+    if (tag === 'i' || tag === 'em') return `_${content}_`;
+
+    if (tag === 'a') {
+      const href = node.getAttribute('href') ?? '';
+
+      if (safeLink(href)) return `[${content}](${escapeDestination(href)})`;
+    }
+
+    return content;
+  };
+
+  // Browsers mix top-level text, <div>, <p>, and lists after Enter or a formatBlock command.
+  const blocks = (parent: HTMLElement): string => {
+    const parts: string[] = [];
+    let run = '';
+    const flush = () => {
+      const text = run.replace(/\n+$/, '');
+
+      if (text) parts.push(escapeLineStart(text));
+
+      run = '';
+    };
+
+    for (const node of Array.from(parent.childNodes)) {
+      if (!(node instanceof HTMLElement) || !blockTags.has(node.localName)) {
+        run += inline(node);
+        continue;
+      }
+
+      flush();
+
+      if (node.localName === 'ul' || node.localName === 'ol') {
+        const lines = Array.from(node.querySelectorAll('li')).map((li, i) => {
+          const text = Array.from(li.childNodes)
+            .filter((child) => !(child instanceof HTMLElement && ['ol', 'ul'].includes(child.localName)))
+            .map(inline)
+            .join('')
+            .replace(/\n/g, ' ');
+
+          return `${node.localName === 'ol' ? `${i + 1}.` : '-'} ${text}`;
+        });
+
+        parts.push(lines.join('\n'));
+      } else {
+        const body = blocks(node);
+
+        if (body) {
+          parts.push(
+            node.localName === 'h2'
+              ? body
+                  .split('\n')
+                  .map((line) => `## ${line}`)
+                  .join('\n\n')
+              : body,
+          );
+        }
+      }
+    }
+    flush();
+
+    return parts.join('\n\n');
+  };
+
+  const markdown = blocks(root);
+
+  return { images, markdown: root.textContent?.trim() || Object.keys(images).length ? markdown : '' };
+};

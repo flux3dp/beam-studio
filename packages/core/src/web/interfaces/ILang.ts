@@ -307,14 +307,32 @@ export interface ILang {
       enable_autofocus: string;
       enable_diode: string;
       enable_nozzle_refresh_area: string;
+      engraving: string;
       execute_button_guide: string;
       extend_y_area: string;
+      file_notes: {
+        bold: string;
+        bullets: string;
+        heading: string;
+        image: string;
+        image_error: string;
+        images_full: string;
+        italic: string;
+        link: string;
+        link_error: string;
+        numbered: string;
+        placeholder: string;
+        text_full: string;
+        title: string;
+        toolbar: string;
+      };
       frame_before_start: string;
       frame_before_start_url: string;
       inner_engraving: string;
       job_origin: string;
       laser_source: string;
       machine: string;
+      machine_setup: string;
       manual: string;
       model_dimensions: string;
       notification: {

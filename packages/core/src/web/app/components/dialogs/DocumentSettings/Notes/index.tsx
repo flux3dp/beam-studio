@@ -1,0 +1,405 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+
+import {
+  BoldOutlined,
+  FontSizeOutlined,
+  ItalicOutlined,
+  LinkOutlined,
+  OrderedListOutlined,
+  PictureOutlined,
+  UnorderedListOutlined,
+} from '@ant-design/icons';
+import { Button, Input } from 'antd';
+
+import { MiscEvents } from '@core/app/constants/ipcEvents';
+import { type FileNotes, imageBytes, MAX_MARKDOWN, MAX_TOTAL_BYTES } from '@core/app/svgedit/fileNotes/storage';
+import useI18n from '@core/helpers/useI18n';
+import browser from '@core/implementations/browser';
+import communicator from '@core/implementations/communicator';
+
+import { importImage } from './image';
+import { makeImage, readEditor, renderMarkdown, safeLink } from './markdown';
+import styles from './Notes.module.scss';
+
+interface NotesEditorProps {
+  initial: FileNotes;
+  onChange: (notes: FileNotes) => void;
+  onPending: (pending: boolean) => void;
+}
+
+const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
+  const {
+    beambox: {
+      document_panel: { file_notes: t },
+    },
+    global,
+  } = useI18n();
+  const editor = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
+  const assets = useRef({ ...initial.images });
+  const selection = useRef<null | Range>(null);
+  const linkRange = useRef<null | Range>(null);
+  const importing = useRef(false);
+  const editingInput = useRef(false);
+  const [busy, setBusy] = useState(false);
+  const [empty, setEmpty] = useState(!initial.markdown);
+  const [tooLong, setTooLong] = useState(false);
+  const [error, setError] = useState('');
+  const [url, setUrl] = useState<null | string>(null);
+  const [invalidLink, setInvalidLink] = useState(false);
+  const [activeTool, setActiveTool] = useState(0);
+  const [formats, setFormats] = useState<string[]>([]);
+
+  const rememberSelection = useCallback(() => {
+    const sel = window.getSelection();
+
+    if (!sel?.rangeCount || !editor.current?.contains(sel.getRangeAt(0).commonAncestorContainer)) return;
+
+    selection.current = sel.getRangeAt(0).cloneRange();
+
+    const anchor = sel.anchorNode;
+    const element = anchor instanceof Element ? anchor : anchor?.parentElement;
+    const active = ['h2', 'ul', 'ol'].filter((tag) => element?.closest(tag));
+
+    if (document.queryCommandState?.('bold') ?? element?.closest('b,strong')) active.push('b,strong');
+
+    if (document.queryCommandState?.('italic') ?? element?.closest('i,em')) active.push('i,em');
+
+    setFormats(active);
+  }, []);
+
+  useEffect(() => {
+    editor.current!.replaceChildren(renderMarkdown(initial));
+    document.addEventListener('selectionchange', rememberSelection);
+
+    return () => {
+      document.removeEventListener('selectionchange', rememberSelection);
+
+      if (editingInput.current) communicator.send(MiscEvents.SetEditingStandardInput, false);
+    };
+  }, [initial, rememberSelection]);
+
+  const restoreSelection = () => {
+    const field = editor.current!;
+    const sel = window.getSelection()!;
+
+    field.focus();
+
+    const range = selection.current;
+
+    if (range && field.contains(range.commonAncestorContainer)) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    } else {
+      sel.selectAllChildren(field);
+      sel.collapseToEnd();
+    }
+  };
+
+  const changed = () => {
+    const notes = readEditor(editor.current!, assets.current);
+
+    setEmpty(!notes.markdown);
+    setTooLong(notes.markdown.length > MAX_MARKDOWN);
+    onChange(notes);
+    rememberSelection();
+  };
+
+  // Native rich-text commands keep text, formatting and attachment insertions in the editor's undo history.
+  const command = (name: string, value?: string) => {
+    restoreSelection();
+    document.execCommand(name, false, value);
+    changed();
+  };
+
+  const beginLink = () => {
+    restoreSelection();
+
+    const range = window.getSelection()!.getRangeAt(0);
+
+    linkRange.current = range.cloneRange();
+
+    const element = range.startContainer;
+    const link = (element instanceof Element ? element : element.parentElement)?.closest('a');
+
+    setInvalidLink(false);
+    setUrl(link?.getAttribute('href') || '');
+
+    if (link && range.collapsed) linkRange.current.selectNodeContents(link);
+  };
+  const applyLink = () => {
+    const href = url?.trim() || '';
+
+    if (!safeLink(href)) {
+      setInvalidLink(true);
+
+      return;
+    }
+
+    selection.current = linkRange.current;
+
+    if (selection.current?.collapsed) {
+      const link = document.createElement('a');
+
+      link.href = href;
+      link.textContent = href;
+      command('insertHTML', link.outerHTML);
+    } else {
+      command('createLink', href);
+    }
+
+    setUrl(null);
+  };
+
+  const insertImages = async (files: File[]) => {
+    if (!files.length || importing.current) return;
+
+    importing.current = true;
+    setBusy(true);
+    onPending(true);
+    setError('');
+    try {
+      for (const file of files) {
+        const data = await importImage(file);
+
+        if (!editor.current) return;
+
+        const used = Object.values(readEditor(editor.current, assets.current).images).reduce(
+          (total, src) => total + imageBytes(src),
+          0,
+        );
+
+        if (used + imageBytes(data) > MAX_TOTAL_BYTES) {
+          setError(t.images_full);
+          break;
+        }
+
+        let sequence = Object.keys(assets.current).length + 1;
+
+        while (Object.hasOwn(assets.current, `img-${sequence}`)) sequence++;
+
+        const id = `img-${sequence}`;
+
+        assets.current[id] = data;
+        command('insertHTML', makeImage(id, data, file.name).outerHTML);
+      }
+    } catch {
+      if (editor.current) setError(t.image_error);
+    } finally {
+      importing.current = false;
+
+      if (editor.current) {
+        setBusy(false);
+        onPending(false);
+      }
+    }
+  };
+
+  const tools = [
+    {
+      icon: <FontSizeOutlined />,
+      label: t.heading,
+      mark: 'h2',
+      run: () => command('formatBlock', formats.includes('h2') ? 'p' : 'h2'),
+    },
+    {
+      icon: <BoldOutlined />,
+      label: t.bold,
+      mark: 'b,strong',
+      run: () => command('bold'),
+      shortcut: 'Control+b Meta+b',
+    },
+    {
+      icon: <ItalicOutlined />,
+      label: t.italic,
+      mark: 'i,em',
+      run: () => command('italic'),
+      shortcut: 'Control+i Meta+i',
+    },
+    { icon: <UnorderedListOutlined />, label: t.bullets, mark: 'ul', run: () => command('insertUnorderedList') },
+    { icon: <OrderedListOutlined />, label: t.numbered, mark: 'ol', run: () => command('insertOrderedList') },
+    { icon: <LinkOutlined />, label: t.link, run: beginLink, shortcut: 'Control+k Meta+k' },
+    { icon: <PictureOutlined />, label: t.image, run: () => picker.current?.click() },
+  ];
+
+  return (
+    <section
+      aria-labelledby="file-notes-title"
+      className={styles.notes}
+      onBlurCapture={() => {
+        if (editingInput.current) communicator.send(MiscEvents.SetEditingStandardInput, false);
+
+        editingInput.current = false;
+      }}
+      onFocusCapture={(event) => {
+        const target = event.target as HTMLElement;
+
+        editingInput.current = target === editor.current || target.tagName === 'INPUT';
+        communicator.send(MiscEvents.SetEditingStandardInput, editingInput.current);
+      }}
+    >
+      <h3 id="file-notes-title">{t.title}</h3>
+      <div className={styles.surface}>
+        <div
+          aria-label={t.toolbar}
+          className={styles.toolbar}
+          onKeyDown={(event) => {
+            const delta = event.key === 'ArrowLeft' ? -1 : Number(event.key === 'ArrowRight');
+
+            if (!delta) return;
+
+            event.preventDefault();
+
+            const next = (activeTool + delta + tools.length) % tools.length;
+
+            event.currentTarget.querySelectorAll('button')[next]?.focus();
+          }}
+          role="toolbar"
+        >
+          {tools.map(({ icon, label, mark, run, shortcut }, i) => (
+            <Button
+              aria-keyshortcuts={shortcut}
+              aria-label={label}
+              aria-pressed={mark ? formats.includes(mark) : undefined}
+              icon={icon}
+              key={label}
+              loading={i === tools.length - 1 && busy}
+              onClick={run}
+              onFocus={() => setActiveTool(i)}
+              onMouseDown={(event) => event.preventDefault()}
+              tabIndex={i === activeTool ? 0 : -1}
+              title={label}
+              type="text"
+            />
+          ))}
+        </div>
+        {url !== null && (
+          <form
+            className={styles.link}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') {
+                event.stopPropagation();
+                setUrl(null);
+                restoreSelection();
+              }
+            }}
+            onSubmit={(event) => {
+              event.preventDefault();
+              applyLink();
+            }}
+          >
+            <Input
+              aria-invalid={invalidLink}
+              aria-label={t.link}
+              autoFocus
+              onChange={(event) => {
+                setUrl(event.target.value);
+                setInvalidLink(false);
+              }}
+              placeholder="https://"
+              value={url}
+            />
+            <Button htmlType="submit" size="small" type="primary">
+              {global.apply}
+            </Button>
+            <Button
+              onClick={() => {
+                setUrl(null);
+                restoreSelection();
+              }}
+              size="small"
+            >
+              {global.cancel}
+            </Button>
+            {invalidLink && <span role="alert">{t.link_error}</span>}
+          </form>
+        )}
+        <div
+          aria-labelledby="file-notes-title"
+          aria-multiline="true"
+          aria-placeholder={t.placeholder}
+          className={styles.editor}
+          contentEditable
+          data-empty={empty}
+          data-placeholder={t.placeholder}
+          onBlur={rememberSelection}
+          onClick={(event) => {
+            const link = (event.target as Element).closest('a');
+
+            if (link) {
+              event.preventDefault();
+
+              if ((event.ctrlKey || event.metaKey) && safeLink(link.href)) browser.open(link.href);
+            }
+          }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const range = document.caretRangeFromPoint?.(event.clientX, event.clientY);
+
+            if (range && editor.current?.contains(range.commonAncestorContainer)) selection.current = range;
+
+            if (event.dataTransfer.files.length) void insertImages(Array.from(event.dataTransfer.files));
+            else command('insertText', event.dataTransfer.getData('text/plain'));
+          }}
+          onInput={changed}
+          onKeyDown={(event) => {
+            // The canvas has window-level shortcuts for Space, Backspace, Undo and Select All.
+            if (event.key !== 'Escape' && event.key !== 'Tab') event.stopPropagation();
+
+            if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+
+            const key = event.key.toLowerCase();
+
+            if (!['b', 'i', 'k'].includes(key)) return;
+
+            event.preventDefault();
+            rememberSelection();
+
+            if (key === 'k') beginLink();
+            else command(key === 'b' ? 'bold' : 'italic');
+          }}
+          onPaste={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            rememberSelection();
+
+            const files = event.clipboardData.files.length
+              ? Array.from(event.clipboardData.files)
+              : Array.from(event.clipboardData.items || [])
+                  .map((item) => item.getAsFile())
+                  .filter((file) => file !== null);
+
+            if (files.length) void insertImages(files);
+            else command('insertText', event.clipboardData.getData('text/plain'));
+          }}
+          ref={editor}
+          role="textbox"
+        />
+        <input
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          hidden
+          multiple
+          onChange={(event) => {
+            void insertImages(Array.from(event.target.files || []));
+            event.target.value = '';
+          }}
+          ref={picker}
+          type="file"
+        />
+      </div>
+      {(error || tooLong) && (
+        <div className={styles.error} role="alert">
+          {tooLong ? t.text_full : error}
+        </div>
+      )}
+    </section>
+  );
+};
+
+export default NotesEditor;

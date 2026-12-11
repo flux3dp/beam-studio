@@ -972,6 +972,11 @@
         },
       );
 
+      // File notes contain JSON text. Drop any embedded markup before the scene is adopted.
+      if (node.nodeName === 'metadata' && node.classList.contains('beam-notes')) {
+        node.replaceChildren(doc.createTextNode(node.textContent));
+      }
+
       // recurse to children
       i = node.childNodes.length;
       while (i--) {

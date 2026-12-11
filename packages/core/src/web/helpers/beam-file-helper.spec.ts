@@ -34,6 +34,7 @@ jest.mock('three/examples/jsm/loaders/STLLoader.js', () => ({
 
 import { Buffer } from 'buffer';
 
+import { detachFileNotes, getFileNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import { PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR } from '@core/app/svgedit/stl/constants';
 import { encodePointCloud } from '@core/app/svgedit/stl/pointCloud';
 
@@ -55,6 +56,37 @@ const readVInt = (buffer: Buffer, start: number): { offset: number; value: numbe
     shift += 7;
   }
 };
+
+describe('file notes in the standard SVG block', () => {
+  test('adds zero bytes for an untouched scene and reads note text through the normal binary reader', async () => {
+    const scene = '<svg xmlns="http://www.w3.org/2000/svg" id="svgcontent"><g class="layer"/></svg>';
+    const root = new DOMParser().parseFromString(scene, 'image/svg+xml').documentElement;
+    const project = () =>
+      beamFileHelper.generateBeamBuffer(serializeFileScene(scene, root, { includeFileNotes: true }), {});
+
+    expect(project()).toEqual(beamFileHelper.generateBeamBuffer(scene, {}));
+
+    const notes = {
+      images: {
+        sample:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/ff8AAAAASUVORK5CYII=',
+      },
+      markdown: '## 材料 & finish\n\n![Reference](notes:sample)',
+    };
+
+    setFileNotes(root, notes);
+    mockImportBvgString.mockImplementationOnce(async (xml: string) => {
+      const reopened = new DOMParser().parseFromString(xml, 'image/svg+xml').documentElement;
+
+      detachFileNotes(reopened);
+      expect(getFileNotes(reopened)).toEqual(notes);
+
+      return true;
+    });
+    await beamFileHelper.readBeam(new File([project()], 'notes.beam'));
+    expect(mockImportBvgString).toHaveBeenCalledWith(expect.stringContaining('beam-notes'), expect.anything());
+  });
+});
 
 describe('beam-file-helper point cloud block', () => {
   beforeEach(() => {
