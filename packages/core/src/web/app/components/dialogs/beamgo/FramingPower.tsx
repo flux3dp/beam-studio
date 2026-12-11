@@ -5,6 +5,8 @@ import { Alert, Flex, InputNumber } from 'antd';
 import useI18n from '@core/helpers/useI18n';
 
 interface Props {
+  /** Stretch the power input to the full row width. */
+  block?: boolean;
   disabled?: boolean;
   /** Controls placed at the end of the power row, e.g. the monitor's framing button. */
   extra?: React.ReactNode;
@@ -12,7 +14,7 @@ interface Props {
   value: number;
 }
 
-const FramingPower = ({ disabled, extra, onChange, value }: Props): React.JSX.Element => {
+const FramingPower = ({ block, disabled, extra, onChange, value }: Props): React.JSX.Element => {
   const { beamgo: t } = useI18n();
 
   return (
@@ -30,6 +32,7 @@ const FramingPower = ({ disabled, extra, onChange, value }: Props): React.JSX.El
             if (next !== null && Number.isInteger(next) && next >= 1 && next <= 100) onChange(next);
           }}
           precision={0}
+          style={block ? { flex: 1 } : undefined}
           value={value}
         />
         {extra && (

@@ -117,14 +117,17 @@ const PromarkFramingModal = ({ device, onClose, startOnOpen = false }: Props): R
     >
       <div className={styles.container}>
         {isBeamGo && (
-          <FramingPower
-            disabled={isFraming}
-            onChange={(value) => {
-              setFramingPower(value);
-              updateFramingPower(value);
-            }}
-            value={framingPower}
-          />
+          <div className={styles['framing-power']}>
+            <FramingPower
+              block
+              disabled={isFraming}
+              onChange={(value) => {
+                setFramingPower(value);
+                updateFramingPower(value);
+              }}
+              value={framingPower}
+            />
+          </div>
         )}
         <Flex gap={16}>
           {options.map((option) => (
