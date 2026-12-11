@@ -1852,6 +1852,7 @@ export interface ILang {
     load_failed: string;
     loading_starter: string;
     made_it: string;
+    make_example: string;
     marked_done: string;
     material: string;
     media_failed: string;

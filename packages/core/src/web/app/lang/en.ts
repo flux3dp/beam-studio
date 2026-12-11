@@ -1848,6 +1848,7 @@ const lang: ILang = {
     load_failed: 'The starter could not be loaded.',
     loading_starter: 'Loading starter project…',
     made_it: 'I made this piece',
+    make_example: 'Engrave the example',
     marked_done: 'Test engraving marked done for %(machine)s.',
     material: 'Material: %(material)s',
     media_failed: 'The video could not play. Follow the illustrated steps below.',

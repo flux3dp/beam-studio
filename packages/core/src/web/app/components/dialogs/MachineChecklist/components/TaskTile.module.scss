@@ -1,0 +1,51 @@
+// One tint per task: a soft diagonal gradient, a hairline edge in the glyph's colour and a small
+// highlight along the top, so the tile reads as a light, pressed-in surface rather than a block.
+.tile {
+  --tile-edge: rgba(0, 0, 0, 0.06);
+
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px var(--tile-edge);
+  // the supplied 30-grid glyphs are 1em square
+  font-size: 32px;
+
+  svg {
+    display: block;
+  }
+}
+
+.camera-basic {
+  --tile-edge: rgba(22, 119, 255, 0.14);
+
+  background: linear-gradient(145deg, #f3f9ff 0%, #dbeaff 100%);
+  color: #1677ff;
+}
+
+.test-engraving {
+  --tile-edge: rgba(61, 92, 232, 0.14);
+
+  background: linear-gradient(145deg, #f5f1ff 0%, #dde8ff 100%);
+  color: #3d5ce8;
+}
+
+.maintenance-review {
+  --tile-edge: rgba(35, 135, 122, 0.16);
+
+  background: linear-gradient(145deg, #f0fbf7 0%, #d4efe6 100%);
+  color: #23877a;
+}
+
+// after the task tints, so a skipped task of any kind greys out
+.muted {
+  --tile-edge: rgba(0, 0, 0, 0.06);
+
+  background: linear-gradient(145deg, #f8f9fa 0%, #eceef0 100%);
+  color: #a2a7ad;
+}

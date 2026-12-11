@@ -1848,6 +1848,7 @@ const lang: ILang = {
     load_failed: '無法載入入門專案。',
     loading_starter: '正在載入入門專案⋯',
     made_it: '我已完成這件作品',
+    make_example: '雕刻範例圖',
     marked_done: '「%(machine)s」的試雕已標為完成。',
     material: '材料：%(material)s',
     media_failed: '無法播放影片。請參考下方的圖文步驟。',
