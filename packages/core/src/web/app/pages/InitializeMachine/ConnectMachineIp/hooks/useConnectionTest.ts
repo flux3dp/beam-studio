@@ -18,7 +18,13 @@ import useIsUnmounted from '@core/helpers/hooks/useIsUnmounted';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 import versionChecker from '@core/helpers/version-checker';
-import { DEFAULT_WEB_BACKEND_PORT, setRememberedWebBackend } from '@core/helpers/webBackendEndpoint';
+import type { WebBackendSnapshot } from '@core/helpers/webBackendEndpoint';
+import {
+  DEFAULT_WEB_BACKEND_PORT,
+  restoreWebBackend,
+  setRememberedWebBackend,
+  snapshotWebBackend,
+} from '@core/helpers/webBackendEndpoint';
 import network from '@core/implementations/network';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -62,7 +68,7 @@ export const useConnectionTest = (
   // Identifies the test in progress: stopping it or starting another makes the old one's results stale
   const runId = useRef(0);
   const stopWaitingForDevice = useRef<(() => void) | null>(null);
-  const previousWebHost = useRef<null | { host: null | string; port: null | string }>(null);
+  const previousWebHost = useRef<null | WebBackendSnapshot>(null);
   const discoveredDevicesRef = useRef(Array.of<IDeviceInfo>());
   // machines reported by the address under test itself (explicitHost on web)
   const probedDevicesRef = useRef(Array.of<IDeviceInfo>());
@@ -115,10 +121,11 @@ export const useConnectionTest = (
   };
 
   // On web the address under test becomes the backend address, because the machine itself serves the API.
-  // Keep what was there before, so a failed or abandoned test does not leave the app pointing at a dead host.
+  // Keep what was there before, so a failed or abandoned test does not leave the app pointing at a dead host:
+  // the remembered address and this tab's own (pinned) one, which setting the remembered address gives up.
   const setUpLocalStorageIp = (ip: string) => {
     if (isWeb()) {
-      previousWebHost.current ??= { host: localStorage.getItem('host'), port: localStorage.getItem('port') };
+      previousWebHost.current ??= snapshotWebBackend();
       setRememberedWebBackend({ host: ip, port: DEFAULT_WEB_BACKEND_PORT });
     }
   };
@@ -129,7 +136,7 @@ export const useConnectionTest = (
     if (!previous) return;
 
     previousWebHost.current = null;
-    setRememberedWebBackend(previous);
+    restoreWebBackend(previous);
   };
 
   const stopProbe = () => {
