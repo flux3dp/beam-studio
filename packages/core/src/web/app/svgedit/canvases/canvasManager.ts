@@ -20,6 +20,7 @@ import i18n from '@core/helpers/i18n';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
+import { isCanvasSwitchLocked } from './canvasLock';
 import type { CanvasRecord } from './constants';
 import { setCommandCanvasNavigation } from './historyCanvas';
 import {
@@ -34,24 +35,7 @@ import {
 const getSvgContent = (): null | SVGSVGElement =>
   document.getElementById('svgcontent') as unknown as null | SVGSVGElement;
 
-/** Outputs being prepared (Go, Frame, Path Preview…) keep the canvas they started on */
-let outputLocks = 0;
-
-export const isCanvasSwitchLocked = (): boolean => outputLocks > 0;
-
-/**
- * Keep the active canvas fixed while `task` runs: the task reads the active canvas's layers, so a
- * switch in the middle would mix two designs.
- */
-export const withCanvasLocked = async <T>(task: () => Promise<T> | T): Promise<T> => {
-  outputLocks += 1;
-
-  try {
-    return await task();
-  } finally {
-    outputLocks -= 1;
-  }
-};
+export { acquireCanvasLock, isCanvasSwitchLocked, withCanvasLocked } from './canvasLock';
 
 /** Whether the editor can show another canvas now */
 export const canSwitchCanvas = (): boolean =>
@@ -238,5 +222,4 @@ export default {
   prepareCanvasChange,
   renameCanvas,
   switchCanvas,
-  withCanvasLocked,
 };

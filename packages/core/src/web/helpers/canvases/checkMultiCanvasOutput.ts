@@ -6,7 +6,7 @@ import i18n from '@core/helpers/i18n';
 export type CanvasOutputRoute = 'export-image' | 'frame' | 'go' | 'path-preview' | 'task-export' | 'time-estimate';
 
 /** Outputs that prepare the active canvas of a multi-canvas document (docs/prd/multi-canvas.md, Rollout) */
-const scopedRoutes = new Set<CanvasOutputRoute>();
+const scopedRoutes = new Set<CanvasOutputRoute>(['go', 'task-export']);
 
 /**
  * Whether an output can run on the open document. A multi-canvas document is refused, with a

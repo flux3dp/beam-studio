@@ -6,6 +6,7 @@ import progressCaller from '@core/app/actions/progress-caller';
 import { getNextStepRequirement, handleNextStep } from '@core/app/components/tutorials/tutorialController';
 import TutorialConstants from '@core/app/constants/tutorial-constants';
 import { isMonitorChildModalOpen } from '@core/app/contexts/monitorChildModal';
+import { acquireCanvasLock } from '@core/app/svgedit/canvases/canvasLock';
 import selectionManager from '@core/app/svgedit/selection';
 import textActions from '@core/app/svgedit/text/textactions';
 import { checkMultiCanvasOutput } from '@core/helpers/canvases/checkMultiCanvasOutput';
@@ -62,6 +63,9 @@ export const handleExportClick =
 
     usePreparingJob.setState(true);
 
+    // the canvas being edited is the job: it stays the active one until the job is prepared
+    const releaseCanvas = acquireCanvasLock();
+
     try {
       if (previewModeController.isPreviewMode) await previewModeController.end();
 
@@ -98,6 +102,7 @@ export const handleExportClick =
       await checkModuleCalibration(device, lang);
       await exportTask(device, byHandler, lang);
     } finally {
+      releaseCanvas();
       usePreparingJob.setState(false);
       progressCaller.popById('preparing-export');
       promarkButtonHandler.handleTaskFinish();

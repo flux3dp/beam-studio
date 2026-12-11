@@ -742,6 +742,7 @@ const lang: ILang = {
         delete_confirm_one: 'Delete “%s” and its layer?',
         duplicate: 'Duplicate',
         editing: 'Editing',
+        job_name: '%(file)s – %(canvas)s',
         move_down: 'Move down',
         move_to_canvas: 'Move to canvas',
         move_up: 'Move up',

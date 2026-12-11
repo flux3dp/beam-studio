@@ -742,6 +742,7 @@ const lang: ILang = {
         delete_confirm_one: '要刪除「%s」及其圖層嗎？',
         duplicate: '複製',
         editing: '編輯中',
+        job_name: '%(file)s – %(canvas)s',
         move_down: '下移',
         move_to_canvas: '移至畫布',
         move_up: '上移',

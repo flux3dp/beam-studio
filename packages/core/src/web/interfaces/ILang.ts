@@ -744,6 +744,7 @@ export interface ILang {
         delete_confirm_one: string;
         duplicate: string;
         editing: string;
+        job_name: string;
         move_down: string;
         move_to_canvas: string;
         move_up: string;
