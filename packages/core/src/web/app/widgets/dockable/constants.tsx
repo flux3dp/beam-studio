@@ -1,3 +1,5 @@
+import React from 'react';
+
 import type { FloatingGroupOptions } from 'dockview';
 import { type AddPanelOptions, Orientation, type SerializedDockview } from 'dockview';
 
