@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (ชั้นปัจจุบัน)',
     layer_unavailable: 'ชั้น “%s” ถูกล็อคหรือซ่อนอยู่ โปรดปลดล็อคและแสดงชั้นนี้ก่อนย้ายวัตถุเข้าไป',
-    more: 'สีเพิ่มเติม',
     separator: ', ',
     title: 'แถบสีชั้น',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'กำลังอัปเดตตัวอย่าง…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'ความละเอียด',
     values: {
       detailed: 'ละเอียดพิเศษ',

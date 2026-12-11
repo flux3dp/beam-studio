@@ -59,7 +59,6 @@ jest.mock('@core/app/components/autoSaveRecovery/EditorBackupRecovery', () => ()
   <div>MockEditorBackupRecovery</div>
 ));
 jest.mock('./Banner', () => () => <div>MockBanner</div>);
-jest.mock('./DpiInfo', () => () => <div>MockDpiInfo</div>);
 jest.mock('./ElementTitle', () => () => <div>MockElementTitle</div>);
 jest.mock('./EmptyCanvasHint', () => () => <div>MockEmptyCanvasHint</div>);
 jest.mock('./FileDropOverlay', () => () => <div>MockFileDropOverlay</div>);
@@ -119,19 +118,37 @@ describe('test svg-editor', () => {
       act(() => useCanvasStore.getState().setMode(CanvasMode.Draw));
     });
 
-    test('is the row right under the canvas', () => {
+    test('is a pill at the bottom left of the canvas, before Estimate time and the zoom control', () => {
       const { container } = render(<SvgEditor />);
-      const bar = screen.getByText('MockLayerColorBar');
+      const pill = screen.getByText('MockLayerColorBar');
+      const slot = pill.parentElement!;
 
-      expect(bar.previousElementSibling).toBe(container.querySelector('#workarea-container'));
-      expect(bar.parentElement).toBe(container.querySelector('#svg_editor'));
+      expect(container.querySelector('#workarea-container')).toContainElement(pill);
+      // Fit and the selection clearance keep the drawing clear of it, as of the pills beside it
+      expect(slot).toHaveAttribute('data-canvas-obstacle');
+      expect(slot.nextElementSibling).toHaveAttribute('data-canvas-obstacle');
+      expect(slot.nextElementSibling).toContainElement(screen.getByText('MockTimeEstimationButton'));
+      expect(slot.nextElementSibling).toContainElement(screen.getByText('MockCanvasControl'));
+      // no row of its own under the canvas any more
+      expect(container.querySelector('#workarea-container')!.nextElementSibling).not.toHaveTextContent(
+        'MockLayerColorBar',
+      );
     });
 
-    test('is left out when it is turned off or does not apply', () => {
+    test('takes the place of the resolution read-out, which is gone', () => {
+      const { container } = render(<SvgEditor />);
+
+      expect(container.querySelectorAll('[data-canvas-obstacle]')).toHaveLength(2);
+      expect(container).not.toHaveTextContent('DPI');
+    });
+
+    test('is left out when it is turned off or does not apply, and its empty slot takes no room', () => {
       mockUseLayerColorBarVisible.mockReturnValue(false);
-      render(<SvgEditor />);
+
+      const { container } = render(<SvgEditor />);
 
       expect(screen.queryByText('MockLayerColorBar')).toBeNull();
+      expect(container.querySelector('[data-canvas-obstacle]')).toBeEmptyDOMElement();
     });
 
     test('is left out of Path Preview', () => {

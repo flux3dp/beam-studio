@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (aktuellt lager)',
     layer_unavailable: 'Lagret ”%s” är låst eller dolt. Lås upp och visa det för att flytta objekt dit.',
-    more: 'Fler färger',
     separator: ', ',
     title: 'Lagerfärgsfält',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Uppdaterar förhandsgranskningen…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Upplösning',
     values: {
       detailed: 'Ultra Fin',

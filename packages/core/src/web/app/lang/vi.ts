@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (lớp hiện tại)',
     layer_unavailable: 'Lớp “%s” đang bị khóa hoặc ẩn. Hãy mở khóa và hiện lớp để chuyển đối tượng vào.',
-    more: 'Thêm màu',
     separator: ', ',
     title: 'Thanh màu lớp',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Đang cập nhật bản xem trước…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Độ phân giải',
     values: {
       detailed: 'Siêu Mịn',

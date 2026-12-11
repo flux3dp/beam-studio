@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (gjeldende lag)',
     layer_unavailable: 'Laget "%s" er låst eller skjult. Lås det opp og vis det for å flytte objekter dit.',
-    more: 'Flere farger',
     separator: ', ',
     title: 'Lagfargelinje',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Oppdaterer forhåndsvisning…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Oppløsning',
     values: {
       detailed: 'Ultra Fin',

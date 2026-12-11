@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (bieżąca warstwa)',
     layer_unavailable: 'Warstwa „%s” jest zablokowana lub ukryta. Odblokuj ją i pokaż, aby przenieść do niej obiekty.',
-    more: 'Więcej kolorów',
     separator: ', ',
     title: 'Pasek kolorów warstw',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Aktualizowanie podglądu…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Rozdzielczość',
     values: {
       detailed: 'Ultra Precyzyjny',

@@ -2624,6 +2624,7 @@ const lang: ILang = {
     },
   },
   layer_color_bar: {
+    all_colors: '所有顏色…',
     color_layers: '%(color)s：%(layers)s',
     color_new_layer: '%(color)s：新增圖層',
     colors: {
@@ -2650,7 +2651,8 @@ const lang: ILang = {
     },
     current_layer: '%s（目前圖層）',
     layer_unavailable: '圖層「%s」已鎖定或隱藏。請先解除鎖定並顯示圖層，再將物件移入。',
-    more: '更多顏色',
+    move_to: '移動到…',
+    numbered_color: '%(color)s %(number)d',
     separator: '、',
     title: '圖層顏色列',
   },
@@ -3749,7 +3751,6 @@ const lang: ILang = {
     updating_preview: '正在更新預覽⋯',
   },
   resolution: {
-    readout: '%(title)s：%(dpi)s DPI',
     title: '解析度',
     values: {
       detailed: '精細',

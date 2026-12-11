@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (huidige laag)',
     layer_unavailable: 'Laag “%s” is vergrendeld of verborgen. Ontgrendel en toon de laag om er objecten naartoe te verplaatsen.',
-    more: 'Meer kleuren',
     separator: ', ',
     title: 'Laagkleurbalk',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Voorbeeld bijwerken…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolutie',
     values: {
       detailed: 'Ultra Fijn',

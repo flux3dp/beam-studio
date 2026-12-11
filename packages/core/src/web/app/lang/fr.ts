@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (calque actuel)',
     layer_unavailable: 'Le calque « %s » est verrouillé ou masqué. Déverrouillez-le et affichez-le pour y déplacer des objets.',
-    more: 'Plus de couleurs',
     separator: ', ',
     title: 'Barre de couleurs des calques',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Mise à jour de l’aperçu…',
   },
   resolution: {
-    readout: '%(title)s : %(dpi)s DPI',
     title: 'Résolution',
     values: {
       detailed: 'Ultra Fin',

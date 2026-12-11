@@ -2588,6 +2588,7 @@ export interface ILang {
     };
   };
   layer_color_bar?: {
+    all_colors: string;
     color_layers: string;
     color_new_layer: string;
     colors: {
@@ -2614,7 +2615,8 @@ export interface ILang {
     };
     current_layer: string;
     layer_unavailable: string;
-    more: string;
+    move_to: string;
+    numbered_color: string;
     separator: string;
     title: string;
   };
@@ -3649,7 +3651,6 @@ export interface ILang {
     updating_preview: string;
   };
   resolution: {
-    readout: string;
     title: string;
     values: Record<'mixed' | EngraveDpiOption, string>;
   };

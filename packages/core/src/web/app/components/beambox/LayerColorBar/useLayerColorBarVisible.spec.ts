@@ -2,7 +2,7 @@ import { renderHook } from '@testing-library/react';
 
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 
-const mockUseIsMobile = jest.fn();
+const mockUseIsMobile = jest.fn(() => false);
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => mockUseIsMobile() }));
 
@@ -22,7 +22,6 @@ const setPreference = (value: boolean | undefined) => useGlobalPreferenceStore.s
 
 describe('useLayerColorBarVisible', () => {
   beforeEach(() => {
-    mockUseIsMobile.mockReturnValue(false);
     mockUseInnerEngravingActive.mockReturnValue(false);
     mockUseWorkarea.mockReturnValue('fbb1b');
     setPreference(true);
@@ -41,10 +40,11 @@ describe('useLayerColorBarVisible', () => {
     expect(renderHook(() => useLayerColorBarVisible()).result.current).toBe(false);
   });
 
-  test('hidden on a phone-width window', () => {
+  test('shown on a phone-width window too: the pill is no taller than the zoom control', () => {
     mockUseIsMobile.mockReturnValue(true);
 
-    expect(renderHook(() => useLayerColorBarVisible()).result.current).toBe(false);
+    expect(renderHook(() => useLayerColorBarVisible()).result.current).toBe(true);
+    mockUseIsMobile.mockReturnValue(false);
   });
 
   test('hidden in an inner engraving document', () => {
