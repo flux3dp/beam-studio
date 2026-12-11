@@ -47,7 +47,7 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
 }));
 
 let mockMouseMode = 'select';
-const mockClickSelect = jest.fn(() => {
+const mockClickSelect = jest.fn((..._args: unknown[]) => {
   mockMouseMode = 'select';
 });
 
@@ -59,6 +59,18 @@ jest.mock('@core/helpers/system-helper', () => ({ isMac: () => false }));
 jest.mock('@core/app/widgets/dockable/utils', () => ({
   getDrawerContainer: () => document.getElementById('drawer-container'),
 }));
+
+// jsdom has no PointerEvent: a MouseEvent that carries a pointer id is enough for the grip
+class MockPointerEvent extends MouseEvent {
+  pointerId: number;
+
+  constructor(type: string, init: ConstructorParameters<typeof MouseEvent>[1] & { pointerId?: number } = {}) {
+    super(type, init);
+    this.pointerId = init.pointerId ?? 0;
+  }
+}
+
+window.PointerEvent ??= MockPointerEvent as unknown as typeof PointerEvent;
 
 import ObjectListPanel from './ObjectListPanel';
 import { useObjectListStore } from './store';
@@ -357,6 +369,86 @@ describe('ObjectListPanel', () => {
 
       expect(screen.queryByRole('textbox', { name: 'Object name' })).toBeNull();
       expect(within(row('Image, Mark, Layer hidden')).queryByRole('button')).toBeNull();
+    });
+  });
+
+  describe('reorder within a layer', () => {
+    const markOrder = () => Array.from(document.querySelectorAll('g.layer')[1].children).map((child) => child.id);
+
+    test('Alt+Up brings the focused object forward one step as one undo step; at the front it does nothing', () => {
+      renderPanel();
+      act(() => tree().focus());
+      fireEvent.keyDown(tree(), { key: 'ArrowDown' });
+      fireEvent.keyDown(tree(), { key: 'ArrowDown' });
+      expect(tree()).toHaveAttribute('aria-activedescendant', row('Front plate, Text, Mark').id);
+
+      fireEvent.keyDown(tree(), { altKey: true, key: 'ArrowUp' });
+      expect(markOrder()).toEqual(['', 'photo', 'label']);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+
+      // focus stays with the object, now at the front
+      fireEvent.keyDown(tree(), { altKey: true, key: 'ArrowUp' });
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    });
+
+    test('the row menu offers Bring Forward and Send Backward where there is room', async () => {
+      renderPanel();
+      fireEvent.contextMenu(row('Image, Mark'));
+
+      expect(await screen.findByRole('menuitem', { name: /Bring Forward/ })).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(screen.getByRole('menuitem', { name: /Send Backward/ }));
+      expect(markOrder()).toEqual(['', 'photo', 'label']);
+    });
+
+    test('dragging a grip below another row restacks behind it and selects the dragged object', () => {
+      renderPanel();
+
+      const grip = row('Image, Mark').querySelector('[class*="grip"]')!;
+
+      // rows are 32 px tall below a 4 px inset: Mark 4–36, Image 36–68, Front plate 68–100
+      fireEvent.pointerDown(grip, { button: 0, clientY: 50, pointerId: 1 });
+      fireEvent.pointerMove(window, { clientY: 90, pointerId: 1 });
+      expect(mockSelectOnly).toHaveBeenCalledWith([element('photo')], true);
+      // the line below Front plate (68–100), named after its layer
+      expect(document.querySelector('[class*="dropLine"]')).toHaveStyle({ top: '96px' });
+      expect(document.querySelector('[class*="dropLabel"]')).toHaveTextContent('Mark');
+      fireEvent.pointerUp(window, { clientY: 90, pointerId: 1 });
+
+      expect(markOrder()).toEqual(['', 'photo', 'label']);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    });
+
+    test('Escape cancels a drag; another layer is refused', () => {
+      renderPanel('Cut');
+      fireEvent.click(row('Mark, 2 objects'));
+
+      const grip = () => row('Image, Mark').querySelector('[class*="grip"]')!;
+
+      fireEvent.pointerDown(grip(), { button: 0, clientY: 50, pointerId: 1 });
+      fireEvent.pointerMove(window, { clientY: 90, pointerId: 1 });
+      fireEvent.keyDown(window, { key: 'Escape' });
+      fireEvent.pointerUp(window, { clientY: 90, pointerId: 1 });
+      expect(useCanvasStore.getState().drawerMode).toBe('object-list');
+
+      // the Cut heading sits at 100–132 with Mark open
+      fireEvent.pointerDown(grip(), { button: 0, clientY: 50, pointerId: 2 });
+      fireEvent.pointerMove(window, { clientY: 120, pointerId: 2 });
+      fireEvent.pointerUp(window, { clientY: 120, pointerId: 2 });
+
+      expect(markOrder()).toEqual(['', 'label', 'photo']);
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test('no grips while searching or with several objects selected', () => {
+      renderPanel();
+      expect(row('Image, Mark').querySelector('[class*="grip"]')).not.toBeNull();
+
+      reportSelection([element('photo'), element('label')]);
+      expect(row('Image, Mark').querySelector('[class*="grip"]')).toBeNull();
+
+      reportSelection([]);
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search objects' }), { target: { value: 'mark' } });
+      expect(row('Image, Mark').querySelector('[class*="grip"]')).toBeNull();
     });
   });
 

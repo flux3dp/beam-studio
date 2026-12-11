@@ -1,6 +1,13 @@
 import React, { memo, useCallback, useLayoutEffect, useRef, useState } from 'react';
 
-import { CheckOutlined, EyeInvisibleOutlined, LockOutlined, MoreOutlined, RightOutlined } from '@ant-design/icons';
+import {
+  CheckOutlined,
+  EyeInvisibleOutlined,
+  HolderOutlined,
+  LockOutlined,
+  MoreOutlined,
+  RightOutlined,
+} from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { Dropdown, Tooltip } from 'antd';
 import classNames from 'classnames';
@@ -139,12 +146,16 @@ const RenameInput = ({ initialValue, onEnd }: RenameInputProps): React.JSX.Eleme
 };
 
 interface ObjectItemProps extends RowProps<ObjectRow> {
+  /** A single editable object outside a search: its grip can restack it */
+  canDrag: boolean;
   canRename: boolean;
+  isDragged: boolean;
   isMenuOpen: boolean;
   isRenaming: boolean;
   isSelected: boolean;
   /** Built only while the menu is open */
   menuItems: MenuItems | null;
+  onGripPointerDown: (row: ObjectRow, event: React.PointerEvent) => void;
   onMenuAction: (row: ObjectRow, key: string) => void;
   onMenuOpenChange: (row: ObjectRow, isOpen: boolean) => void;
   onRenameEnd: (row: ObjectRow, value: null | string) => void;
@@ -153,13 +164,16 @@ interface ObjectItemProps extends RowProps<ObjectRow> {
 
 export const ObjectItem = memo(
   ({
+    canDrag,
     canRename,
     id,
+    isDragged,
     isFocused,
     isMenuOpen,
     isRenaming,
     isSelected,
     menuItems,
+    onGripPointerDown,
     onMenuAction,
     onMenuOpenChange,
     onPointerActivate,
@@ -191,6 +205,7 @@ export const ObjectItem = memo(
         aria-setsize={row.setSize}
         className={classNames(styles.row, styles.object, {
           [styles.disabled]: Boolean(protection),
+          [styles.dragged]: isDragged,
           [styles.focused]: isFocused,
           [styles.menuOpen]: isMenuOpen,
           [styles.renaming]: isRenaming,
@@ -209,7 +224,14 @@ export const ObjectItem = memo(
         style={style}
         title={isRenaming ? undefined : [shownLabel, details.join(' · ')].join(' — ')}
       >
-        <span aria-hidden="true" />
+        {/* the drag grip: pointer only, the row menu and Alt+Up/Down do the same from the keyboard */}
+        {canDrag ? (
+          <span aria-hidden="true" className={styles.grip} onPointerDown={(event) => onGripPointerDown(row, event)}>
+            <HolderOutlined />
+          </span>
+        ) : (
+          <span aria-hidden="true" />
+        )}
         <span className={styles.glyph} style={color ? { color } : undefined}>
           <TypeGlyph kind={entry.glyph} />
         </span>

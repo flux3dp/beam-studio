@@ -1,20 +1,26 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import { isMac } from '@core/helpers/system-helper';
+import useI18n from '@core/helpers/useI18n';
 
 import styles from './ObjectList.module.scss';
+import type { DropTarget } from './reorder';
 import { useObjectListStore } from './store';
 import type { MenuItems } from './TreeRows';
 import { LayerHeading, ObjectItem } from './TreeRows';
 import type { ObjectRow, Row } from './types';
 import type { RevealRequest } from './useObjectListModel';
+import useRowDrag from './useRowDrag';
 
 /** Rows kept mounted beyond each edge of the viewport */
 const OVERSCAN = 4;
 /** Viewport assumed before the first measurement (and where layout is unavailable) */
 const FALLBACK_VIEWPORT = 480;
+/** The rows' top inset inside the scroller (`.spacer` margin in ObjectList.module.scss) */
+const LIST_INSET = 4;
 
 export interface ActivateOptions {
   /** Where a range starts when no anchor was set yet (Shift+Arrow from the focused row) */
@@ -24,12 +30,16 @@ export interface ActivateOptions {
 }
 
 export interface ObjectTreeProps {
+  canDrag: (row: ObjectRow) => boolean;
+  canDrop: (row: ObjectRow, target: DropTarget) => boolean;
   canRename: (row: ObjectRow) => boolean;
   /** The row's actions menu (Rename is handled here; the rest go to onMenuAction) */
   getMenuItems: (row: ObjectRow) => MenuItems;
   isSearching: boolean;
   label: string;
   onActivate: (row: ObjectRow, options: ActivateOptions) => void;
+  onDragStart: (row: ObjectRow) => void;
+  onDrop: (row: ObjectRow, target: DropTarget) => void;
   /** Escape with focus in the list (and nothing inside it to cancel first) */
   onEscape?: () => void;
   onMenuAction: (row: ObjectRow, key: string) => void;
@@ -59,11 +69,15 @@ const matchesFocusVisible = (element: Element): boolean => {
  * every row has the same height, so positions are arithmetic and scrolling costs the visible window.
  */
 const ObjectTree = ({
+  canDrag,
+  canDrop,
   canRename,
   getMenuItems,
   isSearching,
   label,
   onActivate,
+  onDragStart,
+  onDrop,
   onEscape,
   onMenuAction,
   onRename,
@@ -73,6 +87,7 @@ const ObjectTree = ({
   rows,
   selectedKeys,
 }: ObjectTreeProps): React.JSX.Element => {
+  const { object_list: t } = useI18n();
   const baseId = useId();
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -249,6 +264,28 @@ const ObjectTree = ({
     [focusTree, onRename],
   );
 
+  const { dragView, startDrag } = useRowDrag({
+    canDrop,
+    inset: LIST_INSET,
+    onDrop: (row, target) => {
+      onDrop(row, target);
+      focusTree();
+    },
+    onStart: onDragStart,
+    rowHeight,
+    rows,
+    scrollerRef,
+  });
+  const dragIndex = dragView ? (indexByKey.get(dragView.key) ?? -1) : -1;
+  const dropLayer = dragView?.target ? rows[indexByKey.get(dragView.target.layerKey) ?? -1] : undefined;
+  const dragRow = dragIndex >= 0 ? rows[dragIndex] : undefined;
+  const dropLabel =
+    dropLayer?.kind === 'layer'
+      ? dragRow?.kind === 'object' && dragRow.layer.key !== dropLayer.key
+        ? sprintf(t.move_to_layer, { name: dropLayer.layer.name })
+        : dropLayer.layer.name
+      : null;
+
   const moveFocus = (index: number): null | Row => {
     if (rows.length === 0) return null;
 
@@ -301,6 +338,17 @@ const ObjectTree = ({
         });
       }
     };
+
+    // Alt+Up/Down restack the focused object one step, like the row menu's Move forward/backward
+    if (event.altKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
+      if (current?.kind === 'object') onMenuAction(current, event.key === 'ArrowUp' ? 'forward' : 'backward');
+
+      setIsKeyboard(true);
+      event.preventDefault();
+      event.stopPropagation();
+
+      return;
+    }
 
     const isHandled = match(event.key)
       .with('ArrowDown', () => {
@@ -394,7 +442,7 @@ const ObjectTree = ({
   for (let index = first; index <= last; index += 1) mounted.push(index);
 
   // the active descendant, an open menu and a name being typed stay mounted wherever they scrolled to
-  [focusIndex, menuIndex, renamingIndex].forEach((index) => {
+  [focusIndex, menuIndex, renamingIndex, dragIndex].forEach((index) => {
     if (index >= 0 && (index < first || index > last) && !mounted.includes(index)) mounted.push(index);
   });
 
@@ -404,6 +452,7 @@ const ObjectTree = ({
       aria-label={label}
       aria-multiselectable
       className={styles.tree}
+      data-dragging={dragView?.isActive || undefined}
       data-keyboard={isKeyboard || undefined}
       onBlur={(event) => {
         if (event.target === event.currentTarget) setHasFocus(false);
@@ -446,14 +495,17 @@ const ObjectTree = ({
             />
           ) : (
             <ObjectItem
+              canDrag={canDrag(row)}
               canRename={canRename(row)}
               id={rowId(row.key)}
+              isDragged={Boolean(dragView?.isActive) && index === dragIndex}
               isFocused={isFocused}
               isMenuOpen={index === menuIndex}
               isRenaming={index === renamingIndex}
               isSelected={selectedKeys.has(row.key)}
               key={row.key}
               menuItems={index === menuIndex ? getMenuItems(row) : null}
+              onGripPointerDown={startDrag}
               onMenuAction={handleMenuAction}
               onMenuOpenChange={onMenuOpenChange}
               onPointerActivate={onPointerActivate}
@@ -464,6 +516,11 @@ const ObjectTree = ({
             />
           );
         })}
+        {dragView?.indicatorTop !== null && dragView?.indicatorTop !== undefined && (
+          <div aria-hidden="true" className={styles.dropLine} style={{ top: dragView.indicatorTop }}>
+            {dropLabel && <span className={styles.dropLabel}>{dropLabel}</span>}
+          </div>
+        )}
       </div>
     </div>
   );

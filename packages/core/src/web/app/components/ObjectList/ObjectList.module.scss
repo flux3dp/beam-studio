@@ -387,6 +387,30 @@ $ease: 0.12s ease-out;
     }
   }
 
+  // the grip appears with the pointer, in the column a layer heading uses for its chevron
+  .grip {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    color: $muted;
+    font-size: 12px;
+    cursor: grab;
+    opacity: 0;
+    touch-action: none;
+    transition: opacity $ease;
+  }
+
+  &:hover .grip,
+  .tree[data-keyboard] &.focused .grip {
+    opacity: 1;
+  }
+
+  // the row being dragged stays in place, faded, while the line shows where it will land
+  &.dragged {
+    opacity: 0.4;
+  }
+
   // discoverable and readable, not actionable: the layer badge says why
   &.disabled {
     cursor: default;
@@ -400,4 +424,62 @@ $ease: 0.12s ease-out;
       background: transparent;
     }
   }
+}
+
+// ===== Dragging =====
+
+.tree[data-dragging] {
+  cursor: grabbing;
+
+  .row {
+    cursor: grabbing;
+  }
+
+  // no hover wash under a drag: only the line says where the row goes
+  .row:not(.selected):hover {
+    background: transparent;
+  }
+}
+
+// where the dragged row will land: a line with a small ring at its start, as in the layer list
+.dropLine {
+  position: absolute;
+  z-index: 1;
+  inset-inline: 4px;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: $accent;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -2px;
+    left: -4px;
+    box-sizing: border-box;
+    width: 6px;
+    height: 6px;
+    border: 2px solid $accent;
+    border-radius: 50%;
+    background: #fff;
+  }
+}
+
+// the destination layer, named at the line's end
+.dropLabel {
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  max-width: 160px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: $accent;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

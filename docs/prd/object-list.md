@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress — PRs 1 (find and select) and 2 (name objects) landed 2026-12-11 on `simon-r2-objlist-prd` |
+| Status | In progress — PRs 1–3 (find and select, name objects, reorder inside a layer) landed 2026-12-11 on `simon-r2-objlist-prd` |
 | Author | Product design (Codex) |
 | Created | 2026-12-11 |
 | Target product | Beam Studio, Electron and web, 2D drawing workspace |
@@ -220,7 +220,7 @@ Index direct artwork and search text once on open. Patch changed layer membershi
 |---|---|---|---|
 | 1 · Find and select | Wire the supplied icon above FLUX 101. Ship the desktop/tablet panel, layer projection, temporary-group handling, status, search, virtualisation, keyboard and two-way single/multi-selection. Include guide/mode arbitration, empty states and translations. A user can already select a covered label and edit it in Objects. | A1–A6, desktop portion of A9, A10 for current documents and the scale targets. | Landed 2026-12-11. Feature code in `app/components/ObjectList/`; en + zh-TW strings, other dictionaries pending. Visual and screen-reader passes not yet run. |
 | 2 · Name objects | Add single-row Rename, metadata whitelist, undo and save/load. Names immediately participate in search. | A7, A5 search, old/new .beam, copy/paste and output parity. | Landed 2026-12-11. `data-object-name` allowlisted on circle, ellipse, g, image, line, path, polygon, polyline, rect, text and use (a spec checks the allowlist against `RENAMEABLE_TAGS`). Rename from a double-click on the name or the row menu (⋯, right-click, Shift+F10). Save/reopen and Path Preview parity still to check in the app. |
-| 3 · Reorder inside a layer | Add single-object/group grip, keyboard placement, virtual edge scroll, insertion line, history and cancel. Foreign layers reject drops until PR 4. | A8 within one layer, including blocked rows, no-op, hidden metadata and undo/redo. | Not started |
+| 3 · Reorder inside a layer | Add single-object/group grip, keyboard placement, virtual edge scroll, insertion line, history and cancel. Foreign layers reject drops until PR 4. | A8 within one layer, including blocked rows, no-op, hidden metadata and undo/redo. | Landed 2026-12-11. Pointer grip in the chevron column (no grips while searching or with several objects selected), insertion line named after its layer, edge scrolling, Escape/cancel; Bring Forward and Send Backward in the row menu and on Alt+↑/↓ (the app's existing wording, `topbar.menu` context menu). One `MoveElementCommand` per move. |
 | 4 · Move between layers | Enable existing-layer destinations, named position or header placement, printing-boundary confirmation, colour/selection refresh and one-step history. | A8 across layers, cancellation after scope change, and existing callers of the printing move helper. | Not started |
 | 5 · Phone picker | Expose the compact sheet from CanvasTabBar, with search, protected states, accessible dismissal and single selection. | Phone portion of A2, A3, A5, A6 and A9. | Not started |
 

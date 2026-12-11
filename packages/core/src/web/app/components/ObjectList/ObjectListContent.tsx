@@ -4,12 +4,15 @@ import { SearchOutlined } from '@ant-design/icons';
 import { Button, Input } from 'antd';
 import { sprintf } from 'sprintf-js';
 
+import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import { canRename, renameObject } from './commands';
 import styles from './ObjectList.module.scss';
 import type { ActivateOptions } from './ObjectTree';
 import ObjectTree from './ObjectTree';
+import type { DropTarget } from './reorder';
+import { getStepTarget, planMove, restack } from './reorder';
 import { getProtection, getRange, normalizeQuery } from './rows';
 import { applySelection } from './selection';
 import { useObjectListStore } from './store';
@@ -46,7 +49,7 @@ const ObjectListContent = ({
   const onActivate = useCallback(
     (row: ObjectRow, { fallbackAnchorKey, isRange, isToggle }: ActivateOptions) => {
       const store = useObjectListStore.getState();
-      const isListed = (key: null | string): key is string => Boolean(key) && rows.some((item) => item.key === key);
+      const isListed = (key?: null | string): key is string => Boolean(key) && rows.some((item) => item.key === key);
       const anchor = isListed(store.anchorKey)
         ? store.anchorKey
         : isListed(fallbackAnchorKey)
@@ -98,12 +101,76 @@ const ObjectListContent = ({
 
   const isRenameable = useCallback((row: ObjectRow) => !row.protection && canRename(row.entry), []);
 
-  const getMenuItems = useCallback(
-    (row: ObjectRow): MenuItems => [{ disabled: !isRenameable(row), key: 'rename', label: t.rename }],
-    [isRenameable, t],
+  /**
+   * Restacking needs one editable object outside a search: a filtered list hides the neighbours a
+   * position is relative to, and a multi-selection holds its members in a temporary group.
+   */
+  const canReorder = useCallback(
+    (row: ObjectRow) => !row.protection && !isSearching && selectedKeys.size <= 1,
+    [isSearching, selectedKeys],
   );
 
-  const onMenuAction = useCallback(() => {}, []);
+  const canDrop = useCallback(
+    (row: ObjectRow, target: DropTarget) =>
+      canReorder(row) && planMove(projection, row.entry, target, { allowCrossLayer: false }) !== null,
+    [canReorder, projection],
+  );
+
+  /** Revalidated against the document as it is at the drop; anything stale or unchanged commits nothing */
+  const onDrop = useCallback(
+    (row: ObjectRow, target: DropTarget) => {
+      if (!canReorder(row)) return;
+
+      const plan = planMove(projection, row.entry, target, { allowCrossLayer: false });
+
+      if (plan) restack(plan);
+    },
+    [canReorder, projection],
+  );
+
+  // a grip drags the row it belongs to: that row becomes the selection, as a click would make it
+  const onDragStart = useCallback(
+    (row: ObjectRow) => {
+      if (!selectedKeys.has(row.key)) onActivate(row, { isRange: false, isToggle: false });
+    },
+    [onActivate, selectedKeys],
+  );
+
+  const getStep = useCallback(
+    (row: ObjectRow, direction: -1 | 1) => {
+      if (!canReorder(row)) return null;
+
+      const target = getStepTarget(projection, row.entry, direction);
+
+      return target && planMove(projection, row.entry, target, { allowCrossLayer: false }) ? target : null;
+    },
+    [canReorder, projection],
+  );
+
+  const getMenuItems = useCallback(
+    (row: ObjectRow): MenuItems => {
+      const alt = isMac() ? '⌥' : 'Alt+';
+
+      return [
+        { disabled: !isRenameable(row), key: 'rename', label: t.rename },
+        { type: 'divider' },
+        { disabled: !getStep(row, -1), extra: `${alt}↑`, key: 'forward', label: t.move_forward },
+        { disabled: !getStep(row, 1), extra: `${alt}↓`, key: 'backward', label: t.move_backward },
+      ];
+    },
+    [getStep, isRenameable, t],
+  );
+
+  const onMenuAction = useCallback(
+    (row: ObjectRow, key: string) => {
+      if (key !== 'forward' && key !== 'backward') return;
+
+      const target = getStep(row, key === 'forward' ? -1 : 1);
+
+      if (target) onDrop(row, target);
+    },
+    [getStep, onDrop],
+  );
 
   const onRename = useCallback(
     (row: ObjectRow, value: string) => {
@@ -179,11 +246,15 @@ const ObjectListContent = ({
       ) : (
         <>
           <ObjectTree
+            canDrag={canReorder}
+            canDrop={canDrop}
             canRename={isRenameable}
             getMenuItems={getMenuItems}
             isSearching={isSearching}
             label={t.tree_label}
             onActivate={onActivate}
+            onDragStart={onDragStart}
+            onDrop={onDrop}
             onEscape={onEscape}
             onMenuAction={onMenuAction}
             onRename={onRename}
