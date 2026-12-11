@@ -68,7 +68,7 @@ describe('MaterialPickerTrigger', () => {
 
   test.each([
     ['a built-in shows its material’s swatch', { isDefault: true, key: 'wood_3mm_cutting' }, 'wood', true],
-    ['a material without a photo shows its tile', { isDefault: true, key: 'acrylic_3mm_cutting' }, 'acrylic', false],
+    ['clear acrylic shows its own swatch', { isDefault: true, key: 'acrylic_3mm_cutting' }, 'acrylic', true],
     ['a preset of My presets shows its tile', { name: 'Friday acrylic' }, 'custom', false],
     ['Custom shows a neutral tile', undefined, 'neutral', false],
   ])('%s beside the current preset', (_, currentPreset, tone, hasPhoto) => {

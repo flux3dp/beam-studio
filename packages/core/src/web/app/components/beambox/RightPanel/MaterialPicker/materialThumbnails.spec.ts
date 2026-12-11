@@ -27,14 +27,27 @@ describe('materialThumbnails', () => {
     expect(MATERIAL_PHOTO_DIR).toBe('core-img/materials');
   });
 
-  test('only exact and close matches have a photo', () => {
+  test('every material of presetNames.ts has a photo of its own substrate', () => {
+    Object.values(presetNames).forEach(({ material }) => expect(materialPhotos[material]).toBeDefined());
     expect(getMaterialPhotoSrc('wood')).toBe('core-img/materials/wood-board.jpg');
-    expect(getMaterialPhotoSrc('mdf')).toBe('core-img/materials/mdf.jpg');
-    // clear acrylic, leather, glass: no photo; black ABS, iron, galvanised steel: too weak a match
-    ['acrylic', 'leather', 'glass', 'black_abs', 'iron', 'galvanized_steel'].forEach((material) =>
-      expect(getMaterialPhotoSrc(material)).toBeNull(),
-    );
+    expect(getMaterialPhotoSrc('galvanized_steel')).toBe('core-img/materials/galvanized-steel.jpg');
+    // grades of one material share its photo
+    expect(getMaterialPhotoSrc('stainless_steel_430')).toBe(getMaterialPhotoSrc('stainless_steel'));
+    expect(getMaterialPhotoSrc('unknown')).toBeNull();
     expect(getMaterialPhotoSrc(undefined)).toBeNull();
+  });
+
+  test('every photo is a 160 × 160 JPEG under 14 KB', () => {
+    new Set(Object.values(materialPhotos)).forEach((file) => {
+      const data = fs.readFileSync(path.join(photoDir, file!));
+      // the SOF0 (baseline) frame header holds the height and width
+      const sof = data.indexOf(Buffer.from([0xff, 0xc0]));
+
+      expect(data.subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
+      expect(sof).toBeGreaterThan(0);
+      expect([data.readUInt16BE(sof + 5), data.readUInt16BE(sof + 7)]).toEqual([160, 160]);
+      expect(data.length).toBeLessThan(14 * 1024);
+    });
   });
 
   test('gives the family of a material, or none', () => {

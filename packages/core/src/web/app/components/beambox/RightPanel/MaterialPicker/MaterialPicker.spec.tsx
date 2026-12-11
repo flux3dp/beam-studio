@@ -171,7 +171,7 @@ describe('MaterialPicker', () => {
     expect(within(dialog()).queryByRole('spinbutton')).toBeNull();
   });
 
-  test('shows each material’s swatch, or its tinted tile where there is no photo', () => {
+  test('shows each material’s swatch, and the My presets tile', () => {
     renderPicker();
 
     const swatch = (name: string) =>
@@ -179,11 +179,7 @@ describe('MaterialPicker', () => {
 
     expect(swatch('Wood')).toBe('core-img/materials/wood-board.jpg');
     expect(swatch('Metal')).toBe('core-img/materials/stainless-steel.jpg');
-    // clear acrylic has no photo
-    expect(swatch('Acrylic')).toBeUndefined();
-    expect(
-      within(dialog()).getByRole('heading', { name: 'Acrylic' }).querySelector('[data-tone="acrylic"] svg'),
-    ).not.toBeNull();
+    expect(swatch('Acrylic')).toBe('core-img/materials/acrylic.jpg');
     expect(
       within(dialog()).getByRole('heading', { name: 'My presets' }).querySelector('[data-tone="custom"]'),
     ).not.toBeNull();

@@ -18,10 +18,12 @@ describe('MaterialThumbnail', () => {
     expect(img).toHaveAttribute('loading', 'lazy');
   });
 
-  test('a material without a photo gets its family’s tinted tile', () => {
+  test('a photo that cannot load gives way to its family’s tinted tile', () => {
     const { container } = render(<MaterialThumbnail material="leather" />);
     const tile = container.firstElementChild!;
 
+    expect(tile.querySelector('img')).toHaveAttribute('src', 'core-img/materials/leather.jpg');
+    fireEvent.error(tile.querySelector('img')!);
     expect(tile).toHaveAttribute('data-tone', 'leather');
     expect(tile).toHaveClass('size-32');
     expect(tile.querySelector('img')).toBeNull();
