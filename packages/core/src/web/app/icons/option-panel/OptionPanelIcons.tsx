@@ -2,6 +2,7 @@ import AlignCenter from './align-center.svg';
 import AlignLeft from './align-left.svg';
 import AlignRight from './align-right.svg';
 import Color from './color.svg';
+import DashedLine from './dashed-line.svg';
 import InfillPartial from './infill-partial.svg';
 import Infill from './infill.svg';
 import Justify from './justify.svg';
@@ -19,6 +20,7 @@ export default {
   AlignLeft,
   AlignRight,
   Color,
+  DashedLine,
   Infill,
   InfillPartial,
   Justify,

@@ -16,6 +16,15 @@
   min-height: 24px;
   gap: 8px;
 }
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  svg {
+    font-size: 24px;
+  }
+}
 .hint {
   color: variables.$secondary-gray;
   font-size: 12px;
@@ -23,7 +32,7 @@
 .fields {
   display: grid;
   gap: 4px;
-  padding: 4px 0 0 12px;
+  padding: 4px 0 0 28px; // under the label text, past the 24px icon and its 4px gap
 }
 
 .mobile {

@@ -4,6 +4,7 @@ import { Pagination, Select } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import constant from '@core/app/actions/beambox/constant';
+import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
@@ -108,7 +109,10 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
       <div className={styles.toggles}>
         {infill}
         <div className={styles.row}>
-          <label htmlFor="dashed-line">{t.title}</label>
+          <label className={styles.label} htmlFor="dashed-line">
+            <OptionPanelIcons.DashedLine />
+            {t.title}
+          </label>
           <SelectionSwitch
             aria-description={disabled ? t.disabled : undefined}
             aria-label={t.title}
