@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { MenuEvents, TabEvents } from '@core/app/constants/ipcEvents';
@@ -32,8 +33,10 @@ const useWebMenuEntries = (): MenuEntriesState => {
 /**
  * Desktop: the native menu snapshot, asked for when the palette opens and again when the menu is
  * rebuilt or the tab gets the focus back. Settings and articles stay searchable while it loads.
+ * Once a command is chosen (`frozenRef`) no new snapshot is asked for: each one replaces the main
+ * process's tokens, which would turn the chosen command away as unavailable while the palette closes.
  */
-const useNativeMenuEntries = (enabled: boolean): MenuEntriesState => {
+const useNativeMenuEntries = (enabled: boolean, frozenRef?: RefObject<boolean>): MenuEntriesState => {
   const [state, setState] = useState<Omit<MenuEntriesState, 'retry'>>({
     entries: [],
     status: enabled ? 'loading' : 'ready',
@@ -60,7 +63,9 @@ const useNativeMenuEntries = (enabled: boolean): MenuEntriesState => {
   useEffect(() => {
     if (!enabled) return undefined;
 
-    const reload = () => void load();
+    const reload = () => {
+      if (!frozenRef?.current) void load();
+    };
 
     reload();
     communicator.on(MenuEvents.UpdateMenu, reload);
@@ -72,15 +77,15 @@ const useNativeMenuEntries = (enabled: boolean): MenuEntriesState => {
       communicator.off(MenuEvents.UpdateMenu, reload);
       communicator.off(TabEvents.TabFocused, reload);
     };
-  }, [enabled, load]);
+  }, [enabled, frozenRef, load]);
 
   return { ...state, retry: () => void load() };
 };
 
-export const useMenuEntries = (): MenuEntriesState => {
+export const useMenuEntries = (frozenRef?: RefObject<boolean>): MenuEntriesState => {
   const web = isWeb();
   const webState = useWebMenuEntries();
-  const nativeState = useNativeMenuEntries(!web);
+  const nativeState = useNativeMenuEntries(!web, frozenRef);
 
   return web ? webState : nativeState;
 };

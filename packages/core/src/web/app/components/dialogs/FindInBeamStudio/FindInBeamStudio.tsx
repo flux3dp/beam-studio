@@ -84,7 +84,9 @@ export const FindInBeamStudio = ({
   const t = lang.find_in_beam_studio;
   const isMobile = useIsMobile();
   const isOnline = useOnline();
-  const { entries, retry, status } = useMenuEntries();
+  // one activation per opening: Enter auto-repeat or a double tap never runs a second command
+  const isCommittedRef = useRef(false);
+  const { entries, retry, status } = useMenuEntries(isCommittedRef);
   const workarea = useDocumentStore((state) => state.workarea);
   const [isOpen, setIsOpen] = useState(true);
   const [query, setQuery] = useState(initialQuery);
@@ -99,8 +101,6 @@ export const FindInBeamStudio = ({
   const inputRef = useRef<InputRef>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const afterCloseRef = useRef<FindAfterClose | undefined>(undefined);
-  // one activation per opening: Enter auto-repeat or a double tap never runs a second command
-  const isCommittedRef = useRef(false);
   const listId = useId();
   const getOptionId = (index: number) => `${listId}-option-${index}`;
 
