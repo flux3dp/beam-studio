@@ -1,7 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { Button, InputNumber, Modal, Progress, Radio } from 'antd';
+import { Button, InputNumber, Modal, Progress, Radio, Spin } from 'antd';
 
+import ShapeIcon from '@core/app/icons/dimension-panel/shape-transform.svg';
+import { useIsMobile } from '@core/app/stores/screenStore';
+import ObjectPanelItem from '../../ObjectPanelItem';
 import english from '@core/app/lang/en';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { commit } from '@core/app/svgedit/warp/commit';
@@ -75,7 +78,7 @@ function Editor({ elem, close }: { elem: SVGElement; close: () => void }) {
     }
   };
 
-  return <Modal open title={t.title} width={600} onCancel={close} onOk={apply} okText={lang.global.apply} cancelText={lang.alert.cancel}
+  return <Modal open classNames={{mask:styles.mask}} title={t.title} width={600} onCancel={close} onOk={apply} okText={lang.global.apply} cancelText={lang.alert.cancel}
     modalRender={(modal)=><div onKeyDown={(e)=>{
       e.stopPropagation();
       if (e.key==='Escape') { e.preventDefault(); close(); }
@@ -98,7 +101,7 @@ function Editor({ elem, close }: { elem: SVGElement; close: () => void }) {
       {scene && mode!=='shear' && <span>{t.hint}</span>}
       {scene && !geometry.field && <span role="alert">{t.invalid}</span>}
       {error && <span role="alert">{error}</span>}
-      {!scene && !error && <span role="status">{t.processing}</span>}
+      {!scene && !error && <span role="status"><Spin size="small"/> {t.processing}</span>}
       {preview?.progress !== undefined && <Progress aria-label={t.processing} percent={Math.round(preview.progress)} />}
       {preview?.failed && <span role="alert">{t.failed}</span>}
     </div>
@@ -106,11 +109,14 @@ function Editor({ elem, close }: { elem: SVGElement; close: () => void }) {
 }
 
 export default function ShapeTransform({ elem }: ShapeTransformProps) {
+  const mobile = useIsMobile();
   const [open, setOpen] = useState(false);
   const t = useI18n().beambox.right_panel.object_panel.shape_transform ?? english.beambox.right_panel.object_panel.shape_transform!;
 
   return <>
-    <Button id="shape-transform" type="text" disabled={!elem} onClick={() => setOpen(true)} aria-label={t.title}>{t.shear}</Button>
+    {mobile ? <ObjectPanelItem.Item id="shape-transform" label={t.title} ariaLabel={t.title} content={<ShapeIcon/>}
+      disabled={!elem} onClick={()=>setOpen(true)} /> : <Button id="shape-transform" type="text" disabled={!elem}
+      icon={<ShapeIcon aria-hidden />} onClick={() => setOpen(true)} title={t.title} aria-label={t.title} />}
     {open && elem && <Editor key={elem.id} elem={elem} close={() => setOpen(false)} />}
   </>;
 }

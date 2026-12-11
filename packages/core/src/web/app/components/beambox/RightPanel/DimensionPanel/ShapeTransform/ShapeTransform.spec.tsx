@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import { useScreenStore } from '@core/app/stores/screenStore';
 import english from '@core/app/lang/en';
 import { commit } from '@core/app/svgedit/warp/commit';
 import { bake, prepareScene, renderImages } from '@core/app/svgedit/warp/scene';
@@ -106,5 +107,18 @@ test('bitmap drag hides the source until release, newer edits cancel the old req
     expect(commit).toHaveBeenCalledTimes(1);
   } finally {
     Object.defineProperty(window,'DOMPoint',{configurable:true,value:originalPoint});
+  }
+});
+
+test('mobile object-panel item opens from the keyboard with its accessible name',async()=>{
+  useScreenStore.setState({isMobile:true});
+  try {
+    render(<ShapeTransform elem={elem}/>);
+    const trigger=screen.getByRole('button',{name:t.title});
+    expect(trigger).toHaveAttribute('tabindex','0');
+    fireEvent.keyDown(trigger,{key:'Enter'});
+    await waitFor(()=>expect(screen.getByRole('radio',{name:t.warp})).toBeEnabled());
+  } finally {
+    act(()=>useScreenStore.setState({isMobile:false}));
   }
 });

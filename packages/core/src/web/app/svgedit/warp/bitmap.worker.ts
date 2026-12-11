@@ -43,17 +43,14 @@ self.onmessage = async ({ data: { box, image, points, blob } }: MessageEvent<Wor
     const worldWidth = Math.hypot(b.x - a.x, b.y - a.y);
     const worldHeight = Math.hypot(c.x - a.x, c.y - a.y);
 
-    // Beam imports explicitly stretch to the viewport. Older centered meet images
-    // supply their fitted corners when the local image dimensions are known.
     const frame = fitted.map((p) => normalize(p, box));
     const density = Math.max(width / worldWidth, height / worldHeight);
     const output = resample(source, createField(points), frame, density, (fraction) => self.postMessage({ progress: Math.round(fraction * 85) }));
 
     canvas.width = output.pixels.width;
     canvas.height = output.pixels.height;
-    const rgba = ctx.createImageData(canvas.width, canvas.height);
+    const rgba = new ImageData(output.pixels.data,canvas.width,canvas.height);
 
-    rgba.data.set(output.pixels.data);
     ctx.putImageData(rgba, 0, 0);
     const original = await encode(canvas);
     let display = original;

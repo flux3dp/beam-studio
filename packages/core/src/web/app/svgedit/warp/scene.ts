@@ -145,19 +145,21 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
 
     if (el.localName !== 'text' && !el.matches(dashShapes)) throw new Error('Unsupported leaf');
 
-    let d = el.localName === 'text' ? await outlineText(el) : shapePath(el);
+    const d = el.localName === 'text' ? await outlineText(el) : shapePath(el);
+    const inScene = (path: string) => new SVGPathData(path).toAbs().normalizeHVZ(false).matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
+    const outline = inScene(d);
+    const bounds = outline.getBounds();
+
+    include(bounds.minX,bounds.minY);
+    include(bounds.maxX,bounds.maxY);
+    let parsed = outline;
     const pattern = readPattern(el);
     const filled = el.getAttribute('fill');
 
     if (pattern.length && !fullColor && (!filled || ['#fff','#ffffff','none'].includes(filled) || el.getAttribute('fill-opacity') === '0')) {
-      d = segmentPath(d, pattern, number(el, 'stroke-dashoffset'), matrix);
+      parsed = inScene(segmentPath(d, pattern, number(el, 'stroke-dashoffset'), matrix));
     } else if (pattern.length) throw new Error('Filled dashed shape');
 
-    const parsed = new SVGPathData(d).toAbs().normalizeHVZ(false).matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
-    const bounds = parsed.getBounds();
-
-    include(bounds.minX,bounds.minY);
-    include(bounds.maxX,bounds.maxY);
     const element = node('path');
 
     copyPaint(el, element);

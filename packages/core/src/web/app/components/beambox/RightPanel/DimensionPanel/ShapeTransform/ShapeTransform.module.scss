@@ -25,3 +25,6 @@
 }
 .controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .body { display: grid; gap: 12px; }
+
+// Keep original canvas artwork out of the isolated editing surface.
+.mask:global(.ant-modal-mask) { background-color: variables.$backgroundColor; }
