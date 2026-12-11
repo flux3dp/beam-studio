@@ -1,55 +1,109 @@
 @use '@core/styles/variables' as variables;
-
-// the current material's swatch and preset name, then Choose material on the same line; the
-// reason wraps under all of them
 @use '../mixins' as panel;
 
 .trigger {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  box-sizing: border-box;
-  min-height: 32px;
-  padding-block: 4px;
-  gap: 4px 8px;
   width: 100%;
+  min-width: 0;
+}
 
-  // 24 px, the height of the button beside it
-  .thumbnail {
-    flex: none;
+.button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  @include panel.focus-ring;
+
+  &:is(:hover, :focus-visible):enabled .field {
+    border-color: #1677ff;
+    background: variables.$light-blue;
   }
 
-  .current {
-    flex: 1 1 64px;
-    padding-top: 2px;
-    min-width: 64px;
-    @include panel.panel-text;
-    font-weight: 400;
-    color: #333;
-    overflow-wrap: break-word;
+  &:is(:hover, :focus-visible):enabled .chevron {
+    color: #1677ff;
   }
 
-  .button {
-    flex: none;
-    max-width: 100%;
-    min-height: 24px;
-    height: auto;
-    padding: 0 7px;
-    line-height: 22px;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    @include panel.focus-ring;
-  }
-
-  .reason {
-    flex-basis: 100%;
-    font-size: 12px;
-    line-height: 16px;
+  &:disabled {
     color: variables.$tertiary-gray;
+    cursor: default;
+
+    .field {
+      background: transparent;
+      box-shadow: none;
+    }
   }
 }
 
-// the phone's preset pill: a 16 px swatch before the name, closer to it than the pill's 12 px gap
-.item-thumbnail {
-  margin-right: -4px;
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 12px 4px 4px;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+  background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 4%);
+  @include panel.panel-text;
+}
+
+.current {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  flex: none;
+  color: variables.$tertiary-gray;
+  font-size: 10px;
+}
+
+.reason,
+.caption {
+  font-size: 12px;
+  line-height: 16px;
+  color: variables.$tertiary-gray;
+}
+
+.reason {
+  display: block;
+  margin-top: 4px;
+  word-break: keep-all;
+}
+
+.phone {
+  flex: none;
+  width: max-content;
+
+  .button {
+    min-height: 48px;
+    gap: 4px;
+  }
+
+  .field {
+    max-width: min(200px, 64vw);
+    min-height: 28px;
+    padding: 4px 8px;
+    border-radius: 20px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .caption {
+    white-space: nowrap;
+  }
 }

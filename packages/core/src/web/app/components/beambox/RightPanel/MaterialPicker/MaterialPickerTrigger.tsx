@@ -1,12 +1,11 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { use, useId, useRef, useState } from 'react';
 
-import { RightOutlined } from '@ant-design/icons';
-import { Button } from 'antd';
-import { Button as MobileButton } from 'antd-mobile';
+import { DownOutlined } from '@ant-design/icons';
+import classNames from 'classnames';
 
 import { PRESET_TITLE_ID } from '@core/app/components/beambox/RightPanel/ConfigPanel/ParameterTitle';
-import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
-import objectPanelItemStyles from '@core/app/components/beambox/RightPanel/ObjectPanelItem.module.scss';
+import { ObjectPanelContext } from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelContext';
+import HintTooltip from '@core/app/components/beambox/RightPanel/HintTooltip';
 import showMaterialTestGenerator from '@core/app/components/Generators/showMaterialTestGenerator';
 import { presetNames } from '@core/app/constants/presetNames';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
@@ -48,7 +47,8 @@ const MaterialPickerTrigger = ({
   const currentId = useId();
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const itemRef = useRef<HTMLDivElement>(null);
+  const isPhone = type === 'panel-item';
+  const { updateActiveKey } = use(ObjectPanelContext);
   const layerNames = useLayerStore((state) => state.selectedLayers);
   const module = useConfigPanelStore((state) => state.module);
   const isLoading = module.value === undefined;
@@ -59,7 +59,7 @@ const MaterialPickerTrigger = ({
       { loading: t.reading_layers, mixed_modules: t.mixed_modules, no_laser_layer: t.no_laser_layer }[blockReason];
 
   const focusLauncher = () => {
-    const launcher = type === 'panel-item' ? itemRef.current : buttonRef.current;
+    const launcher = buttonRef.current;
 
     if (launcher?.isConnected) launcher.focus();
     // the target layers are gone and the panel with them: land on the parameter region
@@ -90,65 +90,53 @@ const MaterialPickerTrigger = ({
         ? 'preset'
         : 'custom';
 
-  const picker = isOpen && (
-    <MaterialPicker onClose={handleClose} onStage={onStage} showGenerator={type === 'default'} type={type} />
-  );
-
-  if (type === 'panel-item') {
-    return (
-      <>
-        <ObjectPanelItem.Item
-          ariaLabel={`${lang.beambox.right_panel.laser_panel.presets}: ${currentLabel ?? ''}, ${reason ?? t.choose_material}`}
-          content={
-            <MobileButton className={objectPanelItemStyles['select-button']} fill="outline" shape="rounded" size="mini">
-              <div className={objectPanelItemStyles['selected-content']}>
-                {!reason && (
-                  <MaterialThumbnail
-                    className={styles['item-thumbnail']}
-                    kind={thumbnailKind}
-                    material={currentMaterial}
-                    size={16}
-                  />
-                )}
-                {reason ?? currentLabel}
-                <RightOutlined />
-              </div>
-            </MobileButton>
-          }
-          id="material-picker-item"
-          label={lang.beambox.right_panel.laser_panel.presets}
-          onClick={() => {
-            if (!reason) setIsOpen(true);
-          }}
-          ref={itemRef}
-        />
-        {picker}
-      </>
-    );
-  }
+  const value = currentLabel || t.choose_material;
+  const hint = [t.choose_material, currentLabel, reason].filter(Boolean).join(' · ');
 
   return (
-    <div aria-labelledby={type === 'default' ? PRESET_TITLE_ID : undefined} className={styles.trigger} role="group">
-      <MaterialThumbnail className={styles.thumbnail} kind={thumbnailKind} material={currentMaterial} size={24} />
-      <span className={styles.current} id={currentId}>
-        {currentLabel}
-      </span>
-      <Button
-        aria-describedby={reason ? `${currentId} ${reasonId}` : currentId}
-        className={styles.button}
-        disabled={!!reason}
-        onClick={() => setIsOpen(true)}
-        ref={buttonRef}
-        size="small"
-      >
-        {t.choose_material}
-      </Button>
-      {reason && (
+    <div
+      aria-labelledby={type === 'default' ? PRESET_TITLE_ID : undefined}
+      className={classNames(styles.trigger, { [styles.phone]: isPhone })}
+      role="group"
+    >
+      <HintTooltip title={isOpen ? undefined : hint}>
+        <button
+          aria-describedby={reason ? `${currentId} ${reasonId}` : currentId}
+          aria-haspopup="dialog"
+          aria-label={t.choose_material}
+          className={styles.button}
+          disabled={!!reason}
+          id={isPhone ? 'material-picker-item' : undefined}
+          onClick={() => {
+            if (isPhone) updateActiveKey(null);
+
+            setIsOpen(true);
+          }}
+          ref={buttonRef}
+          type="button"
+        >
+          <span className={styles.field}>
+            <MaterialThumbnail kind={thumbnailKind} material={currentMaterial} size={isPhone ? 16 : 24} />
+            <span className={styles.current} id={currentId}>
+              {value}
+            </span>
+            <DownOutlined aria-hidden className={styles.chevron} />
+          </span>
+          {isPhone && (
+            <span className={styles.caption} id={reason ? reasonId : undefined}>
+              {reason || lang.beambox.right_panel.laser_panel.presets}
+            </span>
+          )}
+        </button>
+      </HintTooltip>
+      {reason && !isPhone && (
         <span className={styles.reason} id={reasonId}>
           {reason}
         </span>
       )}
-      {picker}
+      {isOpen && (
+        <MaterialPicker onClose={handleClose} onStage={onStage} showGenerator={type === 'default'} type={type} />
+      )}
     </div>
   );
 };

@@ -703,8 +703,11 @@ const lang: ILang = {
       select_import_method: 'Choose how to layer the artwork',
       select_import_module: 'Select Module:',
       sentry: {
-        message: 'Do you agree to automatically upload relevant information to the development team when errors occur?',
-        title: "Let's make Beam Studio better together",
+        dont_send: 'Don’t send',
+        message: 'FLUX receives Beam Studio error details and the model, ID, and firmware version of each machine the app finds.',
+        privacy_hint: 'You can change this anytime in Preferences > Privacy.',
+        send_reports: 'Send reports',
+        title: 'Send error reports automatically?',
       },
       speed_too_high_lower_the_quality: 'Using too high speed at this resolution may result in the lower quality of shading engraving.',
       still_continue: 'Continue',

@@ -705,7 +705,10 @@ export interface ILang {
       select_import_method: string;
       select_import_module: string;
       sentry: {
+        dont_send?: string;
         message: string;
+        privacy_hint?: string;
+        send_reports?: string;
         title: string;
       };
       speed_too_high_lower_the_quality: string;

@@ -1,0 +1,79 @@
+@use '@core/styles/variables' as variables;
+
+.card:global(.ant-modal-content) {
+  padding: 28px;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 12%);
+
+  @media (max-width: 480px) {
+    padding: 24px 20px;
+  }
+}
+
+.header:global(.ant-modal-header) {
+  margin-bottom: 12px;
+}
+
+.glyph {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #f4faff, #e6f4ff);
+  color: #1677ff;
+
+  svg {
+    display: block;
+    width: 32px;
+    height: 32px;
+  }
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 28px;
+  text-wrap: balance;
+  // break CJK between phrases only (at punctuation), never inside a word; auto-phrase segments only
+  // Japanese and would let Chinese break anywhere
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.message,
+.hint {
+  margin: 0;
+  line-height: 20px;
+  text-wrap: pretty;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.hint {
+  margin-top: 8px;
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+}
+
+.footer:global(.ant-modal-footer) {
+  margin-top: 24px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  button {
+    flex: 1 1 0;
+    min-width: max-content;
+    height: 40px;
+    border-radius: 8px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+}

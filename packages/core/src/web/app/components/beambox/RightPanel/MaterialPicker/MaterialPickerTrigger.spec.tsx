@@ -50,7 +50,7 @@ describe('MaterialPickerTrigger', () => {
 
   afterEach(() => jest.useRealTimers());
 
-  test('shows the current preset with Choose material, which opens the picker', () => {
+  test('opens the picker by clicking the displayed preset', () => {
     render(<MaterialPickerTrigger currentLabel="Wood - 3mm Cutting" type="default" />);
 
     const button = screen.getByRole('button', { name: 'Choose material' });
@@ -58,7 +58,9 @@ describe('MaterialPickerTrigger', () => {
     expect(screen.getByRole('group')).toHaveAttribute('aria-labelledby', 'preset-title');
     expect(button).toHaveAccessibleDescription('Wood - 3mm Cutting');
     expect(screen.queryByTestId('picker')).toBeNull();
-    fireEvent.click(button);
+    expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+    expect(button).toHaveTextContent('Wood - 3mm Cutting');
+    fireEvent.click(screen.getByText('Wood - 3mm Cutting'));
     expect(mockPickerProps).toHaveBeenLastCalledWith(
       expect.objectContaining({ onStage: undefined, showGenerator: true, type: 'default' }),
     );
@@ -82,6 +84,28 @@ describe('MaterialPickerTrigger', () => {
     expect(screen.getByRole('button', { name: 'Choose material' })).toHaveAccessibleDescription('Current');
   });
 
+  test.each(['Custom', 'Various Presets', 'Edelstahl – Schwarzweißgravur (Diodenlaser)', 'ステンレス鋼のモノクロ彫刻'])(
+    'keeps the full value “%s” in the field and its focus hint',
+    async (label) => {
+      render(<MaterialPickerTrigger currentLabel={label} type="default" />);
+
+      const button = screen.getByRole('button', { name: 'Choose material' });
+
+      expect(button).toHaveTextContent(label);
+      expect(button).toHaveAccessibleDescription(label);
+      fireEvent.focus(button);
+      await act(async () => {
+        jest.runAllTimers();
+      });
+      expect(screen.getByRole('tooltip')).toHaveTextContent(`Choose material · ${label}`);
+    },
+  );
+
+  test('names the action in the field when there is no current label', () => {
+    render(<MaterialPickerTrigger type="modal" />);
+    expect(screen.getByRole('button', { name: 'Choose material' })).toHaveTextContent('Choose material');
+  });
+
   test('returns focus to Choose material when the picker closes', () => {
     render(<MaterialPickerTrigger currentLabel="Custom" type="default" />);
     fireEvent.click(screen.getByRole('button', { name: 'Choose material' }));
@@ -97,7 +121,7 @@ describe('MaterialPickerTrigger', () => {
     fireEvent.click(screen.getByRole('button', { name: 'mock-generator' }));
     expect(screen.queryByTestId('picker')).toBeNull();
     expect(mockShowMaterialTestGenerator).toHaveBeenCalledWith(false, expect.any(Function));
-    mockShowMaterialTestGenerator.mock.calls[0][1]();
+    act(() => mockShowMaterialTestGenerator.mock.calls[0][1]());
     expect(screen.getByRole('button', { name: 'Choose material' })).toHaveFocus();
   });
 
@@ -142,7 +166,11 @@ describe('MaterialPickerTrigger', () => {
 
     expect(container.querySelector('img')).toHaveAttribute('src', 'core-img/materials/wood-board.jpg');
 
-    const item = screen.getByRole('button', { name: 'Preset: Wood - Engraving, Choose material' });
+    const item = screen.getByRole('button', { name: 'Choose material' });
+
+    expect(screen.getAllByRole('button')).toEqual([item]);
+    expect(item).toHaveAccessibleDescription('Wood - Engraving');
+    expect(item).toHaveTextContent('Preset');
 
     fireEvent.click(item);
     expect(mockPickerProps).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'panel-item' }));
