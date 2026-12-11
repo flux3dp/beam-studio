@@ -82,8 +82,10 @@ describe('Dashboard frame', () => {
     const cards = within(middle).getAllByRole('group');
 
     expect(dialog).toHaveClass('frame');
-    expect(header).toContainElement(screen.getByRole('button', { name: 'Job history' }));
     expect(header).toContainElement(screen.getByRole('button', { name: 'Resend last job…' }));
+    // the job history is a tab, not a second header button
+    expect(within(header as HTMLElement).queryByRole('button', { name: 'Job history' })).not.toBeInTheDocument();
+    expect(screen.getByRole('tablist')).toContainElement(screen.getByRole('tab', { name: 'History' }));
     expect(middle).not.toContainElement(header as HTMLElement);
     expect(middle).not.toContainElement(screen.getByRole('button', { name: 'Close' }));
     expect(middle).not.toContainElement(screen.getByRole('tablist'));

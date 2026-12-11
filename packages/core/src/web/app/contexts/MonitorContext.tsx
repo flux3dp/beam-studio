@@ -186,6 +186,8 @@ interface Context extends State {
   setMonitorMode: (value: Mode) => void;
   setNotificationOfferShown: (shown: boolean) => void;
   setShouldUpdateFileList: (val: boolean) => void;
+  /** Brings the Job tab forward with the job the machine is on now (a resend started from this Dashboard). */
+  showCurrentJob: () => Promise<void>;
   showUploadDialog: () => Promise<void>;
   uploadFile: (file: File) => Promise<void>;
 }
@@ -526,16 +528,27 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
       if (currentReport[key] === undefined || JSON.stringify(currentReport[key]) !== JSON.stringify(report[key])) {
         // console.log(key, 'changed');
+        // the machine was busy at the last report: a run it is still on is no new run
+        const wasBusy = currentReport.st_id > 0;
+
         if (report.st_id > 0 && (mode !== Mode.WORKING || key === 'session')) {
           const keepsCameraMode = mode === Mode.CAMERA && MonitorStatus.allowedCameraStatus.includes(report.st_id);
           const keepsFileMode = mode === Mode.FILE_PREVIEW || mode === Mode.FILE;
 
-          if (!keepsCameraMode && !keepsFileMode) {
+          if (mode === Mode.HISTORY) {
+            // History stays in front, never pulled away by the run's progress: a run that has just
+            // begun is loaded behind it, so the Job tab shows it when the user goes back
+            if (!wasBusy) this.enterWorkingMode(undefined, { keepTab: true });
+          } else if (!keepsCameraMode && !keepsFileMode) {
             console.log('to work mode');
             this.enterWorkingMode();
           }
         } else if (report.st_id === IDLE && !this.isPromark) {
-          if (mode === Mode.WORKING || (mode === Mode.CAMERA && this.modeBeforeCamera === Mode.WORKING)) {
+          if (
+            mode === Mode.WORKING ||
+            (mode === Mode.CAMERA && this.modeBeforeCamera === Mode.WORKING) ||
+            (mode === Mode.HISTORY && wasBusy)
+          ) {
             this.exitWorkingMode();
           }
         }
@@ -746,7 +759,14 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     return { imageBlob, taskTime };
   }
 
-  enterWorkingMode = async (task?: { taskImageURL: string; taskTime: number }): Promise<void> => {
+  /**
+   * Loads the machine's current job into the Job tab and brings that tab forward. With `keepTab`, the tab
+   * showing when the job has loaded stays in front (the job is set up behind the History tab).
+   */
+  enterWorkingMode = async (
+    task?: { taskImageURL: string; taskTime: number },
+    { keepTab = false }: { keepTab?: boolean } = {},
+  ): Promise<void> => {
     if (!task) {
       const taskInfo = await this.getWorkingTaskInfo();
       const { imageBlob, taskTime: newTaskTime } = this.getTaskInfo(taskInfo);
@@ -762,14 +782,15 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       }
 
       this.setState({
-        mode: Mode.WORKING,
+        // read after the wait: the user may have changed tabs meanwhile
+        mode: keepTab ? this.state.mode : Mode.WORKING,
         taskImageURL,
         taskTime,
         totalTaskTime,
       });
     } else {
       this.setState({
-        mode: Mode.WORKING,
+        mode: keepTab ? this.state.mode : Mode.WORKING,
         taskImageURL: task.taskImageURL,
         taskTime: task.taskTime,
         totalTaskTime: task.taskTime,
@@ -777,8 +798,13 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     }
   };
 
+  /** A run started from this Dashboard's job history (Resend): the Job tab comes forward with it */
+  showCurrentJob = (): Promise<void> => this.enterWorkingMode();
+
   exitWorkingMode = (): void => {
     const { filePreviewTarget, mode, previewTask } = this.state;
+    // Camera and History stay in front; only the Job tab's task behind them changes
+    const sideTab = mode === Mode.CAMERA || mode === Mode.HISTORY ? mode : null;
 
     // an opened machine file stays the Job tab's task: Start sends it, so it is also what is shown
     if (filePreviewTarget) {
@@ -786,7 +812,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       const taskImageURL = imageBlob ? URL.createObjectURL(imageBlob) : null;
 
       this.setState({
-        mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.FILE_PREVIEW,
+        mode: sideTab ?? Mode.FILE_PREVIEW,
         taskImageURL,
         taskTime,
         totalTaskTime: taskTime,
@@ -794,7 +820,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       this.modeBeforeCamera = Mode.FILE_PREVIEW;
     } else if (previewTask) {
       this.setState({
-        mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.PREVIEW,
+        mode: sideTab ?? Mode.PREVIEW,
         taskImageURL: previewTask.taskImageURL,
         taskTime: previewTask.taskTime,
         totalTaskTime: previewTask.taskTime,
@@ -802,7 +828,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       this.modeBeforeCamera = Mode.PREVIEW;
     } else {
       this.setState({
-        mode: mode === Mode.CAMERA ? Mode.CAMERA : Mode.FILE,
+        mode: sideTab ?? Mode.FILE,
       });
       this.modeBeforeCamera = Mode.FILE;
     }
@@ -1252,6 +1278,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       setMonitorMode,
       setNotificationOfferShown,
       setShouldUpdateFileList,
+      showCurrentJob,
       showUploadDialog,
       uploadFile,
     } = this;
@@ -1274,6 +1301,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           setMonitorMode,
           setNotificationOfferShown,
           setShouldUpdateFileList,
+          showCurrentJob,
           showUploadDialog,
           uploadFile,
         }}

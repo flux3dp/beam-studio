@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 
-import { HistoryOutlined, RedoOutlined, SendOutlined } from '@ant-design/icons';
+import { RedoOutlined, SendOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 
 import observeSizes from '@core/app/components/monitor/observeSizes';
@@ -8,12 +8,16 @@ import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import styles from './DashboardJobActions.module.scss';
-import { openJobHistory, openResendLastJob } from './open';
+import { openResendLastJob } from './open';
 
 interface DashboardJobActionsProps {
   device: IDeviceInfo;
 }
 
+/**
+ * Resend last job… in the Dashboard header, reachable from every tab; it folds to its icon when the
+ * machine name needs the room. The machine's job history is the Dashboard's History tab.
+ */
 const DashboardJobActions = ({ device }: DashboardJobActionsProps): React.JSX.Element => {
   const { job_history: t } = useI18n();
   const probe = useRef<HTMLDivElement>(null);
@@ -49,29 +53,17 @@ const DashboardJobActions = ({ device }: DashboardJobActionsProps): React.JSX.El
     void open();
   };
 
-  const buttons = (iconOnly: boolean, measuring = false) => (
-    <>
-      <Button
-        aria-label={t.resend_last_job}
-        icon={iconOnly ? <SendOutlined /> : <RedoOutlined />}
-        onClick={measuring ? undefined : (event) => openFrom(event, () => openResendLastJob(device))}
-        tabIndex={measuring ? -1 : undefined}
-        title={t.resend_last_job}
-        type="text"
-      >
-        {iconOnly ? null : t.resend_last_job}
-      </Button>
-      <Button
-        aria-label={t.job_history}
-        icon={<HistoryOutlined />}
-        onClick={measuring ? undefined : (event) => openFrom(event, () => openJobHistory({ machine: device }))}
-        tabIndex={measuring ? -1 : undefined}
-        title={t.job_history}
-        type="text"
-      >
-        {iconOnly ? null : t.job_history}
-      </Button>
-    </>
+  const resendButton = (iconOnly: boolean, measuring = false) => (
+    <Button
+      aria-label={t.resend_last_job}
+      icon={iconOnly ? <SendOutlined /> : <RedoOutlined />}
+      onClick={measuring ? undefined : (event) => openFrom(event, () => openResendLastJob(device))}
+      tabIndex={measuring ? -1 : undefined}
+      title={t.resend_last_job}
+      type="text"
+    >
+      {iconOnly ? null : t.resend_last_job}
+    </Button>
   );
 
   return (
@@ -85,10 +77,10 @@ const DashboardJobActions = ({ device }: DashboardJobActionsProps): React.JSX.El
       onTouchStartCapture={(event) => event.stopPropagation()}
       ref={actions}
     >
-      {buttons(compact)}
+      {resendButton(compact)}
       <div aria-hidden className={styles.measureBox} inert>
         <div className={styles.probe} ref={probe}>
-          {buttons(false, true)}
+          {resendButton(false, true)}
         </div>
       </div>
     </div>

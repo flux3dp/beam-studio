@@ -14,17 +14,14 @@ jest.mock('@core/app/actions/monitor-controller', () => ({
   showMonitor: (...args: unknown[]) => mockShowMonitor(...args),
 }));
 
-jest.mock('./JobHistoryDialog', () => ({
-  __esModule: true,
-  default: () => null,
-  HISTORY_HEADING_ID: 'job-history-heading',
-}));
+jest.mock('./JobHistoryDialog', () => () => null);
+jest.mock('./JobHistoryPanel', () => ({ HISTORY_HEADING_ID: 'job-history-heading' }));
 
 jest.mock('./ResendPreview', () => () => null);
 
 import { Mode } from '@core/app/constants/monitor-constants';
 
-import { setOpenDashboardMachine } from './open';
+import { setOpenDashboard } from './open';
 import { showJobHistory, showResendLastJob, showResendPreview } from './show';
 
 const benchB = { model: 'fbb2', name: 'Bench B', serial: 'FAKESERIAL01', uuid: 'fake-uuid-01' } as any;
@@ -32,10 +29,17 @@ const record = { machine: benchB } as any;
 
 const lastPreviewProps = () => mockAddDialogComponent.mock.calls.at(-1)[1].props;
 
+const mockShowHistory = jest.fn();
+const mockShowRun = jest.fn();
+let clearDashboard: () => void = () => {};
+const openDashboardOf = (key: string) => {
+  clearDashboard = setOpenDashboard({ key, showHistory: mockShowHistory, showRun: mockShowRun });
+};
+
 describe('job history dialogs', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    setOpenDashboardMachine(null);
+    clearDashboard();
     mockIsIdExist.mockReturnValue(false);
   });
 
@@ -57,8 +61,8 @@ describe('job history dialogs', () => {
     expect(mockShowMonitor).toHaveBeenCalledWith(benchB, Mode.WORKING);
   });
 
-  test('from its own Dashboard, the run continues there: no second Dashboard', async () => {
-    setOpenDashboardMachine('FAKESERIAL01');
+  test('from its own Dashboard (History tab or header), the run shows on its Job tab: no second Dashboard', async () => {
+    openDashboardOf('FAKESERIAL01');
     mockIsIdExist.mockImplementation((id: string) => id === 'monitor');
     showResendPreview({ fromHistory: true, recordId: 'H-1' });
     lastPreviewProps().onBeforeStart(record);
@@ -66,16 +70,27 @@ describe('job history dialogs', () => {
     await lastPreviewProps().onStarted(benchB);
     expect(mockPopDialogById).not.toHaveBeenCalledWith('monitor');
     expect(mockShowMonitor).not.toHaveBeenCalled();
+    expect(mockShowRun).toHaveBeenCalledTimes(1);
     expect(typeof lastPreviewProps().onBack).toBe('function');
   });
 
   test('a Dashboard of another machine is closed before Start points the connection elsewhere', () => {
-    setOpenDashboardMachine('FAKESERIAL02');
+    openDashboardOf('FAKESERIAL02');
     mockIsIdExist.mockImplementation((id: string) => id === 'monitor');
     showResendPreview({ recordId: 'H-1' });
     lastPreviewProps().onBeforeStart(record);
 
     expect(mockPopDialogById).toHaveBeenCalledWith('monitor');
+  });
+
+  test('a run on another machine opens that machine’s Dashboard, never another’s Job tab', async () => {
+    openDashboardOf('FAKESERIAL02');
+    mockIsIdExist.mockImplementation((id: string) => id === 'monitor');
+    showResendPreview({ fromHistory: true, recordId: 'H-1' });
+
+    await lastPreviewProps().onStarted(benchB);
+    expect(mockShowRun).not.toHaveBeenCalled();
+    expect(mockShowMonitor).toHaveBeenCalledWith(benchB, Mode.WORKING);
   });
 
   test('an open Work Manager is focused, never opened twice', () => {

@@ -5,14 +5,17 @@ import { Tabs } from 'antd';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import DashboardHistoryTab from '@core/app/components/JobHistory/DashboardHistoryTab';
 import DashboardJobActions from '@core/app/components/JobHistory/DashboardJobActions';
-import { setOpenDashboardMachine } from '@core/app/components/JobHistory/open';
+import { setOpenDashboard } from '@core/app/components/JobHistory/open';
 import deviceConstants from '@core/app/constants/device-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
+import MachineMenuIcons from '@core/app/icons/machine-menu/MachineMenuIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import { getMachineStatusColor } from '@core/helpers/device/machineStatus';
+import { getMachineKey } from '@core/helpers/job-history/format';
 import localeHelper from '@core/helpers/locale-helper';
 import MonitorStatus from '@core/helpers/monitor-status';
 import shortcuts from '@core/helpers/shortcuts';
@@ -42,9 +45,11 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
     onClose,
     report,
     setMonitorMode,
+    showCurrentJob,
     taskImageURL,
     uploadProgress,
   } = React.use(MonitorContext);
+  const machineKey = getMachineKey(device);
   const isPromark = useMemo(() => promarkModels.has(device.model), [device.model]);
   // if Promark, taskMode is always working to prevent FramingTaskManager unmount
   // an opened machine file keeps its preview when the user comes back from Camera or File
@@ -53,11 +58,16 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
   const monitorMode = [Mode.FILE_PREVIEW, Mode.PREVIEW, Mode.WORKING].includes(mode) ? taskMode : mode;
   const [isUploadCompleted, setIsUploadCompleted] = React.useState(true);
 
-  useEffect(() => {
-    setOpenDashboardMachine(device.serial || device.uuid);
-
-    return () => setOpenDashboardMachine(null);
-  }, [device.serial, device.uuid]);
+  // job history finds this Dashboard: a resend started from it shows on the Job tab, its history on History
+  useEffect(
+    () =>
+      setOpenDashboard({
+        key: machineKey,
+        showHistory: () => setMonitorMode(Mode.HISTORY),
+        showRun: () => void showCurrentJob(),
+      }),
+    [machineKey, setMonitorMode, showCurrentJob],
+  );
 
   // F1 (framing) would start behind the Dashboard: take it over, doing nothing, while the Dashboard is open
   useEffect(() => shortcuts.on(['F1'], () => {}, { isBlocking: true }), []);
@@ -106,6 +116,17 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
             </div>
           ),
         },
+    // past jobs, after the live ones; local, so there for every machine and before the connection is up
+    {
+      children: <DashboardHistoryTab machine={{ key: machineKey, name: device.name }} />,
+      key: Mode.HISTORY,
+      label: (
+        <div className={styles.tabLabel}>
+          <MachineMenuIcons.History className={styles.icon} />
+          {LANG.job_history.history_tab}
+        </div>
+      ),
+    },
   ].filter(Boolean) as Array<{ children: null | React.JSX.Element; key: Mode; label: React.JSX.Element }>;
 
   useEffect(() => {

@@ -236,6 +236,29 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
                             </div>
                           </div>
                           <div
+                            class="ant-tabs-tab"
+                            data-node-key="HISTORY"
+                            style="margin-left: 24px;"
+                          >
+                            <div
+                              aria-controls="rc-tabs-test-panel-HISTORY"
+                              aria-selected="false"
+                              class="ant-tabs-tab-btn"
+                              id="rc-tabs-test-tab-HISTORY"
+                              role="tab"
+                              tabindex="-1"
+                            >
+                              <div
+                                class="tabLabel"
+                              >
+                                <svgr-url
+                                  class="icon"
+                                />
+                                history
+                              </div>
+                            </div>
+                          </div>
+                          <div
                             class="ant-tabs-ink-bar ant-tabs-ink-bar-animated"
                           />
                         </div>
@@ -546,6 +569,29 @@ exports[`test Monitor should render correctly 1`] = `
                             </div>
                           </div>
                           <div
+                            class="ant-tabs-tab"
+                            data-node-key="HISTORY"
+                            style="margin-left: 24px;"
+                          >
+                            <div
+                              aria-controls="rc-tabs-test-panel-HISTORY"
+                              aria-selected="false"
+                              class="ant-tabs-tab-btn"
+                              id="rc-tabs-test-tab-HISTORY"
+                              role="tab"
+                              tabindex="-1"
+                            >
+                              <div
+                                class="tabLabel"
+                              >
+                                <svgr-url
+                                  class="icon"
+                                />
+                                history
+                              </div>
+                            </div>
+                          </div>
+                          <div
                             class="ant-tabs-ink-bar ant-tabs-ink-bar-animated"
                           />
                         </div>
@@ -813,6 +859,29 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
                                   </svg>
                                 </span>
                                 label
+                              </div>
+                            </div>
+                          </div>
+                          <div
+                            class="ant-tabs-tab"
+                            data-node-key="HISTORY"
+                            style="margin-left: 24px;"
+                          >
+                            <div
+                              aria-controls="rc-tabs-test-panel-HISTORY"
+                              aria-selected="false"
+                              class="ant-tabs-tab-btn"
+                              id="rc-tabs-test-tab-HISTORY"
+                              role="tab"
+                              tabindex="-1"
+                            >
+                              <div
+                                class="tabLabel"
+                              >
+                                <svgr-url
+                                  class="icon"
+                                />
+                                history
                               </div>
                             </div>
                           </div>

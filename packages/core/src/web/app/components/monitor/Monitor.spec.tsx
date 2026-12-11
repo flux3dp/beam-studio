@@ -1,8 +1,8 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
-import { getOpenDashboardMachine } from '@core/app/components/JobHistory/open';
+import { getOpenDashboard, getOpenDashboardMachine } from '@core/app/components/JobHistory/open';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 
@@ -19,6 +19,10 @@ const mockDashboardJobActions = jest.fn((_props: any) => null);
 
 jest.mock('@core/app/components/JobHistory/DashboardJobActions', () => (props: any) => mockDashboardJobActions(props));
 
+const mockDashboardHistoryTab = jest.fn((_props: any) => <div>Dummy DashboardHistoryTab</div>);
+
+jest.mock('@core/app/components/JobHistory/DashboardHistoryTab', () => (props: any) => mockDashboardHistoryTab(props));
+
 jest.mock('@core/helpers/useI18n', () => () => ({
   beambox: {
     popup: {
@@ -27,6 +31,7 @@ jest.mock('@core/helpers/useI18n', () => () => ({
       },
     },
   },
+  job_history: { history_tab: 'history' },
   monitor: {
     camera: 'camera',
     connecting: 'connecting',
@@ -50,12 +55,14 @@ jest.mock('@core/helpers/monitor-status', () => ({
 
 const mockOnClose = jest.fn();
 const mockSetMonitorMode = jest.fn();
+const mockShowCurrentJob = jest.fn();
 const mockContext = {
   currentPath: ['SD', 'test'],
   mode: Mode.FILE,
   onClose: mockOnClose,
   report: { st_label: 1 },
   setMonitorMode: mockSetMonitorMode,
+  showCurrentJob: mockShowCurrentJob,
   taskImageURL: 'taskImageURL',
 };
 
@@ -83,8 +90,61 @@ describe('test Monitor', () => {
     expect(baseElement).toMatchSnapshot();
     expect(mockGetDisplayStatus).toHaveBeenCalledTimes(1);
     expect(mockGetDisplayStatus).toHaveBeenLastCalledWith(mockContext.report.st_label);
-    // the job history actions of this machine, whatever the Job tab holds
+    // Resend last job… for this machine, whatever the Job tab holds
     expect(mockDashboardJobActions).toHaveBeenCalledWith(expect.objectContaining({ device: { name: 'device' } }));
+  });
+
+  test('History comes after the live tabs and opens on a click', () => {
+    render(
+      <MonitorContext value={mockContext as any}>
+        <Monitor device={{ name: 'device', serial: 'S1', uuid: 'uuid1' } as any} />
+      </MonitorContext>,
+    );
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['taskTab', 'label', 'camera', 'history']);
+    fireEvent.click(screen.getByRole('tab', { name: 'history' }));
+    expect(mockSetMonitorMode).toHaveBeenLastCalledWith(Mode.HISTORY);
+    // the History pane is not built until the tab is opened
+    expect(mockDashboardHistoryTab).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['a Promark', { model: 'fpm1' }, ['taskTab', 'history']],
+    ['a North American', {}, ['taskTab', 'label', 'history']],
+  ])('%s Dashboard still has History', (_, device, tabs) => {
+    mockIsNorthAmerica.mockReturnValue(true);
+    render(
+      <MonitorContext value={mockContext as any}>
+        <Monitor device={{ name: 'device', serial: 'S1', ...device } as any} />
+      </MonitorContext>,
+    );
+
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(tabs);
+  });
+
+  test('the History tab lists this machine’s jobs', () => {
+    render(
+      <MonitorContext value={{ ...mockContext, mode: Mode.HISTORY } as any}>
+        <Monitor device={{ name: 'Bench B', serial: 'S1', uuid: 'uuid1' } as any} />
+      </MonitorContext>,
+    );
+
+    expect(screen.getByRole('tab', { name: 'history' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Dummy DashboardHistoryTab')).toBeInTheDocument();
+    expect(mockDashboardHistoryTab).toHaveBeenLastCalledWith({ machine: { key: 'S1', name: 'Bench B' } });
+  });
+
+  test('job history can bring the History tab or the started run forward', () => {
+    render(
+      <MonitorContext value={mockContext as any}>
+        <Monitor device={{ name: 'device', serial: 'S1', uuid: 'uuid1' } as any} />
+      </MonitorContext>,
+    );
+
+    act(() => getOpenDashboard()!.showHistory());
+    expect(mockSetMonitorMode).toHaveBeenLastCalledWith(Mode.HISTORY);
+    act(() => getOpenDashboard()!.showRun());
+    expect(mockShowCurrentJob).toHaveBeenCalledTimes(1);
   });
 
   it('registers the current machine for resend across a device change and clears it on close', () => {

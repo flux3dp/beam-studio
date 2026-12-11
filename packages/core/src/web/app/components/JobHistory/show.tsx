@@ -6,8 +6,9 @@ import { Mode } from '@core/app/constants/monitor-constants';
 import { getMachineKey } from '@core/helpers/job-history/format';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
-import JobHistoryDialog, { HISTORY_HEADING_ID } from './JobHistoryDialog';
-import { getOpenDashboardMachine } from './open';
+import JobHistoryDialog from './JobHistoryDialog';
+import { HISTORY_HEADING_ID } from './JobHistoryPanel';
+import { getOpenDashboard, getOpenDashboardMachine } from './open';
 import ResendPreview from './ResendPreview';
 
 export const HISTORY_DIALOG_ID = 'job-history';
@@ -25,15 +26,22 @@ const restoreFocus = (element: Element | null): void => {
 const showRunInDashboard = async (device: IDeviceInfo): Promise<void> => {
   popDialogById(HISTORY_DIALOG_ID);
 
-  // started from this machine's Dashboard: the run continues there
-  if (isIdExist(MONITOR_DIALOG_ID) && getOpenDashboardMachine() === getMachineKey(device)) return;
+  const dashboard = getOpenDashboard();
+
+  // started from this machine's Dashboard (its History tab or Resend last job…): the run continues
+  // there, on the Job tab
+  if (isIdExist(MONITOR_DIALOG_ID) && dashboard?.key === getMachineKey(device)) {
+    dashboard.showRun();
+
+    return;
+  }
 
   popDialogById(MONITOR_DIALOG_ID);
   await monitorController.showMonitor(device, Mode.WORKING);
 };
 
 interface ResendOptions {
-  /** opened from the history list, which stays open underneath */
+  /** opened from a history list (Work Manager or a Dashboard's History tab), which stays open underneath */
   fromHistory?: boolean;
   lastOf?: { key: string; name: string };
   recordId?: string;
@@ -75,7 +83,7 @@ export const showResendPreview = ({ fromHistory = false, lastOf, recordId }: Res
 export const showResendLastJob = (device: Pick<IDeviceInfo, 'name' | 'serial' | 'uuid'>): void =>
   showResendPreview({ lastOf: { key: getMachineKey(device), name: device.name } });
 
-/** File → Work Manager… (all machines), Dashboard and Prepare Job File ▾ (one machine) */
+/** File → Work Manager… (all machines) and Prepare Job File ▾ (one machine); a Dashboard has its History tab */
 export const showJobHistory = ({ machine }: { machine?: Pick<IDeviceInfo, 'name' | 'serial' | 'uuid'> } = {}): void => {
   // an open manager is focused, never opened twice
   if (isIdExist(HISTORY_DIALOG_ID)) {

@@ -122,7 +122,7 @@ describe('job history entry points', () => {
     });
   });
 
-  test('both header commands collapse below 120px of name space and retain their focus targets', () => {
+  test('Resend last job… folds to its icon below 120px of name space and keeps its focus', () => {
     let measure: () => void;
     const observer = jest.spyOn(sizing, 'default').mockImplementation((callback) => {
       measure = callback;
@@ -141,20 +141,17 @@ describe('job history entry points', () => {
       const probe = header.querySelector('.probe')!;
       const badge = header.querySelector('[data-monitor-status]')!;
       const resend = screen.getByRole('button', { name: 'Resend last job…' });
-      const history = screen.getByRole('button', { name: 'Job history' });
       const headerWidth = jest.spyOn(header, 'clientWidth', 'get').mockReturnValue(720);
 
       jest.spyOn(badge, 'getBoundingClientRect').mockReturnValue({ width: 80 } as DOMRect);
       jest.spyOn(probe, 'getBoundingClientRect').mockReturnValue({ width: 404 } as DOMRect);
       act(() => measure());
       expect(resend).toHaveTextContent('Resend last job…');
-      expect(history).toHaveTextContent('Job history');
 
       resend.focus();
       headerWidth.mockReturnValue(719);
       act(() => measure());
       expect(resend).toHaveTextContent(/^$/);
-      expect(history).toHaveTextContent(/^$/);
       expect(screen.getByRole('button', { name: 'Resend last job…' })).toBe(resend);
       expect(resend).toHaveFocus();
     } finally {
@@ -162,12 +159,13 @@ describe('job history entry points', () => {
     }
   });
 
-  test('the Dashboard offers both actions for its machine', () => {
+  test('the Dashboard header offers Resend last job… only: its history is the History tab', () => {
     render(<DashboardJobActions device={benchB} />);
 
+    expect(screen.getAllByRole('button')).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /Resend last job…/ }));
     expect(mockOpenResendLastJob).toHaveBeenCalledWith(benchB);
-    fireEvent.click(screen.getByRole('button', { name: /Job history/ }));
-    expect(mockOpenJobHistory).toHaveBeenCalledWith({ machine: benchB });
+    expect(screen.queryByRole('button', { name: /Job history/ })).not.toBeInTheDocument();
+    expect(mockOpenJobHistory).not.toHaveBeenCalled();
   });
 });

@@ -48,11 +48,11 @@ const MaintenanceReminder = ({ device, onAppear }: Props): null | React.JSX.Elem
   const isShowingResult = report?.st_id === DeviceConstants.status.COMPLETED;
   const isEligible = Boolean(completion?.remind && completion.eligibleTaskIds.length > 0);
   // the Job pane is showing: visited Monitor tabs stay mounted, so this card can be rendered while hidden
-  const isActive = mode !== Mode.CAMERA && mode !== Mode.FILE;
+  const isActive = mode !== Mode.CAMERA && mode !== Mode.FILE && mode !== Mode.HISTORY;
 
   useEffect(() => {
-    // claimed only once the card can be seen: a claim made under the File or Camera tab would use up the
-    // machine's one card of the day in every tab without anyone seeing it
+    // claimed only once the card can be seen: a claim made under the File, Camera or History tab would use
+    // up the machine's one card of the day in every tab without anyone seeing it
     if (!isActive || !isShowingResult || !completion || !isEligible || claimedRunId.current === completion.runId) {
       return;
     }

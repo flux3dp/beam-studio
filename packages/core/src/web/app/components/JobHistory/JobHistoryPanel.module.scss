@@ -1,9 +1,19 @@
 @use '@core/styles/variables' as variables;
 
 .container {
+  // job, machine, sent, result, actions; one grid for header, groups and runs, so the columns line up
+  --history-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto;
+
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
 .toolbar {
@@ -52,6 +62,11 @@
   }
 }
 
+.link:global(.ant-btn) {
+  height: auto;
+  padding: 0;
+}
+
 .list {
   :global(.ant-list-pagination) {
     margin-block-start: 12px;
@@ -63,10 +78,9 @@
   padding: 0 !important;
 }
 
-// one grid for header, groups and runs, so the columns line up
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto;
+  grid-template-columns: var(--history-columns);
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -137,6 +151,79 @@
   display: flex;
   justify-content: flex-end;
   gap: 4px;
+}
+
+// The Dashboard's History tab: one machine, so no machine column. The tab pane has a fixed height: the
+// toolbar stays put and the list scrolls under its sticky column header, like the File tab's tiles.
+.dashboard {
+  --history-columns: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 0.8fr) auto;
+
+  height: 100%;
+  min-height: 0;
+  gap: 0;
+
+  .toolbar {
+    flex: none;
+    flex-wrap: nowrap;
+    min-height: 24px;
+    padding: 16px var(--monitor-inset) 4px;
+  }
+
+  .scope {
+    min-width: 0;
+  }
+
+  .link {
+    flex: none;
+  }
+
+  // 4px above, so the focus rings of the Details heading and Back are not cut off by the scroll edge
+  .body {
+    flex: 1 1 0;
+    min-height: 0;
+    padding: 4px var(--monitor-inset) 16px;
+    overflow: auto;
+
+    > * {
+      flex: none;
+    }
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #fff;
+    // covers the 4px above it too, wherever the browser pins it, so no row shows through there
+    box-shadow: 0 -4px 0 #fff;
+  }
+
+  // loading, empty and failure sit in the middle of the pane, as the File tab's empty folder does
+  .notice {
+    flex: 1 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 0;
+    color: #8c8c8c;
+    line-height: 20px;
+    text-align: center;
+  }
+
+  .plate {
+    margin-block-end: 4px;
+  }
+}
+
+// the icon on a soft round plate, as the File tab's empty folder
+.plate {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #f5f5f5;
+  color: #bfbfbf;
+  font-size: 24px;
 }
 
 // narrow screens: name, machine, time and result stacked, then the actions
