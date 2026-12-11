@@ -24,3 +24,107 @@
   flex-wrap: wrap;
   gap: 4px;
 }
+
+// The first-editor invitation: a light, slim strip that reads from its left edge. Machine checklist
+// first, the machine it is for beside it, Dismiss at the trailing edge (on its own line when narrow).
+$accent: #1677ff;
+// darker blues for small text on the pale surfaces, above 4.5:1
+$accent-ink: #0958d9;
+$accent-ink-strong: #003eb3;
+
+.first-link {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 12px;
+  border-bottom: 1px solid rgba($accent, 0.12);
+  background: linear-gradient(90deg, rgba($accent, 0.1) 0%, rgba($accent, 0.04) 40%, #fff 100%);
+  // a small highlight along the upper edge, under the header
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  font-size: 13px;
+  line-height: 20px;
+  color: variables.$primary-gray;
+}
+
+.checklist {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  margin: 0;
+  padding: 0 12px 0 8px;
+  border: 1px solid rgba($accent, 0.3);
+  border-radius: 8px;
+  background: linear-gradient(180deg, #fff 0%, #eaf3ff 100%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 1px 2px rgba($accent, 0.12);
+  color: $accent-ink;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    color 0.2s;
+
+  &:hover {
+    border-color: rgba($accent, 0.5);
+    background: linear-gradient(180deg, #fff 0%, #dcebff 100%);
+    box-shadow:
+      inset 0 1px 0 #fff,
+      0 2px 4px rgba($accent, 0.16);
+    color: $accent-ink-strong;
+  }
+
+  &:active {
+    background: #d6e8ff;
+    box-shadow: inset 0 1px 2px rgba($accent-ink, 0.16);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $accent;
+    outline-offset: 2px;
+  }
+}
+
+// the machine menu's checklist glyph; its 30-grid drawing fills about 60% of the 1em box
+.checklist-icon {
+  display: inline-flex;
+  font-size: 20px;
+  color: $accent;
+
+  svg {
+    display: block;
+  }
+}
+
+.context {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+// a quiet text button; antd's own hover darkens it
+.first-link .dismiss:global(.ant-btn) {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: variables.$tertiary-gray;
+}
+
+@media (pointer: coarse) {
+  .checklist {
+    height: 44px;
+    padding: 0 16px 0 12px;
+  }
+
+  .first-link .dismiss:global(.ant-btn) {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+  }
+}

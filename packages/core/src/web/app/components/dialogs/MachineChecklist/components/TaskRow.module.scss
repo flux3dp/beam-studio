@@ -1,34 +1,79 @@
 @use '@core/styles/variables' as variables;
 
+// the ink of a saved Done: the medallion's stroke, also the word beside it (above 4.5:1 on white)
+$done-ink: #14785a;
+$medallion-size: 44px;
+
+// tile | title, status, actions; soft corners, a tinted hairline between rows
 .row {
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px 0;
-  border-top: 1px solid variables.$panelBorderColor;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+
+  // the divider stops short of the rounded corners
+  & + &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 12px;
+    left: 12px;
+    height: 1px;
+    background: rgba(variables.$primary-blue, 0.1);
+  }
+
+  // a saved or unsaved Done: a light mint wash behind the row, fading out to the right
+  &.done {
+    background: linear-gradient(90deg, rgba(#e3f6ee, 0.9) 0%, rgba(#e3f6ee, 0) 75%);
+  }
+
+  // the 40 px tile centred on the 44 px status line
+  > :first-child {
+    margin-top: 2px;
+  }
 }
 
+.main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+// title and status share a line as tall as the medallion, so nothing moves when it arrives
 .head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-height: $medallion-size;
 }
 
 .title {
+  min-width: 0;
   font-size: 14px;
   font-weight: 500;
+  line-height: 20px;
   color: variables.$primary-gray;
 }
 
-// the state is spelled out beside the task, never shown by colour alone
+// the state is spelled out beside the task, never shown by colour or the check alone
 .status {
+  display: flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
   font-size: 13px;
+  line-height: 20px;
   color: variables.$tertiary-gray;
 
   &.done {
-    color: variables.$status-normal;
+    font-weight: 500;
+    color: $done-ink;
   }
 
   &.skipped {
@@ -36,9 +81,17 @@
   }
 }
 
+// the medallion's place, held open before Done so the title keeps its width
+.badge {
+  display: flex;
+  width: $medallion-size;
+  height: $medallion-size;
+}
+
 .unsaved {
   color: variables.$status-critical;
   font-style: normal;
+  font-weight: 400;
 }
 
 .reason {
@@ -51,4 +104,18 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+// a narrow sheet: the status goes under the title, and an empty medallion place takes no room
+@container (max-width: 340px) {
+  .head {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .badge:empty {
+    display: none;
+  }
 }

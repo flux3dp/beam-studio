@@ -6,24 +6,32 @@
   gap: 12px;
 }
 
+// the task's tile beside its title and the machine, as in the list
 .head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .title {
   margin: 0;
   font-size: 15px;
   font-weight: 500;
+  line-height: 22px;
   color: variables.$primary-gray;
 }
 
 .machine {
   font-size: 13px;
+  line-height: 18px;
   color: variables.$tertiary-gray;
+  overflow-wrap: break-word;
 }
 
 .text {

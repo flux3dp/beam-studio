@@ -332,6 +332,105 @@ describe('MachineChecklist', () => {
     });
   });
 
+  describe('icons and the large check (AC2)', () => {
+    const medallion = (task: string) => within(row(task)).queryByTestId('check-medallion');
+    const summaryCheck = () =>
+      screen.getByTestId('checklist-summary').parentElement!.querySelector('[data-testid="check-medallion"]');
+
+    test('each row starts with its own decorative tile; a skipped one is muted', () => {
+      open(KEY_A);
+
+      ['camera-basic', 'test-engraving', 'maintenance-review'].forEach((task) => {
+        const tile = within(row(task)).getByTestId(`tile-${task}`);
+
+        expect(tile).toHaveAttribute('aria-hidden', 'true');
+        expect(row(task).firstElementChild).toBe(tile);
+      });
+
+      fireEvent.click(within(row('maintenance-review')).getByText(t.skip));
+      expect(within(row('maintenance-review')).getByTestId('tile-maintenance-review')).toHaveClass('muted');
+      expect(within(row('maintenance-review')).getByTestId('status-maintenance-review')).toHaveTextContent(
+        t.status.skipped,
+      );
+      expect(medallion('maintenance-review')).toBeNull();
+    });
+
+    test('only a saved Done gets the large check, which settles in once when marked here', () => {
+      setTaskStatus(KEY_A, 'test-engraving', 'done');
+      open(KEY_A);
+
+      // a Done read back from storage shows it at rest
+      expect(medallion('test-engraving')).not.toHaveClass('settle');
+      expect(medallion('camera-basic')).toBeNull();
+
+      fireEvent.click(within(row('camera-basic')).getByText(t.already_done));
+      expect(medallion('camera-basic')).toHaveClass('settle');
+      expect(within(row('camera-basic')).getByTestId('status-camera-basic')).toHaveTextContent(t.status.done);
+
+      // taken back, then marked done elsewhere (another tab): no motion
+      fireEvent.click(within(row('camera-basic')).getByText(t.mark_todo));
+      expect(medallion('camera-basic')).toBeNull();
+      act(() => setTaskStatus(KEY_A, 'camera-basic', 'done'));
+      expect(medallion('camera-basic')).not.toHaveClass('settle');
+    });
+
+    test('an unsaved Done keeps its words and Not saved; the check comes with the saved retry', () => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      const set = jest.spyOn(storage, 'set').mockImplementation(() => {
+        throw new Error('QuotaExceededError');
+      });
+
+      open(KEY_A);
+      fireEvent.click(within(row('camera-basic')).getByText(t.already_done));
+
+      expect(within(row('camera-basic')).getByTestId('status-camera-basic')).toHaveTextContent(
+        `${t.status.done} · ${t.not_saved}`,
+      );
+      expect(medallion('camera-basic')).toBeNull();
+      expect(screen.getByTestId('checklist-announcement')).toHaveTextContent(
+        `${t.tasks.camera_basic}: ${t.status.done}`,
+      );
+
+      set.mockRestore();
+      fireEvent.click(screen.getByText(t.retry));
+      expect(medallion('camera-basic')).toHaveClass('settle');
+    });
+
+    test('the last Done collapses the list beside the large check; a mixed list keeps its counts', async () => {
+      open(KEY_A);
+      fireEvent.click(within(row('camera-basic')).getByText(t.already_done));
+      fireEvent.click(within(row('test-engraving')).getByText(t.already_done));
+      fireEvent.click(within(row('maintenance-review')).getByText(t.already_done));
+
+      expect(document.querySelector('[data-task]')).toBeNull();
+      expect(summary()).toBe('3 done · 0 skipped');
+      expect(summaryCheck()).toHaveClass('settle');
+      // no animation stands between the change and its announcement or focus
+      expect(screen.getByTestId('checklist-announcement')).toHaveTextContent(
+        `${t.tasks.maintenance_review}: ${t.status.done}`,
+      );
+      await waitFor(() => expect(screen.getByRole('button', { name: t.show_steps })).toHaveFocus());
+
+      // corrected to skipped: the counts, no check
+      fireEvent.click(screen.getByRole('button', { name: t.show_steps }));
+      fireEvent.click(within(row('maintenance-review')).getByText(t.mark_todo));
+      fireEvent.click(within(row('maintenance-review')).getByText(t.skip));
+      expect(summary()).toBe('2 done · 1 skipped');
+      expect(summaryCheck()).toBeNull();
+    });
+
+    test('a completed list opened again shows the check at rest', () => {
+      setTaskStatus(KEY_A, 'camera-basic', 'done');
+      setTaskStatus(KEY_A, 'test-engraving', 'done');
+      setTaskStatus(KEY_A, 'maintenance-review', 'done');
+      open(KEY_A);
+
+      expect(summaryCheck()).toBeInTheDocument();
+      expect(summaryCheck()).not.toHaveClass('settle');
+    });
+  });
+
   describe('persistence (AC6)', () => {
     test('a denied write is shown as not saved, with a retry', () => {
       jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -365,7 +464,7 @@ describe('MachineChecklist', () => {
       open(KEY_A);
 
       expect(mockCanMakeFirstProject).toHaveBeenCalledWith('fbm1');
-      expect(within(row('test-engraving')).queryByText(guide.title_make)).toBeNull();
+      expect(within(row('test-engraving')).queryByText(guide.make_example)).toBeNull();
       fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
 
       // below the instructions, beside the manual confirmation
@@ -391,12 +490,57 @@ describe('MachineChecklist', () => {
       });
     });
 
+    test('View steps shows this model’s focus film above its directions, and records nothing', () => {
+      const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+      const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+
+      open(KEY_A);
+      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
+
+      const sources = () => [...document.querySelectorAll('source')].map((source) => source.getAttribute('src'));
+
+      // original beamo: without the autofocus add-on unless the owner picks it
+      expect(sources()).toEqual(['video/bm_focus.webm', 'video/bm_focus.mp4']);
+      expect(screen.getByText(en.calibration.please_refocus.beamo)).toBeInTheDocument();
+      expect(screen.getByText(en.calibration.with_af)).toBeInTheDocument();
+      expect(document.querySelectorAll('video')).toHaveLength(1);
+      expect(getDecision(KEY_A, 'test-engraving')).toBeUndefined();
+
+      // Back puts the film away
+      fireEvent.click(screen.getByText(t.back_to_checklist));
+      expect(document.querySelector('video')).toBeNull();
+      expect(pause).toHaveBeenCalled();
+      play.mockRestore();
+      pause.mockRestore();
+    });
+
+    test('a beamo II without the example gets the original beamo II focus film', () => {
+      const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+      const bm2 = {
+        ...deviceA,
+        model: 'fbm2',
+        name: 'Studio',
+        serial: 'FAKESN0009',
+        uuid: 'fake-uuid-9',
+      } as IDeviceInfo;
+
+      rememberMachine(bm2);
+      mockDevices.mockReturnValue([bm2]);
+      open('serial:FAKESN0009');
+      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
+
+      expect(document.querySelector('source')).toHaveAttribute('src', 'video/bm2-focus.webm');
+      expect(screen.getByText(en.calibration.beamo2_autofocus_material)).toBeInTheDocument();
+      expect(screen.getByText(en.first_project_guide.focus_stow_probe)).toBeInTheDocument();
+      play.mockRestore();
+    });
+
     test('with an approved project the row makes it, bound to this machine, and its completion marks this row', () => {
       mockCanMakeFirstProject.mockReturnValue(true);
       open(KEY_A);
 
       expect(within(row('test-engraving')).queryByText(t.view_steps)).toBeNull();
-      fireEvent.click(within(row('test-engraving')).getByRole('button', { name: guide.title_make }));
+      fireEvent.click(within(row('test-engraving')).getByRole('button', { name: guide.make_example }));
 
       expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
       expect(guideOptions().machine).toEqual(machineA);
@@ -423,7 +567,7 @@ describe('MachineChecklist', () => {
     test('the completion marks only the machine the guide was opened for', () => {
       mockCanMakeFirstProject.mockReturnValue(true);
       open(KEY_A);
-      fireEvent.click(within(row('test-engraving')).getByText(guide.title_make));
+      fireEvent.click(within(row('test-engraving')).getByText(guide.make_example));
 
       const { onBackToChecklist, onComplete } = guideOptions();
 
@@ -445,7 +589,7 @@ describe('MachineChecklist', () => {
       jest.spyOn(console, 'error').mockImplementation(() => {});
       mockCanMakeFirstProject.mockReturnValue(true);
       open(KEY_A);
-      fireEvent.click(within(row('test-engraving')).getByText(guide.title_make));
+      fireEvent.click(within(row('test-engraving')).getByText(guide.make_example));
 
       const set = jest.spyOn(storage, 'set').mockImplementation(() => {
         throw new Error('QuotaExceededError');
