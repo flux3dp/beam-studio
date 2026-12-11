@@ -1,0 +1,17 @@
+// Above the phone canvas and its tab bar, like the other phone sheets (MobileGenerators)
+.sheet {
+  z-index: 100;
+
+  // the list scrolls inside itself (it is virtualised), so the sheet's own scroller only lays out
+  :global(.adm-floating-panel-content) > div:last-child {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  [role='tree'] {
+    flex: 1 1 auto;
+  }
+}

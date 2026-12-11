@@ -58,6 +58,12 @@ jest.mock('@core/helpers/device/camera/previewMode', () => ({
   handlePreviewClick: mockHandlePreviewClick,
 }));
 
+let mockObjectListAvailability: { isAvailable: boolean; reason: null | string } = { isAvailable: true, reason: null };
+
+jest.mock('@core/app/components/ObjectList/useObjectListAvailability', () => ({
+  useObjectListAvailability: () => mockObjectListAvailability,
+}));
+
 const mockToggleDrawerMode = jest.fn();
 let mockMouseMode: string | undefined;
 let mockDrawerMode = 'none';
@@ -107,6 +113,7 @@ describe('test DrawingToolButtonGroup', () => {
     mockMouseMode = undefined;
     mockDrawerMode = 'none';
     mockCompletedCount = 0;
+    mockObjectListAvailability = { isAvailable: true, reason: null };
   });
 
   test('the FLUX 101 button names how many lessons are left', () => {
@@ -180,6 +187,7 @@ describe('test DrawingToolButtonGroup', () => {
   test('the 2D rail opts in to touch-tablet targets', () => {
     const eligible = [
       'Preview',
+      'ObjectList',
       'Flux101',
       'Beamy',
       'Cursor',
@@ -287,6 +295,47 @@ describe('test DrawingToolButtonGroup', () => {
     calls.length = 0;
     fireEvent.click(container.querySelector('#left-Rectangle')!);
     expect(calls.slice(-3)).toEqual(['leaveNodeEditing', 'clearSelection', 'setMouseMode:rect']);
+  });
+
+  test('Object list sits just above FLUX 101 and toggles its panel with the selection kept', () => {
+    const { container, unmount } = render(<DrawingToolButtonGroup className="flux" />);
+    const button = container.querySelector('#left-ObjectList')!;
+
+    // after the flexible separator, immediately before the book
+    expect(button.previousElementSibling).toHaveClass('separator');
+    expect(button.nextElementSibling).toHaveAttribute('id', 'left-Flux101');
+    expect(button).toHaveAttribute('aria-label', 'Object list');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+
+    mockClearSelection.mockClear();
+    fireEvent.click(button);
+    expect(mockToggleDrawerMode).toHaveBeenCalledWith('object-list');
+    expect(mockClearSelection).not.toHaveBeenCalled();
+    unmount();
+
+    mockDrawerMode = 'object-list';
+
+    const open = render(<DrawingToolButtonGroup className="flux" />);
+
+    expect(open.container.querySelector('#left-ObjectList')).toHaveAttribute('aria-expanded', 'true');
+    expect(open.container.querySelector('#left-ObjectList')).toHaveClass('open');
+    open.unmount();
+
+    // the 2D-only list has no place in inner engraving
+    mockInnerEngraving = true;
+    expect(render(<DrawingToolButtonGroup className="flux" />).container.querySelector('#left-ObjectList')).toBeNull();
+  });
+
+  test('Object list is unavailable, with its reason, while the guide is open', () => {
+    mockObjectListAvailability = { isAvailable: false, reason: 'Object list (unavailable while the guide is open)' };
+
+    const { container } = render(<DrawingToolButtonGroup className="flux" />);
+    const button = container.querySelector('#left-ObjectList')!;
+
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('aria-label', 'Object list (unavailable while the guide is open)');
+    fireEvent.click(button);
+    expect(mockToggleDrawerMode).not.toHaveBeenCalled();
   });
 
   test('the Elements button opens its panel with the selection kept, like the E key', () => {

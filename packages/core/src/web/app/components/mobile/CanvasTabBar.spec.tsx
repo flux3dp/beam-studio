@@ -78,12 +78,13 @@ describe('CanvasTabBar', () => {
       'AI Create',
       'Generators',
       'Layer',
+      'Object list',
       'Pen',
       'Document',
       'Settings',
       'Passthrough',
     ]);
-    expect(container.querySelectorAll('.adm-tab-bar-item')).toHaveLength(11);
+    expect(container.querySelectorAll('.adm-tab-bar-item')).toHaveLength(12);
   });
 
   test('pins Undo and Redo outside the scrolling tools, inside the region named Tools', () => {
@@ -167,6 +168,19 @@ describe('CanvasTabBar', () => {
     expect(document).toHaveAttribute('tabindex', '0');
     fireEvent.keyDown(document, { key: 'Enter' });
     expect(showDocumentSettings).toHaveBeenCalledTimes(1);
+  });
+
+  test('Object list, beside Layers, opens its sheet without touching the selection', () => {
+    const { getByText } = renderTabBar();
+    const { setDisplayLayer } = jest.requireMock(
+      '@core/app/components/beambox/RightPanel/contexts/RightPanelController',
+    );
+
+    fireEvent.keyDown(getByText('Object list').closest('.adm-tab-bar-item')!, { key: 'Enter' });
+
+    expect(mockCanvasState.toggleDrawerMode).toHaveBeenCalledWith('object-list');
+    // the Layers sheet gives way
+    expect(setDisplayLayer).toHaveBeenCalledWith(false);
   });
 
   test('hides the Passthrough tab when Passthrough is off for the document', () => {

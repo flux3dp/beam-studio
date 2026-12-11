@@ -17,6 +17,7 @@ import EditorBrowserCopies from '@core/app/components/browserCopies/EditorBrowse
 import Chat from '@core/app/components/Chat';
 import MobileBeamy from '@core/app/components/Chat/MobileBeamy';
 import ElementPanel from '@core/app/components/dialogs/ElementPanel/ElementPanel';
+import ObjectList from '@core/app/components/ObjectList';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { TimeEstimationButtonContextProvider } from '@core/app/contexts/TimeEstimationButtonContext';
@@ -222,6 +223,7 @@ const SvgEditor = (): ReactNode => {
           </ToolBarDrawer>
         )}
         <ElementPanel />
+        <ObjectList />
       </div>
       {mode === CanvasMode.PathPreview && <PathPreview />}
     </div>
