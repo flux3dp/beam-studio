@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 import { Button } from 'antd';
+import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
@@ -17,6 +18,7 @@ import { countRows, getChecklistRows } from '../utils/rows';
 import { getPrimaryActionState } from '../utils/rowState';
 
 import styles from './ChecklistBody.module.scss';
+import CheckMedallion from './CheckMedallion';
 import MachineHeader from './MachineHeader';
 import TaskRow from './TaskRow';
 import TestEngravingSteps from './TestEngravingSteps';
@@ -47,6 +49,13 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
   const rows = getChecklistRows(machineKey, machine.model, data, unsaved);
   const isComplete = rows.length > 0 && rows.every(({ status }) => status !== 'todo');
   const isCollapsed = isComplete && !expanded;
+  // the collapsed list of a machine whose every row is a saved Done carries the large check
+  const isAllDone = isCollapsed && rows.every(({ status, unsaved: isUnsaved }) => status === 'done' && !isUnsaved);
+  // the machine whose list the user's own last decision just collapsed: its check settles in once
+  const [settlingFor, setSettlingFor] = useState<string>();
+
+  if (settlingFor && (!isCollapsed || settlingFor !== machineKey)) setSettlingFor(undefined);
+
   const taskTitle = (task: ChecklistTask) =>
     match(task)
       .with('camera-basic', () => t.tasks.camera_basic)
@@ -66,6 +75,7 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
 
     if (willComplete && !isComplete) {
       // the last open row closes the list; focus goes to the control that shows it again
+      setSettlingFor(machineKey);
       setExpanded(false);
       setFocusTarget('show-steps');
     } else {
@@ -121,8 +131,11 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
   return (
     <div className={styles.body}>
       <MachineHeader liveDevices={liveDevices} machine={machine} onChange={changeMachine} />
-      <div className={styles.summary}>
-        <span data-testid="checklist-summary">{sprintf(t.summary, countRows(rows))}</span>
+      <div className={classNames(styles.summary, { [styles.complete]: isAllDone })}>
+        {isAllDone && <CheckMedallion settle={settlingFor === machineKey} />}
+        <span className={styles.counts} data-testid="checklist-summary">
+          {sprintf(t.summary, countRows(rows))}
+        </span>
         {isComplete && (
           <Button
             aria-controls={isCollapsed ? undefined : ROWS_ID}

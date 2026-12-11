@@ -1,5 +1,8 @@
 @use '@core/styles/variables' as variables;
 
+// the ink of a saved Done, as in the rows
+$done-ink: #14785a;
+
 .body {
   display: flex;
   flex-direction: column;
@@ -13,6 +16,27 @@
   gap: 8px;
   font-size: 13px;
   color: variables.$tertiary-gray;
+}
+
+// every row a saved Done: the collapsed list becomes a small mint card with the large check
+.complete {
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #e3f6ee 0%, rgba(#e3f6ee, 0.4) 60%, rgba(#e3f6ee, 0.1) 100%);
+  box-shadow: inset 0 0 0 1px rgba($done-ink, 0.1);
+  font-size: 14px;
+
+  .counts {
+    font-weight: 500;
+    color: $done-ink;
+  }
+
+  // Show steps keeps to the trailing edge
+  :global(.ant-btn) {
+    margin-left: auto;
+  }
 }
 
 .error {
@@ -33,8 +57,9 @@
   color: variables.$tertiary-gray;
 }
 
+// the rows' own padding reaches into the dialog's, so their tiles line up with the text above
 .rows {
-  margin: 0;
+  margin: 0 -12px;
   padding: 0;
   list-style: none;
 }

@@ -1843,8 +1843,13 @@ export interface ILang {
     end_guide: string;
     engraving_only: string;
     example_machine: string;
+    focus_caption: string;
     focus_checked: string;
     focus_manual: string;
+    focus_other_head: string;
+    focus_place_material: string;
+    focus_stills: string;
+    focus_stow_probe: string;
     focus_why: string;
     handoff: string;
     handoff_unavailable: string;
@@ -1858,6 +1863,7 @@ export interface ILang {
     make_example: string;
     marked_done: string;
     material: string;
+    media_failed: string;
     move_step: string;
     moved: string;
     new_project_desc: string;
@@ -1905,7 +1911,6 @@ export interface ILang {
     };
     success_title: string;
     target_unclear: string;
-    title_make: string;
     title_read: string;
     unstarted: string;
   };

@@ -1,0 +1,173 @@
+@use '@core/styles/variables' as variables;
+
+// the bright accent of antd buttons, and a deeper blue that keeps small numerals above 4.5:1
+$accent: #1677ff;
+$accent-ink: #0958d9;
+// the films' own light-grey ground, so letterboxing reads as part of the picture
+$media-ground: #f4f5f7;
+
+.demo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  color: variables.$primary-gray;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.accessory {
+  align-self: flex-start;
+}
+
+.compact .accessory {
+  align-self: stretch;
+}
+
+.media {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+// 16:9 like every focus film; contain keeps the whole frame visible at any width
+.frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: $media-ground;
+  box-shadow:
+    0 1px 2px rgba(16, 24, 40, 0.06),
+    0 4px 12px rgba(16, 24, 40, 0.06);
+
+  // a hairline edge drawn above the picture, clear of the native controls
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+    pointer-events: none;
+  }
+}
+
+.video,
+.poster {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: $media-ground;
+}
+
+.caption {
+  font-size: 12px;
+  line-height: 16px;
+  color: variables.$tertiary-gray;
+}
+
+.notice {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(variables.$status-warning, 0.12);
+  font-size: 13px;
+}
+
+.instruction {
+  margin: 0;
+}
+
+// numbered directions; the numerals sit in small pale-blue discs on the first line
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: focus-step;
+
+  > li {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    counter-increment: focus-step;
+
+    &::before {
+      content: counter(focus-step);
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #f5faff 0%, #ddecff 100%);
+      box-shadow: inset 0 0 0 1px rgba($accent, 0.2);
+      color: $accent-ink;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 20px;
+      text-align: center;
+    }
+  }
+}
+
+// beamo II: each direction beside its still, the numeral pinned to the still's corner
+.illustrated > li {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+
+  &::before {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    box-shadow:
+      inset 0 0 0 1px rgba($accent, 0.2),
+      0 1px 2px rgba(16, 24, 40, 0.16);
+  }
+}
+
+.compact .illustrated > li {
+  grid-template-columns: 128px minmax(0, 1fr);
+}
+
+.still {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  outline: 1px solid rgba(0, 0, 0, 0.06);
+  outline-offset: -1px;
+  object-fit: cover;
+  background: $media-ground;
+}
+
+.note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: variables.$tertiary-gray;
+}
+
+.help {
+  &:empty {
+    display: none;
+  }
+
+  // the article list is styled for the guide's panel; keep it flush anywhere
+  ul {
+    margin: 0;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
