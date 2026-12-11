@@ -422,7 +422,7 @@
     "packages/core/src/web/app/components/dialogs/Flux101/Flux101Certificate.module.scss": 2,
     "packages/core/src/web/app/components/dialogs/Flux101/Flux101Dialog.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/Flux101/Flux101Player.module.scss": 2,
-    "packages/core/src/web/app/components/dialogs/Flux101/LessonList.module.scss": 9,
+    "packages/core/src/web/app/components/dialogs/Flux101/LessonList.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/Flux101/PipPlayer.module.scss": 4,
     "packages/core/src/web/app/components/dialogs/FluxCredit.module.scss": 2,
     "packages/core/src/web/app/components/dialogs/FluxIdLogin.module.scss": 7,
