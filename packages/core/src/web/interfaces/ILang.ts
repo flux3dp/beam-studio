@@ -2880,6 +2880,7 @@ export interface ILang {
     | 'result_count'
     | 'result_count_one'
     | 'search_placeholder'
+    | 'select_preset_hint'
     | 'settings_to_apply'
     | 'thickness_and_process'
     | 'thickness_missing'
