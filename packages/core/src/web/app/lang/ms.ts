@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Sesuatu telah berlaku\nSila mulakan semula mesin',
     download: 'Muat Turun',
     extensionNotSupported: 'Format fail ini tidak disokong',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Fail sudah wujud, adakah anda mahu menggantikannya?',
     forceStop: 'Adakah anda mahu membatalkan tugas semasa?',
     go: 'Mula',

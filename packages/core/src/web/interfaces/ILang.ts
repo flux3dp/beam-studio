@@ -2422,6 +2422,7 @@ export interface ILang {
     DEVICE_ERROR: string;
     download: string;
     extensionNotSupported: string;
+    FIELD_MISMATCH: string;
     fileExistContinue: string;
     forceStop: string;
     go: string;

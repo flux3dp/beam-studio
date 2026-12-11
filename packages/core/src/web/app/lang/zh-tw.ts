@@ -2533,6 +2533,7 @@ const lang: ILang = {
     DEVICE_ERROR: '韌體發生錯誤<br/>請重新啟動機器', // Deprecated in FW 3.3.1
     download: '下載',
     extensionNotSupported: '上傳檔案不支援此檔案格式',
+    FIELD_MISMATCH: 'BeamGo 回報的幅面不是 90 mm，無法開始。請匯出錯誤報告並聯絡客服。',
     fileExistContinue: '檔案已存在，是否要覆蓋？',
     forceStop: '是否強制停止現在工作?',
     go: '開始',

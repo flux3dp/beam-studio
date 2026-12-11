@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Ocorreu um erro. Por favor, reinicie a máquina',
     download: 'Baixar',
     extensionNotSupported: 'Este formato de arquivo não é suportado',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'O arquivo já existe, deseja substituí-lo?',
     forceStop: 'Deseja cancelar a tarefa atual?',
     go: 'Iniciar',

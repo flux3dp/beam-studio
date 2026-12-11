@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Etwas ist schief gelaufen\nBitte starte die Maschine neu', // Deprecated in FW 3.3.1
     download: 'herunterladen',
     extensionNotSupported: 'Dieses Dateiformat wird nicht unterstützt.',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Datei existiert bereits, möchten Sie sie ersetzen?',
     forceStop: 'Möchtest du die laufende Aufgabe abbrechen?',
     go: 'Start',

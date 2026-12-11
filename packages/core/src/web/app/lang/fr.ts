@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: "Quelque chose s'est mal passé\\nVeuillez redémarrer la machine",
     download: 'Télécharger',
     extensionNotSupported: "Ce format de fichier n'est pas pris en charge",
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Le fichier existe déjà, voulez-vous le remplacer ?',
     forceStop: 'Voulez-vous annuler la tâche en cours ?',
     go: 'Démarrer',

@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Er ging iets mis. Start de machine opnieuw op.',
     download: 'Downloaden',
     extensionNotSupported: 'Dit bestandsformaat wordt niet ondersteund',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Het bestand bestaat al, wilt u het overschrijven?',
     forceStop: 'Wilt u de huidige taak afbreken?',
     go: 'Start',

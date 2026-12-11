@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Đã xảy ra lỗi\nVui lòng khởi động lại máy',
     download: 'Tải xuống',
     extensionNotSupported: 'Định dạng tệp không được hỗ trợ',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Tệp đã tồn tại, bạn có muốn ghi đè không?',
     forceStop: 'Bạn có muốn hủy công việc hiện tại không?',
     go: 'Bắt đầu',

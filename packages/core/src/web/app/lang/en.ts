@@ -2533,6 +2533,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     DEVICE_ERROR: 'Something went wrong\nPlease restart the machine', // Deprecated in FW 3.3.1
     download: 'Download',
     extensionNotSupported: 'This file format is not supported',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'File already exists, do you want to replace it?',
     forceStop: 'Do you wish to abort current task?',
     go: 'Start',

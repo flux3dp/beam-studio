@@ -2531,6 +2531,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Algo salió mal.\nPor favor, reinicie la máquina.', // Deprecated in FW 3.3.1
     download: 'Descargar',
     extensionNotSupported: 'Este formato de archivo no es compatible',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'El archivo ya existe, ¿desea reemplazarlo?',
     forceStop: '¿Desea cancelar la tarea actual?',
     go: 'Comenzar',

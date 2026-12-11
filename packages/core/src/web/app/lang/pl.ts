@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Coś poszło nie tak\nProszę ponownie uruchomić komputer', // Deprecated in FW 3.3.1
     download: 'Pobierz',
     extensionNotSupported: 'Ten format pliku nie jest obsługiwany',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Plik już istnieje, czy chcesz go zastąpić?',
     forceStop: 'Czy chcesz przerwać bieżące zadanie?',
     go: 'Rozpocznij',

@@ -11,6 +11,7 @@ import type { ItemType } from '@core/app/constants/monitor-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { setVariableTextState, useVariableTextState } from '@core/app/stores/variableText';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
+import { getBeamGoStartRefusal } from '@core/helpers/device/beamgo/startRefusal';
 import doZSpeedLimitTest from '@core/helpers/device/doZSpeedLimitTest';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
 import promarkButtonHandler from '@core/helpers/device/promark/promark-button-handler';
@@ -1032,6 +1033,16 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           setTimeout(() => promarkButtonHandler.setStatus('listening'), 1000);
         } catch (error) {
           this.setState({ uploadProgress: null });
+
+          const refusal = getBeamGoStartRefusal(this.props.device, error);
+
+          if (refusal) {
+            Alert.popUp({ message: refusal, type: AlertConstants.SHOW_POPUP_ERROR });
+            promarkButtonHandler.setStatus('listening');
+
+            return null;
+          }
+
           Alert.popUp(
             withErrorReportConsent(
               {
@@ -1059,7 +1070,10 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       } catch (error) {
         // never rerun on whatever lens happens to be on the machine
         console.error('Failed to rerun the task with its lens', error);
-        Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
+        Alert.popUp({
+          message: getBeamGoStartRefusal(this.props.device, error) ?? LANG.message.unable_to_start,
+          type: AlertConstants.SHOW_POPUP_ERROR,
+        });
 
         return null;
       }

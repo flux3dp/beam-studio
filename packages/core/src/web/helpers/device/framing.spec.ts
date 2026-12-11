@@ -31,6 +31,12 @@ const mockPromarkGet = jest.fn();
 const mockClearSelection = jest.fn();
 const mockOpenMessage = jest.fn();
 const mockCloseMessage = jest.fn();
+const mockPopUpError = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popUp: jest.fn(),
+  popUpError: (...args: unknown[]) => mockPopUpError(...args),
+}));
 
 jest.mock('@core/helpers/variableText', () => ({
   convertVariableText: (...args: any[]) => mockConvertVariableText(...args),
@@ -192,6 +198,19 @@ describe('framing.ts — getCoords frame-preview coordinate logic (via Promark F
     expect(mockStartFraming.mock.calls[0][1]).toBeUndefined();
     expect(deviceMaster.setField).not.toHaveBeenCalled();
     expect(deviceMaster.setGalvoParameters).not.toHaveBeenCalled();
+  });
+
+  test('BeamGo tells the user why Swiftray refused to frame', async () => {
+    mockGetAllLayers.mockReturnValue([makeLayer('beamgo')]);
+    mockGetVisibleElementsAndBBoxes.mockReturnValue([bbox(100, 100, 200, 200)]);
+    mockStartFraming.mockRejectedValueOnce(Object.assign(new Error('FIELD_MISMATCH'), { error: ['FIELD_MISMATCH'] }));
+
+    const manager = new FramingTaskManager({ ...PROMARK_DEVICE, model: 'fbg1' });
+
+    expect(await manager.startFraming(FramingType.Framing, { lowPower: 15 })).toBe(false);
+    expect(mockPopUpError).toHaveBeenCalledWith({
+      message: expect.stringContaining('field size other than 90 mm'),
+    });
   });
 
   describe('Promark lens before every red light run', () => {

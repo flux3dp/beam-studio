@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Errore imprevisto\nRiavvia la macchina',
     download: 'Scarica',
     extensionNotSupported: 'Formato file non supportato',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Il file esiste già, sovrascrivere?',
     forceStop: "Interrompere l'attività corrente?",
     go: 'Avvia',

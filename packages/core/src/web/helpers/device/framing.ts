@@ -24,6 +24,8 @@ import { getRotaryInfo, getSpinningAxis } from '@core/helpers/addOn/rotary';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import getUtilWS from '@core/helpers/api/utils-ws';
 import checkDeviceStatus from '@core/helpers/check-device-status';
+import { getBeamGoStartRefusal } from '@core/helpers/device/beamgo/startRefusal';
+import DeviceErrorHandler from '@core/helpers/device-error-handler';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
@@ -475,6 +477,15 @@ class FramingTaskManager extends EventEmitter {
       console.error('Failed to start the red light run', error);
       this.closeMessage();
       this.changeWorkingStatus(false);
+
+      // BeamGo refuses with a reason the user has to act on (field size, door, tilt), so say why.
+      if (this.device.model === 'fbg1') {
+        alertCaller.popUpError({
+          message:
+            getBeamGoStartRefusal(this.device, error) ??
+            DeviceErrorHandler.translate((error as { error?: string[] })?.error ?? String(error)),
+        });
+      }
 
       return false;
     }

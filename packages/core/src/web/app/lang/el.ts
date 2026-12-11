@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Κάτι πήγε στραβά\\nΠαρακαλώ επανεκκινήστε το μηχάνημα',
     download: 'Λήψη',
     extensionNotSupported: 'Αυτή η μορφή αρχείου δεν υποστηρίζεται',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Το αρχείο υπάρχει ήδη, θέλετε να το αντικαταστήσετε;',
     forceStop: 'Θέλετε να ακυρώσετε την τρέχουσα εργασία;',
     go: 'Έναρξη',

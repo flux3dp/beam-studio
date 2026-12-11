@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Noe gikk galt. Vennligst start maskinen på nytt',
     download: 'Last ned',
     extensionNotSupported: 'Dette filformatet støttes ikke',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Filen finnes allerede, vil du erstatte den?',
     forceStop: 'Ønsker du å avbryte gjeldende oppgave?',
     go: 'Start',

@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: '문제가 발생했습니다. 기계를 다시 시작하세요.', // Deprecated in FW 3.3.1
     download: '다운로드',
     extensionNotSupported: '이 파일 형식은 지원되지 않습니다.',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: '파일이 이미 있습니다. 대체하시겠습니까?',
     forceStop: '현재 작업을 중단하시겠습니까?',
     go: '시작',

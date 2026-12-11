@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: 'Něco je v nepořádku\nRestartujte prosím přístroj', // Deprecated in FW 3.3.1
     download: 'Stáhnout',
     extensionNotSupported: 'Tento formát souboru není podporován',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'Soubor již existuje, přejete si ho nahradit?',
     forceStop: 'Přejete si zrušit současnou úlohu?',
     go: 'Začít',

@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: '固件发生错误\n请重新启动机器', // Deprecated in FW 3.3.1
     download: '下载',
     extensionNotSupported: '上传文件不支持此文件格式',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: '文件已存在，是否要覆盖？',
     forceStop: '是否强制停止现在工作?',
     go: '开始',

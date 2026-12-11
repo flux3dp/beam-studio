@@ -2532,6 +2532,7 @@ const lang: ILang = {
     DEVICE_ERROR: '何かがうまくいかなかった\nマシンを再起動してください', // Deprecated in FW 3.3.1
     download: 'ダウンロード',
     extensionNotSupported: 'このファイル形式はサポートされていません',
+    FIELD_MISMATCH: 'The BeamGo reports a field size other than 90 mm, so it cannot start. Export a bug report and contact support.',
     fileExistContinue: 'ファイルはすでに存在します。ファイルを置き換えますか？',
     forceStop: '現在のタスクをアボートしますか？',
     go: '開始',
