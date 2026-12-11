@@ -6,7 +6,6 @@ import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
-import { getWorkarea } from '@core/app/constants/workarea-constants';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './FirstProjectGuide.module.scss';
@@ -15,6 +14,7 @@ import StepBody, { ACKNOWLEDGMENT_ID } from './StepBody';
 import { useFirstProjectGuideStore } from './store';
 import useStepLabel from './useStepLabel';
 import { focusEditorControl, GO_BUTTON_ID } from './utils/focusControl';
+import { modelLabelOf } from './utils/machine';
 
 interface GuidePanelProps {
   /** the step heading, for a host that has to focus it itself (the sheet, once it has opened) */
@@ -41,6 +41,7 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     isAcknowledged,
     isPaused,
     machine,
+    machineLabel,
     mode,
     next,
     notice,
@@ -69,9 +70,11 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     stepHeadingRef.current?.focus({ preventScroll: true });
   }, [step, stepHeadingRef]);
 
+  const exampleMachine = sprintf(t.example_machine, { model: modelLabelOf(READING_EXAMPLE_MODEL) });
+  // the checklist's own line for the machine when it gave one; an unknown model keeps its name only
   const identity = machine
-    ? `${machine.name} · ${getWorkarea(machine.model).label}`
-    : sprintf(t.example_machine, { model: getWorkarea(READING_EXAMPLE_MODEL).label });
+    ? machineLabel || [machine.name, modelLabelOf(machine.model)].filter(Boolean).join(' · ')
+    : exampleMachine;
 
   const backToChecklist = () => {
     close();
@@ -160,7 +163,7 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     <div className={styles.panel}>
       <div className={styles.header}>
         <h2 className={styles.title} id={titleId}>
-          {isPhysical ? t.title_make : t.title_read}
+          {isPhysical ? t.make_example : t.title_read}
         </h2>
         {variant === 'rail' && (
           <Button
@@ -187,6 +190,8 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
         )}
       </div>
       <p className={styles.identity}>{identity}</p>
+      {/* a machine the app does not know reads the beamo II example, labeled as such */}
+      {machine && !modelLabelOf(machine.model) && <p className={styles.identity}>{exampleMachine}</p>}
       <h3 className={styles.step} ref={stepHeadingRef} tabIndex={-1}>
         {stepLabel}
       </h3>

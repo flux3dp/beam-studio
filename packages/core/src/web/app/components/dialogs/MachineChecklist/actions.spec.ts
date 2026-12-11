@@ -35,6 +35,12 @@ jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChec
 jest.mock('@core/helpers/device/get-device', () => jest.fn());
 jest.mock('@core/helpers/hooks/useDeviceList', () => ({ useDeviceList: () => [] }));
 
+const mockGetSelectedDevice = jest.fn();
+
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  getSelectedDevice: () => mockGetSelectedDevice(),
+}));
+
 import { useFirstProjectGuideStore } from '@core/app/components/FirstProjectGuide/store';
 
 import { makeFirstProject, readFirstProjectGuide } from './actions';
@@ -66,6 +72,8 @@ describe('the checklist hands over to the first project guide', () => {
     reloadMachineProgress();
     useScreenStore.setState({ isMobile: false });
     mockGetApprovedPack.mockReturnValue(null);
+    // machine A is the top bar's selected, discovered machine
+    mockGetSelectedDevice.mockReturnValue(deviceA);
     guide().close();
   });
 
@@ -76,6 +84,8 @@ describe('the checklist hands over to the first project guide', () => {
     expect(guide()).toMatchObject({
       isOpen: true,
       machine: { model: 'fbm1', name: 'Lab A', serial: 'FAKESN0001' },
+      // the checklist's own line, which tells two machines of the same name apart
+      machineLabel: 'Lab A · beamo · 192.168.1.23',
       mode: 'reading',
       onComplete: null,
     });
@@ -101,6 +111,11 @@ describe('the checklist hands over to the first project guide', () => {
 
     expect(guide()).toMatchObject({ isOpen: true, mode: 'physical' });
     expect(getTaskStatus(KEY_A, 'test-engraving')).toBe('todo');
+
+    // reading the same machine's guide never gets the physical edition
+    readFirstProjectGuide(machineA);
+    expect(guide()).toMatchObject({ mode: 'reading', onComplete: null });
+    makeFirstProject(machineA);
 
     walkToInspect();
     await guide().confirmMade();
@@ -139,8 +154,19 @@ describe('the checklist hands over to the first project guide', () => {
   test('on a phone the same row only reads', () => {
     mockGetApprovedPack.mockReturnValue(pack);
     useScreenStore.setState({ isMobile: true });
-    readFirstProjectGuide(machineA);
+    makeFirstProject(machineA);
 
     expect(guide()).toMatchObject({ mode: 'reading', onComplete: null });
+  });
+
+  test('a machine that stopped being the editor target when the guide opens reads, and records nothing', async () => {
+    mockGetApprovedPack.mockReturnValue(pack);
+    mockGetSelectedDevice.mockReturnValue(null);
+    makeFirstProject(machineA);
+
+    expect(guide()).toMatchObject({ mode: 'reading', onComplete: null });
+    walkToInspect();
+    await guide().confirmMade();
+    expect(getDecision(KEY_A, 'test-engraving')).toBeUndefined();
   });
 });

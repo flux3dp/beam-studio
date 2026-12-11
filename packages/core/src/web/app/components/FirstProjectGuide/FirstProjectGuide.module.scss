@@ -83,6 +83,13 @@ $rail-offset-bottom: 40px;
   font-size: 13px;
 }
 
+// why this is the reading edition and how to make the piece instead: soft, not a warning
+.hint {
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(variables.$primary-blue, 0.06);
+}
+
 .step {
   margin: 0;
   font-size: 14px;

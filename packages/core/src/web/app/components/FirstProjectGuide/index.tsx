@@ -17,6 +17,8 @@ import { isSameMachine } from './utils/machine';
 /**
  * Physical edition: tells the store whether the bound machine is still the editor's target, i.e.
  * the selected machine and still discovered. Listens to the existing discovery, adds no polling.
+ * Discovery counts as unknown until its first answer: the opening already found the machine live,
+ * so nothing changes before then, except a different selection.
  */
 const useTargetSync = (): void => {
   const { selectedDevice } = use(CanvasContext);
@@ -25,12 +27,12 @@ const useTargetSync = (): void => {
   const mode = useFirstProjectGuideStore((state) => state.mode);
   const setTargetLive = useFirstProjectGuideStore((state) => state.setTargetLive);
   const isWatching = isOpen && mode === 'physical';
-  const [isDiscovered, setIsDiscovered] = useState(true);
+  const [isDiscovered, setIsDiscovered] = useState<boolean | null>(null);
 
   useEffect(() => {
     if (!isWatching) return undefined;
 
-    setIsDiscovered(true);
+    setIsDiscovered(null);
 
     return discoverManager.register('first-project-guide', (devices) =>
       setIsDiscovered(devices.some((device) => isSameMachine(machine, device))),
@@ -38,8 +40,20 @@ const useTargetSync = (): void => {
   }, [isWatching, machine]);
 
   useEffect(() => {
-    if (isWatching) setTargetLive(isSameMachine(machine, selectedDevice) && isDiscovered);
+    if (!isWatching) return;
+
+    if (!isSameMachine(machine, selectedDevice)) setTargetLive(false);
+    else if (isDiscovered !== null) setTargetLive(isDiscovered);
   }, [isDiscovered, isWatching, machine, selectedDevice, setTargetLive]);
+};
+
+/** At phone width the physical edition becomes the reading edition; widening again does not undo that */
+const usePhoneReadsOnly = (isMobile: boolean): void => {
+  const toReading = useFirstProjectGuideStore((state) => state.toReading);
+
+  useEffect(() => {
+    if (isMobile) toReading();
+  }, [isMobile, toReading]);
 };
 
 /** When the guide closes, focus goes back where it was before it opened, never to the Go button */
@@ -128,6 +142,7 @@ const FirstProjectGuide = (): React.ReactNode => {
 
   useTargetSync();
   useRestoreFocus(isOpen);
+  usePhoneReadsOnly(isMobile && isOpen);
 
   if (!isOpen) return null;
 

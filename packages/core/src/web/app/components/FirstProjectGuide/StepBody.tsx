@@ -5,6 +5,7 @@ import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { useIsMobile } from '@core/app/stores/screenStore';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './FirstProjectGuide.module.scss';
@@ -12,10 +13,28 @@ import HelpLinks from './HelpLinks';
 import { READING_EXAMPLE_MODEL } from './manifest';
 import { useFirstProjectGuideStore } from './store';
 import { focusEditorControl, PREVIEW_BUTTON_ID } from './utils/focusControl';
-import { getPackCopy, getPilotModels } from './utils/packs';
+import { isKnownModel } from './utils/machine';
+import { getApprovedPack, getPackCopy, getPilotModels } from './utils/packs';
 
 /** id of the safety checkbox's text; the physical edition's Next names it as the reason it is unavailable */
 export const ACKNOWLEDGMENT_ID = 'first-project-guide-acknowledgment';
+
+/**
+ * Reading a machine whose model can make the example: why this is the reading edition and how to
+ * get the physical one (a phone never makes it; elsewhere the machine has to be selected and live)
+ */
+const MakeHint = (): React.ReactNode => {
+  const { first_project_guide: t } = useI18n();
+  const isMobile = useIsMobile();
+  const machine = useFirstProjectGuideStore((state) => state.machine);
+  const mode = useFirstProjectGuideStore((state) => state.mode);
+
+  if (mode !== 'reading' || !machine || !getApprovedPack(machine.model)) return null;
+
+  return (
+    <p className={styles.hint}>{isMobile ? t.phone_reading : sprintf(t.live_required, { machine: machine.name })}</p>
+  );
+};
 
 const SafetyBody = (): React.ReactNode => {
   const lang = useI18n();
@@ -26,10 +45,11 @@ const SafetyBody = (): React.ReactNode => {
   const setAcknowledged = useFirstProjectGuideStore((state) => state.setAcknowledged);
   const copy = pack && getPackCopy(pack);
   const pilotModels = getPilotModels();
-  const model = machine?.model ?? READING_EXAMPLE_MODEL;
+  const model = isKnownModel(machine?.model) ? machine.model : READING_EXAMPLE_MODEL;
 
   return (
     <>
+      <MakeHint />
       {copy ? (
         <>
           <p className={styles.project}>{copy.name}</p>
@@ -39,7 +59,6 @@ const SafetyBody = (): React.ReactNode => {
       ) : (
         <>
           <p>{t.reading_intro}</p>
-          {pilotModels.length > 0 && <p>{t.reading_connect}</p>}
           {machine && pilotModels.length > 0 && !pilotModels.includes(machine.model) && (
             <p>
               {sprintf(t.available_for, {
@@ -117,7 +136,7 @@ const PrepareBody = (): React.ReactNode => {
   const machine = useFirstProjectGuideStore((state) => state.machine);
   const pack = useFirstProjectGuideStore((state) => state.pack);
   const [isFocusShown, setIsFocusShown] = useState(false);
-  const model = machine?.model ?? READING_EXAMPLE_MODEL;
+  const model = isKnownModel(machine?.model) ? machine.model : READING_EXAMPLE_MODEL;
   const copy = pack && getPackCopy(pack);
 
   return (

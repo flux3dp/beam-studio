@@ -1843,9 +1843,11 @@ export interface ILang {
     engraving_only: string;
     example_machine: string;
     focus_instructions: string;
+    live_required: string;
     load_failed: string;
     loading_starter: string;
     made_it: string;
+    make_example: string;
     marked_done: string;
     material: string;
     new_project_desc: string;
@@ -1856,10 +1858,10 @@ export interface ILang {
     open_flux_101: string;
     open_starter: string;
     paused: string;
+    phone_reading: string;
     place_text: string;
     placement_checked: string;
     prepare_text: string;
-    reading_connect: string;
     reading_intro: string;
     reconnect: string;
     result_question: string;

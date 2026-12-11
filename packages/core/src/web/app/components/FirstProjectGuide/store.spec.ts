@@ -43,7 +43,10 @@ const store = () => useFirstProjectGuideStore.getState();
 
 const openPhysical = (options = {}) => {
   mockGetApprovedPack.mockReturnValue(pack);
-  store().open({ machine, ...options }, { isMobile: false, opener: null });
+  store().open(
+    { intent: 'make', machine, onComplete: jest.fn(), ...options },
+    { isMobile: false, isTargetLive: true, opener: null },
+  );
 };
 
 /** physical attempt that reached `step` with the starter loaded */
@@ -79,25 +82,66 @@ describe('useFirstProjectGuideStore', () => {
 
   describe('opening', () => {
     test('without a machine it reads, and asks for no pack', () => {
-      store().open({}, { isMobile: false, opener: null });
+      store().open({}, { isMobile: false, isTargetLive: true, opener: null });
 
       expect(store()).toMatchObject({ isOpen: true, machine: null, mode: 'reading', step: 'safety' });
       expect(mockGetApprovedPack).not.toHaveBeenCalled();
     });
 
     test('a machine without an approved pack reads', () => {
-      store().open({ machine: { ...machine, model: 'fbb2' } }, { isMobile: false, opener: null });
+      store().open(
+        { intent: 'make', machine: { ...machine, model: 'fbb2' }, onComplete: jest.fn() },
+        { isMobile: false, isTargetLive: true, opener: null },
+      );
 
       expect(mockGetApprovedPack).toHaveBeenCalledWith('fbb2');
       expect(store()).toMatchObject({ mode: 'reading', pack: null });
     });
 
-    test('a machine with an approved pack gets the physical edition, but never on a phone', () => {
-      openPhysical();
-      expect(store()).toMatchObject({ mode: 'physical', pack });
+    test('a make request for a machine with an approved pack gets the physical edition, but never on a phone', () => {
+      openPhysical({ machineLabel: 'Lab A · beamo · 192.168.1.23' });
+      expect(store()).toMatchObject({ machineLabel: 'Lab A · beamo · 192.168.1.23', mode: 'physical', pack });
+      expect(store().onComplete).toEqual(expect.any(Function));
 
-      store().open({ machine }, { isMobile: true, opener: null });
+      store().open(
+        { intent: 'make', machine, onComplete: jest.fn() },
+        { isMobile: true, isTargetLive: true, opener: null },
+      );
+      expect(store()).toMatchObject({ mode: 'reading', onComplete: null, pack: null });
+    });
+
+    test('reading the same machine stays reading: no pack and no completion, even when one is passed', () => {
+      mockGetApprovedPack.mockReturnValue(pack);
+      store().open(
+        { intent: 'read', machine, onComplete: jest.fn() },
+        { isMobile: false, isTargetLive: true, opener: null },
+      );
+
+      expect(store()).toMatchObject({ mode: 'reading', onComplete: null, pack: null });
+      expect(mockGetApprovedPack).not.toHaveBeenCalled();
+    });
+
+    test('making falls back to reading without a live target or a completion to report to', () => {
+      mockGetApprovedPack.mockReturnValue(pack);
+
+      store().open(
+        { intent: 'make', machine, onComplete: jest.fn() },
+        { isMobile: false, isTargetLive: false, opener: null },
+      );
+      expect(store()).toMatchObject({ mode: 'reading', onComplete: null, pack: null });
+
+      store().open({ intent: 'make', machine }, { isMobile: false, isTargetLive: true, opener: null });
       expect(store()).toMatchObject({ mode: 'reading', pack: null });
+    });
+
+    test('without an intent, a completion asks to make and anything else reads', () => {
+      mockGetApprovedPack.mockReturnValue(pack);
+
+      store().open({ machine, onComplete: jest.fn() }, { isMobile: false, isTargetLive: true, opener: null });
+      expect(store().mode).toBe('physical');
+
+      store().open({ machine }, { isMobile: false, isTargetLive: true, opener: null });
+      expect(store().mode).toBe('reading');
     });
 
     test('opening again starts a fresh attempt', async () => {
@@ -118,7 +162,7 @@ describe('useFirstProjectGuideStore', () => {
 
   describe('reading edition', () => {
     test('goes through the four steps with Next and Back and stores nothing', () => {
-      store().open({}, { isMobile: false, opener: null });
+      store().open({}, { isMobile: false, isTargetLive: true, opener: null });
 
       store().next();
       expect(store().step).toBe('prepare');
@@ -135,7 +179,7 @@ describe('useFirstProjectGuideStore', () => {
     });
 
     test('machine actions do nothing', async () => {
-      store().open({}, { isMobile: false, opener: null });
+      store().open({}, { isMobile: false, isTargetLive: true, opener: null });
       await store().openStarter();
       store().next();
       store().next();
@@ -351,15 +395,43 @@ describe('useFirstProjectGuideStore', () => {
     });
 
     test('the target is not watched in the reading edition', () => {
-      store().open({ machine }, { isMobile: false, opener: null });
+      store().open({ machine }, { isMobile: false, isTargetLive: true, opener: null });
       store().setTargetLive(false);
 
       expect(store().isPaused).toBe(false);
     });
   });
 
+  test('narrowing to a phone turns the physical attempt into reading and drops a load in progress', async () => {
+    await reachPhysical('prepare');
+
+    let signal: AbortSignal | undefined;
+
+    mockLoadStarter.mockImplementation(
+      (_, options: { signal: AbortSignal }) =>
+        new Promise(() => {
+          ({ signal } = options);
+        }),
+    );
+    store().openStarter();
+
+    const { attempt } = store();
+
+    store().toReading();
+    expect(signal?.aborted).toBe(true);
+    expect(store()).toMatchObject({
+      attempt: attempt + 1,
+      isAcknowledged: false,
+      mode: 'reading',
+      onComplete: null,
+      pack: null,
+      starter: 'idle',
+      step: 'prepare',
+    });
+  });
+
   test('closing ends the attempt', () => {
-    store().open({}, { isMobile: false, opener: null });
+    store().open({}, { isMobile: false, isTargetLive: true, opener: null });
 
     const { attempt } = store();
 

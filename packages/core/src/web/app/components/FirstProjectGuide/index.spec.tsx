@@ -15,6 +15,11 @@ const mockGetPilotModels = jest.fn();
 const mockIsPristineDocument = jest.fn();
 const mockIsStarterDocument = jest.fn();
 const mockLoadStarter = jest.fn();
+const mockGetSelectedDevice = jest.fn();
+
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  getSelectedDevice: () => mockGetSelectedDevice(),
+}));
 
 jest.mock('@core/app/components/dialogs/Flux101', () => ({
   showFlux101: (...args: any[]) => mockShowFlux101(...args),
@@ -93,6 +98,7 @@ describe('FirstProjectGuide', () => {
     mockIsStarterDocument.mockReturnValue(true);
     mockLoadStarter.mockResolvedValue('Fake leaf');
     mockRegister.mockReturnValue(jest.fn());
+    mockGetSelectedDevice.mockReturnValue(null);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -112,7 +118,7 @@ describe('FirstProjectGuide', () => {
       act(() => openFirstProjectGuide({ onBackToChecklist }));
 
       expect(screen.getByRole('region', { name: 'Read the first project guide' })).toMatchSnapshot();
-      expect(screen.getByText('Example machine: beamo')).toBeInTheDocument();
+      expect(screen.getByText('Example machine: beamo II')).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Step 1 of 4 · Safety' })).toHaveFocus();
       // the sentence the app already ships; no checkbox when reading
       expect(screen.getByText('Never leave the machine running unattended.')).toBeInTheDocument();
@@ -120,12 +126,13 @@ describe('FirstProjectGuide', () => {
       expect(mockRegister).not.toHaveBeenCalled();
 
       click('Safety Consideration');
-      expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/articles/4405127182479');
+      // beamo II's own article
+      expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/articles/13258320038415');
 
       click('Next');
       expect(screen.getByRole('heading', { name: 'Step 2 of 4 · Prepare' })).toHaveFocus();
       expect(
-        screen.getByText('Place the material and focus the machine following the beamo guide.'),
+        screen.getByText('Place the material and focus the machine following the beamo II guide.'),
       ).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Open starter project' })).toBeNull();
 
@@ -158,9 +165,27 @@ describe('FirstProjectGuide', () => {
 
       expect(screen.getByText('Shop B · Beambox II')).toBeInTheDocument();
       expect(screen.getByText('This project is available for beamo.')).toBeInTheDocument();
+    });
+
+    test('uses the checklist line for the machine, and labels an unknown model as reading the beamo II example', () => {
+      renderGuide();
+      act(() => openFirstProjectGuide({ machine, machineLabel: 'Lab A · beamo · 192.168.1.23' }));
+      expect(screen.getByText('Lab A · beamo · 192.168.1.23')).toBeInTheDocument();
+
+      act(() => openFirstProjectGuide({ machine: { ...machine, model: 'fzz9' as any, name: 'Mystery' } }));
+      expect(screen.getByText('Mystery')).toBeInTheDocument();
+      expect(screen.getByText('Example machine: beamo II')).toBeInTheDocument();
+    });
+
+    test('reading a machine that could make the example says how to unlock it', () => {
+      mockGetApprovedPack.mockImplementation((model) => (model === 'fbm1' ? pack : null));
+      renderGuide();
+      act(() => openFirstProjectGuide({ intent: 'read', machine }));
+
       expect(
-        screen.getByText('Connect a supported machine on a computer or tablet to make the project.'),
+        screen.getByText('Select and connect Lab A in the editor to engrave the example. You can read the guide now.'),
       ).toBeInTheDocument();
+      expect(mockRegister).not.toHaveBeenCalled();
     });
 
     test('without a checklist to return to, the last button closes', () => {
@@ -230,6 +255,8 @@ describe('FirstProjectGuide', () => {
     beforeEach(() => {
       mockGetApprovedPack.mockReturnValue(pack);
       mockGetPilotModels.mockReturnValue(['fbm1']);
+      // the machine is the top bar's selected, discovered machine when the guide opens
+      mockGetSelectedDevice.mockReturnValue(machine);
     });
 
     test('makes the piece through the ordinary controls and records it once confirmed', async () => {
@@ -238,7 +265,7 @@ describe('FirstProjectGuide', () => {
       renderGuide(machine);
       act(() => openFirstProjectGuide({ machine, onBackToChecklist: jest.fn(), onComplete }));
 
-      expect(screen.getByRole('region', { name: 'Make your first project' })).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: 'Engrave the example' })).toBeInTheDocument();
       expect(screen.getByText('Lab A · beamo')).toBeInTheDocument();
       expect(screen.getByText('Material: Fake stock, 3 mm')).toBeInTheDocument();
       expect(screen.getByText('Fake reviewed safety sentence')).toBeInTheDocument();
@@ -291,7 +318,7 @@ describe('FirstProjectGuide', () => {
     test('asks for a new project instead of loading over existing work', async () => {
       mockIsPristineDocument.mockReturnValue(false);
       renderGuide(machine);
-      act(() => openFirstProjectGuide({ machine }));
+      act(() => openFirstProjectGuide({ intent: 'make', machine, onComplete: jest.fn() }));
       fireEvent.click(screen.getByRole('checkbox'));
       click('Next');
 
@@ -303,7 +330,7 @@ describe('FirstProjectGuide', () => {
 
     test('pauses while another machine is the editor target', () => {
       renderGuide({ ...machine, serial: 'FAKE000002', uuid: 'fake-uuid-b' });
-      act(() => openFirstProjectGuide({ machine }));
+      act(() => openFirstProjectGuide({ intent: 'make', machine, onComplete: jest.fn() }));
       fireEvent.click(screen.getByRole('checkbox'));
       click('Next');
 
@@ -311,6 +338,28 @@ describe('FirstProjectGuide', () => {
         screen.getByText('Reconnect Lab A to continue. The guide is paused. Your project is still open.'),
       ).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Open starter project' })).toBeDisabled();
+    });
+
+    test('waits for discovery before it pauses, and pauses once discovery no longer lists the machine', async () => {
+      renderGuide(machine);
+      act(() => openFirstProjectGuide({ intent: 'make', machine, onComplete: jest.fn() }));
+      expect(useFirstProjectGuideStore.getState().isPaused).toBe(false);
+
+      const onDevices = mockRegister.mock.lastCall![1];
+
+      act(() => onDevices([{ ...machine, serial: 'FAKE000002', uuid: 'fake-uuid-b' }]));
+      expect(useFirstProjectGuideStore.getState().isPaused).toBe(true);
+      act(() => onDevices([machine]));
+      expect(useFirstProjectGuideStore.getState().isPaused).toBe(false);
+    });
+
+    test('narrowing to a phone turns it into the reading sheet', () => {
+      renderGuide(machine);
+      act(() => openFirstProjectGuide({ intent: 'make', machine, onComplete: jest.fn() }));
+      act(() => useScreenStore.setState({ isMobile: true }));
+
+      expect(useFirstProjectGuideStore.getState()).toMatchObject({ mode: 'reading', onComplete: null });
+      expect(screen.getByText('Read the first project guide')).toBeInTheDocument();
     });
 
     test('shows a failed save with Retry and withholds "marked done"', async () => {

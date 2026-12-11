@@ -12,5 +12,8 @@ import type { StarterPack } from './types';
  */
 export const STARTER_PACKS: ReadonlyArray<StarterPack> = [];
 
-/** The machine the reading edition is written for when it is opened without one */
-export const READING_EXAMPLE_MODEL: WorkAreaModel = 'fbm1';
+/**
+ * The machine the reading edition is written for when it is opened without one, or for a machine
+ * of a model the app does not know: beamo II, whose example image the guide shows
+ */
+export const READING_EXAMPLE_MODEL: WorkAreaModel = 'fbm2';

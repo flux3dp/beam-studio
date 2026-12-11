@@ -67,9 +67,11 @@ jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () =>
 
 const mockCanMakeFirstProject = jest.fn((_model?: string) => false);
 const mockOpenFirstProjectGuide = jest.fn();
+const mockIsEditorTarget = jest.fn((_device?: unknown) => true);
 
 jest.mock('@core/app/components/FirstProjectGuide/openFirstProjectGuide', () => ({
   canMakeFirstProject: (model?: string) => mockCanMakeFirstProject(model),
+  isEditorTarget: (device?: unknown) => mockIsEditorTarget(device),
   openFirstProjectGuide: (...args: unknown[]) => mockOpenFirstProjectGuide(...args),
 }));
 
@@ -114,6 +116,7 @@ describe('MachineChecklist', () => {
     mockIsMobile.mockReturnValue(false);
     mockIsIdExist.mockReturnValue(false);
     mockCanMakeFirstProject.mockReturnValue(false);
+    mockIsEditorTarget.mockReturnValue(true);
     mockDevices.mockReturnValue([deviceA, deviceB]);
     rememberMachine(deviceA);
     rememberMachine(deviceB);
@@ -377,6 +380,7 @@ describe('MachineChecklist', () => {
       expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
       expect(mockOpenFirstProjectGuide).toHaveBeenCalledTimes(1);
       expect(guideOptions().machine).toEqual(machineA);
+      expect(guideOptions()).toMatchObject({ intent: 'read', machineLabel: 'Lab A · beamo · 192.168.1.23' });
       // reading records nothing: the guide gets no completion to call
       expect(guideOptions().onComplete).toBeUndefined();
       expect(getDecision(KEY_A, 'test-engraving')).toBeUndefined();
@@ -400,6 +404,8 @@ describe('MachineChecklist', () => {
 
       expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
       expect(guideOptions().machine).toEqual(machineA);
+      expect(guideOptions().intent).toBe('make');
+      expect(mockIsEditorTarget).toHaveBeenCalledWith(deviceA);
       // opening it records nothing
       expect(getTaskStatus(KEY_A, 'test-engraving')).toBe('todo');
 
@@ -409,6 +415,20 @@ describe('MachineChecklist', () => {
       // idempotent: a repeated confirmation leaves the decision as it is
       guideOptions().onComplete();
       expect(getDecision(KEY_A, 'test-engraving')?.rev).toBe(1);
+    });
+
+    test('an approved model that is offline or not the editor target keeps View steps', () => {
+      mockCanMakeFirstProject.mockReturnValue(true);
+      mockIsEditorTarget.mockReturnValue(false);
+      open(KEY_A);
+
+      expect(within(row('test-engraving')).queryByText(guide.title_make)).toBeNull();
+      expect(within(row('test-engraving')).getByText(t.view_steps)).toBeInTheDocument();
+
+      mockIsEditorTarget.mockReturnValue(true);
+      mockDevices.mockReturnValue([deviceB]);
+      open(KEY_A);
+      expect(within(row('test-engraving')).getAllByText(t.view_steps)).not.toHaveLength(0);
     });
 
     test('a piece made outside the guide can still be recorded on the row', () => {

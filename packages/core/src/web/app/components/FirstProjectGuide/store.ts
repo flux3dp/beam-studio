@@ -29,6 +29,8 @@ interface GuideState {
   /** physical edition: the bound machine is not the editor's live target, so machine steps wait */
   isPaused: boolean;
   machine: GuideMachine | null;
+  /** display only: how the checklist names the machine (name · model · address or serial end) */
+  machineLabel: null | string;
   mode: GuideMode;
   /** shown once after the machine or the document changed under the attempt */
   notice: 'changed' | null;
@@ -51,7 +53,15 @@ interface GuideActions {
   confirmPlacement: () => void;
   next: () => void;
   notYet: () => void;
-  open: (options: OpenFirstProjectGuideOptions, env: { isMobile: boolean; opener: HTMLElement | null }) => void;
+  open: (
+    options: OpenFirstProjectGuideOptions,
+    env: {
+      isMobile: boolean;
+      /** a make request only: the machine is the editor's selected, discovered target right now */
+      isTargetLive: boolean;
+      opener: HTMLElement | null;
+    },
+  ) => void;
   openStarter: () => Promise<void>;
   retryCompletion: () => Promise<void>;
   setAcknowledged: (isAcknowledged: boolean) => void;
@@ -60,6 +70,12 @@ interface GuideActions {
   setTargetLive: (isLive: boolean) => void;
   /** physical edition, Review: checks the attempt, then moves to the page after the run */
   startRun: () => boolean;
+  /**
+   * The physical edition becomes the reading edition (the window narrowed to phone width): a load in
+   * progress is canceled, the completion is dropped, the project stays as it is. Making again needs
+   * a new, explicit Engrave the example.
+   */
+  toReading: () => void;
 }
 
 const attemptState = {
@@ -180,6 +196,8 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
     isOpen: false,
     machine: null,
 
+    machineLabel: null,
+
     mode: 'reading',
 
     next: () => {
@@ -204,21 +222,27 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
 
     onComplete: null,
 
-    open: (options, { isMobile, opener }) => {
+    open: (options, { isMobile, isTargetLive, opener }) => {
       abortLoading();
 
       const machine = options.machine ?? null;
-      // phones only read: the guided machine steps need the desktop editor's controls
-      const pack = machine && !isMobile ? getApprovedPack(machine.model) : null;
+      const intent = options.intent ?? (options.onComplete ? 'make' : 'read');
+      // making needs all of it at once, or the guide reads: an approved pack for this exact model, a
+      // computer or tablet (phones only read), the machine live as the editor's target, and the
+      // checklist's completion to report to
+      const canMake = intent === 'make' && !!machine && !isMobile && isTargetLive && !!options.onComplete;
+      const pack = canMake ? getApprovedPack(machine.model) : null;
 
       set({
         ...attemptState,
         attempt: get().attempt + 1,
         isOpen: true,
         machine,
+        machineLabel: options.machineLabel || null,
         mode: pack ? 'physical' : 'reading',
         onBackToChecklist: options.onBackToChecklist ?? null,
-        onComplete: options.onComplete ?? null,
+        // reading never records anything
+        onComplete: pack ? (options.onComplete ?? null) : null,
         opener,
         pack,
       });
@@ -310,6 +334,28 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
       goTo('inspect');
 
       return true;
+    },
+
+    toReading: () => {
+      const { isOpen, mode, step } = get();
+
+      if (!isOpen || mode !== 'physical' || step === 'success') return;
+
+      abortLoading();
+      set({
+        attempt: get().attempt + 1,
+        completion: 'idle',
+        isAcknowledged: false,
+        isPaused: false,
+        mode: 'reading',
+        notice: null,
+        onComplete: null,
+        pack: null,
+        starter: 'idle',
+        starterName: null,
+        // the page after the run belongs to the physical edition
+        step: step === 'inspect' ? 'review' : step,
+      });
     },
   };
 });
