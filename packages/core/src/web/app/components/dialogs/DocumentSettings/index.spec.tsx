@@ -402,6 +402,20 @@ describe('test DocumentSettings', () => {
       expect(baseElement.querySelector('.rc-virtual-list [title="Promark"]').textContent).toBe('Promark');
     });
 
+    it("shows each model's silhouette in the list and in the field", () => {
+      const { baseElement } = render(<DocumentSettings unmount={mockUnmount} />);
+      const selected = baseElement.querySelector('.ant-select-selection-item');
+
+      expect(selected.querySelector('.model-icon [data-model="fbm1"]')).toHaveAttribute('aria-hidden', 'true');
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+      expect(
+        baseElement.querySelector('.rc-virtual-list [title="beamo II 360 × 240 mm"] .model-icon [data-model="fbm2"]'),
+      ).toBeInTheDocument();
+      expect(
+        baseElement.querySelector('.rc-virtual-list [title="Promark"] .model-icon [data-model="fpm1"]'),
+      ).toBeInTheDocument();
+    });
+
     it('shows sizes in inches when the unit is inch', () => {
       mockStorageState.isInch = true;
 
@@ -678,6 +692,31 @@ describe('test DocumentSettings', () => {
     fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo II 360 × 240 mm"]'));
     fireEvent.click(getByRole('button', { name: 'Module (Printing)' }));
     expect(mockShowModuleSettings4C).toHaveBeenCalledTimes(1);
+  });
+
+  it('leads the beamo II modules and add-ons with their icons, blue while switched on', () => {
+    const { baseElement } = render(<DocumentSettings unmount={mockUnmount} />);
+
+    act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo II 360 × 240 mm"]'));
+
+    const icon = (feature: string) => baseElement.querySelector(`[data-feature="${feature}"]`);
+
+    expect(icon('beamoIIModules').parentElement).toHaveTextContent('Module');
+    expect(icon('printing').parentElement.querySelector('label')).toHaveAttribute('for', 'print_4c_module');
+    expect(icon('infraredLaser').parentElement.querySelector('label')).toHaveAttribute('for', 'laser_1064_module');
+    expect(icon('rotary').parentElement.querySelector('label')).toHaveAttribute('for', 'rotaryMaster');
+    expect(icon('passThrough').closest('label')).toHaveAttribute('for', 'passthroughMaster');
+    ['beamoIIModules', 'printing', 'infraredLaser', 'rotary', 'passThrough'].forEach((feature) =>
+      expect(icon(feature)).toHaveAttribute('aria-hidden', 'true'),
+    );
+    // 4C printing is on in the document, the others are off
+    expect(icon('printing')).toHaveClass('active');
+    expect(icon('infraredLaser')).not.toHaveClass('active');
+    fireEvent.click(baseElement.querySelector('button#rotaryMaster'));
+    expect(icon('rotary')).toHaveClass('active');
+    fireEvent.click(baseElement.querySelector('button#passthroughMaster'));
+    expect(icon('passThrough')).toHaveClass('active');
   });
 
   test('set pass through master', async () => {

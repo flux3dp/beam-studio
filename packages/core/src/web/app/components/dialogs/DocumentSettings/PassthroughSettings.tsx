@@ -13,6 +13,7 @@ import UnitInput from '@core/app/widgets/UnitInput';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
+import { FeatureTitle } from './icons';
 import styles from './PassthroughSettings.module.scss';
 
 interface Props {
@@ -80,7 +81,11 @@ export const PassthroughSettings = ({ isManualMode, onClose, onSave, workarea }:
       onOk={handleSave}
       open
       scrollableContent
-      title={`${tDocument.pass_through} (${isManualMode ? tDocument.manual : tDocument.auto_feeder})`}
+      title={
+        <FeatureTitle feature="passThrough">
+          {`${tDocument.pass_through} (${isManualMode ? tDocument.manual : tDocument.auto_feeder})`}
+        </FeatureTitle>
+      }
       width={410}
     >
       <div className={styles.container}>

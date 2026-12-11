@@ -136,6 +136,16 @@
         min-width: 0;
         overflow-wrap: anywhere;
 
+        // led by its feature's icon (icons.tsx): the icon keeps its own column and the label wraps beside it
+        &.with-icon {
+          display: flex;
+          align-items: center;
+
+          > :not(.feature-icon) {
+            min-width: 0;
+          }
+        }
+
         .icon {
           margin-left: 8px;
         }
@@ -270,13 +280,100 @@
     font-weight: 600;
     line-height: 20px;
     white-space: normal;
+
+    &.with-icon {
+      display: flex;
+      align-items: center;
+
+      // the heading keeps its 20 px line
+      .feature-icon {
+        margin-block: -2px;
+      }
+    }
   }
 }
 
-// the machine model select shows the size next to the name; it wraps to a second line when tight
+// the leading icon of a module or add-on (icons.tsx): a 30-grid line icon at 24 px, in the secondary text
+// colour and in the switch's blue while the feature is on
+.feature-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-inline-end: 8px;
+  color: variables.$tertiary-gray;
+  font-size: 24px;
+  transition: color 0.16s ease;
+
+  > svg {
+    width: 1em;
+    height: 1em;
+  }
+
+  // an icon drawn in a fixed colour follows `color` as well
+  [fill]:not([fill='none']) {
+    fill: currentColor;
+  }
+
+  [stroke]:not([stroke='none']) {
+    stroke: currentColor;
+  }
+
+  &.active {
+    color: #1677ff;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+// FeatureTitle: the icon sits on the title's 24 px line
+.feature-title {
+  display: inline-flex;
+  align-items: center;
+}
+
+// the machine model select shows the model's silhouette, then the size next to the name; the name and
+// size wrap to a second line when tight while the silhouette stays beside the first one
+.model-option {
+  display: flex;
+  align-items: flex-start;
+  column-gap: 8px;
+}
+
+// one line of the label tall (30 px in the field, 22 px in the list), so the silhouette centres on the
+// first line; the silhouette's size is set on it rather than here, where it would change the line
+.model-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 1lh;
+  color: variables.$tertiary-gray;
+
+  > * {
+    font-size: 18px;
+  }
+}
+
+// GenericModelIcon: the same box as MachineModelIcon
+.model-icon-fallback {
+  display: inline-flex;
+  width: 1.35em;
+  height: 1em;
+
+  > svg {
+    width: 100%;
+    height: 100%;
+  }
+}
+
 .model-label {
   display: inline-flex;
   flex-wrap: wrap;
+  min-width: 0;
   column-gap: 8px;
 }
 

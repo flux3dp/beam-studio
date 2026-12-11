@@ -129,14 +129,29 @@ exports[`test DocumentSettings should render correctly 1`] = `
                                 title="Ador 430 × 300 mm"
                               >
                                 <span
-                                  class="model-label"
+                                  class="model-option"
                                 >
-                                  <span>
-                                    Ador
+                                  <span
+                                    class="model-icon"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      class="icon"
+                                      data-model="ado1"
+                                    >
+                                      <svgr-url />
+                                    </span>
                                   </span>
-                                   
-                                  <span>
-                                    430 × 300 mm
+                                  <span
+                                    class="model-label"
+                                  >
+                                    <span>
+                                      Ador
+                                    </span>
+                                     
+                                    <span>
+                                      430 × 300 mm
+                                    </span>
                                   </span>
                                 </span>
                               </span>
@@ -419,8 +434,15 @@ exports[`test DocumentSettings should render correctly 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -463,9 +485,16 @@ exports[`test DocumentSettings should render correctly 1`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <strong>
                             Passthrough
                           </strong>
@@ -662,14 +691,29 @@ exports[`test DocumentSettings should render correctly 2`] = `
                                 title="beamo 300 × 210 mm"
                               >
                                 <span
-                                  class="model-label"
+                                  class="model-option"
                                 >
-                                  <span>
-                                    beamo
+                                  <span
+                                    class="model-icon"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      class="icon"
+                                      data-model="fbm1"
+                                    >
+                                      <svgr-url />
+                                    </span>
                                   </span>
-                                   
-                                  <span>
-                                    300 × 210 mm
+                                  <span
+                                    class="model-label"
+                                  >
+                                    <span>
+                                      beamo
+                                    </span>
+                                     
+                                    <span>
+                                      300 × 210 mm
+                                    </span>
                                   </span>
                                 </span>
                               </span>
@@ -1131,8 +1175,15 @@ exports[`test DocumentSettings should render correctly 2`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -1212,9 +1263,16 @@ exports[`test DocumentSettings should render correctly 2`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon active"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <div>
                             Passthrough
                           </div>
@@ -1404,14 +1462,29 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 210 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo
+                        </span>
+                         
+                        <span>
+                          300 × 210 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1433,14 +1506,29 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1b"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox
+                        </span>
+                         
+                        <span>
+                          400 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1462,14 +1550,29 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox Pro
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1p"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox Pro
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1491,14 +1594,29 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhexa1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1520,14 +1638,29 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA RF
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhx2rf"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA RF
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1549,14 +1682,29 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Ador
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="ado1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        430 × 300 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Ador
+                        </span>
+                         
+                        <span>
+                          430 × 300 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1577,7 +1725,28 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1596,7 +1765,28 @@ exports[`test DocumentSettings should render correctly 2`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark (Safe+)
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark (Safe+)
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -1616,14 +1806,29 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox II
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1645,14 +1850,29 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        360 × 240 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo II
+                        </span>
+                         
+                        <span>
+                          360 × 240 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1674,14 +1894,39 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Miro UV
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 215 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Miro UV
+                        </span>
+                         
+                        <span>
+                          300 × 215 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1703,14 +1948,39 @@ exports[`test DocumentSettings should render correctly 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Lazervida
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 400 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Lazervida
+                        </span>
+                         
+                        <span>
+                          400 × 400 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -1926,14 +2196,29 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                                 title="Ador 430 × 300 mm"
                               >
                                 <span
-                                  class="model-label"
+                                  class="model-option"
                                 >
-                                  <span>
-                                    Ador
+                                  <span
+                                    class="model-icon"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      class="icon"
+                                      data-model="ado1"
+                                    >
+                                      <svgr-url />
+                                    </span>
                                   </span>
-                                   
-                                  <span>
-                                    430 × 300 mm
+                                  <span
+                                    class="model-label"
+                                  >
+                                    <span>
+                                      Ador
+                                    </span>
+                                     
+                                    <span>
+                                      430 × 300 mm
+                                    </span>
                                   </span>
                                 </span>
                               </span>
@@ -2216,8 +2501,15 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -2260,9 +2552,16 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <strong>
                             Passthrough
                           </strong>
@@ -2359,14 +2658,29 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 210 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo
+                        </span>
+                         
+                        <span>
+                          300 × 210 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2388,14 +2702,29 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1b"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox
+                        </span>
+                         
+                        <span>
+                          400 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2417,14 +2746,29 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox Pro
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1p"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox Pro
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2446,14 +2790,29 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhexa1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2475,14 +2834,29 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA RF
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhx2rf"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA RF
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2504,14 +2878,29 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Ador
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="ado1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        430 × 300 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Ador
+                        </span>
+                         
+                        <span>
+                          430 × 300 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2532,7 +2921,28 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2551,7 +2961,28 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark (Safe+)
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark (Safe+)
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -2571,14 +3002,29 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox II
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2600,14 +3046,29 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        360 × 240 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo II
+                        </span>
+                         
+                        <span>
+                          360 × 240 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2629,14 +3090,39 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Miro UV
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 215 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Miro UV
+                        </span>
+                         
+                        <span>
+                          300 × 215 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2658,14 +3144,39 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Lazervida
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 400 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Lazervida
+                        </span>
+                         
+                        <span>
+                          400 × 400 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -2815,14 +3326,29 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                                 title="Ador 430 × 300 mm"
                               >
                                 <span
-                                  class="model-label"
+                                  class="model-option"
                                 >
-                                  <span>
-                                    Ador
+                                  <span
+                                    class="model-icon"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      class="icon"
+                                      data-model="ado1"
+                                    >
+                                      <svgr-url />
+                                    </span>
                                   </span>
-                                   
-                                  <span>
-                                    430 × 300 mm
+                                  <span
+                                    class="model-label"
+                                  >
+                                    <span>
+                                      Ador
+                                    </span>
+                                     
+                                    <span>
+                                      430 × 300 mm
+                                    </span>
                                   </span>
                                 </span>
                               </span>
@@ -3105,8 +3631,15 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon active"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -3235,9 +3768,16 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <strong>
                             Passthrough
                           </strong>
@@ -3334,14 +3874,29 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 210 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo
+                        </span>
+                         
+                        <span>
+                          300 × 210 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3363,14 +3918,29 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1b"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox
+                        </span>
+                         
+                        <span>
+                          400 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3392,14 +3962,29 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox Pro
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1p"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox Pro
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3421,14 +4006,29 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhexa1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3450,14 +4050,29 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA RF
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhx2rf"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA RF
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3479,14 +4094,29 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Ador
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="ado1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        430 × 300 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Ador
+                        </span>
+                         
+                        <span>
+                          430 × 300 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3507,7 +4137,28 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3526,7 +4177,28 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark (Safe+)
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark (Safe+)
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -3546,14 +4218,29 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox II
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3575,14 +4262,29 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        360 × 240 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo II
+                        </span>
+                         
+                        <span>
+                          360 × 240 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3604,14 +4306,39 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Miro UV
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 215 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Miro UV
+                        </span>
+                         
+                        <span>
+                          300 × 215 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3633,14 +4360,39 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Lazervida
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 400 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Lazervida
+                        </span>
+                         
+                        <span>
+                          400 × 400 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -3790,14 +4542,29 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                                 title="beamo II 360 × 240 mm"
                               >
                                 <span
-                                  class="model-label"
+                                  class="model-option"
                                 >
-                                  <span>
-                                    beamo II
+                                  <span
+                                    class="model-icon"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      class="icon"
+                                      data-model="fbm2"
+                                    >
+                                      <svgr-url />
+                                    </span>
                                   </span>
-                                   
-                                  <span>
-                                    360 × 240 mm
+                                  <span
+                                    class="model-label"
+                                  >
+                                    <span>
+                                      beamo II
+                                    </span>
+                                     
+                                    <span>
+                                      360 × 240 mm
+                                    </span>
                                   </span>
                                 </span>
                               </span>
@@ -4074,8 +4841,15 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                       </div>
                     </div>
                     <div
-                      class="separator"
+                      class="separator with-icon"
                     >
+                      <span
+                        aria-hidden="true"
+                        class="feature-icon"
+                        data-feature="beamoIIModules"
+                      >
+                        <svgr-url />
+                      </span>
                       Module
                     </div>
                     <div
@@ -4085,8 +4859,15 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="printing"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="print_4c_module"
                           >
@@ -4149,8 +4930,15 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon active"
+                            data-feature="infraredLaser"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="laser_1064_module"
                           >
@@ -4191,8 +4979,15 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -4235,9 +5030,16 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <strong>
                             Passthrough
                           </strong>
@@ -4334,14 +5136,29 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 210 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo
+                        </span>
+                         
+                        <span>
+                          300 × 210 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4363,14 +5180,29 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1b"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox
+                        </span>
+                         
+                        <span>
+                          400 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4392,14 +5224,29 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox Pro
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1p"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox Pro
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4421,14 +5268,29 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhexa1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4450,14 +5312,29 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA RF
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhx2rf"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA RF
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4479,14 +5356,29 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Ador
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="ado1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        430 × 300 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Ador
+                        </span>
+                         
+                        <span>
+                          430 × 300 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4507,7 +5399,28 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4526,7 +5439,28 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark (Safe+)
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark (Safe+)
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -4546,14 +5480,29 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox II
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4575,14 +5524,29 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        360 × 240 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo II
+                        </span>
+                         
+                        <span>
+                          360 × 240 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4604,14 +5568,39 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Miro UV
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 215 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Miro UV
+                        </span>
+                         
+                        <span>
+                          300 × 215 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4633,14 +5622,39 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Lazervida
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 400 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Lazervida
+                        </span>
+                         
+                        <span>
+                          400 × 400 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -4789,7 +5803,28 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                                 class="ant-select-selection-item"
                                 title="Promark"
                               >
-                                Promark
+                                <span
+                                  class="model-option"
+                                >
+                                  <span
+                                    class="model-icon"
+                                  >
+                                    <span
+                                      aria-hidden="true"
+                                      class="icon"
+                                      data-model="fpm1"
+                                    >
+                                      <svgr-url />
+                                    </span>
+                                  </span>
+                                  <span
+                                    class="model-label"
+                                  >
+                                    <span>
+                                      Promark
+                                    </span>
+                                  </span>
+                                </span>
                               </span>
                             </span>
                           </div>
@@ -5206,8 +6241,15 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -5308,14 +6350,29 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 210 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo
+                        </span>
+                         
+                        <span>
+                          300 × 210 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -5337,14 +6394,29 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1b"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox
+                        </span>
+                         
+                        <span>
+                          400 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -5366,14 +6438,29 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox Pro
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb1p"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox Pro
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -5395,14 +6482,29 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhexa1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -5424,14 +6526,29 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        HEXA RF
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fhx2rf"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        740 × 410 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          HEXA RF
+                        </span>
+                         
+                        <span>
+                          740 × 410 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -5453,14 +6570,29 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Ador
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="ado1"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        430 × 300 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Ador
+                        </span>
+                         
+                        <span>
+                          430 × 300 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -5481,7 +6613,28 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -5500,7 +6653,28 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    Promark (Safe+)
+                    <span
+                      class="model-option"
+                    >
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fpm1"
+                        >
+                          <svgr-url />
+                        </span>
+                      </span>
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Promark (Safe+)
+                        </span>
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -5520,14 +6694,29 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Beambox II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbb2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        600 × 375 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Beambox II
+                        </span>
+                         
+                        <span>
+                          600 × 375 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -5549,14 +6738,29 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        beamo II
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="icon"
+                          data-model="fbm2"
+                        >
+                          <svgr-url />
+                        </span>
                       </span>
-                       
-                      <span>
-                        360 × 240 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          beamo II
+                        </span>
+                         
+                        <span>
+                          360 × 240 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -5578,14 +6782,39 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Miro UV
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        300 × 215 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Miro UV
+                        </span>
+                         
+                        <span>
+                          300 × 215 mm
+                        </span>
                       </span>
                     </span>
                   </div>
@@ -5607,14 +6836,39 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                     class="ant-select-item-option-content"
                   >
                     <span
-                      class="model-label"
+                      class="model-option"
                     >
-                      <span>
-                        Lazervida
+                      <span
+                        class="model-icon"
+                      >
+                        <span
+                          aria-hidden="true"
+                          class="model-icon-fallback"
+                        >
+                          <svg
+                            fill="none"
+                            viewBox="0 0 108 80"
+                            xmlns="http://www.w3.org/2000/svg"
+                          >
+                            <path
+                              d="M15.2 24.9h77.6a5.6 5.6 0 0 1 5.6 5.6v24.6H9.6V30.5a5.6 5.6 0 0 1 5.6-5.6ZM9.6 34.2h88.8"
+                              stroke="currentColor"
+                              stroke-linejoin="round"
+                              stroke-width="2.4"
+                            />
+                          </svg>
+                        </span>
                       </span>
-                       
-                      <span>
-                        400 × 400 mm
+                      <span
+                        class="model-label"
+                      >
+                        <span>
+                          Lazervida
+                        </span>
+                         
+                        <span>
+                          400 × 400 mm
+                        </span>
                       </span>
                     </span>
                   </div>

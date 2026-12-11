@@ -10,7 +10,7 @@ import { match } from 'ts-pattern';
 
 import { compactDropdownTheme } from '@core/app/constants/antd-config';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
-import { laserModules, LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { laserModules, LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import ObjectPanelIcons from '@core/app/icons/object-panel/ObjectPanelIcons';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
@@ -23,6 +23,7 @@ import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { deleteLayersWithFeedback } from '@core/helpers/layer/deleteLayersWithFeedback';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { setLayerLock } from '@core/helpers/layer/layer-helper';
+import { getModuleIconKind, moduleIcons } from '@core/helpers/layer-module/moduleIcon';
 import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
@@ -123,7 +124,6 @@ const LayerList = ({
       const isSelected = selectedLayers.includes(layerName);
       const isVisible = layerObject.isVisible();
       const layerModule = getData(layer, 'module');
-      const isPrinting = printingModules.has(layerModule!);
       const colorPresets = match<LayerModuleType | undefined, 'cmyk' | 'cmykw' | 'layer' | undefined>(layerModule)
         .with(LayerModule.PRINTER_4C, () => 'cmyk')
         .with(LayerModule.PRINTER, () => 'cmykw')
@@ -133,17 +133,17 @@ const LayerList = ({
           () => 'layer',
         )
         .otherwise(() => undefined);
-      const [moduleIcon, moduleLabel] = match<LayerModuleType | undefined, [React.ReactNode, string]>(layerModule)
-        .with(LayerModule.UV_PRINT, () => [<LayerPanelIcons.UvPrint key="icon" />, tModule.uv_print])
-        .when(
-          () => getData(layer, 'ref'),
-          () => [<LayerPanelIcons.Ref key="icon" />, lang.pass_through.ref_layer],
-        )
-        .when(
-          () => isPrinting,
-          () => [<LayerPanelIcons.Print key="icon" />, tModule.printing],
-        )
-        .otherwise(() => [<LayerPanelIcons.Laser key="icon" />, tModule.general_laser]);
+      const moduleIconKind = getModuleIconKind(layerModule, { isRef: Boolean(getData(layer, 'ref')) });
+      const ModuleIcon = moduleIcons[moduleIconKind];
+      const moduleLabel = match(moduleIconKind)
+        .with('infrared', () => tModule.laser_2w_infrared)
+        .with('laser', () => tModule.general_laser)
+        .with('print', () => tModule.printing)
+        .with('ref', () => lang.pass_through.ref_layer)
+        .with('uvPrint', () => tModule.uv_print)
+        .with('uvVarnish', () => tModule.uv_varnish)
+        .with('uvWhiteInk', () => tModule.uv_white_ink)
+        .exhaustive();
       const colorLabel = isFullColor ? tLayers.fullColor : tLayers.layer_color;
       // name the menu after what it acts on: the whole selection when this row is part of a multi-selection
       const menuLabel =
@@ -211,13 +211,11 @@ const LayerList = ({
                 )}
               </div>
             </Tooltip>
-            {moduleIcon && (
-              <Tooltip title={moduleLabel}>
-                <div aria-label={moduleLabel} className={styles.module} role="img">
-                  {moduleIcon}
-                </div>
-              </Tooltip>
-            )}
+            <Tooltip title={moduleLabel}>
+              <div aria-label={moduleLabel} className={styles.module} role="img">
+                <ModuleIcon />
+              </div>
+            </Tooltip>
             <div className={styles['name-group']}>
               <div
                 aria-label={layerName}

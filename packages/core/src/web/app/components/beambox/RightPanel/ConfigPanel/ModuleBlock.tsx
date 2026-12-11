@@ -12,6 +12,7 @@ import { useSupportedModules } from '@core/helpers/hooks/useSupportedModules';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { changeLayersModule } from '@core/helpers/layer-module/change-module';
 import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
+import { getModuleIcon } from '@core/helpers/layer-module/moduleIcon';
 import useI18n from '@core/helpers/useI18n';
 
 import ObjectPanelItem from '../ObjectPanelItem';
@@ -51,8 +52,19 @@ const ModuleBlock = (): React.ReactNode => {
 
       return modules.map((value) => {
         const label = moduleTranslations[value] || tModule.unknown;
+        // the icon the layer list shows for a layer of this module
+        const Icon = getModuleIcon(value);
 
-        return { label, value };
+        return {
+          label: (
+            <span className={styles.option}>
+              <Icon aria-hidden className={styles['option-icon']} />
+              <span className={styles['option-label']}>{label}</span>
+            </span>
+          ),
+          title: label,
+          value,
+        };
       });
     },
     (options) => options.filter(Boolean),
@@ -64,7 +76,7 @@ const ModuleBlock = (): React.ReactNode => {
       label={t.module}
       onChange={handleChange as any}
       options={options}
-      selected={options.find((option) => option.value === value) as { label: string; value: number }}
+      selected={options.find((option) => option.value === value)}
     />
   ) : (
     <div className={styles.panel}>

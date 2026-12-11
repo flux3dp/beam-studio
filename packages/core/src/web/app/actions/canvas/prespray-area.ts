@@ -6,6 +6,7 @@ import type { LayerModuleType } from '@core/app/constants/layer-module/layer-mod
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import NS from '@core/app/constants/namespaces';
 import { getSupportedModules } from '@core/app/constants/workarea-constants';
+import printIconSource from '@core/app/icons/layer-panel/print.svg?raw';
 import presprayIconUrl from '@core/app/icons/prespray.svg?url';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import history from '@core/app/svgedit/history/history';
@@ -16,12 +17,113 @@ import i18n from '@core/helpers/i18n';
 import { hasModuleLayer } from '@core/helpers/layer-module/layer-module-helper';
 
 let presprayAreaImage: SVGImageElement; // For PRINTER mode
-let presprayArea4CContainer: SVGGElement; // For PRINTER_4C mode (group with rect + text)
+let presprayArea4CContainer: SVGGElement; // For PRINTER_4C mode (group with rect + print icon + text)
+let presprayArea4CIcon: null | SVGSVGElement = null;
 let currentMode: LayerModuleType | null = null;
 
 const areaWidth = 300;
 const areaHeight = 300;
 const areaWidth4C = 103;
+
+// the nozzle refresh area's print icon (PRINTER_4C), drawn from the layer list's print icon
+const area4CColor = '#0080c7';
+const labelFontSize = 72;
+// the icon's square box spans the area's width; the drawing's own padding parts it from the label
+const iconBoxSize = areaWidth4C;
+// the icon's lines are drawn heavier, to stand beside the bold label, and never thinner than this on screen
+const iconStrokeWeight = 1.5;
+const minIconStrokePx = 1.5;
+const iconStrokeWidths = new Map<Element, number>();
+let iconUnitsPerGridUnit = 1;
+
+/**
+ * Copies print.svg into the canvas as a nested <svg>, in the area's blue. Fixed fill and stroke colours
+ * are moved to `currentColor`, so a drawing with hard-coded colours follows `color` as well.
+ */
+const createPrintIcon = (): null | SVGSVGElement => {
+  const source = new DOMParser().parseFromString(printIconSource, 'image/svg+xml').documentElement;
+
+  if (source.tagName.toLowerCase() !== 'svg') return null;
+
+  const icon = document.importNode(source, true) as unknown as SVGSVGElement;
+  const viewBoxWidth = Number((icon.getAttribute('viewBox') ?? '').split(/[\s,]+/)[2]) || 24;
+
+  icon.setAttribute('id', 'presprayAreaIcon');
+  icon.setAttribute('width', iconBoxSize.toString());
+  icon.setAttribute('height', iconBoxSize.toString());
+  icon.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+  icon.setAttribute('color', area4CColor);
+  // decoration only: the area under it takes the pointer, so it stays draggable
+  icon.setAttribute('pointer-events', 'none');
+  icon.setAttribute('aria-hidden', 'true');
+
+  [icon, ...Array.from(icon.querySelectorAll('*'))].forEach((elem) => {
+    ['fill', 'stroke'].forEach((attr) => {
+      const value = elem.getAttribute(attr);
+
+      if (value && value !== 'none' && value !== 'currentColor') elem.setAttribute(attr, 'currentColor');
+    });
+  });
+
+  iconUnitsPerGridUnit = iconBoxSize / viewBoxWidth;
+  iconStrokeWidths.clear();
+  Array.from(icon.querySelectorAll('[stroke-width]')).forEach((elem) => {
+    iconStrokeWidths.set(elem, Number.parseFloat(elem.getAttribute('stroke-width')!) || 1);
+  });
+
+  // SVG's default line width, for a drawing that sets none of its own
+  if (iconStrokeWidths.size === 0) {
+    iconStrokeWidths.set(icon, Number.parseFloat(icon.getAttribute('stroke-width') ?? '') || 1);
+  }
+
+  return icon;
+};
+
+const updateIconStroke = (): void => {
+  const zoom = workareaManager.zoomRatio || 1;
+  // the thinnest line, in the icon's own grid units, that still reads at this zoom
+  const minWidth = minIconStrokePx / (zoom * iconUnitsPerGridUnit);
+
+  iconStrokeWidths.forEach((width, elem) => {
+    elem.setAttribute('stroke-width', round(Math.max(width * iconStrokeWeight, minWidth), 2).toString());
+  });
+};
+
+/** The label's length along the area: measured once it is shown, estimated while it is hidden. */
+const getLabelLength = (text: SVGTextElement): number => {
+  const measured = typeof text.getComputedTextLength === 'function' ? text.getComputedTextLength() : 0;
+
+  if (measured > 0) return measured;
+
+  // CJK characters are about 1 em wide, bold Latin ones about 0.6 em
+  return Array.from(text.textContent ?? '').reduce(
+    (length, char) => length + labelFontSize * (/[\u2E80-\u9FFF\uAC00-\uD7AF\uFF00-\uFFEF]/.test(char) ? 1 : 0.6),
+    0,
+  );
+};
+
+/** Stacks the print icon above the label and centres the pair along the area's height. */
+const layoutArea4CLabel = (): void => {
+  const rect = presprayArea4CContainer?.querySelector('rect');
+  const text = presprayArea4CContainer?.querySelector('text');
+
+  if (!rect || !text) return;
+
+  const centerY = workareaManager.minY + workareaManager.height / 2;
+
+  if (!presprayArea4CIcon) {
+    text.setAttribute('y', centerY.toString());
+
+    return;
+  }
+
+  const labelLength = getLabelLength(text);
+  const top = centerY - (iconBoxSize + labelLength) / 2;
+
+  presprayArea4CIcon.setAttribute('x', rect.getAttribute('x') ?? '0');
+  presprayArea4CIcon.setAttribute('y', round(top, 2).toString());
+  text.setAttribute('y', round(top + iconBoxSize + labelLength / 2, 2).toString());
+};
 
 const getPresprayMode = (): LayerModuleType | null => {
   if (
@@ -43,16 +145,17 @@ const updateDimensions = (): void => {
   if (getSupportedModules(workarea).includes(LayerModule.PRINTER_4C)) {
     if (presprayArea4CContainer) {
       const rect = presprayArea4CContainer.querySelector('rect');
-      const text = presprayArea4CContainer.querySelector('text');
 
       rect?.setAttribute('y', workareaManager.minY.toString());
       rect?.setAttribute('height', workareaManager.height.toString());
-      text?.setAttribute('y', (workareaManager.minY + workareaManager.height / 2).toString());
+      // the label and its icon stay centred along the new height
+      layoutArea4CLabel();
     }
   }
 };
 
 canvasEvents.on('canvas-change', updateDimensions);
+canvasEvents.on('zoom-changed', updateIconStroke);
 
 const constrainPresprayArea = (): void => {
   // Use drag(0, 0) with endDrag to trigger position constraint
@@ -81,8 +184,13 @@ const togglePresprayArea = (): void => {
   if (shouldShow) {
     constrainPresprayArea();
 
-    if (currentMode === LayerModule.PRINTER) presprayAreaImage?.removeAttribute('display');
-    else if (currentMode === LayerModule.PRINTER_4C) presprayArea4CContainer?.removeAttribute('display');
+    if (currentMode === LayerModule.PRINTER) {
+      presprayAreaImage?.removeAttribute('display');
+    } else if (currentMode === LayerModule.PRINTER_4C) {
+      presprayArea4CContainer?.removeAttribute('display');
+      // the label can be measured only once it is shown
+      layoutArea4CLabel();
+    }
   }
 };
 
@@ -157,7 +265,7 @@ const generatePresprayArea = (): void => {
     rect.setAttribute('height', workareaManager.height.toString());
     rect.setAttribute('fill', '#91afdc');
     rect.setAttribute('fill-opacity', '0.5');
-    rect.setAttribute('stroke', '#0080c7');
+    rect.setAttribute('stroke', area4CColor);
     rect.setAttribute('stroke-width', '2');
 
     // Create text
@@ -167,17 +275,26 @@ const generatePresprayArea = (): void => {
     text.setAttribute('y', (workareaManager.minY + workareaManager.height / 2).toString());
     text.setAttribute('text-anchor', 'middle');
     text.setAttribute('dominant-baseline', 'middle');
-    text.setAttribute('font-size', '72');
+    text.setAttribute('font-size', labelFontSize.toString());
     text.setAttribute('font-weight', 'bold');
-    text.setAttribute('fill', '#0080c7');
+    text.setAttribute('fill', area4CColor);
     text.style.transformBox = 'fill-box';
     text.style.transformOrigin = 'center';
     text.style.rotate = '90deg';
     text.textContent = i18n.lang.editor.nozzle_refresh_area;
 
+    presprayArea4CIcon = createPrintIcon();
     presprayArea4CContainer.appendChild(rect);
+
+    if (presprayArea4CIcon) {
+      presprayArea4CIcon.setAttribute('x', x.toString());
+      presprayArea4CContainer.appendChild(presprayArea4CIcon);
+      updateIconStroke();
+    }
+
     presprayArea4CContainer.appendChild(text);
     fixedSizeSvg?.appendChild(presprayArea4CContainer);
+    layoutArea4CLabel();
   }
 
   togglePresprayArea();
@@ -216,6 +333,7 @@ const drag = (dx: number, dy: number): void => {
 
       rect?.setAttribute('x', newX.toFixed(0));
       text?.setAttribute('x', (newX + areaWidth4C / 2).toFixed(0));
+      presprayArea4CIcon?.setAttribute('x', newX.toFixed(0));
     } else {
       // Free movement for PRINTER
       const newX = Math.min(Math.max(minX, startX + dx), maxX - areaWidth);
@@ -242,6 +360,8 @@ const endDrag = (): void => {
     if (text) {
       cmd.addSubCommand(new history.ChangeElementCommand(text, { x: startX + areaWidth4C / 2 }));
     }
+
+    if (presprayArea4CIcon) cmd.addSubCommand(new history.ChangeElementCommand(presprayArea4CIcon, { x: startX }));
 
     undoManager.addCommandToHistory(cmd);
   }

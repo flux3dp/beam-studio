@@ -33,6 +33,23 @@ jest.mock('@core/helpers/layer-module/change-module', () => ({
   changeLayersModule: mockChangeLayersModule,
 }));
 
+jest.mock('@core/app/icons/layer-panel/LayerPanelIcons', () => {
+  const icon = (name: string) => (props: React.SVGProps<SVGSVGElement>) => <svg data-icon={name} {...props} />;
+
+  return {
+    __esModule: true,
+    default: {
+      Infrared: icon('infrared'),
+      Laser: icon('laser'),
+      Print: icon('print'),
+      Ref: icon('ref'),
+      UvPrint: icon('uvPrint'),
+      UvVarnish: icon('uvVarnish'),
+      UvWhiteInk: icon('uvWhiteInk'),
+    },
+  };
+});
+
 import ModuleBlock from './ModuleBlock';
 
 describe('test ModuleBlock', () => {
@@ -81,5 +98,36 @@ describe('test ModuleBlock', () => {
       { addToHistory: true },
     );
     expect(baseElement).toMatchSnapshot();
+  });
+
+  test('leads each beamo II module and the chosen one with the layer list icon', () => {
+    mockUseWorkarea.mockReturnValue('fbm2');
+    mockUseConfigPanelStore.mockReturnValue({
+      module: { hasMultiValue: false, value: LayerModule.PRINTER_4C },
+    });
+    mockUseSupportedModules.mockReturnValue([
+      LayerModule.LASER_UNIVERSAL,
+      LayerModule.PRINTER_4C,
+      LayerModule.UV_WHITE_INK,
+      LayerModule.UV_VARNISH,
+      LayerModule.LASER_1064,
+    ]);
+
+    const { baseElement } = render(<ModuleBlock />);
+
+    expect(baseElement.querySelector('.ant-select-selection-item svg')).toHaveAttribute('data-icon', 'print');
+    fireEvent.mouseDown(baseElement.querySelector('.ant-select-selector'));
+
+    const optionIcons = Array.from(baseElement.querySelectorAll('.ant-select-item-option svg'));
+
+    expect(optionIcons.map((icon) => icon.getAttribute('data-icon'))).toEqual([
+      'laser',
+      'print',
+      'uvWhiteInk',
+      'uvVarnish',
+      'infrared',
+    ]);
+    optionIcons.forEach((icon) => expect(icon).toHaveAttribute('aria-hidden', 'true'));
+    expect(baseElement.querySelector('.ant-select-item-option[title="2W Infrared Laser"]')).toBeInTheDocument();
   });
 });
