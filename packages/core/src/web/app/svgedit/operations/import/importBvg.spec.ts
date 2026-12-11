@@ -4,20 +4,56 @@ jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[])
 jest.mock('@core/app/actions/beambox/font-funcs', () => ({ registerDocumentLocalFontFaces: jest.fn() }));
 jest.mock('@core/app/actions/canvas/prespray-area', () => ({ togglePresprayArea: jest.fn() }));
 jest.mock('@core/app/actions/canvas/rotary-axis', () => ({ toggleDisplay: jest.fn() }));
-jest.mock('@core/app/svgedit/history/history', () => ({ BatchCommand: class {} }));
+jest.mock('@core/app/svgedit/history/history', () => ({
+  BatchCommand: class {
+    addSubCommand = jest.fn();
+  },
+  InsertElementCommand: class {},
+  RemoveElementCommand: class {},
+}));
 jest.mock('@core/app/svgedit/operations/changeWorkarea', () => jest.fn());
 jest.mock('@core/app/svgedit/operations/import/innerEngravingGate', () => ({
-  resolveInnerEngravingForFile: jest.fn(),
+  resolveInnerEngravingForFile: async () => ({ innerEngraving: false, workarea: null }),
 }));
 jest.mock('@core/app/svgedit/stl/downgrade', () => ({ downgradeInnerEngravingElements: jest.fn() }));
-jest.mock('@core/app/svgedit/workarea', () => ({ model: 'fbm1' }));
+jest.mock('@core/app/svgedit/workarea', () => ({ model: 'fbm2' }));
 jest.mock('@core/helpers/fonts/googleFontService', () => ({ loadContextGoogleFonts: jest.fn() }));
 jest.mock('@core/helpers/layer-module/change-module', () => ({ changeLayersModule: jest.fn() }));
-jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({}));
+
+const mockHasModuleLayer = jest.fn();
+
+jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({
+  getDefaultModule: () => 1,
+  getLayersByModule: () => [],
+  hasModuleLayer: (...args: unknown[]) => mockHasModuleLayer(...args),
+}));
+jest.mock('@core/helpers/layer/layer-config-helper', () => ({
+  isPromarkUV: () => false,
+  postPresetChange: jest.fn(),
+  toggleModuleAfterWorkareaChange: jest.fn(),
+  writeDataLayer: jest.fn(),
+}));
+
+const mockChangeMultipleDocumentStoreValues = jest.fn();
+
+jest.mock('@core/app/stores/documentStore', () => ({
+  changeMultipleDocumentStoreValues: (...args: unknown[]) => mockChangeMultipleDocumentStoreValues(...args),
+  useDocumentStore: { getState: () => ({ workarea: 'fbm2' }) },
+}));
 jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ reRenderAllImageSymbols: jest.fn() }));
-jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (callback: (svg: unknown) => void) =>
+    callback({ Edit: { utilities: { moveDefsOutfromSvgContent: () => {} } } }),
+}));
 jest.mock('@core/app/stores/stlStore', () => ({ useStlStore: { getState: () => ({ clear: jest.fn() }) } }));
-jest.mock('@core/app/svgedit/utils/findDef', () => jest.fn());
+jest.mock('@core/app/svgedit/utils/findDef', () => () => {
+  const parent = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+
+  parent.appendChild(defs);
+
+  return defs;
+});
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ getInnerEngravingCustomizedDimension: jest.fn() }));
 jest.mock('@core/helpers/addOn/innerEngravingMaterial', () => ({
   MATERIAL_ATTRIBUTE: 'data-material',
@@ -25,8 +61,13 @@ jest.mock('@core/helpers/addOn/innerEngravingMaterial', () => ({
 }));
 jest.mock('@core/helpers/exclusiveModes', () => ({ applyExclusiveModePatch: jest.fn() }));
 jest.mock('@core/helpers/regulateEngraveDpi', () => ({ regulateEngraveDpiOption: jest.fn() }));
-jest.mock('../../history/utils/handleHistoryActionOptions', () => ({ handleHistoryActionOptions: jest.fn() }));
-jest.mock('../../layer/layerManager', () => ({}));
+
+const mockHandleHistoryActionOptions = jest.fn();
+
+jest.mock('../../history/utils/handleHistoryActionOptions', () => ({
+  handleHistoryActionOptions: (...args: unknown[]) => mockHandleHistoryActionOptions(...args),
+}));
+jest.mock('../../layer/layerManager', () => ({ resync: jest.fn(), setSelectedLayers: jest.fn() }));
 jest.mock('../../selection', () => ({ clearSelection: jest.fn() }));
 
 const mockSetSvgContent = jest.fn();
@@ -44,7 +85,9 @@ jest.mock('@core/app/svgedit/currentFileManager', () => ({
   setHasUnsavedChanges: (...args: unknown[]) => mockSetHasUnsavedChanges(...args),
 }));
 
+import { fullColorHeadModules, LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { isCapturePaused } from '@core/helpers/browserCopies/signals';
+import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 import importBvg, { importBvgString } from './importBvg';
 
@@ -71,5 +114,53 @@ describe('importBvg result', () => {
     await expect(importBvg(new Blob(['<svg>']))).resolves.toBe(false);
 
     expect(mockSetHasUnsavedChanges).toHaveBeenCalledWith(false);
+  });
+});
+
+describe('importBvg module add-ons', () => {
+  // part of a larger load (a .beam file), so the scene is not laid out again here
+  const parentCmd = {} as unknown as IBatchCommand;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockSetSvgContent.mockReturnValue({ isEmpty: () => true });
+    mockChangeMultipleDocumentStoreValues.mockReturnValue({});
+  });
+
+  const opened = () => {
+    const [batchCmd] = mockHandleHistoryActionOptions.mock.calls[0];
+
+    // the document values read from the file are written first, in a call of their own
+    const moduleCalls = mockChangeMultipleDocumentStoreValues.mock.calls.filter(([payload]) => 'enable-4c' in payload);
+
+    return { batchCmd, moduleCalls };
+  };
+
+  // undoing the load gives the previous document its modules back, and with them beamo II's printing band
+  it('turns printing on for a file with printing layers as part of the load', async () => {
+    mockHasModuleLayer.mockImplementation((modules: unknown[]) => modules === fullColorHeadModules);
+
+    await expect(importBvgString('<svg></svg>', { parentCmd })).resolves.toBe(true);
+
+    const { batchCmd, moduleCalls } = opened();
+
+    expect(moduleCalls).toEqual([[{ 'enable-4c': true, 'enable-1064': false }, { parentCmd: batchCmd }]]);
+  });
+
+  it('turns the 1064 laser on, and printing off, for a file with 1064 layers as part of the load', async () => {
+    mockHasModuleLayer.mockImplementation(([module]: unknown[]) => module === LayerModule.LASER_1064);
+
+    await expect(importBvgString('<svg></svg>', { parentCmd })).resolves.toBe(true);
+
+    const { batchCmd, moduleCalls } = opened();
+
+    expect(moduleCalls).toEqual([[{ 'enable-4c': false, 'enable-1064': true }, { parentCmd: batchCmd }]]);
+  });
+
+  it("leaves the document's modules as they are for a laser-only file", async () => {
+    mockHasModuleLayer.mockReturnValue(false);
+
+    await expect(importBvgString('<svg></svg>', { parentCmd })).resolves.toBe(true);
+    expect(opened().moduleCalls).toEqual([]);
   });
 });

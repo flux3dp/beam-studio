@@ -1,6 +1,9 @@
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { workareaConstants } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 
-import workareaManager, { getWorkareaBoundary, getWorkareaLayout } from './workarea';
+import type { WorkareaDocumentState } from './workarea';
+import workareaManager, { getWorkareaBoundary, getWorkareaLayout, isTopExpansionShown } from './workarea';
 
 type Case = {
   expected: { expansion: number[]; height: number; maxX: number; maxY: number; minY: number; modelHeight: number };
@@ -9,11 +12,12 @@ type Case = {
   state: Record<string, unknown>;
 };
 
-const baseState = {
+const baseState: WorkareaDocumentState = {
   'auto-feeder': false,
   'auto-feeder-height': undefined,
   borderless: false,
   'customized-dimension': {},
+  'enable-4c': false,
   'extend-rotary-workarea': false,
   'pass-through': false,
   'pass-through-height': undefined,
@@ -89,14 +93,26 @@ const cases: Case[] = [
   {
     expected: { expansion: [400, 0], height: 2800, maxX: 3600, maxY: 2400, minY: -400, modelHeight: 2400 },
     model: 'fbm2',
-    name: 'module top expansion',
-    state: {},
+    name: 'printing band with printing on',
+    state: { 'enable-4c': true },
   },
   {
     expected: { expansion: [0, 0], height: 2400, maxX: 3600, maxY: 2400, minY: -0, modelHeight: 2400 },
     model: 'fbm2',
-    name: 'no module top expansion in rotary mode',
-    state: { rotary_mode: true },
+    name: 'no printing band with printing off',
+    state: { 'enable-4c': false },
+  },
+  {
+    expected: { expansion: [0, 0], height: 2400, maxX: 3600, maxY: 2400, minY: -0, modelHeight: 2400 },
+    model: 'fbm2',
+    name: 'no printing band in rotary mode',
+    state: { 'enable-4c': true, rotary_mode: true },
+  },
+  {
+    expected: { expansion: [0, 0], height: 2150, maxX: 3000, maxY: 2150, minY: -0, modelHeight: 2150 },
+    model: 'fuv1',
+    name: 'printing on a model without a printing band',
+    state: { 'enable-4c': true },
   },
 ];
 
@@ -154,6 +170,33 @@ describe('getWorkareaLayout', () => {
       minY: -0,
     });
     expect(useDocumentStore.getState()['customized-dimension']).toEqual({ fpm1: { height: 110, width: 110 } });
+  });
+});
+
+describe('isTopExpansionShown', () => {
+  const { supportedModules } = workareaConstants.fbm2;
+
+  afterEach(() => {
+    workareaConstants.fbm2.supportedModules = supportedModules;
+  });
+
+  it("shows beamo II's printing band only with printing on and outside rotary mode", () => {
+    expect(isTopExpansionShown('fbm2', { 'enable-4c': true, rotary_mode: false })).toBe(true);
+    expect(isTopExpansionShown('fbm2', { 'enable-4c': false, rotary_mode: false })).toBe(false);
+    expect(isTopExpansionShown('fbm2', { 'enable-4c': true, rotary_mode: true })).toBe(false);
+    expect(isTopExpansionShown('fuv1', { 'enable-4c': true, rotary_mode: false })).toBe(false);
+    expect(isTopExpansionShown('fbm1', { 'enable-4c': true, rotary_mode: false })).toBe(false);
+  });
+
+  it('hides it where the printing module is not offered, even with a leftover printing switch', () => {
+    workareaConstants.fbm2.supportedModules = supportedModules!.filter((module) => module !== LayerModule.PRINTER_4C);
+
+    expect(isTopExpansionShown('fbm2', { 'enable-4c': true, rotary_mode: false })).toBe(false);
+    expect(getWorkareaLayout('fbm2', { ...baseState, 'enable-4c': true })).toMatchObject({
+      boundary: { maxY: 2400, minY: -0 },
+      expansion: [0, 0],
+      height: 2400,
+    });
   });
 });
 
@@ -220,4 +263,57 @@ describe('Fit within the visible canvas', () => {
       }
     },
   );
+});
+
+describe('workareaManager.init', () => {
+  it("lays the canvas out again when printing switches beamo II's printing band, and only then", () => {
+    const resetView = jest.spyOn(workareaManager, 'resetView').mockImplementation(() => {});
+    const content = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    content.id = 'svgcontent';
+    shape.setAttribute('y', '-300');
+    content.appendChild(shape);
+    document.body.appendChild(content);
+
+    try {
+      useDocumentStore.setState({ ...baseState, 'enable-4c': true, workarea: 'fbm2' });
+      workareaManager.init('fbm2');
+      expect(workareaManager.minY).toBe(-400);
+
+      // the store is a plain mock in specs: drive the subscription by hand
+      const [selector, listener, { equalityFn }] = (useDocumentStore.subscribe as unknown as jest.Mock).mock.calls.at(
+        -1,
+      );
+      const select = (state: Record<string, unknown>) => selector({ ...baseState, workarea: 'fbm2', ...state });
+      const changes = (from: Record<string, unknown>, to: Record<string, unknown>) =>
+        !equalityFn(select(from), select(to));
+
+      expect(changes({ 'enable-4c': true }, { 'enable-4c': false })).toBe(true);
+      // a model without a band keeps its canvas, and its view, when printing is switched
+      expect(changes({ 'enable-4c': true, workarea: 'fuv1' }, { 'enable-4c': false, workarea: 'fuv1' })).toBe(false);
+      expect(changes({ 'enable-4c': true, workarea: 'fbm1' }, { 'enable-4c': false, workarea: 'fbm1' })).toBe(false);
+
+      // printing off: the band goes, artwork in it keeps its machine position
+      useDocumentStore.setState({ 'enable-4c': false });
+      listener(select({ 'enable-4c': false }));
+      expect(workareaManager.minY).toBe(-0);
+      expect(workareaManager.height).toBe(2400);
+      expect(content.getAttribute('viewBox')).toBe('0 0 3600 2400');
+      expect(shape.getAttribute('y')).toBe('-300');
+      expect(resetView).toHaveBeenCalledTimes(1);
+
+      // and comes back with printing (undo of a file load or a Document Settings change alike)
+      useDocumentStore.setState({ 'enable-4c': true });
+      listener(select({ 'enable-4c': true }));
+      expect(workareaManager.minY).toBe(-400);
+      expect(workareaManager.height).toBe(2800);
+      expect(content.getAttribute('viewBox')).toBe('0 0 3600 2800');
+      expect(shape.getAttribute('y')).toBe('-300');
+      expect(resetView).toHaveBeenCalledTimes(2);
+    } finally {
+      resetView.mockRestore();
+      content.remove();
+    }
+  });
 });

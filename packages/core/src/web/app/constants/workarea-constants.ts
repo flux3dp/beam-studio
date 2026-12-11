@@ -85,7 +85,8 @@ export interface WorkArea {
   pxHeight: number; // px
   pxWidth: number; // px
   supportedModules?: LayerModuleType[];
-  topExpansion?: number; // px
+  /** (px) room above the origin only the printing head reaches, shown while printing is on (isTopExpansionShown) */
+  topExpansion?: number;
   vectorSpeedLimit?: number; // mm/s
   width: number; // mm
 }

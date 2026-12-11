@@ -901,6 +901,61 @@ describe('test DocumentSettings', () => {
       expect(mockPopUp).not.toHaveBeenCalled();
     });
 
+    it("reviews artwork in beamo II's printing band before printing is switched off, and keeps it in place", async () => {
+      mockGetState.mockReturnValue({ ...mockDocumentState, 'enable-4c': true, workarea: 'fbm2' });
+      Object.assign(mockWorkareaBoundary, { maxX: 3600, maxY: 2400, minX: 0, minY: -400 });
+      mockGetLayersByModule.mockReturnValue([]);
+      mockGetAllLayers.mockReturnValue([
+        makeLayer(true, [
+          { height: 100, width: 100, x: 0, y: -300 }, // in the band
+          { height: 100, width: 100, x: 0, y: 0 }, // touches the band only
+        ]),
+      ]);
+
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      fireEvent.click(baseElement.querySelector('#print_4c_module'));
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockPopUp).toHaveBeenCalledTimes(1));
+      expect(mockPopUp.mock.calls[0][0].id).toBe('document-settings-review');
+      expect(reviewText()).toBe(
+        'Artwork will extend outside the beamo II work area. Affected objects: 1. Saving keeps them in place.',
+      );
+      expect(mockUpdate).not.toHaveBeenCalled();
+
+      mockPopUp.mock.calls[0][0].buttons[1].onClick();
+      await waitFor(() => expect(mockUnmount).toHaveBeenCalledTimes(1));
+      expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ 'enable-4c': false }));
+      // the band is the canvas's own business: no work area change, nothing moved
+      expect(mockChangeWorkarea).not.toHaveBeenCalled();
+    });
+
+    it("leaves artwork in beamo II's printing band alone while printing stays on", async () => {
+      mockGetState.mockReturnValue({ ...mockDocumentState, 'enable-4c': true, workarea: 'fbm2' });
+      Object.assign(mockWorkareaBoundary, { maxX: 3600, maxY: 2400, minX: 0, minY: -400 });
+      mockGetAllLayers.mockReturnValue([makeLayer(true, [{ height: 100, width: 100, x: 0, y: -300 }])]);
+
+      const { getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockUnmount).toHaveBeenCalledTimes(1));
+      expect(mockPopUp).not.toHaveBeenCalled();
+    });
+
+    it("saves without asking when printing brings beamo II's printing band back", async () => {
+      mockGetState.mockReturnValue({ ...mockDocumentState, 'enable-4c': false, workarea: 'fbm2' });
+      Object.assign(mockWorkareaBoundary, { maxX: 3600, maxY: 2400, minX: 0, minY: 0 });
+      mockGetAllLayers.mockReturnValue([makeLayer(true, [{ height: 100, width: 100, x: 0, y: -300 }])]);
+
+      const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      fireEvent.click(baseElement.querySelector('#print_4c_module'));
+      fireEvent.click(getByText('Save'));
+      await waitFor(() => expect(mockUnmount).toHaveBeenCalledTimes(1));
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ 'enable-4c': true }));
+    });
+
     it('shows the work area and resolution reviews in one alert', async () => {
       const layers = [
         makeLayer(true, [{ height: 100, width: 200, x: 3500, y: 0 }]),

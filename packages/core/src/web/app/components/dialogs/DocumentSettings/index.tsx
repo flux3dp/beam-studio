@@ -431,6 +431,8 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
       'customized-dimension': workareaObj.dimensionCustomizable
         ? { ...origState['customized-dimension'], [workarea]: customDimension[workarea] }
         : origState['customized-dimension'],
+      // printing off takes beamo II's printing band away, so artwork in it is reviewed like any other
+      'enable-4c': enable4C,
       'extend-rotary-workarea': origState['extend-rotary-workarea'],
       'pass-through': newPassThrough,
       'pass-through-height': passThroughHeight,
