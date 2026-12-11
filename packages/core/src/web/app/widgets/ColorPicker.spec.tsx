@@ -110,6 +110,7 @@ describe('test ColorPicker', () => {
     );
 
     fireEvent.click(baseElement.querySelector('.trigger'));
+
     const blue = baseElement.querySelectorAll('.preset-block')[1];
 
     expect(blue).toHaveClass('checked');

@@ -99,7 +99,10 @@ export const resolveTarget = (
 
   const slotColor = getLayerPaletteColor(color);
 
-  return pickTarget(layers.filter((layer) => getLayerPaletteColor(layer.color) === slotColor), currentLayerName);
+  return pickTarget(
+    layers.filter((layer) => getLayerPaletteColor(layer.color) === slotColor),
+    currentLayerName,
+  );
 };
 
 const groupLayers = (layers: BarLayer[], keyOf: (paint: string) => string) => {

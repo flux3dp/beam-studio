@@ -135,11 +135,7 @@ import { act, render, screen } from '@testing-library/react';
 
 import LayerColorBar from '@core/app/components/beambox/LayerColorBar';
 import { applySwatch } from '@core/app/components/beambox/LayerColorBar/utils/applySwatch';
-import {
-  buildSwatches,
-  getBarLayers,
-  resolveTarget,
-} from '@core/app/components/beambox/LayerColorBar/utils/barState';
+import { buildSwatches, getBarLayers, resolveTarget } from '@core/app/components/beambox/LayerColorBar/utils/barState';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { redo, undo } from '@core/app/svgedit/history/utils';
 import { layerManager } from '@core/app/svgedit/layer/layerManager';
@@ -188,8 +184,7 @@ const setUp = (): { back: string; svgContent: SVGSVGElement } => {
   return { back: addCanvas()!, svgContent };
 };
 
-const pill = () =>
-  buildSwatches(getBarLayers(layerManager.getAllLayers()), layerManager.getCurrentLayerName()).pill;
+const pill = () => buildSwatches(getBarLayers(layerManager.getAllLayers()), layerManager.getCurrentLayerName()).pill;
 const click = (color: string) =>
   applySwatch(
     color,

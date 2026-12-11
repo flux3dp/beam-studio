@@ -82,8 +82,26 @@ describe('layer colour palette', () => {
 
   test('both generations map to the original twenty slots, including short-form charcoal', () => {
     const legacy = [
-      '#333333', '#215CB6', '#B53031', '#3C9D6A', '#AA8D27', '#B75F21', '#3B9CA5', '#9E3A93', '#838383', '#213A7E',
-      '#721C1C', '#256637', '#7A7632', '#7B461E', '#448DD4', '#672675', '#555555', '#CD6F87', '#7A58B7', '#267D81',
+      '#333333',
+      '#215CB6',
+      '#B53031',
+      '#3C9D6A',
+      '#AA8D27',
+      '#B75F21',
+      '#3B9CA5',
+      '#9E3A93',
+      '#838383',
+      '#213A7E',
+      '#721C1C',
+      '#256637',
+      '#7A7632',
+      '#7B461E',
+      '#448DD4',
+      '#672675',
+      '#555555',
+      '#CD6F87',
+      '#7A58B7',
+      '#267D81',
     ];
 
     layerPaletteColors.forEach((hex, index) => {
