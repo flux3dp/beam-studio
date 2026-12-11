@@ -103,11 +103,13 @@ export interface ISVGPath {
   elem: SVGPathElement;
   endChanges: (log: string) => void;
   first_seg: ISegment;
+  geometry: SVGPathElement;
   init: () => ISVGPath;
   matrix: SVGMatrix;
   moveCtrl: (x: number, y: number) => void;
   movePts: (x: number, y: number) => void;
   nodePoints: IPathNodePoint[];
+  reloadGeometry: () => void;
   removePtFromSelection: (index: number) => void;
   segs: ISegment[];
   selected_pts: number[];

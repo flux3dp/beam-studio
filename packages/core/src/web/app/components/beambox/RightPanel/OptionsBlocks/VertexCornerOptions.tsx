@@ -1,0 +1,103 @@
+import React, { useEffect, useId, useReducer } from 'react';
+
+import { Select } from 'antd';
+
+import constant from '@core/app/actions/beambox/constant';
+import english from '@core/app/lang/en';
+import { useStorageStore } from '@core/app/stores/storageStore';
+import { cornerAttribute, cornerSelection } from '@core/app/svgedit/vertexCorners/model';
+import type { CornerStyle } from '@core/app/svgedit/vertexCorners/utils/geometry';
+import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import useI18n from '@core/helpers/useI18n';
+import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+
+import { focusCanvas } from '../utils/focusCanvas';
+
+import OptionsInput from './OptionsInput';
+import styles from './VertexCornerOptions.module.scss';
+
+let canvas: ISVGCanvas;
+
+getSVGAsync(({ Canvas }) => {
+  canvas = Canvas;
+});
+
+interface VertexCornerOptionsProps {
+  /** drawn above the controls only when there are corners to edit */
+  divider?: React.ReactNode;
+  elem: Element;
+  selected?: number[];
+}
+
+export default function VertexCornerOptions({ divider, elem, selected }: VertexCornerOptionsProps) {
+  const t =
+    useI18n().beambox.right_panel.object_panel.option_panel.vertex_corners ??
+    english.beambox.right_panel.object_panel.option_panel.vertex_corners!;
+  const unitId = useId();
+  const isInch = useStorageStore((state) => state.isInch);
+  const [, refresh] = useReducer((n: number) => n + 1, 0);
+
+  useEffect(() => {
+    const observer = new MutationObserver(refresh);
+
+    observer.observe(elem, { attributeFilter: ['d', 'points', cornerAttribute] });
+
+    return () => observer.disconnect();
+  }, [elem]);
+
+  const selection = cornerSelection(elem, selected);
+
+  if (!selection) return null;
+
+  const corners = selection.indices.map((i) => selection.model.corners[i]);
+  const first = corners[0];
+  const style = first?.style ?? 'sharp';
+  const size = first?.size ?? 0;
+  const mixedStyle = corners.some((c) => (c?.style ?? 'sharp') !== style);
+  const label = mixedStyle ? t.size : style === 'chamfer' ? t.distance : t.radius;
+  const apply = (update: { size?: number; style?: CornerStyle }) =>
+    canvas.pathActions.setVertexCorners(elem, selected, update);
+
+  return (
+    <>
+      {divider}
+      <div aria-label={t.title} className={styles.block} role="group">
+        {/* not a <label>: activating a label around the Select reopened its list after a choice */}
+        <div className={styles.field}>
+          <span aria-hidden>{t.title}</span>
+          <Select<'sharp' | CornerStyle>
+            aria-label={t.title}
+            onChange={(value) => {
+              apply(value === 'sharp' ? { size: 0 } : { style: value });
+              // the list keeps the keyboard otherwise, and Esc or Undo never reach the canvas
+              focusCanvas();
+            }}
+            options={(['sharp', 'round', 'chamfer'] as const).map((value) => ({ label: t[value], value }))}
+            placeholder={t.mixed}
+            size="small"
+            value={mixedStyle ? undefined : style}
+          />
+        </div>
+        <label className={styles.field}>
+          {label}
+          <OptionsInput
+            aria-describedby={unitId}
+            aria-label={label}
+            displayMultiValue={corners.some((c) => (c?.size ?? 0) !== size)}
+            isInch={isInch}
+            min={0}
+            onChange={(value) => {
+              if (value !== null) apply({ size: value * constant.dpmm });
+            }}
+            outOfRange="reject"
+            precision={4}
+            unit={isInch ? 'in' : 'mm'}
+            unitId={unitId}
+            value={size / constant.dpmm}
+            width={80}
+          />
+        </label>
+      </div>
+    </>
+  );
+}

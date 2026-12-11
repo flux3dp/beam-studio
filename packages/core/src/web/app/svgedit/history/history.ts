@@ -10,6 +10,7 @@
 // 1) jQuery
 // 2) svgtransformlist.js
 // 3) svgutils.js
+import { cornerAttribute } from '@core/app/svgedit/vertexCorners/model';
 import type { IBatchCommand, ICommand, IHistoryHandler } from '@core/interfaces/IHistory';
 
 const { svgedit } = window;
@@ -265,8 +266,8 @@ export class ChangeElementCommand extends BaseHistoryCommand implements ICommand
       }
     }
 
-    // relocate rotational transform, if necessary
-    if (!bChangedTransform) {
+    // Corner edits change the visible bbox around fixed source vertices. Keep their rotation pivot.
+    if (!bChangedTransform && !(cornerAttribute in values)) {
       this.relocateRotationalTransform();
     }
   };

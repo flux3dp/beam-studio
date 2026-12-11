@@ -1,6 +1,7 @@
 /* eslint-disable no-fallthrough */
 import * as paper from 'paper';
 
+import constant from '@core/app/actions/beambox/constant';
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import RightPanelController from '@core/app/components/beambox/RightPanel/contexts/RightPanelController';
@@ -14,8 +15,11 @@ import history from '@core/app/svgedit/history/history';
 import PathNodePoint from '@core/app/svgedit/path/PathNodePoint';
 import SegmentControlPoint from '@core/app/svgedit/path/SegmentControlPoint';
 import selectionManager from '@core/app/svgedit/selection';
-import selector from '@core/app/svgedit/selector';
+import selector, { resizeSelector } from '@core/app/svgedit/selector';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
+import { applyCorners } from '@core/app/svgedit/vertexCorners/apply';
+import { cornerAttribute, cornerSelection, remapCorners, setCorners } from '@core/app/svgedit/vertexCorners/model';
+import type { Corner } from '@core/app/svgedit/vertexCorners/utils/geometry';
 import workareaManager from '@core/app/svgedit/workarea';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -155,25 +159,54 @@ const smoothPolylineIntoPath = (element) => {
   return element;
 };
 
-const getCurveLocationByPaperjs = (x: number, y: number, elem: SVGPathElement) => {
-  const proj = new paper.Project(document.createElement('canvas'));
-  const items = proj.importSVG(`<svg>${elem.outerHTML}</svg>`);
-  const obj1 = items.children[0] as paper.CompoundPath | paper.Path | paper.Shape;
-  const path1 = obj1 instanceof paper.Shape ? obj1.toPath() : obj1.clone();
-  const location = path1.getNearestLocation({ x, y });
-  const isCompound = location.path.parent instanceof paper.CompoundPath;
+const getSourceSegmentAt = (path: Path, x: number, y: number) => {
+  const previousProject = paper.project;
+  const project = new paper.Project(document.createElement('canvas'));
 
-  const result = {
-    curveIndex: location.curve.index,
-    // Hotfix for paperjs behavior, when the path is not a compound path, the path index is 1
-    pathIndex: isCompound ? location.path.index : location.path.index - 1,
-    point: location.point,
-    segmentIndex: location.segment.index,
-    time: location.time,
-    // raw: location,
-  };
+  try {
+    const outline = new paper.CompoundPath({ insert: false, pathData: path.geometry.getAttribute('d') });
+    const point = path.imatrix ? svgedit.math.transformPoint(x, y, path.imatrix) : { x, y };
+    const location = outline.getNearestLocation(new paper.Point(point.x, point.y));
 
-  return result;
+    if (!location) return null;
+
+    const subpath = location.path.parent instanceof paper.CompoundPath ? location.path.index : 0;
+    let currentSubpath = -1;
+    let curveIndex = location.curve.index;
+
+    for (const segment of path.segs) {
+      if (segment.type === 2) currentSubpath += 1;
+
+      if (currentSubpath !== subpath || !segment.startPoint) continue;
+
+      // Paper represents one SVG arc with one or more cubic spans.
+      let count = 1;
+
+      if (segment.type === 10) {
+        const start = segment.startPoint;
+        const arc = new paper.Path({
+          insert: false,
+          pathData: `M${start.x} ${start.y}${segment.item._asPathString()}`,
+        });
+
+        count = arc.curves.length;
+      }
+
+      if (curveIndex < count) {
+        const fraction =
+          segment.type === 4 ? location.curveOffset / location.curve.length : (curveIndex + location.time) / count;
+
+        return { fraction, segment };
+      }
+
+      curveIndex -= count;
+    }
+
+    return null;
+  } finally {
+    project.remove();
+    previousProject?.activate();
+  }
 };
 
 export const finishPath = (toEditMode = true) => {
@@ -266,7 +299,7 @@ const toSelectMode = (elem?: Element): void => {
   currentPath = false;
   selectionManager.clearSelection();
 
-  if (svgedit.path.path.matrix) {
+  if (svgedit.path.path.matrix && svgedit.path.path.geometry === svgedit.path.path.elem) {
     // Rotated, so may need to re-calculate the center
     svgedit.path.recalcRotatedPath();
   }
@@ -532,38 +565,13 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
     // Clicked on the path
     // TODO: handle sensor area
     if (id === selectedPath.elem.id) {
-      const result = getCurveLocationByPaperjs(x, y, selectedPath.elem);
-      // TODO: Cache compound path seg index
-      let pushNew = true;
-      const pathToSegIndices = [];
+      const hit = getSourceSegmentAt(selectedPath, x, y);
 
-      selectedPath.segs.forEach((seg) => {
-        if (seg.item.pathSegType < 4 && seg.item.pathSegType > 1) {
-          if (pushNew) {
-            pathToSegIndices.push(seg.index);
-            pushNew = false;
-          } else {
-            pathToSegIndices[pathToSegIndices.length - 1] = seg.index;
-          }
-        } else {
-          pushNew = true;
-        }
-      });
+      if (!hit) return null;
 
-      const segIndex = pathToSegIndices[result.pathIndex] + 1 + result.curveIndex;
+      const nodeIndex = hit.segment.startPoint.index + 1;
 
-      console.log('Path2Seg Indicies', pathToSegIndices);
-      console.log('Selected Seg Index', segIndex);
-      selectedPath.addSeg(segIndex, 1 - result.time);
-
-      const seg = selectedPath.segs[segIndex];
-      const isLastSeg = segIndex === pathToSegIndices[result.pathIndex + 1] - 1;
-
-      console.log('Selected Seg', isLastSeg, seg.startPoint.index, seg.endPoint.index);
-
-      const nodeIndex = isLastSeg ? seg.startPoint.index + 1 : seg.endPoint.index;
-
-      console.log('Inserted Node Index', nodeIndex);
+      selectedPath.addSeg(hit.segment.index, 1 - hit.fraction);
       selectedPath.init().addPtsToSelection([nodeIndex]);
       selectedPath.endChanges('Add path node');
       selectedPath.show(true).update();
@@ -799,6 +807,7 @@ const mouseUp = (evt: MouseEvent, element?: SVGElement) => {
         selectedPath.selectedPointIndex = pointIndex;
         selectedPath.clearSelection();
         selectedPath.addPtsToSelection(pointIndex);
+        RightPanelController.updatePathEditPanel();
       }
     }
   } else if (rubberBox && rubberBox.getAttribute('display') !== 'none') {
@@ -836,7 +845,7 @@ const deletePathNode = () => {
 
   // Cleanup
   const cleanup = () => {
-    const segList = svgedit.path.path.elem.pathSegList;
+    const segList = svgedit.path.path.geometry.pathSegList;
     let len = segList.numberOfItems;
 
     const remItems = (pos, count) => {
@@ -895,7 +904,7 @@ const deletePathNode = () => {
   cleanup();
 
   // Completely delete a path with 1 or 0 segments
-  if (svgedit.path.path.elem.pathSegList.numberOfItems <= 1) {
+  if (svgedit.path.path.geometry.pathSegList.numberOfItems <= 1) {
     toSelectMode(svgedit.path.path.elem);
     svgCanvas.deleteSelectedElements();
 
@@ -935,13 +944,14 @@ const reorient = (selectedElements): void => {
 
   const batchCmd = new history.BatchCommand('Reorient path');
   const changes = {
+    [cornerAttribute]: elem.getAttribute(cornerAttribute),
     d: elem.getAttribute('d'),
     transform: elem.getAttribute('transform'),
   };
 
-  batchCmd.addSubCommand(new history.ChangeElementCommand(elem, changes));
   selectionManager.clearSelection();
-  svgCanvas.resetOrientation(elem);
+  resetOrientation(elem);
+  batchCmd.addSubCommand(new history.ChangeElementCommand(elem, changes));
 
   svgCanvas.addCommandToHistory(batchCmd);
 
@@ -986,6 +996,12 @@ const resetOrientation = (path) => {
 
   tlist.clear();
   path.removeAttribute('transform');
+
+  if (remapCorners(path, m)) {
+    svgCanvas.reorientGrads(path, m);
+
+    return;
+  }
 
   const segList = path.pathSegList;
 
@@ -1110,7 +1126,7 @@ const opencloseSubPath = () => {
     return;
   }
 
-  const { elem } = svgedit.path.path;
+  const elem = svgedit.path.path.geometry;
   const list = elem.pathSegList;
   const index = selPts[0];
 
@@ -1221,7 +1237,7 @@ const opencloseSubPath = () => {
   const pt = list.getItem(lastM);
 
   // Make this point the new "M"
-  svgedit.path.replacePathSeg(2, lastM, [pt.x, pt.y]);
+  svgedit.path.replacePathSeg(2, lastM, [pt.x, pt.y], elem);
 
   i = index; // i is local here, so has no effect; what is the reason for this?
 
@@ -1250,15 +1266,12 @@ const moveNode = (attr, newValue): void => {
   svgedit.path.path.storeD();
 
   // Get first selected point
-  const seg = svgedit.path.path.segs[selPts[0]];
-  const diff = {
-    x: 0,
-    y: 0,
-  };
+  const path: Path = svgedit.path.path;
+  const node = path.nodePoints[selPts[0]];
 
-  diff[attr] = newValue - seg.item[attr];
+  if (attr !== 'x' && attr !== 'y') return;
 
-  seg.move(diff.x, diff.y);
+  path.movePts(attr === 'x' ? newValue - node.x : 0, attr === 'y' ? newValue - node.y : 0);
   svgedit.path.path.endChanges('Move path point');
 };
 
@@ -1557,7 +1570,7 @@ const smoothByFitPath = (elem: SVGPathElement) => {
   const d = elem.getAttribute('d')!;
   const bbox = getBBox(elem, { ignoreTransform: true });
   const rotation = {
-    angle: svgedit.utilities.getRotationAngle(elem),
+    angle: elem.hasAttribute(cornerAttribute) ? 0 : svgedit.utilities.getRotationAngle(elem),
     cx: bbox.x + bbox.width / 2,
     cy: bbox.y + bbox.height / 2,
   };
@@ -1649,8 +1662,9 @@ const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
     if (svgedit.path.path && getMouseMode() === 'pathedit' && cmd.elem === svgedit.path.path.elem) {
       const selectedPath: ISVGPath = svgedit.path.path;
 
-      selectedPath.init();
+      selectedPath.reloadGeometry();
       selectedPath.show(true).update();
+      RightPanelController.updatePathEditPanel();
     } else {
       // Exit pathEditing mode if the command is not related to selectedPath
       clear();
@@ -1683,13 +1697,16 @@ const setSharp = () => {
 };
 
 const connectNodes = () => {
-  // TODO: Fix when connecting same segment
   const selectedPath: ISVGPath = svgedit.path.path;
   const selection = selectedPath.selected_pts;
 
   selectedPath.storeD();
 
-  const [pt1, pt2] = selection;
+  const [pt1, pt2] = selection.map((i) => {
+    const node = selectedPath.nodePoints[i];
+
+    return (node.mSeg ?? node.prevSeg)!.index;
+  });
   const newSegIndex = selectedPath.connectNodes(pt1, pt2);
 
   selectedPath.endChanges('connect');
@@ -1717,6 +1734,37 @@ const disconnectNode = () => {
 
   selectedPath.addPtsToSelection([newNodeIndex]);
   selectedPath.show(true).update();
+};
+
+const setVertexCorners = (elem: Element, selected: number[] | undefined, update: Partial<Corner>): void => {
+  const editing: Path | undefined = getMouseMode() === 'pathedit' ? svgedit.path.path : undefined;
+
+  if (selected && (!editing || editing.elem !== elem || editing.selectedControlPoint)) return;
+
+  const selection = cornerSelection(elem, selected ? editing!.selected_pts : undefined);
+
+  if (!selection) return;
+
+  const result = applyCorners(elem, setCorners(selection.model, selection.indices, update, constant.dpmm));
+
+  if (!result?.command) return;
+
+  svgCanvas.addCommandToHistory(result.command);
+
+  if (editing?.elem === elem) {
+    const indices = [...editing.selected_pts];
+
+    editing.reloadGeometry();
+    editing.addPtsToSelection(indices);
+    editing.show(true).update();
+    RightPanelController.updatePathEditPanel();
+  } else if (result.path !== elem) {
+    selectionManager.selectOnly([result.path], true);
+  } else {
+    resizeSelector(result.path);
+  }
+
+  svgCanvas.call('changed', [result.path]);
 };
 
 const pathActions = {
@@ -1748,6 +1796,7 @@ const pathActions = {
   select,
   setRound,
   setSharp,
+  setVertexCorners,
   simplifyPath,
   smoothPolylineIntoPath,
   toEditMode,

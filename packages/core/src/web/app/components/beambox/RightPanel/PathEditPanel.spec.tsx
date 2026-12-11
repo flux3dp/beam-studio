@@ -18,6 +18,7 @@ jest.mock('@core/app/actions/canvas/clickSelect', () => ({
 }));
 
 const mockPath = {
+  elem: document.createElementNS('http://www.w3.org/2000/svg', 'path'),
   nodePoints: [
     {
       index: 0,
@@ -78,11 +79,23 @@ import PathEditPanel from './PathEditPanel';
 describe('test PathEditPanel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPath.elem.removeAttribute('d');
     mockPath.selected_pts = [2];
     mockPath.selectedControlPoint = undefined;
     mockPath.nodePoints[1].linkType = 0;
     useCanvasStore.setState({ mouseMode: 'select' });
     useScreenStore.setState({ isMobile: false });
+  });
+
+  test.each([false, true])('mobile=%s shows corner controls for a selected eligible node', (isMobile) => {
+    useScreenStore.setState({ isMobile });
+    useCanvasStore.setState({ mouseMode: 'pathedit' });
+    mockPath.elem.setAttribute('d', 'M0 0H20V20H0Z');
+
+    const { getByRole } = render(<PathEditPanel />);
+
+    expect(getByRole('combobox', { name: 'Vertex corners' })).toBeInTheDocument();
+    expect(getByRole('group', { name: 'Vertex corners' })).toBeInTheDocument();
   });
 
   test('should render correctly', () => {
