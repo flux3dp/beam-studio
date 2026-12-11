@@ -1,3 +1,10 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`test canvas/prespray-area generate prespray area for PRINTER 1`] = `"<image id="presprayAreaImage" x="4000" y="2400" width="300" height="300" href="url" style="cursor:move;"><title>Priming Area</title></image><g id="presprayAreaRect" style="cursor:move;" display="none"><rect x="0" y="0" width="103" height="4000" fill="#91afdc" fill-opacity="0.5" stroke="#0080c7" stroke-width="2"></rect><text x="51.5" y="2000" text-anchor="middle" dominant-baseline="middle" font-size="72" font-weight="bold" fill="#0080c7" style="transform-box: fill-box; transform-origin: center;">Nozzle Refresh Area</text></g>"`;
+exports[`test canvas/prespray-area generate prespray area for PRINTER 1`] = `
+"<image id="presprayAreaImage" x="4000" y="2400" width="300" height="300" href="url" style="cursor:move;"><title>Priming Area</title></image><g id="presprayAreaRect" style="cursor:move;" display="none"><rect x="0" y="0" width="103" height="4000" fill="#91afdc" fill-opacity="0.5" stroke="#0080c7" stroke-width="2"></rect><svg xmlns="http://www.w3.org/2000/svg" width="103" height="103" viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" id="presprayAreaIcon" preserveAspectRatio="xMidYMid meet" color="#0080c7" pointer-events="none" aria-hidden="true" x="0" y="1538.1">
+  <g stroke-width="2.1">
+    <path d="M8 6.5h14v5.8q0 .9-.7 1.5l-2.8 2.4h-7l-2.8-2.4q-.7-.6-.7-1.5ZM8.1 11.6h13.8"></path>
+    <path d="M15 18.4c-.8 1.1-2.4 3-2.4 4.3a2.4 2.4 0 1 0 4.8 0c0-1.3-1.6-3.2-2.4-4.3Z"></path>
+  </g>
+</svg><text x="51.5" y="2051.5" text-anchor="middle" dominant-baseline="middle" font-size="72" font-weight="bold" fill="#0080c7" style="transform-box: fill-box; transform-origin: center;">Nozzle Refresh Area</text></g>"
+`;

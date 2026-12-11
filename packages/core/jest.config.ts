@@ -11,7 +11,9 @@ export default {
     '^.+\\.module\\.(css|sass|scss)$': 'identity-obj-proxy',
     '^.+\\.(svg)$': '<rootDir>/src/__mocks__/@core/svgrMock.ts',
     '^.+\\.(svg)\\?url$': '<rootDir>/src/__mocks__/@core/urlMock.ts',
-    // *.svg?raw resolves to the real file; jest.raw-transform.js exports its text
+    // *.svg?raw resolves to the real file; jest.raw-transform.js exports its text. A mapped path is not
+    // mapped again, so the @core alias is resolved here as well
+    '^@core/(.+)\\.svg\\?raw$': '<rootDir>/src/web/$1.svg',
     '^(.+)\\.svg\\?raw$': '$1.svg',
     '^.+.css$': 'identity-obj-proxy',
     '^@core/implementations/(.*)$': '<rootDir>/src/implementations/$1',
