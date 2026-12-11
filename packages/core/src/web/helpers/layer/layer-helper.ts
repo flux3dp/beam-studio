@@ -7,6 +7,7 @@ import type { LayerModuleType } from '@core/app/constants/layer-module/layer-mod
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import type { StlObject } from '@core/app/stores/stlStore';
 import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
+import { remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -209,6 +210,7 @@ export const cloneLayers = (layerNames: string[]): string[] => {
   layerNames = sortLayerNamesByPosition(layerNames);
 
   const clonedLayerNames: string[] = [];
+  const copies: Element[] = [];
   const batchCmd = new history.BatchCommand('Clone Layer(s)');
 
   selectionManager.clearSelection();
@@ -217,11 +219,16 @@ export const cloneLayers = (layerNames: string[]): string[] => {
     const res = cloneLayer(layerNames[i], { isSub: true, parentCmd: batchCmd });
 
     if (res) {
-      const { name } = res;
+      const { elem, name } = res;
 
       clonedLayerNames.push(name);
+      copies.push(...elem.children);
     }
   }
+
+  // In one call for all the layers: the copies of a cross-layer group form a group of their own,
+  // apart from the originals. A group with one copy left (its other layers were not cloned) is none.
+  remapGroupIds(copies);
 
   if (!batchCmd.isEmpty()) {
     undoManager.addCommandToHistory(batchCmd);

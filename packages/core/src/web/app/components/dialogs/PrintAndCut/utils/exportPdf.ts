@@ -13,11 +13,13 @@ import { isMac } from '@core/helpers/system-helper';
 import { convertVariableText } from '@core/helpers/variableText';
 import dialog from '@core/implementations/dialog';
 
-import { markBaseRadiusPx, markRadiusPx, PDF_DPI } from '../constants';
+import { PDF_DPI } from '../constants';
 import { usePrintAndCutStore } from '../store';
 
 import { getContentsLayers } from './contentsLayers';
 import { getContentBBoxFromState, getGridOffsets, getPaperDimensionsMm, getPaperRect } from './layout';
+import { getMarkBaseColor } from './markBase';
+import { buildMarksSvg } from './markSvg';
 
 interface RenderedContent {
   base64: string;
@@ -74,15 +76,9 @@ const renderContentBase64 = async (imageHrefs: Map<string, string>): Promise<nul
 
   restoreOriginalColors(defsClone, imageHrefs);
 
-  // the white base disc keeps the mark detectable on transparent material over
-  // a dark bed (white-ink printers print it; others print nothing there)
-  const marksHtml = state.markPositions
-    .map(
-      ({ cx, cy }) =>
-        (state.whiteMarkBase ? `<circle cx="${cx}" cy="${cy}" r="${markBaseRadiusPx}" fill="#fff"/>` : '') +
-        `<circle cx="${cx}" cy="${cy}" r="${markRadiusPx}" fill="#000"/>`,
-    )
-    .join('');
+  // the base disc keeps the mark detectable on transparent material over a dark
+  // bed (white by default: white-ink printers print it, others print nothing there)
+  const marksHtml = buildMarksSvg(state.markPositions, state.markType, getMarkBaseColor());
   // the design renders once and each additional grid copy references it
   const copiesHtml = getGridOffsets(state)
     .filter(({ dx, dy }) => dx !== 0 || dy !== 0)

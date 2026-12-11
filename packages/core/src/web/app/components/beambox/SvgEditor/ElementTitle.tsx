@@ -12,6 +12,7 @@ function ElementTitle(): React.ReactNode {
   const { topbar: t } = useI18n();
   const selectedElement = useSelectedElementStore((state) => state.selectedElement);
   const nodeType = useSelectedElementStore((state) => state.nodeType);
+  const isCrossLayerGroup = useSelectedElementStore((state) => state.isCrossLayerGroup);
 
   // Re-render when elements move to another layer or layers are renamed: neither changes the selected
   // element, but both change the layer name shown below. The values are only used as render triggers.
@@ -34,7 +35,8 @@ function ElementTitle(): React.ReactNode {
           <span className={styles.separator}>&gt;</span>
         </>
       )}
-      <span className={styles.type}>{t.tag_names[nodeType]}</span>
+      {/* a cross-layer group is selected as a multi-selection, but it is one object to the user */}
+      <span className={styles.type}>{t.tag_names[multiple && isCrossLayerGroup ? 'g' : nodeType]}</span>
     </div>
   );
 }

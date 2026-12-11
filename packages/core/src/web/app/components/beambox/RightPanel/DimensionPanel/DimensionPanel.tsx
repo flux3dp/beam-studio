@@ -6,6 +6,7 @@ import { match } from 'ts-pattern';
 import Constant from '@core/app/actions/beambox/constant';
 import { iconButtonTheme } from '@core/app/constants/antd-config';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { getSelectedGroupAngle } from '@core/app/svgedit/group/crossLayerGroup';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { resizeSelector } from '@core/app/svgedit/selector';
@@ -144,14 +145,17 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
         rotationDeg -= 360;
       }
 
+      // A temporary group is turned by the given angle and goes back to 0. A cross-layer group
+      // remembers its angle, so it is turned by the difference and shows the remembered angle.
+      const groupAngle = isTempGroup ? getSelectedGroupAngle(elem) : 0;
       let finalRotation = rotationDeg;
 
       if (isTempGroup && !addToHistory) {
-        setRotationAngle(elem, rotationDeg, { addToHistory: false });
+        setRotationAngle(elem, rotationDeg - groupAngle, { addToHistory: false });
       } else {
-        setRotationAngle(elem, rotationDeg, { addToHistory });
+        setRotationAngle(elem, rotationDeg - groupAngle, { addToHistory });
 
-        if (isTempGroup) finalRotation = 0;
+        if (isTempGroup) finalRotation = getSelectedGroupAngle(elem);
       }
 
       updateDimensionValues({ rotation: finalRotation });

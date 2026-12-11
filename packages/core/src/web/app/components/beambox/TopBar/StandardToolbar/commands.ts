@@ -5,8 +5,10 @@ import DimensionIcons from '@core/app/icons/dimension-panel/DimensionPanelIcons'
 import ObjectIcons from '@core/app/icons/object-panel/ObjectPanelIcons';
 import Icons from '@core/app/icons/top-bar/TopBarIcons';
 import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
+import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit/group/group';
 import historyUtils from '@core/app/svgedit/history/utils';
 import { pasteWithDefaultPosition } from '@core/app/svgedit/operations/clipboard';
+import { distributeSelectedElements } from '@core/app/svgedit/operations/distribute';
 import { flipSelectedElements } from '@core/app/svgedit/operations/flip';
 import { saveFile } from '@core/helpers/file/export';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -64,12 +66,12 @@ export function getCommands(
     group: {
       icon: ObjectIcons.Group,
       label: p.group,
-      run: () => canvas.groupSelectedElements(),
+      run: () => groupSelectedElements(),
       shortcut: shortcut('group'),
     },
     hflip: { icon: DimensionIcons.HFlip, label: p.hflip, run: () => flipSelectedElements(-1, 1) },
     home: { icon: Icons.Home, label: lang.topbar.welcome_page, run: showWelcomePage },
-    horizontal: { icon: ObjectIcons.HDist, label: p.hdist, run: () => canvas.distHori() },
+    horizontal: { icon: ObjectIcons.HDist, label: p.hdist, run: () => distributeSelectedElements('x') },
     import: { icon: Icons.Import, label: m.import, run: FnWrapper.importArtwork, shortcut: shortcut('import') },
     left: { icon: ObjectIcons.HAlignLeft, label: p.left_align, run: FnWrapper.alignLeft },
     middle: { icon: ObjectIcons.VAlignMid, label: p.middle_align, run: FnWrapper.alignMiddle },
@@ -111,10 +113,10 @@ export function getCommands(
     ungroup: {
       icon: ObjectIcons.Ungroup,
       label: p.ungroup,
-      run: () => canvas.ungroupSelectedElement(),
+      run: () => ungroupSelectedElement(),
       shortcut: shortcut('ungroup'),
     },
-    vertical: { icon: ObjectIcons.VDist, label: p.vdist, run: () => canvas.distVert() },
+    vertical: { icon: ObjectIcons.VDist, label: p.vdist, run: () => distributeSelectedElements('y') },
     vflip: { icon: DimensionIcons.VFlip, label: p.vflip, run: () => flipSelectedElements(1, -1) },
   };
 }

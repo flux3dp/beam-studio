@@ -67,8 +67,6 @@ export default interface ISVGCanvas {
     addToHistory?: boolean,
     showProgress?: boolean,
   ) => Promise<BaseHistoryCommand>;
-  distHori: (isSubCmd?: boolean) => BaseHistoryCommand | void;
-  distVert: (isSubCmd?: boolean) => BaseHistoryCommand | void;
   drawing: ISVGDrawing;
   embedImage(url: string, callback?: (dataURI: string) => void): void;
   events: EventEmitter;
@@ -99,7 +97,6 @@ export default interface ISVGCanvas {
   getSvgString(opts?: SvgStringOptions): string;
   getVisibleElementsAndBBoxes: (elems?: SVGElement[]) => Array<{ bbox: IRect; elem: Element }>;
   getZoom: () => number; // Old getter for current_zoom
-  groupSelectedElements: (isSubCmd?: boolean) => void | { command: BaseHistoryCommand; group: SVGGElement };
   groupSvgElem: (elem: SVGElement) => void;
   handleGenerateSensorArea: (evt: MouseEvent) => void;
   isElemFillable: (elem: Element) => boolean;
@@ -140,7 +137,6 @@ export default interface ISVGCanvas {
   svgToString(elem: Element, indent: number, units?: Units): string;
   textActions: typeof textActions;
   undoMgr: IUndoManager;
-  ungroupSelectedElement(): void;
   uniquifyElems: (elem: SVGElement) => void;
   unsafeAccess: {
     setRubberBox: (v: SVGRectElement) => void;

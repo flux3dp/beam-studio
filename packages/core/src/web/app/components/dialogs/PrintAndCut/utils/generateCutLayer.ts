@@ -197,7 +197,7 @@ export const generateAlignedCutLayer = (): void => {
   // PDF-generation steps and resume straight at camera alignment (also written
   // into the .beam file's miscData on save)
   if (state.fullBBox) {
-    const { gridColumns, gridGapMm, gridRows, markPositions, offsetDistance, orientation, paperKey } = state;
+    const { gridColumns, gridGapMm, gridRows, markPositions, markType, offsetDistance, orientation, paperKey } = state;
 
     setResumeConfig({
       contourElements: frozenContourElements,
@@ -211,6 +211,7 @@ export const generateAlignedCutLayer = (): void => {
       gridGapMm,
       gridRows,
       markPositions,
+      markType,
       offsetDistance,
       orientation,
       paperKey,

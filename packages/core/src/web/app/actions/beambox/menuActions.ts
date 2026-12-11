@@ -30,6 +30,7 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
+import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit/group/group';
 import historyUtils from '@core/app/svgedit/history/utils';
 import { cloneSelectedElements, pasteElements, pasteWithDefaultPosition } from '@core/app/svgedit/operations/clipboard';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
@@ -192,7 +193,7 @@ export default {
   GENERATOR_NAMEPLATE: (): void => openGenerator('nameplate'),
   GENERATOR_PUZZLE: (): void => openGenerator('puzzle'),
   GENERATOR_STAMP: (): void => openGenerator('stamp'),
-  GROUP: () => svgCanvas.groupSelectedElements(),
+  GROUP: () => groupSelectedElements(),
   IMAGE_CROP: (): void => Dialog.showCropPanel(),
   IMAGE_CURVE: (): void => showCurvePanel(),
   IMAGE_INVERT: (): Promise<void> => imageEdit.colorInvert(),
@@ -313,7 +314,7 @@ export default {
   },
   START_UI_INTRO: (): Promise<void> => Tutorials.startInterfaceTutorial(() => {}),
   UNDO: (): void => historyUtils.undo(),
-  UNGROUP: () => svgCanvas.ungroupSelectedElement(),
+  UNGROUP: () => ungroupSelectedElement(),
   // all machines; an open manager is focused rather than opened twice
   WORK_MANAGER: (): Promise<void> => openJobHistory(),
   ZOOM_IN: (): void => workareaManager.zoomIn(),

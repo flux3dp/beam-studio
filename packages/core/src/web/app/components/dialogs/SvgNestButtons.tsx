@@ -8,6 +8,8 @@ import Alert from '@core/app/actions/alert-caller';
 import constant from '@core/app/actions/beambox/constant';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import { GROUP_ANGLES_ATTR } from '@core/app/svgedit/group/crossLayerGroup';
+import { wrapGroupsAsUnits } from '@core/app/svgedit/group/groupUnits';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
@@ -76,6 +78,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
 
   const undoNestChangesRef = useRef<any[]>([]);
   const nestedElementsRef = useRef<any[]>([]);
+  const unwrapGroupsRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     if (getSvgNest()) return;
@@ -127,6 +130,12 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
 
     undoNestChangesRef.current = [];
     nestedElementsRef.current = [...elements];
+
+    // a cross-layer group is nested as one object, like a <g> group
+    const { elems: units, unwrap } = wrapGroupsAsUnits(elements);
+
+    elements = units;
+    unwrapGroupsRef.current = unwrap;
     for (let i = 0; i < elements.length; i++) {
       let elem = elements[i];
 
@@ -195,7 +204,11 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
         }
 
         const undoRecord = {
-          attrs: { transform: elem.getAttribute('transform') } as { [key: string]: null | string },
+          // the angles: a group that the nesting turned remembers it (see wrapGroupsAsUnits)
+          attrs: {
+            [GROUP_ANGLES_ATTR]: elem.getAttribute(GROUP_ANGLES_ATTR),
+            transform: elem.getAttribute('transform'),
+          } as { [key: string]: null | string },
           element: elem,
         };
 
@@ -234,11 +247,18 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
     const SvgNest = getSvgNest();
 
     SvgNest.stop();
+    // before the commands are built: they read the members' final attributes
+    unwrapGroupsRef.current();
+    unwrapGroupsRef.current = () => {};
 
     const batchCmd = new history.BatchCommand('Svg Nest');
 
     for (const change of undoNestChangesRef.current) {
       const elem = change.element;
+
+      // the wrapper of a cross-layer group is gone by now
+      if (!elem.isConnected) continue;
+
       const subCmd = new history.ChangeElementCommand(elem, change.attrs);
 
       batchCmd.addSubCommand(subCmd);

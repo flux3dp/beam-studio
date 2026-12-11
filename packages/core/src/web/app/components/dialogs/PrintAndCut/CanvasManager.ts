@@ -5,10 +5,12 @@ import EmbeddedCanvasManager from '@core/app/widgets/FullWindowPanel/EmbeddedCan
 import { restoreOriginalColors } from '@core/helpers/image/originalColors';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 
+import type { MarkType } from './constants';
 import { CUT_COLOR, markRadiusPx, PRINT_AND_CUT_HIDDEN_ATTR } from './constants';
 import { contentTags } from './utils/collectContents';
 import { getGeneratedCutLayers } from './utils/contentsLayers';
 import type { MarkPosition } from './utils/layout';
+import { buildMarksSvg } from './utils/markSvg';
 import type { Point } from './utils/rigidTransform';
 
 export interface BBox {
@@ -242,21 +244,9 @@ export class PrintAndCutCanvasManager extends EmbeddedCanvasManager {
     });
   };
 
-  setMarks = (marks: MarkPosition[]): void => {
-    if (!this.marksGroup) return;
-
-    this.marksGroup.innerHTML = '';
-    // only the black mark is shown: the printed white base disc would be
-    // invisible on the white preview background anyway
-    marks.forEach(({ cx, cy }) => {
-      const circle = document.createElementNS(NS.SVG, 'circle');
-
-      circle.setAttribute('cx', cx.toString());
-      circle.setAttribute('cy', cy.toString());
-      circle.setAttribute('r', markRadiusPx.toString());
-      circle.setAttribute('fill', '#000');
-      this.marksGroup!.appendChild(circle);
-    });
+  /** @param baseColor color of the base drawn under each mark; null draws the marks alone */
+  setMarks = (marks: MarkPosition[], markType: MarkType, baseColor: null | string = null): void => {
+    if (this.marksGroup) this.marksGroup.innerHTML = buildMarksSvg(marks, markType, baseColor);
   };
 
   setContourPath = (d: null | string): void => {

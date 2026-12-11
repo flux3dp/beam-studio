@@ -21,11 +21,14 @@ const mockSetSvgElemSize = jest.fn().mockReturnValue(mockCmd1);
 const mockSetSvgElemPosition = jest.fn().mockReturnValue(mockCmd2);
 const mockGroupSelectedElements = jest.fn().mockReturnValue({ command: mockCmd3 });
 
+jest.mock('@core/app/svgedit/group/group', () => ({
+  groupSelectedElements: (...args: any[]) => mockGroupSelectedElements(...args),
+}));
+
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback) =>
     callback({
       Canvas: {
-        groupSelectedElements: mockGroupSelectedElements,
         setSvgElemPosition: mockSetSvgElemPosition,
         setSvgElemSize: mockSetSvgElemSize,
       },

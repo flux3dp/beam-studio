@@ -45,7 +45,7 @@ const mockState = {
   setAlignmentFit: jest.fn(),
   setCameraImageUrl: jest.fn(),
   setDetectedMarkCenters: jest.fn(),
-  whiteMarkBase: true,
+  setIsRefineFailed: jest.fn(),
 };
 
 jest.mock('../../store', () => ({ usePrintAndCutStore: { getState: () => mockState } }));

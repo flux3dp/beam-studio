@@ -37,22 +37,50 @@ export type PaperSelection = 'fit' | PaperSizeKey;
 /** Diameter of the printed alignment mark circles, in mm */
 export const MARK_DIAMETER_MM = 6;
 /**
- * Diameter of the white base disc printed under each mark, in mm: keeps the
- * black mark detectable when printing on transparent material cut over a dark
- * bed. Printers without white ink simply print nothing there, so the base is
- * harmless on ordinary paper.
+ * Diameter of the base disc printed under each mark, in mm (its color: see
+ * utils/markBase). Printers without white ink print nothing for a white base,
+ * so it is harmless on ordinary paper; any other color prints a visible disc.
  */
 export const MARK_BASE_DIAMETER_MM = 12;
 
 export const markRadiusPx = (MARK_DIAMETER_MM / 2) * dpmm;
 export const markBaseRadiusPx = (MARK_BASE_DIAMETER_MM / 2) * dpmm;
 
+/** What is printed at each mark position: a black dot, or an ArUco tag whose id tells which corner it is */
+export type MarkType = 'aruco' | 'dot';
+
+/** Width of an ArUco mark, in mm: TAG_CELLS cells of helpers/device/promark/calibration-tags */
+export const TAG_SIZE_MM = 12;
+/**
+ * Clear band around an ArUco mark, in mm (one cell). The detector finds a tag by
+ * the contrast around its black border, so the band is reserved whether or not
+ * the base is printed.
+ */
+export const TAG_QUIET_ZONE_MM = 2;
+
+/**
+ * Half of the footprint a mark reserves on the sheet (the dot's base disc, the
+ * tag plus its quiet zone), in canvas px: how far the marks sit from the layout
+ * and how far the content reaches beyond their centers
+ */
+export const getMarkHalfSizePx = (markType: MarkType): number =>
+  markType === 'aruco' ? (TAG_SIZE_MM / 2 + TAG_QUIET_ZONE_MM) * dpmm : markBaseRadiusPx;
+
+/**
+ * How far the printed mark itself reaches from its center, in canvas px: a
+ * camera tile has to contain that much around a mark to detect it. A tag needs
+ * its quiet zone too.
+ */
+export const getMarkReachPx = (markType: MarkType): number =>
+  markType === 'aruco' ? getMarkHalfSizePx(markType) : markRadiusPx;
+
 /**
  * Side length of the background patch kept from a mark-centered retake, 2× the
- * mark diameter: the rest of the retaken tile is rolled back so its imprecise
+ * mark size: the rest of the retaken tile is rolled back so its imprecise
  * edges never overwrite neighboring marks or the surrounding image
  */
-export const REFINE_PATCH_SIZE_PX = 2 * MARK_DIAMETER_MM * dpmm;
+export const getRefinePatchSizePx = (markType: MarkType): number =>
+  2 * (markType === 'aruco' ? TAG_SIZE_MM : MARK_DIAMETER_MM) * dpmm;
 
 /** Floor of the mark fit tolerance, in mm */
 export const MATCH_TOLERANCE_MM = 2;

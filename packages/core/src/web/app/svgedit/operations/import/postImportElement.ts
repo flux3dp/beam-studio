@@ -1,3 +1,4 @@
+import { groupSelectedElements } from '@core/app/svgedit/group/group';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -35,7 +36,7 @@ const postImportElement = async (elem: SVGElement, batchCmd: IBatchCommand) => {
   await disassembleUse([elem], { parentCmd: batchCmd, skipConfirm: true });
 
   if (selectionManager.isMultiSelecting) {
-    const groupResult = svgCanvas.groupSelectedElements();
+    const groupResult = groupSelectedElements();
 
     if (groupResult) {
       batchCmd.addSubCommand(groupResult.command);

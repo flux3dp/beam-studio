@@ -31,7 +31,6 @@ describe('test usePrintAndCutStore pdfExported', () => {
       () => usePrintAndCutStore.getState().setOrientation('landscape'),
       () => usePrintAndCutStore.getState().setGrid({ gridColumns: 2 }),
       () => usePrintAndCutStore.getState().setGrid({ gridGapMm: 5 }),
-      () => usePrintAndCutStore.getState().setWhiteMarkBase(false),
       () => usePrintAndCutStore.getState().setContourPathD('M1 1', 2),
       () => usePrintAndCutStore.getState().setContourSource('layer'),
     ];
@@ -46,14 +45,13 @@ describe('test usePrintAndCutStore pdfExported', () => {
   it('survives writes of the values already there and step navigation', () => {
     exported();
 
-    const { setContourPathD, setGrid, setPaperKey, setStep, setWhiteMarkBase } = usePrintAndCutStore.getState();
+    const { setContourPathD, setGrid, setPaperKey, setStep } = usePrintAndCutStore.getState();
 
     // setup re-traces the same path on every entry
     setStep('setup');
     setContourPathD('M0 0', 2);
     setGrid({ gridColumns: 1 });
     setPaperKey('fit');
-    setWhiteMarkBase(true);
     setStep('export');
 
     expect(usePrintAndCutStore.getState().pdfExported).toBe(true);
