@@ -9,6 +9,9 @@ const mockHasStarterLayers = jest.fn();
 const mockClear = jest.fn();
 const mockSetFileName = jest.fn();
 const mockSetHasUnsavedChanges = jest.fn();
+const mockGetDocumentState = jest.fn();
+const mockUnapplyWorkarea = jest.fn();
+const mockChangeWorkarea = jest.fn();
 
 jest.mock('./starterAsset', () => ({
   isValidStarterSvg: (...args: any[]) => mockIsValidStarterSvg(...args),
@@ -18,6 +21,15 @@ jest.mock('./starterAsset', () => ({
 
 jest.mock('@core/app/svgedit/operations/import/importBvg', () => ({
   importBvgString: (...args: any[]) => mockImportBvgString(...args),
+}));
+
+jest.mock('@core/app/stores/documentStore', () => ({
+  useDocumentStore: { getState: () => mockGetDocumentState() },
+}));
+
+jest.mock('@core/app/svgedit/operations/changeWorkarea', () => ({
+  __esModule: true,
+  default: (...args: any[]) => mockChangeWorkarea(...args),
 }));
 
 jest.mock('@core/app/svgedit/history/utils', () => ({
@@ -64,6 +76,8 @@ describe('loadStarter', () => {
     mockIsValidStarterSvg.mockReturnValue(true);
     mockImportBvgString.mockResolvedValue(undefined);
     mockHasStarterLayers.mockReturnValue(true);
+    mockGetDocumentState.mockReturnValue({ workarea: 'fbm1' });
+    mockChangeWorkarea.mockReturnValue({ unapply: mockUnapplyWorkarea });
   });
 
   test('verifies the asset, imports it and names the new document after the project', async () => {
@@ -136,5 +150,25 @@ describe('loadStarter', () => {
     );
     expect(mockUndo).toHaveBeenCalledTimes(2);
     expect(mockSetFileName).not.toHaveBeenCalled();
+  });
+
+  test('switches the work area to the pack model before importing, and back when the import is undone', async () => {
+    mockGetDocumentState.mockReturnValue({ workarea: 'fbm2' });
+    mockHasStarterLayers.mockReturnValue(false);
+
+    await expect(loadStarter(pack, { canImport: () => true, signal: new AbortController().signal })).rejects.toThrow(
+      'expected layers',
+    );
+    expect(mockChangeWorkarea).toHaveBeenCalledWith('fbm1');
+    expect(mockChangeWorkarea.mock.invocationCallOrder[0]).toBeLessThan(
+      mockImportBvgString.mock.invocationCallOrder[0],
+    );
+    expect(mockUndo).toHaveBeenCalledTimes(1);
+    expect(mockUnapplyWorkarea).toHaveBeenCalledTimes(1);
+  });
+
+  test('leaves the work area alone when it already is the pack model', async () => {
+    await loadStarter(pack, { canImport: () => true, signal: new AbortController().signal });
+    expect(mockChangeWorkarea).not.toHaveBeenCalled();
   });
 });

@@ -1,5 +1,7 @@
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import historyUtils from '@core/app/svgedit/history/utils';
+import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
 
 import type { StarterPack } from '../types';
@@ -38,15 +40,23 @@ export const loadStarter = async (
 
   if (!canImport()) throw new StarterTargetChangedError();
 
+  // the import keeps the document's work area, and hasStarterLayers wants the pack's: switch first,
+  // as opening a template or an example does, and switch back if the attempt is given up
+  const workareaCmd = useDocumentStore.getState().workarea === pack.model ? null : changeWorkarea(pack.model);
+  const undoAttempt = () => {
+    undoImport();
+    workareaCmd?.unapply(undefined);
+  };
+
   await importBvgString(svg);
 
   if (signal.aborted) {
-    undoImport();
+    undoAttempt();
     throw createAbortError();
   }
 
   if (!hasStarterLayers(pack)) {
-    undoImport();
+    undoAttempt();
     throw new Error('Imported starter does not have the expected layers');
   }
 
