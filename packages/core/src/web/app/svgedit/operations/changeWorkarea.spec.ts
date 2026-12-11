@@ -17,9 +17,13 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
 }));
 
 const mockChangeDocumentStoreValue = jest.fn();
+const mockChangeMultipleDocumentStoreValues = jest.fn();
+let mockDocumentState: Record<string, unknown> = {};
 
 jest.mock('@core/app/stores/documentStore', () => ({
   changeDocumentStoreValue: (...args: unknown[]) => mockChangeDocumentStoreValue(...args),
+  changeMultipleDocumentStoreValues: (...args: unknown[]) => mockChangeMultipleDocumentStoreValues(...args),
+  useDocumentStore: { getState: () => mockDocumentState },
 }));
 
 const mockRegulateAllLayersDpi = jest.fn();
@@ -32,6 +36,7 @@ describe('test changeWorkarea', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     batchCmd = { addSubCommand: jest.fn(), onAfter: undefined };
+    mockDocumentState = {};
     mockBatchCommand.mockReturnValue(batchCmd);
   });
 
@@ -69,5 +74,34 @@ describe('test changeWorkarea', () => {
     jest.resetAllMocks();
     batchCmd.onAfter?.();
     expect(mockToggleModuleAfterWorkareaChange).not.toHaveBeenCalled();
+  });
+
+  it('turns off add-on modes the new work area does not have', () => {
+    mockDocumentState = {
+      'auto-feeder': true,
+      borderless: true,
+      'enable-autofocus': true,
+      'enable-diode': true,
+      'pass-through': false,
+      rotary_mode: true,
+    };
+    changeWorkarea('fbg1');
+    expect(mockChangeMultipleDocumentStoreValues).toHaveBeenCalledTimes(1);
+    expect(mockChangeMultipleDocumentStoreValues).toHaveBeenLastCalledWith(
+      {
+        'auto-feeder': false,
+        borderless: false,
+        'enable-autofocus': false,
+        'enable-diode': false,
+        rotary_mode: false,
+      },
+      { parentCmd: batchCmd },
+    );
+  });
+
+  it('keeps add-on modes the new work area supports', () => {
+    mockDocumentState = { borderless: true, 'enable-diode': true, rotary_mode: true };
+    changeWorkarea('fbm1');
+    expect(mockChangeMultipleDocumentStoreValues).not.toHaveBeenCalled();
   });
 });
