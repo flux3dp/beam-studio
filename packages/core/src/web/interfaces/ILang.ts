@@ -1248,14 +1248,34 @@ export interface ILang {
     };
   };
   beamy: {
+    answer_stopped: string;
     ask: string;
     ask_assistant: string;
     connecting: string;
+    conversation: string;
+    copied: string;
+    copy: string;
     disclaimer: string;
-    frame_title: string;
+    error_network: string;
+    error_unavailable: string;
+    follow_ups: string;
     general_help: string;
+    greeting: string;
+    greeting_title: string;
     help_for_model: string;
+    helpful: string;
+    input_placeholder: string;
+    new_chat: string;
+    not_helpful: string;
     offline: string;
+    send: string;
+    starter_focus: string;
+    starter_material: string;
+    starter_quality: string;
+    starters: string;
+    stop: string;
+    thinking: string;
+    you: string;
   };
   boxgen: {
     add_option: string;

@@ -1,0 +1,417 @@
+@use '@core/styles/variables' as variables;
+
+$ink: variables.$primary-gray;
+$muted: variables.$tertiary-gray;
+$hairline: #e6ebf0;
+$wash: rgba(variables.$primary-blue, 0.06);
+// Beamy's avatar (28 px) plus the gap to the answer text
+$answer-indent: 36px;
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.scroller {
+  // Contains the absolutely placed screen-reader labels; otherwise they overflow the drawer itself
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 16px 8px;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px 0;
+  font-size: 13px;
+  color: $muted;
+}
+
+// Empty conversation: greeting and starter questions
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 8px 8px;
+  text-align: center;
+}
+
+.welcome-title {
+  margin: 12px 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: $ink;
+}
+
+.welcome-text {
+  max-width: 320px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  color: $muted;
+}
+
+.chips {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .welcome & {
+    max-width: 360px;
+    margin-top: 20px;
+  }
+}
+
+.chip {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid $hairline;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(16, 40, 72, 0.04);
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  color: $ink;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
+
+  &:hover:not(:disabled) {
+    border-color: rgba(variables.$primary-blue, 0.4);
+    background: $wash;
+    color: variables.$primary-blue;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  @media (pointer: coarse) {
+    min-height: 40px;
+  }
+}
+
+.follow-ups {
+  margin-top: -8px;
+  padding-inline-start: $answer-indent;
+}
+
+// One question and its answer
+.turn {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.question {
+  display: flex;
+  justify-content: flex-end;
+  padding-inline-start: 40px;
+}
+
+.bubble {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 16px 16px 4px 16px;
+  background: linear-gradient(135deg, #eaf4ff 0%, #ddeeff 100%);
+  font-size: 14px;
+  line-height: 22px;
+  color: $ink;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.answer-body {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.thinking {
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 4px;
+
+  i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: variables.$primary-blue;
+    opacity: 0.25;
+    animation: beamy-thinking 1.2s ease-in-out infinite;
+
+    &:nth-child(2) {
+      animation-delay: 0.2s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0.4s;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    i {
+      animation: none;
+      opacity: 0.5;
+    }
+  }
+}
+
+@keyframes beamy-thinking {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+
+  40% {
+    opacity: 0.9;
+    transform: translateY(-2px);
+  }
+}
+
+.note {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: $muted;
+}
+
+.error {
+  padding: 8px 12px;
+  border: 1px solid rgba(variables.$status-critical, 0.2);
+  border-radius: 12px;
+  background: rgba(variables.$status-critical, 0.05);
+  font-size: 13px;
+  line-height: 20px;
+  color: $ink;
+
+  p {
+    margin: 0 0 8px;
+  }
+}
+
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.actions {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 0 -4px;
+}
+
+.action {
+  color: $muted;
+
+  &:hover,
+  &.active {
+    color: variables.$primary-blue;
+  }
+}
+
+// Touch screens: fingers need a 40 px target (beats antd's small icon-button size)
+@media (pointer: coarse) {
+  .actions .action:global(.ant-btn) {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+  }
+}
+
+// Beamy's answer text
+.markdown {
+  font-size: 14px;
+  line-height: 22px;
+  color: $ink;
+  overflow-wrap: anywhere;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  p,
+  ul,
+  ol,
+  pre,
+  blockquote,
+  :global(.md-table) {
+    margin: 0 0 8px;
+  }
+
+  ul,
+  ol {
+    padding-inline-start: 20px;
+
+    ul,
+    ol {
+      margin: 4px 0 0;
+    }
+  }
+
+  li + li {
+    margin-top: 4px;
+  }
+
+  li > p:last-child {
+    margin-bottom: 0;
+  }
+
+  h3,
+  h4,
+  h5 {
+    margin: 12px 0 4px;
+    font-weight: 600;
+    color: $ink;
+  }
+
+  h3 {
+    font-size: 16px;
+    line-height: 24px;
+  }
+
+  h4 {
+    font-size: 15px;
+    line-height: 22px;
+  }
+
+  h5 {
+    font-size: 14px;
+    line-height: 22px;
+  }
+
+  strong {
+    font-weight: 600;
+  }
+
+  a {
+    color: variables.$primary-blue;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  code {
+    padding: 0 4px;
+    border-radius: 4px;
+    background: #f1f4f8;
+    font-family: Menlo, Consolas, 'Liberation Mono', monospace;
+    font-size: 13px;
+  }
+
+  pre {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #f5f7fa;
+    overflow-x: auto;
+
+    code {
+      padding: 0;
+      background: none;
+      font-size: 12px;
+      line-height: 20px;
+    }
+  }
+
+  blockquote {
+    padding-inline-start: 12px;
+    border-inline-start: 2px solid rgba(variables.$primary-blue, 0.25);
+    color: $muted;
+  }
+
+  hr {
+    margin: 12px 0;
+    border: none;
+    border-top: 1px solid $hairline;
+  }
+
+  img {
+    display: block;
+    max-width: 100%;
+    margin: 4px 0;
+    border-radius: 8px;
+  }
+
+  :global(.md-table) {
+    max-width: 100%;
+    overflow-x: auto;
+
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: 2px;
+    }
+  }
+
+  table {
+    border-collapse: collapse;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  th,
+  td {
+    padding: 4px 8px;
+    border: 1px solid $hairline;
+    vertical-align: top;
+  }
+
+  th {
+    background: #f6f9fc;
+    font-weight: 600;
+  }
+}

@@ -235,19 +235,6 @@ class TabManager {
     const { webContents } = tabView;
 
     webContents.setBackgroundThrottling(false);
-    // to access the iframe in the webview
-    webContents.session.webRequest.onHeadersReceived({ urls: ['https://udify.app/*'] }, (details, callback) => {
-      if (details && details.responseHeaders) {
-        if (details.responseHeaders['Content-Security-Policy']) {
-          delete details.responseHeaders['Content-Security-Policy'];
-        } else if (details.responseHeaders['content-security-policy']) {
-          delete details.responseHeaders['content-security-policy'];
-        }
-      }
-
-      callback({ cancel: false, responseHeaders: details.responseHeaders });
-    });
-
     enableRemote(webContents);
     webContents.setWindowOpenHandler(({ url: openUrl }) => {
       // Never a child window: early input files (file://) are dropped, every other target
