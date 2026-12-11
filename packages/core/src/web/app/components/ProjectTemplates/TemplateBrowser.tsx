@@ -1,8 +1,8 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
-import { getCatalogView } from '@core/helpers/projectTemplates/catalog';
-import type { CatalogEntry } from '@core/helpers/projectTemplates/types';
+import { getCatalogView, getViewEntries } from '@core/helpers/projectTemplates/catalog';
+import type { CatalogEntry, TemplateGroup } from '@core/helpers/projectTemplates/types';
 
 import styles from './ProjectTemplates.module.scss';
 import type { TemplateBrowserContext } from './TemplateDetail';
@@ -32,11 +32,13 @@ const getScrollParent = (elem: HTMLElement | null): HTMLElement | null => {
 const TemplateBrowser = ({ context, homeModel }: TemplateBrowserProps): React.JSX.Element => {
   const [model, setModel] = useState<undefined | WorkAreaModel>(homeModel);
   const [selectedKey, setSelectedKey] = useState<null | string>(null);
+  // sections opened with Show all; kept here so they stay open across a card's detail
+  const [expandedGroups, setExpandedGroups] = useState<ReadonlySet<TemplateGroup>>(new Set<TemplateGroup>());
   const rootRef = useRef<HTMLDivElement>(null);
   // where the list was when a card opened, given back on Back
   const returnRef = useRef<null | { key: string; scrollTop: number }>(null);
   const view = useMemo(() => getCatalogView(model), [model]);
-  const selected = selectedKey ? [...view.templates, ...view.examples].find(({ key }) => key === selectedKey) : null;
+  const selected = selectedKey ? getViewEntries(view).find(({ key }) => key === selectedKey) : null;
   const idPrefix = `project-templates-${context}`;
   const getCardId = (entry: CatalogEntry) => `${idPrefix}-${entry.key.replace(/[^\w-]/g, '-')}`;
 
@@ -50,7 +52,7 @@ const TemplateBrowser = ({ context, homeModel }: TemplateBrowserProps): React.JS
 
     if (scrollParent) scrollParent.scrollTop = scrollTop;
 
-    const entry = [...view.templates, ...view.examples].find((item) => item.key === key);
+    const entry = getViewEntries(view).find((item) => item.key === key);
 
     if (entry) document.getElementById(getCardId(entry))?.focus();
     // eslint-disable-next-line hooks/exhaustive-deps
@@ -73,12 +75,25 @@ const TemplateBrowser = ({ context, homeModel }: TemplateBrowserProps): React.JS
         />
       ) : (
         <TemplateList
+          expandedGroups={expandedGroups}
           getCardId={getCardId}
           homeModel={homeModel}
           idPrefix={idPrefix}
           model={model}
-          onModelChange={setModel}
+          onModelChange={(next) => {
+            setModel(next);
+            setExpandedGroups(new Set<TemplateGroup>());
+          }}
           onOpen={openDetail}
+          onToggleGroup={(group) =>
+            setExpandedGroups((groups) => {
+              const next = new Set(groups);
+
+              if (!next.delete(group)) next.add(group);
+
+              return next;
+            })
+          }
           view={view}
         />
       )}

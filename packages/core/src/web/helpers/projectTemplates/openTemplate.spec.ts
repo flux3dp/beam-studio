@@ -44,10 +44,13 @@ const mockResolveLaunchRequest = jest.fn();
 
 jest.mock('./catalog', () => ({ resolveLaunchRequest: (...args: unknown[]) => mockResolveLaunchRequest(...args) }));
 
+const mockGunzip = jest.fn();
 const mockReadBundledAsset = jest.fn();
 const mockSha256Hex = jest.fn();
 
 jest.mock('./assets', () => ({
+  gunzip: (...args: unknown[]) => mockGunzip(...args),
+  isGzip: jest.requireActual('./assets').isGzip,
   readBundledAsset: (...args: unknown[]) => mockReadBundledAsset(...args),
   sha256Hex: (...args: unknown[]) => mockSha256Hex(...args),
 }));
@@ -168,6 +171,63 @@ describe('openTemplateInCurrentTab', () => {
     expect(mockImportBvgString).toHaveBeenCalledTimes(1);
     // retry does not ask about unsaved changes again
     expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a gzipped scene', () => {
+    const gzEntry: CatalogEntry = {
+      ...templateEntry,
+      variant: { ...variant, scene: 'assets/project-templates/gift-tag/beambox-ii.bvg.gz', status: 'unverified' },
+    } as CatalogEntry;
+    const shipped = new Uint8Array([0x1f, 0x8b, 8]).buffer;
+
+    test('is inflated, then checked and imported', async () => {
+      const inflated = new TextEncoder().encode('<svg id="sheets"></svg>').buffer;
+
+      mockResolveLaunchRequest.mockReturnValue(gzEntry);
+      mockReadBundledAsset.mockResolvedValue(shipped);
+      mockGunzip.mockResolvedValue(inflated);
+
+      await openTemplateInCurrentTab(templateRequest);
+
+      expect(mockGunzip).toHaveBeenCalledWith(shipped);
+      expect(mockSha256Hex).toHaveBeenCalledWith(inflated);
+      expect(mockImportBvgString).toHaveBeenCalledWith('<svg id="sheets"></svg>');
+      expect(mockChangeWorkarea).toHaveBeenCalledWith('fbb2');
+    });
+
+    test('a scene the server already inflated opens as it is', async () => {
+      mockResolveLaunchRequest.mockReturnValue(gzEntry);
+
+      await openTemplateInCurrentTab(templateRequest);
+
+      expect(mockGunzip).not.toHaveBeenCalled();
+      expect(mockImportBvgString).toHaveBeenCalledWith('<svg></svg>');
+    });
+
+    test('a scene that does not inflate is not opened', async () => {
+      mockResolveLaunchRequest.mockReturnValue(gzEntry);
+      mockReadBundledAsset.mockResolvedValue(shipped);
+      mockGunzip.mockRejectedValue(new Error('incorrect header check'));
+
+      await openTemplateInCurrentTab(templateRequest);
+
+      expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ message: "Couldn't open this project." }));
+      expect(mockChangeWorkarea).not.toHaveBeenCalled();
+      expect(mockImportBvgString).not.toHaveBeenCalled();
+      expect(currentFileManager.getPath()).toBe('/Users/me/Documents/order.beam');
+    });
+
+    test('a scene whose content changed is not opened', async () => {
+      mockResolveLaunchRequest.mockReturnValue(gzEntry);
+      mockReadBundledAsset.mockResolvedValue(shipped);
+      mockGunzip.mockResolvedValue(new TextEncoder().encode('<svg id="other"></svg>').buffer);
+      mockSha256Hex.mockResolvedValue('beef');
+
+      await openTemplateInCurrentTab(templateRequest);
+
+      expect(mockImportBvgString).not.toHaveBeenCalled();
+      expect(mockChangeWorkarea).not.toHaveBeenCalled();
+    });
   });
 
   test('cancelling the unsaved-changes question keeps the current document', async () => {

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { LeftOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
+import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
@@ -9,7 +10,13 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { toLaunchRequest } from '@core/helpers/projectTemplates/catalog';
 import { launchTemplate } from '@core/helpers/projectTemplates/launch';
-import { formatOperations, formatSize, formatStock, getEntryTitle } from '@core/helpers/projectTemplates/text';
+import {
+  formatOperations,
+  formatSize,
+  formatStock,
+  getEntryTitle,
+  getTemplatePitch,
+} from '@core/helpers/projectTemplates/text';
 import type { CatalogEntry } from '@core/helpers/projectTemplates/types';
 import useI18n from '@core/helpers/useI18n';
 
@@ -34,8 +41,14 @@ const TemplateDetail = ({ context, entry, homeModel, idPrefix, onBack }: Templat
   const titleRef = useRef<HTMLHeadingElement>(null);
   const [status, setStatus] = useState('');
   const title = getEntryTitle(entry, lang);
-  const modelLabel = getWorkarea(entry.workarea).label;
+  const workarea = getWorkarea(entry.workarea);
+  const modelLabel = workarea.label;
   const titleId = `${idPrefix}-detail-title`;
+  const sheets = entry.kind === 'template' ? (entry.variant.sheets ?? 1) : 1;
+  const pitch = entry.kind === 'template' ? getTemplatePitch(entry.item, lang) : '';
+  // each operation once, in the order the layers run (a project of many sheets repeats its layers)
+  const operations =
+    entry.kind === 'template' ? [...new Set(entry.variant.layers.map(({ operation }) => operation))] : [];
 
   useEffect(() => {
     titleRef.current?.focus();
@@ -77,12 +90,25 @@ const TemplateDetail = ({ context, entry, homeModel, idPrefix, onBack }: Templat
       <h3 className={styles.title} id={titleId} ref={titleRef} tabIndex={-1}>
         {title}
       </h3>
+      {pitch && <p className={styles.pitch}>{pitch}</p>}
       <div className={styles.kind}>{entry.kind === 'machine-example' ? t.kind_machine_example : t.kind_template}</div>
       <EntryPreview entry={entry} size="detail" title={title} />
       <dl className={styles.facts}>
         {entry.kind === 'template' && (
           <>
-            <dt>{t.finished_size}</dt>
+            {entry.item.sizeOf === 'largest-part' ? (
+              <>
+                <dt>{t.sheets_label}</dt>
+                <dd>
+                  {sheets > 1
+                    ? sprintf(t.sheet_detail, { count: sheets, height: workarea.height, width: workarea.width })
+                    : t.one_sheet}
+                </dd>
+                <dt>{t.largest_part}</dt>
+              </>
+            ) : (
+              <dt>{t.finished_size}</dt>
+            )}
             <dd>{formatSize(entry.item, lang)}</dd>
             <dt>{t.material}</dt>
             <dd>{formatStock(entry.item, lang)}</dd>
@@ -93,16 +119,14 @@ const TemplateDetail = ({ context, entry, homeModel, idPrefix, onBack }: Templat
         {entry.kind === 'template' && (
           <>
             <dt>{t.layers}</dt>
-            <dd>
-              {formatOperations(
-                entry.variant.layers.map(({ operation }) => operation),
-                ' · ',
-                lang,
-              )}
-            </dd>
+            <dd>{formatOperations(operations, ' · ', lang)}</dd>
           </>
         )}
       </dl>
+      {entry.kind === 'template' && entry.variant.status === 'unverified' && (
+        <p className={classNames(styles.note, styles.caution)}>{t.unverified_note}</p>
+      )}
+      {sheets > 1 && <p className={styles.note}>{sprintf(t.opens_as_canvases, sheets)}</p>}
       <p className={styles.note}>{t.check_settings}</p>
       {entry.workarea !== homeModel && <p className={styles.note}>{sprintf(t.opens_in_workarea, modelLabel)}</p>}
       <div aria-live="polite" className={styles.status} role="status">

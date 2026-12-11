@@ -1,7 +1,7 @@
 import { workAreaSet } from '@core/app/constants/workarea-constants';
 
 import type { AuthoredTemplate } from './types';
-import { templateOperations, templateStocks } from './types';
+import { templateGroups, templateOperations, templateSeasons, templateStocks } from './types';
 
 /** How far the measured sample may be from the size on the card */
 export const SIZE_TOLERANCE_MM = 0.5;
@@ -9,7 +9,10 @@ export const MAX_THUMBNAIL_BYTES = 100 * 1024;
 
 const assetPrefix = 'assets/project-templates/';
 
-/** What the check needs to know about a shipped file; undefined when the file is missing */
+/**
+ * What the check needs to know about a shipped file; undefined when the file is missing. For a
+ * `.bvg.gz` scene, `checksum` and `text` are of the inflated scene, `size` of the file as shipped.
+ */
 export type ReadAsset = (path: string) => undefined | { checksum: string; size: number; text?: string };
 
 /**
@@ -42,6 +45,18 @@ export const validateCatalog = (templates: AuthoredTemplate[], readAsset: ReadAs
 
     if (!templateStocks.includes(item.stock) || !(item.thicknessMm > 0)) errors.push(`${at}: unknown stock`);
 
+    (item.otherStocks ?? [])
+      .filter((stock) => !templateStocks.includes(stock))
+      .forEach((stock) => errors.push(`${at}: unknown stock "${stock}"`));
+
+    if (item.group !== undefined && !templateGroups.includes(item.group)) {
+      errors.push(`${at}: unknown group "${item.group}"`);
+    }
+
+    if (item.group === 'seasonal' && !(item.season && templateSeasons.includes(item.season))) {
+      errors.push(`${at}: a seasonal template needs a known season`);
+    }
+
     if (item.operations.length === 0) errors.push(`${at}: no operations`);
 
     item.operations
@@ -68,7 +83,11 @@ export const validateCatalog = (templates: AuthoredTemplate[], readAsset: ReadAs
 
       variantIds.add(variant.id);
 
-      if (variant.status !== 'approved') errors.push(`${vat}: draft variants cannot ship`);
+      if (variant.status === 'draft') errors.push(`${vat}: draft variants cannot ship`);
+
+      if (variant.sheets !== undefined && !(Number.isInteger(variant.sheets) && variant.sheets >= 1)) {
+        errors.push(`${vat}: sheets must be a positive integer`);
+      }
 
       if (!workAreaSet.has(variant.workarea)) errors.push(`${vat}: unknown model "${variant.workarea}"`);
 
@@ -89,13 +108,17 @@ export const validateCatalog = (templates: AuthoredTemplate[], readAsset: ReadAs
       } else {
         if (scene.checksum !== variant.checksum) errors.push(`${vat}: source does not match its checksum`);
 
-        // bundled scenes stand alone: no scripts, no files or pages fetched from elsewhere
+        // bundled scenes stand alone: no scripts, no files or pages fetched from elsewhere (a `.gz`
+        // scene is checked on its decompressed text)
         if (scene.text && /<script|(?:xlink:)?href="(?:https?:|file:|\/\/)/i.test(scene.text)) {
           errors.push(`${vat}: source refers to scripts or external files`);
         }
       }
 
       const { signOff } = variant;
+
+      // a FLUX pick listed before QA cut it: its card and detail say so instead of a sign-off
+      if (variant.status === 'unverified') return;
 
       if (!signOff) {
         errors.push(`${vat}: no QA sign-off`);

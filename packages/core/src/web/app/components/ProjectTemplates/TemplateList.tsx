@@ -2,20 +2,29 @@ import React, { useMemo, useRef } from 'react';
 
 import type { RefSelectProps } from 'antd';
 import { Button } from 'antd';
+import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import Select from '@core/app/widgets/AntdSelect';
-import type { CatalogView } from '@core/helpers/projectTemplates/catalog';
+import type { CatalogSection, CatalogView } from '@core/helpers/projectTemplates/catalog';
 import { getCatalogModels } from '@core/helpers/projectTemplates/catalog';
-import type { CatalogEntry } from '@core/helpers/projectTemplates/types';
+import type { CatalogEntry, TemplateGroup } from '@core/helpers/projectTemplates/types';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './ProjectTemplates.module.scss';
 import TemplateCard from './TemplateCard';
 
+/** A long section shows this many cards and a Show all button */
+export const SECTION_PREVIEW_COUNT = 10;
+
+/** Folding is worth it only when it hides at least this many cards */
+const MIN_HIDDEN = 3;
+
 interface TemplateListProps {
+  /** Sections showing all their cards; the others show the first SECTION_PREVIEW_COUNT */
+  expandedGroups: ReadonlySet<TemplateGroup>;
   /** Element id of an entry's card */
   getCardId: (entry: CatalogEntry) => string;
   /** Kept in the model list even when the build would not offer it */
@@ -25,16 +34,19 @@ interface TemplateListProps {
   model: undefined | WorkAreaModel;
   onModelChange: (model: WorkAreaModel) => void;
   onOpen: (entry: CatalogEntry) => void;
+  onToggleGroup: (group: TemplateGroup) => void;
   view: CatalogView;
 }
 
 const TemplateList = ({
+  expandedGroups,
   getCardId,
   homeModel,
   idPrefix,
   model,
   onModelChange,
   onOpen,
+  onToggleGroup,
   view,
 }: TemplateListProps): React.JSX.Element => {
   const t = useI18n().project_templates;
@@ -47,15 +59,40 @@ const TemplateList = ({
     return models.map((value) => ({ label: getWorkarea(value).label, value }));
   }, [homeModel]);
   const selectId = `${idPrefix}-model`;
-  const isEmpty = view.templates.length === 0 && view.examples.length === 0;
+  const isEmpty = view.sections.length === 0 && view.templates.length === 0 && view.examples.length === 0;
+  const hasUnverified = [...view.sections.flatMap(({ entries }) => entries), ...view.templates].some(
+    (entry) => entry.kind === 'template' && entry.variant.status === 'unverified',
+  );
 
-  const renderCards = (entries: CatalogEntry[]) => (
-    <ul className={styles.cards}>
+  const renderCards = (entries: CatalogEntry[], layout: 'photo' | 'row' = 'row', listId?: string) => (
+    <ul className={layout === 'photo' ? styles['photo-cards'] : styles.cards} id={listId}>
       {entries.map((entry) => (
-        <TemplateCard entry={entry} id={getCardId(entry)} key={entry.key} onOpen={() => onOpen(entry)} />
+        <TemplateCard
+          entry={entry}
+          id={getCardId(entry)}
+          key={entry.key}
+          layout={layout}
+          onOpen={() => onOpen(entry)}
+        />
       ))}
     </ul>
   );
+
+  const isCollapsible = ({ entries }: CatalogSection) => entries.length >= SECTION_PREVIEW_COUNT + MIN_HIDDEN;
+
+  const sectionTitle = ({ entries, group }: CatalogSection) => {
+    if (group !== 'seasonal') return t.groups[group];
+
+    const seasons = [
+      ...new Set(
+        entries.flatMap((entry) => (entry.kind === 'template' && entry.item.season ? [entry.item.season] : [])),
+      ),
+    ];
+
+    return seasons.length
+      ? sprintf(t.in_season, seasons.map((season) => t.seasons[season]).join(t.list_joiner))
+      : t.groups.seasonal;
+  };
 
   return (
     <>
@@ -75,16 +112,54 @@ const TemplateList = ({
       </div>
       {model ? (
         <>
-          <section aria-labelledby={`${idPrefix}-templates`} className={styles.section}>
-            <h3 className={styles['section-title']} id={`${idPrefix}-templates`}>
-              {t.project_templates}
-            </h3>
-            {view.templates.length > 0 ? (
-              renderCards(view.templates)
-            ) : (
-              <p className={styles.empty}>{sprintf(t.no_templates, getWorkarea(model).label)}</p>
-            )}
-          </section>
+          {hasUnverified && <p className={styles['list-note']}>{t.unverified_list_note}</p>}
+          {view.sections.map((section) => {
+            const headingId = `${idPrefix}-group-${section.group}`;
+
+            return (
+              <section
+                aria-labelledby={headingId}
+                className={classNames(styles.section, { [styles.seasonal]: section.group === 'seasonal' })}
+                key={section.group}
+              >
+                <div className={styles['section-head']}>
+                  <h3 className={styles['section-title']} id={headingId}>
+                    {sectionTitle(section)}
+                  </h3>
+                  <span className={styles['section-note']}>{t.group_notes[section.group]}</span>
+                </div>
+                {renderCards(
+                  isCollapsible(section) && !expandedGroups.has(section.group)
+                    ? section.entries.slice(0, SECTION_PREVIEW_COUNT)
+                    : section.entries,
+                  'photo',
+                  `${headingId}-cards`,
+                )}
+                {isCollapsible(section) && (
+                  <Button
+                    aria-controls={`${headingId}-cards`}
+                    aria-expanded={expandedGroups.has(section.group)}
+                    className={styles['show-all']}
+                    onClick={() => onToggleGroup(section.group)}
+                  >
+                    {expandedGroups.has(section.group) ? t.show_fewer : sprintf(t.show_all, section.entries.length)}
+                  </Button>
+                )}
+              </section>
+            );
+          })}
+          {(view.templates.length > 0 || view.sections.length === 0) && (
+            <section aria-labelledby={`${idPrefix}-templates`} className={styles.section}>
+              <h3 className={styles['section-title']} id={`${idPrefix}-templates`}>
+                {t.project_templates}
+              </h3>
+              {view.templates.length > 0 ? (
+                renderCards(view.templates)
+              ) : (
+                <p className={styles.empty}>{sprintf(t.no_templates, getWorkarea(model).label)}</p>
+              )}
+            </section>
+          )}
           {view.examples.length > 0 && (
             <section aria-labelledby={`${idPrefix}-examples`} className={styles.section}>
               <h3 className={styles['section-title']} id={`${idPrefix}-examples`}>

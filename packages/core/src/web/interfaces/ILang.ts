@@ -3486,35 +3486,119 @@ export interface ILang {
     choose_another_model: string;
     choose_model: string;
     finished_size: string;
+    /** One line under each section title */
+    group_notes: {
+      accessories: string;
+      decor_light: string;
+      home_storage: string;
+      layered_art: string;
+      learning: string;
+      lighting: string;
+      quick_start: string;
+      seasonal: string;
+      toys_games: string;
+    };
+    /** Section titles; `seasonal` is used when no season is named */
+    groups: {
+      accessories: string;
+      decor_light: string;
+      home_storage: string;
+      layered_art: string;
+      learning: string;
+      lighting: string;
+      quick_start: string;
+      seasonal: string;
+      toys_games: string;
+    };
     icons: string;
+    /** "In season: %s" — the title of the seasonal row, with the occasions now shown */
+    in_season: string;
     /** Titles of authored templates, by `titleKey`; added with their content */
     items?: Record<string, string>;
     kind_machine_example: string;
     kind_template: string;
+    largest_part: string;
     layers: string;
+    /** Between the names in a list of stocks */
+    list_joiner: string;
     loading_preview: string;
     machine_examples: string;
     machine_model: string;
     material: string;
     no_templates: string;
+    one_sheet: string;
     open_example: string;
     open_failed: string;
     open_in_new_tab: string;
     open_project: string;
+    /** "Opens as %d canvases, one for each sheet." */
+    opens_as_canvases: string;
     opens_in_workarea: string;
     operation_joiner: string;
+    /** Between operations of a list of three or more, before the last one gets `operation_joiner` */
+    operation_list_joiner: string;
     operations: {
       cut: string;
       engrave: string;
+      score: string;
     };
+    /** One line under the title of an authored template, by `pitchKey`; added with their content */
+    pitches?: Record<string, string>;
     preview_unavailable: string;
     project_templates: string;
+    seasons: {
+      christmas: string;
+      halloween: string;
+      lunar_new_year: string;
+      mothers_day: string;
+      summer: string;
+      thanksgiving: string;
+      valentine: string;
+    };
+    /** "%(count)s sheets, each within %(width)s × %(height)s mm" */
+    sheet_detail: string;
+    sheets: string;
+    /** The badge on a card of a project of several sheets: "%d sheets" */
+    sheets_badge: string;
+    sheets_label: string;
+    /** Under a section that shows only its first cards */
+    show_all: string;
+    show_fewer: string;
     size: string;
-    stocks: {
+    /** Stock names without thickness, for the second and further stocks of a project */
+    stock_names: {
+      acrylic: string;
+      cardboard: string;
+      cork: string;
+      fabric: string;
+      glass: string;
+      leather: string;
+      mdf: string;
+      paper: string;
       plywood: string;
+      rubber: string;
+      slate: string;
+      stainless_steel: string;
+    };
+    stocks: {
+      acrylic: string;
+      cardboard: string;
+      cork: string;
+      fabric: string;
+      glass: string;
+      leather: string;
+      mdf: string;
+      paper: string;
+      plywood: string;
+      rubber: string;
+      slate: string;
+      stainless_steel: string;
     };
     tab_limit: string;
     templates: string;
+    /** Above the list when it shows templates whose settings were not test-cut yet */
+    unverified_list_note: string;
+    unverified_note: string;
     view_example: string;
   };
   promark_connection_test: {

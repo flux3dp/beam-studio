@@ -1,6 +1,7 @@
 import { createHash } from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { gunzipSync } from 'zlib';
 
 const mockGetStarterExampleKey = jest.fn();
 
@@ -60,23 +61,87 @@ describe('project template catalog', () => {
     mockGetStarterExampleKey.mockImplementation((model: string) => starters[model] ?? null);
   });
 
-  test('offers the model starter as a machine example and no authored template yet', () => {
-    expect(getCatalogView('fbm1')).toEqual({
+  test('offers the model starter as a machine example', () => {
+    expect(getCatalogView('fbm1', [])).toEqual({
       examples: [
         { exampleKey: 'IMPORT_EXAMPLE', key: 'example:IMPORT_EXAMPLE:fbm1', kind: 'machine-example', workarea: 'fbm1' },
       ],
+      sections: [],
       templates: [],
     });
     expect(mockGetStarterExampleKey).toHaveBeenCalledWith('fbm1');
   });
 
   test('a model without a starter or an approved variant has nothing to offer', () => {
-    expect(getCatalogView('fuv1', [makeTemplate()])).toEqual({ examples: [], templates: [] });
+    expect(getCatalogView('fuv1', [makeTemplate()])).toEqual({ examples: [], sections: [], templates: [] });
   });
 
   test('an unknown model shows nothing until one is chosen', () => {
-    expect(getCatalogView(undefined)).toEqual({ examples: [], templates: [] });
+    expect(getCatalogView(undefined)).toEqual({ examples: [], sections: [], templates: [] });
     expect(mockGetStarterExampleKey).not.toHaveBeenCalled();
+  });
+
+  describe('grouped templates', () => {
+    const pick = (id: string, group: AuthoredTemplate['group'], rank: number, extra: Partial<AuthoredTemplate> = {}) =>
+      makeTemplate({
+        group,
+        id,
+        variants: [{ ...makeTemplate().variants[0], id: 'beamo', rank, status: 'unverified' }],
+        ...extra,
+      });
+    const keysOf = (entries: Array<{ key: string }>) => entries.map(({ key }) => key);
+    const december = new Date(2026, 11, 11);
+
+    test('sections follow the fixed order, entries their rank; ungrouped stay under templates', () => {
+      const view = getCatalogView(
+        'fbm1',
+        [
+          pick('box', 'home_storage', 3),
+          pick('coaster', 'quick_start', 2),
+          pick('magnet', 'quick_start', 1),
+          makeTemplate(),
+        ],
+        december,
+      );
+
+      expect(view.sections.map(({ group }) => group)).toEqual(['quick_start', 'home_storage']);
+      expect(keysOf(view.sections[0].entries)).toEqual(['template:magnet:beamo', 'template:coaster:beamo']);
+      expect(keysOf(view.templates)).toEqual(['template:leaf-bookmark:beamo']);
+    });
+
+    test('a seasonal template is listed only in its season, first', () => {
+      const templates = [
+        pick('ornament', 'seasonal', 0, { season: 'christmas' }),
+        pick('pumpkin', 'seasonal', 1, { season: 'halloween' }),
+        pick('coaster', 'quick_start', 0),
+      ];
+
+      expect(getCatalogView('fbm1', templates, december).sections.map(({ group }) => group)).toEqual([
+        'seasonal',
+        'quick_start',
+      ]);
+      expect(keysOf(getCatalogView('fbm1', templates, december).sections[0].entries)).toEqual([
+        'template:ornament:beamo',
+      ]);
+      expect(getCatalogView('fbm1', templates, new Date(2026, 9, 20)).sections[0].entries[0].key).toBe(
+        'template:pumpkin:beamo',
+      );
+      expect(getCatalogView('fbm1', templates, new Date(2026, 2, 3)).sections.map(({ group }) => group)).toEqual([
+        'quick_start',
+      ]);
+    });
+
+    test('an unverified variant is listed and opens; a draft does neither', () => {
+      const template = pick('coaster', 'quick_start', 0);
+      const entry = getCatalogView('fbm1', [template], december).sections[0].entries[0];
+
+      expect(resolveLaunchRequest(toLaunchRequest(entry), [template])).toEqual(entry);
+
+      const draft = pick('draft', 'quick_start', 0);
+
+      draft.variants[0].status = 'draft';
+      expect(getCatalogView('fbm1', [draft], december).sections).toEqual([]);
+    });
   });
 
   test('an approved variant appears for its model only, a draft for none', () => {
@@ -142,13 +207,47 @@ describe('project template catalog', () => {
 
       const bytes = fs.readFileSync(filePath);
 
+      // a `.bvg.gz` scene is checked as imported: inflated
+      const scene = assetPath.endsWith('.gz') ? gunzipSync(bytes) : bytes;
+
       return {
-        checksum: createHash('sha256').update(bytes).digest('hex'),
+        checksum: createHash('sha256').update(scene).digest('hex'),
         size: bytes.length,
-        text: assetPath.endsWith('.bvg') ? bytes.toString() : undefined,
+        text: /\.bvg(\.gz)?$/.test(assetPath) ? scene.toString() : undefined,
       };
     };
 
     expect(validateCatalog(projectTemplates, readAsset)).toEqual([]);
+  });
+
+  // Each FLUX pick opens on its machine, and a project of several sheets as that many canvases
+  test('every shipped scene is set up for its machine and sheets', () => {
+    const assetsRoot = path.resolve(__dirname, '../../assets');
+    const problems: string[] = [];
+
+    projectTemplates.forEach((item) =>
+      item.variants.forEach((variant) => {
+        const filePath = path.join(assetsRoot, variant.scene);
+
+        if (!fs.existsSync(filePath)) return;
+
+        const text = variant.scene.endsWith('.gz') ? gunzipSync(fs.readFileSync(filePath)).toString() : '';
+
+        if (!text) return;
+
+        if (!text.includes(`data-workarea="${variant.workarea}"`)) problems.push(`${item.id}/${variant.id}: workarea`);
+
+        const registry = text.match(/<metadata class="beam-canvases">([^<]*)<\/metadata>/);
+        const canvases = registry
+          ? JSON.parse(registry[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&')).canvases
+          : [];
+
+        if ((variant.sheets ?? 1) > 1 ? canvases.length !== variant.sheets : registry) {
+          problems.push(`${item.id}/${variant.id}: ${canvases.length} canvases for ${variant.sheets ?? 1} sheets`);
+        }
+      }),
+    );
+
+    expect(problems).toEqual([]);
   });
 });

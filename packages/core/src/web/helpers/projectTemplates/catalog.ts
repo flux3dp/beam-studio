@@ -3,16 +3,29 @@ import { workareaOptions, workAreaSet } from '@core/app/constants/workarea-const
 import { getStarterExampleKey } from '@core/helpers/menubar/exampleFiles';
 import type { ExampleFileKey } from '@core/helpers/menubar/exampleList';
 
-import type { AuthoredTemplate, CatalogEntry, TemplateLaunchRequest, TemplateVariant } from './types';
+import { fluxPicks } from './fluxPicks';
+import { getActiveSeasons } from './seasons';
+import type { AuthoredTemplate, CatalogEntry, TemplateGroup, TemplateLaunchRequest, TemplateVariant } from './types';
+import { templateGroups } from './types';
 
 /**
- * FLUX-authored project templates. Empty until a variant has artwork rights and a machine QA
- * sign-off for its model, module and stock (docs/prd/project-templates.md, rollout step 2).
- * Scenes and thumbnails go to `packages/core/src/web/assets/assets/project-templates/`, served as
- * `assets/project-templates/...`; `catalog.spec.ts` fails the build for a draft, a missing file,
- * a duplicate id, an unsupported operation, a size that is not the measured one or changed bytes.
+ * FLUX-authored project templates. Scenes and thumbnails go to
+ * `packages/core/src/web/assets/assets/project-templates/`, served as `assets/project-templates/...`;
+ * `catalog.spec.ts` fails the build for a draft, a missing file, a duplicate id, an unsupported
+ * operation, a size that is not the measured one or changed bytes. The FLUX picks (generated from
+ * the FLUX Design Market files, docs/prd/project-templates.md "FLUX picks") ship `unverified`.
  */
-export const projectTemplates: AuthoredTemplate[] = [];
+export const projectTemplates: AuthoredTemplate[] = [...fluxPicks];
+
+/**
+ * Whether variants whose settings were not cut by QA yet are listed (with their warning). The
+ * product owner chose to show the FLUX picks before sign-off (PRD decision 8); set false to list
+ * approved variants only.
+ */
+export const SHOW_UNVERIFIED_TEMPLATES = true;
+
+const isListed = (variant: TemplateVariant) =>
+  variant.status === 'approved' || (SHOW_UNVERIFIED_TEMPLATES && variant.status === 'unverified');
 
 /** The models the filter offers: Beam Studio's model list, including models without an item */
 export const getCatalogModels = (): WorkAreaModel[] =>
@@ -36,28 +49,55 @@ export const getTemplateEntry = (item: AuthoredTemplate, variant: TemplateVarian
   workarea: variant.workarea,
 });
 
+export interface CatalogSection {
+  entries: CatalogEntry[];
+  group: TemplateGroup;
+}
+
 export interface CatalogView {
   /** The model's starter example, as on the welcome page; probes, print and colour tests never */
   examples: CatalogEntry[];
-  /** Approved authored variants for exactly this model */
+  /** Grouped templates, in section order: the in-season row first; empty sections left out */
+  sections: CatalogSection[];
+  /** Listed authored variants for exactly this model that belong to no section */
   templates: CatalogEntry[];
 }
+
+/** Every template entry of a view, sections first, in the order they are shown */
+export const getViewEntries = (view: CatalogView): CatalogEntry[] => [
+  ...view.sections.flatMap(({ entries }) => entries),
+  ...view.templates,
+  ...view.examples,
+];
+
+const byRank = (a: CatalogEntry, b: CatalogEntry) =>
+  (a.kind === 'template' ? (a.variant.rank ?? Infinity) : Infinity) -
+  (b.kind === 'template' ? (b.variant.rank ?? Infinity) : Infinity);
 
 export const getCatalogView = (
   model: undefined | WorkAreaModel,
   templates: AuthoredTemplate[] = projectTemplates,
+  date: Date = new Date(),
 ): CatalogView => {
-  if (!model) return { examples: [], templates: [] };
+  if (!model) return { examples: [], sections: [], templates: [] };
 
   const exampleKey = getStarterExampleKey(model);
+  const seasons = getActiveSeasons(date);
+  const entries = templates.flatMap((item) =>
+    item.variants
+      .filter((variant) => isListed(variant) && variant.workarea === model)
+      // a seasonal project is listed only around its date
+      .filter(() => item.group !== 'seasonal' || (item.season !== undefined && seasons.includes(item.season)))
+      .map((variant) => getTemplateEntry(item, variant)),
+  );
+  const groupOf = (entry: CatalogEntry) => (entry.kind === 'template' ? entry.item.group : undefined);
 
   return {
     examples: exampleKey ? [getExampleEntry(exampleKey, model)] : [],
-    templates: templates.flatMap((item) =>
-      item.variants
-        .filter((variant) => variant.status === 'approved' && variant.workarea === model)
-        .map((variant) => getTemplateEntry(item, variant)),
-    ),
+    sections: templateGroups
+      .map((group) => ({ entries: entries.filter((entry) => groupOf(entry) === group).sort(byRank), group }))
+      .filter(({ entries: sectionEntries }) => sectionEntries.length > 0),
+    templates: entries.filter((entry) => !groupOf(entry)).sort(byRank),
   };
 };
 
@@ -91,7 +131,7 @@ export const resolveLaunchRequest = (
 
   if (req.kind === 'template') {
     const item = templates.find(({ id }) => id === req.id);
-    const variant = item?.variants.find(({ id, status }) => id === req.variantId && status === 'approved');
+    const variant = item?.variants.find((v) => v.id === req.variantId && isListed(v));
 
     if (!item || !variant || item.revision !== req.revision) return null;
 

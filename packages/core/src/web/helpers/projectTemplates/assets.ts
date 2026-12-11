@@ -27,3 +27,17 @@ export const sha256Hex = async (data: ArrayBuffer): Promise<string> => {
 
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
+
+/** Whether the bytes are a gzip stream (its magic number), rather than ones a server already inflated */
+export const isGzip = (data: ArrayBuffer): boolean => {
+  const head = new Uint8Array(data, 0, Math.min(2, data.byteLength));
+
+  return head[0] === 0x1f && head[1] === 0x8b;
+};
+
+/** Inflates a gzip file (a `.bvg.gz` scene) with the platform's DecompressionStream */
+export const gunzip = async (data: ArrayBuffer): Promise<ArrayBuffer> => {
+  const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'));
+
+  return new Response(stream).arrayBuffer();
+};

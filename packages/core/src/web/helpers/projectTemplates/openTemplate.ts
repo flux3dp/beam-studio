@@ -10,7 +10,7 @@ import { checkIsAtEditor } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import { loadExampleFile } from '@core/helpers/menubar/exampleFiles';
 
-import { readBundledAsset, sha256Hex } from './assets';
+import { gunzip, isGzip, readBundledAsset, sha256Hex } from './assets';
 import { resolveLaunchRequest } from './catalog';
 import { getTemplateTitle } from './text';
 import type { AuthoredTemplate, TemplateLaunchRequest, TemplateVariant } from './types';
@@ -24,8 +24,8 @@ const showOpenFailed = (onRetry?: () => void) =>
   });
 
 /**
- * Reads, checks and imports one approved variant. The bytes must be the ones QA signed off;
- * anything else leaves the document as it was.
+ * Reads, checks and imports one listed variant. The bytes must be the ones the catalog records (and
+ * QA signed off, for an approved variant); anything else leaves the document as it was.
  */
 const readAuthoredVariant = async (item: AuthoredTemplate, variant: TemplateVariant): Promise<void> => {
   let data: ArrayBuffer;
@@ -39,7 +39,22 @@ const readAuthoredVariant = async (item: AuthoredTemplate, variant: TemplateVari
     return;
   }
 
-  if ((await sha256Hex(data)) !== variant.checksum) {
+  // A `.bvg.gz` scene is inflated first: its checksum covers the scene as imported, so it still holds
+  // when a server sent the file with Content-Encoding: gzip and the browser inflated it already
+  let scene = data;
+
+  if (variant.scene.endsWith('.gz') && isGzip(data)) {
+    try {
+      scene = await gunzip(data);
+    } catch (error) {
+      console.error('Failed to inflate the project template', variant.scene, error);
+      showOpenFailed();
+
+      return;
+    }
+  }
+
+  if ((await sha256Hex(scene)) !== variant.checksum) {
     console.error('Project template does not match its checksum', variant.scene);
     showOpenFailed();
 
@@ -49,9 +64,9 @@ const readAuthoredVariant = async (item: AuthoredTemplate, variant: TemplateVari
   if (useDocumentStore.getState().workarea !== variant.workarea) changeWorkarea(variant.workarea);
 
   if (variant.scene.endsWith('.beam')) {
-    await beamFileHelper.readBeam(new File([data], variant.scene.split('/').pop()!));
+    await beamFileHelper.readBeam(new File([scene], variant.scene.split('/').pop()!));
   } else {
-    await importBvgString(Buffer.from(data).toString());
+    await importBvgString(Buffer.from(scene).toString());
   }
 
   // a fresh, named local copy: no path, no cloud file, nothing to save until it is edited

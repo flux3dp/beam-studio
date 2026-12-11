@@ -3,6 +3,15 @@
 
 $border-color: #e0e0e0;
 $text-secondary: #595959;
+// FLUX picks: photo cards, the in-season wash and the amber untested note
+$card-surface: #ffffff;
+$card-text: #1f1f1f;
+$pitch-text: #434343;
+$card-hover-edge: #4096ff;
+$card-pressed-edge: #1677ff;
+$caution-surface: #fff8e6;
+$caution-text: #6b5320;
+$season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
 
 .browser {
   display: flex;
@@ -258,6 +267,21 @@ $text-secondary: #595959;
       max-height: 240px;
       object-fit: contain;
     }
+
+    // a template's 4:3 photo, edge to edge in the frame
+    &.photo-preview {
+      padding: 0;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      max-height: 400px;
+
+      img {
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        object-fit: cover;
+      }
+    }
   }
 
   .facts {
@@ -326,5 +350,218 @@ $text-secondary: #595959;
       max-width: 100%;
       margin-inline-start: auto;
     }
+  }
+}
+
+// ---- FLUX picks: grouped sections of photo cards ----
+
+// above the sections: the picks' settings come from presets and were not test-cut yet
+.list-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background-color: $caution-surface;
+  font-size: 13px;
+  line-height: 1.5;
+  color: $caution-text;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.section-note {
+  font-size: 13px;
+  color: $text-secondary;
+}
+
+// under a long section: opens or folds the rest of its cards
+.show-all {
+  align-self: flex-start;
+}
+
+// the in-season row sits on a soft, festive wash
+.seasonal {
+  margin-inline: -8px;
+  padding: 12px 8px;
+  border-radius: 14px;
+  background: $season-wash;
+}
+
+.photo-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 176px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    display: flex;
+  }
+
+  // two to a row on a phone, so 30 projects are a short scroll
+  @media (max-width: 599px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+
+    // nested under the card, to outweigh the card's own rules below
+    .photo-card {
+      .photo-text {
+        padding: 8px 10px 10px;
+      }
+
+      .name {
+        font-size: 14px;
+        line-height: 20px;
+      }
+
+      .pitch {
+        font-size: 12px;
+        line-height: 17px;
+      }
+
+      .summary {
+        font-size: 11px;
+        line-height: 16px;
+      }
+    }
+  }
+}
+
+.photo-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid $border-color;
+  border-radius: 12px;
+  background-color: $card-surface;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  color: $card-text;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.2s;
+
+  &:hover {
+    border-color: $card-hover-edge;
+    box-shadow: 0 8px 20px -8px rgba(22, 100, 220, 0.28);
+    transform: translateY(-1px);
+
+    @media (prefers-reduced-motion: reduce) {
+      transform: none;
+    }
+  }
+
+  &:active {
+    border-color: $card-pressed-edge;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    transform: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+
+  // always 4:3, whatever the photo's own shape: the photo is cropped to it
+  .photo {
+    position: relative;
+    display: block;
+    flex: none;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background-color: variables.$backgroundColor;
+  }
+
+  .photo-frame {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 28px;
+    color: variables.$secondary-gray;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      animation: preview-appear 0.24s ease-out;
+
+      @media (prefers-reduced-motion: reduce) {
+        animation: none;
+      }
+    }
+  }
+
+  // "3 sheets": a project the multi-canvas file splits over several sheets of stock
+  .sheets {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 0 8px;
+    border-radius: 6px;
+    background-color: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 20px;
+    color: $card-text;
+    white-space: nowrap;
+  }
+
+  .photo-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 12px 12px;
+    min-width: 0;
+  }
+
+  .name {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 22px;
+  }
+
+  .pitch {
+    font-size: 13px;
+    line-height: 19px;
+    color: $pitch-text;
+  }
+
+  .summary {
+    margin-top: auto;
+    padding-top: 4px;
+    font-size: 12px;
+    line-height: 18px;
+    color: $text-secondary;
+  }
+}
+
+.detail {
+  .pitch {
+    margin: -6px 0 0;
+    font-size: 14px;
+    color: $pitch-text;
+  }
+
+  // an amber note, readable and calm: the settings were not test-cut yet
+  .caution {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background-color: $caution-surface;
+    color: $caution-text;
   }
 }

@@ -138,6 +138,47 @@ describe('validateCatalog', () => {
     ]);
   });
 
+  describe('FLUX picks', () => {
+    const unverified = (overrides: Partial<TemplateVariant> = {}) =>
+      makeVariant({ signOff: undefined, status: 'unverified', ...overrides });
+    const pick = (overrides: Partial<AuthoredTemplate> = {}) =>
+      makeTemplate({ group: 'quick_start', operations: ['engrave', 'score', 'cut'], variants: [], ...overrides });
+    const layers = [
+      { name: 'Engrave', operation: 'engrave' as const },
+      { name: 'Score', operation: 'score' as const },
+      { name: 'Cut', operation: 'cut' as const },
+    ];
+
+    test('passes an unverified variant without a sign-off, still checked against its bytes', () => {
+      expect(validateCatalog([pick({ variants: [unverified({ layers, sheets: 3 })] })], readAsset)).toEqual([]);
+      expect(validateCatalog([pick({ variants: [unverified({ checksum: 'beef', layers })] })], readAsset)).toEqual([
+        'template "gift-tag" variant "beambox-2": source does not match its checksum',
+      ]);
+    });
+
+    test('fails an unknown group, stock or sheet count, and a seasonal pick without a season', () => {
+      expect(
+        validateCatalog(
+          [
+            pick({
+              group: 'seasonal',
+              otherStocks: ['acrylic', 'marble' as any],
+              variants: [unverified({ layers, sheets: 0 })],
+            }),
+          ],
+          readAsset,
+        ),
+      ).toEqual([
+        'template "gift-tag": unknown stock "marble"',
+        'template "gift-tag": a seasonal template needs a known season',
+        'template "gift-tag" variant "beambox-2": sheets must be a positive integer',
+      ]);
+      expect(validateCatalog([pick({ group: 'gifts' as any, variants: [unverified({ layers })] })], readAsset)).toEqual(
+        ['template "gift-tag": unknown group "gifts"'],
+      );
+    });
+  });
+
   test('fails a variant for an unknown model or without a layer for an operation', () => {
     const errors = validateCatalog(
       [

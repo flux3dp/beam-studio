@@ -15,8 +15,11 @@ import styles from './ProjectTemplates.module.scss';
 
 interface EntryPreviewProps {
   entry: CatalogEntry;
-  /** `card`: the small frame of a card, decorative; `detail`: the detail's preview, named for the project */
-  size: 'card' | 'detail';
+  /**
+   * `card`: the small frame of a card, decorative; `photo`: the photo filling a grouped card,
+   * decorative; `detail`: the detail's preview, named for the project
+   */
+  size: 'card' | 'detail' | 'photo';
   title: string;
 }
 
@@ -58,13 +61,22 @@ const EntryPreview = ({ entry, size, title }: EntryPreviewProps): React.JSX.Elem
   let src: string | undefined;
 
   if (entry.kind === 'template') src = entry.item.thumbnail;
-  else if (thumbnail?.status === 'ready') src = thumbnail[size];
+  else if (thumbnail?.status === 'ready') src = thumbnail[size === 'detail' ? 'detail' : 'card'];
 
   const isBroken = Boolean(src) && src === brokenSrc;
   const hasImage = Boolean(src) && !isBroken;
   // a machine example without a file, or whose file could not be read or drawn, does not wait forever
   const isLoading = !hasImage && !isBroken && Boolean(path) && thumbnail?.status !== 'failed';
-  const image = hasImage && <img alt={size === 'card' ? '' : title} onError={() => setBrokenSrc(src)} src={src} />;
+  const image = hasImage && <img alt={size === 'detail' ? title : ''} onError={() => setBrokenSrc(src)} src={src} />;
+
+  if (size === 'photo') {
+    return (
+      // decorative: the card names the project in words
+      <span aria-hidden className={styles['photo-frame']} ref={setFrame}>
+        {image || <FileOutlined />}
+      </span>
+    );
+  }
 
   if (size === 'card') {
     return (
@@ -76,7 +88,15 @@ const EntryPreview = ({ entry, size, title }: EntryPreviewProps): React.JSX.Elem
   }
 
   return (
-    <div aria-busy={isLoading} className={classNames(styles.preview, { [styles.pending]: isLoading })} ref={setFrame}>
+    <div
+      aria-busy={isLoading}
+      className={classNames(styles.preview, {
+        [styles.pending]: isLoading,
+        // a template's photo fills the frame; a drawn example sits on the grey, whole
+        [styles['photo-preview']]: entry.kind === 'template' && hasImage,
+      })}
+      ref={setFrame}
+    >
       {image || (
         <>
           <FileOutlined aria-hidden className={styles.icon} />

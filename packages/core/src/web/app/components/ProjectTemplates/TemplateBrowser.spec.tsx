@@ -243,6 +243,100 @@ describe('TemplateBrowser', () => {
 
     delete i18n.lang.project_templates.items;
   });
+  test('a FLUX pick is a photo card in its group, and its detail tells the sheets and that it is untested', () => {
+    mockTemplates = [
+      {
+        ...giftTag,
+        group: 'home_storage',
+        id: 'drawer',
+        operations: ['engrave', 'score', 'cut'],
+        otherStocks: ['acrylic'],
+        pitchKey: 'drawer',
+        sizeOf: 'largest-part',
+        thumbnail: 'assets/project-templates/drawer.jpg',
+        titleKey: 'drawer',
+        variants: [
+          {
+            ...giftTag.variants[0],
+            id: 'beambox-ii',
+            layers: [
+              { name: 'Engrave', operation: 'engrave' },
+              { name: 'Score', operation: 'score' },
+              { name: 'Cut', operation: 'cut' },
+              { name: "Engrave'", operation: 'engrave' },
+              { name: "Cut'", operation: 'cut' },
+            ],
+            rank: 0,
+            sheets: 3,
+            status: 'unverified',
+          },
+        ],
+      },
+    ];
+    i18n.lang.project_templates.items = { drawer: 'Desk drawer' };
+    i18n.lang.project_templates.pitches = { drawer: 'Three drawers that slide out' };
+
+    const { getByRole, getByText } = render(<TemplateBrowser context="welcome" homeModel="fbb2" />);
+
+    expect(getByText(/have not been test-cut yet/)).toBeInTheDocument();
+    expect(getByRole('heading', { name: 'Home and storage' })).toBeInTheDocument();
+    // nothing left over for the plain list of templates
+    expect(() => getByRole('heading', { name: 'Project templates' })).toThrow();
+
+    const card = getByRole('button', { name: 'Desk drawer' });
+
+    expect(card).toHaveTextContent('3 sheets');
+    expect(card).toHaveTextContent('Three drawers that slide out');
+    expect(card).toHaveAccessibleDescription('3 sheets · 3 mm plywood, acrylic · Engrave + Score + Cut');
+
+    fireEvent.click(card);
+
+    const facts = getByRole('heading', { name: 'Desk drawer' }).parentElement!.querySelector('dl')!;
+
+    expect(facts).toHaveTextContent('Sheets3 sheets, each within 600 × 375 mm');
+    expect(facts).toHaveTextContent('Largest piece70 × 40 mm');
+    // each operation once, in the order the layers run
+    expect(facts).toHaveTextContent('LayersEngrave · Score · Cut');
+    expect(getByText(/FLUX has not test-cut this project yet/)).toBeInTheDocument();
+    expect(getByText('Opens as 3 canvases, one for each sheet.')).toBeInTheDocument();
+
+    delete i18n.lang.project_templates.items;
+    delete i18n.lang.project_templates.pitches;
+  });
+
+  test('a section of 13 or more shows its first ten cards; Show all stays open through a detail and back', () => {
+    mockTemplates = Array.from({ length: 13 }, (_, i) => ({
+      ...giftTag,
+      group: 'layered_art' as const,
+      id: `layer-${i}`,
+      titleKey: `layer_${i}`,
+      variants: [{ ...giftTag.variants[0], rank: i, status: 'unverified' as const }],
+    }));
+    i18n.lang.project_templates.items = Object.fromEntries(mockTemplates.map((_, i) => [`layer_${i}`, `Layer ${i}`]));
+
+    const { getByRole, queryByRole } = render(<TemplateBrowser context="welcome" homeModel="fbb2" />);
+
+    expect(getByRole('heading', { name: 'Layered art' })).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Layer 9' })).toBeInTheDocument();
+    expect(queryByRole('button', { name: 'Layer 10' })).toBeNull();
+
+    const showAll = getByRole('button', { name: 'Show all 13' });
+
+    expect(showAll).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(showAll);
+    fireEvent.click(getByRole('button', { name: 'Layer 12' }));
+    fireEvent.click(getByRole('button', { name: 'Back' }));
+
+    // still open, and the card has the focus back
+    expect(getByRole('button', { name: 'Layer 12' })).toHaveFocus();
+    expect(getByRole('button', { name: 'Show fewer' })).toHaveAttribute('aria-expanded', 'true');
+
+    fireEvent.click(getByRole('button', { name: 'Show fewer' }));
+    expect(queryByRole('button', { name: 'Layer 12' })).toBeNull();
+
+    delete i18n.lang.project_templates.items;
+  });
+
   describe('previews of machine examples', () => {
     const badge = 'examples/badge.bvg';
     const setThumbnail = (state: any) =>
