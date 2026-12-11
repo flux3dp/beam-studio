@@ -171,3 +171,59 @@ test.each([2, 4] as const)('a colour landmark follows the nonlinear %i by %i fie
 
   expect(Array.from(output.pixels.data.slice(index, index + 4))).toEqual([200, 80, 10, 255]);
 });
+
+test.each([5, 6, 9, 10])('interior point %i accepts ordinary diagonal, horizontal and vertical drags', (index) => {
+  for (const [dx, dy] of [[0.6, 0.7], ...[-0.9, 0, 0.9].flatMap((x) => [-0.9, 0, 0.9].map((y) => [x, y]))]) {
+    const points = grid(box, 4);
+
+    points[index].x += (dx * box.width) / 3;
+    points[index].y += (dy * box.height) / 3;
+    expect(() => createField(points)).not.toThrow();
+  }
+});
+
+test.each([
+  [1, 0, -1],
+  [2, 0, -1],
+  [13, 0, 1],
+  [14, 0, 1],
+  [4, -1, 0],
+  [8, -1, 0],
+  [7, 1, 0],
+  [11, 1, 0],
+])('edge point %i can move one full cell outward', (index, dx, dy) => {
+  const points = grid(box, 4);
+
+  points[index].x += (dx * box.width) / 3;
+  points[index].y += (dy * box.height) / 3;
+  expect(() => createField(points)).not.toThrow();
+});
+
+test('rejects a reversed interior and a locally oriented patch whose two ends meet', () => {
+  const points = grid(box, 4);
+
+  points[5].x += 3 * box.width;
+  expect(() => createField(points)).toThrow('Folded');
+
+  const loop = [
+    [0, 0],
+    [60, 0],
+    [0, 60],
+    [0, 0],
+  ];
+  const wrapped = [1, 0.9, 0.8, 0.7].flatMap((scale) =>
+    loop.map(([x, y]) => ({
+      x: 12 + (x - 12) * scale,
+      y: 12 + (y - 12) * scale,
+    })),
+  );
+
+  expect(() => createField(wrapped)).toThrow('boundary');
+});
+
+test('emits coordinates with at most three decimal places within the endpoint error budget', () => {
+  const field = createField(grid(box, 2));
+  const d = mapPath(preparePath('M10.1234567 20.9876543L100.00000001 73.9999999', box), field);
+
+  expect(d).toBe('M10.123 20.988L100 74');
+});

@@ -90,6 +90,79 @@ function projective([a, b, c, d]: Point[]): Field {
 
 const basis = (t: number) => [(1 - t) ** 3, 3 * t * (1 - t) ** 2, 3 * t * t * (1 - t), t ** 3];
 
+// Evaluate the two analytic first partials on a grid that includes all four boundaries.
+// The derivative nets use the quadratic Bernstein basis on the differentiated axis.
+const divisions = 32;
+const samples = Array.from({ length: divisions + 1 }, (_, i) => {
+  const t = i / divisions;
+
+  return { cubic: basis(t), quadratic: [(1 - t) ** 2, 2 * t * (1 - t), t ** 2] };
+});
+
+function segmentsMeet(a: Point, b: Point, c: Point, d: Point): boolean {
+  if (
+    Math.max(a.x, b.x) < Math.min(c.x, d.x) ||
+    Math.max(c.x, d.x) < Math.min(a.x, b.x) ||
+    Math.max(a.y, b.y) < Math.min(c.y, d.y) ||
+    Math.max(c.y, d.y) < Math.min(a.y, b.y)
+  ) {
+    return false;
+  }
+
+  const ab = subtract(b, a);
+  const cd = subtract(d, c);
+
+  return (
+    cross(ab, subtract(c, a)) * cross(ab, subtract(d, a)) <= 0 &&
+    cross(cd, subtract(a, c)) * cross(cd, subtract(b, c)) <= 0
+  );
+}
+
+function validatePatch(du: Point[], dv: Point[], map: Field['map']) {
+  for (const v of samples) {
+    for (const u of samples) {
+      let ux = 0;
+      let uy = 0;
+      let vx = 0;
+      let vy = 0;
+
+      for (let i = 0; i < 12; i++) {
+        const wu = u.quadratic[i % 3] * v.cubic[Math.floor(i / 3)];
+        const wv = u.cubic[i % 4] * v.quadratic[Math.floor(i / 4)];
+
+        ux += wu * du[i].x;
+        uy += wu * du[i].y;
+        vx += wv * dv[i].x;
+        vy += wv * dv[i].y;
+      }
+
+      // Both partials omit the same positive factor of three.
+      if (!(ux * vy - uy * vx > 1e-10 * Math.hypot(ux, uy) * Math.hypot(vx, vy))) {
+        throw new RangeError('Folded control grid');
+      }
+    }
+  }
+
+  // Walk clockwise, including each corner exactly once.
+  const t = Array.from({ length: divisions }, (_, i) => i / divisions);
+  const boundary = [
+    ...t.map((u) => map(u, 0)),
+    ...t.map((v) => map(1, v)),
+    ...t.map((u) => map(1 - u, 1)),
+    ...t.map((v) => map(0, 1 - v)),
+  ];
+
+  for (let i = 0; i < boundary.length; i++) {
+    for (let j = i + 2; j < boundary.length; j++) {
+      const end = (j + 1) % boundary.length;
+
+      if (end !== i && segmentsMeet(boundary[i], boundary[i + 1], boundary[j], boundary[end])) {
+        throw new RangeError('Crossed patch boundary');
+      }
+    }
+  }
+}
+
 function bicubic(points: Point[]): Field {
   const du: Point[] = [];
   const dv: Point[] = [];
@@ -111,27 +184,27 @@ function bicubic(points: Point[]): Field {
     if (column < 3 && row < 3) second = Math.max(second, 9 * norm(subtract(edge(4, 1), edge(0, 1))));
   }
 
-  // Differences of two patch values are sums of horizontal and vertical integrals.
-  // These derivative cones never overlap, so two distinct UVs cannot map to the same point.
-  if (du.some((a) => dv.some((b) => cross(a, b) <= 1e-9))) throw new RangeError('Folded control grid');
+  const map = (u: number, v: number) => {
+    const bu = basis(u);
+    const bv = basis(v);
+    let x = 0;
+    let y = 0;
+
+    for (let i = 0; i < 16; i++) {
+      const weight = bu[i % 4] * bv[Math.floor(i / 4)];
+
+      x += weight * points[i].x;
+      y += weight * points[i].y;
+    }
+
+    return { x, y };
+  };
+
+  validatePatch(du, dv, map);
 
   return {
     first: 3 * Math.max(...du.map(norm), ...dv.map(norm)),
-    map: (u, v) => {
-      const bu = basis(u);
-      const bv = basis(v);
-      let x = 0;
-      let y = 0;
-
-      for (let i = 0; i < 16; i++) {
-        const weight = bu[i % 4] * bv[Math.floor(i / 4)];
-
-        x += weight * points[i].x;
-        y += weight * points[i].y;
-      }
-
-      return { x, y };
-    },
+    map,
     second,
     straight: false,
   };

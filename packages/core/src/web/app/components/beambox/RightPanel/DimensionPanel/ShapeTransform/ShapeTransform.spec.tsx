@@ -2,6 +2,8 @@ import React from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import Dialog from '@core/app/components/dialogs/Dialog';
+import { DialogContextProvider } from '@core/app/contexts/DialogContext';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import english from '@core/app/lang/en';
 import { commit } from '@core/app/svgedit/warp/commit';
@@ -19,6 +21,13 @@ jest.mock('@core/app/svgedit/warp/scene', () => ({
 }));
 
 const elem = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+const renderEditor = () =>
+  render(
+    <DialogContextProvider>
+      <ShapeTransform elem={elem} />
+      <Dialog />
+    </DialogContextProvider>,
+  );
 const t = english.beambox.right_panel.object_panel.shape_transform!;
 
 beforeEach(() => {
@@ -45,7 +54,7 @@ test.each([
   [t.warp, 4],
   [t.deform, 16],
 ] as const)('%s keyboard handles preview, Enter applies once', async (label, count) => {
-  render(<ShapeTransform elem={elem} />);
+  renderEditor();
   fireEvent.click(screen.getByRole('button', { name: t.title }));
 
   const radio = await screen.findByRole('radio', { name: label });
@@ -73,7 +82,7 @@ test.each([
 });
 
 test('Escape discards the draft', async () => {
-  render(<ShapeTransform elem={elem} />);
+  renderEditor();
   fireEvent.click(screen.getByRole('button', { name: t.title }));
 
   const radio = await screen.findByRole('radio', { name: t.warp });
@@ -101,6 +110,7 @@ test('bitmap drag hides the source until release, newer edits cancel the old req
         { x: 0, y: 60 },
       ],
       display: 'display',
+      filter: 'url(#filter#333333)',
       fullColor: false,
       height: 60,
       shading: true,
@@ -118,7 +128,7 @@ test('bitmap drag hides the source until release, newer edits cancel the old req
   const calls: Array<(images: typeof results) => void> = [];
 
   jest.mocked(renderImages).mockImplementation(() => new Promise((resolve) => calls.push(resolve)));
-  render(<ShapeTransform elem={elem} />);
+  renderEditor();
   fireEvent.click(screen.getByRole('button', { name: t.title }));
 
   const radio = await screen.findByRole('radio', { name: t.warp });
@@ -172,8 +182,19 @@ test('bitmap drag hides the source until release, newer edits cancel the old req
     expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
     await act(async () => calls[1](results));
     expect(svg.querySelector('image')?.getAttribute('href')).toBe('warped');
-    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(svg.querySelector('image')).toHaveAttribute('filter', 'url(#filter#333333)');
+    pointer('pointerdown', 5);
+    pointer('pointerup', 110);
+    expect(screen.getByRole('alert')).toHaveTextContent(t.invalid);
+    expect(svg.querySelector('image')).toHaveAttribute('href', 'warped');
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
     expect(renderImages).toHaveBeenCalledTimes(2);
+    pointer('pointerdown', 110);
+    pointer('pointerup', 4);
+    await waitFor(() => expect(renderImages).toHaveBeenCalledTimes(3));
+    await act(async () => calls[2](results));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    expect(renderImages).toHaveBeenCalledTimes(3);
     expect(commit).toHaveBeenCalledTimes(1);
   } finally {
     Object.defineProperty(window, 'DOMPoint', { configurable: true, value: originalPoint });
@@ -183,7 +204,7 @@ test('bitmap drag hides the source until release, newer edits cancel the old req
 test('mobile object-panel item opens from the keyboard with its accessible name', async () => {
   useScreenStore.setState({ isMobile: true });
   try {
-    render(<ShapeTransform elem={elem} />);
+    renderEditor();
 
     const trigger = screen.getByRole('button', { name: t.title });
 
@@ -194,3 +215,38 @@ test('mobile object-panel item opens from the keyboard with its accessible name'
     act(() => useScreenStore.setState({ isMobile: false }));
   }
 });
+
+test.each([
+  [t.warp, 9],
+  [t.deform, 3],
+] as const)(
+  '%s keeps the previous artwork visible when a fold is repaired with the same handle',
+  async (label, steps) => {
+    renderEditor();
+    fireEvent.click(screen.getByRole('button', { name: t.title }));
+
+    const radio = await screen.findByRole('radio', { name: label });
+
+    await waitFor(() => expect(radio).toBeEnabled());
+    fireEvent.click(radio);
+
+    const point = screen.getAllByRole('button', { name: /Control point/ })[0];
+    const artwork = point.closest('svg')!.querySelector('path')!;
+    const apply = screen.getByRole('button', { name: 'Apply' });
+
+    for (let i = 0; i < steps; i++) fireEvent.keyDown(point, { key: 'ArrowRight', shiftKey: true });
+
+    const valid = artwork.getAttribute('d');
+
+    expect(apply).toBeEnabled();
+    fireEvent.keyDown(point, { key: 'ArrowRight', shiftKey: true });
+    expect(screen.getByRole('alert')).toHaveTextContent(t.invalid);
+    expect(artwork).toHaveAttribute('d', valid);
+    expect(apply).toBeDisabled();
+    fireEvent.keyDown(point, { key: 'Enter' });
+    expect(commit).not.toHaveBeenCalled();
+    fireEvent.keyDown(point, { key: 'ArrowLeft', shiftKey: true });
+    expect(apply).toBeEnabled();
+    expect(screen.queryByRole('alert')).toBeNull();
+  },
+);

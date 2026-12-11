@@ -82,13 +82,17 @@ export function preparePath(d: string, box: Box): Segment[] {
 export function mapPath(segments: Segment[], field: Field, tolerance = 0.2): string {
   if (!(tolerance > 0 && Number.isFinite(tolerance))) throw new RangeError('Invalid tolerance');
 
+  // Rounding an endpoint moves it at most sqrt(2) / 2000 units. Reserve that part of the error budget.
+  const roundCoordinates = tolerance >= 0.001;
+  const curveTolerance = roundCoordinates ? tolerance - Math.SQRT1_2 / 1000 : tolerance;
+  const coordinate = (value: number) => (roundCoordinates ? Math.round(value * 1000) / 1000 : value);
   const output: string[] = [];
   const emit = (op: string, p: Point) => {
     const { x, y } = field.map(p.x, p.y);
 
     if (!Number.isFinite(x + y)) throw new RangeError('Invalid path');
 
-    output.push(op + x + ' ' + y);
+    output.push(op + coordinate(x) + ' ' + coordinate(y));
   };
 
   for (const seg of segments) {
@@ -101,7 +105,7 @@ export function mapPath(segments: Segment[], field: Field, tolerance = 0.2): str
 
     const curvature =
       field.straight && !seg.acceleration ? 0 : field.second * seg.speed ** 2 + field.first * seg.acceleration;
-    const count = Math.max(1, Math.ceil(Math.sqrt(curvature / (8 * tolerance))));
+    const count = Math.max(1, Math.ceil(Math.sqrt(curvature / (8 * curveTolerance))));
 
     if (!Number.isFinite(count) || output.length + count > 500_000) throw new RangeError('Path complexity');
 
