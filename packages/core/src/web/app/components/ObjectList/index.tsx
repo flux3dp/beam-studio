@@ -2,6 +2,7 @@ import React, { memo } from 'react';
 
 import { useIsMobile } from '@core/app/stores/screenStore';
 
+import MobileObjectList from './mobile/MobileObjectList';
 import ObjectListPanel from './ObjectListPanel';
 import { useObjectListArbitration } from './useObjectListAvailability';
 
@@ -14,7 +15,7 @@ const ObjectList = (): React.ReactNode => {
 
   useObjectListArbitration();
 
-  return isMobile ? null : <ObjectListPanel />;
+  return isMobile ? <MobileObjectList /> : <ObjectListPanel />;
 };
 
 export default memo(ObjectList);

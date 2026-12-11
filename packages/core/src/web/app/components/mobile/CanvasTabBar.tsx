@@ -153,6 +153,11 @@ const CanvasTabBar = (): React.ReactNode => {
         toggleDrawerMode('generator');
         resetActiveKey();
       })
+      // browsing the document keeps the selection; picking a row replaces it
+      .with('object-list', () => {
+        toggleDrawerMode('object-list');
+        resetActiveKey();
+      })
       .with('text', () => {
         events.once('addText', (newText: SVGTextElement) => {
           workareaManager.zoom((window.innerWidth / newText.getBBox().width) * 0.8);
@@ -196,6 +201,7 @@ const CanvasTabBar = (): React.ReactNode => {
         key: 'layer',
         title: lang.topbar.menu.layer_setting,
       },
+      { icon: <LeftPanelIcons.ObjectList />, key: 'object-list', title: lang.object_list.title },
       { icon: <TabBarIcons.Draw />, key: 'pen', title: lang.beambox.left_panel.label.pen },
       { icon: <TabBarIcons.Document />, key: 'document', title: lang.topbar.menu.document_setting_short },
       { icon: <SettingsIcons.Setting />, key: 'setting', title: lang.settings.caption },

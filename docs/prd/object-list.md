@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | In progress — PRs 1–4 (find and select, name objects, reorder inside a layer, move between layers) landed 2026-12-11 on `simon-r2-objlist-prd` |
+| Status | Implemented 2026-12-11 on `simon-r2-objlist-prd` (PRs 1–5): pending visual, screen-reader and Electron/Chromium performance checks, the other 21 dictionaries, and the multi-canvas scope once that feature lands |
 | Author | Product design (Codex) |
 | Created | 2026-12-11 |
 | Target product | Beam Studio, Electron and web, 2D drawing workspace |
@@ -222,7 +222,7 @@ Index direct artwork and search text once on open. Patch changed layer membershi
 | 2 · Name objects | Add single-row Rename, metadata whitelist, undo and save/load. Names immediately participate in search. | A7, A5 search, old/new .beam, copy/paste and output parity. | Landed 2026-12-11. `data-object-name` allowlisted on circle, ellipse, g, image, line, path, polygon, polyline, rect, text and use (a spec checks the allowlist against `RENAMEABLE_TAGS`). Rename from a double-click on the name or the row menu (⋯, right-click, Shift+F10). Save/reopen and Path Preview parity still to check in the app. |
 | 3 · Reorder inside a layer | Add single-object/group grip, keyboard placement, virtual edge scroll, insertion line, history and cancel. Foreign layers reject drops until PR 4. | A8 within one layer, including blocked rows, no-op, hidden metadata and undo/redo. | Landed 2026-12-11. Pointer grip in the chevron column (no grips while searching or with several objects selected), insertion line named after its layer, edge scrolling, Escape/cancel; Bring Forward and Send Backward in the row menu and on Alt+↑/↓ (the app's existing wording, `topbar.menu` context menu). One `MoveElementCommand` per move. |
 | 4 · Move between layers | Enable existing-layer destinations, named position or header placement, printing-boundary confirmation, colour/selection refresh and one-step history. | A8 across layers, cancellation after scope change, and existing callers of the printing move helper. | Landed 2026-12-11. Drops beside a row or on a heading in another layer, and Move to Layer in the row menu (lands frontmost; hidden and locked layers are not offered). The printing question is `confirmPrintingBoundary`, now shared with `moveToOtherLayer` (its callers' specs unchanged and green); the move is re-planned after the answer and dropped if the document changed. `moveElementsToLayer`'s batch plus the placement is one undo step. |
-| 5 · Phone picker | Expose the compact sheet from CanvasTabBar, with search, protected states, accessible dismissal and single selection. | Phone portion of A2, A3, A5, A6 and A9. | Not started |
+| 5 · Phone picker | Expose the compact sheet from CanvasTabBar, with search, protected states, accessible dismissal and single selection. | Phone portion of A2, A3, A5, A6 and A9. | Landed 2026-12-11. Object list sits after Layers in `CanvasTabBar`; the sheet reuses the phone `FloatingPanel` (60 % then full height) with search, protected rows and 44 px rows. A tap picks one object (modifiers ignored) and closes the sheet; closing it without a pick keeps the selection. No menus or grips on phones. |
 
 Complete each PR's user-facing strings in every registered dictionary before opening that PR. Add real active-canvas integration and the two-canvas portion of A10 when the companion feature provides its scope API. The present single-canvas release has no dependency on that work.
 

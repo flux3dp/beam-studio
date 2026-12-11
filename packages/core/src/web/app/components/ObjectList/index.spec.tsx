@@ -20,6 +20,7 @@ let mockIsMobile = false;
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => mockIsMobile }));
 jest.mock('./ObjectListPanel', () => () => <div>MockObjectListPanel</div>);
+jest.mock('./mobile/MobileObjectList', () => () => <div>MockMobileObjectList</div>);
 
 import ObjectList from './index';
 
@@ -31,11 +32,15 @@ describe('ObjectList host', () => {
     useCanvasStore.setState({ drawerMode: 'object-list', mode: CanvasMode.Draw, mouseMode: 'select' });
   });
 
-  test('hosts the desktop panel', () => {
-    const { container } = render(<ObjectList />);
+  test('hosts the desktop panel, and the sheet on phones', () => {
+    const { container, unmount } = render(<ObjectList />);
 
     expect(container).toHaveTextContent('MockObjectListPanel');
     expect(useCanvasStore.getState().drawerMode).toBe('object-list');
+    unmount();
+
+    mockIsMobile = true;
+    expect(render(<ObjectList />).container).toHaveTextContent('MockMobileObjectList');
   });
 
   test.each([

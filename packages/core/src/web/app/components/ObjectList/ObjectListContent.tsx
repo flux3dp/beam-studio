@@ -30,6 +30,11 @@ export interface ObjectListContentProps {
   onSelected?: () => void;
   rowHeight: number;
   treeRef?: React.RefObject<HTMLDivElement | null>;
+  /**
+   * `panel`: the desktop and tablet panel, with ranges, toggles, naming and moving. `sheet`: the
+   * phone picker, browsing and single selection only.
+   */
+  variant?: 'panel' | 'sheet';
 }
 
 /** Search, status and the tree: the part the desktop panel and the phone sheet share */
@@ -39,7 +44,9 @@ const ObjectListContent = ({
   onSelected,
   rowHeight,
   treeRef: externalTreeRef,
+  variant = 'panel',
 }: ObjectListContentProps): React.JSX.Element => {
+  const isSheet = variant === 'sheet';
   const { object_list: t } = useI18n();
   const ownTreeRef = useRef<HTMLDivElement | null>(null);
   const treeRef = externalTreeRef ?? ownTreeRef;
@@ -59,7 +66,11 @@ const ObjectListContent = ({
   const clearSearch = useCallback(() => setQuery(''), [setQuery]);
 
   const onActivate = useCallback(
-    (row: ObjectRow, { fallbackAnchorKey, isRange, isToggle }: ActivateOptions) => {
+    (row: ObjectRow, options: ActivateOptions) => {
+      // the phone picks one object at a time
+      const { fallbackAnchorKey, isRange, isToggle }: ActivateOptions = isSheet
+        ? { isRange: false, isToggle: false }
+        : options;
       const store = useObjectListStore.getState();
       const isListed = (key?: null | string): key is string => Boolean(key) && rows.some((item) => item.key === key);
       const anchor = isListed(store.anchorKey)
@@ -95,7 +106,7 @@ const ObjectListContent = ({
 
       if (applySelection(editable.map(({ element }) => element))) onSelected?.();
     },
-    [noteListSelection, onSelected, projection, rows, selectedKeys],
+    [isSheet, noteListSelection, onSelected, projection, rows, selectedKeys],
   );
 
   /** The row's object, still in this document and still editable; null when the list went stale */
@@ -111,15 +122,15 @@ const ObjectListContent = ({
     [projection],
   );
 
-  const isRenameable = useCallback((row: ObjectRow) => !row.protection && canRename(row.entry), []);
+  const isRenameable = useCallback((row: ObjectRow) => !isSheet && !row.protection && canRename(row.entry), [isSheet]);
 
   /**
    * Restacking needs one editable object outside a search: a filtered list hides the neighbours a
    * position is relative to, and a multi-selection holds its members in a temporary group.
    */
   const canReorder = useCallback(
-    (row: ObjectRow) => !row.protection && !isSearching && selectedKeys.size <= 1,
-    [isSearching, selectedKeys],
+    (row: ObjectRow) => !isSheet && !row.protection && !isSearching && selectedKeys.size <= 1,
+    [isSearching, isSheet, selectedKeys],
   );
 
   const canDrop = useCallback(
@@ -316,6 +327,7 @@ const ObjectListContent = ({
             canDrop={canDrop}
             canRename={isRenameable}
             getMenuItems={getMenuItems}
+            hasMenus={!isSheet}
             isSearching={isSearching}
             label={t.tree_label}
             onActivate={onActivate}

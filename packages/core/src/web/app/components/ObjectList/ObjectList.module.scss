@@ -336,9 +336,9 @@ $ease: 0.12s ease-out;
     }
   }
 
-  &:hover,
+  &.withMenu:hover,
   &.menuOpen,
-  .tree[data-keyboard] &.focused {
+  .tree[data-keyboard] &.withMenu.focused {
     .more {
       opacity: 1;
     }

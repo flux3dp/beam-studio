@@ -149,6 +149,7 @@ interface ObjectItemProps extends RowProps<ObjectRow> {
   /** A single editable object outside a search: its grip can restack it */
   canDrag: boolean;
   canRename: boolean;
+  hasMenu: boolean;
   isDragged: boolean;
   isMenuOpen: boolean;
   isRenaming: boolean;
@@ -166,6 +167,7 @@ export const ObjectItem = memo(
   ({
     canDrag,
     canRename,
+    hasMenu,
     id,
     isDragged,
     isFocused,
@@ -210,12 +212,13 @@ export const ObjectItem = memo(
           [styles.menuOpen]: isMenuOpen,
           [styles.renaming]: isRenaming,
           [styles.selected]: isSelected,
+          [styles.withMenu]: hasMenu && !protection,
         })}
         data-key={row.key}
         id={id}
         onClick={(event) => onPointerActivate(row, event)}
         onContextMenu={(event) => {
-          if (protection) return;
+          if (protection || !hasMenu) return;
 
           event.preventDefault();
           onMenuOpenChange(row, true);
@@ -258,7 +261,7 @@ export const ObjectItem = memo(
             <EyeInvisibleOutlined className={styles.status} />
           )}
           {!protection && isSelected && <CheckOutlined className={styles.check} />}
-          {!protection && !isRenaming && (
+          {hasMenu && !protection && !isRenaming && (
             <Dropdown
               autoFocus
               menu={{

@@ -35,6 +35,8 @@ export interface ObjectTreeProps {
   canRename: (row: ObjectRow) => boolean;
   /** The row's actions menu (Rename is handled here; the rest go to onMenuAction) */
   getMenuItems: (row: ObjectRow) => MenuItems;
+  /** Rows have an actions menu (not on the phone picker) */
+  hasMenus?: boolean;
   isSearching: boolean;
   label: string;
   onActivate: (row: ObjectRow, options: ActivateOptions) => void;
@@ -73,6 +75,7 @@ const ObjectTree = ({
   canDrop,
   canRename,
   getMenuItems,
+  hasMenus = true,
   isSearching,
   label,
   onActivate,
@@ -411,7 +414,7 @@ const ObjectTree = ({
       .with('ContextMenu', 'F10', () => {
         if (event.key === 'F10' && !event.shiftKey) return false;
 
-        if (current?.kind !== 'object' || current.protection) return current !== null;
+        if (current?.kind !== 'object' || current.protection || !hasMenus) return current !== null;
 
         setMenuKey(current.key);
 
@@ -497,6 +500,7 @@ const ObjectTree = ({
             <ObjectItem
               canDrag={canDrag(row)}
               canRename={canRename(row)}
+              hasMenu={hasMenus}
               id={rowId(row.key)}
               isDragged={Boolean(dragView?.isActive) && index === dragIndex}
               isFocused={isFocused}
