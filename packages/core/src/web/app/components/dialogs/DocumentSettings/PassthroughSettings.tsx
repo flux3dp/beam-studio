@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { Tooltip } from 'antd';

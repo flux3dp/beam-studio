@@ -19,6 +19,6 @@ describe('isSameMachine', () => {
   test('never matches without both sides or without any identity', () => {
     expect(isSameMachine(null, { serial: 'FAKE000001' })).toBe(false);
     expect(isSameMachine(machine, null)).toBe(false);
-    expect(isSameMachine({ model: 'fbm1', name: 'Lab A' }, { serial: '', uuid: '' })).toBe(false);
+    expect(isSameMachine({ serial: '', uuid: '' }, { serial: '', uuid: '' })).toBe(false);
   });
 });

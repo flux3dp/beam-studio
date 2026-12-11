@@ -93,6 +93,7 @@ const copy = {
   focusSteps: [],
   material: 'mat',
   name: 'Fake leaf',
+  readyCheck: 'ready',
   safety: [],
 };
 const pack: StarterPack = {
