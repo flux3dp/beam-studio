@@ -14,6 +14,7 @@ import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import { getPresetsList, usePresetList } from '@core/helpers/presets/preset-helper';
 import useI18n from '@core/helpers/useI18n';
 
@@ -77,6 +78,9 @@ const MaterialPicker = ({ onClose, onStage, showGenerator = false, type }: Mater
   const isInch = useStorageStore((state) => state.isInch);
   const layerNames = useLayerStore((state) => state.selectedLayers);
   const configName = useConfigPanelStore((state) => state.configName);
+
+  // arrow keys and Delete/Backspace move through the list here, not the canvas selection
+  useNewShortcutsScope();
 
   // re-render on whatever the context reads; the values themselves come from the live document
   useConfigPanelStore(useShallow((state) => [state.diode, state.dpi, state.module]));

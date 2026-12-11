@@ -23,6 +23,7 @@ import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { deleteLayersWithFeedback } from '@core/helpers/layer/deleteLayersWithFeedback';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { setLayerLock } from '@core/helpers/layer/layer-helper';
+import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './LayerList.module.scss';
@@ -88,6 +89,9 @@ const LayerList = ({
   const [menuLayer, setMenuLayer] = useState<null | string>(null);
   // set while the pointer is pressed on a "⋯" button, so the draggable row does not start a drag from it
   const isPressingMenuButton = useRef(false);
+
+  // while a "⋯" menu is open its arrow keys move through the items, not the canvas selection
+  useEffect(() => (menuLayer ? shortcuts.enterScope() : undefined), [menuLayer]);
 
   useEffect(() => {
     const reset = () => {
