@@ -161,7 +161,8 @@ export class ImageContourDetector {
     try {
       let applied = false;
 
-      while (this.dirty && this.isEnabled()) {
+      // a pause that lands mid-run keeps `dirty` for the run that follows the resume
+      while (this.dirty && !this.paused && this.isEnabled()) {
         this.dirty = false;
         applied = await this.detectAll();
       }

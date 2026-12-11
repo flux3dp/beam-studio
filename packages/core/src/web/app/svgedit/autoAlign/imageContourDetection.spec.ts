@@ -151,6 +151,26 @@ describe('ImageContourDetector', () => {
     expect(detector.contours).toHaveLength(1);
   });
 
+  it('keeps a batch that lands during a run for the resume when paused meanwhile', async () => {
+    let finishFirst!: (value: unknown[]) => void;
+
+    mockDetectContours.mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)));
+    canvasEventEmitter.emit('preview-background-updated');
+    await endBatch();
+    expect(mockDetectContours).toHaveBeenCalledTimes(1);
+
+    detector.setPaused(true);
+    canvasEventEmitter.emit('preview-background-updated'); // a Print and Cut tile, mid-run
+    finishFirst([]);
+    await flush();
+    await flush();
+    expect(mockDetectContours).toHaveBeenCalledTimes(1);
+
+    detector.setPaused(false);
+    await flush();
+    expect(mockDetectContours).toHaveBeenCalledTimes(2);
+  });
+
   it('drops objects spanning 90% or more of the workarea', async () => {
     mockDetectContours.mockResolvedValue([part, rail]);
     canvasEventEmitter.emit('preview-background-updated');
