@@ -14,6 +14,8 @@ import { isPristineDocument, isStarterDocument } from './utils/document';
 import { isAbortError, StarterTargetChangedError } from './utils/errors';
 import { loadStarter } from './utils/loadStarter';
 import { getApprovedPack } from './utils/packs';
+import type { StarterScene } from './utils/scene';
+import { compareStarterScene } from './utils/scene';
 
 /** The numbered pages, in order; "Step n of 7" counts these in both editions */
 export const NUMBERED_STEPS = [
@@ -52,6 +54,8 @@ interface GuideState {
   starter: StarterStatus;
   /** the name the loaded starter document got, to recognize it later in this attempt */
   starterName: null | string;
+  /** a raster starter's scene right after the import: the job this attempt reviews, wherever it is moved */
+  starterScene: null | StarterScene;
   step: GuideStep;
 }
 
@@ -99,6 +103,7 @@ const attemptState = {
   notice: null,
   starter: 'idle',
   starterName: null,
+  starterScene: null,
   step: 'project',
 } as const satisfies Partial<GuideState>;
 
@@ -110,10 +115,16 @@ const abortLoading = () => {
 };
 
 export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set, get) => {
+  /**
+   * The document is still this attempt's starter: the same document, and for a raster pack the same
+   * job (image, settings, document modes) wherever the image now sits
+   */
   const isStillStarter = () => {
-    const { pack, starterName } = get();
+    const { pack, starterName, starterScene } = get();
 
-    return !!pack && isStarterDocument(pack, starterName);
+    if (!pack || !isStarterDocument(pack, starterName)) return false;
+
+    return !pack.artwork || (!!starterScene && compareStarterScene(pack, starterScene) !== 'job');
   };
 
   /**
@@ -136,6 +147,7 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
       notice: 'changed',
       starter: keepsStarter ? 'loaded' : 'idle',
       starterName: keepsStarter ? get().starterName : null,
+      starterScene: keepsStarter ? get().starterScene : null,
       step: step === 'project' ? 'project' : 'example',
     });
   };
@@ -290,12 +302,13 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
       set({ notice: null, starter: 'loading' });
 
       try {
-        const name = await loadStarter(pack, {
+        const { name, scene } = await loadStarter(pack, {
           canImport: () => isCurrent() && !get().isPaused && isPristineDocument(),
+          isCurrent: () => isCurrent() && !get().isPaused,
           signal: controller.signal,
         });
 
-        if (isCurrent()) set({ starter: 'loaded', starterName: name });
+        if (isCurrent()) set({ starter: 'loaded', starterName: name, starterScene: scene });
       } catch (error) {
         if (!isCurrent()) return;
 
@@ -380,6 +393,7 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
         pack: null,
         starter: 'idle',
         starterName: null,
+        starterScene: null,
         step,
       });
     },

@@ -17,6 +17,9 @@ jest.mock('@core/app/components/FirstProjectGuide/utils/document', () => ({
 jest.mock('@core/app/components/FirstProjectGuide/utils/loadStarter', () => ({
   loadStarter: jest.fn(),
 }));
+jest.mock('@core/app/components/FirstProjectGuide/utils/scene', () => ({
+  compareStarterScene: () => 'same',
+}));
 
 const mockAddDialogComponent = jest.fn();
 const mockPopDialogById = jest.fn();

@@ -48,6 +48,12 @@ jest.mock('./utils/loadStarter', () => ({
   loadStarter: (...args: any[]) => mockLoadStarter(...args),
 }));
 
+const mockCompareStarterScene = jest.fn();
+
+jest.mock('./utils/scene', () => ({
+  compareStarterScene: (...args: any[]) => mockCompareStarterScene(...args),
+}));
+
 import FirstProjectGuide from '.';
 import { closeFirstProjectGuide, openFirstProjectGuide } from './openFirstProjectGuide';
 import { useFirstProjectGuideStore } from './store';
@@ -108,7 +114,8 @@ describe('FirstProjectGuide', () => {
     mockGetPilotModels.mockReturnValue([]);
     mockIsPristineDocument.mockReturnValue(true);
     mockIsStarterDocument.mockReturnValue(true);
-    mockLoadStarter.mockResolvedValue('Fake leaf');
+    mockLoadStarter.mockResolvedValue({ name: 'Fake leaf', scene: null });
+    mockCompareStarterScene.mockReturnValue('same');
     mockRegister.mockReturnValue(jest.fn());
     mockGetSelectedDevice.mockReturnValue(null);
   });
@@ -324,7 +331,7 @@ describe('FirstProjectGuide', () => {
     beforeEach(() => {
       mockGetApprovedPack.mockReturnValue(pack);
       mockGetPilotModels.mockReturnValue(['fbm2']);
-      mockLoadStarter.mockResolvedValue('Fake badge');
+      mockLoadStarter.mockResolvedValue({ name: 'Fake badge', scene: { position: { x: 0, y: 0 }, signature: 'job' } });
       // the machine is the top bar's selected, discovered machine when the guide opens
       mockGetSelectedDevice.mockReturnValue(machine);
     });

@@ -18,6 +18,12 @@ jest.mock('./utils/loadStarter', () => ({
   loadStarter: (...args: any[]) => mockLoadStarter(...args),
 }));
 
+const mockCompareStarterScene = jest.fn();
+
+jest.mock('./utils/scene', () => ({
+  compareStarterScene: (...args: any[]) => mockCompareStarterScene(...args),
+}));
+
 import { useFirstProjectGuideStore } from './store';
 import { StarterTargetChangedError } from './utils/errors';
 
@@ -83,7 +89,7 @@ describe('useFirstProjectGuideStore', () => {
     mockGetApprovedPack.mockReturnValue(null);
     mockIsPristineDocument.mockReturnValue(true);
     mockIsStarterDocument.mockReturnValue(true);
-    mockLoadStarter.mockResolvedValue('Fake leaf');
+    mockLoadStarter.mockResolvedValue({ name: 'Fake leaf', scene: null });
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -255,7 +261,7 @@ describe('useFirstProjectGuideStore', () => {
         store().setTargetLive(false);
         answers.push(canImport());
 
-        return 'Fake leaf';
+        return { name: 'Fake leaf', scene: null };
       });
       await store().openStarter();
 
@@ -293,7 +299,7 @@ describe('useFirstProjectGuideStore', () => {
       await failing;
       expect(store().starter).toBe('failed');
 
-      mockLoadStarter.mockResolvedValue('Fake leaf');
+      mockLoadStarter.mockResolvedValue({ name: 'Fake leaf', scene: null });
       await store().openStarter();
       expect(store().starter).toBe('loaded');
     });
@@ -309,14 +315,14 @@ describe('useFirstProjectGuideStore', () => {
     test('a load that finishes after the guide closed is dropped', async () => {
       await reachPhysical('example');
 
-      let resolveLoad: (name: string) => void = () => {};
+      let resolveLoad: (loaded: { name: string; scene: null }) => void = () => {};
 
       mockLoadStarter.mockImplementation(() => new Promise((resolve) => (resolveLoad = resolve)));
 
       const loading = store().openStarter();
 
       store().close();
-      resolveLoad('Fake leaf');
+      resolveLoad({ name: 'Fake leaf', scene: null });
       await loading;
       expect(store()).toMatchObject({ isOpen: false, starterName: null });
       expect(store().starter).not.toBe('loaded');
@@ -451,6 +457,33 @@ describe('useFirstProjectGuideStore', () => {
       starter: 'idle',
       step: 'example',
     });
+  });
+
+  test('a raster starter stays the reviewed job when it is moved, and not when the job changes', async () => {
+    const rasterPack = { ...pack, artwork: {} as StarterPack['artwork'] };
+    const scene = { position: { x: 0, y: 0 }, signature: 'job' };
+
+    mockLoadStarter.mockResolvedValue({ name: 'Fake badge', scene });
+    mockGetApprovedPack.mockReturnValue(rasterPack);
+    store().open(
+      { intent: 'make', machine, onComplete: jest.fn() },
+      { isMobile: false, isTargetLive: true, opener: null },
+    );
+    store().setAcknowledged(true);
+    store().next();
+    await store().openStarter();
+    expect(store().starterScene).toBe(scene);
+    store().next();
+    store().next();
+
+    mockCompareStarterScene.mockReturnValue('position');
+    store().confirmPlacement();
+    expect(store().step).toBe('review');
+    expect(mockCompareStarterScene).toHaveBeenCalledWith(rasterPack, scene);
+
+    mockCompareStarterScene.mockReturnValue('job');
+    expect(store().startRun()).toBe(false);
+    expect(store()).toMatchObject({ notice: 'changed', starter: 'idle', starterScene: null, step: 'example' });
   });
 
   test('closing ends the attempt', () => {
