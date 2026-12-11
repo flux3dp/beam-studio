@@ -39,7 +39,8 @@ describe('showPassThrough', () => {
 
     expect(mockAddDialogComponent).not.toHaveBeenCalled();
     expect(mockPopUp).toHaveBeenCalledWith({
-      message: 'Passthrough works on a document with one canvas. Move this design to its own file to use Passthrough.',
+      message:
+        'Passthrough works only in a document with one canvas. To use Passthrough on this design, copy it into a new document.',
     });
     expect(onClose).toHaveBeenCalled();
   });
