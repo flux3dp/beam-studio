@@ -9,7 +9,7 @@ import { regulateEngraveDpiOption } from '../regulateEngraveDpi';
 import { getData, writeDataLayer } from './layer-config-helper';
 
 export const regulateAllLayersDpi = (workarea: WorkAreaModel, options: HistoryActionOptions): void => {
-  const allLayers = layerManager.getAllLayers();
+  const allLayers = layerManager.getDocumentLayers();
   const cmd = new history.BatchCommand('Regulate DPI for all layers');
 
   allLayers.forEach((layer) => {

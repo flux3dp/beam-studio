@@ -778,7 +778,8 @@ export const toggleModuleAfterWorkareaChange = (): void => {
   const defaultModule = getDefaultModule();
   const printingModule = getPrintingModule();
 
-  layerManager.getAllLayers().forEach((layer) => {
+  // every canvas of the document runs on the new work area
+  layerManager.getDocumentLayers().forEach((layer) => {
     const layerElement = layer.getGroup();
 
     if (!layerElement) return;
@@ -971,7 +972,7 @@ export const postPresetChange = (): void => {
   const promarkLimit = isPromark ? getPromarkLimit() : null;
   const allPresets = getAllPresets();
 
-  layerManager.getAllLayers().forEach((layer) => {
+  layerManager.getDocumentLayers().forEach((layer) => {
     const layerElement = layer.getGroup();
 
     if (!layerElement) return;

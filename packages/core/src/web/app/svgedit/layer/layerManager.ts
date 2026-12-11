@@ -6,12 +6,21 @@
  * React components can subscribe to it with selectors. Never write to useLayerStore directly.
  */
 
+import { sprintf } from 'sprintf-js';
+
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import NS from '@core/app/constants/namespaces';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import type { LayerStoreState } from '@core/app/stores/layer/layerStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
+import type { CanvasRecord } from '@core/app/svgedit/canvases/constants';
+import { CANVAS_ID_ATTR, FIRST_CANVAS_ID } from '@core/app/svgedit/canvases/constants';
+import { applyCanvasMask, getCanvasMaskCss } from '@core/app/svgedit/canvases/mask';
+import { getGroupCanvasId, readCanvasRegistry } from '@core/app/svgedit/canvases/registry';
 import { PHOTO_3D_ATTR } from '@core/app/svgedit/stl/constants';
+import i18n from '@core/helpers/i18n';
 import doLayersContainsVector from '@core/helpers/layer/check-vector';
 import type { HistoryActionOptions, ICommand } from '@core/interfaces/IHistory';
 
@@ -66,11 +75,32 @@ const resolveSelectionAfterResync = (
   return { currentLayerName, selectedLayers };
 };
 
+/** The localized default name of the n-th canvas ("Canvas 2" / "畫布 2") */
+export const formatDefaultCanvasName = (n: number): string =>
+  sprintf(i18n.lang.beambox.right_panel.canvas_panel?.default_name ?? 'Canvas %d', n);
+
 /**
- * LayerManager class for managing SVG layers in the drawing canvas
+ * LayerManager class for managing SVG layers in the drawing canvas.
+ *
+ * Multiple canvases (docs/prd/multi-canvas.md): every layer is a top-level group of the one
+ * `#svgcontent`, and a canvas is the set of groups carrying its ID (untagged groups belong to the
+ * first canvas). The layer store's `layers` is the **active canvas's** stack, so the Layers list,
+ * colour swatches, pickers, Select All and the other editing surfaces see one canvas, and outputs
+ * prepared while a canvas is active see that canvas. Document-wide callers (machine and DPI
+ * changes, scene migrations, name allocation) use the `getDocument…` getters. A single-canvas
+ * document has one canvas holding every layer, so both views are the same list.
  */
 export class LayerManager {
   private svgContent: SVGSVGElement;
+
+  /** Every layer of the document, bottom to top; the store holds the active canvas's slice */
+  private documentLayers: Layer[] = [];
+
+  /** The layer last worked on per canvas, restored when the user returns to that canvas */
+  private workingLayers = new Map<string, string>();
+
+  /** The root the canvases were last identified on: a different one is a newly opened document */
+  private identifiedRoot: null | SVGSVGElement = null;
 
   /**
    * Create a new LayerManager instance
@@ -83,32 +113,93 @@ export class LayerManager {
 
   private getState = () => useLayerStore.getState();
 
+  private getCanvasesState = () => useCanvasesStore.getState();
+
+  private isMultiCanvas = (): boolean => this.getCanvasesState().canvases.length > 1;
+
+  private getFirstCanvasId = (): string => this.getCanvasesState().canvases[0].id;
+
+  /** The canvas a layer group belongs to */
+  public getLayerCanvasId = (group: Element): string => getGroupCanvasId(group, this.getFirstCanvasId());
+
+  /** The layers of one canvas, bottom to top, out of a document-ordered list */
+  private projectLayers = (layers: Layer[], canvasId = this.getCanvasesState().activeCanvasId): Layer[] => {
+    if (!this.isMultiCanvas()) return layers;
+
+    return layers.filter((layer) => this.getLayerCanvasId(layer.getGroup()) === canvasId);
+  };
+
+  /** Publish the document's layers: the store gets the active canvas's slice */
+  private publish = (documentLayers: Layer[], state: Partial<LayerStoreState> = {}): void => {
+    this.documentLayers = documentLayers;
+    useLayerStore.setState({ layers: this.projectLayers(documentLayers), ...state });
+  };
+
+  private publishCanvases = (canvases: CanvasRecord[], activeCanvasId: string): void => {
+    const state = this.getCanvasesState();
+    const isSame =
+      state.activeCanvasId === activeCanvasId &&
+      state.canvases.length === canvases.length &&
+      state.canvases.every(({ id, name }, i) => id === canvases[i].id && name === canvases[i].name);
+
+    if (!isSame) useCanvasesStore.setState({ activeCanvasId, canvases });
+
+    applyCanvasMask(getCanvasMaskCss(activeCanvasId, canvases[0].id, canvases.length > 1));
+  };
+
   /**
-   * Returns the number of layers in the current drawing
+   * Returns the number of layers on the active canvas
    */
   public getNumLayers = (): number => {
     return this.getState().layers.length;
   };
 
   /**
-   * Check if layer with given name already exists
+   * Check if a layer with the given name exists anywhere in the document. Layer names are unique
+   * document-wide, so this is the check for a free name.
    */
   public hasLayer = (name: string): boolean => {
-    return this.getState().layers.some((layer) => layer.getName() === name);
+    return this.getDocumentLayers().some((layer) => layer.getName() === name);
   };
 
   /**
-   * Returns the name of the ith layer. If the index is out of range, an empty string is returned.
+   * Returns the name of the ith layer of the active canvas. If the index is out of range, an empty
+   * string is returned.
    */
   public getLayerName = (i: number): string => {
     return this.getState().layers[i]?.getName() ?? '';
   };
 
   /**
-   * Get all layer names
+   * Get all layer names of the active canvas
    */
   public getAllLayerNames = (): string[] => {
     return this.getState().layers.map((layer) => layer.getName());
+  };
+
+  /**
+   * Every layer of the document, bottom to top, whichever canvas it belongs to. For document-wide
+   * work: machine, module and DPI changes, scene migrations, name allocation.
+   */
+  public getDocumentLayers = (): Layer[] => {
+    return this.isMultiCanvas() ? [...this.documentLayers] : [...this.getState().layers];
+  };
+
+  public getDocumentLayerNames = (): string[] => {
+    return this.getDocumentLayers().map((layer) => layer.getName());
+  };
+
+  public getDocumentLayerByName = (name: string): Layer | null => {
+    return this.getDocumentLayers().find((layer) => layer.getName() === name) ?? null;
+  };
+
+  /** The layers of one canvas, bottom to top */
+  public getCanvasLayers = (canvasId: string): Layer[] => {
+    return this.projectLayers(this.getDocumentLayers(), canvasId);
+  };
+
+  public getActiveCanvasId = (): string => {
+    return this.getCanvasesState().activeCanvasId;
   };
 
   /**
@@ -123,7 +214,7 @@ export class LayerManager {
   };
 
   /**
-   * Get a layer by name
+   * Get a layer of the active canvas by name
    */
   public getLayerByName = (name: string): Layer | null => {
     return this.getState().layers.find((layer) => layer.getName() === name) ?? null;
@@ -164,7 +255,7 @@ export class LayerManager {
     const finalName = currentLayer.setName(name);
 
     if (finalName) {
-      useLayerStore.setState({ currentLayerName: finalName, layers: [...this.getState().layers] });
+      this.publish(this.getDocumentLayers(), { currentLayerName: finalName });
     }
 
     return finalName;
@@ -175,18 +266,19 @@ export class LayerManager {
    * unregister it from the store, so its name is immediately free for reuse. If it was the current
    * layer, the top-most remaining layer becomes current; the removed name is also dropped from
    * the selection (falling back to the current layer), so callers need no selection cleanup.
+   * The layer may be on any canvas.
    */
   public removeLayerByName = (name: string, options?: HistoryActionOptions): ICommand | null => {
-    const layer = this.getLayerByName(name);
+    const layer = this.getDocumentLayerByName(name);
 
     if (!layer) return null;
 
     const cmd = layer.removeGroup(options);
     const state = this.getState();
-    const layers = state.layers.filter((l) => l !== layer);
+    const documentLayers = this.getDocumentLayers().filter((l) => l !== layer);
+    const layers = this.projectLayers(documentLayers);
 
-    useLayerStore.setState({
-      layers,
+    this.publish(documentLayers, {
       ...(state.currentLayerName === name && {
         currentLayerName: layers.at(-1)?.getName() ?? null,
       }),
@@ -197,10 +289,10 @@ export class LayerManager {
   };
 
   /**
-   * Sets the current layer. Returns true if successful, false otherwise.
+   * Sets the current layer, which must be on the active canvas. Returns true if successful, false otherwise.
    */
   public setCurrentLayer = (name: string): boolean => {
-    if (!this.hasLayer(name)) return false;
+    if (!this.getLayerByName(name)) return false;
 
     useLayerStore.setState({ currentLayerName: name });
 
@@ -331,7 +423,8 @@ export class LayerManager {
       }
     }
 
-    // If orphans or no layers found, create a new layer and add all orphans to it
+    // If orphans or no layers found, create a new layer and add all orphans to it. Orphans belong to
+    // the first canvas, so the layer stays untagged.
     if (orphans.length > 0 || layers.length === 0) {
       const newName = this.getNewLayerName(layerNames);
       const layer = new Layer(newName, null, this.svgContent);
@@ -344,50 +437,161 @@ export class LayerManager {
   }
 
   /**
-   * Updates layer system and sets the current layer to the top-most layer
+   * Rebuild the document's layers and canvases from the DOM. A canvas the registry lists without
+   * any layer gets one empty layer, so every canvas can be drawn on.
+   */
+  private buildDocumentFromDom(repairEmptyCanvases = true): { canvases: CanvasRecord[]; layers: Layer[] } {
+    const layers = this.buildLayersFromDom();
+    const { canvases, emptyCanvasIds } = readCanvasRegistry(
+      this.svgContent,
+      layers.map((layer) => layer.getGroup()),
+      formatDefaultCanvasName,
+    );
+
+    if (!repairEmptyCanvases) return { canvases, layers };
+
+    emptyCanvasIds.forEach((canvasId) => {
+      const names = layers.map((layer) => layer.getName());
+      const layer = new Layer(this.getNewLayerName(names), null, this.svgContent);
+
+      if (canvasId !== canvases[0].id) layer.getGroup().setAttribute(CANVAS_ID_ATTR, canvasId);
+
+      layers.push(layer);
+    });
+
+    return { canvases, layers };
+  }
+
+  /**
+   * The layer to work on when a canvas becomes active: the one last worked on there if it still
+   * exists and is editable, otherwise the top visible unlocked layer, otherwise the top layer.
+   */
+  private pickWorkingLayer = (canvasId: string, layers: Layer[]): null | string => {
+    const isEditable = (layer: Layer) => layer.isVisible() && layer.getGroup().getAttribute('data-lock') !== 'true';
+    const remembered = this.workingLayers.get(canvasId);
+    const previous = layers.find((layer) => layer.getName() === remembered);
+
+    if (previous && isEditable(previous)) return remembered!;
+
+    return (layers.findLast(isEditable) ?? layers.at(-1))?.getName() ?? null;
+  };
+
+  /** Make another canvas's stack the store's layers and its working layer the current one */
+  private showCanvas = (canvases: CanvasRecord[], canvasId: string, documentLayers: Layer[]): void => {
+    const { activeCanvasId } = this.getCanvasesState();
+    const { currentLayerName } = this.getState();
+
+    if (currentLayerName) this.workingLayers.set(activeCanvasId, currentLayerName);
+
+    this.publishCanvases(canvases, canvasId);
+
+    const working = this.pickWorkingLayer(canvasId, this.projectLayers(documentLayers));
+
+    this.publish(documentLayers, { currentLayerName: working, selectedLayers: working ? [working] : [] });
+  };
+
+  /**
+   * Updates layer system and sets the current layer to the top-most layer of the active canvas.
+   * A newly opened document starts on its first canvas; the same document identified again (after a
+   * layer clone, merge or full-colour split) stays on the canvas being edited.
    */
   public identifyLayers = (): void => {
-    const layers = this.buildLayersFromDom();
+    const { canvases, layers } = this.buildDocumentFromDom();
+    const isSameDocument = this.identifiedRoot === this.svgContent;
+    const { activeCanvasId } = this.getCanvasesState();
+    const keepsCanvas = isSameDocument && canvases.some(({ id }) => id === activeCanvasId);
 
-    useLayerStore.setState({ currentLayerName: layers.at(-1)?.getName() ?? null, layers });
+    if (!isSameDocument) this.workingLayers.clear();
+
+    this.identifiedRoot = this.svgContent;
+    this.publishCanvases(canvases, keepsCanvas ? activeCanvasId : canvases[0].id);
+
+    const projected = this.projectLayers(layers);
+
+    this.publish(layers, { currentLayerName: projected.at(-1)?.getName() ?? null });
   };
 
   /**
    * Rebuild the layer list from the DOM while keeping the current layer and selection alive
    * where possible. Use after undo/redo or any operation that mutated layer groups behind the
    * manager's back; identifyLayers is for freshly loaded documents instead.
+   *
+   * @param preferredCanvasId the canvas to show afterwards when it exists (the canvas an undone or
+   * redone step affected); otherwise the active canvas stays, or the first one when it is gone
+   * @param opts.repairEmptyCanvases false while a canvas action is midway: its new canvas has no layer yet
    */
-  public resync = (): void => {
+  public resync = (preferredCanvasId?: string, { repairEmptyCanvases = true } = {}): void => {
+    const { activeCanvasId } = this.getCanvasesState();
     const { currentLayerName, selectedLayers } = this.getState();
-    const layers = this.buildLayersFromDom();
-    const layerNames = layers.map((layer) => layer.getName());
+    const { canvases, layers } = this.buildDocumentFromDom(repairEmptyCanvases);
+    const exists = (id?: string) => Boolean(id && canvases.some((canvas) => canvas.id === id));
+    const nextCanvasId = exists(preferredCanvasId)
+      ? preferredCanvasId!
+      : exists(activeCanvasId)
+        ? activeCanvasId
+        : canvases[0].id;
 
-    useLayerStore.setState({ layers, ...resolveSelectionAfterResync(currentLayerName, selectedLayers, layerNames) });
+    if (nextCanvasId !== activeCanvasId) {
+      this.showCanvas(canvases, nextCanvasId, layers);
+    } else {
+      this.publishCanvases(canvases, nextCanvasId);
+
+      const layerNames = this.projectLayers(layers).map((layer) => layer.getName());
+
+      this.publish(layers, resolveSelectionAfterResync(currentLayerName, selectedLayers, layerNames));
+    }
+
     this.checkVector();
     this.checkGradient();
   };
 
   /**
-   * Creates a new top-level layer in the drawing with the given name
+   * Show another canvas of the document: the store's layers become its stack and its working layer
+   * (the one last worked on there when it is still editable, else the top visible unlocked layer)
+   * becomes current and selected. Never writes the SVG, so it is no edit and has no undo step. Callers clear
+   * the object selection first (canvasManager.switchCanvas).
+   */
+  public setActiveCanvas = (canvasId: string): boolean => {
+    const { activeCanvasId, canvases } = this.getCanvasesState();
+
+    if (!canvases.some(({ id }) => id === canvasId)) return false;
+
+    if (canvasId === activeCanvasId) return true;
+
+    this.showCanvas(canvases, canvasId, this.getDocumentLayers());
+    this.checkVector();
+    this.checkGradient();
+
+    return true;
+  };
+
+  /**
+   * Creates a new top-level layer on the active canvas with the given name (unique in the document)
    */
   public createLayer = (name?: string, options?: HistoryActionOptions): Layer | null => {
     // Check for duplicate name or generate new one
     if (!name || name === '' || this.hasLayer(name)) {
-      name = this.getNewLayerName(this.getAllLayerNames(), name || 'Layer');
+      name = this.getNewLayerName(this.getDocumentLayerNames(), name || 'Layer');
     }
 
-    // Create new layer and add to DOM as last layer
+    // Create new layer and add to DOM as last layer, the top of the active canvas's stack
     const layer = new Layer(name, null, this.svgContent);
     const group = layer.getGroup();
 
     if (!group) return null;
+
+    const { activeCanvasId } = this.getCanvasesState();
+
+    if (this.isMultiCanvas() && activeCanvasId !== this.getFirstCanvasId()) {
+      group.setAttribute(CANVAS_ID_ATTR, activeCanvasId);
+    }
 
     const cmd = new InsertElementCommand(group, `Create Layer: ${name}`);
 
     // Add to history
     handleHistoryActionOptions(cmd, options);
 
-    useLayerStore.setState({ currentLayerName: name, layers: [...this.getState().layers, layer] });
+    this.publish([...this.getDocumentLayers(), layer], { currentLayerName: name });
 
     return layer;
   };
@@ -432,21 +636,22 @@ export class LayerManager {
   };
 
   /**
-   * Get all layers
+   * Get all layers of the active canvas
    */
   public getAllLayers = (): Layer[] => {
     return [...this.getState().layers];
   };
 
   /**
-   * Get layer by index
+   * Get layer by index in the active canvas's stack
    */
   public getLayerByIndex = (index: number): Layer | null => {
     return this.getState().layers[index] || null;
   };
 
   /**
-   * Move layer to new position
+   * Move layer to new position within the active canvas's stack. Layers of other canvases keep
+   * their DOM positions.
    */
   public moveLayer = (fromIndex: number, toIndex: number): boolean => {
     const { layers } = this.getState();
@@ -483,7 +688,15 @@ export class LayerManager {
       this.svgContent.appendChild(group);
     }
 
-    useLayerStore.setState({ layers: newLayers });
+    if (!this.isMultiCanvas()) {
+      this.publish(newLayers);
+
+      return true;
+    }
+
+    const order = new Map(Array.from(this.svgContent.children).map((child, i) => [child, i]));
+
+    this.publish(this.getDocumentLayers().toSorted((a, b) => order.get(a.getGroup())! - order.get(b.getGroup())!));
 
     return true;
   };
@@ -492,12 +705,17 @@ export class LayerManager {
    * Clear all layers
    */
   public clear = (): void => {
+    this.documentLayers = [];
     useLayerStore.setState({ currentLayerName: null, layers: [] });
   };
 
   public reset = (svgContent: SVGSVGElement, identifyLayers = false): void => {
     this.clear();
     this.svgContent = svgContent;
+    // another document: it starts as one canvas until its layers are identified
+    this.identifiedRoot = null;
+    this.workingLayers.clear();
+    this.publishCanvases([{ id: FIRST_CANVAS_ID, name: formatDefaultCanvasName(1) }], FIRST_CANVAS_ID);
 
     if (identifyLayers) this.identifyLayers();
   };

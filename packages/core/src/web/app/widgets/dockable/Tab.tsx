@@ -67,6 +67,10 @@ const Tab = ({ api: panelApi }: IDockviewPanelHeaderProps) => {
       return [TabBarIcons.Layers, tMenu.tab_layers, `${tMenu.tab_layers} (L)`, 'L', tutorialConstants.TO_LAYER_PANEL];
     }
 
+    if (panelApi.component === 'rightPanelCanvases') {
+      return [TabBarIcons.Canvases, tMenu.tab_canvases, tMenu.tab_canvases, null, null];
+    }
+
     if (panelApi.component === 'rightPanelPath') {
       return [ActionPanelIcons.EditPath, tMenu.tab_path_edit, tMenu.tab_path_edit, null, null];
     }

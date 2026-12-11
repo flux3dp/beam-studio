@@ -1,4 +1,5 @@
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 
 import type { JobLayer, PreparedJobSource } from './types';
@@ -9,7 +10,8 @@ import type { JobLayer, PreparedJobSource } from './types';
  */
 const getProcessedLayers = (): JobLayer[] | undefined => {
   try {
-    const groups = document.querySelectorAll<SVGGElement>('#svgcontent > g.layer');
+    // the canvas the job was prepared from: the active one, which cannot change while a job is prepared
+    const groups = document.querySelectorAll<SVGGElement>(`#svgcontent > g.layer${getCanvasLayerSelector()}`);
 
     if (groups.length === 0) return undefined;
 

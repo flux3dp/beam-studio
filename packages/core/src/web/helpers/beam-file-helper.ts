@@ -138,6 +138,7 @@ import { type ResumeConfig, useResumeConfigStore } from '@core/app/components/di
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import type { StlObject } from '@core/app/stores/stlStore';
 import { useVariableTextState, type VariableTextState } from '@core/app/stores/variableText';
+import { CANVAS_ID_ATTR, CANVAS_METADATA_CLASS } from '@core/app/svgedit/canvases/constants';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
@@ -847,6 +848,28 @@ const readBeamFileInfo = async (
 };
 
 /**
+ * The picture of a multi-canvas BVG is its first canvas (the layers without a canvas tag), as the
+ * BEAM cover is; a single-canvas file is returned as it is.
+ */
+const isolateFirstCanvas = (content: string): string => {
+  if (!content.includes(`${CANVAS_ID_ATTR}=`)) return content;
+
+  try {
+    const doc = new DOMParser().parseFromString(content, 'image/svg+xml');
+
+    doc.documentElement
+      .querySelectorAll(`:scope > g[${CANVAS_ID_ATTR}], :scope > metadata.${CANVAS_METADATA_CLASS}`)
+      .forEach((element) => element.remove());
+
+    return new XMLSerializer().serializeToString(doc);
+  } catch (error) {
+    console.warn('Failed to isolate the first canvas of a bvg preview', error);
+
+    return content;
+  }
+};
+
+/**
  * Note: bvg has no thumbnail block, so the whole file is handed to an `<img>` as a data uri. That
  * render is an isolated document, so two things do not come through: text falls back to another
  * face, since the app's webfonts are not inlined; and in files saved before the export flow started
@@ -870,7 +893,7 @@ const readBvgFileInfo = async (file: File): Promise<{ thumbnail: string; workare
   const workarea = workareaString ? workareaString[1] : null;
 
   return {
-    thumbnail: `data:image/svg+xml; charset=utf8, ${encodeURIComponent(content)}`,
+    thumbnail: `data:image/svg+xml; charset=utf8, ${encodeURIComponent(isolateFirstCanvas(content))}`,
     workarea,
   };
 };

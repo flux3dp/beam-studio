@@ -1,3 +1,6 @@
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { getCanvasMaskCss, withCanvasMask } from '@core/app/svgedit/canvases/mask';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
@@ -6,17 +9,27 @@ import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 /**
  * Get the actual bounding box of the SVG content,
  * use canvas image raster when content includes elements with `data-pass-through="1"`.
+ * @param canvasId in a multi-canvas document, the canvas to measure (the active one by default)
  * @returns The actual bounding box of the SVG content, including elements with `data-pass-through="1"`.
  */
-export async function getSvgContentActualBBox(shouldSwitchSymbol = true): Promise<DOMRect> {
+export async function getSvgContentActualBBox(
+  shouldSwitchSymbol = true,
+  canvasId = useCanvasesStore.getState().activeCanvasId,
+): Promise<DOMRect> {
   const svgcontent = document.getElementById('svgcontent') as unknown as SVGSVGElement;
   const passThroughElements = Array.from(
-    svgcontent.querySelectorAll('g.layer:not([display="none"]) [data-pass-through="1"]'),
+    svgcontent.querySelectorAll(
+      `g.layer${getCanvasLayerSelector(canvasId)}:not([display="none"]) [data-pass-through="1"]`,
+    ),
   );
 
   passThroughElements.forEach((elem) => elem.setAttribute('display', 'none'));
 
-  const bbox = svgcontent.getBBox();
+  // the editor shows one canvas at a time: measure the requested one as if it were shown
+  const { canvases } = useCanvasesStore.getState();
+  const bbox = withCanvasMask(getCanvasMaskCss(canvasId, canvases[0].id, canvases.length > 1), () =>
+    svgcontent.getBBox(),
+  );
 
   passThroughElements.forEach((elem) => elem.removeAttribute('display'));
 

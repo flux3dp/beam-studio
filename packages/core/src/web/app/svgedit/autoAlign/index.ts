@@ -8,6 +8,7 @@ import { CanvasElements } from '@core/app/constants/canvasElements';
 import NS from '@core/app/constants/namespaces';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { isLayerOnCanvas } from '@core/app/svgedit/canvases/scope';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { setAttributes } from '@core/helpers/element/attribute';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -111,7 +112,8 @@ export class AutoAlignManager {
     const elements: SVGGraphicsElement[] = [];
 
     for (const layer of document.querySelectorAll('#svgcontent > g.layer')) {
-      if (layer.getAttribute('display') === 'none' || !layer.childNodes.length) continue;
+      // another canvas of the document is not drawn, so it offers nothing to snap to
+      if (layer.getAttribute('display') === 'none' || !layer.childNodes.length || !isLayerOnCanvas(layer)) continue;
 
       elements.push(...(layer.childNodes as unknown as SVGGraphicsElement[]));
     }

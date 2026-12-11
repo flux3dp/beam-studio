@@ -1,6 +1,7 @@
 import * as paper from 'paper';
 
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { getTransformList } from '@core/app/svgedit/transform/transformlist';
 import { findDefs } from '@core/app/svgedit/utils/findDef';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -225,8 +226,14 @@ interface ClipContext {
 // Clip path loop will cause error and stop at importing step
 const convertClipPath = async (): Promise<() => void> => {
   let revert = () => {};
+  // another canvas of a multi-canvas document is not part of the job: leave its clip paths alone
+  const canvasLayer = `#svgcontent > g.layer${getCanvasLayerSelector()}`;
   const clippedElems = Array.from(
-    document.querySelectorAll('#svgcontent *[clip-path*="url"], #svg_defs *[clip-path*="url"]'),
+    document.querySelectorAll(
+      getCanvasLayerSelector()
+        ? `${canvasLayer}[clip-path*="url"], ${canvasLayer} *[clip-path*="url"], #svg_defs *[clip-path*="url"]`
+        : '#svgcontent *[clip-path*="url"], #svg_defs *[clip-path*="url"]',
+    ),
   );
 
   if (clippedElems.length === 0) {

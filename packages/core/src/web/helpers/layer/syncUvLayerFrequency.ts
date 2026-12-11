@@ -21,7 +21,7 @@ import { uvFrequencyToPower, uvPowerToFrequency } from './uvPowerFrequency';
 export const syncUvLayerFrequency = (): void => {
   const presets = getAllPresets();
 
-  layerManager.getAllLayers().forEach((layer) => {
+  layerManager.getDocumentLayers().forEach((layer) => {
     const group = layer.getGroup();
 
     if (!group) return;

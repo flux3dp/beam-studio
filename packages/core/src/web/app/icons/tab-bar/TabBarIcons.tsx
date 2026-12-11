@@ -1,4 +1,5 @@
 import Boxgen from './boxgen.svg';
+import Canvases from './canvases.svg';
 import Document from './document.svg';
 import Draw from './draw.svg';
 import Layers from './layers.svg';
@@ -12,6 +13,7 @@ import Trash from './trash.svg';
 
 export default {
   Boxgen,
+  Canvases,
   Document,
   Draw,
   Layers,

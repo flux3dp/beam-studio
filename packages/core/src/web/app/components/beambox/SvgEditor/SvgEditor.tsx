@@ -8,6 +8,7 @@ import svgEditor from '@core/app/actions/beambox/svg-editor';
 import AiGenerate from '@core/app/components/AiGenerate';
 import MobileAiGenerate from '@core/app/components/AiGenerate/mobile/MobileAiGenerate';
 import EditorBackupRecovery from '@core/app/components/autoSaveRecovery/EditorBackupRecovery';
+import ActiveCanvasChip, { CanvasChooserSheet } from '@core/app/components/beambox/CanvasesPanel/CanvasChooser';
 import InnerEngravingCanvas from '@core/app/components/beambox/InnerEngraving/InnerEngravingCanvas';
 import LayerColorBar from '@core/app/components/beambox/LayerColorBar';
 import { useLayerColorBarVisible } from '@core/app/components/beambox/LayerColorBar/useLayerColorBarVisible';
@@ -170,7 +171,9 @@ const SvgEditor = (): ReactNode => {
               {!isMobile && <PreviewFloatingBar />}
               <div className={styles['bottom-right']} ref={overlaysRef}>
                 <div className={styles.readouts}>
-                  {/* the layer colour pill, at the left; the resolution is in the layer parameters */}
+                  {/* a multi-canvas document names the canvas being edited, first in the row */}
+                  <ActiveCanvasChip />
+                  {/* the layer colour pill; the resolution is in the layer parameters */}
                   <div className={styles['layer-colors']} data-canvas-obstacle>
                     {colorBar && <LayerColorBar />}
                   </div>
@@ -224,6 +227,7 @@ const SvgEditor = (): ReactNode => {
         )}
         <ElementPanel />
         <ObjectList />
+        <CanvasChooserSheet />
       </div>
       {mode === CanvasMode.PathPreview && <PathPreview />}
     </div>

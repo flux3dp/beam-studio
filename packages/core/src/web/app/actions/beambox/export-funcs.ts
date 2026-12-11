@@ -10,8 +10,11 @@ import { getAddOnInfo } from '@core/app/constants/addOn';
 import AlertConstants from '@core/app/constants/alert-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import type { PreviewTask, VariableTextTask } from '@core/app/contexts/MonitorContext';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
+import { getActiveCanvasLabel } from '@core/app/svgedit/canvases/scope';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import workareaManager from '@core/app/svgedit/workarea';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
@@ -122,7 +125,11 @@ const generateUploadFile = async (thumbnail: string, thumbnailUrl: string) => {
   });
   Progress.popById('retrieve-image-data');
 
-  const svgString = svgCanvas.getSvgString({ fixTopExpansion: true });
+  // the active canvas: it cannot change while a job is being prepared (withCanvasLocked)
+  const svgString = svgCanvas.getSvgString({
+    canvasId: useCanvasesStore.getState().activeCanvasId,
+    fixTopExpansion: true,
+  });
 
   console.log('File Size', svgString.length);
   logMemory('export: getSvgString done', svgString.length);
@@ -567,7 +574,12 @@ const openTaskInDeviceMonitor = async (
     vtTaskTinfo?: VariableTextTask;
   } = {},
 ): Promise<void> => {
-  const fileName = currentFileManager.getName() || i18n.lang.topbar.untitled;
+  const documentName = currentFileManager.getName() || i18n.lang.topbar.untitled;
+  const canvasName = getActiveCanvasLabel();
+  // a multi-canvas document names the canvas the job was prepared from beside the document
+  const fileName = canvasName
+    ? sprintf(i18n.lang.beambox.right_panel.canvas_panel.job_name, { canvas: canvasName, file: documentName })
+    : documentName;
   const task: PreviewTask = {
     fcodeBlob: taskInfo.blob,
     fileName,
@@ -600,7 +612,7 @@ const promarkTaskCache: Record<string, PreviewTask> = {};
 export default {
   estimateTime: async (): Promise<number> => {
     const { convertEngine } = getConvertEngine();
-    const res = await convertEngine();
+    const res = await withCanvasLocked(() => convertEngine());
 
     if (!res) throw new Error('estimateTime: No task code blob');
 
@@ -608,7 +620,7 @@ export default {
   },
   exportFcode: async (device?: IDeviceInfo): Promise<void> => {
     const { convertEngine } = getConvertEngine();
-    const res = await convertEngine(device);
+    const res = await withCanvasLocked(() => convertEngine(device));
 
     if (!res) return;
 

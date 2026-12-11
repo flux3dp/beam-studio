@@ -99,6 +99,7 @@ jest.mock('./export/generate-thumbnail', () => jest.fn());
 import { Mode } from '@core/app/constants/monitor-constants';
 import i18n from '@core/helpers/i18n';
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import exportFuncs from './export-funcs';
 
 const taskCodeBlob = new Blob(['task']);
@@ -247,5 +248,23 @@ describe('export-funcs', () => {
       undefined,
       undefined,
     );
+  });
+
+  test('a job from a multi-canvas document names its canvas beside the document', async () => {
+    useCanvasesStore.setState({
+      activeCanvasId: 'c-back',
+      canvases: [
+        { id: 'c0', name: 'Front' },
+        { id: 'c-back', name: 'Back' },
+      ],
+    });
+
+    await exportFuncs.openTaskInDeviceMonitor({ model: 'fbb2', serial: 's' } as any, {
+      blob: taskCodeBlob,
+      taskTime: 30,
+      thumbnailUrl: 'blob:back',
+    });
+
+    expect(mockShowMonitor.mock.lastCall[2]).toMatchObject({ fileName: 'file-name – Back' });
   });
 });

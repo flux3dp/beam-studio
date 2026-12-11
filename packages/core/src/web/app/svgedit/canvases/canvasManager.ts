@@ -1,0 +1,392 @@
+/**
+ * Canvas actions of a document (docs/prd/multi-canvas.md): switch, add and the other structural
+ * edits of the Canvases pane. Layer and canvas state is still written by layerManager alone; this
+ * module edits the SVG through history commands and asks layerManager to resync.
+ */
+import { sprintf } from 'sprintf-js';
+
+import { clickSelect } from '@core/app/actions/canvas/clickSelect';
+import { useResumeConfigStore } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
+import { CanvasMode } from '@core/app/constants/canvasMode';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import autoAlign from '@core/app/svgedit/autoAlign';
+import history from '@core/app/svgedit/history/history';
+import undoManager from '@core/app/svgedit/history/undoManager';
+import layerManager, { formatDefaultCanvasName } from '@core/app/svgedit/layer/layerManager';
+import selectionManager from '@core/app/svgedit/selection';
+import textActions from '@core/app/svgedit/text/textactions';
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import i18n from '@core/helpers/i18n';
+import { cloneLayer, createLayer } from '@core/helpers/layer/layer-helper';
+import type { IBatchCommand } from '@core/interfaces/IHistory';
+
+import { isCanvasSwitchLocked } from './canvasLock';
+import type { CanvasRecord } from './constants';
+import { CANVAS_ID_ATTR } from './constants';
+import { setCommandCanvasNavigation } from './historyCanvas';
+import {
+  createCanvasMetadataElement,
+  findCanvasMetadata,
+  generateCanvasId,
+  getNextCanvasName,
+  needsCanvasMetadata,
+  serializeCanvasRecords,
+} from './registry';
+
+const NON_DRAWABLE_TAGS = new Set(['clipPath', 'defs', 'filter', 'linearGradient', 'mask', 'radialGradient', 'title']);
+
+const getSvgContent = (): null | SVGSVGElement =>
+  document.getElementById('svgcontent') as unknown as null | SVGSVGElement;
+
+export { acquireCanvasLock, isCanvasSwitchLocked, withCanvasLocked } from './canvasLock';
+
+/** Whether the editor can show another canvas now */
+export const canSwitchCanvas = (): boolean =>
+  !isCanvasSwitchLocked() && useCanvasStore.getState().mode === CanvasMode.Draw && !isInnerEngravingActive();
+
+/** Whether canvases can be added to the open document now */
+export const canAddCanvas = (): boolean => canSwitchCanvas() && !getAddCanvasBlocker();
+
+/**
+ * Leave whatever the editor is in the middle of on the current canvas: a text edit is committed
+ * (with its own undo step), node editing ends and nothing stays selected.
+ */
+export const prepareCanvasChange = (): void => {
+  if (textActions.isEditing) textActions.toSelectMode();
+
+  if (getMouseMode() === 'pathedit') clickSelect(false);
+
+  selectionManager.clearSelection();
+};
+
+/** Refresh what is derived from the visible layers once another canvas shows */
+const afterCanvasChange = (): void => {
+  autoAlign.collectAlignPoints();
+};
+
+/**
+ * Show another canvas. Never dirties the file, never enters the history and keeps zoom, pan,
+ * the bed and the clipboard.
+ */
+export const switchCanvas = (canvasId: string): boolean => {
+  if (canvasId === layerManager.getActiveCanvasId()) return true;
+
+  if (!canSwitchCanvas()) return false;
+
+  prepareCanvasChange();
+
+  const switched = layerManager.setActiveCanvas(canvasId);
+
+  if (switched) afterCanvasChange();
+
+  return switched;
+};
+
+const getCanvases = (): CanvasRecord[] => useCanvasesStore.getState().canvases;
+
+/**
+ * Store `records` as the document's registry, as one undoable change inside `batchCmd`. A plain
+ * single default canvas has no registry element at all.
+ */
+const writeCanvasRecords = (records: CanvasRecord[], batchCmd: IBatchCommand): void => {
+  const svgContent = getSvgContent();
+
+  if (!svgContent) return;
+
+  const metadata = findCanvasMetadata(svgContent);
+  const shouldStore = needsCanvasMetadata(records, formatDefaultCanvasName(1));
+
+  if (!shouldStore) {
+    if (metadata) {
+      const { nextSibling, parentNode } = metadata;
+
+      metadata.remove();
+      batchCmd.addSubCommand(new history.RemoveElementCommand(metadata, nextSibling, parentNode!));
+    }
+
+    return;
+  }
+
+  if (metadata) {
+    const text = serializeCanvasRecords(records);
+
+    if (metadata.textContent === text) return;
+
+    const oldText = metadata.textContent;
+
+    metadata.textContent = text;
+    batchCmd.addSubCommand(new history.ChangeElementCommand(metadata, { '#text': oldText }));
+
+    return;
+  }
+
+  const element = createCanvasMetadataElement(svgContent.ownerDocument, records);
+
+  svgContent.appendChild(element);
+  batchCmd.addSubCommand(new history.InsertElementCommand(element));
+};
+
+/** The first free localized "Layer N" in the whole document */
+const getNewLayerName = (): string => {
+  const base = i18n.lang.beambox.right_panel.layer_panel.layers.layer;
+  let i = 1;
+
+  while (layerManager.hasLayer(`${base} ${i}`)) i += 1;
+
+  return `${base} ${i}`;
+};
+
+/**
+ * Add a canvas after the active one and show it, with one new layer to draw on (document defaults,
+ * shown, unlocked). One undo step removes both and shows the previous canvas again.
+ */
+export const addCanvas = (): null | string => {
+  if (!canAddCanvas()) return null;
+
+  const canvases = getCanvases();
+  const previousId = layerManager.getActiveCanvasId();
+  const id = generateCanvasId(canvases.map((canvas) => canvas.id));
+  const name = getNextCanvasName(
+    canvases.map((canvas) => canvas.name),
+    formatDefaultCanvasName,
+  );
+  const records = [...canvases];
+
+  records.splice(records.findIndex((canvas) => canvas.id === previousId) + 1, 0, { id, name });
+
+  const batchCmd = new history.BatchCommand('Add Canvas');
+
+  prepareCanvasChange();
+  writeCanvasRecords(records, batchCmd);
+  // the new canvas becomes active before its layer is created, so createLayer tags the layer with it
+  layerManager.resync(id, { repairEmptyCanvases: false });
+  createLayer(getNewLayerName(), { initConfig: true, parentCmd: batchCmd });
+  layerManager.resync(id);
+  setCommandCanvasNavigation(batchCmd, previousId, id);
+  undoManager.addCommandToHistory(batchCmd);
+  afterCanvasChange();
+
+  return id;
+};
+
+export type RenameCanvasResult = 'empty' | 'ok' | 'taken' | 'unchanged';
+
+/**
+ * Rename a canvas: outer whitespace is trimmed, any other spelling is kept. An empty name or one
+ * another canvas of the document has is refused. The canvas ID and layer titles never change.
+ */
+export const renameCanvas = (canvasId: string, name: string): RenameCanvasResult => {
+  const canvases = getCanvases();
+  const target = canvases.find(({ id }) => id === canvasId);
+  const trimmed = name.trim();
+
+  if (!target) return 'unchanged';
+
+  if (!trimmed) return 'empty';
+
+  if (trimmed === target.name) return 'unchanged';
+
+  if (canvases.some(({ id, name: other }) => id !== canvasId && other === trimmed)) return 'taken';
+
+  const batchCmd = new history.BatchCommand('Rename Canvas');
+
+  writeCanvasRecords(
+    canvases.map((canvas) => (canvas.id === canvasId ? { ...canvas, name: trimmed } : canvas)),
+    batchCmd,
+  );
+
+  if (batchCmd.isEmpty()) return 'unchanged';
+
+  setCommandCanvasNavigation(batchCmd, layerManager.getActiveCanvasId(), layerManager.getActiveCanvasId());
+  undoManager.addCommandToHistory(batchCmd);
+  layerManager.resync();
+
+  return 'ok';
+};
+
+/** Set or remove an attribute of an element as one undoable change inside `batchCmd` */
+const setTag = (group: Element, value: null | string, batchCmd: IBatchCommand): void => {
+  const previous = group.getAttribute(CANVAS_ID_ATTR);
+
+  if (previous === value) return;
+
+  if (value === null) group.removeAttribute(CANVAS_ID_ATTR);
+  else group.setAttribute(CANVAS_ID_ATTR, value);
+
+  batchCmd.addSubCommand(new history.ChangeElementCommand(group, { [CANVAS_ID_ATTR]: previous }));
+};
+
+/**
+ * Re-encode membership for a new first row (Data contracts, "Changing the first row"): the groups
+ * of the old first canvas get its ID, the new first canvas's groups lose theirs. Owners are read
+ * against the old order before anything changes; nothing moves in the DOM.
+ */
+const rebaseFirstCanvas = (oldFirstId: string, newFirstId: string, batchCmd: IBatchCommand): void => {
+  if (oldFirstId === newFirstId) return;
+
+  const groups = layerManager
+    .getDocumentLayers()
+    .map((layer) => layer.getGroup())
+    .filter((group) => group.parentNode);
+  const owners = groups.map((group) => group.getAttribute(CANVAS_ID_ATTR) || oldFirstId);
+
+  groups.forEach((group, i) => {
+    if (owners[i] === oldFirstId) setTag(group, oldFirstId, batchCmd);
+    else if (owners[i] === newFirstId) setTag(group, null, batchCmd);
+  });
+};
+
+/**
+ * Move a canvas to another place in the list. The artwork never moves; when the first row changes,
+ * so does the file cover and the implicit owner of untagged layers. One undo step.
+ */
+export const moveCanvas = (canvasId: string, toIndex: number): boolean => {
+  const canvases = getCanvases();
+  const from = canvases.findIndex(({ id }) => id === canvasId);
+  const to = Math.max(0, Math.min(toIndex, canvases.length - 1));
+
+  if (from < 0 || from === to) return false;
+
+  const records = [...canvases];
+  const [moved] = records.splice(from, 1);
+
+  records.splice(to, 0, moved);
+
+  const activeId = layerManager.getActiveCanvasId();
+  const batchCmd = new history.BatchCommand('Move Canvas');
+
+  rebaseFirstCanvas(canvases[0].id, records[0].id, batchCmd);
+  writeCanvasRecords(records, batchCmd);
+  setCommandCanvasNavigation(batchCmd, activeId, activeId);
+  undoManager.addCommandToHistory(batchCmd);
+  layerManager.resync();
+
+  return true;
+};
+
+/** Whether any layer of the canvas holds something drawn, hidden and locked layers included */
+export const hasCanvasContent = (canvasId: string): boolean =>
+  layerManager
+    .getCanvasLayers(canvasId)
+    .some((layer) => Array.from(layer.getGroup().children).some((child) => !NON_DRAWABLE_TAGS.has(child.tagName)));
+
+/**
+ * Delete a canvas with all its layers, in one undo step that brings back its name, place, layers
+ * and eyes. The last canvas cannot be deleted. If it was the one being edited, the next row (or the
+ * previous one at the end of the list) is shown.
+ */
+export const deleteCanvas = (canvasId: string): boolean => {
+  const canvases = getCanvases();
+  const index = canvases.findIndex(({ id }) => id === canvasId);
+
+  if (index < 0 || canvases.length <= 1) return false;
+
+  const activeId = layerManager.getActiveCanvasId();
+  const records = canvases.filter(({ id }) => id !== canvasId);
+  const nextActiveId = activeId === canvasId ? (records[index] ?? records[index - 1]).id : activeId;
+  const batchCmd = new history.BatchCommand('Delete Canvas');
+
+  if (activeId === canvasId) prepareCanvasChange();
+
+  layerManager.getCanvasLayers(canvasId).forEach((layer) => {
+    const group = layer.getGroup();
+    const { nextSibling, parentNode } = group;
+
+    group.remove();
+    batchCmd.addSubCommand(new history.RemoveElementCommand(group, nextSibling, parentNode!));
+  });
+  // deleting the first row makes the next one the owner of untagged layers
+  rebaseFirstCanvas(canvases[0].id, records[0].id, batchCmd);
+  writeCanvasRecords(records, batchCmd);
+  setCommandCanvasNavigation(batchCmd, activeId, nextActiveId);
+  undoManager.addCommandToHistory(batchCmd);
+  layerManager.resync(nextActiveId);
+  afterCanvasChange();
+
+  return true;
+};
+
+/** Layer attributes the eye, lock and look of a duplicate copy along with its parameters */
+const COPIED_LAYER_ATTRIBUTES = ['display', 'data-lock', 'data-fullcolor', 'opacity'];
+
+/**
+ * Duplicate a canvas after itself and show the copy: every layer (empty, hidden and locked ones too)
+ * with its order, parameters, colour, eye, lock and artwork, under new layer names and element IDs.
+ * One undo step removes the copy.
+ */
+export const duplicateCanvas = (canvasId: string): null | string => {
+  if (!canAddCanvas()) return null;
+
+  const canvases = getCanvases();
+  const index = canvases.findIndex(({ id }) => id === canvasId);
+
+  if (index < 0) return null;
+
+  const previousId = layerManager.getActiveCanvasId();
+  const sources = layerManager.getCanvasLayers(canvasId).map((layer) => layer.getGroup());
+  const id = generateCanvasId(canvases.map((canvas) => canvas.id));
+  const name = getNextCanvasName(
+    canvases.map((canvas) => canvas.name),
+    (n) => sprintf(i18n.lang.beambox.right_panel.canvas_panel.copy_name, canvases[index].name) + (n > 1 ? ` ${n}` : ''),
+  );
+  const records = [...canvases];
+
+  records.splice(index + 1, 0, { id, name });
+
+  const batchCmd = new history.BatchCommand('Duplicate Canvas');
+
+  prepareCanvasChange();
+  writeCanvasRecords(records, batchCmd);
+  // the copy becomes active first, so each cloned layer is created on it
+  layerManager.resync(id, { repairEmptyCanvases: false });
+  sources.forEach((source) => {
+    const res = cloneLayer(source.querySelector('title')?.textContent ?? '', {
+      isSub: true,
+      parentCmd: batchCmd,
+      source,
+    });
+
+    if (!res) return;
+
+    COPIED_LAYER_ATTRIBUTES.forEach((attribute) => {
+      const value = source.getAttribute(attribute);
+
+      if (value !== null) res.elem.setAttribute(attribute, value);
+    });
+  });
+  layerManager.resync(id);
+  setCommandCanvasNavigation(batchCmd, previousId, id);
+  undoManager.addCommandToHistory(batchCmd);
+  afterCanvasChange();
+
+  return id;
+};
+
+/** The canvas records as they are now, for the pane */
+export const getCanvasRecords = getCanvases;
+
+/** Why a canvas cannot be added now, or null when it can */
+export const getAddCanvasBlocker = (): 'inner-engraving' | 'print-and-cut' | null => {
+  if (isInnerEngravingActive()) return 'inner-engraving';
+
+  // one saved Print and Cut alignment belongs to a single-canvas document (decision 3)
+  if (useResumeConfigStore.getState().config) return 'print-and-cut';
+
+  return null;
+};
+
+export default {
+  addCanvas,
+  canAddCanvas,
+  canSwitchCanvas,
+  deleteCanvas,
+  duplicateCanvas,
+  getAddCanvasBlocker,
+  hasCanvasContent,
+  moveCanvas,
+  prepareCanvasChange,
+  renameCanvas,
+  switchCanvas,
+};

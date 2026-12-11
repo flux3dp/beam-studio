@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 
-export type TDynamicPanelKey = 'panelLayerControls' | 'panelObjectProperties' | 'panelPathEdit';
+export type TDynamicPanelKey = 'panelCanvases' | 'panelLayerControls' | 'panelObjectProperties' | 'panelPathEdit';
 
 type TPanelVisibility = {
   [key in TDynamicPanelKey]: boolean;
@@ -13,6 +13,7 @@ export type TDockableState = TPanelVisibility & {
 
 export const defaultDockableState: TDockableState = {
   drawerRef: null,
+  panelCanvases: false,
   panelLayerControls: false,
   panelObjectProperties: false,
   panelPathEdit: false,

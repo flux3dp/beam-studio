@@ -24,6 +24,8 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import storage from '@core/implementations/storage';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import CanvasesButton from '../CanvasesPanel/CanvasesButton';
+
 import AddLayerButton from './AddLayerButton';
 import ConfigPanel from './ConfigPanel/ConfigPanel';
 import RightPanelController from './contexts/RightPanelController';
@@ -644,6 +646,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
               title={
                 <div className={styles['drawer-header']}>
                   <AddLayerButton onAdded={this.focusAddedLayer} />
+                  <CanvasesButton />
                   <span>{lang.layers.layer}</span>
                 </div>
               }

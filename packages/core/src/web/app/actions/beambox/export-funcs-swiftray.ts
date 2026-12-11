@@ -9,6 +9,7 @@ import { getAddOnInfo } from '@core/app/constants/addOn';
 import AlertConstants from '@core/app/constants/alert-constants';
 import { controlConfig } from '@core/app/constants/promark-constants';
 import type { EngraveDpiOption } from '@core/app/constants/resolutions';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { preparePhotoPlaneElementsForExport } from '@core/app/svgedit/stl/photoPlane';
@@ -75,7 +76,11 @@ const generateUploadFile = async (
   });
   Progress.popById('retrieve-image-data');
 
-  const svgString = svgCanvas.getSvgString({ fixTopExpansion: true });
+  // the active canvas: it cannot change while a job is being prepared (withCanvasLocked)
+  const svgString = svgCanvas.getSvgString({
+    canvasId: useCanvasesStore.getState().activeCanvasId,
+    fixTopExpansion: true,
+  });
   // inner engraving only: the meshes the `data-stl` placeholder rects in svgString refer to
   const stlObjects = withStlObjects ? await getStlObjects() : undefined;
 

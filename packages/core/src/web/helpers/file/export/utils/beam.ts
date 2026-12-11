@@ -1,6 +1,7 @@
 import { pipe } from 'remeda';
 
 import { renderInnerEngravingThumbnail } from '@core/app/components/beambox/InnerEngraving/utils/thumbnail';
+import { getFirstCanvasId, pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import { getDepthSources, getPointCloudSources, getStlSources } from '@core/app/svgedit/stl/sources';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -34,7 +35,9 @@ const generateBeamThumbnail = async (): Promise<ArrayBuffer | null> => {
 
   const { maxY, minY, width } = workareaManager;
   const svgContent = document.getElementById('svgcontent') as unknown as SVGSVGElement;
-  const bbox = await getSvgContentActualBBox();
+  // the cover of a multi-canvas file is its first canvas, whichever one is being edited
+  const coverCanvasId = getFirstCanvasId();
+  const bbox = await getSvgContentActualBBox(true, coverCanvasId);
   const right = Math.min(bbox.x + bbox.width, width);
   const bottom = Math.min(bbox.y + bbox.height, maxY);
 
@@ -55,6 +58,9 @@ const generateBeamThumbnail = async (): Promise<ArrayBuffer | null> => {
   );
   const svgDefs = findDefs();
   const clonedSvgContent = svgContent.cloneNode(true) as SVGSVGElement;
+
+  pruneToCanvas(clonedSvgContent, coverCanvasId);
+
   const useElements = clonedSvgContent.querySelectorAll('use');
 
   useElements.forEach((useElement) => SymbolMaker.switchImageSymbol(useElement, false));

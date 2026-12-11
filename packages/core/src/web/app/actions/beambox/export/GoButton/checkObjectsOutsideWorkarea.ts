@@ -1,4 +1,5 @@
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
 import workareaManager from '@core/app/svgedit/workarea';
 import { getData } from '@core/helpers/layer/layer-config-helper';
@@ -41,29 +42,31 @@ export const countObjectsOutsideWorkarea = (): number => {
   const maxY = minY + height;
   let count = 0;
 
-  document.querySelectorAll('#svgcontent > g.layer:not([display="none"])').forEach((layer) => {
-    if (!isOutputLayer(layer)) return;
+  document
+    .querySelectorAll(`#svgcontent > g.layer${getCanvasLayerSelector()}:not([display="none"])`)
+    .forEach((layer) => {
+      if (!isOutputLayer(layer)) return;
 
-    Array.from(layer.children).forEach((elem) => {
-      if (nonDrawableTags.has(elem.tagName) || elem.getAttribute('display') === 'none') return;
+      Array.from(layer.children).forEach((elem) => {
+        if (nonDrawableTags.has(elem.tagName) || elem.getAttribute('display') === 'none') return;
 
-      const bbox = getBBoxFromElements([elem as SVGGraphicsElement], { ignoreRotation: false, withStroke: false });
+        const bbox = getBBoxFromElements([elem as SVGGraphicsElement], { ignoreRotation: false, withStroke: false });
 
-      if (![bbox?.x, bbox?.y, bbox?.width, bbox?.height].every(Number.isFinite)) return;
+        if (![bbox?.x, bbox?.y, bbox?.width, bbox?.height].every(Number.isFinite)) return;
 
-      // nothing to measure (e.g. an empty group); a horizontal or vertical line still has one side
-      if (bbox.width === 0 && bbox.height === 0) return;
+        // nothing to measure (e.g. an empty group); a horizontal or vertical line still has one side
+        if (bbox.width === 0 && bbox.height === 0) return;
 
-      if (
-        bbox.x < -EPSILON ||
-        bbox.y < minY - EPSILON ||
-        bbox.x + bbox.width > width + EPSILON ||
-        bbox.y + bbox.height > maxY + EPSILON
-      ) {
-        count += 1;
-      }
+        if (
+          bbox.x < -EPSILON ||
+          bbox.y < minY - EPSILON ||
+          bbox.x + bbox.width > width + EPSILON ||
+          bbox.y + bbox.height > maxY + EPSILON
+        ) {
+          count += 1;
+        }
+      });
     });
-  });
 
   return count;
 };

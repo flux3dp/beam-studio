@@ -160,7 +160,7 @@ jest.mock('@core/helpers/device/deviceStore', () => ({
 const mockGetAllLayers = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
-  getAllLayers: (...args) => mockGetAllLayers(...args),
+  getDocumentLayers: (...args) => mockGetAllLayers(...args),
 }));
 
 const mockConfigPanelChange = jest.fn();

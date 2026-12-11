@@ -2,6 +2,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import alertConfig from '@core/helpers/api/alert-config';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
@@ -43,7 +44,9 @@ const doZSpeedLimitTest = async (device: IDeviceInfo): Promise<boolean> => {
   }
 
   try {
-    const layers = [...document.querySelectorAll('#svgcontent > g.layer:not([display="none"])')];
+    const layers = [
+      ...document.querySelectorAll(`#svgcontent > g.layer${getCanvasLayerSelector()}:not([display="none"])`),
+    ];
     let zSpeed = workareaObject.curveSpeedLimit.zRegular!;
 
     if (workareaObject.curveSpeedLimit.zHighSpeed) {

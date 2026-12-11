@@ -205,6 +205,7 @@ class BeamboxGlobalInteraction {
 
   onCanvasModeChange(isPathPreviewMode = useCanvasStore.getState().mode === CanvasMode.PathPreview) {
     const menuItems = [
+      'SHOW_CANVASES_PANEL',
       'SHOW_LAYER_CONTROLS_PANEL',
       'SHOW_OBJECT_CONTROLS_PANEL',
       'SHOW_PATH_CONTROLS_PANEL',

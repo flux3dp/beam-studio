@@ -1,4 +1,5 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -50,7 +51,8 @@ export const deleteLayers = (layerNames: string[]): DeleteLayersResult => {
     if (deleteLayerByName(layerNames[i], { parentCmd: batchCmd })) deletedNames.push(layerNames[i]);
   }
 
-  const layerCounts = document.querySelectorAll('g.layer').length;
+  // a canvas never ends up without a layer: count the active canvas's layers
+  const layerCounts = filterCanvasLayers(document.querySelectorAll('g.layer')).length;
 
   if (!layerCounts) {
     const newLayer = layerManager.createLayer(i18n.lang.beambox.right_panel.layer_panel.layer1, {

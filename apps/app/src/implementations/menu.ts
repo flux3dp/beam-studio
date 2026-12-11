@@ -79,6 +79,12 @@ class Menu extends AbstractMenu {
         this.changeMenuItemStatus(['SHOW_PATH_CONTROLS_PANEL'], 'checked', isVisible);
       },
     );
+    useDockableStore.subscribe(
+      (state) => state.panelCanvases,
+      (isVisible) => {
+        this.changeMenuItemStatus(['SHOW_CANVASES_PANEL'], 'checked', isVisible);
+      },
+    );
 
     const isDev = localStorage.getItem('dev') === 'true';
 
@@ -134,6 +140,7 @@ class Menu extends AbstractMenu {
     this.changeMenuItemStatus(['SHOW_LAYER_CONTROLS_PANEL'], 'checked', dockableStore.panelLayerControls);
     this.changeMenuItemStatus(['SHOW_OBJECT_CONTROLS_PANEL'], 'checked', dockableStore.panelObjectProperties);
     this.changeMenuItemStatus(['SHOW_PATH_CONTROLS_PANEL'], 'checked', dockableStore.panelPathEdit);
+    this.changeMenuItemStatus(['SHOW_CANVASES_PANEL'], 'checked', dockableStore.panelCanvases);
 
     this.updateMenuByWorkarea(useDocumentStore.getState().workarea);
   };

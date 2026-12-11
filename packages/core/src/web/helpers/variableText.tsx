@@ -17,6 +17,7 @@ import { CanvasElements } from '@core/app/constants/canvasElements';
 import NS from '@core/app/constants/namespaces';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useVariableTextState } from '@core/app/stores/variableText';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -54,7 +55,8 @@ export const getVariableTextOffset = (elem: SVGElement): number => {
 };
 
 export const getVariableTexts = (opt?: { type?: VariableTextType; visibleOnly?: boolean }): NodeListOf<SVGElement> => {
-  const prefix = opt?.visibleOnly ? 'g.layer:not([display="none"]) ' : '';
+  // shown means on the active canvas too: another canvas of the document is not part of this job
+  const prefix = opt?.visibleOnly ? `g.layer${getCanvasLayerSelector()}:not([display="none"]) ` : '';
 
   if (opt?.type === undefined) {
     const selector = [VariableTextType.NUMBER, VariableTextType.TIME, VariableTextType.CSV]
@@ -71,7 +73,10 @@ export const hasVariableText = (opt?: { root?: Element; visibleOnly?: boolean })
   if (!isVariableTextSupported()) return false;
 
   const selector = [VariableTextType.NUMBER, VariableTextType.TIME, VariableTextType.CSV]
-    .map((type) => `${opt?.visibleOnly ? 'g.layer:not([display="none"]) ' : ''}[data-vt-type="${type}"]`)
+    .map(
+      (type) =>
+        `${opt?.visibleOnly ? `g.layer${getCanvasLayerSelector()}:not([display="none"]) ` : ''}[data-vt-type="${type}"]`,
+    )
     .join(', ');
 
   return !!(opt?.root || document).querySelector(selector);

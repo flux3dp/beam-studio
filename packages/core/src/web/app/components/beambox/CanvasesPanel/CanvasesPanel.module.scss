@@ -1,0 +1,310 @@
+@use '@core/styles/mixins' as core;
+@use '@core/styles/tokens' as tokens;
+@use '@core/styles/variables' as variables;
+@use '../RightPanel/mixins' as panel;
+
+// The rows follow the Layers list: 13 px text, hairline dividers, a soft wash under the pointer,
+// and the app's pale blue for the canvas being edited.
+$ease: 0.14s ease-out;
+$divider: variables.$backgroundColor;
+// the Layers list's dark grey ink, as a tint so it also sits well on the pale-blue row
+$ink: rgba(0, 0, 0, 0.8);
+$tile: 56px;
+
+.panel {
+  @include panel.panel;
+  @include panel.panel-text;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.compact {
+  @include panel.panel-text;
+  --focus-edge-color: #{variables.$focus-edge-color};
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  max-width: 100%;
+  max-height: min(480px, 60vh);
+  overflow: hidden;
+  background: white;
+
+  @media (max-width: 600px) {
+    width: 100%;
+    max-height: none;
+  }
+}
+
+.toolbar {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 32px;
+  padding: 2px 8px 2px 12px;
+  background: white;
+  box-shadow: inset 0 -1px $divider;
+}
+
+.add {
+  @include panel.tool-states;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: $ink;
+  background: transparent;
+  font-size: 24px;
+  cursor: pointer;
+
+  svg {
+    display: block;
+  }
+
+  &:disabled {
+    color: variables.$tertiary-gray;
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  @media (pointer: coarse), (max-width: 600px) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: white;
+  color: $ink;
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-shadow: inset 0 -1px $divider;
+  transition: background-color $ease;
+
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+
+  &.active {
+    background-color: rgba(variables.$primary-blue, 0.08);
+
+    &:hover {
+      background-color: rgba(variables.$primary-blue, 0.12);
+    }
+  }
+}
+
+// where a dragged canvas will land: the Layers list's insertion line
+.row.drop-before::before,
+.row.drop-after::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset-inline: 12px 0;
+  height: 2px;
+  border-radius: 1px;
+  pointer-events: none;
+  background: tokens.$layer-indicator;
+}
+
+.row.drop-before::before {
+  top: 0;
+}
+
+.row.drop-after::after {
+  bottom: 0;
+}
+
+.main {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: $tile minmax(0, 1fr) 20px;
+  gap: 12px;
+  align-items: center;
+  min-height: 64px;
+  padding: 4px 4px 4px 12px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include core.keyboard-focus-ring(-2px);
+  }
+}
+
+.tile {
+  display: grid;
+  place-items: center;
+  width: $tile;
+  height: $tile;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.05);
+}
+
+// the bed: white paper with a hairline edge, the artwork drawn on it
+.bed {
+  display: block;
+  overflow: hidden;
+  border-radius: 1px;
+  background: white;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.08),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &.failed {
+    background: repeating-linear-gradient(-45deg, white 0 4px, rgba(0, 0, 0, 0.04) 4px 8px);
+  }
+}
+
+.text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.active .name {
+  color: variables.$primary-gray;
+  font-weight: 600;
+}
+
+.note {
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.check {
+  justify-self: center;
+  color: variables.$primary-blue;
+  font-size: 16px;
+}
+
+.menu {
+  flex: none;
+  visibility: hidden;
+  width: 28px;
+  height: 28px;
+  margin-inline-end: 8px;
+
+  .menu-button {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    color: inherit;
+    font-size: 16px;
+
+    &:global(.ant-btn):not(:disabled):is(:hover, :active, :focus-visible) {
+      color: inherit;
+    }
+  }
+
+  @media (hover: none) {
+    visibility: visible;
+  }
+
+  @media (pointer: coarse), (max-width: 600px) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.row:hover,
+.row:focus-within,
+.row.menu-open {
+  .menu {
+    visibility: visible;
+  }
+}
+
+.rename {
+  position: absolute;
+  inset-inline: 80px 40px;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transform: translateY(-50%);
+}
+
+.rename-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 4px;
+  background: white;
+  color: variables.$primary-gray;
+  font: inherit;
+  outline: none;
+  transition:
+    border-color $ease,
+    box-shadow $ease;
+
+  &:focus {
+    border-color: variables.$primary-blue;
+    box-shadow: 0 0 0 2px rgba(variables.$primary-blue, 0.16);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: variables.$status-critical;
+  }
+}
+
+.rename-error {
+  color: variables.$status-critical;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row,
+  .rename-input {
+    transition: none;
+  }
+}

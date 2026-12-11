@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 interface ITimeEstimationButtonContext {
@@ -36,6 +37,17 @@ export const TimeEstimationButtonContextProvider = ({
 
     setEstimatedTime((prev) => (newTime !== prev ? newTime : prev));
   }, []);
+
+  // an estimate belongs to one canvas: showing another one clears it, and a result still on its way
+  // is dropped (the generation moves on)
+  useEffect(
+    () =>
+      useCanvasesStore.subscribe(
+        (state) => state.activeCanvasId,
+        () => handleSetEstimatedTime(null),
+      ),
+    [handleSetEstimatedTime],
+  );
 
   useEffect(() => {
     timeEstimationButtonEventEmitter.on('SET_ESTIMATED_TIME', handleSetEstimatedTime);

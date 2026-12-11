@@ -267,6 +267,7 @@ export default {
   SAVE_SCENE: (): Promise<boolean> => saveFile(),
   SAVE_TO_CLOUD: (): Promise<boolean> => saveToCloud(),
   SELECT_ALL: (): void => selectAll(),
+  SHOW_CANVASES_PANEL: () => togglePanel('panelCanvases'),
   SHOW_GRIDS: (): boolean => viewMenu.toggleGrid(),
   SHOW_LAYER_COLOR: (): boolean => viewMenu.toggleLayerColor(),
   SHOW_LAYER_CONTROLS_PANEL: () => togglePanel('panelLayerControls'),

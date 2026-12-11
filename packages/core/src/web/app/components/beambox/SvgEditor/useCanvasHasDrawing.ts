@@ -1,18 +1,22 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 
 /**
  * Anything drawn on the 2D canvas: an element in a layer (the document, or a preview a dialog draws
  * into it before it is committed, such as the material test, array or offset preview) or a camera
  * preview photo under the document. A layer's own `title` and `filter` do not count.
  */
-const DRAWING_SELECTOR = [
-  `#svgcontent g.layer > ${CanvasElements.defElems.map((tag) => `:not(${tag})`).join('')}`,
-  '#previewSvg image',
-].join(', ');
+const getDrawingSelector = (): string =>
+  [
+    // the canvas being edited of a multi-canvas document: a new canvas is an empty one
+    `#svgcontent g.layer${getCanvasLayerSelector()} > ${CanvasElements.defElems.map((tag) => `:not(${tag})`).join('')}`,
+    '#previewSvg image',
+  ].join(', ');
 
-export const hasCanvasDrawing = (): boolean => document.querySelector(DRAWING_SELECTOR) !== null;
+export const hasCanvasDrawing = (): boolean => document.querySelector(getDrawingSelector()) !== null;
 
 /**
  * Whether anything is drawn on the canvas, kept up to date while `enabled`. It watches the canvas
@@ -28,10 +32,15 @@ const useCanvasHasDrawing = (enabled: boolean): boolean => {
       if (!root || typeof MutationObserver === 'undefined') return () => {};
 
       const observer = new MutationObserver(onChange);
+      // showing another canvas changes what is drawn without touching the DOM
+      const unsubscribeCanvases = useCanvasesStore.subscribe((state) => state.activeCanvasId, onChange);
 
       observer.observe(root, { childList: true, subtree: true });
 
-      return () => observer.disconnect();
+      return () => {
+        observer.disconnect();
+        unsubscribeCanvases();
+      };
     },
     [enabled],
   );

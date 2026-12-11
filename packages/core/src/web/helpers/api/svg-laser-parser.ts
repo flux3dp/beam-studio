@@ -20,6 +20,7 @@ import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import workareaManager, { ExpansionType } from '@core/app/svgedit/workarea';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
@@ -351,8 +352,9 @@ export const getExportOpt = async (
   }
 
   const isPassThroughTask =
-    document.querySelectorAll('#svgcontent > g.layer:not([display="none"]) [data-pass-through="1"]').length > 0 ||
-    getPassThrough({ addOnInfo });
+    document.querySelectorAll(
+      `#svgcontent > g.layer${getCanvasLayerSelector()}:not([display="none"]) [data-pass-through="1"]`,
+    ).length > 0 || getPassThrough({ addOnInfo });
 
   if (model === 'fbb2' && (isPassThroughTask || autoFeeder)) {
     config.mep = 30;

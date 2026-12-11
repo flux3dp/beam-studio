@@ -1,4 +1,5 @@
 import NS from '@core/app/constants/namespaces';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 
 /**
  * convertBitmapToInfilledRect
@@ -11,7 +12,11 @@ const convertBitmapToInfilledRect = (): (() => void) => {
     return () => {};
   }
 
-  const images = svgcontent.querySelectorAll('image');
+  // a frame of a multi-canvas document outlines the active canvas only
+  const canvasSelector = getCanvasLayerSelector();
+  const images = canvasSelector
+    ? svgcontent.querySelectorAll(`:scope > g.layer${canvasSelector} image`)
+    : svgcontent.querySelectorAll('image');
   const oldElemMap: Array<{ elem: Element; nextSibling: Node | null; parentNode: Node | null }> = [];
   const newElems: Element[] = [];
 

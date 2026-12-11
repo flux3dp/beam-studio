@@ -885,6 +885,13 @@ class MenuManager extends EventEmitter {
         label: r.tab_path_edit,
         type: 'checkbox',
       },
+      {
+        click: callback,
+        enabled: false,
+        id: 'SHOW_CANVASES_PANEL',
+        label: r.tab_canvases,
+        type: 'checkbox',
+      },
     );
 
     menuItems.push({

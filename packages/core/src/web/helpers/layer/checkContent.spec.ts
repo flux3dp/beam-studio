@@ -10,6 +10,8 @@ jest.mock('@core/app/actions/message-caller', () => ({
   openMessage: (...args: any[]) => mockOpenMessage(...args),
 }));
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+
 import { isCanvasEmpty } from './checkContent';
 
 describe('test isCanvasEmpty', () => {
@@ -37,6 +39,21 @@ describe('test isCanvasEmpty', () => {
   test('hidden layers do not count', () => {
     document.body.innerHTML = '<svg><g class="layer" display="none"><rect /></g></svg>';
     expect(isCanvasEmpty()).toBe(true);
+  });
+
+  test('only the active canvas of a multi-canvas document counts', () => {
+    useCanvasesStore.setState({
+      activeCanvasId: 'c-back',
+      canvases: [
+        { id: 'c0', name: 'Front' },
+        { id: 'c-back', name: 'Back' },
+      ],
+    });
+    document.body.innerHTML = '<svg><g class="layer"><rect /></g><g class="layer" data-canvas-id="c-back"></g></svg>';
+    expect(isCanvasEmpty()).toBe(true);
+
+    useCanvasesStore.setState({ activeCanvasId: 'c0' });
+    expect(isCanvasEmpty()).toBe(false);
   });
 
   test('keeps the selection when clearSelection is false', () => {

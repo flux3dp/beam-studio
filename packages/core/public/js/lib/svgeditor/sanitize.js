@@ -234,6 +234,8 @@
       'data-blendKWithCmy',
       'data-crossHatch',
       'data-dottingTime',
+      // multiple canvases: the canvas a layer belongs to (docs/prd/multi-canvas.md)
+      'data-canvas-id',
       // inner engraving
       'data-stl-cap-interval',
       'data-stl-fill-caps',

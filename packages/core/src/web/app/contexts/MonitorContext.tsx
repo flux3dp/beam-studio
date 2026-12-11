@@ -11,6 +11,7 @@ import { DeviceOperationEvents } from '@core/app/constants/deviceEvents';
 import { ItemType } from '@core/app/constants/monitor-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { setVariableTextState, useVariableTextState } from '@core/app/stores/variableText';
+import { acquireCanvasLock } from '@core/app/svgedit/canvases/canvasLock';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import doZSpeedLimitTest from '@core/helpers/device/doZSpeedLimitTest';
 import { getJobRunInfo, setJobRunInfo } from '@core/helpers/device/jobRunInfo';
@@ -207,6 +208,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   isClosed: boolean;
 
+  /** releases the canvas a variable-text job was prepared from */
+  private releaseCanvas?: () => void;
+
   isPromark: boolean;
 
   autoStart?: boolean;
@@ -290,6 +294,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   async componentDidMount(): Promise<void> {
+    // a variable-text job is converted again for every run: keep the canvas it was prepared from
+    if (this.props.vtElemHandler) this.releaseCanvas = acquireCanvasLock();
+
     await this.fetchInitialInfo();
     this.startReport();
 
@@ -349,6 +356,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   }
 
   componentWillUnmount(): void {
+    this.releaseCanvas?.();
     this.stopReport();
     detachMaintenanceObserver(this.maintenanceObserverId);
 
