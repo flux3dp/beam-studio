@@ -47,9 +47,15 @@ const MaintenanceReminder = ({ device, onAppear }: Props): null | React.JSX.Elem
   const titleId = useId();
   const isShowingResult = report?.st_id === DeviceConstants.status.COMPLETED;
   const isEligible = Boolean(completion?.remind && completion.eligibleTaskIds.length > 0);
+  // the Job pane is showing: visited Monitor tabs stay mounted, so this card can be rendered while hidden
+  const isActive = mode !== Mode.CAMERA && mode !== Mode.FILE;
 
   useEffect(() => {
-    if (!isShowingResult || !completion || !isEligible || claimedRunId.current === completion.runId) return;
+    // claimed only once the card can be seen: a claim made under the File or Camera tab would use up the
+    // machine's one card of the day in every tab without anyone seeing it
+    if (!isActive || !isShowingResult || !completion || !isEligible || claimedRunId.current === completion.runId) {
+      return;
+    }
 
     // one attempt per completion: a rerender or a later action never takes a second impression
     claimedRunId.current = completion.runId;
@@ -62,7 +68,7 @@ const MaintenanceReminder = ({ device, onAppear }: Props): null | React.JSX.Elem
     } catch (error) {
       console.error('Failed to save the maintenance reminder', error);
     }
-  }, [completion, isEligible, isShowingResult, machineKey]);
+  }, [completion, isActive, isEligible, isShowingResult, machineKey]);
 
   const taskNames = useMemo(() => {
     const schedule = getScheduleForModel(device.model);
@@ -84,7 +90,6 @@ const MaintenanceReminder = ({ device, onAppear }: Props): null | React.JSX.Elem
 
   const isVisible = isShowingResult && shownRunId !== null && shownRunId === completion?.runId;
 
-  const isActive = mode !== Mode.CAMERA && mode !== Mode.FILE;
   const visibleRun = isActive && isVisible ? shownRunId : null;
   const visibleError = isActive && saveFailed;
   const previous = useRef({ error: false, run: null as null | string });
