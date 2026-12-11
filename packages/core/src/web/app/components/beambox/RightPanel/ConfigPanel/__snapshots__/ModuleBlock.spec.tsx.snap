@@ -51,7 +51,20 @@ exports[`test ModuleBlock change to 20w should work 1`] = `
               class="ant-select-selection-item"
               title="10W Diode Laser"
             >
-              10W Diode Laser
+              <span
+                class="option"
+              >
+                <svg
+                  aria-hidden="true"
+                  class="option-icon"
+                  data-icon="laser"
+                />
+                <span
+                  class="option-label"
+                >
+                  10W Diode Laser
+                </span>
+              </span>
             </span>
           </span>
         </div>
@@ -115,7 +128,20 @@ exports[`test ModuleBlock change to 20w should work 1`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    10W Diode Laser
+                    <span
+                      class="option"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        class="option-icon"
+                        data-icon="laser"
+                      />
+                      <span
+                        class="option-label"
+                      >
+                        10W Diode Laser
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -134,7 +160,20 @@ exports[`test ModuleBlock change to 20w should work 1`] = `
                   <div
                     class="ant-select-item-option-content"
                   >
-                    20W Diode Laser
+                    <span
+                      class="option"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        class="option-icon"
+                        data-icon="laser"
+                      />
+                      <span
+                        class="option-label"
+                      >
+                        20W Diode Laser
+                      </span>
+                    </span>
                   </div>
                   <span
                     aria-hidden="true"
@@ -196,7 +235,20 @@ exports[`test ModuleBlock should render correctly 1`] = `
             class="ant-select-selection-item"
             title="10W Diode Laser"
           >
-            10W Diode Laser
+            <span
+              class="option"
+            >
+              <svg
+                aria-hidden="true"
+                class="option-icon"
+                data-icon="laser"
+              />
+              <span
+                class="option-label"
+              >
+                10W Diode Laser
+              </span>
+            </span>
           </span>
         </span>
       </div>
