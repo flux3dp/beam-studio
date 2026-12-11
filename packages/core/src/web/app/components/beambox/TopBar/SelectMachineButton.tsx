@@ -9,6 +9,7 @@ import { match } from 'ts-pattern';
 import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
 import { showMachineChecklistForDevice } from '@core/app/components/dialogs/MachineChecklist/showMachineChecklist';
+import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
@@ -20,6 +21,8 @@ import { getDeviceIdentityParts } from '@core/helpers/device/deviceIdentity';
 import getDevice from '@core/helpers/device/get-device';
 import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
+import { machineKeyOf } from '@core/helpers/maintenance/records';
+import { useHasOverdueEssential } from '@core/helpers/maintenance/useHasOverdueEssential';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -37,7 +40,7 @@ export const OFFLINE_AFTER_DROP_MS = 3000;
 const signature = (device: IDeviceInfo): string =>
   `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}|${device.model}|${device.ipaddr}`;
 
-type MachineMenuKey = 'dashboard' | 'machine-checklist' | 'machine-info' | 'select-machine';
+type MachineMenuKey = 'dashboard' | 'machine-checklist' | 'machine-info' | 'maintenance-checklist' | 'select-machine';
 
 /**
  * The machine menu replaces the picker on click only while a discovered machine is selected and the editor is in
@@ -55,6 +58,7 @@ function SelectMachineButton(): React.JSX.Element {
   const i18n = useI18n();
   const progressId = useId();
   const identityId = useId();
+  const overdueId = useId();
   const { selectedDevice } = use(CanvasContext);
   const devices = useDeviceList('select-machine-button', { signature });
   const selectedUuid = selectedDevice?.uuid;
@@ -87,6 +91,8 @@ function SelectMachineButton(): React.JSX.Element {
   }, [selectedUuid, isFound]);
 
   const isOffline = Boolean(selectedUuid) && !isFound && offlineUuid === selectedUuid;
+  // the selected machine's maintenance, whether it is live or not: marking a cleaning done needs no connection
+  const isMaintenanceOverdue = useHasOverdueEssential(selectedDevice);
 
   const canvasMode = useCanvasStore((state) => state.mode);
   const mouseMode = useCanvasStore((state) => state.mouseMode);
@@ -226,9 +232,17 @@ function SelectMachineButton(): React.JSX.Element {
   }
 
   const showProgress = !isMobile && Boolean(progress);
+  const overdueText = isMaintenanceOverdue ? i18n.topbar.maintenance_overdue : '';
   // aria-describedby outranks aria-description, so while the percentage describes the button the model and
-  // address join it through a hidden span
-  const describedBy = showProgress ? [progressId, identityText && identityId].filter(Boolean).join(' ') : undefined;
+  // address join it through a hidden span, and so does the overdue maintenance
+  const describedBy = showProgress
+    ? [progressId, identityText && identityId, overdueText && overdueId].filter(Boolean).join(' ')
+    : undefined;
+  const ariaDescription = showProgress
+    ? undefined
+    : [description, overdueText].filter(Boolean).join(' · ') || undefined;
+
+  if (overdueText) title = `${title}\n${overdueText}`;
 
   const handleMenuClick: MenuProps['onClick'] = async ({ key }) => {
     const device = liveDevice;
@@ -244,6 +258,7 @@ function SelectMachineButton(): React.JSX.Element {
       await match(key as MachineMenuKey)
         .with('dashboard', () => menuDeviceActions.DASHBOARD(device))
         .with('machine-info', () => menuDeviceActions.MACHINE_INFO(device))
+        .with('maintenance-checklist', () => showMaintenanceChecklist(machineKeyOf(device)))
         .with('machine-checklist', () => showMachineChecklistForDevice(device))
         .with('select-machine', () => handleClick())
         .exhaustive();
@@ -255,6 +270,17 @@ function SelectMachineButton(): React.JSX.Element {
   const menuItems: MenuProps['items'] = [
     { key: 'dashboard', label: i18n.topbar.menu.dashboard },
     { key: 'machine-info', label: i18n.topbar.menu.machine_info },
+    {
+      // the same mark as the button, with the word the checklist's legend uses for it
+      extra: isMaintenanceOverdue ? (
+        <span className={styles.overdue} data-testid="maintenance-overdue">
+          <span aria-hidden className={styles['overdue-dot']} />
+          {i18n.maintenance.status.overdue}
+        </span>
+      ) : undefined,
+      key: 'maintenance-checklist',
+      label: i18n.topbar.menu.maintenance_checklist,
+    },
     { key: 'machine-checklist', label: i18n.machine_checklist.title },
     { type: 'divider' },
     { key: 'select-machine', label: i18n.topbar.select_machine },
@@ -263,7 +289,7 @@ function SelectMachineButton(): React.JSX.Element {
   const button = (
     <button
       aria-describedby={describedBy}
-      aria-description={showProgress ? undefined : description}
+      aria-description={ariaDescription}
       aria-expanded={isMenuMode ? isMenuOpen : undefined}
       aria-haspopup={isMenuMode ? 'menu' : undefined}
       aria-label={ariaLabel}
@@ -277,6 +303,9 @@ function SelectMachineButton(): React.JSX.Element {
           <TopBarIcons.SelectMachine />
         </span>
         {dot}
+        {isMaintenanceOverdue && (
+          <span aria-hidden className={styles['maintenance-badge']} data-testid="maintenance-overdue-badge" />
+        )}
       </span>
       {!isMobile && (
         <span
@@ -295,6 +324,11 @@ function SelectMachineButton(): React.JSX.Element {
       {showProgress && identityText && (
         <span hidden id={identityId}>
           {identityText}
+        </span>
+      )}
+      {showProgress && overdueText && (
+        <span hidden id={overdueId}>
+          {overdueText}
         </span>
       )}
     </button>

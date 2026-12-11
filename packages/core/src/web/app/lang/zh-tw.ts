@@ -4078,6 +4078,7 @@ const lang: ILang = {
     job_disabled_in_mode: '請先離開%s，再開始工作。',
     machine_menu_tooltip: '目前機器：%s（開啟機器選單）',
     machine_offline_hint: '找不到這台機器，請點此重新選擇。',
+    maintenance_overdue: '維護已逾期',
     menu: {
       about: '關於 Beam Studio',
       about_beam_studio: '關於 Beam Studio',

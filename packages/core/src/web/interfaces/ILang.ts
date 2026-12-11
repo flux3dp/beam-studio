@@ -3971,6 +3971,7 @@ export interface ILang {
     job_disabled_in_mode: string;
     machine_menu_tooltip: string;
     machine_offline_hint: string;
+    maintenance_overdue: string;
     menu: {
       about: string;
       about_beam_studio: string;

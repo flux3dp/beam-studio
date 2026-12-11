@@ -4078,6 +4078,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     job_disabled_in_mode: 'Exit %s to prepare the job file.',
     machine_menu_tooltip: 'Current machine: %s (open machine menu)',
     machine_offline_hint: "Can't find this machine. Click to choose another.",
+    maintenance_overdue: 'Maintenance overdue',
     menu: {
       about: 'About Beam Studio',
       about_beam_studio: 'About Beam Studio',

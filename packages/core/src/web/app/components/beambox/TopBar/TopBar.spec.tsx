@@ -24,7 +24,6 @@ jest.mock('./DrawerMenu', () => () => <button type="button">Main menu</button>);
 jest.mock('./FileName', () => () => null);
 jest.mock('./FrameButton', () => () => <button type="button">Framing</button>);
 jest.mock('./GoButton', () => () => <button type="button">Start</button>);
-jest.mock('./MaintenanceButton', () => () => <button type="button">Maintenance Checklist</button>);
 jest.mock('./Menu', () => () => null);
 jest.mock('./PathPreviewButton', () => () => null);
 jest.mock('./SelectMachineButton', () => () => <button type="button">Select Machine</button>);
@@ -84,7 +83,7 @@ describe('TopBar on phones', () => {
       within(topBar)
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual(['Home', 'Select Machine', 'Maintenance Checklist', 'Framing', 'Start']);
+    ).toEqual(['Home', 'Select Machine', 'Framing', 'Start']);
   });
 
   test('desktop web keeps Undo, Redo and Document Settings in the top bar', () => {

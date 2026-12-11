@@ -24,7 +24,6 @@ jest.mock('./DrawerMenu', () => () => <button type="button">DrawerMenu</button>)
 jest.mock('./FileName', () => () => <div>FileName</div>);
 jest.mock('./FrameButton', () => () => <button type="button">Frame</button>);
 jest.mock('./GoButton', () => () => <button type="button">Go</button>);
-jest.mock('./MaintenanceButton', () => () => <button type="button">Maintenance</button>);
 jest.mock('./Menu', () => () => <button type="button">Menu</button>);
 jest.mock('./PathPreviewButton', () => () => <button type="button">PathPreview</button>);
 jest.mock('./SelectMachineButton', () => () => <button type="button">SelectMachine</button>);

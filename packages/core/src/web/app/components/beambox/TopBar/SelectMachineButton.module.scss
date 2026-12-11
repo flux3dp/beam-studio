@@ -27,6 +27,12 @@
   .progress {
     margin-inline: 4px;
   }
+  // the status dot holds the glyph's top corner here, so the maintenance mark takes the bottom one
+  .maintenance-badge {
+    top: auto;
+    bottom: 4px;
+    inset-inline: auto 2px;
+  }
 }
 
 .button {
@@ -101,6 +107,21 @@
       background: transparent;
     }
   }
+  // An essential maintenance task is overdue: a badge on the machine glyph's top corner (the status dot stays
+  // beside the name), cut out of the bar by a ring of the button's own surface. It was the dot on the separate
+  // maintenance button, whose entry now lives in this button's menu.
+  .maintenance-badge {
+    position: absolute;
+    top: 4px;
+    inset-inline-start: 24px;
+    box-sizing: border-box;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: variables.$status-critical;
+    box-shadow: 0 0 0 2px var(--button-surface);
+    pointer-events: none;
+  }
   .dimmed {
     color: #a6a6a6;
   }
@@ -163,6 +184,24 @@
   :global(.ant-dropdown-menu-title-content) {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+  // "● Overdue" at the end of the Maintenance Checklist item: the checklist legend's red, the words kept quiet
+  .overdue {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    color: variables.$tertiary-gray;
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+  .overdue-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: variables.$status-critical;
   }
   :global(.ant-dropdown-menu-item) {
     display: flex;

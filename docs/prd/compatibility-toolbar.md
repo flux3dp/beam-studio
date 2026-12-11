@@ -93,7 +93,7 @@ The following callers share the modified implementation or a changed presentatio
 | `app/icons/object-panel/ObjectPanelIcons.tsx` | ObjectPanel and ObjectPanelItem | Keep existing action symbols. |
 | Same icon registry | ActionsPanelStl, InkBlock, LayerList, LayerContextMenu, dockable Tab | Keep all existing exports and glyph geometry. |
 | `app/icons/top-bar/TopBarIcons.tsx` | Tabs and WelcomePageButton | Use the same line Home glyph in both. |
-| Same icon registry | CommonTools, CanvasTabBar, AutoFocusButton, DocumentButton, FrameButton, GoButton, MaintenanceButton, PathPreviewButton, SelectMachineButton | Preserve previous tool glyphs and sizes outside the specified visual changes. |
+| Same icon registry | CommonTools, CanvasTabBar, AutoFocusButton, DocumentButton, FrameButton, GoButton, ~~MaintenanceButton~~ (removed 2026-12-11, its entry is in the machine menu), PathPreviewButton, SelectMachineButton | Preserve previous tool glyphs and sizes outside the specified visual changes. |
 | Same icon registry | FileName, UserAvatar, UserInfo, ZoomableTopBar, MaintenanceChecklist, ImageDisplay and BackButton | Retain existing document, account and navigation symbols. |
 | `app/components/beambox/TopBar/useMenuData.ts` | Menu | Preserve previous menu order, checked states, accelerators and command IDs. |
 | Same menu data | DrawerMenu | Preserve its nested View and Edit navigation and phone filtering. |

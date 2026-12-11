@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | Phase 1 implemented (PR #931) — usage-aware cadence (Phase 2) and cloud/fleet (Phase 3) still pending; see §12 |
+| **Status** | Phase 1 implemented (PR #931) — usage-aware cadence (Phase 2) and cloud/fleet (Phase 3) still pending; see §12. 2026-12-11: the separate top-bar maintenance button was folded into the machine menu (D13) |
 | **Author** | Product (AI PM agent) |
 | **Created** | 2026-06-30 |
 | **Target product** | Beam Studio (desktop + web) |
 | **Owner area** | Machine workflows / new "Maintenance" subsystem |
 | **Companion PRD** | [maintenance-checklist-phase-2.md](maintenance-checklist-phase-2.md) — usage counters, service intervals and end-of-job reminders (partly implemented on branch simon, 2026-12-10; awaiting product-owner review) |
-| **Related code** | Schedule data: `packages/core/src/web/app/constants/maintenance/` (`index.ts`, `meta.ts`, `tasks.ts`, `types.ts`); status/records engine: `packages/core/src/web/helpers/maintenance/` (`dueStatus.ts`, `records.ts`, `essentialCounts.ts`, `usageTracker.ts`); dialog UI: `packages/core/src/web/app/components/dialogs/MaintenanceChecklist/`; TopBar badge: `packages/core/src/web/app/components/beambox/TopBar/MaintenanceButton.tsx`; supporting infra: `packages/core/src/web/helpers/hooks/useDeviceList.ts`, `packages/core/src/web/helpers/confetti.ts`, `packages/core/src/web/app/constants/deviceEvents.ts`; i18n: `maintenance` namespace in `packages/core/src/web/app/lang/en.ts` |
+| **Related code** | Schedule data: `packages/core/src/web/app/constants/maintenance/` (`index.ts`, `meta.ts`, `tasks.ts`, `types.ts`); status/records engine: `packages/core/src/web/helpers/maintenance/` (`dueStatus.ts`, `records.ts`, `essentialCounts.ts`, `usageTracker.ts`); dialog UI: `packages/core/src/web/app/components/dialogs/MaintenanceChecklist/`; top-bar entry and overdue badge: `packages/core/src/web/app/components/beambox/TopBar/SelectMachineButton.tsx` (machine menu) with `packages/core/src/web/helpers/maintenance/useHasOverdueEssential.ts` (the separate `TopBar/MaintenanceButton.tsx` was removed on 2026-12-11, D13); supporting infra: `packages/core/src/web/helpers/hooks/useDeviceList.ts`, `packages/core/src/web/helpers/confetti.ts`, `packages/core/src/web/app/constants/deviceEvents.ts`; i18n: `maintenance` namespace in `packages/core/src/web/app/lang/en.ts` |
 
 ---
 
@@ -80,8 +80,8 @@ The single most important design choice: each model's checklist is described by 
 
 ### 5.1 Entry points
 - **Menu:** `Machines ▸ <Machine> ▸ Maintenance Checklist…` (per-device action, alongside calibration actions in `menuDeviceActions`), **and/or** `Help ▸ Maintenance Checklist…`.
-- **TopBar indicator:** a small wrench/health icon near `SelectMachineButton`; shows a **red dot** when the connected machine has any *overdue essential* task.
-- **Startup reminder:** *Not in Phase 1* (deferred to avoid early annoyance — D8). The TopBar badge is the only proactive surface at launch; a tuned, opt-out startup reminder may follow in Phase 2.
+- **TopBar:** ~~a small wrench/health icon near `SelectMachineButton`; shows a **red dot** when the connected machine has any *overdue essential* task.~~ *(Changed 2026-12-11, D13.)* Maintenance belongs to the machine, so its top-bar entry is a **Maintenance Checklist** item of the machine menu — the dropdown `SelectMachineButton` opens for a live selected machine in drawing mode (Dashboard, Machine Info, Maintenance Checklist, Machine checklist, Select a machine). When the selected machine has any *overdue essential* task, the machine button carries a small **red badge** on its glyph and the item ends in **● Overdue**. Where the click opens the picker instead (no machine, an offline machine, camera preview, other canvas modes) the checklist stays one menu away: `Machines ▸ <Machine> ▸ Maintenance Checklist…` for a discovered machine, and `Help ▸ Maintenance Checklist…`, which opens on the selected machine (offline included, once it has records) — R3, R22.
+- **Startup reminder:** *Not in Phase 1* (deferred to avoid early annoyance — D8). The TopBar badge (since D13, on the machine button) is the only proactive surface at launch; a tuned, opt-out startup reminder may follow in Phase 2.
 
 ### 5.2 Main dialog (default state)
 
@@ -233,7 +233,7 @@ This is the capability paper and competitors structurally cannot offer.
 - **R1** A new `maintenance` i18n namespace in `lang/en.ts` holds all strings (title, areas, task names/key-points, statuses, actions, feedback copy).
 - **R2** The dialog is registered in `dialog-caller.tsx` (e.g. `showMaintenanceChecklist(initialMachineKey?)`) and built on the existing `DraggableModal` pattern.
 - **R3** Open from **both** `Machines ▸ <Machine> ▸ Maintenance Checklist…` and `Help ▸ Maintenance Checklist…` (D7). When opened via the device menu, preselect that machine; when opened via Help, default to the connected machine (or read/plan mode if none).
-- **R4** A TopBar health indicator shows a red dot when the connected machine has ≥1 **overdue essential** task; clicking it opens the dialog for that machine.
+- **R4** ~~A TopBar health indicator shows a red dot when the connected machine has ≥1 **overdue essential** task; clicking it opens the dialog for that machine.~~ *(Changed 2026-12-11, D13.)* The top bar's machine button shows a red badge when the selected machine has ≥1 **overdue essential** task, in every state of the button (live, offline, camera preview); the button's description and tooltip add "Maintenance overdue". In the machine menu (live selected machine, drawing mode) the **Maintenance Checklist** item opens the dialog for that machine and, while a task is overdue, ends in "● Overdue".
 - **R5** *(Deferred to Phase 2 — D8.)* A startup reminder is **not** shipped in Phase 1. Overdue essential maintenance is surfaced passively via the TopBar badge (R4) only. When introduced, it must be opt-out (pref `should_remind_maintenance`), fire at most once per session, and be tuned to avoid annoyance.
 
 **Schedule data (model-driven)**
@@ -288,14 +288,14 @@ This is the capability paper and competitors structurally cannot offer.
 
 - **Adoption:** % of active machines with ≥1 maintenance record within 30 days of release; weekly dialog opens per active machine.
 - **Engagement / behavior change:** median # of essential tasks "OK" per machine over time (target: rises); % machines reaching "all essential OK."
-- **Findability:** opens via TopBar badge vs. menu; startup-reminder click-through.
+- **Findability:** opens via the machine menu's item vs. the Machines and Help menus; startup-reminder click-through.
 - **Reliability / hardware:** support-ticket volume tagged tube/mirror/chiller/"weak cut" (target: down vs. baseline); reduction in tube-replacement claims attributable to neglect (qualitative w/ support).
 - **Data-model validation (G3):** time (in PRs/days) to add a new model's schedule (target: data-only, no UI change).
 
 ## 12. Rollout
 
 - **Phase 0 — Foundations:** ✅ **Shipped (PR #931).** `MaintenanceSchedule`/`Cadence` types, status engine, storage key, i18n namespace, `dialog-caller` registration.
-- **Phase 1 — Core (this PRD's MVP):** ✅ **Shipped (PR #931).** dialog UI, schedules for **9 models** (Ador, beamo, beamo II, Beambox, Beambox Pro, Beambox II, HEXA, HEXA RF, Promark — FLUX-authored only, exceeding the original Beambox II + HEXA scope), per-machine records, Mark-done/Pass-Fail, material-driven lube cadence, machine dropdown, per-task toasts + health celebration, **both** Machines + Help menu entries **and** the TopBar badge, Print/PDF. **No startup reminder.** `per_operation` uses a usage gate off the `'device'` job-start bus (`lastUsedAt`) rather than a pure elapsed-time proxy.
+- **Phase 1 — Core (this PRD's MVP):** ✅ **Shipped (PR #931).** dialog UI, schedules for **9 models** (Ador, beamo, beamo II, Beambox, Beambox Pro, Beambox II, HEXA, HEXA RF, Promark — FLUX-authored only, exceeding the original Beambox II + HEXA scope), per-machine records, Mark-done/Pass-Fail, material-driven lube cadence, machine dropdown, per-task toasts + health celebration, **both** Machines + Help menu entries **and** the TopBar badge (folded into the machine menu on 2026-12-11, D13), Print/PDF. **No startup reminder.** `per_operation` uses a usage gate off the `'device'` job-start bus (`lastUsedAt`) rather than a pure elapsed-time proxy.
 - **Phase 2 — Usage-aware:** operation-day counter + engraving-hours from job/monitor events; "whichever comes first"; smarter `per_operation`. Introduce the **tuned, opt-out startup reminder** (deferred from Phase 1).
 - **Phase 3 — Cloud & fleet:** remote-fetchable schedules (update tables without release, like material presets); optional account-level sync of records across computers; multi-user "by" attribution; possible store deep-links for consumables.
 
@@ -321,13 +321,14 @@ This is the capability paper and competitors structurally cannot offer.
 - **D4** Material-dependent lube cadence is driven by a per-machine **primary material** (default strictest).
 - **D5** Positive feedback = per-task toast + machine-level "all essential OK" celebration with a health meter.
 - **D6** `per_operation` ships as a day-proxy in Phase 1; real usage signal in Phase 2.
-- **D7** Entry points: **both** the Machines menu and the Help menu, **plus** the TopBar overdue badge — all in Phase 1. *(Resolves O1.)*
+- **D7** Entry points: **both** the Machines menu and the Help menu, **plus** the TopBar overdue badge — all in Phase 1. *(Resolves O1.)* *(Top-bar entry changed by D13.)*
 - **D8** **No startup reminder in Phase 1**, to avoid early annoyance; the passive TopBar badge is the only proactive surface. A tuned, opt-out reminder may follow in Phase 2. *(Resolves O2.)*
 - **D9** Second launch model is **HEXA** (its checklist article already exists). *(Resolves O5.)*
 - **D10** Phase 1 schedules are **FLUX-authored only**; no user-defined/edited tasks until a later phase. *(Resolves O4.)*
 
 - **D11** **Due-soon window** = `clamp(15% of interval, min 1 day, max 14 days)`. *(Resolves O3.)*
 - **D12** "Engrave a sample file monthly" is presented as **advice** (intro/help text), not a tracked task. *(Resolves O6.)*
+- **D13** *(2026-12-11, product owner: 「維護檢查表 ICON BUTTON 可以改收到選擇機器的下拉選單裡，他屬於機器的 SUBSET。」)* The separate Maintenance Checklist icon button leaves the top bar. Its entry becomes an item of the machine menu (after Machine Info, as in `Machines ▸ <Machine>`), and its red dot becomes a badge on the machine button's glyph plus "● Overdue" on the item. The click behaviour of the machine button does not change: states without the menu still open the picker, and reach the checklist through the Machines and Help menus.
 
 **Open questions**
 - *(none currently — all resolved)*
