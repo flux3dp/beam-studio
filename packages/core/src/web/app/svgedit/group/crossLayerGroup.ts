@@ -186,6 +186,29 @@ export const splitIntoUnits = <T extends Element>(elems: T[]): T[][] => {
 };
 
 /**
+ * Records a turn of all the elements together on each outermost group that is among them whole:
+ * alone, next to other objects in a multi-selection, or as one object of Smart Nest. Returns the
+ * members with the attribute value they had, for the undo command.
+ */
+export const rotateWholeGroups = (
+  elems: Element[],
+  angle: number,
+): Array<{ elem: Element; oldAngles: null | string }> =>
+  splitIntoUnits(elems).flatMap((unit) => {
+    const id = getWholeGroupId(unit);
+
+    if (!id) return [];
+
+    return unit.map((elem) => {
+      const oldAngles = elem.getAttribute(GROUP_ANGLES_ATTR);
+
+      rotateGroup(elem, id, angle);
+
+      return { elem, oldAngles };
+    });
+  });
+
+/**
  * Gives the elements fresh group ids so that copies do not join the group they were copied from.
  * One old id maps to one new id within a call, which keeps nested structure intact.
  */

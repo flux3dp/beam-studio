@@ -27,6 +27,12 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   },
 }));
 
+const mockGetRotationAngle = jest.fn();
+
+jest.mock('../transform/rotation', () => ({
+  getRotationAngle: (...args: any[]) => mockGetRotationAngle(...args),
+}));
+
 import { wrapGroupsAsUnits } from './groupUnits';
 
 const el = (id: string) => document.getElementById(id)!;
@@ -35,6 +41,7 @@ const childIds = (id: string) => Array.from(el(id).children).map((child) => chil
 describe('wrapGroupsAsUnits', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetRotationAngle.mockReturnValue(0);
     // group xg = {a1, a3, b1}; a2 is ungrouped
     document.body.innerHTML = `
       <svg id="svgcontent">
@@ -68,6 +75,17 @@ describe('wrapGroupsAsUnits', () => {
     expect(childIds('layerA')).toEqual(['a1', 'a2', 'a3']);
     expect(childIds('layerB')).toEqual(['b1', 'b2']);
     expect(el('b1').hasAttribute('visibility')).toBe(false);
+  });
+
+  test('unwrap records the turn of the wrapper on the group', () => {
+    mockGetRotationAngle.mockReturnValue(30);
+
+    const { unwrap } = wrapGroupsAsUnits([el('a1'), el('a2'), el('a3'), el('b1')]);
+
+    unwrap();
+
+    expect(['a1', 'a3', 'b1'].map((id) => el(id).getAttribute('data-group-angles'))).toEqual(['30', '30', '30']);
+    expect(el('a2').hasAttribute('data-group-angles')).toBe(false);
   });
 
   test('without a cross-layer group nothing is wrapped', () => {

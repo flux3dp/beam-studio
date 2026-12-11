@@ -11,6 +11,7 @@ import {
   leaveGroup,
   remapGroupIds,
   rotateGroup,
+  rotateWholeGroups,
   setGroupIds,
   splitIntoUnits,
 } from './crossLayerGroup';
@@ -173,6 +174,20 @@ describe('crossLayerGroup', () => {
       expect(angles('a1')).toBe('40');
       expect(el('b2').hasAttribute('data-group-ids')).toBe(false);
       expect(angles('b2')).toBeNull();
+    });
+
+    test('rotateWholeGroups records the turn on a whole group, also next to other objects', () => {
+      // the reviewer's case: a group turned together with an ungrouped object
+      const changed = rotateWholeGroups([el('a1'), el('b1'), el('b2'), el('a2')], 30);
+
+      expect(['a1', 'b1', 'b2'].map(angles)).toEqual(['30 0', '30 0', '30']);
+      expect(angles('a2')).toBeNull();
+      expect(changed).toEqual(['a1', 'b1', 'b2'].map((id) => ({ elem: el(id), oldAngles: null })));
+    });
+
+    test('rotateWholeGroups leaves a group alone when only part of it is turned', () => {
+      expect(rotateWholeGroups([el('a1'), el('b1'), el('a2')], 30)).toEqual([]);
+      expect(angles('a1')).toBeNull();
     });
 
     test('copyGroupIds copies the angles too', () => {

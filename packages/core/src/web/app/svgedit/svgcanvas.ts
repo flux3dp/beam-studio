@@ -67,13 +67,7 @@ import type ISVGConfig from '@core/interfaces/ISVGConfig';
 import autoAlign from './autoAlign';
 import canvasBackground from './canvasBackground';
 import currentFileManager from './currentFileManager';
-import {
-  copyGroupIds,
-  getSelectedGroup,
-  GROUP_ANGLES_ATTR,
-  rotateGroup,
-  splitIntoUnits,
-} from './group/crossLayerGroup';
+import { copyGroupIds, GROUP_ANGLES_ATTR, rotateWholeGroups, splitIntoUnits } from './group/crossLayerGroup';
 import history from './history/history';
 import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
@@ -2642,15 +2636,17 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     var changes;
 
     // A cross-layer group has no element to keep its rotation on: it is turned as a temporary
-    // group, so its members remember how far, for the angle field to show and count from.
-    const selectedGroup = gangle && g.getAttribute('data-tempgroup') === 'true' ? getSelectedGroup(g) : null;
+    // group, so its members remember how far, for the angle field to show and count from. Also
+    // when it is turned together with other objects.
+    if (gangle && g.getAttribute('data-tempgroup') === 'true') {
+      const selected = Array.from(g.children as HTMLCollectionOf<Element>).filter(
+        (child) => !child.hasAttribute('data-imageborder'),
+      );
 
-    selectedGroup?.members.forEach((member) => {
-      const oldAngles = member.getAttribute(GROUP_ANGLES_ATTR);
-
-      rotateGroup(member, selectedGroup.id, gangle);
-      batchCmd.addSubCommand(new history.ChangeElementCommand(member, { [GROUP_ANGLES_ATTR]: oldAngles }));
-    });
+      rotateWholeGroups(selected, gangle).forEach(({ elem: member, oldAngles }) => {
+        batchCmd.addSubCommand(new history.ChangeElementCommand(member, { [GROUP_ANGLES_ATTR]: oldAngles }));
+      });
+    }
 
     for (i = 0; i < len; i++) {
       var elem = children[i];
