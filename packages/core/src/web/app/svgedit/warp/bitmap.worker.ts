@@ -1,6 +1,6 @@
 import grayscale from '@core/helpers/grayscale';
 
-import type { BitmapRequest, BitmapResult } from './bitmap';
+import type { WorkerRequest, BitmapResult } from './bitmap';
 import { createField, normalize } from './utils/field';
 import { checkSize, resample } from './utils/raster';
 
@@ -16,12 +16,9 @@ async function encode(canvas: OffscreenCanvas) {
   });
 }
 
-self.onmessage = async ({ data: { box, image, points } }: MessageEvent<BitmapRequest>) => {
+self.onmessage = async ({ data: { box, image, points, blob } }: MessageEvent<WorkerRequest>) => {
   try {
-    const response = await fetch(image.source);
-
-    if (!response.ok) throw new Error('Image load failed');
-    const bitmap = await createImageBitmap(await response.blob());
+    const bitmap = await createImageBitmap(blob);
     const { height, width } = bitmap;
 
     checkSize(width, height);

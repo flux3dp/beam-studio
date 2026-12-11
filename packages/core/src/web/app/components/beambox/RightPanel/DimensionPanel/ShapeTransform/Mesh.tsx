@@ -5,6 +5,8 @@ import { sprintf } from 'sprintf-js';
 import type { Scene } from '@core/app/svgedit/warp/scene';
 import type { Field, Point } from '@core/app/svgedit/warp/utils/field';
 
+import BitmapPreview from './BitmapPreview';
+import type { BitmapResults } from './useBitmapPreview';
 import styles from './ShapeTransform.module.scss';
 
 interface MeshProps {
@@ -16,13 +18,14 @@ interface MeshProps {
   editable: boolean;
   onMove: (index: number, p: Point) => void;
   onDrag: (active: boolean) => void;
-  children?: React.ReactNode;
+  images?: BitmapResults;
+  showOriginal: boolean;
 }
 
 const list = (points: Point[]) => points.map(({x,y}) => x + ',' + y).join(' ');
 const directions: Record<string, Point> = { ArrowDown:{x:0,y:1},ArrowLeft:{x:-1,y:0},ArrowRight:{x:1,y:0},ArrowUp:{x:0,y:-1} };
 
-export default function Mesh({ children, scene, points, field, paths, handleLabel, editable, onMove, onDrag }: MeshProps) {
+export default function Mesh({ images, showOriginal, scene, points, field, paths, handleLabel, editable, onMove, onDrag }: MeshProps) {
   const { box } = scene;
   const [view,setView] = useState({ zoom:1, x:0, y:0 });
   const svg = useRef<SVGSVGElement>(null);
@@ -89,10 +92,9 @@ export default function Mesh({ children, scene, points, field, paths, handleLabe
   return <svg ref={svg} className={styles.mesh} viewBox={[x,y,w,h].join(' ')}
     onPointerDown={(e)=>down(e,-1)} onPointerMove={move} onPointerUp={finish} onPointerCancel={finish} onLostPointerCapture={finish}
     onWheel={(e)=>setView({...view,zoom:Math.max(0.125,Math.min(8,view.zoom*Math.exp(-0.002*e.deltaY)))})}>
-    {scene.leaves.map((leaf,i) => leaf.segments && <path key={i} d={paths[i]} vectorEffect="non-scaling-stroke"
+    {scene.leaves.map((leaf,i) => leaf.image ? <BitmapPreview key={i} image={leaf.image} result={images?.get(leaf)} field={field} box={box} original={showOriginal}/> : <path key={i} d={paths[i]} vectorEffect="non-scaling-stroke"
       fill={leaf.element.getAttribute('fill') || 'none'} fillRule={leaf.element.getAttribute('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero'}
       fillOpacity={leaf.element.getAttribute('fill-opacity') ?? 1} stroke={leaf.element.getAttribute('stroke') || 'currentColor'} />)}
-    {children}
     {net.map((line,i) => <polyline key={i} className={styles.net} points={list(line)} />)}
     {edges.map((line,i) => <polyline key={i} className={styles.edge} points={list(line)} />)}
     {editable && points.map((p,i) => <g key={i} className={styles.handle} role="button" tabIndex={0}

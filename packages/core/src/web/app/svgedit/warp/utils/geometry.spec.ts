@@ -119,3 +119,20 @@ test('shear raster leaves transparent exterior and finishes progress, dimensions
   expect(() => checkSize(9000, 1)).toThrow();
   expect(() => resample(src, f, [], 1)).toThrow();
 });
+
+test.each([2,4] as const)('a colour landmark follows the nonlinear %i by %i field',side=>{
+  const input = {width:101,height:101,data:new Uint8ClampedArray(101*101*4)};
+  const points = grid({x:0,y:0,width:101,height:101},side);
+  if(side===2)points[1].x-=24;
+  else points[5].y+=25;
+  for(let y=47;y<=53;y++)for(let x=47;x<=53;x++){
+    input.data.set([200,80,10,255],4*(x+101*y));
+  }
+  const field=createField(points);
+  const output=resample(input,field,frame,1);
+  const landmark=field.map(0.5,0.5);
+  const x=Math.floor((landmark.x-output.box.x)*output.pixels.width/output.box.width);
+  const y=Math.floor((landmark.y-output.box.y)*output.pixels.height/output.box.height);
+  const index=4*(x+output.pixels.width*y);
+  expect(Array.from(output.pixels.data.slice(index,index+4))).toEqual([200,80,10,255]);
+});

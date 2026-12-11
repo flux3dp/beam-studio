@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import english from '@core/app/lang/en';
 import { commit } from '@core/app/svgedit/warp/commit';
@@ -55,4 +55,56 @@ test('Escape discards the draft',async()=>{
   fireEvent.keyDown(point,{key:'Escape'});
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(commit).not.toHaveBeenCalled();
+});
+
+test('bitmap drag hides the source until release, newer edits cancel the old request and Apply reuses the result', async()=>{
+  const box = { x:0,y:0,width:100,height:60 };
+  const leaf = {element:elem,image:{corners:[{x:0,y:0},{x:100,y:0},{x:0,y:60}],source:'original',display:'display',aspect:'none',fullColor:false,shading:true,threshold:128,width:100,height:60}};
+  jest.mocked(prepareScene).mockResolvedValue({box,selected:elem,templates:[elem],roots:[elem],leaves:[leaf]});
+  const results = new Map([[leaf,{box,display:'warped',source:'warped-original',pixels:6000}]]);
+  const calls: Array<(images:typeof results)=>void> = [];
+  jest.mocked(renderImages).mockImplementation(()=>new Promise(resolve=>calls.push(resolve)));
+  render(<ShapeTransform elem={elem}/>);
+  fireEvent.click(screen.getByRole('button',{name:t.title}));
+  const radio = await screen.findByRole('radio',{name:t.warp});
+  await waitFor(()=>expect(radio).toBeEnabled());
+  fireEvent.click(radio);
+  const handle = screen.getAllByRole('button',{name:/Control point/})[0];
+  const svg = handle.closest('svg')!;
+  const pointer = (type:string,x:number) => {
+    const event = new MouseEvent(type,{bubbles:true,button:0,clientX:x,clientY:0});
+    Object.assign(event,{pointerId:1,isPrimary:true});
+    fireEvent(handle,event);
+  };
+  Object.assign(handle,{setPointerCapture:jest.fn(),focus:jest.fn()});
+  Object.assign(svg,{getScreenCTM:()=>({inverse:()=>({})})});
+  const originalPoint = window.DOMPoint;
+  Object.defineProperty(window,'DOMPoint',{configurable:true,value:class {
+    constructor(public x:number,public y:number){}
+    matrixTransform(){return this;}
+  }});
+  try {
+    expect(svg.querySelector('image')?.getAttribute('href')).toBe('display');
+    pointer('pointerdown',0);
+    pointer('pointermove',2);
+    expect(svg.querySelector('image')).toBeNull();
+    expect(renderImages).not.toHaveBeenCalled();
+    pointer('pointerup',2);
+    await waitFor(()=>expect(renderImages).toHaveBeenCalledTimes(1));
+    const stale = jest.mocked(renderImages).mock.calls[0][2];
+    pointer('pointerdown',2);
+    expect(stale.aborted).toBe(true);
+    pointer('pointerup',5);
+    await waitFor(()=>expect(renderImages).toHaveBeenCalledTimes(2));
+    await act(async()=>calls[0](results));
+    expect(svg.querySelector('image')).toBeNull();
+    expect(screen.getByRole('button',{name:'Apply'})).toBeDisabled();
+    await act(async()=>calls[1](results));
+    expect(svg.querySelector('image')?.getAttribute('href')).toBe('warped');
+    fireEvent.click(screen.getByRole('button',{name:'Apply'}));
+    expect(renderImages).toHaveBeenCalledTimes(2);
+    expect(commit).toHaveBeenCalledTimes(1);
+  } finally {
+    Object.defineProperty(window,'DOMPoint',{configurable:true,value:originalPoint});
+  }
 });

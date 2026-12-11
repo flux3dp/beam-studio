@@ -18,6 +18,11 @@ export interface BitmapRequest {
   points: Point[];
 }
 
+export interface WorkerRequest extends Omit<BitmapRequest,'image'> {
+  image: Omit<BitmapInput,'source'|'display'>;
+  blob: Blob;
+}
+
 export interface BitmapResult {
   box: Box;
   source: string;
@@ -27,7 +32,13 @@ export interface BitmapResult {
 
 type Reply = { progress: number } | { result: BitmapResult } | { error: string };
 
-export function renderBitmap(request: BitmapRequest, signal: AbortSignal, progress: (percent: number) => void): Promise<BitmapResult> {
+export async function renderBitmap(request: BitmapRequest, signal: AbortSignal, progress: (percent: number) => void): Promise<BitmapResult> {
+  // Fetch in the document that owns the object URL. Workers receive an immutable
+  // blob through structured clone, including on Electron file-origin documents.
+  const { source, display: _display, ...image } = request.image;
+  const response = await fetch(source,{signal});
+  if (!response.ok) throw new Error('Image load failed');
+  const blob = await response.blob();
   return new Promise((resolve, reject) => {
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
     const worker = new Worker(new URL('./bitmap.worker.ts', import.meta.url));
@@ -54,6 +65,6 @@ export function renderBitmap(request: BitmapRequest, signal: AbortSignal, progre
       finish();
       reject(new Error(event.message));
     };
-    worker.postMessage(request);
+    worker.postMessage({image,blob,points:request.points,box:request.box} satisfies WorkerRequest);
   });
 }
