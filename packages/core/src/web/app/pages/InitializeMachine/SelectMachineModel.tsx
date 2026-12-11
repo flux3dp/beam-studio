@@ -57,6 +57,8 @@ const SelectMachineModel = (): React.JSX.Element => {
 
     store.set('pickedDevice', { ipaddr, uuid });
     store.set('modelAnnotation', {});
+    // a new pick starts its address page afresh, not with an address typed for an earlier choice
+    editorFlow?.setTypedIp('');
     navigate(`#/initialize/connect/connect-machine-ip?${new URLSearchParams({ model, via: 'found' })}`);
   };
 

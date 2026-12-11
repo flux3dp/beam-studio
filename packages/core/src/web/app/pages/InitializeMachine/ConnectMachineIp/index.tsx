@@ -88,10 +88,12 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
   // Read once: the store is cleared on leaving, and a reload or deep link has none (then back to the picker)
   const [pickedDevice] = useState(() => (isFound ? useInitializeMachineStore.getState().pickedDevice : null));
   const isMissingPick = isFound && !pickedDevice;
-  // over the editor an address typed earlier in the same attempt is still there after going Back
-  const [ipValue, setIpValue] = useState(pickedDevice?.ipaddr ?? editorFlow?.typedIp ?? '');
+  // over the editor an address typed (or a machine chosen) on this page earlier in the same attempt is still
+  // there after going Back from the review: it wins over the machine first picked, which the user moved away from
+  const resumedIp = editorFlow?.typedIp || null;
+  const [ipValue, setIpValue] = useState(resumedIp ?? pickedDevice?.ipaddr ?? '');
   // Editing the address after a failed test makes it a manual test, open to any machine at that address
-  const [isIpEdited, setIsIpEdited] = useState(false);
+  const [isIpEdited, setIsIpEdited] = useState(Boolean(pickedDevice && resumedIp));
   const resumeRoute = useMemo(() => getResumeRoute(model, isUsb, urlParams), [model, isUsb, urlParams]);
 
   // A picked machine is not a step to resume: its address comes from discovery, not from a guide
@@ -180,9 +182,10 @@ const ConnectMachineIp = (): null | React.JSX.Element => {
 
   // A machine picked from the found list: fill in its address, then test it once the field holds it.
   // One picked on the machine picker arrives with its address filled in and is tested once.
-  const [autoStartIp, setAutoStartIp] = useState<null | string>(pickedDevice?.ipaddr ?? null);
+  const [autoStartIp, setAutoStartIp] = useState<null | string>(resumedIp ? null : (pickedDevice?.ipaddr ?? null));
   const handleSelectFound = ({ ipaddr }: IDeviceInfo) => {
     setIpValue(ipaddr);
+    editorFlow?.setTypedIp(ipaddr);
     // a machine chosen here is tested like a typed address, not tied to the one picked earlier
     setIsIpEdited(true);
     setAutoStartIp(ipaddr);
