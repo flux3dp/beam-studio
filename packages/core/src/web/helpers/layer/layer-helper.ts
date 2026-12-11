@@ -88,18 +88,22 @@ export const getLayerName = (layer: Element): string => {
 export const createLayer = (
   name: string,
   opts: HistoryActionOptions & {
+    /** start from this layer's parameters instead of the defaults; the new layer keeps its own colour */
+    configFrom?: Element;
     hexCode?: string;
     initConfig?: boolean;
     isFullColor?: boolean;
   } = {},
 ): { layer: SVGGElement; name: string } => {
-  const { hexCode, initConfig, isFullColor = false, ...historyOptions } = opts;
+  const { configFrom, hexCode, initConfig, isFullColor = false, ...historyOptions } = opts;
   const batchCmd = new history.BatchCommand('Create Layer');
   const newLayer = layerManager.createLayer(name, { parentCmd: batchCmd })!;
   const layerElement = newLayer.getGroup();
   const finalName = newLayer.getName();
 
-  if (initConfig) initLayerConfig(layerElement);
+  // the colour is set below, so the one cloneLayerConfig copies along does not stay
+  if (configFrom) cloneLayerConfig(finalName, configFrom);
+  else if (initConfig) initLayerConfig(layerElement);
 
   if (name && /^#([0-9a-f]{3}){1,2}$/i.test(name)) {
     newLayer.setColor(name);
