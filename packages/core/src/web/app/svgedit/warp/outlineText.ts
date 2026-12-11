@@ -15,7 +15,17 @@ export async function outlineText(el: SVGElement): Promise<string> {
         span.localName !== 'tspan' ||
         span.children.length ||
         span.getAttribute('lengthAdjust') === 'spacingAndGlyphs' ||
-        span.getAttributeNames().some((attr) => !spanAttributes.has(attr)),
+        span
+          .getAttributeNames()
+          .some(
+            (attr) =>
+              !spanAttributes.has(attr) &&
+              !(
+                attr === 'vector-effect' &&
+                span.getAttribute(attr) === 'non-scaling-stroke' &&
+                el.getAttribute(attr) === 'non-scaling-stroke'
+              ),
+          ),
     )
   ) {
     throw new Error('Unsupported text layout');

@@ -2,6 +2,9 @@ import { SVGPathData } from 'svg-pathdata';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
 
+import setElementsColor from '@core/helpers/color/setElementsColor';
+import { symbolDisplayStyle } from '@core/helpers/symbol-helper/symbolDisplayStyle';
+
 import { renderBitmap } from './bitmap';
 import { commit } from './commit';
 import { bake, prepareScene, renderImages } from './scene';
@@ -9,6 +12,8 @@ import { createField, grid, shearGrid } from './utils/field';
 
 jest.mock('./outlineText', () => ({ outlineText: jest.fn(async () => 'M5 5h10v5z') }));
 jest.mock('./bitmap', () => ({ renderBitmap: jest.fn() }));
+jest.mock('@core/helpers/image/updateImageDisplay', () => jest.fn());
+jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({}));
 jest.mock('@core/app/svgedit/selection', () => ({
   clearSelection: jest.fn(),
   getSelectedElements: jest.fn(),
@@ -185,4 +190,165 @@ test('an axis-aligned line has a usable centered mesh and can be sheared', async
   expect(commands).toHaveLength(2);
   expect(commands[0]).toMatchObject({ x: expect.closeTo(-5), y: 5 });
   expect(commands[1]).toMatchObject({ x: expect.closeTo(45), y: 55 });
+});
+
+// Attribute sets from the editor's drawing tools and Elements library on the default layer.
+test.each([
+  ['rect', 'x="26" y="47" width="23" height="18" fill="none" fill-opacity="0"'],
+  ['ellipse', 'cx="98" cy="74" rx="11" ry="9" fill="none" fill-opacity="0"'],
+  [
+    'polygon',
+    'cx="149" cy="83" edge="34" orient="x" shape="regularPoly" sides="5" angle_offset=".66" points="171,101 139,111 119,82 141,55 168,63" fill="none" fill-opacity="0"',
+  ],
+  ['line', 'x1="210" x2="233" y1="101" y2="119" fill="none"'],
+  [
+    'path',
+    'd="M27 11C29 13 30 14 31 12" cursor="" data-segInfo="{}" data-nodeTypes=\'{"0":0,"1":2}\' fill="none" fill-opacity="0"',
+  ],
+  ['ellipse', 'cx="2000" cy="1875" rx="250" ry="250" data-ratiofixed="true" fill="#333333" fill-opacity="1"'],
+])('bakes the editor-created %s with its layer paint', async (tag, attrs) => {
+  const root = load(
+    '<' +
+      tag +
+      ' id="object" ' +
+      attrs +
+      ' stroke="#333333" vector-effect="non-scaling-stroke" style="pointer-events:inherit"/>',
+  );
+  const scene = await prepareScene(root);
+
+  bake(scene, createField(shearGrid(scene.box, 15, 0)), new Map());
+
+  const path = scene.templates[0];
+
+  expect(path.localName).toBe('path');
+  expect(path.getAttribute('d')).toMatch(/^M/);
+  expect(path.getAttribute('fill')).toBe(root.getAttribute('fill'));
+  expect(path.getAttribute('stroke')).toBe('#333333');
+  expect(path.hasAttribute('data-nodeTypes')).toBe(false);
+});
+
+test.each([
+  {
+    color: '#333333',
+    filter: 'url(#filter#333333)',
+    fullColor: false,
+    ink: '',
+    source: 'data:image/png;base64,converted',
+  },
+  { color: '#ab1234', filter: 'url(#filter#ab1234)', fullColor: false, ink: '', source: 'blob:imported' },
+  { color: '#000', filter: null, fullColor: false, ink: '', source: 'blob:imported' },
+  { color: '#333333', filter: null, fullColor: true, ink: '', source: 'blob:printing' },
+  ...['c', 'm', 'y'].map((ink) => ({
+    color: '#333333',
+    filter: 'url(#printing-color-filter-' + ink + ')',
+    fullColor: true,
+    ink,
+    source: 'blob:printing',
+  })),
+])(
+  'retains the bitmap display state for $source on layer $color (ink "$ink") on Apply and Redo',
+  async ({ color, filter, fullColor, ink, source }) => {
+    const root = load(
+      '<image id="object" style="pointer-events:inherit" width="40" height="40" x="10" y="20" preserveAspectRatio="none" data-ratiofixed="true" data-threshold="254" data-shading="true"/>',
+    );
+
+    document.body.insertAdjacentHTML('afterbegin', '<svg id="svg_defs"><defs/></svg>');
+    root.parentElement!.setAttribute('data-color', color);
+    root.setAttribute('origImage', source);
+    root.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', 'display');
+
+    if (fullColor) {
+      root.parentElement!.setAttribute('data-fullcolor', '1');
+      root.setAttribute('data-fullcolor', '1');
+      root.setAttribute('display-fullcolor', '1');
+    }
+
+    if (ink) root.setAttribute('data-color', ink);
+
+    await setElementsColor([root], color, fullColor);
+
+    const scene = await prepareScene(root);
+    const leaf = scene.leaves[0];
+
+    expect(leaf.image).toMatchObject({ filter: filter ?? undefined, fullColor, source });
+    bake(
+      scene,
+      createField(shearGrid(scene.box, 15, 0)),
+      new Map([[leaf, { box: scene.box, display: 'new-display', pixels: 1600, source: 'new-source' }]]),
+    );
+    commit(scene, undoManager.getRevision());
+    expect(scene.templates[0].getAttribute('filter')).toBe(filter);
+    expect(scene.templates[0].getAttribute('origImage')).toBe('new-source');
+    expect(undoManager.undo()).toBe(true);
+    expect(document.getElementById('object')).toBe(root);
+    expect(undoManager.redo()).toBe(true);
+    expect(document.getElementById('object')?.getAttribute('filter')).toBe(filter);
+  },
+);
+
+test.each([
+  'filter="url(#custom)"',
+  'filter="url(#filter#abcdef)"',
+  'filter="url(#printing-color-filter-y)"',
+  'mask="url(#mask)"',
+  'clip-path="url(#clip)"',
+  'style="filter:url(#custom)"',
+])('refuses an image with foreign appearance %s in a group', async (attr) => {
+  const root = load('<g id="object"><image ' + attr + ' width="10" height="20"/></g>');
+
+  root.parentElement!.setAttribute('data-color', '#333333');
+  root.firstElementChild!.setAttribute('origImage', 'source');
+  await expect(prepareScene(root)).rejects.toThrow();
+});
+
+test.each(['#333333', '#000'])('expands an imported wireframe using its effective stroke %s', async (stroke) => {
+  const root = load('<use id="object" data-svg="true" data-ratiofixed="true" data-wireframe="true"/>');
+
+  root.parentElement!.setAttribute('data-color', '#333333');
+  root.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#svg_symbol');
+  document
+    .querySelector('svg')!
+    .insertAdjacentHTML(
+      'afterbegin',
+      '<defs><symbol id="svg_symbol"><defs><style></style></defs><g transform="scale(3.52778)" viewBox="null"><path data-wireframe="true" stroke="' +
+        stroke +
+        '" fill-opacity="0" fill="none" vector-effect="non-scaling-stroke" d="M10 20L70 60L95 10Z"/></g></symbol></defs>',
+    );
+
+  const symbol = document.querySelector('symbol')!;
+  const style = symbol.querySelector('style')!;
+
+  style.textContent = symbolDisplayStyle(symbol);
+
+  const scene = await prepareScene(root);
+
+  bake(scene, createField(shearGrid(scene.box, 20, 0)), new Map());
+
+  const path = scene.templates[0].querySelector('path')!;
+
+  expect(path.getAttribute('stroke')).toBe(stroke);
+  expect(path.getAttribute('fill')).toBe('none');
+  expect(path.getAttribute('stroke-width')).toBe('1');
+  style.textContent += ' path { opacity: .25 }';
+  await expect(prepareScene(root)).rejects.toThrow();
+});
+
+test('a user filter is rejected even if its ID matches the reserved layer tint', async () => {
+  const root = load('<image id="object" width="10" height="20" filter="url(#filter#333333)"/>');
+
+  root.parentElement!.setAttribute('data-color', '#333333');
+  root.setAttribute('origImage', 'source');
+  document
+    .querySelector('svg')!
+    .insertAdjacentHTML(
+      'afterbegin',
+      '<defs><filter id="filter#333333"><feGaussianBlur stdDeviation="2"/></filter></defs>',
+    );
+  await expect(prepareScene(root)).rejects.toThrow('Unsupported appearance');
+});
+
+test.each(['filter', 'clip-path', 'mask'])('protects a selected child of a group with inline %s', async (property) => {
+  const root = load('<g style="' + property + ':url(#custom)"><path id="object" d="M0 0L10 20"/></g>');
+
+  await expect(prepareScene(root)).rejects.toThrow();
 });

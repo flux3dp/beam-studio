@@ -4,8 +4,10 @@ import { SVGPathData } from 'svg-pathdata';
 import NS from '@core/app/constants/namespaces';
 import { elementMatrix, segmentPath, shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes, readPattern } from '@core/app/svgedit/dashes/pattern';
+import { getPrintingColorFilterId } from '@core/helpers/color/printingColorFilter';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import getRealSymbol from '@core/helpers/symbol-helper/getRealSymbol';
+import { symbolDisplayStyle } from '@core/helpers/symbol-helper/symbolDisplayStyle';
 
 import type { BitmapInput, BitmapResult } from './bitmap';
 import { renderBitmap } from './bitmap';
@@ -15,7 +17,7 @@ import { mapPath, preparePath } from './utils/path';
 import { MAX_PIXELS } from './utils/raster';
 
 const protectedSelector =
-  '[data-stl],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],[filter],[data-pnc-hidden],[data-pnc-cut],[data-pass-through],[data-textpath],[data-tabs],[data-stl-source]';
+  '[data-stl],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],:not(image)[filter],[data-pnc-hidden],[data-pnc-cut],[data-pass-through],[data-textpath],[data-tabs],[data-stl-source]';
 const retained = [
   'id',
   'fill',
@@ -62,12 +64,66 @@ function canWarp(elem: Element | null): boolean {
   );
 }
 
-function copyPaint(from: Element, to: Element) {
+function hasGroupEffect(el: Element | null | undefined): boolean {
+  for (let group = el; group?.localName === 'g'; group = group.parentElement) {
+    const { style } = group as SVGGElement;
+
+    if (['filter', 'clip-path', 'mask', 'mask-image'].some((key) => style.getPropertyValue(key))) return true;
+  }
+
+  return false;
+}
+
+function isImageDisplayFilter(el: SVGElement, filter: string, layerColor: null | string, fullColor: boolean): boolean {
+  if (el.localName !== 'image') return false;
+
+  const id = fullColor ? getPrintingColorFilterId(el) : layerColor && `filter${layerColor}`;
+
+  if (!id || filter !== `url(#${id})`) return false;
+
+  // Layer repaint can assign the reference before inserting its definition.
+  const definition = el.ownerDocument.getElementById(id);
+
+  if (!definition) return true;
+
+  return (
+    definition.matches(fullColor ? '#svg_defs defs > filter' : 'g.layer > filter') &&
+    definition.childElementCount === 1 &&
+    Boolean(definition.firstElementChild?.matches('feColorMatrix[type="matrix"]'))
+  );
+}
+
+function copyPaint(from: Element, to: Element, laserSymbolStyle = false) {
   for (const name of retained) {
     const value = from.getAttribute(name);
 
     if (value !== null) to.setAttribute(name, value);
   }
+
+  if (laserSymbolStyle) {
+    // Materialize just the declarations added by symbolMaker for these selectors.
+    if (from.matches('ellipse,circle,rect,path,polygon')) {
+      if (from.getAttribute('fill') === 'none') {
+        to.setAttribute('fill-opacity', '0');
+        to.setAttribute('stroke-width', '1');
+        to.setAttribute('stroke-opacity', '1');
+        to.setAttribute('vector-effect', 'non-scaling-stroke');
+      }
+
+      if (from.matches('[stroke="none"],:not([stroke])')) {
+        to.setAttribute('fill-opacity', '1');
+        to.setAttribute('stroke-width', '0');
+      }
+    }
+
+    if (from.hasAttribute('data-wireframe')) {
+      to.setAttribute('stroke-width', '1');
+      to.setAttribute('stroke-opacity', '1');
+      to.setAttribute('opacity', '1');
+      to.setAttribute('vector-effect', 'non-scaling-stroke');
+    }
+  }
+
   to.setAttribute('style', 'pointer-events:inherit');
 }
 
@@ -95,10 +151,19 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
     maxY = Math.max(maxY, y);
   };
 
-  async function build(el: SVGElement, parent: paper.Matrix, fullColor: boolean): Promise<SVGElement> {
+  async function build(
+    el: SVGElement,
+    parent: paper.Matrix,
+    fullColor: boolean,
+    layerColor: null | string,
+    laserSymbolStyle = false,
+  ): Promise<SVGElement> {
+    const filter = el.getAttribute('filter');
+
     if (
+      (filter !== null && !isImageDisplayFilter(el, filter, layerColor, fullColor)) ||
       el.matches(protectedSelector) ||
-      Array.from(el.attributes).some((a) => a.value.includes('url(')) ||
+      Array.from(el.attributes).some((a) => a.name !== 'filter' && /url\s*\(/i.test(a.value)) ||
       Array.from(el.style).some((key) => !['cursor', 'pointer-events'].includes(key)) ||
       el.hasAttribute('class')
     ) {
@@ -109,23 +174,14 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
 
     if (el.localName === 'use') {
       const symbol = getRealSymbol(el);
-      const wireframe = el.getAttribute('data-wireframe') === 'true';
-      // Beam appends these rules to a symbol's defs even for an unstyled wireframe import.
-      // Any preceding source CSS still needs the full disassembly/appearance pipeline.
       const sheets = symbol?.querySelectorAll('style');
-      const onlyWireframeStyle =
-        wireframe &&
-        !fullColor &&
-        sheets?.length === 1 &&
-        sheets[0].textContent
-          ?.trimStart()
-          .startsWith('#' + symbol!.id + ':not([data-fullcolor="1"]) ellipse[fill=none]') &&
-        !(sheets[0].textContent ?? '').includes('url(');
+      const hasDisplayStyle =
+        symbol && sheets?.length === 1 && sheets[0].textContent?.trim() === symbolDisplayStyle(symbol).trim();
 
       if (
         !symbol ||
         symbol.localName !== 'symbol' ||
-        (sheets?.length && !onlyWireframeStyle) ||
+        (sheets?.length && !hasDisplayStyle) ||
         symbol.matches(protectedSelector) ||
         symbol.hasAttribute('viewBox') ||
         symbol.hasAttribute('transform') ||
@@ -147,22 +203,18 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
       for (const child of Array.from(symbol.children)) {
         if (child.matches('title,desc,defs')) continue;
 
-        const expanded = await build(child as SVGElement, matrix, fullColor);
+        const expanded = await build(
+          child as SVGElement,
+          matrix,
+          fullColor,
+          layerColor,
+          Boolean(hasDisplayStyle && symbol.getAttribute('data-fullcolor') !== '1'),
+        );
 
         group.appendChild(expanded);
       }
       // Every instance gets its own editable objects. Allocate editor IDs at commit.
       for (const child of wrapper.querySelectorAll('[id]')) child.removeAttribute('id');
-
-      if (wireframe) {
-        for (const path of wrapper.querySelectorAll('path')) {
-          path.setAttribute('fill', 'none');
-          path.setAttribute('fill-opacity', '0');
-          path.setAttribute('stroke', getObjectLayer(el)?.elem?.getAttribute('data-color') || '#000');
-          path.setAttribute('stroke-width', '1');
-          path.setAttribute('vector-effect', 'non-scaling-stroke');
-        }
-      }
 
       return wrapper;
     }
@@ -172,10 +224,10 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
 
       const group = node('g');
 
-      copyPaint(el, group);
+      copyPaint(el, group, laserSymbolStyle);
       for (const child of Array.from(el.children)) {
         if (child.localName === 'title') group.appendChild(child.cloneNode(true));
-        else group.appendChild(await build(child as SVGElement, matrix, fullColor));
+        else group.appendChild(await build(child as SVGElement, matrix, fullColor, layerColor, laserSymbolStyle));
       }
 
       return group;
@@ -213,6 +265,7 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
           aspect,
           corners: corners.slice(0, 3).map(({ x, y }) => ({ x, y })),
           display,
+          filter: filter ?? undefined,
           fullColor,
           height: h,
           shading: el.getAttribute('data-shading') === 'true',
@@ -255,7 +308,7 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
 
     const element = node('path');
 
-    copyPaint(el, element);
+    copyPaint(el, element, laserSymbolStyle);
     leaves.push({ d: parsed.encode(), element });
 
     return element;
@@ -269,7 +322,8 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
     if (
       layer?.matches(protectedSelector) ||
       layer?.hasAttribute('transform') ||
-      root.parentElement?.closest('[transform]')
+      hasGroupEffect(temp ? layer : root.parentElement) ||
+      root.parentElement?.closest('[transform], [filter]')
     ) {
       throw new Error('Transformed parent');
     }
@@ -279,6 +333,7 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
         root,
         new paper.Matrix(),
         (layer?.getAttribute('data-fullcolor') ?? root.getAttribute('data-fullcolor')) === '1',
+        layer?.getAttribute('data-color') ?? null,
       ),
     );
   }

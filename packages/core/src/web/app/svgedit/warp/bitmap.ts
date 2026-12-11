@@ -5,6 +5,7 @@ export interface BitmapInput {
   aspect: string;
   corners: Point[];
   display: string;
+  filter?: string;
   fullColor: boolean;
   height: number;
   shading: boolean;

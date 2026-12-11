@@ -29,6 +29,7 @@ export default function BitmapPreview({ box, field, image, original, result }: B
 
     return (
       <image
+        filter={image.filter}
         height={image.height}
         href={image.display}
         preserveAspectRatio={image.aspect}
@@ -38,7 +39,7 @@ export default function BitmapPreview({ box, field, image, original, result }: B
     );
   }
 
-  if (result) return <image {...result.box} href={result.display} preserveAspectRatio="none" />;
+  if (result) return <image {...result.box} filter={image.filter} href={result.display} preserveAspectRatio="none" />;
 
   if (!field) return null;
 
