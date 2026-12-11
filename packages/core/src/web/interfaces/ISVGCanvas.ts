@@ -28,6 +28,12 @@ export interface SvgStringOptions {
   fixTopExpansion?: boolean;
   /** a file writer's scene: adds the file notes metadata (never with canvasId) */
   includeFileNotes?: boolean;
+  /**
+   * a capture taken in the background (the web draft): the pen, path node editing and a multi-selection are
+   * left as they are, where an explicit save or export first puts them away (a multi-selection's members are
+   * written in their layers all the same)
+   */
+  keepEditing?: boolean;
   unit?: Units;
 }
 

@@ -19,6 +19,18 @@ jest.mock('@core/helpers/file/export/utils/beam', () => ({
   generateBeamBuffer: (...args: unknown[]) => mockGenerateBeamBuffer(...args),
 }));
 
+const mockEditor = { isDrawingPath: false, isPressed: false };
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (callback: (globalSVG: unknown) => void) =>
+    callback({
+      Canvas: {
+        getStarted: () => mockEditor.isPressed,
+        pathActions: { hasDrawingPath: () => mockEditor.isDrawingPath },
+      },
+    }),
+}));
+
 import {
   adoptRestoredDraft,
   flushDraft,
@@ -58,6 +70,8 @@ describe('draft writer', () => {
     jest.clearAllMocks();
     mockFile.isCloudFile = false;
     mockFile.name = null;
+    mockEditor.isDrawingPath = false;
+    mockEditor.isPressed = false;
     window.sessionStorage.clear();
     mockGenerateBeamBuffer.mockImplementation(async () => beamBytes());
     mockUuid = 0;
@@ -105,7 +119,8 @@ describe('draft writer', () => {
 
     await settle(1);
 
-    expect(mockGenerateBeamBuffer).toHaveBeenCalledWith({ thumbnail: false });
+    // a background capture: the pen and node editing are left as they are
+    expect(mockGenerateBeamBuffer).toHaveBeenCalledWith({ keepEditing: true, thumbnail: false });
     expect(drafts()).toEqual([expect.objectContaining({ byteCount: 8, id: 'uuid-1', name: 'Coaster', revision: 1 })]);
     expect(useBrowserCopiesStore.getState()).toMatchObject({ currentDraftId: 'uuid-1', writeState: 'kept' });
     expect(useBrowserCopiesStore.getState().lastKeptAt).toEqual(expect.any(Number));
@@ -123,6 +138,23 @@ describe('draft writer', () => {
 
     await settle();
     expect(drafts()).toEqual([expect.objectContaining({ revision: 30 })]);
+  });
+
+  it.each([
+    ['the pen is drawing a path', 'isDrawingPath'],
+    ['a press is held', 'isPressed'],
+  ] as const)('waits while %s, then checkpoints', async (_, state) => {
+    await optIn();
+    notifyDirtyChange(true);
+    mockEditor[state] = true;
+    await settle(30000);
+
+    expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+
+    mockEditor[state] = false;
+    await settle(2000);
+
+    expect(drafts()).toEqual([expect.objectContaining({ revision: 1 })]);
   });
 
   it('writes nothing for a pristine document or once it is clean again', async () => {

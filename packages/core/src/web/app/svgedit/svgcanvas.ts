@@ -90,6 +90,7 @@ import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
 import { scaleFromPoint } from './operations/scaleFromPoint';
 import selectionManager from './selection';
+import { withTempGroupsUngrouped } from './selection/tempGroupFreeScene';
 import selector from './selector';
 import textActions from './text/textactions';
 import textEdit from './text/textedit';
@@ -1360,10 +1361,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // String containing the SVG image for output
   this.svgCanvasToString = function (opts: SvgStringOptions & { prepareJobScene?: PrepareJobScene } = {}) {
     // keep calling it until there are none to remove
-    const { canvasId, fixTopExpansion, unit } = opts;
+    const { canvasId, fixTopExpansion, keepEditing, unit } = opts;
 
     svgedit.utilities.moveDefsIntoSvgContent();
-    pathActions.clear();
+
+    // clearing throws away a path the pen is still drawing and ends node editing
+    if (!keepEditing) pathActions.clear();
 
     // Keep SVG-Edit comment on top
     $.each(svgcontent.childNodes, function (i, node) {
@@ -1419,7 +1422,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     let scene: Element;
 
     try {
-      scene = opts.expandDashes ? dashedJobScene(svgcontent, canvasId) : svgcontent;
+      // a background capture writes a multi-selection's members in their layers and leaves it selected on the canvas
+      const source = keepEditing ? withTempGroupsUngrouped(svgcontent, layerManager.getCurrentLayerName()) : svgcontent;
+
+      scene = opts.expandDashes ? dashedJobScene(source, canvasId) : source;
 
       if (!opts.prepareJobScene) return serialize(scene);
 
@@ -1768,11 +1774,14 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // Returns:
   // The current drawing as raw SVG XML text.
   this.getSvgString = function (opts: SvgStringOptions & { prepareJobScene?: PrepareJobScene } = {}) {
-    if (selectionManager.isMultiSelecting) {
-      selectionManager.ungroupTempGroup();
+    if (!opts.keepEditing) {
+      if (selectionManager.isMultiSelecting) {
+        selectionManager.ungroupTempGroup();
+      }
+
+      selectionManager.ungroupAllTempGroup();
     }
 
-    selectionManager.ungroupAllTempGroup();
     save_options.apply = false;
 
     // A job scene prepared asynchronously is never a file, so it never carries the notes.

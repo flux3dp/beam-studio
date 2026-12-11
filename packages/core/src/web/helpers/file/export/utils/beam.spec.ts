@@ -45,3 +45,16 @@ test.each([true, false])(
     expect(root.outerHTML).not.toContain('beam-notes');
   },
 );
+
+test('only a background capture asks the scene to leave the pen and node editing as they are', async () => {
+  mockGetSvgString.mockReset();
+  mockGetSvgString.mockReturnValue('<svg xmlns="http://www.w3.org/2000/svg"/>');
+
+  await generateBeamBuffer({ thumbnail: false });
+  await generateBeamBuffer({ keepEditing: true, thumbnail: false });
+
+  expect(mockGetSvgString.mock.calls).toEqual([
+    [{ includeFileNotes: true }],
+    [{ includeFileNotes: true, keepEditing: true }],
+  ]);
+});

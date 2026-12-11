@@ -5,6 +5,8 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { generateBeamBuffer } from '@core/helpers/file/export/utils/beam';
 import isWeb from '@core/helpers/is-web';
+import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import type { Bytes } from './bytes';
 import { computeDigest } from './bytes';
@@ -68,6 +70,12 @@ const createDocumentWriter = (): DocumentWriter => ({
   transfer: null,
 });
 
+let svgCanvas: ISVGCanvas | undefined;
+
+getSVGAsync((globalSVG) => {
+  svgCanvas = globalSVG.Canvas;
+});
+
 let writer = createDocumentWriter();
 let idleTimer: null | ReturnType<typeof setTimeout> = null;
 let maxWaitTimer: null | ReturnType<typeof setTimeout> = null;
@@ -96,11 +104,28 @@ const cancelTimers = (): void => {
   maxWaitTimer = null;
 };
 
+/** A press is held, or the pen has a path under way: its points are not a committed change yet */
+const isEditInProgress = (): boolean =>
+  Boolean(svgCanvas && (svgCanvas.getStarted() || svgCanvas.pathActions.hasDrawingPath()));
+
+/** A timed checkpoint waits for the edit in progress, which commits a change of its own once it is done */
+const flushWhenIdle = (): void => {
+  if (isEditInProgress()) {
+    if (idleTimer) clearTimeout(idleTimer);
+
+    idleTimer = setTimeout(flushWhenIdle, IDLE_DELAY_MS);
+
+    return;
+  }
+
+  void flushDraft();
+};
+
 const schedule = (): void => {
   if (idleTimer) clearTimeout(idleTimer);
 
-  idleTimer = setTimeout(() => void flushDraft(), IDLE_DELAY_MS);
-  maxWaitTimer ??= setTimeout(() => void flushDraft(), MAX_WAIT_MS);
+  idleTimer = setTimeout(flushWhenIdle, IDLE_DELAY_MS);
+  maxWaitTimer ??= setTimeout(flushWhenIdle, MAX_WAIT_MS);
 };
 
 const hasUnkeptRevision = (): boolean => writer.dirty && writer.revision > writer.committedRevision;
@@ -110,7 +135,8 @@ const settledWriteState = (): Partial<BrowserCopiesState> => ({
 });
 
 const serializeScene = async (): Promise<Bytes> => {
-  const buffer = await generateBeamBuffer({ thumbnail: false });
+  // never puts the pen or node editing away: an explicit flush (page hidden) can come mid-edit
+  const buffer = await generateBeamBuffer({ keepEditing: true, thumbnail: false });
 
   // a view on the same memory: a project can be tens of MiB
   return new Uint8Array(buffer.buffer as ArrayBuffer, buffer.byteOffset, buffer.byteLength);

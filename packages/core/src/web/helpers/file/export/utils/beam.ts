@@ -93,8 +93,12 @@ const generateBeamThumbnail = async (): Promise<ArrayBuffer | null> => {
 /**
  * @param options.thumbnail false leaves the preview block out (the web draft checkpoints, which run
  * every few seconds of editing and are never listed with a preview); the file is otherwise the same
+ * @param options.keepEditing true leaves the pen and path node editing as they are (a background capture)
  */
-export const generateBeamBuffer = async ({ thumbnail = true }: { thumbnail?: boolean } = {}): Promise<Buffer> =>
+export const generateBeamBuffer = async ({
+  keepEditing = false,
+  thumbnail = true,
+}: { keepEditing?: boolean; thumbnail?: boolean } = {}): Promise<Buffer> =>
   pipe(
     {
       depthSource: getDepthSources(),
@@ -102,7 +106,9 @@ export const generateBeamBuffer = async ({ thumbnail = true }: { thumbnail?: boo
       pointCloudSource: getPointCloudSources(),
       // inner engraving only: the meshes the `data-stl` placeholder rects in svgString stand for
       stlSource: getStlSources(),
-      svgString: svgCanvas.getSvgString({ includeFileNotes: true }),
+      svgString: svgCanvas.getSvgString(
+        keepEditing ? { includeFileNotes: true, keepEditing } : { includeFileNotes: true },
+      ),
       thumbnail: (thumbnail && (await generateBeamThumbnail())) || undefined,
     },
     ({ depthSource, imageSource, pointCloudSource, stlSource, svgString, thumbnail }) =>
