@@ -146,6 +146,10 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
             );
           })}
         </Space.Compact>
+        {/* a property of the selected nodes, like their type: above the actions, so a short dock shows it unscrolled */}
+        {isPathEditing && currentPath && !hasSelectedControlPoint && (
+          <VertexCornerOptions className={styles.corners} elem={currentPath.elem} selected={currentPath.selected_pts} />
+        )}
         <Divider className={styles.divider} />
         <Space className={styles.actions} wrap>
           <Button
@@ -199,13 +203,6 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
             <span className={styles.label}>{lang.delete}</span>
           </Button>
         </Space>
-        {isPathEditing && currentPath && !hasSelectedControlPoint && (
-          <VertexCornerOptions
-            divider={<Divider className={styles.divider} />}
-            elem={currentPath.elem}
-            selected={currentPath.selected_pts}
-          />
-        )}
         {!isMobile && (emptyHint || isPathEditing) && (
           // kept in view at the bottom when the panel is too short for everything (a small dock)
           <div className={styles.footer}>

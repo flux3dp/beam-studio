@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useReducer } from 'react';
 
 import { Select } from 'antd';
+import classNames from 'classnames';
 
 import constant from '@core/app/actions/beambox/constant';
 import english from '@core/app/lang/en';
@@ -23,13 +24,12 @@ getSVGAsync(({ Canvas }) => {
 });
 
 interface VertexCornerOptionsProps {
-  /** drawn above the controls only when there are corners to edit */
-  divider?: React.ReactNode;
+  className?: string;
   elem: Element;
   selected?: number[];
 }
 
-export default function VertexCornerOptions({ divider, elem, selected }: VertexCornerOptionsProps) {
+export default function VertexCornerOptions({ className, elem, selected }: VertexCornerOptionsProps) {
   const t =
     useI18n().beambox.right_panel.object_panel.option_panel.vertex_corners ??
     english.beambox.right_panel.object_panel.option_panel.vertex_corners!;
@@ -59,46 +59,43 @@ export default function VertexCornerOptions({ divider, elem, selected }: VertexC
     canvas.pathActions.setVertexCorners(elem, selected, update);
 
   return (
-    <>
-      {divider}
-      <div aria-label={t.title} className={styles.block} role="group">
-        {/* not a <label>: activating a label around the Select reopened its list after a choice */}
-        <div className={styles.field}>
-          <span aria-hidden>{t.title}</span>
-          <Select<'sharp' | CornerStyle>
-            aria-label={t.title}
-            onChange={(value) => {
-              apply(value === 'sharp' ? { size: 0 } : { style: value });
-              // the list keeps the keyboard otherwise, and Esc or Undo never reach the canvas; the Select
-              // takes focus back while it finishes the choice, so hand it over once that is done
-              setTimeout(focusCanvas);
-            }}
-            options={(['sharp', 'round', 'chamfer'] as const).map((value) => ({ label: t[value], value }))}
-            placeholder={t.mixed}
-            size="small"
-            value={mixedStyle ? undefined : style}
-          />
-        </div>
-        <label className={styles.field}>
-          {label}
-          <OptionsInput
-            aria-describedby={unitId}
-            aria-label={label}
-            displayMultiValue={corners.some((c) => (c?.size ?? 0) !== size)}
-            isInch={isInch}
-            min={0}
-            onChange={(value) => {
-              if (value !== null) apply({ size: value * constant.dpmm });
-            }}
-            outOfRange="reject"
-            precision={4}
-            unit={isInch ? 'in' : 'mm'}
-            unitId={unitId}
-            value={size / constant.dpmm}
-            width={80}
-          />
-        </label>
+    <div aria-label={t.title} className={classNames(styles.block, className)} role="group">
+      {/* not a <label>: activating a label around the Select reopened its list after a choice */}
+      <div className={styles.field}>
+        <span aria-hidden>{t.title}</span>
+        <Select<'sharp' | CornerStyle>
+          aria-label={t.title}
+          onChange={(value) => {
+            apply(value === 'sharp' ? { size: 0 } : { style: value });
+            // the list keeps the keyboard otherwise, and Esc or Undo never reach the canvas; the Select
+            // takes focus back while it finishes the choice, so hand it over once that is done
+            setTimeout(focusCanvas);
+          }}
+          options={(['sharp', 'round', 'chamfer'] as const).map((value) => ({ label: t[value], value }))}
+          placeholder={t.mixed}
+          size="small"
+          value={mixedStyle ? undefined : style}
+        />
       </div>
-    </>
+      <label className={styles.field}>
+        {label}
+        <OptionsInput
+          aria-describedby={unitId}
+          aria-label={label}
+          displayMultiValue={corners.some((c) => (c?.size ?? 0) !== size)}
+          isInch={isInch}
+          min={0}
+          onChange={(value) => {
+            if (value !== null) apply({ size: value * constant.dpmm });
+          }}
+          outOfRange="reject"
+          precision={4}
+          unit={isInch ? 'in' : 'mm'}
+          unitId={unitId}
+          value={size / constant.dpmm}
+          width={80}
+        />
+      </label>
+    </div>
   );
 }
