@@ -52,4 +52,14 @@ const MachineModelIcon = ({ className, fallback = null, model }: MachineModelIco
   );
 };
 
+/**
+ * A plain machine body in the same box and line weight, for lists that give every machine an icon: the
+ * `fallback` of a row whose model has no drawing (Lazervida, Miro UV, a model this version does not know).
+ */
+export const GenericMachineIcon = ({ className }: { className?: string }): React.JSX.Element => (
+  <span aria-hidden className={classNames(styles.icon, className)} data-model-generic="">
+    <MachineModelIcons.Generic />
+  </span>
+);
+
 export default MachineModelIcon;

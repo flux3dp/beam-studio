@@ -506,6 +506,27 @@ describe('test SelectMachineButton', () => {
         expect(document.body.querySelector('[data-testid="machine-menu-summary"]')).toHaveTextContent(
           'device nameReady',
         );
+        // the live machine's silhouette heads the menu; the bar keeps its plain glyph
+        expect(document.body.querySelector('[data-testid="machine-menu-summary"] [data-model="fbm2"]')).toHaveAttribute(
+          'aria-hidden',
+        );
+        expect(button.querySelector('[data-model]')).toBeNull();
+      });
+
+      test('a model without a drawing: the summary shows the name alone', async () => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, model: 'flv1' }]);
+
+        const { getByRole } = renderButton();
+
+        await act(async () => {
+          fireEvent.click(getByRole('button', { name: menuButtonName }));
+        });
+
+        const summary = document.body.querySelector('[data-testid="machine-menu-summary"]');
+
+        expect(summary).toHaveTextContent('device nameReady');
+        expect(summary.querySelector('[data-model]')).toBeNull();
+        expect(summary.querySelector('[data-model-generic]')).toBeNull();
       });
 
       test('working: the description and the summary lead with the percentage', async () => {

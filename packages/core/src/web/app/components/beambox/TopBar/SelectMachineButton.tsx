@@ -8,6 +8,7 @@ import { match } from 'ts-pattern';
 
 import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
+import MachineModelIcon from '@core/app/components/common/MachineModelIcon';
 import { showMachineChecklistForDevice } from '@core/app/components/dialogs/MachineChecklist/showMachineChecklist';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
 import { CanvasMode } from '@core/app/constants/canvasMode';
@@ -352,8 +353,12 @@ function SelectMachineButton(): React.JSX.Element {
       dropdownRender={(menu) => (
         <div className={styles['machine-menu']} ref={menuRef}>
           <div className={styles.summary} data-testid="machine-menu-summary">
-            <div className={styles['summary-name']}>{selectedDevice?.name}</div>
-            <div className={styles['summary-status']}>{[statusSummary, progress].filter(Boolean).join(' · ')}</div>
+            {/* the machine's own silhouette heads its menu; the bar keeps the plain glyph (see the scss) */}
+            <MachineModelIcon className={styles['summary-icon']} model={liveDevice?.model} />
+            <div className={styles['summary-text']}>
+              <div className={styles['summary-name']}>{selectedDevice?.name}</div>
+              <div className={styles['summary-status']}>{[statusSummary, progress].filter(Boolean).join(' · ')}</div>
+            </div>
           </div>
           {menu}
         </div>

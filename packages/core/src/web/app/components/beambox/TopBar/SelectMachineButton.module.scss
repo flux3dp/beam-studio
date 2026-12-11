@@ -161,9 +161,24 @@
     0 9px 28px 8px rgba(0, 0, 0, 0.05);
 
   .summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
     padding: 8px 16px;
     border-bottom: 1px solid variables.$panelBorderColor;
     overflow-wrap: anywhere;
+  }
+  // The model silhouette, as in the machine picker. Only here, not on the bar: at the bar's 20-odd pixels its
+  // lines would thin to about half a pixel on the dark chrome, and the bar keeps its one plain machine glyph.
+  // A model without a drawing shows the name alone.
+  .summary-icon {
+    width: 40px;
+    font-size: 30px;
+    color: variables.$secondary-gray;
+  }
+  .summary-text {
+    flex: 1;
+    min-width: 0;
   }
   .summary-name {
     color: variables.$primary-gray;

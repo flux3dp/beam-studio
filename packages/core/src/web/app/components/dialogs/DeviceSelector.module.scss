@@ -63,8 +63,8 @@
       transition: background-color 0.15s;
       .row {
         display: flex;
-        flex-direction: column;
-        gap: 4px;
+        align-items: center;
+        gap: 12px;
         width: 100%;
         min-height: 48px;
         padding: 4px 12px;
@@ -74,12 +74,27 @@
         color: inherit;
         cursor: pointer;
         font: inherit;
-        justify-content: center;
         text-align: left;
         &:focus-visible {
           outline: 2px solid variables.$focus-edge-color;
           outline-offset: -2px;
         }
+      }
+      // the model silhouette: 30 px tall in a whole-pixel 40 px column (its box is 1.35em wide), centred on the
+      // name and details beside it; a quiet grey, blue on the selected machine like its marker
+      .model-icon {
+        width: 40px;
+        font-size: 30px;
+        color: variables.$secondary-gray;
+        transition: color 0.15s;
+      }
+      .details {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        min-width: 0;
       }
       .line {
         display: grid;
@@ -131,6 +146,9 @@
         background: #e6f4ff;
         .name {
           font-weight: 600;
+        }
+        .model-icon {
+          color: #1677ff;
         }
         // the selected machine's marker: a short rounded bar instead of a full-height edge
         &::before {

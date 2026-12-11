@@ -2,7 +2,7 @@ import React from 'react';
 
 import { render } from '@testing-library/react';
 
-import MachineModelIcon, { hasMachineModelIcon } from './MachineModelIcon';
+import MachineModelIcon, { GenericMachineIcon, hasMachineModelIcon } from './MachineModelIcon';
 
 describe('MachineModelIcon', () => {
   it('draws the family silhouette for a known model', () => {
@@ -22,6 +22,17 @@ describe('MachineModelIcon', () => {
     const { container } = render(<MachineModelIcon model={undefined} />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('draws the generic machine in the same box, as a fallback', () => {
+    const { container } = render(
+      <MachineModelIcon fallback={<GenericMachineIcon className="row-icon" />} model="fuv1" />,
+    );
+    const icon = container.querySelector('[data-model-generic]');
+
+    expect(icon).toHaveClass('icon', 'row-icon');
+    expect(icon).toHaveAttribute('aria-hidden');
+    expect(container.querySelector('[data-model]')).toBeNull();
   });
 
   it('reports which models have a drawing', () => {
