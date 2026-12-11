@@ -1,0 +1,70 @@
+@use '@core/styles/variables' as variables;
+
+.composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid #e0e6ec;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 40, 72, 0.06);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+
+  &:hover:not(.disabled) {
+    border-color: #c8d3de;
+  }
+
+  &:focus-within {
+    border-color: rgba(variables.$primary-blue, 0.6);
+    box-shadow:
+      0 0 0 2px rgba(variables.$primary-blue, 0.12),
+      0 2px 8px rgba(16, 40, 72, 0.06);
+  }
+
+  &.disabled {
+    background: #f7f8fa;
+    box-shadow: none;
+  }
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0 !important;
+  font-size: 14px;
+  line-height: 22px !important;
+  resize: none;
+}
+
+.button {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  box-shadow: none;
+}
+
+// Touch screens: fingers need a 40 px target (beats antd's circle-button size)
+@media (pointer: coarse) {
+  .composer .button:global(.ant-btn) {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
+  }
+}
+
+.stop {
+  border-color: rgba(variables.$primary-blue, 0.4);
+  color: variables.$primary-blue;
+}
+
+.stop-icon {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: currentColor;
+}

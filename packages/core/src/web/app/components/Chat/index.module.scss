@@ -1,194 +1,111 @@
 @use '@core/styles/variables' as variables;
 
-$messages-area-bg: #daedff;
+// The conversation column on the wide Welcome page: about 70 characters of answer text
+$column-max-width: 760px;
 
-.chat-container {
-  position: relative;
-  background: $messages-area-bg;
+.chat {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
-  height: 100%;
   width: 100%;
-
-  @media (prefers-color-scheme: dark) {
-    background: variables.$primary-blue;
-  }
+  height: 100%;
+  min-height: 0;
+  background: #ffffff;
+  color: variables.$primary-gray;
 }
 
 .model-row {
-  flex: 0 0 auto;
-  width: 100%;
-  padding: 4px 12px;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  padding: 4px 8px 4px 16px;
   box-sizing: border-box;
+  border-bottom: 1px solid #eef1f4;
+  background: linear-gradient(180deg, #f8fbff 0%, #f3f7fb 100%);
   font-size: 12px;
   line-height: 16px;
-  text-align: start;
-  background: #e9eff4;
+  color: variables.$tertiary-gray;
+}
+
+.scope {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.new-chat {
+  flex: none;
   color: variables.$tertiary-gray;
 
-  @media (prefers-color-scheme: dark) {
-    background: #1c2028;
-    color: #e0e0e0;
+  &:not(:disabled):hover {
+    color: variables.$primary-blue;
   }
 }
 
-.chat-viewport {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-
-  &::before,
-  &::after {
-    content: ' ';
-    position: absolute;
-    inset-block-start: 0;
-    width: 8px;
-    height: 8px;
-    background: variables.$primary-blue;
-    pointer-events: none;
-  }
-  &::before {
-    left: 0;
-  }
-  &::after {
-    right: 0;
+// Touch screens: fingers need a 40 px target (beats antd's small icon-button size)
+@media (pointer: coarse) {
+  .model-row .new-chat:global(.ant-btn) {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
   }
 }
 
-.chat-iframe {
-  position: absolute;
-  z-index: 1;
-  top: 0;
-  left: 0;
-  border: none;
-  border-radius: 0;
-  height: calc(100% + 60px); // Add 60px to hide powered by block, clipped by the viewport
+.footer {
+  flex: none;
+  padding: 4px 16px 8px;
+  background: #ffffff;
+}
+
+.column {
   width: 100%;
+  max-width: $column-max-width;
+  margin: 0 auto;
 }
 
-.floating-area {
-  position: static;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  background: #e9eff4;
-  box-shadow: inset 0 1px variables.$panelBorderColor;
-  width: 100%;
-  height: auto;
-  min-height: 24px;
+.offline {
+  margin-bottom: 8px;
   padding: 4px 12px;
-  box-sizing: border-box;
-
-  @media (prefers-color-scheme: dark) {
-    background: #1c2028;
-    box-shadow: inset 0 1px #29292d;
-  }
-}
-
-// Holds the polite status region; empty and unseen while the chat is loaded and online
-.status-layer {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  box-sizing: border-box;
-  pointer-events: none;
-
-  &.overlay,
-  &.offline-row {
-    z-index: 2;
-    pointer-events: auto;
-    background: #e9eff4;
-    color: variables.$tertiary-gray;
-
-    @media (prefers-color-scheme: dark) {
-      background: #1c2028;
-      color: #e0e0e0;
-    }
-  }
-
-  &.overlay {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 16px;
-    text-align: center;
-    font-size: 14px;
-  }
-
-  &.offline-row {
-    padding: 4px 12px;
-    font-size: 12px;
-    line-height: 16px;
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 8px;
-  }
-}
-
-.chat-disclaimer {
+  border-radius: 8px;
+  background: rgba(variables.$status-warning, 0.12);
   font-size: 12px;
   line-height: 16px;
-  margin: 0;
+  color: variables.$primary-gray;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.disclaimer {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 16px;
   text-align: center;
   color: variables.$tertiary-gray;
+}
 
-  @media (prefers-color-scheme: dark) {
-    color: #e0e0e0;
+// The Welcome page's Beamy tab: the chat sits on the page itself, without the drawer's rows
+.welcome-page {
+  .model-row {
+    // Lines the row up with the centred conversation column
+    padding-inline: max(16px, calc((100% - #{$column-max-width}) / 2));
+    border-bottom: none;
+    background: none;
+  }
+
+  // Touch screens: fingers need a 40 px target (beats antd's small icon-button size)
+@media (pointer: coarse) {
+  .model-row .new-chat:global(.ant-btn) {
+    width: 40px;
+    min-width: 40px;
+    height: 40px;
   }
 }
 
-// Special styles when chat width is larger than 640px
-@media screen and (min-width: (variables.$welcomePageSidePanelWidth + 641px)) {
-  .welcome-page.chat-container {
-    background: #f6f9fb;
-
-    @media (prefers-color-scheme: dark) {
-      background: #202023;
-    }
-
-    .chat-viewport::before,
-    .chat-viewport::after {
-      background: #f6f9fb;
-
-      @media (prefers-color-scheme: dark) {
-        background: #202023;
-      }
-    }
-
-    .chat-iframe {
-      height: 100%;
-    }
-
-    .model-row,
-    .status-layer.overlay,
-    .status-layer.offline-row {
-      background: #f0f2f4;
-
-      @media (prefers-color-scheme: dark) {
-        background: #19191b;
-      }
-    }
-
-    .floating-area {
-      background: #f0f2f4;
-      box-shadow: inset 0 1px variables.$panelBorderColor;
-
-      @media (prefers-color-scheme: dark) {
-        background: #19191b;
-        box-shadow: inset 0 1px #29292d;
-      }
-    }
+.footer {
+    padding-bottom: 0;
   }
 }

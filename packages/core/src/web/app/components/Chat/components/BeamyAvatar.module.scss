@@ -1,0 +1,33 @@
+@use '@core/styles/variables' as variables;
+
+.avatar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: variables.$primary-blue;
+  background: linear-gradient(145deg, #f2f8ff 0%, #dcecff 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(variables.$primary-blue, 0.12),
+    0 2px 4px rgba(variables.$primary-blue, 0.12);
+
+  svg {
+    display: block;
+  }
+
+  &.small {
+    width: 28px;
+    height: 28px;
+    font-size: 20px;
+  }
+
+  &.large {
+    width: 56px;
+    height: 56px;
+    font-size: 40px;
+    box-shadow:
+      inset 0 0 0 1px rgba(variables.$primary-blue, 0.12),
+      0 4px 12px rgba(variables.$primary-blue, 0.16);
+  }
+}
