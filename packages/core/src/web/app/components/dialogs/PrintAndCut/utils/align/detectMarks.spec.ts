@@ -56,6 +56,22 @@ describe('findAlignment with ArUco marks', () => {
     expect(closest).not.toBeNull();
   });
 
+  it('counts every fitting copy, not only the two closest overall', () => {
+    // a wide sheet: 100 px of tolerance along x, 20 px along y. The copy below the tag is closer overall
+    // but out along y, the copy beside it is further and still fits
+    const wide = [
+      { x: 200, y: 200 },
+      { x: 5200, y: 200 },
+      { x: 200, y: 1200 },
+      { x: 5200, y: 1200 },
+    ];
+    const seen = [...wide.map((point, id) => ({ ...point, id })), { id: 0, x: 200, y: 360 }, { id: 0, x: 400, y: 200 }];
+    const { isAmbiguous, transform } = findAlignment(wide, seen);
+
+    expect(transform).toBeNull();
+    expect(isAmbiguous).toBe(true);
+  });
+
   it('fails on two whole sheets', () => {
     const second = shifted.map((mark) => ({ ...mark, y: mark.y + 800 }));
 

@@ -137,12 +137,14 @@ const findAlignmentById = (expected: Point[], detected: DetectedMark[]): MarkSea
     .reduce<DetectedMark[][]>((picks, points) => picks.flatMap((pick) => points.map((point) => [...pick, point])), [[]])
     .map((pick) => fitRigidTransform(expected, pick))
     .sort((a, b) => a.residual - b.residual);
-  const [fit, second] = fits;
-  const isAmbiguous = Boolean(second) && !exceedsTolerance(second, tolerance);
-  const transform = !isAmbiguous && !exceedsTolerance(fit, tolerance) ? fit : null;
+  // the tolerance is per axis while the order is by overall residual, so a fitting choice can sit behind one
+  // that does not: all of them are counted
+  const fitting = fits.filter((fit) => !exceedsTolerance(fit, tolerance));
+  const isAmbiguous = fitting.length > 1;
+  const transform = fitting.length === 1 ? fitting[0] : null;
 
   return {
-    closest: fit,
+    closest: fits[0],
     detectedCount,
     isAmbiguous,
     marks: transform && expected.map((point) => applyRigidTransform(point, transform)),
