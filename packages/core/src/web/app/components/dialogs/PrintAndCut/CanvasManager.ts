@@ -5,10 +5,12 @@ import EmbeddedCanvasManager from '@core/app/widgets/FullWindowPanel/EmbeddedCan
 import { restoreOriginalColors } from '@core/helpers/image/originalColors';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 
-import { CUT_COLOR, markBaseRadiusPx, markRadiusPx, PRINT_AND_CUT_HIDDEN_ATTR } from './constants';
+import type { MarkType } from './constants';
+import { CUT_COLOR, markRadiusPx, PRINT_AND_CUT_HIDDEN_ATTR } from './constants';
 import { contentTags } from './utils/collectContents';
 import { getGeneratedCutLayers } from './utils/contentsLayers';
 import type { MarkPosition } from './utils/layout';
+import { buildMarksSvg } from './utils/markSvg';
 import type { Point } from './utils/rigidTransform';
 
 export interface BBox {
@@ -242,27 +244,9 @@ export class PrintAndCutCanvasManager extends EmbeddedCanvasManager {
     });
   };
 
-  /** @param baseColor color of the base disc drawn under each mark; null draws the black mark alone */
-  setMarks = (marks: MarkPosition[], baseColor: null | string = null): void => {
-    if (!this.marksGroup) return;
-
-    this.marksGroup.innerHTML = '';
-
-    const addCircle = (cx: number, cy: number, r: number, fill: string) => {
-      const circle = document.createElementNS(NS.SVG, 'circle');
-
-      circle.setAttribute('cx', cx.toString());
-      circle.setAttribute('cy', cy.toString());
-      circle.setAttribute('r', r.toString());
-      circle.setAttribute('fill', fill);
-      this.marksGroup!.appendChild(circle);
-    };
-
-    marks.forEach(({ cx, cy }) => {
-      if (baseColor) addCircle(cx, cy, markBaseRadiusPx, baseColor);
-
-      addCircle(cx, cy, markRadiusPx, '#000');
-    });
+  /** @param baseColor color of the base drawn under each mark; null draws the marks alone */
+  setMarks = (marks: MarkPosition[], markType: MarkType, baseColor: null | string = null): void => {
+    if (this.marksGroup) this.marksGroup.innerHTML = buildMarksSvg(marks, markType, baseColor);
   };
 
   setContourPath = (d: null | string): void => {

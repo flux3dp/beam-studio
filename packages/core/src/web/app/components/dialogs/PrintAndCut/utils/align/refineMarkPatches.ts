@@ -2,7 +2,8 @@ import previewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
 import workareaManager from '@core/app/svgedit/workarea';
 
-import { REFINE_PATCH_SIZE_PX } from '../../constants';
+import type { MarkType } from '../../constants';
+import { getRefinePatchSizePx } from '../../constants';
 import type { Point } from '../rigidTransform';
 
 import { logAlign, logAlignError } from './alignLog';
@@ -30,8 +31,11 @@ const loadImage = (url: string): Promise<HTMLImageElement> =>
  */
 export const refineMarkPatches = async (
   markCenters: Point[],
+  markType: MarkType,
   onPatchDrawn?: (url: string) => void,
 ): Promise<boolean> => {
+  const patchSize = getRefinePatchSizePx(markType);
+
   try {
     if (!(await ensureRegionPreview())) return false;
 
@@ -58,12 +62,7 @@ export const refineMarkPatches = async (
       const ctx = mask.getContext('2d')!;
 
       ctx.drawImage(baseImage, 0, 0, width, modelHeight);
-      ctx.clearRect(
-        x - REFINE_PATCH_SIZE_PX / 2,
-        y - REFINE_PATCH_SIZE_PX / 2,
-        REFINE_PATCH_SIZE_PX,
-        REFINE_PATCH_SIZE_PX,
-      );
+      ctx.clearRect(x - patchSize / 2, y - patchSize / 2, patchSize, patchSize);
       await previewModeBackgroundDrawer.drawImageToCanvas(mask, width / 2, modelHeight / 2);
       refinedAny = true;
       retaken += 1;

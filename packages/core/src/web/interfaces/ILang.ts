@@ -2445,8 +2445,10 @@ export interface ILang {
     };
     alignment: {
       detect_failed: string;
+      duplicate_marks: string;
       fit_error: string;
       no_preview: string;
+      refine_failed: string;
       rotation: string;
       scale: string;
       success: string;
@@ -2481,6 +2483,10 @@ export interface ILang {
     grid_spacing: string;
     mark_base: string;
     mark_base_low_contrast: string;
+    mark_type: string;
+    mark_type_aruco: string;
+    mark_type_dot: string;
+    mark_type_unsupported: string;
     no_content: string;
     no_layer_with_path: string;
     no_uv_layer: string;

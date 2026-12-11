@@ -1,7 +1,7 @@
 import { dpmm } from '@core/app/actions/beambox/constant';
 
-import type { PaperSelection } from '../constants';
-import { markBaseRadiusPx, paperSizes, PRINT_MARGIN_MM } from '../constants';
+import type { MarkType, PaperSelection } from '../constants';
+import { getMarkHalfSizePx, paperSizes, PRINT_MARGIN_MM } from '../constants';
 import type { BBox, ContourState } from '../store';
 
 import { getContourLayerBBox } from './contourElements';
@@ -100,9 +100,9 @@ export const getGridBBox = (state: GridState): BBox | null => {
  * Four alignment marks, one outside each corner of the given box (the whole
  * grid). All values are in canvas units (px).
  */
-export const computeMarkPositions = (bbox: BBox): MarkPosition[] => {
+export const computeMarkPositions = (bbox: BBox, markType: MarkType = 'dot'): MarkPosition[] => {
   const { height, width, x, y } = bbox;
-  const offset = markBaseRadiusPx;
+  const offset = getMarkHalfSizePx(markType);
 
   return [
     { cx: x - offset, cy: y - offset },
@@ -114,13 +114,13 @@ export const computeMarkPositions = (bbox: BBox): MarkPosition[] => {
 
 /**
  * Marks around the current grid; empty without a full bbox. The full box is
- * already the cut path's extent, so the marks only clear it by their own base
- * radius — everything that moves the cut path moves the full box with it.
+ * already the cut path's extent, so the marks only clear it by their own
+ * footprint — everything that moves the cut path moves the full box with it.
  */
-export const computeMarks = (state: GridState): MarkPosition[] => {
+export const computeMarks = (state: GridState & { markType: MarkType }): MarkPosition[] => {
   const gridBBox = getGridBBox(state);
 
-  return gridBBox ? computeMarkPositions(gridBBox) : [];
+  return gridBBox ? computeMarkPositions(gridBBox, state.markType) : [];
 };
 
 /** Offset of every grid copy relative to the first, in canvas units (px); the original (0, 0) comes first */
@@ -143,19 +143,20 @@ export const getGridOffsets = (state: GridState): Array<{ dx: number; dy: number
 };
 
 /**
- * Bounding box of the given box plus the alignment marks (including their
- * base discs), in canvas units (px).
+ * Bounding box of the given box plus the alignment marks (their whole
+ * footprint), in canvas units (px).
  */
-export const getContentBBox = (bbox: BBox, marks: MarkPosition[]): BBox => {
+export const getContentBBox = (bbox: BBox, marks: MarkPosition[], markType: MarkType = 'dot'): BBox => {
+  const halfSize = getMarkHalfSizePx(markType);
   let { x: minX, y: minY } = bbox;
   let maxX = bbox.x + bbox.width;
   let maxY = bbox.y + bbox.height;
 
   marks.forEach(({ cx, cy }) => {
-    minX = Math.min(minX, cx - markBaseRadiusPx);
-    minY = Math.min(minY, cy - markBaseRadiusPx);
-    maxX = Math.max(maxX, cx + markBaseRadiusPx);
-    maxY = Math.max(maxY, cy + markBaseRadiusPx);
+    minX = Math.min(minX, cx - halfSize);
+    minY = Math.min(minY, cy - halfSize);
+    maxX = Math.max(maxX, cx + halfSize);
+    maxY = Math.max(maxY, cy + halfSize);
   });
 
   return { height: maxY - minY, width: maxX - minX, x: minX, y: minY };
@@ -165,10 +166,11 @@ export const getContentBBox = (bbox: BBox, marks: MarkPosition[]): BBox => {
 export const getContentBBoxFromState = (state: {
   fullBBox: BBox | null;
   markPositions: MarkPosition[];
+  markType: MarkType;
 }): BBox | null => {
   if (!state.fullBBox) return null;
 
-  return getContentBBox(state.fullBBox, state.markPositions);
+  return getContentBBox(state.fullBBox, state.markPositions, state.markType);
 };
 
 /**
@@ -178,6 +180,7 @@ export const getContentBBoxFromState = (state: {
 export const getPaperDimensionsMm = (state: {
   fullBBox: BBox | null;
   markPositions: MarkPosition[];
+  markType: MarkType;
   orientation: 'landscape' | 'portrait';
   paperKey: PaperSelection;
 }): { heightMm: number; widthMm: number } => {
@@ -201,6 +204,7 @@ export const getPaperDimensionsMm = (state: {
 export const getPaperRect = (state: {
   fullBBox: BBox | null;
   markPositions: MarkPosition[];
+  markType: MarkType;
   orientation: 'landscape' | 'portrait';
   paperKey: PaperSelection;
 }): BBox | null => {

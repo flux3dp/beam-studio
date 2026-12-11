@@ -2,6 +2,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { dpmm } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import workareaManager from '@core/app/svgedit/workarea';
+import { checkOpenCvSupport } from '@core/helpers/api/open-cv';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 
@@ -51,7 +52,7 @@ const logAlignmentResult = (expected: Point[], transform: RigidTransform): void 
 
 /** Everything a failed run needs to be diagnosed from the bug report */
 const logRunContext = (expected: Point[]): void => {
-  const { contourSource, fullBBox, gridColumns, gridGapMm, gridRows, offsetDistance, orientation, paperKey } =
+  const { contourSource, fullBBox, gridColumns, gridGapMm, gridRows, markType, offsetDistance, orientation, paperKey } =
     usePrintAndCutStore.getState();
   const device = deviceMaster.currentDevice?.info;
   const tolerance = getMatchTolerance(expected);
@@ -67,6 +68,7 @@ const logRunContext = (expected: Point[]): void => {
       gridRows,
       // the current setting: a resumed sheet may have been printed with another
       markBaseColor: getMarkBaseColor(),
+      markType,
       offsetDistance,
       orientation,
       paperKey,
@@ -91,12 +93,22 @@ const logRunContext = (expected: Point[]): void => {
  */
 export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<null | RigidTransform> => {
   const t = i18n.lang.print_and_cut.alignment;
-  const { markPositions, setAlignmentFit, setCameraImageUrl, setDetectedMarkCenters } = usePrintAndCutStore.getState();
+  const { markPositions, markType, setAlignmentFit, setCameraImageUrl, setDetectedMarkCenters, setIsRefineFailed } =
+    usePrintAndCutStore.getState();
   const expected: Point[] = markPositions.map(({ cx, cy }) => ({ x: cx, y: cy }));
 
   if (expected.length === 0) return null;
 
+  // a sheet saved with tags, resumed on a backend that cannot read them: say so before the camera runs,
+  // not with the "marks not found" a failed detection would end in
+  if (markType === 'aruco' && !(await checkOpenCvSupport('detectTags'))) {
+    alertCaller.popUpError({ message: i18n.lang.print_and_cut.mark_type_unsupported });
+
+    return null;
+  }
+
   logRunContext(expected);
+  setIsRefineFailed(false);
 
   // read the machine's stored offset before the capture: the control socket is
   // still free here, while preview mode may hold it in raw mode
@@ -105,7 +117,7 @@ export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<n
 
   try {
     // 1. capture + locate: the sweep is shown progressively while it runs
-    const capture = await captureWorkareaImage({ expectedMarks: expected, onProgress: setCameraImageUrl });
+    const capture = await captureWorkareaImage({ expectedMarks: expected, markType, onProgress: setCameraImageUrl });
 
     if (!capture) return null;
 
@@ -117,9 +129,12 @@ export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<n
     setAlignmentFit(capture.closestFit);
 
     if (!capture.detectedMarks) {
-      logAlign('detect-failed', { closestFit: capture.closestFit && fitSummary(capture.closestFit) });
+      logAlign('detect-failed', {
+        closestFit: capture.closestFit && fitSummary(capture.closestFit),
+        isAmbiguous: Boolean(capture.isAmbiguous),
+      });
       await saveFailureImage();
-      alertCaller.popUpError({ message: t.detect_failed });
+      alertCaller.popUpError({ message: capture.isAmbiguous ? t.duplicate_marks : t.detect_failed });
 
       return null;
     }
@@ -131,27 +146,41 @@ export const alignByCamera = async ({ applyCalibration = true } = {}): Promise<n
 
     // 2. refine each mark up close, then redetect on the patched image
     let transform: null | RigidTransform = null;
+    let isRefineFailed = false;
 
-    if (await refineMarkPatches(markCenters, setCameraImageUrl)) {
+    if (await refineMarkPatches(markCenters, markType, setCameraImageUrl)) {
       // reported after `refine` so the tail phases stay in ascending order
       reportAlignProgress('completing');
 
-      const refined = await detectFromBackground(expected, 'refined');
+      const refined = await detectFromBackground(expected, 'refined', markType);
 
       setCameraImageUrl(refined.url);
       transform = refined.transform;
 
-      if (!transform) logAlign('refined-detect-failed', { closestFit: refined.closest && fitSummary(refined.closest) });
+      if (!transform) {
+        logAlign('refined-detect-failed', { closestFit: refined.closest && fitSummary(refined.closest) });
+        isRefineFailed = true;
+        // the readout shows the redetection that was turned down: the fallback below fits the located marks
+        // onto themselves, an error of 0 that says nothing
+        setAlignmentFit(refined.closest);
+      }
     }
 
     // 3. fit: the redetected marks, else the located ones as they are
     transform ??= fitRigidTransform(expected, markCenters);
-    setAlignmentFit(transform);
+
+    if (!isRefineFailed) setAlignmentFit(transform);
+
+    setIsRefineFailed(isRefineFailed);
 
     if (offset) transform = correctByCalibration(transform, offset);
 
     logAlignmentResult(expected, transform);
-    MessageCaller.openMessage({ content: t.success, duration: 3, level: MessageLevel.SUCCESS });
+
+    // a failed refine is reported by the step's own warning, which stays; a success toast would contradict it
+    if (!isRefineFailed) {
+      MessageCaller.openMessage({ content: t.success, duration: 3, level: MessageLevel.SUCCESS });
+    }
 
     return transform;
   } catch (error) {
