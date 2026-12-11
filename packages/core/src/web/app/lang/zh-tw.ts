@@ -1912,6 +1912,7 @@ const lang: ILang = {
     english_audio: '影片為英文語音。',
     expand: '回到課程',
     help_article: '說明中心文章',
+    in_progress: '進行中',
     lesson_done: '課程完成',
     lessons: {
       '1-1': '課程介紹',
@@ -1956,6 +1957,7 @@ const lang: ILang = {
     synced: '已同步',
     title: 'FLUX 101',
     toolbar_label: 'FLUX 101（尚餘 %(count)d / %(total)d 課）',
+    up_next: '下一堂',
     video_error: '目前無法在這裡播放這支影片。',
     view_certificate: '查看證書',
     water_tank_note: 'beamo / beamo II 首次使用不需要此步驟。',

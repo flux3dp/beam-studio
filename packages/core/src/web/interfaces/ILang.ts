@@ -1904,6 +1904,7 @@ export interface ILang {
     english_audio: string;
     expand: string;
     help_article: string;
+    in_progress: string;
     lesson_done: string;
     lessons: Record<string, string>;
     lessons_done: string;
@@ -1924,6 +1925,7 @@ export interface ILang {
     synced: string;
     title: string;
     toolbar_label: string;
+    up_next: string;
     video_error: string;
     view_certificate: string;
     water_tank_note: string;

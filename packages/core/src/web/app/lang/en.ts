@@ -1912,6 +1912,7 @@ const lang: ILang = {
     english_audio: 'Videos are in English.',
     expand: 'Back to course',
     help_article: 'Help Center article',
+    in_progress: 'In progress',
     lesson_done: 'Lesson complete',
     lessons: {
       '1-1': 'Introduction',
@@ -1956,6 +1957,7 @@ const lang: ILang = {
     synced: 'Synced',
     title: 'FLUX 101',
     toolbar_label: 'FLUX 101 (%(count)d of %(total)d lessons left)',
+    up_next: 'Up next',
     video_error: "This video can't be played here right now.",
     view_certificate: 'View certificate',
     water_tank_note: 'Not required for first-time use of beamo / beamo II.',

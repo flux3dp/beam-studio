@@ -1,127 +1,259 @@
 @use '@core/styles/variables' as variables;
 
+// One 20 px line runs through every row: the chapter badge and the lesson status disc share a 20 px column on
+// the left edge, and the first line of a title, the id, the credit tag and the running time all sit on it, so a
+// title that wraps hangs under itself instead of pulling the row's icons down to its middle.
+
 .collapse {
   :global(.ant-collapse-header) {
-    padding: 8px 4px !important;
-    align-items: center !important;
+    align-items: flex-start !important;
+    padding: 8px !important;
+    border-radius: 8px !important;
+    color: variables.$primary-gray !important;
+    &:focus-visible {
+      outline: 2px solid var(--focus-edge-color) !important;
+      outline-offset: -2px !important;
+    }
+    @media (hover: hover) {
+      &:hover :global(.ant-collapse-expand-icon) {
+        color: variables.$primary-gray;
+      }
+    }
+  }
+  :global(.ant-collapse-header-text) {
+    min-width: 0;
+  }
+  :global(.ant-collapse-expand-icon) {
+    height: 20px !important;
+    margin-inline-start: 0 !important;
+    padding-inline-start: 8px !important;
+    color: variables.$secondary-gray;
+    transition: color 0.15s ease-out;
+  }
+  :global(.ant-collapse-arrow) {
+    font-size: 10px !important;
   }
   :global(.ant-collapse-content-box) {
-    padding: 0 4px 4px !important;
+    padding: 0 0 8px !important;
   }
 }
 
 .chapter {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   width: 100%;
 }
+// FLUX yellow, the Start Job button's: a small chip with the same sunny top and slightly deeper foot
 .badge {
+  display: flex;
   flex: none;
-  background: #eef6f6;
-  color: #0d7d7d;
-  font-weight: 700;
-  font-size: 12px;
-  &.done {
-    background: variables.$primary-blue;
-    color: #fff;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background-color: variables.$job-button-yellow;
+  background-image: linear-gradient(180deg, rgba(255, 244, 184, 0.4), rgba(255, 244, 184, 0) 60%);
+  box-shadow: inset 0 -1px 0 rgba(140, 88, 0, 0.16);
+  color: variables.$primary-gray;
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+  .check {
+    stroke: currentColor;
   }
 }
-.chapterName {
-  font-weight: 600;
+.digit {
+  display: block;
   font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  // trims the line to the digits' own height, so flex centres the glyph, not the font's ascender and descender
+  text-box: trim-both cap alphabetic;
+}
+.chapterName {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 .progress {
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-left: auto;
+  height: 20px;
+  font-size: 12px;
 }
 .emoji {
   font-size: 14px;
+  line-height: 1;
 }
 
 .lesson {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   padding: 4px 8px;
-  margin: 2px 0;
   border-radius: 8px;
   cursor: pointer;
-  &:hover {
-    background: #f4f8f8;
+  transition: background-color 0.15s ease-out;
+  & + & {
+    margin-top: 2px;
+  }
+  @media (hover: hover) {
+    &:hover {
+      background-color: rgba(variables.$primary-gray, 0.04);
+    }
   }
   &.current {
-    background: rgba(variables.$primary-blue, 0.1);
-    box-shadow: inset 0 0 0 1px rgba(variables.$primary-blue, 0.45);
+    background-color: rgba(variables.$primary-blue, 0.1);
+    .id {
+      color: variables.$primary-blue;
+    }
+    .name {
+      font-weight: 600;
+    }
+  }
+  &:focus-visible {
+    outline: 2px solid var(--focus-edge-color);
+    outline-offset: -2px;
+  }
+  // a finger needs a taller row than a pointer: 36 px instead of 28
+  @media (pointer: coarse) {
+    padding-block: 8px;
   }
 }
+
 .status {
   flex: none;
-  background: #fff;
-  border: 1.5px solid #d4d9dd;
-  color: variables.$primary-blue;
-  :global(.anticon) {
-    font-size: 10px;
+  width: 20px;
+  height: 20px;
+}
+.track {
+  fill: white;
+  stroke: rgba(variables.$primary-gray, 0.18);
+  stroke-width: 1.5;
+}
+.arc {
+  fill: none;
+  stroke: variables.$primary-blue;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.4s ease-out;
+}
+// a stroke of its own colour rounds the corners; it grows the triangle evenly, so the centroid stays put
+.play {
+  fill: variables.$primary-blue;
+  stroke: variables.$primary-blue;
+  stroke-width: 1;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity 0.15s ease-out;
+}
+.disc {
+  fill: variables.$primary-blue;
+}
+.check {
+  fill: none;
+  stroke: white;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.status.next {
+  .track {
+    stroke: rgba(variables.$primary-blue, 0.35);
   }
-  &.done {
-    background: variables.$primary-blue;
-    border-color: variables.$primary-blue;
-    color: #fff;
-  }
-  &.next {
-    border-color: variables.$primary-blue;
+  .play {
+    opacity: 1;
   }
 }
-.id {
+// any other unfinished row offers a paler play button under the pointer or keyboard focus
+.lesson:not(.current):focus-visible .status:not(.next) .play {
+  opacity: 0.5;
+}
+@media (hover: hover) {
+  .lesson:not(.current):hover .status:not(.next) .play {
+    opacity: 0.5;
+  }
+}
+
+.id,
+.name,
+.duration {
+  font-size: 12px;
+  line-height: 20px;
+}
+.id,
+.duration,
+.progress {
   flex: none;
-  width: 32px;
+  white-space: nowrap;
+  color: variables.$secondary-gray;
+  font-variant-numeric: tabular-nums;
+}
+.id {
+  width: 24px;
 }
 .name {
   flex: 1;
-  font-size: 12px;
-  line-height: 18px;
   min-width: 0;
-  overflow-wrap: anywhere;
+  color: variables.$primary-gray;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+// the running time is the quietest thing in a row
+.duration {
+  color: #8c8c8c;
 }
 .credit {
-  flex: none;
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
   padding: 0 4px;
-  border: 1px solid currentColor;
+  border: 1px dashed rgba(variables.$primary-gray, 0.25);
   border-radius: 4px;
   font-size: 11px;
   font-weight: 600;
-  color: #c0c5c9;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  // not granted yet: signed out or offline
+  color: variables.$secondary-gray;
   &.granted {
     background: rgba(variables.$reward-yellow, 0.25);
-    border-color: transparent;
+    border: 1px solid transparent;
     color: variables.$primary-gray;
   }
   // marked done by hand: completed, but no credits
   &.marked {
+    border: 1px solid rgba(variables.$status-normal, 0.45);
     color: variables.$status-normal;
     :global(.anticon) {
       font-size: 10px;
     }
   }
 }
-.duration,
-.progress,
-.id {
-  flex-shrink: 0;
-  white-space: nowrap;
-  font-size: 12px;
-  line-height: 16px;
-  color: variables.$secondary-gray;
-  font-variant-numeric: tabular-nums;
-}
-// the running time is the quietest thing in a row
-.duration {
-  color: #8c8c8c;
-}
 
-.lesson:focus-visible {
-  outline: 2px solid variables.$focus-edge-color;
-  outline-offset: 2px;
+@media (prefers-reduced-motion: reduce) {
+  .lesson,
+  .arc,
+  .play,
+  .collapse :global(.ant-collapse-expand-icon),
+  .collapse :global(.ant-collapse-arrow),
+  .collapse :global(.ant-collapse-arrow svg) {
+    transition: none !important;
+  }
 }
