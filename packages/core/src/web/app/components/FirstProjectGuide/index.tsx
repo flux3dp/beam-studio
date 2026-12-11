@@ -4,6 +4,7 @@ import { Drawer } from 'antd';
 
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import { discoverManager } from '@core/helpers/api/discover';
 import useI18n from '@core/helpers/useI18n';
 
@@ -45,6 +46,22 @@ const useTargetSync = (): void => {
     if (!isSameMachine(machine, selectedDevice)) setTargetLive(false);
     else if (isDiscovered !== null) setTargetLive(isDiscovered);
   }, [isDiscovered, isWatching, machine, selectedDevice, setTargetLive]);
+};
+
+/**
+ * Physical edition: after every committed edit (the history's version), the attempt checks that the
+ * document is still its starter: moving the picture is expected, anything else sends it back
+ */
+const useEditCheck = (): void => {
+  const isOpen = useFirstProjectGuideStore((state) => state.isOpen);
+  const mode = useFirstProjectGuideStore((state) => state.mode);
+  const checkEdits = useFirstProjectGuideStore((state) => state.checkEdits);
+  const version = useHistoryStore((state) => state.version);
+  const isWatching = isOpen && mode === 'physical';
+
+  useEffect(() => {
+    if (isWatching) checkEdits();
+  }, [checkEdits, isWatching, version]);
 };
 
 /** At phone width the physical edition becomes the reading edition; widening again does not undo that */
@@ -141,6 +158,7 @@ const FirstProjectGuide = (): React.ReactNode => {
   const isMobile = useIsMobile();
 
   useTargetSync();
+  useEditCheck();
   useRestoreFocus(isOpen);
   usePhoneReadsOnly(isMobile && isOpen);
 

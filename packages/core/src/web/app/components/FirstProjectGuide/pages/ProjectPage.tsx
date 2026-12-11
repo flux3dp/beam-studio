@@ -8,13 +8,11 @@ import useI18n from '@core/helpers/useI18n';
 import { ExampleFigure } from '../Figures';
 import styles from '../FirstProjectGuide.module.scss';
 import HelpLinks from '../HelpLinks';
+import { ACKNOWLEDGMENT_ID } from '../ids';
 import { useFirstProjectGuideStore } from '../store';
 import useGuideExample from '../useGuideExample';
 
 import MakeHint from './MakeHint';
-
-/** id of the first page's checkbox text; the physical edition's Next names it as the reason it waits */
-export const ACKNOWLEDGMENT_ID = 'first-project-guide-acknowledgment';
 
 /**
  * 1 · Meet your first engraving: the picture that will end up on the wood, what it needs and the

@@ -9,12 +9,13 @@ import { showFlux101 } from '@core/app/components/dialogs/Flux101';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './FirstProjectGuide.module.scss';
+import { ACKNOWLEDGMENT_ID, FOCUS_CHECK_ID, PHOTO_NEEDED_ID, READY_CHECK_ID } from './ids';
 import { READING_EXAMPLE_MODEL } from './manifest';
-import { ACKNOWLEDGMENT_ID } from './pages/ProjectPage';
 import StepBody from './StepBody';
 import { useFirstProjectGuideStore } from './store';
+import useFreshPhoto from './useFreshPhoto';
 import useStepLabel from './useStepLabel';
-import { focusEditorControl, GO_BUTTON_ID } from './utils/focusControl';
+import { GO_BUTTON_ID, handOffTo } from './utils/focusControl';
 import { modelLabelOf } from './utils/machine';
 
 interface GuidePanelProps {
@@ -40,15 +41,16 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     confirmMade,
     confirmPlacement,
     isAcknowledged,
+    isFocused,
     isPaused,
+    isReady,
     machine,
     machineLabel,
+    markDifferent,
     mode,
     next,
     notice,
-    notStarted,
     onBackToChecklist,
-    reportFinished,
     setCollapsed,
     starter,
     startRun,
@@ -59,6 +61,7 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
   // set when a button hands focus to an editor control, so the new step does not take it back
   const keepFocusRef = useRef(false);
   const stepLabel = useStepLabel();
+  const hasPhoto = useFreshPhoto();
   const isPhysical = mode === 'physical';
 
   // on open, on expand and on every step: the step heading, which also reads the count out
@@ -107,14 +110,19 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     .with('focus', () => (
       <>
         {backButton}
-        {nextButton(isPhysical && isPaused)}
+        {isPhysical ? nextButton(!isFocused || isPaused, isFocused ? undefined : FOCUS_CHECK_ID) : nextButton()}
       </>
     ))
     .with('place', () => (
       <>
         {backButton}
         {isPhysical ? (
-          <Button disabled={isPaused} onClick={confirmPlacement} type="primary">
+          <Button
+            aria-describedby={hasPhoto ? undefined : PHOTO_NEEDED_ID}
+            disabled={isPaused || !hasPhoto}
+            onClick={confirmPlacement}
+            type="primary"
+          >
             {t.placement_checked}
           </Button>
         ) : (
@@ -127,12 +135,13 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
         {backButton}
         {isPhysical ? (
           <Button
-            disabled={isPaused}
+            aria-describedby={isReady ? undefined : READY_CHECK_ID}
+            disabled={isPaused || !isReady}
             onClick={() => {
-              if (!startRun()) return;
-
+              // the new page must not take focus back from Go
               keepFocusRef.current = true;
-              focusEditorControl(GO_BUTTON_ID);
+
+              if (!startRun(() => handOffTo(GO_BUTTON_ID))) keepFocusRef.current = false;
             }}
             type="primary"
           >
@@ -143,15 +152,9 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
         )}
       </>
     ))
+    // physical: the operator's answers are on the page itself, and there is no way back past Go
     .with('attend', () =>
-      isPhysical ? (
-        <>
-          <Button onClick={notStarted}>{t.unstarted}</Button>
-          <Button disabled={isPaused} onClick={reportFinished} type="primary">
-            {t.reported_finished}
-          </Button>
-        </>
-      ) : (
+      isPhysical ? null : (
         <>
           {backButton}
           {nextButton()}
@@ -160,9 +163,12 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     )
     .with('inspect', () =>
       isPhysical ? (
-        <Button disabled={isPaused || completion === 'saving'} onClick={confirmMade} type="primary">
-          {t.made_it}
-        </Button>
+        <>
+          <Button onClick={markDifferent}>{t.different}</Button>
+          <Button disabled={isPaused || completion === 'saving'} onClick={confirmMade} type="primary">
+            {t.made_it}
+          </Button>
+        </>
       ) : (
         <>
           {backButton}
@@ -170,18 +176,22 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
         </>
       ),
     )
+    // the course is the optional next step; the checklist is the way back
     .with('success', () => (
       <>
-        {onBackToChecklist && <Button onClick={backToChecklist}>{t.back_to_checklist}</Button>}
         <Button
           onClick={() => {
             close();
             showFlux101();
           }}
-          type="primary"
         >
           {t.open_flux_101}
         </Button>
+        {onBackToChecklist && (
+          <Button onClick={backToChecklist} type="primary">
+            {t.back_to_checklist}
+          </Button>
+        )}
       </>
     ))
     .exhaustive();
@@ -228,12 +238,17 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
             {sprintf(t.reconnect, { machine: machine.name })} {t.paused}
           </p>
         )}
-        {notice === 'changed' && <p className={styles.notice}>{t.changed}</p>}
+        {match(notice)
+          .with('changed', () => <p className={styles.notice}>{t.changed}</p>)
+          .with('handoff', () => <p className={styles.notice}>{t.handoff_unavailable}</p>)
+          .with('photo', () => <p className={styles.notice}>{t.photo_needed}</p>)
+          .with(null, () => null)
+          .exhaustive()}
       </div>
       <div className={styles.body}>
         <StepBody />
       </div>
-      <div className={styles.footer}>{footer}</div>
+      {footer && <div className={styles.footer}>{footer}</div>}
     </div>
   );
 };

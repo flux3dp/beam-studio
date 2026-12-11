@@ -15,7 +15,10 @@ jest.mock('./utils/document', () => ({
   isStarterDocument: jest.fn(() => true),
 }));
 
-jest.mock('./utils/scene', () => ({ compareStarterScene: jest.fn(() => 'same') }));
+jest.mock('./utils/scene', () => ({
+  compareStarterScene: jest.fn(() => 'same'),
+  readStarterScene: jest.fn(() => null),
+}));
 
 jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
   getSelectedDevice: () => mockGetSelectedDevice(),

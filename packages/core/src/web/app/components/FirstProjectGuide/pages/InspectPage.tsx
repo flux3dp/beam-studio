@@ -19,6 +19,8 @@ const InspectPage = (): React.ReactNode => {
   const { first_project_guide: t } = useI18n();
   const { copy, isPhysical, pack } = useGuideExample();
   const close = useFirstProjectGuideStore((state) => state.close);
+  const isDifferent = useFirstProjectGuideStore((state) => state.isDifferent);
+  const newAttempt = useFirstProjectGuideStore((state) => state.newAttempt);
   const reference = pack.resultPhoto ? (
     <ExampleFigure caption={t.result_caption} photo={pack.resultPhoto} />
   ) : (
@@ -30,6 +32,12 @@ const InspectPage = (): React.ReactNode => {
       <>
         <p>{copy.inspect ?? t.inspect_other}</p>
         {reference}
+        {isDifferent && (
+          <div className={styles.recovery} role="status">
+            <p>{t.recovery_piece}</p>
+            <Button onClick={newAttempt}>{t.review_again}</Button>
+          </div>
+        )}
       </>
     );
   }

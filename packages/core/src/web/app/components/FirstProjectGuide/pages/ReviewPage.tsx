@@ -1,11 +1,13 @@
 import React from 'react';
 
+import { Button, Checkbox } from 'antd';
 import { sprintf } from 'sprintf-js';
 
 import useI18n from '@core/helpers/useI18n';
 
 import { ControlsFigure } from '../Figures';
 import styles from '../FirstProjectGuide.module.scss';
+import { READY_CHECK_ID } from '../ids';
 import { useFirstProjectGuideStore } from '../store';
 import useGuideExample from '../useGuideExample';
 import { modelLabelOf } from '../utils/machine';
@@ -21,6 +23,9 @@ const ReviewPage = (): React.ReactNode => {
   const { copy, isPhysical, pack, picture, sizeMm } = useGuideExample();
   const machine = useFirstProjectGuideStore((state) => state.machine);
   const machineLabel = useFirstProjectGuideStore((state) => state.machineLabel);
+  const isReady = useFirstProjectGuideStore((state) => state.isReady);
+  const setReady = useFirstProjectGuideStore((state) => state.setReady);
+  const moved = useFirstProjectGuideStore((state) => state.moved);
   const { recipe } = pack;
   const handoff = sprintf(t.handoff, {
     dashboard: lang.topbar.menu.dashboard,
@@ -50,6 +55,16 @@ const ReviewPage = (): React.ReactNode => {
       )}
       {isPhysical && <p className={styles.note}>{t.target_unclear}</p>}
       <ControlsFigure caption={handoff} />
+      {isPhysical && (
+        <>
+          <Checkbox checked={isReady} className={styles.check} onChange={(event) => setReady(event.target.checked)}>
+            <span id={READY_CHECK_ID}>{copy.readyCheck}</span>
+          </Checkbox>
+          <Button className={styles.link} onClick={moved} type="link">
+            {t.moved}
+          </Button>
+        </>
+      )}
     </>
   );
 };

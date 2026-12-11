@@ -1,9 +1,13 @@
+import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
+
 import type { StarterPack } from './types';
 
 const mockGetApprovedPack = jest.fn();
 const mockIsPristineDocument = jest.fn();
 const mockIsStarterDocument = jest.fn();
 const mockLoadStarter = jest.fn();
+const mockCompareStarterScene = jest.fn();
+const mockReadStarterScene = jest.fn();
 
 jest.mock('./utils/packs', () => ({
   getApprovedPack: (...args: any[]) => mockGetApprovedPack(...args),
@@ -18,10 +22,9 @@ jest.mock('./utils/loadStarter', () => ({
   loadStarter: (...args: any[]) => mockLoadStarter(...args),
 }));
 
-const mockCompareStarterScene = jest.fn();
-
 jest.mock('./utils/scene', () => ({
   compareStarterScene: (...args: any[]) => mockCompareStarterScene(...args),
+  readStarterScene: (...args: any[]) => mockReadStarterScene(...args),
 }));
 
 import { useFirstProjectGuideStore } from './store';
@@ -33,6 +36,7 @@ const copy = {
   focusSteps: [],
   material: 'mat',
   name: 'Fake leaf',
+  readyCheck: 'ready',
   safety: [],
 };
 const pack: StarterPack = {
@@ -44,20 +48,27 @@ const pack: StarterPack = {
   model: 'fbm1',
   revision: 1,
 };
+// a raster pack (only its artwork's presence matters to the store)
+const rasterPack: StarterPack = { ...pack, artwork: {} as StarterPack['artwork'] };
+const scene = { position: { x: 0, y: 0 }, signature: 'job' };
 const machine = { model: 'fbm1' as const, name: 'Lab A', serial: 'FAKE000001', uuid: 'fake-uuid-a' };
 const store = () => useFirstProjectGuideStore.getState();
+const env = { isMobile: false, isTargetLive: true, opener: null };
 
-const openPhysical = (options = {}) => {
-  mockGetApprovedPack.mockReturnValue(pack);
-  store().open(
-    { intent: 'make', machine, onComplete: jest.fn(), ...options },
-    { isMobile: false, isTargetLive: true, opener: null },
-  );
+/** a Camera Preview photo taken now, after the focus confirmation of the attempt */
+const takePhoto = (at = Date.now() + 1000) =>
+  useCameraPreviewStore.setState({ previewPhotoTime: { first: at, last: at } });
+
+const openPhysical = (options = {}, starterPack = pack) => {
+  mockGetApprovedPack.mockReturnValue(starterPack);
+  store().open({ intent: 'make', machine, onComplete: jest.fn(), ...options }, env);
 };
 
-/** physical attempt that reached `step` with the starter loaded */
-const reachPhysical = async (step: 'attend' | 'example' | 'focus' | 'inspect' | 'place' | 'review', options = {}) => {
-  openPhysical(options);
+type PhysicalStep = 'attend' | 'example' | 'focus' | 'inspect' | 'place' | 'review';
+
+/** a physical attempt that reached `step` the ordinary way, with the starter loaded */
+const reachPhysical = async (step: PhysicalStep, options = {}, starterPack = pack) => {
+  openPhysical(options, starterPack);
   store().setAcknowledged(true);
   store().next();
 
@@ -68,19 +79,22 @@ const reachPhysical = async (step: 'attend' | 'example' | 'focus' | 'inspect' | 
 
   if (step === 'focus') return;
 
+  store().setFocused(true);
   store().next();
 
   if (step === 'place') return;
 
+  takePhoto();
   store().confirmPlacement();
 
   if (step === 'review') return;
 
-  store().startRun();
+  store().setReady(true);
+  store().startRun(() => true);
 
   if (step === 'attend') return;
 
-  store().reportFinished();
+  store().report('finished');
 };
 
 describe('useFirstProjectGuideStore', () => {
@@ -90,23 +104,22 @@ describe('useFirstProjectGuideStore', () => {
     mockIsPristineDocument.mockReturnValue(true);
     mockIsStarterDocument.mockReturnValue(true);
     mockLoadStarter.mockResolvedValue({ name: 'Fake leaf', scene: null });
+    mockCompareStarterScene.mockReturnValue('same');
+    mockReadStarterScene.mockReturnValue(scene);
   });
 
   afterEach(() => jest.restoreAllMocks());
 
   describe('opening', () => {
     test('without a machine it reads, and asks for no pack', () => {
-      store().open({}, { isMobile: false, isTargetLive: true, opener: null });
+      store().open({}, env);
 
       expect(store()).toMatchObject({ isOpen: true, machine: null, mode: 'reading', step: 'project' });
       expect(mockGetApprovedPack).not.toHaveBeenCalled();
     });
 
     test('a machine without an approved pack reads', () => {
-      store().open(
-        { intent: 'make', machine: { ...machine, model: 'fbb2' }, onComplete: jest.fn() },
-        { isMobile: false, isTargetLive: true, opener: null },
-      );
+      store().open({ intent: 'make', machine: { ...machine, model: 'fbb2' }, onComplete: jest.fn() }, env);
 
       expect(mockGetApprovedPack).toHaveBeenCalledWith('fbb2');
       expect(store()).toMatchObject({ mode: 'reading', pack: null });
@@ -117,19 +130,13 @@ describe('useFirstProjectGuideStore', () => {
       expect(store()).toMatchObject({ machineLabel: 'Lab A · beamo · 192.168.1.23', mode: 'physical', pack });
       expect(store().onComplete).toEqual(expect.any(Function));
 
-      store().open(
-        { intent: 'make', machine, onComplete: jest.fn() },
-        { isMobile: true, isTargetLive: true, opener: null },
-      );
+      store().open({ intent: 'make', machine, onComplete: jest.fn() }, { ...env, isMobile: true });
       expect(store()).toMatchObject({ mode: 'reading', onComplete: null, pack: null });
     });
 
     test('reading the same machine stays reading: no pack and no completion, even when one is passed', () => {
       mockGetApprovedPack.mockReturnValue(pack);
-      store().open(
-        { intent: 'read', machine, onComplete: jest.fn() },
-        { isMobile: false, isTargetLive: true, opener: null },
-      );
+      store().open({ intent: 'read', machine, onComplete: jest.fn() }, env);
 
       expect(store()).toMatchObject({ mode: 'reading', onComplete: null, pack: null });
       expect(mockGetApprovedPack).not.toHaveBeenCalled();
@@ -138,23 +145,20 @@ describe('useFirstProjectGuideStore', () => {
     test('making falls back to reading without a live target or a completion to report to', () => {
       mockGetApprovedPack.mockReturnValue(pack);
 
-      store().open(
-        { intent: 'make', machine, onComplete: jest.fn() },
-        { isMobile: false, isTargetLive: false, opener: null },
-      );
+      store().open({ intent: 'make', machine, onComplete: jest.fn() }, { ...env, isTargetLive: false });
       expect(store()).toMatchObject({ mode: 'reading', onComplete: null, pack: null });
 
-      store().open({ intent: 'make', machine }, { isMobile: false, isTargetLive: true, opener: null });
+      store().open({ intent: 'make', machine }, env);
       expect(store()).toMatchObject({ mode: 'reading', pack: null });
     });
 
     test('without an intent, a completion asks to make and anything else reads', () => {
       mockGetApprovedPack.mockReturnValue(pack);
 
-      store().open({ machine, onComplete: jest.fn() }, { isMobile: false, isTargetLive: true, opener: null });
+      store().open({ machine, onComplete: jest.fn() }, env);
       expect(store().mode).toBe('physical');
 
-      store().open({ machine }, { isMobile: false, isTargetLive: true, opener: null });
+      store().open({ machine }, env);
       expect(store().mode).toBe('reading');
     });
 
@@ -167,6 +171,10 @@ describe('useFirstProjectGuideStore', () => {
       expect(store()).toMatchObject({
         attempt: attempt + 1,
         isAcknowledged: false,
+        isFocused: false,
+        isPlaced: false,
+        isReady: false,
+        placementSince: null,
         starter: 'idle',
         starterName: null,
         step: 'project',
@@ -176,7 +184,7 @@ describe('useFirstProjectGuideStore', () => {
 
   describe('reading edition', () => {
     test('goes through the seven pages with Next and Back and stores nothing', () => {
-      store().open({}, { isMobile: false, isTargetLive: true, opener: null });
+      store().open({}, env);
 
       const visited = [store().step];
 
@@ -195,22 +203,29 @@ describe('useFirstProjectGuideStore', () => {
     });
 
     test('machine actions do nothing', async () => {
-      store().open({}, { isMobile: false, isTargetLive: true, opener: null });
+      store().open({}, env);
       await store().openStarter();
       store().next();
       store().next();
+      store().setFocused(true);
       store().next();
+      takePhoto();
       store().confirmPlacement();
       store().next();
+      store().setReady(true);
 
-      expect(store().startRun()).toBe(false);
+      const handOff = jest.fn(() => true);
+
+      expect(store().startRun(handOff)).toBe(false);
+      expect(handOff).not.toHaveBeenCalled();
       store().next();
-      store().reportFinished();
-      store().notStarted();
+      store().report('finished');
+      store().report('unstarted');
       expect(store().step).toBe('attend');
       store().next();
+      store().markDifferent();
       await store().confirmMade();
-      expect(store().step).toBe('inspect');
+      expect(store()).toMatchObject({ isDifferent: false, isFocused: false, isReady: false, step: 'inspect' });
       expect(mockLoadStarter).not.toHaveBeenCalled();
     });
   });
@@ -328,35 +343,143 @@ describe('useFirstProjectGuideStore', () => {
       expect(store().starter).not.toBe('loaded');
     });
 
+    test('focusing is confirmed by the operator, and confirming starts a new placement session', async () => {
+      await reachPhysical('focus');
+      store().next();
+      expect(store().step).toBe('focus');
+
+      const before = Date.now();
+
+      store().setFocused(true);
+      expect(store().placementSince).toBeGreaterThanOrEqual(before);
+      store().setFocused(false);
+      expect(store()).toMatchObject({ isFocused: false, placementSince: null });
+      store().setFocused(true);
+      store().next();
+      expect(store().step).toBe('place');
+    });
+
+    test('Placement checked needs a photo taken after focusing', async () => {
+      await reachPhysical('place');
+
+      // no photo, then a photo of unknown age, then one from before the focus confirmation
+      store().confirmPlacement();
+      expect(store()).toMatchObject({ notice: 'photo', step: 'place' });
+      useCameraPreviewStore.setState({ previewPhotoTime: 'unknown' });
+      store().confirmPlacement();
+      takePhoto(store().placementSince! - 1);
+      store().confirmPlacement();
+      expect(store()).toMatchObject({ isPlaced: false, step: 'place' });
+
+      takePhoto();
+      store().confirmPlacement();
+      expect(store()).toMatchObject({ isPlaced: true, notice: null, step: 'review' });
+    });
+
+    test('I moved the wood starts focusing and placement again', async () => {
+      await reachPhysical('review');
+      store().setReady(true);
+
+      store().moved();
+      expect(store()).toMatchObject({
+        isFocused: false,
+        isPlaced: false,
+        isReady: false,
+        placementSince: null,
+        starter: 'loaded',
+        step: 'focus',
+      });
+    });
+
     test('Placement checked and the run need the starter document unchanged', async () => {
       await reachPhysical('place');
+      takePhoto();
       mockIsStarterDocument.mockReturnValue(false);
 
       store().confirmPlacement();
-      expect(store()).toMatchObject({ notice: 'changed', starter: 'idle', starterName: null, step: 'example' });
+      expect(store()).toMatchObject({
+        isAcknowledged: true,
+        isFocused: false,
+        notice: 'changed',
+        starter: 'idle',
+        starterName: null,
+        step: 'example',
+      });
 
       mockIsStarterDocument.mockReturnValue(true);
       await reachPhysical('review');
+      store().setReady(true);
       mockIsStarterDocument.mockReturnValue(false);
-      expect(store().startRun()).toBe(false);
+      expect(store().startRun(() => true)).toBe(false);
       expect(store().step).toBe('example');
     });
 
-    test('the hand-off leads to Stay with the machine, which asks what the Dashboard shows', async () => {
+    test('the final check gates the hand-off, which only moves on when Go takes focus', async () => {
       await reachPhysical('review');
 
-      expect(store().startRun()).toBe(true);
-      expect(store().step).toBe('attend');
+      const handOff = jest.fn(() => false);
+
+      expect(store().startRun(handOff)).toBe(false);
+      expect(handOff).not.toHaveBeenCalled();
+
+      store().setReady(true);
+      expect(store().startRun(handOff)).toBe(false);
+      expect(store()).toMatchObject({ isReady: true, notice: 'handoff', step: 'review' });
+
+      handOff.mockReturnValue(true);
+      expect(store().startRun(handOff)).toBe(true);
+      expect(store()).toMatchObject({ notice: null, step: 'attend' });
+    });
+
+    test('Stay with the machine asks; only "finished" leads to the inspection', async () => {
+      await reachPhysical('attend');
       // after the hand-off, Back is not a way back: the answer is
       store().back();
+      store().next();
       expect(store().step).toBe('attend');
 
-      store().notStarted();
-      expect(store().step).toBe('review');
+      store().report('running');
+      expect(store()).toMatchObject({ runReport: 'running', step: 'attend' });
 
-      store().startRun();
-      store().reportFinished();
-      expect(store().step).toBe('inspect');
+      store().report('unstarted');
+      expect(store()).toMatchObject({ isReady: false, runReport: null, step: 'review' });
+
+      store().setReady(true);
+      store().startRun(() => true);
+      store().report('stopped');
+      expect(store()).toMatchObject({ runReport: 'stopped', step: 'attend' });
+
+      store().report('finished');
+      expect(store()).toMatchObject({ runReport: null, step: 'inspect' });
+    });
+
+    test('Review a new attempt goes back to the first page with every confirmation cleared', async () => {
+      await reachPhysical('attend');
+      store().report('stopped');
+
+      store().newAttempt();
+      expect(store()).toMatchObject({
+        isAcknowledged: false,
+        isFocused: false,
+        isPlaced: false,
+        isReady: false,
+        runReport: null,
+        // the unmodified example stays loaded for the new attempt
+        starter: 'loaded',
+        step: 'project',
+      });
+    });
+
+    test('a result that looks different shows the recovery and never records the piece', async () => {
+      const onComplete = jest.fn();
+
+      await reachPhysical('inspect', { onComplete });
+      store().markDifferent();
+      expect(store().isDifferent).toBe(true);
+
+      store().newAttempt();
+      expect(store()).toMatchObject({ isDifferent: false, step: 'project' });
+      expect(onComplete).not.toHaveBeenCalled();
     });
 
     test('I made this piece records the test engraving once confirmed', async () => {
@@ -395,24 +518,40 @@ describe('useFirstProjectGuideStore', () => {
       expect(store()).toMatchObject({ notice: 'changed', step: 'example' });
     });
 
-    test('losing the machine pauses every machine step; on return Prepare is checked again', async () => {
-      const onComplete = jest.fn();
-
-      await reachPhysical('inspect', { onComplete });
+    test('losing the machine before the run pauses; on return every check is done again', async () => {
+      await reachPhysical('review');
       store().setTargetLive(false);
       expect(store().isPaused).toBe(true);
-
-      await store().confirmMade();
-      expect(onComplete).not.toHaveBeenCalled();
+      store().setReady(true);
+      expect(store().startRun(() => true)).toBe(false);
 
       store().setTargetLive(true);
       expect(store()).toMatchObject({
         isAcknowledged: false,
+        isFocused: false,
         isPaused: false,
+        isPlaced: false,
+        isReady: false,
         notice: 'changed',
         starter: 'loaded',
-        step: 'example',
+        step: 'project',
       });
+    });
+
+    test('losing the machine after the hand-off pauses the answers; its return confirms nothing', async () => {
+      const onComplete = jest.fn();
+
+      await reachPhysical('attend', { onComplete });
+      store().setTargetLive(false);
+      store().report('finished');
+      expect(store().step).toBe('attend');
+
+      store().setTargetLive(true);
+      expect(store()).toMatchObject({ isPaused: false, notice: null, step: 'attend' });
+      store().report('finished');
+      store().setTargetLive(false);
+      await store().confirmMade();
+      expect(onComplete).not.toHaveBeenCalled();
     });
 
     test('a pause before anything was checked resumes quietly', () => {
@@ -424,10 +563,83 @@ describe('useFirstProjectGuideStore', () => {
     });
 
     test('the target is not watched in the reading edition', () => {
-      store().open({ machine }, { isMobile: false, isTargetLive: true, opener: null });
+      store().open({ machine }, env);
       store().setTargetLive(false);
 
       expect(store().isPaused).toBe(false);
+    });
+  });
+
+  describe('a raster starter', () => {
+    beforeEach(() => mockLoadStarter.mockResolvedValue({ name: 'Fake badge', scene }));
+
+    test('keeps the imported scene and the confirmed position as the attempt’s baselines', async () => {
+      mockReadStarterScene.mockReturnValue({ ...scene, position: { x: 40, y: 50 } });
+      await reachPhysical('review', {}, rasterPack);
+
+      expect(store()).toMatchObject({ placedAt: { x: 40, y: 50 }, starterScene: scene });
+      // compared with the import for the job, and with the confirmed placement for the position
+      store().setReady(true);
+      store().startRun(() => true);
+      expect(mockCompareStarterScene).toHaveBeenCalledWith(rasterPack, scene);
+      expect(mockCompareStarterScene).toHaveBeenCalledWith(rasterPack, { ...scene, position: { x: 40, y: 50 } });
+    });
+
+    test('moving the picture before the placement check is expected', async () => {
+      await reachPhysical('place', {}, rasterPack);
+      mockCompareStarterScene.mockReturnValue('position');
+
+      store().checkEdits();
+      expect(store().step).toBe('place');
+      takePhoto();
+      store().confirmPlacement();
+      expect(store().step).toBe('review');
+    });
+
+    test('moving it after the placement check sends the attempt back to placing it', async () => {
+      await reachPhysical('review', {}, rasterPack);
+      store().setReady(true);
+      // the history's next version: the picture was dragged
+      mockCompareStarterScene.mockReturnValue('position');
+
+      store().checkEdits();
+      expect(store()).toMatchObject({ isPlaced: false, isReady: false, notice: 'changed', step: 'place' });
+      // the starter, focus and first acknowledgment stay
+      expect(store()).toMatchObject({ isAcknowledged: true, isFocused: true, starter: 'loaded' });
+    });
+
+    test('a hand-off after the picture moved is refused and goes back to placing it', async () => {
+      await reachPhysical('review', {}, rasterPack);
+      store().setReady(true);
+      mockCompareStarterScene.mockImplementation((_pack, baseline) => (baseline === scene ? 'same' : 'position'));
+
+      const handOff = jest.fn(() => true);
+
+      expect(store().startRun(handOff)).toBe(false);
+      expect(handOff).not.toHaveBeenCalled();
+      expect(store().step).toBe('place');
+    });
+
+    test('any other edit to the job sends it back to Open the example', async () => {
+      await reachPhysical('attend', {}, rasterPack);
+      mockCompareStarterScene.mockReturnValue('job');
+
+      store().checkEdits();
+      expect(store()).toMatchObject({
+        isAcknowledged: true,
+        notice: 'changed',
+        starter: 'idle',
+        starterScene: null,
+        step: 'example',
+      });
+    });
+
+    test('edits are not checked once the piece is being inspected', async () => {
+      await reachPhysical('inspect', {}, rasterPack);
+      mockCompareStarterScene.mockReturnValue('position');
+
+      store().checkEdits();
+      expect(store().step).toBe('inspect');
     });
   });
 
@@ -459,35 +671,8 @@ describe('useFirstProjectGuideStore', () => {
     });
   });
 
-  test('a raster starter stays the reviewed job when it is moved, and not when the job changes', async () => {
-    const rasterPack = { ...pack, artwork: {} as StarterPack['artwork'] };
-    const scene = { position: { x: 0, y: 0 }, signature: 'job' };
-
-    mockLoadStarter.mockResolvedValue({ name: 'Fake badge', scene });
-    mockGetApprovedPack.mockReturnValue(rasterPack);
-    store().open(
-      { intent: 'make', machine, onComplete: jest.fn() },
-      { isMobile: false, isTargetLive: true, opener: null },
-    );
-    store().setAcknowledged(true);
-    store().next();
-    await store().openStarter();
-    expect(store().starterScene).toBe(scene);
-    store().next();
-    store().next();
-
-    mockCompareStarterScene.mockReturnValue('position');
-    store().confirmPlacement();
-    expect(store().step).toBe('review');
-    expect(mockCompareStarterScene).toHaveBeenCalledWith(rasterPack, scene);
-
-    mockCompareStarterScene.mockReturnValue('job');
-    expect(store().startRun()).toBe(false);
-    expect(store()).toMatchObject({ notice: 'changed', starter: 'idle', starterScene: null, step: 'example' });
-  });
-
   test('closing ends the attempt', () => {
-    store().open({}, { isMobile: false, isTargetLive: true, opener: null });
+    store().open({}, env);
 
     const { attempt } = store();
 

@@ -55,7 +55,7 @@ export interface StarterPackCopy {
   /** the project's name; the loaded document is named after it */
   name: string;
   /** the final checkbox on Check before starting: placement, bed, exhaust, lid, staying */
-  readyCheck?: string;
+  readyCheck: string;
   /** the reviewed safety sentences for this pack, shown above the ones the app already ships */
   safety: string[];
 }

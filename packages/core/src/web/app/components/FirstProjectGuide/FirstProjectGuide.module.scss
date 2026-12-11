@@ -220,6 +220,43 @@ $rail-offset-bottom: 40px;
   font-weight: 600;
 }
 
+// Stay with the machine: the operator's answers, one per line, the finished one first
+.answers {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  align-self: stretch;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    margin-bottom: 4px;
+    padding: 0;
+    font-size: 14px;
+  }
+
+  :global(.ant-btn) {
+    height: auto;
+    min-height: 32px;
+    white-space: normal;
+  }
+}
+
+.recovery {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  align-self: stretch;
+  padding: 12px;
+  border: 1px solid rgba(variables.$status-warning, 0.32);
+  border-radius: 8px;
+  background: rgba(variables.$status-warning, 0.08);
+}
+
 .links {
   display: flex;
   flex-direction: column;
