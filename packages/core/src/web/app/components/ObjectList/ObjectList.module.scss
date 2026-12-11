@@ -17,6 +17,9 @@ $ease: 0.12s ease-out;
 // A compact card in the toolbar drawer slot (the slot itself lets clicks through to the canvas)
 .panel {
   position: absolute;
+  // a panel the user opened sits above the canvas's passive notices (the browser-copies card is at 2),
+  // below popups, dialogs and the first project guide
+  z-index: 3;
   top: 8px;
   left: 8px;
   box-sizing: border-box;
