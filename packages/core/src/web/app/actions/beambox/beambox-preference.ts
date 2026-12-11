@@ -96,7 +96,6 @@ const DEFAULT_PREFERENCE: BeamboxPreference = {
   simplify_clipper_path: false,
   skip_prespray: false,
   snap_to_object_center: true,
-  standard_toolbar: false,
   'swap-4c-ink-order': false,
   'use-real-boundary': false,
   'use-union-boundary': true,
@@ -126,6 +125,13 @@ function deepApplyDefaults<T extends { [key: string]: any }>(target: DeepPartial
     }
   }
 }
+
+export const isUsEnglishToolbarDefault = (): boolean => {
+  // The picker stores just "en". Only the renderer locale distinguishes US English from other English locales.
+  const selectedLanguage = storage.get('active-lang');
+
+  return (!selectedLanguage || selectedLanguage === 'en') && navigator.language.toLowerCase() === 'en-us';
+};
 
 class BeamboxPreferenceClass {
   constructor() {
@@ -159,6 +165,12 @@ class BeamboxPreferenceClass {
         show_rulers: !isWeb() || window.innerWidth > 600,
         'swap-4c-ink-order': true,
       };
+    }
+
+    // Setup reloads the renderer after the language picker. Capture its final choice once,
+    // while new-user is set, and keep the historical off default for upgrades missing the key.
+    if (!isWeb() && preference.standard_toolbar == null && storage.get('printer-is-ready')) {
+      preference.standard_toolbar = Boolean(storage.get('new-user')) && isUsEnglishToolbarDefault();
     }
 
     console.log('startup preference', preference);

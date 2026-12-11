@@ -143,6 +143,8 @@ export type GlobalPreference = {
 };
 export type GlobalPreferenceKey = keyof GlobalPreference;
 
-export type BeamboxPreference = DocumentState & GlobalPreference;
+// The store exposes a boolean even while the platform default is still in effect.
+export type BeamboxPreference = DocumentState &
+  Omit<GlobalPreference, 'standard_toolbar'> & { standard_toolbar?: boolean };
 export type BeamboxPreferenceKey = Prettify<keyof BeamboxPreference>;
 export type BeamboxPreferenceValue<T extends BeamboxPreferenceKey> = BeamboxPreference[T];
