@@ -1,5 +1,5 @@
 // eslint-disable-next-line import/order
-import { app, BaseWindow, BrowserWindow, ipcMain, systemPreferences } from 'electron';
+import { app, BaseWindow, BrowserWindow, ipcMain, screen, systemPreferences } from 'electron';
 
 app.commandLine.appendSwitch('ignore-gpu-blacklist');
 app.commandLine.appendSwitch('--no-sandbox');
@@ -31,6 +31,7 @@ import bootstrap from './bootstrap';
 import { getDeepLinkUrl, handleDeepLinkUrl } from './deep-link-helper';
 import fontHelper from './font-helper';
 import checkMacOsBuild from './helpers/checkMacOsBuild';
+import { getMainWindowSize, MAIN_WINDOW_MIN_SIZE } from './helpers/mainWindowSize';
 import { setTabManager } from './helpers/tabHelper';
 import MenuManager from './menu-manager';
 import MonitorManager from './monitor-manager';
@@ -226,17 +227,19 @@ function createMainWindow() {
 
   // the saved appearance's surface while the first tab loads; without one, Electron's default as before
   const backgroundColor = getNativeBackgroundColor();
+  // window size is not remembered between launches, so every new window opens at this size
+  const { height, width } = getMainWindowSize(screen.getPrimaryDisplay().workAreaSize);
 
   mainWindow = new BaseWindow({
     ...(backgroundColor ? { backgroundColor } : {}),
     frame: process.platform !== 'win32',
-    height: 650,
-    minHeight: 400,
-    minWidth: 800,
+    height,
+    minHeight: MAIN_WINDOW_MIN_SIZE.height,
+    minWidth: MAIN_WINDOW_MIN_SIZE.width,
     title: `Beam Studio - ${app.getVersion()}`,
     titleBarStyle: process.platform === 'darwin' ? 'hidden' : 'default',
     trafficLightPosition: { x: 12, y: 14 },
-    width: 1300,
+    width,
   });
 
   tabManager = new TabManager(mainWindow, { isDebug: DEBUG });

@@ -1,4 +1,5 @@
 @use '@core/styles/variables' as variables;
+@use '../mixins';
 
 .container,
 .tabs {
@@ -105,17 +106,19 @@
   margin-inline-start: 2px;
 }
 
-.close,
-.add {
+.close {
   display: inline-grid;
   place-content: center;
   flex: none;
+  width: 24px;
   height: 32px;
+  margin-inline-start: auto;
   padding: 0;
   border: 0;
   border-radius: 4px;
   background: transparent;
   color: inherit;
+  font-size: 12px;
   cursor: pointer;
   transition:
     background-color 0.12s ease-out,
@@ -124,20 +127,14 @@
   // the same faint wash as the buttons of the bar (TopBar/_mixins.scss)
   @media (hover: hover) {
     &:hover {
-      background: var(--close-hover, #444444);
+      background: var(--close-hover, #{mixins.$chrome-hover});
       color: var(--close-ink, white);
     }
   }
   &:active {
-    background: var(--close-active, #4f4f4f);
+    background: var(--close-active, #{mixins.$chrome-pressed});
     color: var(--close-ink, white);
   }
-}
-
-.close {
-  width: 24px;
-  margin-inline-start: auto;
-  font-size: 12px;
 }
 
 // The label and star stay together while the close key sits at the trailing edge.
@@ -146,10 +143,22 @@
   margin-inline-end: 4px;
 }
 
+// New tab: a round wash with clear space on every side, so under the pointer it reads as a button of its own
+// instead of a tab-like block cut off above the bar's edge and pressed against the last tab. Ink, washes and
+// focus ring are those of the bar's other buttons.
 .add {
-  width: 32px;
-  font-size: 16px;
-  color: #c2c2c2;
+  @include mixins.button-reset();
+  @include mixins.dark-button-states();
+
+  & {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-inline-start: 8px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+  }
 }
 
 .inverse .tab.focused {
