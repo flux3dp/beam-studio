@@ -180,6 +180,25 @@ describe('test MonitorFilelist', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test('reads the code of a rejected ls response: NOT_EXIST stays quiet, others show their text', async () => {
+    const fileList = (path: string) => (
+      <MonitorContext value={{ fileListRef, setListedFiles: mockSetListedFiles } as any}>
+        <MonitorFilelist path={path} />
+      </MonitorContext>
+    );
+
+    mockLs.mockRejectedValueOnce({ error: ['NOT_EXIST'], status: 'error' });
+
+    const { rerender } = render(fileList('USB'));
+
+    await act(async () => {});
+    expect(mockPopUpError).not.toHaveBeenCalled();
+
+    mockLs.mockRejectedValueOnce({ error: 'TIMEOUT', status: 'error', text: 'TIMEOUT' });
+    rerender(fileList('SD'));
+    await waitFor(() => expect(mockPopUpError).toHaveBeenLastCalledWith({ id: 'ls error', message: 'TIMEOUT' }));
+  });
+
   test('an empty message belongs only to the latest successful directory request', async () => {
     const context = { fileListRef, setListedFiles: mockSetListedFiles };
     const fileList = (path: string) => (

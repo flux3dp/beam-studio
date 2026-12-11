@@ -27,6 +27,20 @@ interface Props {
   path: string;
 }
 
+/**
+ * `ls` rejects with the machine's whole response (`{ status: 'error', error: ['NOT_EXIST'] }`, a timeout's
+ * `{ error: 'TIMEOUT', text }`), not a bare code: compare its first code and show its text
+ */
+const describeLsError = (error: unknown): { code: string; message: string } => {
+  if (typeof error === 'string') return { code: error, message: error };
+
+  const { error: detail, text } = (error ?? {}) as { error?: string | string[]; text?: string };
+
+  if (Array.isArray(detail)) return { code: detail[0] ?? '', message: detail.join(' ') };
+
+  return { code: detail ?? '', message: detail ?? text ?? String(error) };
+};
+
 const getOptionItem = (option: Element | null): MonitorItem | null => {
   const name = option?.getAttribute('data-filename');
   const type = option?.getAttribute('data-item-type') as ItemType | null;
@@ -150,7 +164,9 @@ const MonitorFilelist = ({ path }: Props): React.JSX.Element => {
     } catch (error) {
       if (id !== request.current) return;
 
-      if (error !== DeviceConstants.NOT_EXIST) alertCaller.popUpError({ id: 'ls error', message: String(error) });
+      const { code, message } = describeLsError(error);
+
+      if (code !== DeviceConstants.NOT_EXIST) alertCaller.popUpError({ id: 'ls error', message });
 
       setContents({ directories: [], files: [], path, status: 'error' });
       setListedFiles([]);
