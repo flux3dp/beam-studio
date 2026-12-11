@@ -12,6 +12,7 @@ import { modelsWithModules, promarkModels } from '@core/app/actions/beambox/cons
 import { switchInnerEngravingMode } from '@core/app/actions/canvas/innerEngravingMode';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import rotaryAxis from '@core/app/actions/canvas/rotary-axis';
+import MachineModelIcon from '@core/app/components/common/MachineModelIcon';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import alertConstants from '@core/app/constants/alert-constants';
 import { CanvasMode } from '@core/app/constants/canvasMode';
@@ -65,6 +66,7 @@ import browser from '@core/implementations/browser';
 import type { DocumentState } from '@core/interfaces/Preference';
 import type { PromarkInfo } from '@core/interfaces/Promark';
 
+import { GenericModelIcon } from './icons';
 import styles from './index.module.scss';
 import InnerEngravingBlock from './InnerEngravingBlock';
 import JobOriginBlock from './JobOriginBlock';
@@ -211,30 +213,42 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
   const [watt, setWatt] = useState(useCanvasStore.getState().watt);
   const isInch = useStorageStore((state) => state.isInch);
   const prefDpi = useGlobalPreferenceStore((state) => state.engrave_dpi);
-  // the nominal size of every fixed-size model, shown next to its name; Promark sizes are chosen separately
+  // each model's silhouette, then the nominal size of every fixed-size model next to its name; Promark
+  // sizes are chosen separately
   const modelOptions = useMemo(
     () =>
       workareaOptions.map((option) => {
         const { workarea: model } = decodeWorkareaAnnotation(option.value);
         const constants = workareaConstants[model];
-
-        if (!constants || constants.dimensionCustomizable) return option;
-
         const toDisplay = (value: number) => (isInch ? units.convertUnit(value, 'inch', 'mm', 2) : value);
-        const dimensions = sprintf(tDocument.model_dimensions, {
-          height: toDisplay(constants.height),
-          unit: isInch ? 'in' : 'mm',
-          width: toDisplay(constants.width),
-        });
+        const dimensions =
+          constants && !constants.dimensionCustomizable
+            ? sprintf(tDocument.model_dimensions, {
+                height: toDisplay(constants.height),
+                unit: isInch ? 'in' : 'mm',
+                width: toDisplay(constants.width),
+              })
+            : null;
 
         return {
           ...option,
           label: (
-            <span className={styles['model-label']}>
-              <span>{option.label}</span> <span>{dimensions}</span>
+            <span className={styles['model-option']}>
+              <span className={styles['model-icon']}>
+                <MachineModelIcon fallback={<GenericModelIcon />} model={model} />
+              </span>
+              <span className={styles['model-label']}>
+                <span>{option.label}</span>
+                {dimensions && (
+                  <>
+                    {' '}
+                    <span>{dimensions}</span>
+                  </>
+                )}
+              </span>
             </span>
           ),
-          title: `${option.label} ${dimensions}`,
+          title: dimensions ? `${option.label} ${dimensions}` : option.label,
         };
       }),
     [isInch, tDocument.model_dimensions],

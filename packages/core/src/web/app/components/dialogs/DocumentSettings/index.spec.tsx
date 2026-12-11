@@ -402,6 +402,20 @@ describe('test DocumentSettings', () => {
       expect(baseElement.querySelector('.rc-virtual-list [title="Promark"]').textContent).toBe('Promark');
     });
 
+    it("shows each model's silhouette in the list and in the field", () => {
+      const { baseElement } = render(<DocumentSettings unmount={mockUnmount} />);
+      const selected = baseElement.querySelector('.ant-select-selection-item');
+
+      expect(selected.querySelector('.model-icon [data-model="fbm1"]')).toHaveAttribute('aria-hidden', 'true');
+      act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+      expect(
+        baseElement.querySelector('.rc-virtual-list [title="beamo II 360 × 240 mm"] .model-icon [data-model="fbm2"]'),
+      ).toBeInTheDocument();
+      expect(
+        baseElement.querySelector('.rc-virtual-list [title="Promark"] .model-icon [data-model="fpm1"]'),
+      ).toBeInTheDocument();
+    });
+
     it('shows sizes in inches when the unit is inch', () => {
       mockStorageState.isInch = true;
 
