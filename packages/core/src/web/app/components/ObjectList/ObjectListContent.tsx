@@ -93,8 +93,9 @@ const ObjectListContent = ({
         next = [row.entry];
       }
 
-      // a range keeps its anchor; anything else starts a new one
-      if (!(isRange && anchor)) store.setAnchorKey(row.key);
+      // a range keeps its anchor (Shift+Arrow from no anchor adopts the row it started on); anything else starts a new one
+      if (!isRange || !anchor) store.setAnchorKey(row.key);
+      else if (store.anchorKey !== anchor) store.setAnchorKey(anchor);
 
       const editable = next.filter((entry) => {
         const layer = projection.layerByKey.get(entry.layerKey);

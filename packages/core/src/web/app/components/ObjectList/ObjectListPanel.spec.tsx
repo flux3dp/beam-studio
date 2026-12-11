@@ -223,6 +223,20 @@ describe('ObjectListPanel', () => {
     expect(mockClearSelection).toHaveBeenCalled();
   });
 
+  test('Shift+Down keeps extending from where the range started', () => {
+    renderPanel();
+    act(() => tree().focus());
+    fireEvent.click(row('Cut, 2 objects'));
+    fireEvent.keyDown(tree(), { key: 'Home' });
+    fireEvent.keyDown(tree(), { key: 'ArrowDown' });
+    fireEvent.keyDown(tree(), { key: 'ArrowDown', shiftKey: true });
+    fireEvent.keyDown(tree(), { key: 'ArrowDown', shiftKey: true });
+    fireEvent.keyDown(tree(), { key: 'ArrowDown', shiftKey: true });
+
+    // Image, Front plate, (the Cut heading), Oval
+    expect(mockMultiSelect).toHaveBeenLastCalledWith([element('photo'), element('label'), element('oval')]);
+  });
+
   test('a canvas selection opens its layer and highlights its row', () => {
     renderPanel();
     expect(screen.queryByRole('treeitem', { name: 'Oval, Cut' })).toBeNull();

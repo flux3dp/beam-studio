@@ -292,9 +292,11 @@ const ObjectTree = ({
   const moveFocus = (index: number): null | Row => {
     if (rows.length === 0) return null;
 
-    const row = rows[Math.max(0, Math.min(rows.length - 1, index))];
+    const clamped = Math.max(0, Math.min(rows.length - 1, index));
+    const row = rows[clamped];
 
     setFocusKey(row.key);
+    scrollToIndex(clamped);
 
     return row;
   };
