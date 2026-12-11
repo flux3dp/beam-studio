@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Sta toe dat een nieuw tabblad wordt geopend voor dit project.',
     back: 'Terug',
-    check_settings: 'Controleer de materiaal- en laaginstellingen voordat u een taak start.',
     choose_another_model: 'Ander model kiezen',
     choose_model: 'Kies een machinemodel',
     finished_size: 'Eindformaat',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Maximaal aantal tabbladen bereikt',
     templates: 'Sjablonen',
-    unverified_list_note: 'FLUX-keuzes gebruiken de materiaalvoorinstellingen van Beam Studio en zijn nog niet proefgesneden. Probeer elk project eerst op een reststuk.',
-    unverified_note: 'Het vermogen en de snelheid komen uit de materiaalvoorinstellingen van Beam Studio; FLUX heeft dit project nog niet proefgesneden. Probeer het eerst op een reststuk van hetzelfde materiaal.',
     view_example: 'Voorbeeld bekijken',
   },
   promark_connection_test: {

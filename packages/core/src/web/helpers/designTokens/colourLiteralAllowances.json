@@ -330,7 +330,7 @@
     "packages/core/src/web/app/components/JobHistory/JobThumbnail.module.scss": 1,
     "packages/core/src/web/app/components/ObjectList/ObjectList.module.scss": 8,
     "packages/core/src/web/app/components/ObjectList/projection.ts": 1,
-    "packages/core/src/web/app/components/ProjectTemplates/ProjectTemplates.module.scss": 22,
+    "packages/core/src/web/app/components/ProjectTemplates/ProjectTemplates.module.scss": 20,
     "packages/core/src/web/app/components/StampMakerPanel/index.module.scss": 4,
     "packages/core/src/web/app/components/TabPanel/TopBar/index.module.scss": 1,
     "packages/core/src/web/app/components/TabPanel/index.module.scss": 3,

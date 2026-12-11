@@ -18,9 +18,9 @@ import { templateGroups } from './types';
 export const projectTemplates: AuthoredTemplate[] = [...fluxPicks];
 
 /**
- * Whether variants whose settings were not cut by QA yet are listed (with their warning). The
- * product owner chose to show the FLUX picks before sign-off (PRD decision 8); set false to list
- * approved variants only.
+ * Whether variants without a QA sign-off record are listed. The FLUX picks are FLUX's own projects with
+ * their tested settings and are listed without any warning (PRD decision 7); set false to list approved
+ * variants only.
  */
 export const SHOW_UNVERIFIED_TEMPLATES = true;
 

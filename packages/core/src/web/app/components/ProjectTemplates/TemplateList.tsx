@@ -5,6 +5,7 @@ import { Button } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
+import MachineModelIcon, { GenericMachineIcon } from '@core/app/components/common/MachineModelIcon';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import Select from '@core/app/widgets/AntdSelect';
@@ -56,13 +57,28 @@ const TemplateList = ({
 
     if (homeModel && !models.includes(homeModel)) models.unshift(homeModel);
 
-    return models.map((value) => ({ label: getWorkarea(value).label, value }));
+    // each model with its silhouette, as in Document Settings
+    return models.map((value) => {
+      const { label } = getWorkarea(value);
+
+      return {
+        label: (
+          <span className={styles['model-option']}>
+            <MachineModelIcon
+              className={styles['model-icon']}
+              fallback={<GenericMachineIcon className={styles['model-icon']} />}
+              model={value}
+            />
+            <span className={styles['model-name']}>{label}</span>
+          </span>
+        ),
+        title: label,
+        value,
+      };
+    });
   }, [homeModel]);
   const selectId = `${idPrefix}-model`;
   const isEmpty = view.sections.length === 0 && view.templates.length === 0 && view.examples.length === 0;
-  const hasUnverified = [...view.sections.flatMap(({ entries }) => entries), ...view.templates].some(
-    (entry) => entry.kind === 'template' && entry.variant.status === 'unverified',
-  );
 
   const renderCards = (entries: CatalogEntry[], layout: 'photo' | 'row' = 'row', listId?: string) => (
     <ul className={layout === 'photo' ? styles['photo-cards'] : styles.cards} id={listId}>
@@ -112,7 +128,6 @@ const TemplateList = ({
       </div>
       {model ? (
         <>
-          {hasUnverified && <p className={styles['list-note']}>{t.unverified_list_note}</p>}
           {view.sections.map((section) => {
             const headingId = `${idPrefix}-group-${section.group}`;
 

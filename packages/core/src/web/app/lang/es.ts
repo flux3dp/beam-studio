@@ -3584,7 +3584,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Permita que se abra una pestaña nueva para abrir este proyecto.',
     back: 'Volver',
-    check_settings: 'Compruebe el material y los parámetros de las capas antes de iniciar un trabajo.',
     choose_another_model: 'Elegir otro modelo',
     choose_model: 'Elija un modelo de máquina',
     finished_size: 'Tamaño final',
@@ -3916,8 +3915,6 @@ const lang: ILang = {
     },
     tab_limit: 'Se ha alcanzado el límite de pestañas',
     templates: 'Plantillas',
-    unverified_list_note: 'Las selecciones de FLUX usan los ajustes predefinidos de materiales de Beam Studio y aún no se han probado en un corte. Pruebe cada una primero en un retal.',
-    unverified_note: 'La potencia y la velocidad proceden de los ajustes predefinidos de materiales de Beam Studio; FLUX aún no ha hecho un corte de prueba de este proyecto. Pruébelo primero en un retal del mismo material.',
     view_example: 'Ver ejemplo',
   },
   promark_connection_test: {

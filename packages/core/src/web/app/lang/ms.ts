@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Benarkan tab baharu dibuka untuk membuka projek ini.',
     back: 'Kembali',
-    check_settings: 'Semak tetapan bahan dan lapisan sebelum memulakan tugas.',
     choose_another_model: 'Pilih model lain',
     choose_model: 'Pilih model mesin',
     finished_size: 'Saiz siap',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Had bilangan tab telah dicapai',
     templates: 'Templat',
-    unverified_list_note: 'Pilihan FLUX menggunakan praset bahan Beam Studio dan belum diuji potong. Cuba setiap satu pada sisa bahan dahulu.',
-    unverified_note: 'Kuasa dan kelajuan diambil daripada praset bahan Beam Studio; FLUX belum menguji potong projek ini. Cuba dahulu pada sisa bahan yang sama.',
     view_example: 'Lihat contoh',
   },
   promark_connection_test: {

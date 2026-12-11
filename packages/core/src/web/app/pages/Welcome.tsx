@@ -478,7 +478,8 @@ const Welcome = (): ReactNode => {
         <div className={classNames(styles.main, { [styles['no-padding']]: isFullTab })}>
           {!isFullTab && (isWeb() || showsStart) && (
             <div className={styles.start}>
-              {isWeb() && <WelcomeNotice isRecentFilesOpen={isHome} />}
+              {/* drafts and this browser's copies are not what Templates is for */}
+              {isWeb() && activeKey !== 'templates' && <WelcomeNotice isRecentFilesOpen={isHome} />}
               {showsStart && <StartSection onOpenCourse={() => selectTab('flux-101')} />}
             </div>
           )}

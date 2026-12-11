@@ -264,12 +264,13 @@ describe('TemplateBrowser', () => {
 
     fireEvent.click(card);
 
-    const facts = getByRole('heading', { name: 'Geometric gift tag' }).parentElement!.querySelector('dl')!;
+    const facts = getByRole('heading', { name: 'Geometric gift tag' }).closest('section')!.querySelector('dl')!;
 
     expect(facts).toHaveTextContent('Finished size70 × 40 mm');
     expect(facts).toHaveTextContent('Material3 mm plywood');
     expect(facts).toHaveTextContent('Machine modelBeambox II');
-    expect(facts).toHaveTextContent('LayersEngrave · Cut');
+    // one chip per operation
+    expect([...facts.querySelectorAll('li')].map(({ textContent }) => textContent)).toEqual(['Engrave', 'Cut']);
     expect(getByRole('img', { name: 'Geometric gift tag' })).toHaveAttribute(
       'src',
       'assets/project-templates/gift-tag.png',
@@ -288,7 +289,7 @@ describe('TemplateBrowser', () => {
 
     delete i18n.lang.project_templates.items;
   });
-  test('a FLUX pick is a photo card in its group, and its detail tells the sheets and that it is untested', () => {
+  test('a FLUX pick is a photo card in its group, and its detail tells the sheets, with no warning about its settings', () => {
     mockTemplates = [
       {
         ...giftTag,
@@ -321,9 +322,10 @@ describe('TemplateBrowser', () => {
     i18n.lang.project_templates.items = { drawer: 'Desk drawer' };
     i18n.lang.project_templates.pitches = { drawer: 'Three drawers that slide out' };
 
-    const { getByRole, getByText } = render(<TemplateBrowser context="welcome" homeModel="fbb2" />);
+    const { getByRole, getByText, queryByText } = render(<TemplateBrowser context="welcome" homeModel="fbb2" />);
 
-    expect(getByText(/have not been test-cut yet/)).toBeInTheDocument();
+    // FLUX's own projects with their tested settings: no caution above the list
+    expect(queryByText(/test-cut/)).toBeNull();
     expect(getByRole('heading', { name: 'Home and storage' })).toBeInTheDocument();
     // nothing left over for the plain list of templates
     expect(() => getByRole('heading', { name: 'Project templates' })).toThrow();
@@ -336,14 +338,20 @@ describe('TemplateBrowser', () => {
 
     fireEvent.click(card);
 
-    const facts = getByRole('heading', { name: 'Desk drawer' }).parentElement!.querySelector('dl')!;
+    const facts = getByRole('heading', { name: 'Desk drawer' }).closest('section')!.querySelector('dl')!;
 
     expect(facts).toHaveTextContent('Sheets3 sheets, each within 600 × 375 mm');
     expect(facts).toHaveTextContent('Largest piece70 × 40 mm');
     // each operation once, in the order the layers run
-    expect(facts).toHaveTextContent('LayersEngrave · Score · Cut');
-    expect(getByText(/FLUX has not test-cut this project yet/)).toBeInTheDocument();
+    expect([...facts.querySelectorAll('li')].map(({ textContent }) => textContent)).toEqual([
+      'Engrave',
+      'Score',
+      'Cut',
+    ]);
+    // the action comes before the facts, with what opening does under it; nothing in the detail cautions either
+    expect(getByRole('button', { name: 'Open project' })).toBeInTheDocument();
     expect(getByText('Opens as 3 canvases, one for each sheet.')).toBeInTheDocument();
+    expect(queryByText(/test-cut|Check the material/)).toBeNull();
 
     delete i18n.lang.project_templates.items;
     delete i18n.lang.project_templates.pitches;

@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'このプロジェクトを開くには、新しいタブを開くことを許可してください。',
     back: '戻る',
-    check_settings: 'ジョブを開始する前に、素材とレイヤーの設定を確認してください。',
     choose_another_model: '別の機種を選択',
     choose_model: '機種を選択',
     finished_size: '仕上がりサイズ',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'タブ数の上限に達しました',
     templates: 'テンプレート',
-    unverified_list_note: 'FLUX セレクションは Beam Studio の素材プリセットを使用しており、まだテストカットしていません。まずは端材で試してください。',
-    unverified_note: '出力と速度は Beam Studio の素材プリセットによるもので、FLUX はこのプロジェクトをまだテストカットしていません。まずは同じ素材の端材で試してください。',
     view_example: 'サンプルを見る',
   },
   promark_connection_test: {

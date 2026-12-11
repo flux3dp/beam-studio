@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: '이 프로젝트를 열려면 새 탭 열기를 허용하세요.',
     back: '뒤로',
-    check_settings: '작업을 시작하기 전에 재료와 레이어 설정을 확인하세요.',
     choose_another_model: '다른 모델 선택',
     choose_model: '기계 모델 선택',
     finished_size: '완성 크기',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: '탭 개수 한도에 도달했습니다',
     templates: '템플릿',
-    unverified_list_note: 'FLUX 추천 프로젝트는 Beam Studio 재료 프리셋을 사용하며 아직 테스트 절단을 하지 않았습니다. 먼저 자투리 재료로 시험해 보세요.',
-    unverified_note: '파워와 스피드는 Beam Studio 재료 프리셋 값이며, FLUX에서 아직 이 프로젝트를 테스트 절단하지 않았습니다. 먼저 같은 재료의 자투리로 시험해 보세요.',
     view_example: '예제 보기',
   },
   promark_connection_test: {

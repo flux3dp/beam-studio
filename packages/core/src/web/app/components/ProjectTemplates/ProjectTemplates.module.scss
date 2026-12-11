@@ -3,14 +3,12 @@
 
 $border-color: #e0e0e0;
 $text-secondary: #595959;
-// FLUX picks: photo cards, the in-season wash and the amber untested note
+// FLUX picks: photo cards and the in-season wash
 $card-surface: #ffffff;
 $card-text: #1f1f1f;
 $pitch-text: #434343;
 $card-hover-edge: #4096ff;
 $card-pressed-edge: #1677ff;
-$caution-surface: #fff8e6;
-$caution-text: #6b5320;
 $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
 
 .browser {
@@ -48,8 +46,27 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
   }
 
   .select {
-    min-width: 160px;
+    min-width: 200px;
   }
+}
+
+// a model in the filter: its silhouette, then its name
+.model-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.model-icon {
+  font-size: 16px;
+  color: variables.$tertiary-gray;
+}
+
+.model-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .section {
@@ -215,23 +232,57 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
   }
 }
 
-// Reading width on the welcome page; the drawer is narrower anyway
+// One project: the photo beside the project and its action where there is room (the Welcome page), one
+// column in the Elements drawer. The container, not the window, decides: the drawer is narrow on any screen.
 .detail {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  max-width: 640px;
+  max-width: 1080px;
 
+  // the arrow lines up with the text below it
   .back {
     align-self: flex-start;
-    padding-inline: 4px;
+    margin-inline-start: -8px;
+    padding-inline: 8px;
+    color: $text-secondary;
+  }
+
+  .detail-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .info {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+
+  .heading {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .kind {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    color: $text-secondary;
   }
 
   .title {
     margin: 0;
-    font-size: 20px;
+    font-size: 22px;
     font-weight: 700;
-    line-height: 1.4;
+    line-height: 30px;
+    color: $card-text;
+    overflow-wrap: anywhere;
 
     // focused on drill-down for screen readers; the heading itself needs no ring
     &:focus {
@@ -239,9 +290,47 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
     }
   }
 
-  .kind {
+  .pitch {
+    margin: 0;
+    font-size: 15px;
+    line-height: 22px;
+    color: $pitch-text;
+  }
+
+  .cta {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .open {
+    font-weight: 600;
+  }
+
+  .note {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin: 0;
     font-size: 13px;
+    line-height: 20px;
     color: $text-secondary;
+  }
+
+  .note-icon {
+    flex: none;
+    margin-top: 2px;
+    font-size: 16px;
+  }
+
+  // stays in the layout while empty, so the live region exists before it speaks
+  .status {
+    font-size: 14px;
+    color: variables.$primary-gray;
+
+    &:empty {
+      display: none;
+    }
   }
 
   .preview {
@@ -264,16 +353,17 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
 
     img {
       max-width: 100%;
-      max-height: 240px;
+      max-height: 320px;
       object-fit: contain;
     }
 
-    // a template's 4:3 photo, edge to edge in the frame
+    // a template's 4:3 photo, edge to edge in the frame; in one column it leaves room for the action
     &.photo-preview {
+      width: 100%;
+      max-height: 300px;
       padding: 0;
       overflow: hidden;
       aspect-ratio: 4 / 3;
-      max-height: 400px;
 
       img {
         width: 100%;
@@ -284,12 +374,20 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
     }
   }
 
-  .facts {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 8px 20px;
+  // label and value on one line, rows set apart by hairlines
+  .specs {
     margin: 0;
+    border-top: 1px solid $border-color;
+  }
+
+  .spec {
+    display: grid;
+    grid-template-columns: minmax(96px, 2fr) minmax(0, 5fr);
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid $border-color;
     font-size: 14px;
+    line-height: 20px;
 
     dt {
       color: $text-secondary;
@@ -297,32 +395,54 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
 
     dd {
       margin: 0;
+      min-width: 0;
+      color: $card-text;
+      overflow-wrap: anywhere;
     }
   }
 
-  .note {
-    margin: 0;
-    font-size: 13px;
-    line-height: 1.5;
-    color: $text-secondary;
+  .machine {
+    display: flex;
+    gap: 8px;
+    align-items: center;
   }
 
-  // stays in the layout while empty, so the live region exists before it speaks
-  .status {
-    font-size: 14px;
-    color: variables.$primary-gray;
+  .machine-icon {
+    font-size: 16px;
+    color: variables.$tertiary-gray;
   }
 
-  // Stays reachable above the phone's home indicator, and wraps on narrow screens
-  .actions {
-    position: sticky;
-    bottom: 0;
+  .operations {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 8px;
-    padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-    background-color: #ffffff;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      padding: 0 10px;
+      border-radius: 999px;
+      background-color: variables.$backgroundColor;
+      font-size: 12px;
+      line-height: 22px;
+    }
+  }
+
+  @container (min-width: 720px) {
+    .detail-body {
+      grid-template-columns: minmax(0, 7fr) minmax(280px, 5fr);
+      gap: 32px;
+    }
+
+    .preview.photo-preview {
+      max-height: none;
+    }
+
+    .title {
+      font-size: 26px;
+      line-height: 34px;
+    }
   }
 }
 
@@ -354,17 +474,6 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
 }
 
 // ---- FLUX picks: grouped sections of photo cards ----
-
-// above the sections: the picks' settings come from presets and were not test-cut yet
-.list-note {
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background-color: $caution-surface;
-  font-size: 13px;
-  line-height: 1.5;
-  color: $caution-text;
-}
 
 .section-head {
   display: flex;
@@ -547,21 +656,5 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
     font-size: 12px;
     line-height: 18px;
     color: $text-secondary;
-  }
-}
-
-.detail {
-  .pitch {
-    margin: -6px 0 0;
-    font-size: 14px;
-    color: $pitch-text;
-  }
-
-  // an amber note, readable and calm: the settings were not test-cut yet
-  .caution {
-    padding: 8px 12px;
-    border-radius: 8px;
-    background-color: $caution-surface;
-    color: $caution-text;
   }
 }

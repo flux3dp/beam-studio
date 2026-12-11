@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'อนุญาตให้เปิดแท็บใหม่เพื่อเปิดโปรเจกต์นี้',
     back: 'กลับ',
-    check_settings: 'ตรวจสอบการตั้งค่าวัสดุและชั้นก่อนเริ่มงาน',
     choose_another_model: 'เลือกรุ่นอื่น',
     choose_model: 'เลือกรุ่นเครื่อง',
     finished_size: 'ขนาดชิ้นงานสำเร็จ',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'เปิดแท็บครบจำนวนสูงสุดแล้ว',
     templates: 'แม่แบบ',
-    unverified_list_note: 'ผลงานคัดสรรจาก FLUX ใช้ค่าที่ตั้งไว้ของวัสดุใน Beam Studio และยังไม่ได้ทดลองตัดจริง โปรดลองกับเศษวัสดุก่อนทุกชิ้น',
-    unverified_note: 'กำลังและความเร็วมาจากค่าที่ตั้งไว้ของวัสดุใน Beam Studio และ FLUX ยังไม่ได้ทดลองตัดโปรเจกต์นี้ โปรดลองกับเศษวัสดุชนิดเดียวกันก่อน',
     view_example: 'ดูตัวอย่าง',
   },
   promark_connection_test: {

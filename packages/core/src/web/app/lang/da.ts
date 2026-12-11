@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Tillad, at en ny fane åbnes for dette projekt.',
     back: 'Tilbage',
-    check_settings: 'Kontrollér materiale- og lagindstillingerne, før du starter et job.',
     choose_another_model: 'Vælg en anden model',
     choose_model: 'Vælg en maskinmodel',
     finished_size: 'Færdig størrelse',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Maksimalt antal faner er nået',
     templates: 'Skabeloner',
-    unverified_list_note: 'FLUX-forslag bruger Beam Studios materialeforudindstillinger og er endnu ikke testskåret. Prøv hvert projekt på et stykke restmateriale først.',
-    unverified_note: 'Effekt og hastighed kommer fra Beam Studios materialeforudindstillinger; FLUX har endnu ikke testskåret dette projekt. Prøv det først på et stykke rest af samme materiale.',
     view_example: 'Se eksempel',
   },
   promark_connection_test: {

@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Povolte otevření nové karty pro tento projekt.',
     back: 'Zpět',
-    check_settings: 'Před spuštěním úlohy zkontrolujte materiál a nastavení vrstev.',
     choose_another_model: 'Zvolit jiný model',
     choose_model: 'Zvolte model přístroje',
     finished_size: 'Výsledná velikost',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Bylo dosaženo limitu počtu karet',
     templates: 'Šablony',
-    unverified_list_note: 'Tipy FLUX používají předvolby materiálů Beam Studio a zatím nebyly zkušebně vyřezány. Každý z nich nejprve vyzkoušejte na odřezku.',
-    unverified_note: 'Výkon a rychlost pocházejí z předvoleb materiálů Beam Studio; FLUX tento projekt zatím zkušebně nevyřezal. Nejprve ho vyzkoušejte na odřezku stejného materiálu.',
     view_example: 'Zobrazit ukázku',
   },
   promark_connection_test: {

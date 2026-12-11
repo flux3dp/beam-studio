@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: '请允许打开新标签页以打开此项目。',
     back: '返回',
-    check_settings: '开始任务前，请检查材料和图层参数。',
     choose_another_model: '选择其他机型',
     choose_model: '选择机型',
     finished_size: '成品尺寸',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: '已达到标签页数量上限',
     templates: '模板',
-    unverified_list_note: 'FLUX 精选模板的参数取自 Beam Studio 材料预设，尚未实际试切，开始前请先用边角料试切。',
-    unverified_note: '功率与速度取自 Beam Studio 内置的材料预设，FLUX 尚未实际试切此项目。请先用同种材料的边角料试切。',
     view_example: '查看示例',
   },
   promark_connection_test: {

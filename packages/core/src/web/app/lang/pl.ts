@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Zezwól na otwarcie nowej karty, aby otworzyć ten projekt.',
     back: 'Wróć',
-    check_settings: 'Przed rozpoczęciem zadania sprawdź ustawienia materiału i warstw.',
     choose_another_model: 'Wybierz inny model',
     choose_model: 'Wybierz model maszyny',
     finished_size: 'Rozmiar gotowego projektu',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Osiągnięto limit kart',
     templates: 'Szablony',
-    unverified_list_note: 'Propozycje FLUX korzystają z ustawień wstępnych materiałów Beam Studio i nie zostały jeszcze przetestowane w cięciu. Najpierw wypróbuj każdą na ścinku.',
-    unverified_note: 'Moc i prędkość pochodzą z ustawień wstępnych materiałów Beam Studio; FLUX nie przetestował jeszcze cięcia tego projektu. Najpierw wypróbuj go na ścinku tego samego materiału.',
     view_example: 'Zobacz przykład',
   },
   promark_connection_test: {

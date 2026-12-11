@@ -3483,7 +3483,6 @@ export interface ILang {
   project_templates: {
     allow_new_tab: string;
     back: string;
-    check_settings: string;
     choose_another_model: string;
     choose_model: string;
     finished_size: string;
@@ -3598,8 +3597,6 @@ export interface ILang {
     tab_limit: string;
     templates: string;
     /** Above the list when it shows templates whose settings were not test-cut yet */
-    unverified_list_note: string;
-    unverified_note: string;
     view_example: string;
   };
   promark_connection_test: {

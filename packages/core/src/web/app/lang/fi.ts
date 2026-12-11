@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Salli uuden välilehden avaaminen tätä projektia varten.',
     back: 'Takaisin',
-    check_settings: 'Tarkista materiaali- ja tasoasetukset ennen työn aloittamista.',
     choose_another_model: 'Valitse toinen malli',
     choose_model: 'Valitse konemalli',
     finished_size: 'Valmis koko',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Välilehtien enimmäismäärä saavutettu',
     templates: 'Pohjat',
-    unverified_list_note: 'FLUX-valinnat käyttävät Beam Studion materiaaliesiasetuksia, eikä niitä ole vielä koeleikattu. Kokeile kutakin ensin hukkapalaan.',
-    unverified_note: 'Teho ja nopeus tulevat Beam Studion materiaaliesiasetuksista; FLUX ei ole vielä koeleikannut tätä projektia. Kokeile sitä ensin saman materiaalin hukkapalaan.',
     view_example: 'Näytä esimerkki',
   },
   promark_connection_test: {

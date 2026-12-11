@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Autorisez l’ouverture d’un nouvel onglet pour ouvrir ce projet.',
     back: 'Retour',
-    check_settings: 'Vérifiez le matériau et les paramètres des calques avant de lancer une tâche.',
     choose_another_model: 'Choisir un autre modèle',
     choose_model: 'Choisir un modèle de machine',
     finished_size: 'Taille finale',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Nombre maximal d’onglets atteint',
     templates: 'Modèles',
-    unverified_list_note: 'Les sélections FLUX utilisent les préréglages de matériaux de Beam Studio et n’ont pas encore été testées en découpe. Essayez chacune d’abord sur une chute.',
-    unverified_note: 'La puissance et la vitesse viennent des préréglages de matériaux de Beam Studio ; FLUX n’a pas encore testé ce projet en découpe. Essayez-le d’abord sur une chute du même matériau.',
     view_example: 'Voir l’exemple',
   },
   promark_connection_test: {

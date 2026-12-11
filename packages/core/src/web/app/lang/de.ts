@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Erlauben Sie das Öffnen eines neuen Tabs für dieses Projekt.',
     back: 'Zurück',
-    check_settings: 'Prüfen Sie die Material- und Ebeneneinstellungen, bevor Sie einen Auftrag starten.',
     choose_another_model: 'Anderes Modell wählen',
     choose_model: 'Maschinenmodell wählen',
     finished_size: 'Endgröße',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Maximale Anzahl an Tabs erreicht',
     templates: 'Vorlagen',
-    unverified_list_note: 'Die FLUX-Auswahl nutzt die Materialvoreinstellungen von Beam Studio und wurde noch nicht probegeschnitten. Testen Sie jedes Projekt zuerst an einem Reststück.',
-    unverified_note: 'Leistung und Geschwindigkeit stammen aus den Materialvoreinstellungen von Beam Studio; FLUX hat dieses Projekt noch nicht probegeschnitten. Testen Sie es zuerst an einem Reststück desselben Materials.',
     view_example: 'Beispiel ansehen',
   },
   promark_connection_test: {

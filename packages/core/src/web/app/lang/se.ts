@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Tillåt att en ny flik öppnas för projektet.',
     back: 'Tillbaka',
-    check_settings: 'Kontrollera material- och lagerinställningarna innan du startar ett jobb.',
     choose_another_model: 'Välj en annan modell',
     choose_model: 'Välj en maskinmodell',
     finished_size: 'Färdig storlek',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Flikgräns har nåtts',
     templates: 'Mallar',
-    unverified_list_note: 'FLUX-förslag använder Beam Studios materialförinställningar och har inte provskurits än. Prova vart och ett på en restbit först.',
-    unverified_note: 'Effekt och hastighet kommer från Beam Studios materialförinställningar; FLUX har inte provskurit det här projektet än. Prova det först på en restbit av samma material.',
     view_example: 'Visa exempel',
   },
   promark_connection_test: {

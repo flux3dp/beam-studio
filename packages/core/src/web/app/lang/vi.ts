@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: 'Hãy cho phép mở tab mới để mở dự án này.',
     back: 'Quay lại',
-    check_settings: 'Kiểm tra vật liệu và thông số lớp trước khi bắt đầu công việc.',
     choose_another_model: 'Chọn kiểu máy khác',
     choose_model: 'Chọn kiểu máy',
     finished_size: 'Kích thước thành phẩm',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: 'Đã đạt giới hạn số tab',
     templates: 'Mẫu',
-    unverified_list_note: 'Các mẫu FLUX chọn dùng thiết lập vật liệu có sẵn của Beam Studio và chưa được cắt thử. Hãy thử từng mẫu trên vật liệu thừa trước.',
-    unverified_note: 'Công suất và tốc độ lấy từ thiết lập vật liệu có sẵn của Beam Studio; FLUX chưa cắt thử dự án này. Hãy thử trước trên phần vật liệu thừa cùng loại.',
     view_example: 'Xem ví dụ',
   },
   promark_connection_test: {

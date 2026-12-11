@@ -3585,7 +3585,6 @@ const lang: ILang = {
   project_templates: {
     allow_new_tab: '請允許開啟新分頁以開啟此專案。',
     back: '返回',
-    check_settings: '開始工作前，請確認材質與圖層參數。',
     choose_another_model: '選擇其他機型',
     choose_model: '選擇機型',
     finished_size: '成品尺寸',
@@ -3917,8 +3916,6 @@ const lang: ILang = {
     },
     tab_limit: '已達開啟分頁上限',
     templates: '範本',
-    unverified_list_note: 'FLUX 精選範本的參數取自 Beam Studio 材料預設，尚未實際試切，開始前請先用邊角料試切。',
-    unverified_note: '功率與速度取自 Beam Studio 內建的材料預設，FLUX 尚未實際試切這個專案。請先用同款材料的邊角料試切。',
     view_example: '查看範例',
   },
   promark_connection_test: {
