@@ -942,21 +942,26 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       if (isValid) {
         const blob = new Blob([reader.result as ArrayBuffer], type);
 
-        await DeviceMaster.uploadToDirectory(blob, path, name, (progress: IProgress) => {
-          const p = Math.floor((progress.step / progress.total) * 100);
+        try {
+          await DeviceMaster.uploadToDirectory(blob, path, name, (progress: IProgress) => {
+            const p = Math.floor((progress.step / progress.total) * 100);
 
-          this.setState({ uploadProgress: p });
-        });
-
-        this.setState({ uploadProgress: null });
-        this.setShouldUpdateFileList(true);
+            this.setState({ uploadProgress: p });
+          });
+          this.setShouldUpdateFileList(true);
+        } finally {
+          // 0 counts as uploading (`!= null`), so a failed upload must not leave it set
+          this.setState({ uploadProgress: null });
+        }
       } else {
+        this.setState({ uploadProgress: null });
         Alert.popUp({
           message: LANG.monitor.extensionNotSupported,
           type: AlertConstants.SHOW_POPUP_INFO,
         });
       }
     };
+    reader.onerror = () => this.setState({ uploadProgress: null });
     reader.readAsArrayBuffer(file);
   };
 
