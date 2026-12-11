@@ -70,7 +70,7 @@ $chip-touch: 28px;
   height: $cell;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: 50%;
   background-color: transparent;
   color: inherit;
   cursor: pointer;
@@ -107,15 +107,23 @@ $chip-touch: 28px;
   }
 }
 
+// Colour balls, not boxes: a round swatch with a soft highlight up-left and a faint shade at the
+// bottom over its own colour (inline background-color), light enough that the number stays crisp.
+$ball-gloss: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 58%);
+
 .chip {
   display: flex;
   align-items: center;
   justify-content: center;
   width: $chip;
   height: $chip;
-  border-radius: 6px;
-  // a fine light edge keeps a dark colour (black, navy) apart from the dark glass
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  border-radius: 50%;
+  background-image: $ball-gloss;
+  // a fine light edge keeps a dark colour (black, navy) apart from the dark glass; the inner shade
+  // rounds the ball off
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.18);
   color: #ffffff;
   font-size: 11px;
   font-weight: 600;
@@ -137,7 +145,6 @@ $chip-touch: 28px;
   @include touch-sized {
     width: $chip-touch;
     height: $chip-touch;
-    border-radius: 8px;
     font-size: 12px;
   }
 }
@@ -181,6 +188,7 @@ $chip-touch: 28px;
     width: $cell;
     height: 40px;
     padding-top: 4px;
+    border-radius: 8px;
 
     &:enabled:hover {
       background-color: rgba(0, 0, 0, 0.06);
@@ -199,8 +207,10 @@ $chip-touch: 28px;
   .chip {
     width: $chip;
     height: $chip;
-    border-radius: 6px;
-    box-shadow: none;
+    // on the white popover a hairline keeps white-ish balls round; the same soft inner shade as the pill
+    box-shadow:
+      inset 0 0 0 1px rgba(0, 0, 0, 0.08),
+      inset 0 -2px 3px rgba(0, 0, 0, 0.14);
     font-size: 11px;
   }
 
