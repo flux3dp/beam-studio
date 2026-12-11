@@ -22,7 +22,10 @@ $rail-offset-bottom: 40px;
   // 320 px, up to 360 px where the window has room for the pictures
   width: clamp(320px, 28vw, 360px);
   max-width: calc(100vw - #{$rail-offset-left * 2});
-  max-height: calc(100vh - 120px);
+  // one height for every page, so the heading, Close and the Back/Next footer stay where the eye left
+  // them when the page changes (sized to content, the bottom-anchored rail made its top jump each page);
+  // a short page leaves room above the footer, a long one scrolls its body
+  height: min(600px, calc(100vh - 120px));
   overflow: hidden;
   border: 1px solid variables.$panelBorderColor;
   border-radius: 12px;
