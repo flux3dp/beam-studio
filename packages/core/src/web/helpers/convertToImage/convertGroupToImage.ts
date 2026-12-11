@@ -1,18 +1,10 @@
 import NS from '@core/app/constants/namespaces';
+import { groupSelectedElements } from '@core/app/svgedit/group/group';
 import history from '@core/app/svgedit/history/history';
 import selectionManager from '@core/app/svgedit/selection';
 import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
-import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
-
-import { getSVGAsync } from '../svg-editor-helper';
 
 import type { ConvertSvgToImageParams, ConvertToImageResult, MainConverterFunc } from './types';
-
-let svgCanvas: ISVGCanvas;
-
-getSVGAsync(({ Canvas }) => {
-  svgCanvas = Canvas;
-});
 
 /**
  * Recursively converts elements inside a <g> group to images.
@@ -68,7 +60,7 @@ export const convertGroupToImage = async (
   if (imageElements.length > 0) {
     selectionManager.selectOnly(imageElements);
 
-    const groupResult = svgCanvas.groupSelectedElements(true);
+    const groupResult = groupSelectedElements(true, { intoOneLayer: true });
 
     if (groupResult) {
       parentCmd.addSubCommand(groupResult.command);

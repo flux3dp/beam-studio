@@ -1,0 +1,232 @@
+// Cross-layer groups: members stay in their own layers and share a group id in an attribute.
+// See docs/prd/cross-layer-group.md.
+
+export const GROUP_IDS_ATTR = 'data-group-ids';
+export const GROUP_ANGLES_ATTR = 'data-group-angles';
+
+/** Group ids of an element, outermost first. */
+export const getGroupIds = (elem: Element): string[] =>
+  elem.getAttribute(GROUP_IDS_ATTR)?.split(' ').filter(Boolean) ?? [];
+
+export const setGroupIds = (elem: Element, ids: string[]): void => {
+  if (ids.length > 0) elem.setAttribute(GROUP_IDS_ATTR, ids.join(' '));
+  else elem.removeAttribute(GROUP_IDS_ATTR);
+};
+
+export const normalizeAngle = (angle: number): number => {
+  const res = angle % 360;
+
+  if (res > 180) return res - 360;
+
+  return res <= -180 ? res + 360 : res;
+};
+
+/**
+ * How far each of the element's groups has been rotated since it was made, in the order of its
+ * group ids. Kept on every member, since a group has no element of its own. Only the angle field
+ * uses it: the rotation itself is applied to the members right away.
+ */
+const getGroupAngles = (elem: Element): number[] => {
+  const angles = elem.getAttribute(GROUP_ANGLES_ATTR)?.split(' ').map(Number) ?? [];
+
+  return getGroupIds(elem).map((_, i) => angles[i] || 0);
+};
+
+const setGroupAngles = (elem: Element, angles: number[]): void => {
+  if (angles.some(Boolean)) elem.setAttribute(GROUP_ANGLES_ATTR, angles.join(' '));
+  else elem.removeAttribute(GROUP_ANGLES_ATTR);
+};
+
+/** Puts the element into a new outermost group. */
+export const enterGroup = (elem: Element, id: string): void => {
+  const angles = getGroupAngles(elem);
+
+  setGroupIds(elem, [id, ...getGroupIds(elem)]);
+  setGroupAngles(elem, [0, ...angles]);
+};
+
+/** Takes the element out of the group. The group one level in takes over its angle, as a <g> inside an ungrouped <g> does. */
+export const leaveGroup = (elem: Element, id: string): void => {
+  const ids = getGroupIds(elem);
+  const angles = getGroupAngles(elem);
+  const index = ids.indexOf(id);
+
+  if (index < 0) return;
+
+  const [angle] = angles.splice(index, 1);
+
+  ids.splice(index, 1);
+
+  if (index < angles.length) angles[index] = normalizeAngle(angles[index] + angle);
+
+  setGroupIds(elem, ids);
+  setGroupAngles(elem, angles);
+};
+
+export const rotateGroup = (elem: Element, id: string, delta: number): void => {
+  const angles = getGroupAngles(elem);
+  const index = getGroupIds(elem).indexOf(id);
+
+  if (index < 0) return;
+
+  angles[index] = normalizeAngle(angles[index] + delta);
+  setGroupAngles(elem, angles);
+};
+
+// Random rather than counted: a file imported into an open document brings its own ids along.
+export const newGroupId = (): string => `xg_${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * Every element holding the id, at any nesting level of its id list. Only direct children of a
+ * layer or of the temporary group count: an element that was wrapped into another object
+ * afterwards (text on path, a <g>) is no longer a member.
+ */
+export const getGroupMembers = (id: string): Element[] => {
+  const holder = `[${GROUP_IDS_ATTR}~="${id}"]`;
+  const selector = `:scope > g.layer > ${holder}, :scope > g[data-tempgroup] > ${holder}`;
+
+  return Array.from(document.getElementById('svgcontent')?.querySelectorAll(selector) ?? []);
+};
+
+/** For an operation that replaces an element with a new one: the new one takes its place in the group. */
+export const copyGroupIds = (from: Element, to: Element): void => {
+  const angles = getGroupAngles(from);
+
+  setGroupIds(to, getGroupIds(from));
+  setGroupAngles(to, angles);
+};
+
+/**
+ * The outermost group the element really belongs to. An id held by fewer than two elements is
+ * treated as absent, so nothing has to clean up after a deleted member or layer.
+ */
+export const getOutermostGroupId = (elem: Element): null | string =>
+  getGroupIds(elem).find((id) => getGroupMembers(id).length > 1) ?? null;
+
+/**
+ * Adds all members of each element's outermost group to the list, those in locked or hidden layers
+ * included: such a layer only keeps its objects from being picked directly.
+ */
+export const expandToGroups = (elems: Element[]): Element[] => {
+  const result = new Set<Element>(elems);
+
+  elems.forEach((elem) => {
+    const outermostId = getOutermostGroupId(elem);
+
+    if (!outermostId) return;
+
+    getGroupMembers(outermostId).forEach((member) => result.add(member));
+  });
+
+  return Array.from(result);
+};
+
+/**
+ * The id of the group when the elements are exactly one outermost group, else null. This is the
+ * condition for offering Ungroup on a multi-selection.
+ */
+export const getWholeGroupId = (elems: Element[]): null | string => {
+  const id = elems[0] ? getOutermostGroupId(elems[0]) : null;
+
+  if (!id) return null;
+
+  const members = getGroupMembers(id);
+
+  return members.length === elems.length && members.every((member) => elems.includes(member)) ? id : null;
+};
+
+/** The cross-layer group that the temporary group holds, when it holds exactly one. */
+export const getSelectedGroup = (tempGroup: Element): null | { id: string; members: Element[] } => {
+  const members = Array.from(tempGroup.children).filter((child) => !child.hasAttribute('data-imageborder'));
+  const id = getWholeGroupId(members);
+
+  return id ? { id, members } : null;
+};
+
+/** The remembered angle of the selected cross-layer group, 0 for any other selection. */
+export const getSelectedGroupAngle = (selected: Element): number => {
+  const group = getSelectedGroup(selected);
+
+  return group ? getGroupAngles(group.members[0])[getGroupIds(group.members[0]).indexOf(group.id)] : 0;
+};
+
+/** The angle to show while the temporary group itself is turned by `angle`. */
+export const addSelectedGroupAngle = (selected: Element, angle: number): number => {
+  const groupAngle = getSelectedGroupAngle(selected);
+
+  return groupAngle ? normalizeAngle(angle + groupAngle) : angle;
+};
+
+/**
+ * Splits the elements into the objects the user sees: the members of one outermost cross-layer
+ * group together, every other element alone. In order of first appearance.
+ */
+export const splitIntoUnits = <T extends Element>(elems: T[]): T[][] => {
+  const unitById = new Map<string, T[]>();
+  const units: T[][] = [];
+
+  elems.forEach((elem) => {
+    const id = getOutermostGroupId(elem);
+    const unit = id ? unitById.get(id) : undefined;
+
+    if (unit) {
+      unit.push(elem);
+
+      return;
+    }
+
+    const newUnit = [elem];
+
+    if (id) unitById.set(id, newUnit);
+
+    units.push(newUnit);
+  });
+
+  return units;
+};
+
+/**
+ * Records a turn of all the elements together on each outermost group that is among them whole:
+ * alone, next to other objects in a multi-selection, or as one object of Smart Nest. Returns the
+ * members with the attribute value they had, for the undo command.
+ */
+export const rotateWholeGroups = (
+  elems: Element[],
+  angle: number,
+): Array<{ elem: Element; oldAngles: null | string }> =>
+  splitIntoUnits(elems).flatMap((unit) => {
+    const id = getWholeGroupId(unit);
+
+    if (!id) return [];
+
+    return unit.map((elem) => {
+      const oldAngles = elem.getAttribute(GROUP_ANGLES_ATTR);
+
+      rotateGroup(elem, id, angle);
+
+      return { elem, oldAngles };
+    });
+  });
+
+/**
+ * Gives the elements fresh group ids so that copies do not join the group they were copied from.
+ * One old id maps to one new id within a call, which keeps nested structure intact.
+ */
+export const remapGroupIds = (elems: Element[]): void => {
+  const idMap = new Map<string, string>();
+
+  elems.forEach((elem) => {
+    const ids = getGroupIds(elem);
+
+    if (ids.length === 0) return;
+
+    setGroupIds(
+      elem,
+      ids.map((id) => {
+        if (!idMap.has(id)) idMap.set(id, newGroupId());
+
+        return idMap.get(id)!;
+      }),
+    );
+  });
+};

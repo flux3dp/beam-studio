@@ -27,6 +27,12 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
 const cloneSelectedElements = jest.fn();
 const groupSelectedElements = jest.fn();
 const ungroupSelectedElement = jest.fn();
+
+jest.mock('@core/app/svgedit/group/group', () => ({
+  groupSelectedElements: (...args: any[]) => groupSelectedElements(...args),
+  ungroupSelectedElement: (...args: any[]) => ungroupSelectedElement(...args),
+}));
+
 const moveTopBottomSelected = jest.fn();
 const moveUpSelectedElement = jest.fn();
 const moveDownSelectedElement = jest.fn();
@@ -35,11 +41,9 @@ getSVGAsync.mockImplementation((callback) => {
   callback({
     Canvas: {
       cloneSelectedElements,
-      groupSelectedElements,
       moveDownSelectedElement,
       moveTopBottomSelected,
       moveUpSelectedElement,
-      ungroupSelectedElement,
     },
   });
 });

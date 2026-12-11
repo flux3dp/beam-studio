@@ -17,6 +17,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { VariableTextType } from '@core/interfaces/ObjectPanel';
 
 import currentFileManager from '../currentFileManager';
+import { copyGroupIds } from '../group/crossLayerGroup';
 import ungroupElement from '../group/ungroup';
 import type { BatchCommand } from '../history/history';
 import history from '../history/history';
@@ -265,6 +266,9 @@ export const disassembleUse = async (
     if (res && !res.batchCmd.isEmpty()) batchCmd.addSubCommand(res.batchCmd);
 
     if (ratioFixed) newElems.forEach((newElem) => newElem.setAttribute('data-ratiofixed', ratioFixed));
+
+    // the pieces take the place of the <use> in its cross-layer group
+    newElems.forEach((newElem) => copyGroupIds(elem, newElem));
 
     results.push(...newElems);
     currentFileManager.setHasUnsavedChanges(true);

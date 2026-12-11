@@ -7,10 +7,13 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import autoAlign from '../autoAlign';
+import { expandToGroups } from '../group/crossLayerGroup';
 import history from '../history/history';
 import layerManager from '../layer/layerManager';
 import selector from '../selector';
 import { getBBox } from '../utils/getBBox';
+
+import { rememberLayerPosition, returnToLayer } from './originalLayer';
 
 const { svgedit } = window;
 
@@ -121,6 +124,8 @@ export class SelectionManager {
   };
 
   multiSelect = (elems: SVGElement[]): void => {
+    // a member of a cross-layer group brings the rest of its group along
+    elems = expandToGroups(elems) as SVGElement[];
     this.clearSelection(true);
     this.addToSelection(elems, true);
 
@@ -205,18 +210,7 @@ export class SelectionManager {
 
         elem.remove();
       } else {
-        const originalLayer = LayerHelper.getObjectLayer(elem);
-
-        if (originalLayer && originalLayer.title) {
-          const title = originalLayer.title;
-
-          elem.setAttribute('data-original-layer', title);
-
-          if (elem.nextSibling) {
-            elem.setAttribute('data-next-sibling', (elem.nextSibling as Element).id);
-          }
-        }
-
+        rememberLayerPosition(elem);
         g.appendChild(elem);
       }
 
@@ -280,15 +274,31 @@ export class SelectionManager {
     return [g];
   };
 
+  /** Takes the element out of the multi-selection, together with the rest of its cross-layer group. */
   removeFromTempGroup = (elem: Element): void => {
     if (!this.tempGroup || !this.tempGroup.contains(elem)) {
       return;
     }
 
+    const tempGroup = this.tempGroup;
+    const group = new Set(expandToGroups([elem]));
+    // from the last one, as ungroupTempGroup does, so that a member finds the sibling it has to go
+    // in front of when that sibling is a member too
+    const members = Array.from(tempGroup.children)
+      .filter((child) => group.has(child))
+      .reverse();
+    const selectedCount = Array.from(tempGroup.children).filter((c) => !c.hasAttribute('data-imageborder')).length;
+
+    if (members.length === selectedCount) this.clearSelection();
+    else members.forEach((member) => this.removeOneFromTempGroup(member));
+  };
+
+  private removeOneFromTempGroup = (elem: Element): void => {
+    if (!this.tempGroup || !this.tempGroup.contains(elem)) {
+      return;
+    }
+
     const originalLayerName = elem.getAttribute('data-original-layer')!;
-    const originalLayer = layerManager.getLayerElementByName(originalLayerName);
-    const currentLayer = layerManager.getCurrentLayerElement()!;
-    const targetLayer = originalLayer || currentLayer;
 
     // explicitly remove one element from the temp group layers
     const idx = this.selectedLayers.indexOf(originalLayerName);
@@ -304,25 +314,8 @@ export class SelectionManager {
       elem.nextSibling.remove();
     }
 
-    let nextSiblingId = elem.getAttribute('data-next-sibling');
-
-    if (nextSiblingId) {
-      nextSiblingId = nextSiblingId.replace('#', '\\#');
-
-      const nextSibling = targetLayer.querySelector(`#${nextSiblingId}`);
-
-      if (nextSibling) {
-        targetLayer.insertBefore(elem, nextSibling);
-      } else {
-        targetLayer.appendChild(elem);
-      }
-
-      elem.removeAttribute('data-next-sibling');
-    } else {
-      targetLayer.appendChild(elem);
-    }
-
-    updateElementColor(elem);
+    returnToLayer(elem);
+    updateElementColor(elem as SVGElement);
 
     if (this.tempGroup.childNodes.length > 1) {
       this.svgCanvas!.selectorManager.requestSelector(this.tempGroup)?.resize();
@@ -379,27 +372,7 @@ export class SelectionManager {
           continue;
         }
 
-        const originalLayer = layerManager.getLayerElementByName(child.getAttribute('data-original-layer')!);
-        const currentLayer = layerManager.getCurrentLayerElement()!;
-        const targetLayer = originalLayer || currentLayer;
-        let nextSiblingId = child.getAttribute('data-next-sibling');
-
-        if (nextSiblingId) {
-          nextSiblingId = nextSiblingId.replace('#', '\\#');
-
-          const nextSibling = targetLayer.querySelector(`#${nextSiblingId}`);
-
-          if (nextSibling) {
-            targetLayer.insertBefore(child, nextSibling);
-          } else {
-            targetLayer.appendChild(child);
-          }
-
-          child.removeAttribute('data-next-sibling');
-        } else {
-          targetLayer.appendChild(child);
-        }
-
+        returnToLayer(child);
         updateElementColor(child as SVGElement);
 
         children.push(child as SVGElement);

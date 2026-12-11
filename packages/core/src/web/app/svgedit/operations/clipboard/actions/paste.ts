@@ -1,6 +1,7 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import type { StlObject } from '@core/app/stores/stlStore';
+import { remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { moveElements } from '@core/app/svgedit/operations/move';
@@ -198,6 +199,9 @@ export const pasteElements = async ({
 
     return null;
   }
+
+  // copies of a cross-layer group form a group of their own
+  remapGroupIds(pasted);
 
   if (selectElement) selectionManager.selectOnly(pasted, true);
 

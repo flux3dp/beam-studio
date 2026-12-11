@@ -10,12 +10,13 @@ function ElementTitle(): React.ReactNode {
   const { topbar: t } = useI18n();
   const selectedElement = useSelectedElementStore((state) => state.selectedElement);
   const nodeType = useSelectedElementStore((state) => state.nodeType);
+  const isCrossLayerGroup = useSelectedElementStore((state) => state.isCrossLayerGroup);
   let content = '';
 
   if (nodeType !== 'no_selection') {
     if (nodeType === 'multi_select' || nodeType === 'stl_multi') {
       // the objects may sit on different layers, so no layer name
-      content = t.tag_names[nodeType];
+      content = t.tag_names[isCrossLayerGroup ? 'g' : nodeType];
     } else {
       const layer = getObjectLayer(selectedElement as SVGElement);
       const layerName = layer ? layer.title : '';

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 
 import { useStlStore } from '@core/app/stores/stlStore';
+import { getWholeGroupId } from '@core/app/svgedit/group/crossLayerGroup';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
 import { isFitText, isParamsLabel } from '@core/app/svgedit/text/textedit/getters';
 import type { ILang } from '@core/interfaces/ILang';
@@ -28,6 +29,8 @@ export interface DerivedData {
   canGroup: boolean;
   canUngroup: boolean;
   canUngroupOrDisassemble: boolean;
+  /** The selection is exactly one cross-layer group: a multi_select that is titled as a group. */
+  isCrossLayerGroup: boolean;
   nodeCategory: CanvasNodeCategory;
   nodeType: CanvasNodeType;
 }
@@ -45,6 +48,7 @@ const defaultElementState: DerivedData = {
   canGroup: false,
   canUngroup: false,
   canUngroupOrDisassemble: false,
+  isCrossLayerGroup: false,
   nodeCategory: 'no_selection',
   nodeType: 'no_selection',
 };
@@ -107,6 +111,18 @@ export const getDerivedData = (
 
   state.canGroup = !['g', 'pass_through_object', 'stl', 'stl_multi', 'text_path'].includes(nodeType);
   state.canUngroup = nodeType === 'g';
+
+  if (nodeType === 'multi_select') {
+    // a multi-selection that is exactly one cross-layer group is ungrouped, not grouped again
+    const members = Array.from(selectedElement.children).filter((child) => !child.hasAttribute('data-imageborder'));
+
+    if (getWholeGroupId(members)) {
+      state.canGroup = false;
+      state.canUngroup = true;
+      state.isCrossLayerGroup = true;
+    }
+  }
+
   state.canUngroupOrDisassemble = state.canUngroup || nodeCategory === 'use';
 
   return state;
