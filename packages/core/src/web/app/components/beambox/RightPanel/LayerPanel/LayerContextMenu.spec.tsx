@@ -296,7 +296,7 @@ describe('test LayerContextMenu', () => {
 
     renderDesktop();
     openContextMenu();
-    fireEvent.mouseEnter(await screen.findByText('Move to canvas'));
+    fireEvent.mouseEnter(await screen.findByText('Move to Canvas'));
     fireEvent.click(await screen.findByText('Back'));
     expect(mockMoveLayersToCanvas).toHaveBeenCalledWith(['layer1'], 'c-back');
   });

@@ -157,7 +157,7 @@ describe('FirstProjectGuide', () => {
     const { container } = renderGuide();
 
     expect(container.querySelector('section')).toBeNull();
-    expect(screen.queryByText('Read the first project guide')).toBeNull();
+    expect(screen.queryByText('Guide to your first piece')).toBeNull();
   });
 
   describe('reading edition', () => {
@@ -167,12 +167,12 @@ describe('FirstProjectGuide', () => {
       renderGuide();
       act(() => openFirstProjectGuide({ onBackToChecklist }));
 
-      expect(screen.getByRole('region', { name: 'Read the first project guide' })).toMatchSnapshot();
+      expect(screen.getByRole('region', { name: 'Guide to your first piece' })).toMatchSnapshot();
       expect(screen.getByText('Example machine: beamo II')).toBeInTheDocument();
       expect(heading('Step 1 of 7 · Your first piece')).toHaveFocus();
       // the picture, named by the project only: no description of what it shows
       expect(screen.getByRole('figure', { name: 'beamo II in space' })).toBeInTheDocument();
-      expect(screen.getByText('Follow the beamo II example from picture to finished piece.')).toBeInTheDocument();
+      expect(screen.getByText('Follow the beamo II example from image to finished piece.')).toBeInTheDocument();
       // the plank from the accessory box, with its Unboxing Guide; the one safety sentence; nothing to tick
       expect(screen.getByText('Wood plank from the accessory box')).toBeInTheDocument();
       click('Unboxing Guide');
@@ -198,7 +198,7 @@ describe('FirstProjectGuide', () => {
 
       click('Next');
       expect(heading('Step 4 of 7 · Place the image')).toHaveFocus();
-      expect(screen.getByRole('figure', { name: 'Keep the whole picture on the wood.' })).toBeInTheDocument();
+      expect(screen.getByRole('figure', { name: 'Keep the whole image on the wood.' })).toBeInTheDocument();
       expect(screen.getByText(/Choose Camera Preview in the left toolbar/)).toBeInTheDocument();
       // reading points at nothing in the editor
       expect(spotlight()).toBeNull();
@@ -213,13 +213,13 @@ describe('FirstProjectGuide', () => {
       click('Next');
       expect(heading('Step 6 of 7 · While it engraves')).toHaveFocus();
       expect(
-        screen.getByRole('figure', { name: /Stay nearby until the Dashboard shows the job finished/ }),
+        screen.getByRole('figure', { name: /Stay nearby until the Dashboard shows the job has finished/ }),
       ).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'The job has finished' })).toBeNull();
 
       click('Next');
       expect(heading('Step 7 of 7 · Check your piece')).toHaveFocus();
-      expect(screen.getByText(/Too faint or blank\?/)).toBeInTheDocument();
+      expect(screen.getByText(/Engraving too faint or missing\?/)).toBeInTheDocument();
       expect(
         screen.getByText('You’ve reached the end of the guide. Return to the checklist whenever you’re ready.'),
       ).toBeInTheDocument();
@@ -327,7 +327,7 @@ describe('FirstProjectGuide', () => {
         ({ bottom: 900, height: 800, left: 300, right: 1300, top: 100, width: 1000 }) as DOMRect;
       act(() => openFirstProjectGuide());
 
-      const rail = screen.getByRole('region', { name: 'Read the first project guide' });
+      const rail = screen.getByRole('region', { name: 'Guide to your first piece' });
 
       // 300 px of right panel plus 16 px; 88 px under the canvas top; 800 − 88 − 72 tall at most
       expect(rail.style.getPropertyValue('--rail-right')).toBe('316px');
@@ -356,7 +356,7 @@ describe('FirstProjectGuide', () => {
       renderGuide(machine);
       act(() => openFirstProjectGuide({ intent: 'make', machine, onComplete: jest.fn() }));
 
-      expect(screen.getByText('Read the first project guide')).toBeInTheDocument();
+      expect(screen.getByText('Guide to your first piece')).toBeInTheDocument();
       expect(
         screen.getByText('You can read here. To engrave the example, open the checklist on a computer or tablet.'),
       ).toBeInTheDocument();
@@ -386,7 +386,7 @@ describe('FirstProjectGuide', () => {
       click('Next');
       await act(async () => click('Open the example image'));
       click('Next');
-      click('I’ve focused it');
+      click('Focus done');
       takePhoto();
       click('Placement checked');
       settle();
@@ -422,7 +422,7 @@ describe('FirstProjectGuide', () => {
       expect(document.querySelector('video source[src="video/bm2-focus.webm"]')).toBeInTheDocument();
       expect(screen.getByText('Fake focus step one')).toBeInTheDocument();
       expect(screen.queryByRole('checkbox')).toBeNull();
-      click('I’ve focused it');
+      click('Focus done');
 
       // 4: Camera Preview is ringed on arrival; using it keeps the rail open on the right
       settle();
@@ -435,7 +435,7 @@ describe('FirstProjectGuide', () => {
       expect(screen.queryByRole('button', { name: 'I moved the wood' })).toBeNull();
       expect(screen.getByRole('button', { name: 'Placement checked' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Placement checked' })).toHaveAccessibleDescription(
-        'Take a new photo of this blank before confirming its position.',
+        'Take a new photo of the wood before checking the placement.',
       );
       takePhoto();
       click('Placement checked');
@@ -464,7 +464,7 @@ describe('FirstProjectGuide', () => {
       // 7: compare, then confirm
       expect(screen.getByText('Fake inspection sentence')).toBeInTheDocument();
       click('The result looks different');
-      expect(screen.getByText(/Too faint or blank\?/)).toBeInTheDocument();
+      expect(screen.getByText(/Engraving too faint or missing\?/)).toBeInTheDocument();
       await act(async () => click('I made this piece'));
       expect(onComplete).toHaveBeenCalledTimes(1);
 
@@ -474,7 +474,7 @@ describe('FirstProjectGuide', () => {
       expect(screen.getByTestId('check-medallion')).toHaveClass('land');
       expect(mockPopConfetti).toHaveBeenCalledTimes(1);
       expect(mockRainConfetti).toHaveBeenCalledTimes(1);
-      expect(screen.getByText('Saved to Lab A’s checklist.')).toBeInTheDocument();
+      expect(screen.getByText('Saved to the checklist for Lab A.')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Back to checklist' })).toHaveClass('ant-btn-primary');
 
       click('Open FLUX 101');
@@ -495,7 +495,7 @@ describe('FirstProjectGuide', () => {
       expect(heading('Step 5 of 7 · Start the job')).toBeInTheDocument();
       expect(spotlight()).toBeInTheDocument();
       expect(
-        screen.getByText('Return to the editor and check the machine selection and the message on the control.'),
+        screen.getByText('Go isn’t available right now. Check the selected machine, or choose Go to see why.'),
       ).toBeInTheDocument();
     });
 
@@ -505,7 +505,7 @@ describe('FirstProjectGuide', () => {
       click('Next');
       await act(async () => click('Open the example image'));
       click('Next');
-      click('I’ve focused it');
+      click('Focus done');
       takePhoto();
 
       click('I moved the wood');
@@ -521,7 +521,7 @@ describe('FirstProjectGuide', () => {
       mockCompareStarterScene.mockReturnValue('job');
       act(() => useFirstProjectGuideStore.getState().checkEdits());
       expect(heading('Step 2 of 7 · Open the example')).toBeInTheDocument();
-      expect(screen.getByText('The example on the canvas was changed.')).toBeInTheDocument();
+      expect(screen.getByText('The example on the canvas has changed.')).toBeInTheDocument();
 
       mockCompareStarterScene.mockReturnValue('same');
       await act(async () => click('Put the example back'));
@@ -537,7 +537,7 @@ describe('FirstProjectGuide', () => {
 
       await act(async () => click('Open the example image'));
       expect(mockLoadStarter).not.toHaveBeenCalled();
-      expect(screen.getByText('Open a new project to load the starter')).toBeInTheDocument();
+      expect(screen.getByText('The example needs a new project')).toBeInTheDocument();
       expect(screen.getByText('Save your work, then choose File > New and reopen this guide.')).toBeInTheDocument();
     });
 
@@ -584,7 +584,7 @@ describe('FirstProjectGuide', () => {
       act(() => useScreenStore.setState({ isMobile: true }));
 
       expect(useFirstProjectGuideStore.getState()).toMatchObject({ mode: 'reading', onComplete: null });
-      expect(screen.getByText('Read the first project guide')).toBeInTheDocument();
+      expect(screen.getByText('Guide to your first piece')).toBeInTheDocument();
     });
 
     test('with the beamo II pack approved (fixture), it shows that pack’s picture, plank and directions', async () => {
@@ -618,10 +618,10 @@ describe('FirstProjectGuide', () => {
       await act(async () => click('I made this piece'));
       expect(heading('You made your first piece!')).toBeInTheDocument();
       expect(screen.getByText('Progress could not be saved on this device.')).toBeInTheDocument();
-      expect(screen.queryByText('Saved to Lab A’s checklist.')).toBeNull();
+      expect(screen.queryByText('Saved to the checklist for Lab A.')).toBeNull();
 
       await act(async () => click('Retry'));
-      expect(screen.getByText('Saved to Lab A’s checklist.')).toBeInTheDocument();
+      expect(screen.getByText('Saved to the checklist for Lab A.')).toBeInTheDocument();
     });
   });
 });

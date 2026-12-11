@@ -482,7 +482,7 @@ describe('test SelectMachineButton', () => {
           'Dashboard',
           'Machine Info',
           'Maintenance Checklist',
-          'Machine checklist',
+          'Machine Checklist',
           'Select a machine',
         ]);
         expect(document.body.querySelector('[data-testid="maintenance-overdue"]')).not.toBeInTheDocument();
@@ -551,7 +551,7 @@ describe('test SelectMachineButton', () => {
       test.each([
         ['dashboard', 'Dashboard', mockDashboard],
         ['machine info', 'Machine Info', mockMachineInfo],
-        ['machine checklist', 'Machine checklist', mockShowMachineChecklistForDevice],
+        ['machine checklist', 'Machine Checklist', mockShowMachineChecklistForDevice],
       ])('%s runs the Machines menu action for the live device', async (_, label, action) => {
         mockUseDeviceList.mockReturnValue([liveDevice]);
 
