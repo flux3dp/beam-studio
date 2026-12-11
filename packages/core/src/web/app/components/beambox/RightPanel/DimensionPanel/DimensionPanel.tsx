@@ -29,6 +29,7 @@ import FlipButtons from './FlipButtons';
 import PositionInput from './PositionInput';
 import RatioLock from './RatioLock';
 import Rotation from './Rotation';
+import ShapeTransform from './ShapeTransform';
 import SizeInput from './SizeInput';
 import { getValue } from './utils';
 
@@ -303,6 +304,7 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
     <div className={styles.container}>
       <ObjectPanelItem.Divider />
       {contents}
+      <ShapeTransform elem={elem} />
       <FlipButtons />
     </div>
   ) : (
@@ -311,7 +313,8 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
         {contents}
         {renderBlock('lock')}
         {renderBlock('rot')}
-        <FlipButtons />
+        <ShapeTransform elem={elem} />
+      <FlipButtons />
       </ConfigProvider>
     </div>
   );

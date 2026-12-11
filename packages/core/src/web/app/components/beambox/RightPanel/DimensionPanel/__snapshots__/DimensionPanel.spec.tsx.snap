@@ -79,6 +79,9 @@ exports[`test DimensionPanel in mobile no elements 1`] = `
       />
     </div>
     <div>
+      Shape transform
+    </div>
+    <div>
       Mock FlipButtons
     </div>
   </div>
@@ -190,6 +193,9 @@ exports[`test DimensionPanel in mobile shoud render correctly on desktop 1`] = `
         position-
         y
       </button>
+    </div>
+    <div>
+      Shape transform
     </div>
     <div>
       Mock FlipButtons
@@ -305,6 +311,9 @@ exports[`test DimensionPanel in mobile shoud render correctly on mobile 1`] = `
       </button>
     </div>
     <div>
+      Shape transform
+    </div>
+    <div>
       Mock FlipButtons
     </div>
   </div>
@@ -388,6 +397,9 @@ exports[`test DimensionPanel in mobile unsupported element 1`] = `
       <input
         id="size-h"
       />
+    </div>
+    <div>
+      Shape transform
     </div>
     <div>
       Mock FlipButtons
@@ -502,6 +514,9 @@ exports[`test DimensionPanel no elements 1`] = `
       </button>
     </div>
     <div>
+      Shape transform
+    </div>
+    <div>
       Mock FlipButtons
     </div>
   </div>
@@ -612,6 +627,9 @@ exports[`test DimensionPanel shoud render correctly on desktop 1`] = `
       >
         rotation
       </button>
+    </div>
+    <div>
+      Shape transform
     </div>
     <div>
       Mock FlipButtons
@@ -726,6 +744,9 @@ exports[`test DimensionPanel shoud render correctly on mobile 1`] = `
       </button>
     </div>
     <div>
+      Shape transform
+    </div>
+    <div>
       Mock FlipButtons
     </div>
   </div>
@@ -836,6 +857,9 @@ exports[`test DimensionPanel unsupported element 1`] = `
       >
         rotation
       </button>
+    </div>
+    <div>
+      Shape transform
     </div>
     <div>
       Mock FlipButtons

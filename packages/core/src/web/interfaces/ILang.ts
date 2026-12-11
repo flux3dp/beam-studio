@@ -1132,6 +1132,20 @@ export interface ILang {
         flip: string;
         group: string;
         hdist: string;
+        shape_transform?: {
+          deform: string;
+          failed: string;
+          handle: string;
+          hint: string;
+          horizontal: string;
+          invalid: string;
+          processing: string;
+          shear: string;
+          title: string;
+          unsupported: string;
+          vertical: string;
+          warp: string;
+        };
         hflip: string;
         intersect: string;
         left_align: string;

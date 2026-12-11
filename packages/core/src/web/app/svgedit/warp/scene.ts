@@ -1,0 +1,173 @@
+import paper from 'paper';
+import { SVGPathData } from 'svg-pathdata';
+
+import NS from '@core/app/constants/namespaces';
+import { elementMatrix, segmentPath, shapePath } from '@core/app/svgedit/dashes/geometry';
+import { dashShapes, readPattern } from '@core/app/svgedit/dashes/pattern';
+import { getObjectLayer } from '@core/helpers/layer/layer-helper';
+
+import type { BitmapInput, BitmapResult } from './bitmap';
+import { renderBitmap } from './bitmap';
+import type { Box, Field, Point } from './utils/field';
+import { mapPath, preparePath } from './utils/path';
+import { MAX_PIXELS } from './utils/raster';
+
+const protectedSelector = '[data-stl],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],[filter],[data-pnc-hidden],[data-pnc-cut]';
+const retained = ['id','fill','fill-opacity','fill-rule','stroke','stroke-width','stroke-opacity','stroke-linecap','stroke-linejoin','opacity','display','visibility','vector-effect','data-ratiofixed','data-object-name'];
+
+interface Leaf {
+  element: SVGElement;
+  d?: string;
+  image?: BitmapInput;
+  segments?: ReturnType<typeof preparePath>;
+}
+
+export interface Scene {
+  box: Box;
+  selected: SVGElement;
+  roots: SVGElement[];
+  templates: SVGElement[];
+  leaves: Leaf[];
+}
+
+const node = (tag: string) => document.createElementNS(NS.SVG, tag) as SVGElement;
+const number = (elem: Element, attr: string) => Number(elem.getAttribute(attr) || 0);
+
+export function canWarp(elem: Element | null): boolean {
+  return Boolean(elem && !elem.closest(protectedSelector) && !elem.querySelector(protectedSelector) && elem.matches('g,image,' + dashShapes));
+}
+
+function copyPaint(from: Element, to: Element) {
+  for (const name of retained) {
+    const value = from.getAttribute(name);
+
+    if (value !== null) to.setAttribute(name, value);
+  }
+  to.setAttribute('style', 'pointer-events:inherit');
+}
+
+export async function prepareScene(selected: SVGElement): Promise<Scene> {
+  if (!canWarp(selected)) throw new Error('Unsupported selection');
+
+  const temp = selected.getAttribute('data-tempgroup') === 'true';
+  if (temp && selected.getAttribute('transform')) throw new Error('Pending selection transform');
+  const roots = temp ? Array.from(selected.children).filter((el) => !el.hasAttribute('data-imageborder') && el.localName !== 'title') as SVGElement[] : [selected];
+  const leaves: Leaf[] = [];
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const include = (x: number, y: number) => {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  };
+
+  async function build(el: SVGElement, parent: paper.Matrix, fullColor: boolean): Promise<SVGElement> {
+    if (el.matches(protectedSelector) || Array.from(el.attributes).some((a) => a.value.includes('url(')) ||
+      Array.from(el.style).some((key) => key !== 'pointer-events') || el.hasAttribute('class')) throw new Error('Unsupported appearance');
+    const matrix = elementMatrix(el, parent);
+
+    if (el.localName === 'g') {
+      const group = node('g');
+
+      copyPaint(el, group);
+      for (const child of Array.from(el.children)) {
+        if (child.localName === 'title') group.appendChild(child.cloneNode(true));
+        else group.appendChild(await build(child as SVGElement, matrix, fullColor));
+      }
+      return group;
+    }
+    if (el.localName === 'image') {
+      const source = el.getAttribute('origImage');
+      const display = el.getAttributeNS(NS.XLINK, 'href') || el.getAttribute('href') || source;
+      const x = number(el, 'x');
+      const y = number(el, 'y');
+      const w = number(el, 'width');
+      const h = number(el, 'height');
+      const aspect = el.getAttribute('preserveAspectRatio') || 'xMidYMid meet';
+
+      if (!source || !display || w <= 0 || h <= 0 || !['none','xMidYMid','xMidYMid meet'].includes(aspect)) throw new Error('Unsupported image');
+      const corners = [[x,y],[x+w,y],[x,y+h],[x+w,y+h]].map(([px,py]) => matrix.transform(new paper.Point(px,py)));
+
+      corners.forEach((p) => include(p.x, p.y));
+      const element = el.cloneNode(false) as SVGElement;
+
+      element.removeAttribute('transform');
+      element.removeAttribute('data-next-sibling');
+      leaves.push({ element, image: { aspect, width: w, height: h, corners: corners.slice(0,3).map(({ x, y }) => ({ x, y })), display, fullColor, source, shading: el.getAttribute('data-shading') === 'true', threshold: Number(el.getAttribute('data-threshold') ?? 128) } });
+      return element;
+    }
+
+    if (!el.matches(dashShapes)) throw new Error('Unsupported leaf');
+
+    let d = shapePath(el);
+    const pattern = readPattern(el);
+    const filled = el.getAttribute('fill');
+
+    if (pattern.length && !fullColor && (!filled || ['#fff','#ffffff','none'].includes(filled) || el.getAttribute('fill-opacity') === '0')) {
+      d = segmentPath(d, pattern, number(el, 'stroke-dashoffset'), matrix);
+    } else if (pattern.length) throw new Error('Filled dashed shape');
+
+    const parsed = new SVGPathData(d).toAbs().matrix(matrix.a, matrix.b, matrix.c, matrix.d, matrix.tx, matrix.ty);
+    const bounds = parsed.getBounds();
+
+    include(bounds.minX,bounds.minY);
+    include(bounds.maxX,bounds.maxY);
+    const element = node('path');
+
+    copyPaint(el, element);
+    leaves.push({ d: parsed.encode(), element });
+    return element;
+  }
+
+  const templates: SVGElement[] = [];
+
+  for (const root of roots) {
+    const layer = getObjectLayer(root)?.elem;
+
+    if (layer?.matches(protectedSelector) || root.parentElement?.closest('[transform]')) throw new Error('Transformed parent');
+    templates.push(await build(root, new paper.Matrix(), (layer?.getAttribute('data-fullcolor') ?? root.getAttribute('data-fullcolor')) === '1'));
+  }
+  const box = { height: maxY - minY, width: maxX - minX, x: minX, y: minY };
+
+  if (![box.width,box.height,box.x,box.y].every(Number.isFinite) || box.width < 1e-8 || box.height < 1e-8) throw new RangeError('Empty bounds');
+  for (const leaf of leaves) if (leaf.d) leaf.segments = preparePath(leaf.d, box);
+
+  return { box, leaves, roots, selected, templates };
+}
+
+export async function renderImages(scene: Scene, points: Point[], signal: AbortSignal, progress: (value: number) => void) {
+  const results = new Map<Leaf, BitmapResult>();
+  const images = scene.leaves.filter((leaf) => leaf.image);
+  let pixels = 0;
+
+  for (const [index, leaf] of images.entries()) {
+    const result = await renderBitmap({ box: scene.box, image: leaf.image!, points }, signal, (p) => progress((index * 100 + p) / images.length));
+
+    pixels += result.pixels;
+    if (pixels > MAX_PIXELS * 2) throw new RangeError('Selection pixel budget');
+    results.set(leaf, result);
+  }
+  return results;
+}
+
+export function bake(scene: Scene, field: Field, images: Map<Leaf, BitmapResult>) {
+  for (const leaf of scene.leaves) {
+    const el = leaf.element;
+
+    if (leaf.segments) el.setAttribute('d', mapPath(leaf.segments, field));
+    else {
+      const result = images.get(leaf);
+      if (!result) throw new Error('Missing image');
+      for (const [attr,value] of Object.entries(result.box)) el.setAttribute(attr,String(value));
+      el.setAttribute('origImage', result.source);
+      el.setAttribute('preserveAspectRatio','none');
+      el.removeAttribute('href');
+      el.setAttributeNS(NS.XLINK, 'xlink:href', result.display);
+      if (leaf.image!.fullColor) el.setAttribute('display-fullcolor','1');
+      else el.removeAttribute('display-fullcolor');
+    }
+  }
+}

@@ -75,6 +75,8 @@ jest.mock('@core/app/svgedit/selector', () => ({
   resizeSelector: (...args) => mockResizeSelector(...args),
 }));
 
+jest.mock('./ShapeTransform', () => () => <div>Shape transform</div>);
+
 jest.mock('./FlipButtons', () => () => <div>Mock FlipButtons</div>);
 
 jest.mock('./PositionInput', () => ({ onChange, type, value }: any) => (
