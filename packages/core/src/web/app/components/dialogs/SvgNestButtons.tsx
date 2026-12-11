@@ -6,12 +6,10 @@ import { Button, Checkbox } from 'antd';
 
 import Alert from '@core/app/actions/alert-caller';
 import constant from '@core/app/actions/beambox/constant';
-import { CanvasElements } from '@core/app/constants/canvasElements';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
-import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -23,6 +21,7 @@ import requirejsHelper from '@core/helpers/requirejs-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 
+import getNestElements from './getNestElements';
 import styles from './SvgNestButtons.module.scss';
 
 let svgedit: any;
@@ -287,27 +286,8 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
 
     selectionManager.clearSelection();
 
-    if (elems.length === 0) {
-      // Empty use all elements
-      const allLayers = layerManager.getAllLayers();
-
-      for (let i = 0; i < allLayers.length; i += 1) {
-        const layerObject = allLayers[i];
-        const layer = layerObject.getGroup();
-
-        if (layer.getAttribute('display') === 'none' || layer.getAttribute('data-lock') === 'true') {
-          continue;
-        }
-
-        const { children } = layer;
-
-        for (const child of children) {
-          if (!CanvasElements.defElems.includes(child.nodeName)) {
-            elems.push(child as unknown as SVGElement);
-          }
-        }
-      }
-    }
+    // nothing selected: everything on the shown, unlocked layers of the canvas being edited
+    if (elems.length === 0) elems.push(...getNestElements());
 
     if (elems.length === 0) {
       Alert.popUp({ caption: lang.nest, message: lang._nest.no_element });
