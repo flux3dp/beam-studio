@@ -2,6 +2,7 @@ import paper from 'paper';
 
 import NS from '@core/app/constants/namespaces';
 import { pruneToCanvas } from '@core/app/svgedit/canvases/scope';
+import { cornerAttribute } from '@core/app/svgedit/vertexCorners/model';
 import i18n from '@core/helpers/i18n';
 
 import { DashDensityError, elementMatrix, segmentPath, shapePath } from './geometry';
@@ -14,6 +15,7 @@ const segmentedPaths = new WeakSet<Element>();
 export const isSegmentedJobPath = (elem: Element): boolean => segmentedPaths.has(elem);
 
 const shapeAttributes = new Set([
+  cornerAttribute,
   'cx',
   'cy',
   'd',

@@ -17,6 +17,7 @@ import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { ISVGPath } from '@core/interfaces/ISVGPath';
 
+import VertexCornerOptions from './OptionsBlocks/VertexCornerOptions';
 import styles from './PathEditPanel.module.scss';
 
 let svgedit;
@@ -207,6 +208,9 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
             <span className={styles.label}>{lang.delete}</span>
           </Button>
         </Space>
+        {isPathEditing && currentPath && !hasSelectedControlPoint && (
+          <VertexCornerOptions elem={currentPath.elem} selected={currentPath.selected_pts} />
+        )}
         {!isMobile && (emptyHint || isPathEditing) && (
           // kept in view at the bottom when the panel is too short for everything (a small dock)
           <div className={styles.footer}>

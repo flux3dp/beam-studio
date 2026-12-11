@@ -1,0 +1,30 @@
+@use '@core/styles/mixins' as core;
+@use '../_mixins.scss' as mixins;
+
+.block {
+  @include mixins.panel-text;
+  display: grid;
+  gap: 4px;
+  flex: none;
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+@include core.is-mobile {
+  .block {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .field {
+    flex-direction: column;
+    gap: 0;
+    white-space: nowrap;
+  }
+}

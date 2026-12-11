@@ -9,6 +9,7 @@ import NS from '@core/app/constants/namespaces';
 import { BatchCommand, ChangeElementCommand } from '@core/app/svgedit/history/history';
 
 import { getBBox } from '../utils/getBBox';
+import { cornerAttribute } from '../vertexCorners/model';
 
 import { remapElement } from './coords';
 import { getRotationAngle } from './rotation';
@@ -271,6 +272,9 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
     }
     case 'path':
       initial = {};
+
+      if (selected.hasAttribute(cornerAttribute)) initial[cornerAttribute] = selected.getAttribute(cornerAttribute);
+
       initial.d = selected.getAttribute('d');
       changes.d = selected.getAttribute('d');
       break;

@@ -98,6 +98,7 @@ import { getRotationAngle, setRotationAngle } from './transform/rotation';
 import findDefs from './utils/findDef';
 import { getBBox } from './utils/getBBox';
 import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
+import { cornerAttribute, readCorners } from './vertexCorners/model';
 import workareaManager from './workarea';
 
 let svgCanvas: ISVGCanvas;
@@ -923,8 +924,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     for (let i = 0; i < paths.length; ++i) {
       const path = paths[i];
 
-      path.setAttribute('d', pathActions.convertPath(path));
-      pathActions.fixEnd(path);
+      if (!readCorners(path)) {
+        path.removeAttribute(cornerAttribute);
+        path.setAttribute('d', pathActions.convertPath(path));
+        pathActions.fixEnd(path);
+      }
+
       recalculateDimensions(path);
     }
   };
@@ -1559,9 +1564,16 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
               continue;
             }
 
+            if (attr.localName === cornerAttribute && (canvasId !== undefined || !readCorners(elem))) continue;
+
             out.push(' ');
 
-            if (elem.tagName === 'path' && attr.localName === 'd' && !isSegmentedJobPath(elem)) {
+            if (
+              elem.tagName === 'path' &&
+              attr.localName === 'd' &&
+              !elem.hasAttribute(cornerAttribute) &&
+              !isSegmentedJobPath(elem)
+            ) {
               attrVal = pathActions.convertPath(elem, true);
             }
 
@@ -2578,10 +2590,14 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       if (elem?.tagName !== 'path') return;
 
       const originD = elem.getAttribute('d')!;
+      const corners = elem.getAttribute(cornerAttribute);
       const d = pathActions.simplifyPath(elem);
 
       elem.setAttribute('d', d);
-      batchCmd.addSubCommand(new history.ChangeElementCommand(elem, { d: originD }));
+
+      if (corners && d !== originD) elem.removeAttribute(cornerAttribute);
+
+      batchCmd.addSubCommand(new history.ChangeElementCommand(elem, { [cornerAttribute]: corners, d: originD }));
       console.log('Path compressed', (d.length / originD.length).toFixed(3));
     });
 

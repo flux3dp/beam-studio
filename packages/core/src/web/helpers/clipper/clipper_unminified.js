@@ -63,6 +63,8 @@
  * http://www-cs-students.stanford.edu/~tjw/jsbn/LICENSE                        *
  *                                                                              *
  *******************************************************************************/
+const { SVGPathData } = require('svg-pathdata');
+
 (function () {
   'use strict';
   var ClipperLib = {};
@@ -6608,6 +6610,10 @@
     return segmentsWithTypes;
   };
   ClipperLib.dPathSpliter = function (dPath) {
+    // The polygon sampler and simplify fitter both consume coordinate pairs. An SVG arc
+    // also has radii, rotation and flags, so hand them cubic control points instead.
+    if (/[Aa]/.test(dPath)) dPath = new SVGPathData(dPath).toAbs().normalizeHVZ(false).normalizeST().aToC().encode();
+
     let commands = [];
     let lastCommand = dPath.match(/[a-df-z]/i).index;
     commands.push({ command: dPath[lastCommand].toUpperCase(), points: [] });

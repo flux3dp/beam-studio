@@ -1191,6 +1191,16 @@ export interface ILang {
           threshold_short: string;
           variable_text: string;
           variable_text_link: string;
+          vertex_corners?: {
+            chamfer: string;
+            distance: string;
+            mixed: string;
+            radius: string;
+            round: string;
+            sharp: string;
+            size: string;
+            title: string;
+          };
           vertical_align: string;
           vertical_text: string;
         };

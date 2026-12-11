@@ -4,6 +4,7 @@
  * Licensed under the MIT License
  */
 
+import { remapCorners } from '@core/app/svgedit/vertexCorners/model';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
@@ -227,6 +228,8 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
       break;
     }
     case 'path': {
+      if (remapCorners(selected, m)) break;
+
       const segList = (selected as any).pathSegList;
       const len = segList.numberOfItems;
 

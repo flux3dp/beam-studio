@@ -399,6 +399,7 @@
     mask: ['class', 'height', 'id', 'maskContentUnits', 'maskUnits', 'width', 'x', 'y'],
     metadata: ['class', 'id'],
     path: [
+      'data-vertex-corners',
       'data-ratiofixed',
       'data-nodeTypes',
       'data-segInfo',

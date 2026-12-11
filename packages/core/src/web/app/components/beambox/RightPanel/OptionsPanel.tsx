@@ -30,6 +30,7 @@ import TextOptions from './OptionsBlocks/TextOptions';
 import ThreeDOptions from './OptionsBlocks/ThreeDOptions';
 import useThreeDSourceOptions from './OptionsBlocks/useThreeDSourceOptions';
 import VariableTextBlock from './OptionsBlocks/VariableTextBlock';
+import VertexCornerOptions from './OptionsBlocks/VertexCornerOptions';
 import styles from './OptionsPanel.module.scss';
 
 let svgCanvas: ISVGCanvas;
@@ -196,6 +197,10 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
         ) : null,
       ])
       .otherwise(() => [colorOrInfill()]);
+
+    if (!is3d && ['path', 'polygon', 'polyline'].includes(tagName)) {
+      matchedOptions.unshift(<VertexCornerOptions elem={elem} key="vertex-corners" />);
+    }
 
     return matchedOptions;
   }, [elem, showColorPanel, showVariableBlock, isMobile, threeDSourceOptions, stlObjectKind, isFullColor]);

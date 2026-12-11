@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Design approved for implementation in this worktree. Browser acceptance pending. |
+| Status | Implemented on `simon-vertex-corners`. Browser and device acceptance pending. |
 | Author | Codex |
 | Created | 2026-12-12 |
 | Target product | Beam Studio desktop and web, including the mobile web layout |
@@ -46,16 +46,22 @@ Paths below are relative to `packages/core/src/web` unless stated otherwise.
 | `app/components/beambox/RightPanel/PathEditPanel.tsx` | Dock and mobile floating panel — existing node type, connect, delete and Done actions retain their selection and keyboard behavior. |
 | `app/svgedit/path/Path.ts` | pathActions, svg-editor delete and node-type controls — ordinary paths continue editing their own segments. Selection, highlighting and history still reference the live element. |
 | `app/svgedit/operations/pathActions.ts` | Mouse, zoom, Edit Nodes and undo manager — grips follow source nodes, ordinary paths retain the editor's existing behavior. |
+| `app/svgedit/history/history.ts` | Undo and redo — changes to corner parameters keep the rotation pivot. Ordinary attribute changes retain their existing pivot handling. |
 | `app/svgedit/transform/coords.ts` | recalculateDimensions and pathActions — ordinary shape and gradient remapping retain their current geometry. |
 | `app/svgedit/transform/recalculate.ts` | Drag, resize, group transforms and paste — existing transforms keep their history and selection. |
 | `app/svgedit/svgcanvas.ts` prepareSvg | setSvgContent and importSvgString — ordinary paths still normalize and close as before. |
 | `app/svgedit/svgcanvas.ts` svgToString | File save, export and job scenes — existing shape precision rules and segmented-dash handling continue to apply. |
 | `app/svgedit/svgcanvas.ts` simplifyPath | Actions panel — simplifying an ordinary path creates the existing undo step. |
 | `app/svgedit/dashes/jobScene.ts` | dashedJobScene / expandGeneratedScene — segmentation uses displayed geometry, a detached cut path has no source-corner metadata. |
+| `helpers/clipper/clipper_unminified.js` | processElementForOffset — sample the visible contour, including arcs, for offset. |
+| Same Clipper parser | SvgNestButtons — preserve the shape of the container and piece outlines used for nesting. |
+| Same Clipper parser | helpers/path/simplifyPath — feed cubic control points to the fitter for SVG arcs and retain existing line commands. |
 | `interfaces/ISVGPath.d.ts` | Path and editing controls — live SVG element retains its identity. |
 | `interfaces/ILang.ts`, `app/lang/{en,zh-tw}.ts` | useI18n — existing option and node labels continue to resolve in every locale. |
 | `packages/core/public/js/lib/svgeditor/sanitize.js` | prepareSvg — allow corner metadata on path only, retain all existing filters. |
-| `packages/core/package.json`, `pnpm-lock.yaml` | Desktop and web builds — declare the SVG path parser version already present in the lockfile. |
+| `packages/core/public/js/lib/svgeditor/svgutils.js` | WebKit copyElem — duplicate the rendered path and its corner parameters together. Ordinary paths keep their existing precision conversion. |
+| `packages/core/package.json`, `pnpm-lock.yaml`, `declarations/svg-pathdata.d.ts` | Desktop, web and TypeScript builds — declare the SVG path parser version already present in the lockfile and expose its bundled types. |
+| `app/components/beambox/RightPanel/PathEditPanel.spec.tsx` | Panel regression suite — retain the desktop and mobile action tests and exercise source-node selection with a real SVG path. |
 
 ## Design
 
@@ -65,13 +71,13 @@ For two adjacent lines, let θ be the angle between the rays pointing away from 
 
 `transform/coords.ts` remaps the source with the same affine matrix used to bake geometry. Retain the specified physical radius/distance on resize and regenerate circular fillets after nonuniform scaling. The new edge budget controls the effective size. Rotation transforms on the element apply equally to the grips and visible outline.
 
-Store geometry in the SVG DOM alongside existing node metadata. The panel reads the selected element and listens for attribute changes, including history. Use the same labeled controls in desktop and mobile layouts, with the panel's unit preference. Distinguish mixed sizes and styles across selected nodes. An explicit size replaces the size on the targets. Switching style preserves each existing size.
+Store geometry in the SVG DOM alongside existing node metadata. The panel reads the selected element and listens for attribute changes, including history. Use the same labeled controls in desktop and mobile layouts, with the panel's unit preference. Distinguish mixed sizes and styles across selected nodes. An explicit size replaces the size on the targets. Switching style preserves each existing size and gives previously sharp targets an initial 1 mm. Choosing Sharp or entering zero clears the targeted settings.
 
 `operations/booleanOperation.ts` builds a fresh path from displayed input. `helpers/clipper/offset/createAndApplyOffsetElement.ts` creates a separate outline. Simplify bakes the displayed path and clears source metadata in its existing history step. Other tools that replace geometry must never reactivate stale source vertices. Dashes measure the displayed path in `svgedit/dashes/{geometry,jobScene}.ts`. Clipboard serialization carries the attributes with each element. File save keeps source precision and visible path data together. Job serialization uses the displayed contour only.
 
 ## Data contracts
 
-`data-vertex-corners` on a path contains versioned JSON with the sharp source string and sparse settings keyed by zero-based vertex ordinal across subpaths. Size is in SVG user units (10 per millimetre). Persist requested size including values limited by short edges. With no settings, remove the attribute and use the exact source as `d`. Missing, invalid or obsolete metadata falls back to the visible geometry. SVG consumers need only standard path data.
+`data-vertex-corners` on a path contains JSON with `version: 1`, the sharp SVG path string in `source`, sparse `corners` keyed by zero-based vertex ordinal across subpaths, and `outlineCrc`, the CRC32 of the UTF-8 rendered path string. Each corner stores `style` and requested `size` in SVG user units (10 per millimetre), including values limited by short edges. With no settings, remove the attribute and use the exact source as `d`. A reader rejects invalid settings, unknown versions or a checksum mismatch, and uses the visible geometry. SVG consumers need only standard path data.
 
 ## Performance and packaging
 
@@ -87,6 +93,12 @@ Land the design, then geometry, editor integration and regression coverage on th
 2. ~~Support curves meeting a corner in v1?~~ 2026-12-12 — limit v1 to line-line joins. A tangent circle on two arbitrary curves requires root selection, segment trimming and a shared curve-length budget. Owner to prioritize this extension.
 3. ~~Scale the requested radius when resizing?~~ 2026-12-12 — keep its physical dimension, as users can adjust it separately.
 4. Should a subsequent version support batch application across multiple selected objects or restoring native polygon side controls on removal?
+
+## Risks and follow-ups
+
+When an edit inserts, removes or reconnects nodes, settings follow surviving vertices with unique coordinates. Coincident anchors can be ambiguous after a topology change and lose their settings. Undo restores the original assignments. Moving vertices without changing topology retains settings by index.
+
+Older editors or external SVG optimizers may strip custom attributes or rewrite path data. Their rendered outline remains usable, but resuming parametric edits requires a copy from a metadata-preserving save. Verify WebKit clipboard behavior, real file persistence and the final job contour during release acceptance.
 
 ## Test plan
 
