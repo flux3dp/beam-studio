@@ -1,46 +1,72 @@
 import type { Box, Point } from './utils/field';
+import { checkSize } from './utils/raster';
 
 export interface BitmapInput {
-  source: string;
+  aspect: string;
+  corners: Point[];
   display: string;
   fullColor: boolean;
-  shading: boolean;
-  threshold: number;
-  corners: Point[];
-  aspect: string;
-  width: number;
   height: number;
+  shading: boolean;
+  source: string;
+  threshold: number;
+  width: number;
 }
 
 export interface BitmapRequest {
-  image: BitmapInput;
   box: Box;
+  image: BitmapInput;
   points: Point[];
 }
 
-export interface WorkerRequest extends Omit<BitmapRequest,'image'> {
-  image: Omit<BitmapInput,'source'|'display'>;
-  blob: Blob;
+export interface WorkerRequest extends Omit<BitmapRequest, 'image'> {
+  bitmap: ImageBitmap;
+  image: Omit<BitmapInput, 'display' | 'source'>;
 }
 
 export interface BitmapResult {
   box: Box;
-  source: string;
   display: string;
   pixels: number;
+  source: string;
 }
 
-type Reply = { progress: number } | { result: BitmapResult } | { error: string };
+type Reply = { error: string } | { progress: number } | { result: BitmapResult };
 
-export async function renderBitmap(request: BitmapRequest, signal: AbortSignal, progress: (percent: number) => void): Promise<BitmapResult> {
-  // Fetch in the document that owns the object URL. Workers receive an immutable
-  // blob through structured clone, including on Electron file-origin documents.
-  const { source, display: _display, ...image } = request.image;
-  const response = await fetch(source,{signal});
-  if (!response.ok) throw new Error('Image load failed');
-  const blob = await response.blob();
+export async function renderBitmap(
+  request: BitmapRequest,
+  signal: AbortSignal,
+  progress: (percent: number) => void,
+): Promise<BitmapResult> {
+  // The browser can decode an object URL even when backing a second large Blob
+  // would exceed its storage quota. Transfer the decoded source once to the worker.
+  const { display: _display, source, ...image } = request.image;
+  const img = new Image();
+  const cancelled = () => new DOMException('Cancelled', 'AbortError');
+  const stopDecode = () => img.removeAttribute('src');
+
+  if (signal.aborted) throw cancelled();
+
+  signal.addEventListener('abort', stopDecode, { once: true });
+
+  let bitmap: ImageBitmap;
+
+  try {
+    img.src = source;
+    await img.decode();
+    checkSize(img.naturalWidth, img.naturalHeight);
+    bitmap = await createImageBitmap(img);
+  } finally {
+    signal.removeEventListener('abort', stopDecode);
+    stopDecode();
+  }
+
+  if (signal.aborted) {
+    bitmap.close();
+    throw cancelled();
+  }
+
   return new Promise((resolve, reject) => {
-    if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
     const worker = new Worker(new URL('./bitmap.worker.ts', import.meta.url));
     const finish = () => {
       signal.removeEventListener('abort', abort);
@@ -55,9 +81,12 @@ export async function renderBitmap(request: BitmapRequest, signal: AbortSignal, 
     worker.onmessage = ({ data }: MessageEvent<Reply>) => {
       if ('progress' in data) {
         progress(data.progress);
+
         return;
       }
+
       finish();
+
       if ('result' in data) resolve(data.result);
       else reject(new Error(data.error));
     };
@@ -65,6 +94,12 @@ export async function renderBitmap(request: BitmapRequest, signal: AbortSignal, 
       finish();
       reject(new Error(event.message));
     };
-    worker.postMessage({image,blob,points:request.points,box:request.box} satisfies WorkerRequest);
+    try {
+      worker.postMessage({ bitmap, box: request.box, image, points: request.points } satisfies WorkerRequest, [bitmap]);
+    } catch (error) {
+      bitmap.close();
+      finish();
+      reject(error);
+    }
   });
 }

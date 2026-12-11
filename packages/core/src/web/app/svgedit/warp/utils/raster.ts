@@ -5,9 +5,9 @@ export const MAX_PIXELS = 4096 ** 2;
 export const MAX_SIDE = 8192;
 
 export interface Pixels {
-  width: number;
-  height: number;
   data: Uint8ClampedArray;
+  height: number;
+  width: number;
 }
 
 export function checkSize(w: number, h: number) {
@@ -35,7 +35,9 @@ function sample(src: Pixels, u: number, v: number, dest: Uint8ClampedArray, idx:
   const alpha = a + b + c + d;
 
   dest[idx + 3] = alpha;
+
   if (!alpha) return;
+
   for (let k = 0; k < 3; k++) {
     dest[idx + k] = (a * s[p + k] + b * s[q + k] + c * s[p + stride + k] + d * s[q + stride + k]) / alpha;
   }
@@ -66,15 +68,34 @@ function drawTriangle(src: Pixels, dst: Pixels, a: Vertex, b: Vertex, c: Vertex)
       const t = (ab.x * dy - ab.y * dx) / det;
 
       if (s < -1e-9 || t < -1e-9 || s + t > 1 + 1e-9) continue;
-      sample(src, a.u + s * (b.u - a.u) + t * (c.u - a.u), a.v + s * (b.v - a.v) + t * (c.v - a.v), dst.data, 4 * (x + y * dst.width));
+
+      sample(
+        src,
+        a.u + s * (b.u - a.u) + t * (c.u - a.u),
+        a.v + s * (b.v - a.v) + t * (c.v - a.v),
+        dst.data,
+        4 * (x + y * dst.width),
+      );
     }
   }
 }
 
 // UV frame gives three corners of the (possibly rotated) image in normalized selection coordinates.
-export function resample(src: Pixels, field: Field, frame: Point[], density: number, progress?: (value: number) => void) {
+export function resample(
+  src: Pixels,
+  field: Field,
+  frame: Point[],
+  density: number,
+  progress?: (value: number) => void,
+) {
   checkSize(src.width, src.height);
-  if (src.data.length !== 4 * src.width * src.height || frame.length !== 3 || !Number.isFinite(density) || density <= 0) {
+
+  if (
+    src.data.length !== 4 * src.width * src.height ||
+    frame.length !== 3 ||
+    !Number.isFinite(density) ||
+    density <= 0
+  ) {
     throw new RangeError('Invalid image');
   }
 
@@ -108,11 +129,17 @@ export function resample(src: Pixels, field: Field, frame: Point[], density: num
   }
 
   const box: Box = { height: maxY - minY, width: maxX - minX, x: minX, y: minY };
-  const scale = Math.min(density, MAX_SIDE / box.width, MAX_SIDE / box.height, Math.sqrt(MAX_PIXELS / (box.width * box.height)));
+  const scale = Math.min(
+    density,
+    MAX_SIDE / box.width,
+    MAX_SIDE / box.height,
+    Math.sqrt(MAX_PIXELS / (box.width * box.height)),
+  );
   const width = Math.max(1, Math.floor(box.width * scale + 1e-8));
   const height = Math.max(1, Math.floor(box.height * scale + 1e-8));
 
   checkSize(width, height);
+
   const pixels = { data: new Uint8ClampedArray(width * height * 4), height, width };
 
   for (const p of vertices) {

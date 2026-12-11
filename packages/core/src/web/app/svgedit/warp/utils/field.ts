@@ -4,8 +4,8 @@ export interface Point {
 }
 
 export interface Box extends Point {
-  width: number;
   height: number;
+  width: number;
 }
 
 export type Mode = 'deform' | 'shear' | 'warp';
@@ -13,13 +13,14 @@ export type Mode = 'deform' | 'shear' | 'warp';
 export interface Field {
   // Bounds on the Euclidean norm of each first and second partial over the unit square.
   first: number;
-  second: number;
   map: (u: number, v: number) => Point;
+  second: number;
   straight: boolean;
 }
 
 export const subtract = (a: Point, b: Point): Point => ({ x: a.x - b.x, y: a.y - b.y });
 export const cross = (a: Point, b: Point): number => a.x * b.y - a.y * b.x;
+
 const norm = (a: Point) => Math.hypot(a.x, a.y);
 
 export function grid(box: Box, side: 2 | 4): Point[] {
@@ -100,9 +101,13 @@ function bicubic(points: Point[]): Field {
     const edge = (offset: number, step: number) => subtract(points[i + offset + step], points[i + offset]);
 
     if (column < 3) du.push(edge(0, 1));
+
     if (row < 3) dv.push(edge(0, 4));
+
     if (column < 2) second = Math.max(second, 6 * norm(subtract(edge(1, 1), edge(0, 1))));
+
     if (row < 2) second = Math.max(second, 6 * norm(subtract(edge(4, 4), edge(0, 4))));
+
     if (column < 3 && row < 3) second = Math.max(second, 9 * norm(subtract(edge(4, 1), edge(0, 1))));
   }
 
@@ -134,9 +139,15 @@ function bicubic(points: Point[]): Field {
 
 export function createField(points: Point[]): Field {
   if (!points.every(({ x, y }) => Number.isFinite(x) && Number.isFinite(y))) throw new RangeError('Invalid point');
+
   if (points.length === 4) return projective(points);
+
   if (points.length === 16) return bicubic(points);
+
   throw new RangeError('Invalid grid size');
 }
 
-export const normalize = (p: Point, box: Box): Point => ({ x: (p.x - box.x) / box.width, y: (p.y - box.y) / box.height });
+export const normalize = (p: Point, box: Box): Point => ({
+  x: (p.x - box.x) / box.width,
+  y: (p.y - box.y) / box.height,
+});

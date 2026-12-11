@@ -4,20 +4,25 @@ import type { Box, Field, Point } from './field';
 import { subtract } from './field';
 
 interface Segment {
+  acceleration: number;
+  at?: (t: number) => Point;
   end: Point;
   kind: 'close' | 'draw' | 'move';
   // L1 bounds of source derivatives in normalized selection coordinates.
   speed: number;
-  acceleration: number;
-  at?: (t: number) => Point;
 }
 
 const l1 = (p: Point) => Math.abs(p.x) + Math.abs(p.y);
 const mix = (a: Point, b: Point, t: number) => ({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) });
 
 export function preparePath(d: string, box: Box): Segment[] {
-  const commands = new SVG(d).toAbs().normalizeST().normalizeHVZ(false).qtToC()
-    .matrix(1 / box.width, 0, 0, 1 / box.height, -box.x / box.width, -box.y / box.height).annotateArcs().commands;
+  const commands = new SVG(d)
+    .toAbs()
+    .normalizeST()
+    .normalizeHVZ(false)
+    .qtToC()
+    .matrix(1 / box.width, 0, 0, 1 / box.height, -box.x / box.width, -box.y / box.height)
+    .annotateArcs().commands;
   const segments: Segment[] = [];
   let start = { x: 0, y: 0 };
   let last = start;
@@ -38,7 +43,9 @@ export function preparePath(d: string, box: Box): Segment[] {
       segments.push({
         acceleration: 6 * Math.max(l1(subtract(edges[1], edges[0])), l1(subtract(edges[2], edges[1]))),
         at: (t) => mix(mix(mix(from, b, t), mix(b, c, t), t), mix(mix(b, c, t), mix(c, end, t), t), t),
-        end, kind, speed: 3 * Math.max(...edges.map(l1)),
+        end,
+        kind,
+        speed: 3 * Math.max(...edges.map(l1)),
       });
     } else if (cmd.type === SVG.ARC && (from.x !== end.x || from.y !== end.y)) {
       const rad = Math.PI / 180;
@@ -53,9 +60,14 @@ export function preparePath(d: string, box: Box): Segment[] {
           const x = cmd.rX * Math.cos(phi);
           const y = cmd.rY * Math.sin(phi);
 
-          return { x: cmd.cX! + x * Math.cos(angle) - y * Math.sin(angle), y: cmd.cY! + x * Math.sin(angle) + y * Math.cos(angle) };
+          return {
+            x: cmd.cX! + x * Math.cos(angle) - y * Math.sin(angle),
+            y: cmd.cY! + x * Math.sin(angle) + y * Math.cos(angle),
+          };
         },
-        end, kind, speed: radius * Math.abs(sweep),
+        end,
+        kind,
+        speed: radius * Math.abs(sweep),
       });
     } else {
       segments.push({ acceleration: 0, at: (t) => mix(from, end, t), end, kind, speed: l1(subtract(end, from)) });
@@ -75,16 +87,20 @@ export function mapPath(segments: Segment[], field: Field, tolerance = 0.2): str
     const { x, y } = field.map(p.x, p.y);
 
     if (!Number.isFinite(x + y)) throw new RangeError('Invalid path');
+
     output.push(op + x + ' ' + y);
   };
 
   for (const seg of segments) {
     if (seg.kind === 'move') {
+      if (output.length >= 500_000) throw new RangeError('Path complexity');
+
       emit('M', seg.end);
       continue;
     }
 
-    const curvature = field.straight && !seg.acceleration ? 0 : field.second * seg.speed ** 2 + field.first * seg.acceleration;
+    const curvature =
+      field.straight && !seg.acceleration ? 0 : field.second * seg.speed ** 2 + field.first * seg.acceleration;
     const count = Math.max(1, Math.ceil(Math.sqrt(curvature / (8 * tolerance))));
 
     if (!Number.isFinite(count) || output.length + count > 500_000) throw new RangeError('Path complexity');

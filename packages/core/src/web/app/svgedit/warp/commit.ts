@@ -8,15 +8,22 @@ import type { Scene } from './scene';
 
 let canvas: ISVGCanvas;
 
-getSVGAsync(({ Canvas }) => { canvas = Canvas; });
+getSVGAsync(({ Canvas }) => {
+  canvas = Canvas;
+});
 
 export function commit(scene: Scene, revision: number) {
-  if (revision !== undoManager.getRevision() || !scene.selected.isConnected ||
-    !selectionManager.getSelectedElements().includes(scene.selected) || scene.roots.some((root) => !root.isConnected)) {
+  if (
+    revision !== undoManager.getRevision() ||
+    !scene.selected.isConnected ||
+    !selectionManager.getSelectedElements().includes(scene.selected) ||
+    scene.roots.some((root) => !root.isConnected)
+  ) {
     throw new Error('Selection changed');
   }
 
   selectionManager.clearSelection(true); // Restores tempgroup members to their own layers and z-order.
+
   const batch = new BatchCommand('Transform shape');
 
   for (const [index, original] of scene.roots.entries()) {
@@ -26,10 +33,11 @@ export function commit(scene: Scene, revision: number) {
     original.replaceWith(replacement);
     batch.addSubCommand(remove);
     batch.addSubCommand(new InsertElementCommand(replacement));
-    for (const el of [replacement, ...replacement.querySelectorAll('path,image,g')]) {
+    for (const el of [replacement, ...replacement.querySelectorAll<SVGElement>('path,image,g')]) {
       if (!el.id) el.id = canvas.getNextId();
-      el.addEventListener('mouseover', canvas.handleGenerateSensorArea as EventListener);
-      el.addEventListener('mouseleave', canvas.handleGenerateSensorArea as EventListener);
+
+      el.addEventListener('mouseover', canvas.handleGenerateSensorArea);
+      el.addEventListener('mouseleave', canvas.handleGenerateSensorArea);
     }
   }
   undoManager.addCommandToHistory(batch);

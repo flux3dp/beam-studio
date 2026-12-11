@@ -10,115 +10,187 @@ import { bake, prepareScene, renderImages } from '@core/app/svgedit/warp/scene';
 import ShapeTransform from '.';
 
 jest.mock('@core/helpers/useI18n', () => () => english);
-jest.mock('@core/app/svgedit/history/undoManager', () => ({getRevision:()=>0}));
-jest.mock('@core/app/svgedit/warp/commit', () => ({commit:jest.fn()}));
-jest.mock('@core/app/svgedit/warp/scene', () => ({prepareScene:jest.fn(),bake:jest.fn(),renderImages:jest.fn()}));
+jest.mock('@core/app/svgedit/history/undoManager', () => ({ getRevision: () => 0 }));
+jest.mock('@core/app/svgedit/warp/commit', () => ({ commit: jest.fn() }));
+jest.mock('@core/app/svgedit/warp/scene', () => ({
+  bake: jest.fn(),
+  prepareScene: jest.fn(),
+  renderImages: jest.fn(),
+}));
 
-const elem = document.createElementNS('http://www.w3.org/2000/svg','path');
+const elem = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 const t = english.beambox.right_panel.object_panel.shape_transform!;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(prepareScene).mockResolvedValue({ box:{x:0,y:0,width:100,height:60}, selected:elem, templates:[elem], roots:[elem],
-    leaves:[{element:elem,segments:[{kind:'move',end:{x:0,y:0},acceleration:0,speed:0},{kind:'draw',end:{x:1,y:1},acceleration:0,speed:2,at:(t)=>({x:t,y:t})}]}] });
+  jest.mocked(prepareScene).mockResolvedValue({
+    box: { height: 60, width: 100, x: 0, y: 0 },
+    leaves: [
+      {
+        element: elem,
+        segments: [
+          { acceleration: 0, end: { x: 0, y: 0 }, kind: 'move', speed: 0 },
+          { acceleration: 0, at: (t) => ({ x: t, y: t }), end: { x: 1, y: 1 }, kind: 'draw', speed: 2 },
+        ],
+      },
+    ],
+    roots: [elem],
+    selected: elem,
+    templates: [elem],
+  });
   jest.mocked(renderImages).mockResolvedValue(new Map());
 });
 
-test.each([[t.warp,4],[t.deform,16]] as const)('%s keyboard handles preview, Enter applies once',async(label,count)=>{
-  render(<ShapeTransform elem={elem}/>);
-  fireEvent.click(screen.getByRole('button',{name:t.title}));
-  const radio = await screen.findByRole('radio',{name:label});
-  await waitFor(()=>expect(radio).toBeEnabled());
+test.each([
+  [t.warp, 4],
+  [t.deform, 16],
+] as const)('%s keyboard handles preview, Enter applies once', async (label, count) => {
+  render(<ShapeTransform elem={elem} />);
+  fireEvent.click(screen.getByRole('button', { name: t.title }));
+
+  const radio = await screen.findByRole('radio', { name: label });
+
+  await waitFor(() => expect(radio).toBeEnabled());
   fireEvent.click(radio);
-  const handles = screen.getAllByRole('button',{name:/Control point/});
+
+  const handles = screen.getAllByRole('button', { name: /Control point/ });
 
   expect(handles).toHaveLength(count);
-  const apply = screen.getByRole('button',{name:'Apply'});
+
+  const apply = screen.getByRole('button', { name: 'Apply' });
+
   expect(apply).toBeDisabled();
+
   const path = handles[0].closest('svg')!.querySelector('path')!;
   const original = path.getAttribute('d');
-  fireEvent.keyDown(handles[0],{key:'ArrowRight'});
+
+  fireEvent.keyDown(handles[0], { key: 'ArrowRight' });
   expect(path.getAttribute('d')).not.toBe(original);
   expect(apply).toBeEnabled();
-  fireEvent.keyDown(handles[0],{key:'Enter'});
-  await waitFor(()=>expect(commit).toHaveBeenCalledTimes(1));
+  fireEvent.keyDown(handles[0], { key: 'Enter' });
+  await waitFor(() => expect(commit).toHaveBeenCalledTimes(1));
   expect(bake).toHaveBeenCalledTimes(1);
 });
 
-test('Escape discards the draft',async()=>{
-  render(<ShapeTransform elem={elem}/>);
-  fireEvent.click(screen.getByRole('button',{name:t.title}));
-  const radio = await screen.findByRole('radio',{name:t.warp});
-  await waitFor(()=>expect(radio).toBeEnabled());
+test('Escape discards the draft', async () => {
+  render(<ShapeTransform elem={elem} />);
+  fireEvent.click(screen.getByRole('button', { name: t.title }));
+
+  const radio = await screen.findByRole('radio', { name: t.warp });
+
+  await waitFor(() => expect(radio).toBeEnabled());
   fireEvent.click(radio);
-  const point = screen.getAllByRole('button',{name:/Control point/})[0];
-  fireEvent.keyDown(point,{key:'ArrowDown',shiftKey:true});
-  fireEvent.keyDown(point,{key:'Escape'});
+
+  const point = screen.getAllByRole('button', { name: /Control point/ })[0];
+
+  fireEvent.keyDown(point, { key: 'ArrowDown', shiftKey: true });
+  fireEvent.keyDown(point, { key: 'Escape' });
   expect(screen.queryByRole('dialog')).toBeNull();
   expect(commit).not.toHaveBeenCalled();
 });
 
-test('bitmap drag hides the source until release, newer edits cancel the old request and Apply reuses the result', async()=>{
-  const box = { x:0,y:0,width:100,height:60 };
-  const leaf = {element:elem,image:{corners:[{x:0,y:0},{x:100,y:0},{x:0,y:60}],source:'original',display:'display',aspect:'none',fullColor:false,shading:true,threshold:128,width:100,height:60}};
-  jest.mocked(prepareScene).mockResolvedValue({box,selected:elem,templates:[elem],roots:[elem],leaves:[leaf]});
-  const results = new Map([[leaf,{box,display:'warped',source:'warped-original',pixels:6000}]]);
-  const calls: Array<(images:typeof results)=>void> = [];
-  jest.mocked(renderImages).mockImplementation(()=>new Promise(resolve=>calls.push(resolve)));
-  render(<ShapeTransform elem={elem}/>);
-  fireEvent.click(screen.getByRole('button',{name:t.title}));
-  const radio = await screen.findByRole('radio',{name:t.warp});
-  await waitFor(()=>expect(radio).toBeEnabled());
-  fireEvent.click(radio);
-  const handle = screen.getAllByRole('button',{name:/Control point/})[0];
-  const svg = handle.closest('svg')!;
-  const pointer = (type:string,x:number) => {
-    const event = new MouseEvent(type,{bubbles:true,button:0,clientX:x,clientY:0});
-    Object.assign(event,{pointerId:1,isPrimary:true});
-    fireEvent(handle,event);
+test('bitmap drag hides the source until release, newer edits cancel the old request and Apply reuses the result', async () => {
+  const box = { height: 60, width: 100, x: 0, y: 0 };
+  const leaf = {
+    element: elem,
+    image: {
+      aspect: 'none',
+      corners: [
+        { x: 0, y: 0 },
+        { x: 100, y: 0 },
+        { x: 0, y: 60 },
+      ],
+      display: 'display',
+      fullColor: false,
+      height: 60,
+      shading: true,
+      source: 'original',
+      threshold: 128,
+      width: 100,
+    },
   };
-  Object.assign(handle,{setPointerCapture:jest.fn(),focus:jest.fn()});
-  Object.assign(svg,{getScreenCTM:()=>({inverse:()=>({})})});
+
+  jest
+    .mocked(prepareScene)
+    .mockResolvedValue({ box, leaves: [leaf], roots: [elem], selected: elem, templates: [elem] });
+
+  const results = new Map([[leaf, { box, display: 'warped', pixels: 6000, source: 'warped-original' }]]);
+  const calls: Array<(images: typeof results) => void> = [];
+
+  jest.mocked(renderImages).mockImplementation(() => new Promise((resolve) => calls.push(resolve)));
+  render(<ShapeTransform elem={elem} />);
+  fireEvent.click(screen.getByRole('button', { name: t.title }));
+
+  const radio = await screen.findByRole('radio', { name: t.warp });
+
+  await waitFor(() => expect(radio).toBeEnabled());
+  fireEvent.click(radio);
+
+  const handle = screen.getAllByRole('button', { name: /Control point/ })[0];
+  const svg = handle.closest('svg')!;
+  const pointer = (type: string, x: number) => {
+    const event = new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: 0 });
+
+    Object.assign(event, { isPrimary: true, pointerId: 1 });
+    fireEvent(handle, event);
+  };
+
+  Object.assign(handle, { focus: jest.fn(), setPointerCapture: jest.fn() });
+  Object.assign(svg, { getScreenCTM: () => ({ inverse: () => ({}) }) });
+
   const originalPoint = window.DOMPoint;
-  Object.defineProperty(window,'DOMPoint',{configurable:true,value:class {
-    constructor(public x:number,public y:number){}
-    matrixTransform(){return this;}
-  }});
+
+  Object.defineProperty(window, 'DOMPoint', {
+    configurable: true,
+    value: class {
+      constructor(
+        public x: number,
+        public y: number,
+      ) {}
+      matrixTransform() {
+        return this;
+      }
+    },
+  });
   try {
     expect(svg.querySelector('image')?.getAttribute('href')).toBe('display');
-    pointer('pointerdown',0);
-    pointer('pointermove',2);
+    pointer('pointerdown', 0);
+    pointer('pointermove', 2);
     expect(svg.querySelector('image')).toBeNull();
     expect(renderImages).not.toHaveBeenCalled();
-    pointer('pointerup',2);
-    await waitFor(()=>expect(renderImages).toHaveBeenCalledTimes(1));
+    pointer('pointerup', 2);
+    await waitFor(() => expect(renderImages).toHaveBeenCalledTimes(1));
+
     const stale = jest.mocked(renderImages).mock.calls[0][2];
-    pointer('pointerdown',2);
+
+    pointer('pointerdown', 2);
     expect(stale.aborted).toBe(true);
-    pointer('pointerup',5);
-    await waitFor(()=>expect(renderImages).toHaveBeenCalledTimes(2));
-    await act(async()=>calls[0](results));
+    pointer('pointerup', 5);
+    await waitFor(() => expect(renderImages).toHaveBeenCalledTimes(2));
+    await act(async () => calls[0](results));
     expect(svg.querySelector('image')).toBeNull();
-    expect(screen.getByRole('button',{name:'Apply'})).toBeDisabled();
-    await act(async()=>calls[1](results));
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+    await act(async () => calls[1](results));
     expect(svg.querySelector('image')?.getAttribute('href')).toBe('warped');
-    fireEvent.click(screen.getByRole('button',{name:'Apply'}));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
     expect(renderImages).toHaveBeenCalledTimes(2);
     expect(commit).toHaveBeenCalledTimes(1);
   } finally {
-    Object.defineProperty(window,'DOMPoint',{configurable:true,value:originalPoint});
+    Object.defineProperty(window, 'DOMPoint', { configurable: true, value: originalPoint });
   }
 });
 
-test('mobile object-panel item opens from the keyboard with its accessible name',async()=>{
-  useScreenStore.setState({isMobile:true});
+test('mobile object-panel item opens from the keyboard with its accessible name', async () => {
+  useScreenStore.setState({ isMobile: true });
   try {
-    render(<ShapeTransform elem={elem}/>);
-    const trigger=screen.getByRole('button',{name:t.title});
-    expect(trigger).toHaveAttribute('tabindex','0');
-    fireEvent.keyDown(trigger,{key:'Enter'});
-    await waitFor(()=>expect(screen.getByRole('radio',{name:t.warp})).toBeEnabled());
+    render(<ShapeTransform elem={elem} />);
+
+    const trigger = screen.getByRole('button', { name: t.title });
+
+    expect(trigger).toHaveAttribute('tabindex', '0');
+    fireEvent.keyDown(trigger, { key: 'Enter' });
+    await waitFor(() => expect(screen.getByRole('radio', { name: t.warp })).toBeEnabled());
   } finally {
-    act(()=>useScreenStore.setState({isMobile:false}));
+    act(() => useScreenStore.setState({ isMobile: false }));
   }
 });

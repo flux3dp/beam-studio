@@ -11,20 +11,41 @@
   display: block;
 }
 
-.net, .edge {
+.net,
+.edge {
   vector-effect: non-scaling-stroke;
   fill: none;
   pointer-events: none;
   stroke: #2976aa;
 }
-.net { stroke-dasharray: 4 4; opacity: 0.55; }
+.net {
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
 .handle {
   cursor: move;
-  .dot { fill: white; stroke: #2976aa; vector-effect: non-scaling-stroke; }
-  &:focus-visible .dot { fill: #2976aa; stroke: black; }
+  .dot {
+    fill: white;
+    stroke: #2976aa;
+    vector-effect: non-scaling-stroke;
+  }
+  &:focus-visible .dot {
+    fill: #2976aa;
+    stroke: black;
+  }
 }
-.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.body { display: grid; gap: 12px; }
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.body {
+  display: grid;
+  gap: 12px;
+}
 
 // Keep original canvas artwork out of the isolated editing surface.
-.mask:global(.ant-modal-mask) { background-color: variables.$backgroundColor; }
+.mask:global(.ant-modal-mask) {
+  background-color: variables.$backgroundColor;
+}
