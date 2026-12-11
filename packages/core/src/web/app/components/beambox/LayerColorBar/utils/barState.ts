@@ -28,19 +28,27 @@ export interface Swatch {
   key: LayerColorKey | null;
   /** the laser layers with this colour, bottom to top */
   layers: string[];
+  /** 1-20, the colour's place in the palette; null for a colour that is not in the palette */
+  number: null | number;
   target: SwatchTarget;
 }
 
 /**
- * The layers the bar works with, bottom to top: laser layers that are not full colour. On printing,
- * UV-ink and full-colour layers the colour does not identify the layer, so the bar leaves them alone.
+ * Whether the bar works with this layer: a laser layer that is not full colour. On printing, UV-ink
+ * and full-colour layers the colour does not identify the layer, so the bar leaves them alone.
  */
+export const isBarLayer = (group: Element): boolean => {
+  const layerModule = getData(group, 'module');
+
+  return layerModule !== undefined && laserModules.has(layerModule) && !getData(group, 'fullcolor');
+};
+
+/** The layers the bar works with (see isBarLayer), bottom to top. */
 export const getBarLayers = (layers: Layer[]): BarLayer[] =>
   layers.flatMap((layer) => {
     const group = layer.getGroup();
-    const layerModule = getData(group, 'module');
 
-    if (layerModule === undefined || !laserModules.has(layerModule) || getData(group, 'fullcolor')) return [];
+    if (!isBarLayer(group)) return [];
 
     return [
       {
@@ -73,6 +81,7 @@ export const resolveTarget = (color: string, layers: BarLayer[], currentLayerNam
 const toSwatch = (
   color: string,
   key: LayerColorKey | null,
+  number: null | number,
   layers: BarLayer[],
   currentLayerName: null | string,
 ): Swatch => {
@@ -83,13 +92,14 @@ const toSwatch = (
     current: matches.some((layer) => layer.name === currentLayerName),
     key,
     layers: matches.map((layer) => layer.name),
+    number,
     target: resolveTarget(color, layers, currentLayerName),
   };
 };
 
 /**
- * The swatches of the bar: the palette in its fixed order, then one swatch for every other colour
- * a laser layer has, in layer order from the bottom.
+ * Every swatch the bar knows: the twenty palette colours in their fixed order (the Move to list),
+ * and one swatch for every other colour a laser layer has, in layer order from the bottom.
  */
 export const buildSwatches = (
   layers: BarLayer[],
@@ -99,7 +109,18 @@ export const buildSwatches = (
   const extraColors = [...new Set(layers.map((layer) => layer.color).filter((color) => !paletteColors.has(color)))];
 
   return {
-    extra: extraColors.map((color) => toSwatch(color, null, layers, currentLayerName)),
-    palette: layerColorPalette.map(({ hex, key }) => toSwatch(hex, key, layers, currentLayerName)),
+    extra: extraColors.map((color) => toSwatch(color, null, null, layers, currentLayerName)),
+    palette: layerColorPalette.map(({ hex, key }, index) => toSwatch(hex, key, index + 1, layers, currentLayerName)),
   };
+};
+
+/**
+ * The swatches on the pill: only the colours a layer has, palette colours in palette order and then
+ * the document's other colours. A document whose laser layers all went (or has none) still shows
+ * black 1, the colour of the default layer, so there is always a swatch to click.
+ */
+export const getPillSwatches = ({ extra, palette }: { extra: Swatch[]; palette: Swatch[] }): Swatch[] => {
+  const used = [...palette, ...extra].filter((swatch) => swatch.layers.length > 0);
+
+  return used.length ? used : [palette[0]];
 };
