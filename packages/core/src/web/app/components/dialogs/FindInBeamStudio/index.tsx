@@ -30,6 +30,13 @@ const desktopActions: FindActions = {
 
     if (activation.type !== 'menu' || !activation.token) return failure;
 
+    // Focus goes back to what had it before the palette opened; from the canvas that is <body>, which cannot
+    // take it, so the search field keeps it. While a field has focus the main process drops every menu click
+    // but undo, redo and select all: leave the field first (its blur tells the main process, ahead of this).
+    const field = document.getElementById(FIND_INPUT_ID);
+
+    if (field && field === document.activeElement) field.blur();
+
     return (await activateNativeMenuEntry(activation.token)) ? undefined : failure;
   },
   validateMenuCommand: validateNow,
