@@ -1,0 +1,355 @@
+@use '@core/styles/variables' as variables;
+
+// the guide's illustrations: light cards, thin pale edges and soft tints of the app blue
+$card-radius: 12px;
+$card-edge: rgba(variables.$primary-blue, 0.12);
+$card-surface: linear-gradient(160deg, #fff 0%, #f5f9ff 100%);
+$wood: linear-gradient(135deg, #f6e7c8 0%, #ecd4a8 100%);
+$wood-edge: #d9bb86;
+
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.title {
+  color: variables.$primary-gray;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+  border: 1px solid $card-edge;
+  border-radius: $card-radius;
+  background: $card-surface;
+  box-shadow: inset 0 1px 0 #fff;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  max-width: 160px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.size {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: rgba(variables.$primary-blue, 0.08);
+  color: variables.$primary-blue;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+// one layer row, as the layer panel lists it
+.layers {
+  padding: 4px;
+  border: 1px solid $card-edge;
+  border-radius: $card-radius;
+  background: $card-surface;
+}
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 8px;
+  background: rgba(variables.$primary-blue, 0.08);
+}
+
+.swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #333;
+}
+
+.layer-glyph {
+  flex: none;
+  color: variables.$secondary-gray;
+  font-size: 16px;
+}
+
+.layer-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layer-thumb {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 4px;
+  background: #fff;
+  object-fit: contain;
+}
+
+// the blank seen from above: the picture centered, and the same picture crossing an edge
+.placement {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid $card-edge;
+  border-radius: $card-radius;
+  background: $card-surface;
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1;
+}
+
+.blank {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid $wood-edge;
+  border-radius: 4px;
+  background: $wood;
+  box-shadow: 0 1px 2px rgba(variables.$primary-gray, 0.08);
+}
+
+.art {
+  position: absolute;
+  width: var(--share);
+  aspect-ratio: 1;
+  object-fit: contain;
+  // the engraving reads as a darker mark on the wood
+  mix-blend-mode: multiply;
+}
+
+.centered {
+  top: calc((100% - var(--share)) / 2);
+  left: calc((100% - var(--share)) / 2);
+}
+
+.overhang {
+  top: 12%;
+  left: 56%;
+}
+
+.ghost {
+  opacity: 0.24;
+}
+
+.mark {
+  position: absolute;
+  right: -8px;
+  bottom: -8px;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 20px;
+}
+
+.good {
+  color: variables.$status-normal;
+}
+
+.warn {
+  color: variables.$status-warning;
+}
+
+// Go in the top bar, then Start Job in the Dashboard
+.controls {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  border: 1px solid $card-edge;
+  border-radius: $card-radius;
+  background: $card-surface;
+}
+
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.step {
+  position: absolute;
+  z-index: 1;
+  top: -8px;
+  left: -8px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: variables.$primary-blue;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.arrow {
+  color: rgba(variables.$primary-blue, 0.6);
+  font-size: 16px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: 40px;
+  padding: 0 4px 0 8px;
+  border-radius: 8px;
+  background: variables.$editor-chrome-bg;
+}
+
+.dots {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(#fff, 0.16);
+}
+
+// the real Go button's colours (TopBar/_mixins.scss job-segment)
+.go {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: variables.$job-button-yellow;
+  box-shadow: 0 0 0 2px rgba(variables.$job-button-yellow, 0.32);
+  color: variables.$primary-gray;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.go-icon {
+  flex: none;
+  font-size: 16px;
+}
+
+.go-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dashboard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(variables.$primary-gray, 0.06);
+}
+
+.dashboard-title {
+  align-self: stretch;
+  color: variables.$tertiary-gray;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}
+
+.dashboard-thumb {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.dashboard-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.start,
+.stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.start {
+  background: variables.$primary-blue;
+  color: #fff;
+}
+
+.stop {
+  border: 1px solid variables.$status-critical;
+  background: #fff;
+  color: variables.$status-critical;
+}
+
+.stop-glyph {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.running {
+  padding: 12px 16px;
+
+  .dashboard-thumb {
+    width: 56px;
+    height: 56px;
+  }
+}
+
+.progress {
+  align-self: stretch;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(variables.$primary-blue, 0.12);
+
+  > span {
+    display: block;
+    width: 60%;
+    height: 100%;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #69b1ff, variables.$primary-blue);
+  }
+}

@@ -10,7 +10,8 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './FirstProjectGuide.module.scss';
 import { READING_EXAMPLE_MODEL } from './manifest';
-import StepBody, { ACKNOWLEDGMENT_ID } from './StepBody';
+import { ACKNOWLEDGMENT_ID } from './pages/ProjectPage';
+import StepBody from './StepBody';
 import { useFirstProjectGuideStore } from './store';
 import useStepLabel from './useStepLabel';
 import { focusEditorControl, GO_BUTTON_ID } from './utils/focusControl';
@@ -45,8 +46,9 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     mode,
     next,
     notice,
-    notYet,
+    notStarted,
     onBackToChecklist,
+    reportFinished,
     setCollapsed,
     starter,
     startRun,
@@ -93,13 +95,19 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
   );
 
   const footer = match(step)
-    .with('safety', () =>
+    .with('project', () =>
       isPhysical ? nextButton(!isAcknowledged, isAcknowledged ? undefined : ACKNOWLEDGMENT_ID) : nextButton(),
     )
-    .with('prepare', () => (
+    .with('example', () => (
       <>
         {backButton}
         {nextButton(isPhysical && (starter !== 'loaded' || isPaused))}
+      </>
+    ))
+    .with('focus', () => (
+      <>
+        {backButton}
+        {nextButton(isPhysical && isPaused)}
       </>
     ))
     .with('place', () => (
@@ -131,18 +139,37 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
             {sprintf(t.show_go, { go: lang.tutorial.newInterface.start_work })}
           </Button>
         ) : (
-          finishButton
+          nextButton()
         )}
       </>
     ))
-    .with('inspect', () => (
-      <>
-        <Button onClick={notYet}>{t.not_yet}</Button>
+    .with('attend', () =>
+      isPhysical ? (
+        <>
+          <Button onClick={notStarted}>{t.unstarted}</Button>
+          <Button disabled={isPaused} onClick={reportFinished} type="primary">
+            {t.reported_finished}
+          </Button>
+        </>
+      ) : (
+        <>
+          {backButton}
+          {nextButton()}
+        </>
+      ),
+    )
+    .with('inspect', () =>
+      isPhysical ? (
         <Button disabled={isPaused || completion === 'saving'} onClick={confirmMade} type="primary">
           {t.made_it}
         </Button>
-      </>
-    ))
+      ) : (
+        <>
+          {backButton}
+          {finishButton}
+        </>
+      ),
+    )
     .with('success', () => (
       <>
         {onBackToChecklist && <Button onClick={backToChecklist}>{t.back_to_checklist}</Button>}

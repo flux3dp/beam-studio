@@ -19,12 +19,13 @@ $rail-offset-bottom: 40px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  width: 320px;
+  // 320 px, up to 360 px where the window has room for the pictures
+  width: clamp(320px, 28vw, 360px);
   max-width: calc(100vw - #{$rail-offset-left * 2});
   max-height: calc(100vh - 120px);
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid variables.$panelBorderColor;
-  border-radius: 8px;
+  border-radius: 12px;
   background: #fff;
 }
 
@@ -44,8 +45,10 @@ $rail-offset-bottom: 40px;
 
 .panel {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 8px;
+  min-height: 0;
   padding: 16px;
   color: variables.$primary-gray;
   font-size: 14px;
@@ -118,20 +121,103 @@ $rail-offset-bottom: 40px;
 
 .body {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 12px;
+  min-height: 0;
+  // the page scrolls; its heading and footer stay in reach. The scroll bar sits at the rail's edge.
+  margin: 0 -16px;
+  padding: 4px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.project,
-.question {
+.question,
+.material {
   font-weight: 600;
 }
 
 .safety,
-.summary,
-.focus-steps {
+.directions {
   padding-left: 20px;
+
+  li + li {
+    margin-top: 4px;
+  }
+}
+
+.directions li::marker {
+  color: variables.$primary-blue;
+  font-weight: 600;
+}
+
+.inline-action {
+  display: flex;
+  margin-top: 8px;
+}
+
+.note {
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+}
+
+.check {
+  padding: 8px 12px;
+  border: 1px solid rgba(variables.$primary-blue, 0.16);
+  border-radius: 8px;
+  background: rgba(variables.$primary-blue, 0.04);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+}
+
+.done {
+  color: variables.$status-normal;
+  font-weight: 600;
+}
+
+// the job as it will run: picture, machine and settings in one card
+.summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  align-self: stretch;
+  padding: 12px;
+  border: 1px solid rgba(variables.$primary-blue, 0.12);
+  border-radius: 12px;
+  background: linear-gradient(160deg, #fff 0%, #f5f9ff 100%);
+
+  ul {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+  }
+}
+
+.summary-thumb {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.summary-machine {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.finish {
+  font-weight: 600;
 }
 
 .links {
@@ -180,8 +266,8 @@ $rail-offset-bottom: 40px;
 
 .sheet {
   .panel {
-    min-height: 100%;
     box-sizing: border-box;
+    height: 100%;
   }
 }
 

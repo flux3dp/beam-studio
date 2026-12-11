@@ -50,14 +50,18 @@ const openPhysical = (options = {}) => {
 };
 
 /** physical attempt that reached `step` with the starter loaded */
-const reachPhysical = async (step: 'inspect' | 'place' | 'prepare' | 'review', options = {}) => {
+const reachPhysical = async (step: 'attend' | 'example' | 'focus' | 'inspect' | 'place' | 'review', options = {}) => {
   openPhysical(options);
   store().setAcknowledged(true);
   store().next();
 
-  if (step === 'prepare') return;
+  if (step === 'example') return;
 
   await store().openStarter();
+  store().next();
+
+  if (step === 'focus') return;
+
   store().next();
 
   if (step === 'place') return;
@@ -67,6 +71,10 @@ const reachPhysical = async (step: 'inspect' | 'place' | 'prepare' | 'review', o
   if (step === 'review') return;
 
   store().startRun();
+
+  if (step === 'attend') return;
+
+  store().reportFinished();
 };
 
 describe('useFirstProjectGuideStore', () => {
@@ -84,7 +92,7 @@ describe('useFirstProjectGuideStore', () => {
     test('without a machine it reads, and asks for no pack', () => {
       store().open({}, { isMobile: false, isTargetLive: true, opener: null });
 
-      expect(store()).toMatchObject({ isOpen: true, machine: null, mode: 'reading', step: 'safety' });
+      expect(store()).toMatchObject({ isOpen: true, machine: null, mode: 'reading', step: 'project' });
       expect(mockGetApprovedPack).not.toHaveBeenCalled();
     });
 
@@ -155,26 +163,28 @@ describe('useFirstProjectGuideStore', () => {
         isAcknowledged: false,
         starter: 'idle',
         starterName: null,
-        step: 'safety',
+        step: 'project',
       });
     });
   });
 
   describe('reading edition', () => {
-    test('goes through the four steps with Next and Back and stores nothing', () => {
+    test('goes through the seven pages with Next and Back and stores nothing', () => {
       store().open({}, { isMobile: false, isTargetLive: true, opener: null });
 
-      store().next();
-      expect(store().step).toBe('prepare');
-      store().next();
-      expect(store().step).toBe('place');
-      store().next();
-      expect(store().step).toBe('review');
-      // Review is the last page; its button goes back to the checklist
-      store().next();
-      expect(store().step).toBe('review');
+      const visited = [store().step];
+
+      for (let i = 0; i < 7; i += 1) {
+        store().next();
+        visited.push(store().step);
+      }
+
+      // Check your piece is the last page; its button goes back to the checklist
+      expect(visited).toEqual(['project', 'example', 'focus', 'place', 'review', 'attend', 'inspect', 'inspect']);
       store().back();
-      expect(store().step).toBe('place');
+      expect(store().step).toBe('attend');
+      store().back();
+      expect(store().step).toBe('review');
       expect(mockLoadStarter).not.toHaveBeenCalled();
     });
 
@@ -183,40 +193,46 @@ describe('useFirstProjectGuideStore', () => {
       await store().openStarter();
       store().next();
       store().next();
+      store().next();
       store().confirmPlacement();
       store().next();
 
       expect(store().startRun()).toBe(false);
+      store().next();
+      store().reportFinished();
+      store().notStarted();
+      expect(store().step).toBe('attend');
+      store().next();
       await store().confirmMade();
-      expect(store().step).toBe('review');
+      expect(store().step).toBe('inspect');
       expect(mockLoadStarter).not.toHaveBeenCalled();
     });
   });
 
   describe('physical edition', () => {
-    test('Safety needs the acknowledgment', () => {
+    test('the first page needs the acknowledgment', () => {
       openPhysical();
       store().next();
-      expect(store().step).toBe('safety');
+      expect(store().step).toBe('project');
       store().setAcknowledged(true);
       store().next();
-      expect(store().step).toBe('prepare');
+      expect(store().step).toBe('example');
     });
 
-    test('Prepare moves on only after the starter loaded', async () => {
-      await reachPhysical('prepare');
+    test('Open the example moves on only after the starter loaded', async () => {
+      await reachPhysical('example');
       store().next();
-      expect(store().step).toBe('prepare');
+      expect(store().step).toBe('example');
 
       await store().openStarter();
       expect(mockLoadStarter).toHaveBeenCalledWith(pack, expect.objectContaining({ signal: expect.any(AbortSignal) }));
       expect(store()).toMatchObject({ starter: 'loaded', starterName: 'Fake leaf' });
       store().next();
-      expect(store().step).toBe('place');
+      expect(store().step).toBe('focus');
     });
 
     test('work in the editor is never replaced: a new project is asked for instead', async () => {
-      await reachPhysical('prepare');
+      await reachPhysical('example');
       mockIsPristineDocument.mockReturnValue(false);
 
       await store().openStarter();
@@ -225,7 +241,7 @@ describe('useFirstProjectGuideStore', () => {
     });
 
     test('the import is allowed only while the attempt, machine and new project still hold', async () => {
-      await reachPhysical('prepare');
+      await reachPhysical('example');
 
       const answers: boolean[] = [];
 
@@ -248,7 +264,7 @@ describe('useFirstProjectGuideStore', () => {
 
     test('loading can be canceled, fails visibly and can be retried', async () => {
       jest.spyOn(console, 'error').mockImplementation(() => {});
-      await reachPhysical('prepare');
+      await reachPhysical('example');
 
       let rejectLoad: (error: unknown) => void = () => {};
 
@@ -283,7 +299,7 @@ describe('useFirstProjectGuideStore', () => {
     });
 
     test('a change during loading invalidates the request', async () => {
-      await reachPhysical('prepare');
+      await reachPhysical('example');
       mockLoadStarter.mockRejectedValue(new StarterTargetChangedError());
 
       await store().openStarter();
@@ -291,7 +307,7 @@ describe('useFirstProjectGuideStore', () => {
     });
 
     test('a load that finishes after the guide closed is dropped', async () => {
-      await reachPhysical('prepare');
+      await reachPhysical('example');
 
       let resolveLoad: (name: string) => void = () => {};
 
@@ -311,23 +327,30 @@ describe('useFirstProjectGuideStore', () => {
       mockIsStarterDocument.mockReturnValue(false);
 
       store().confirmPlacement();
-      expect(store()).toMatchObject({ notice: 'changed', starter: 'idle', starterName: null, step: 'prepare' });
+      expect(store()).toMatchObject({ notice: 'changed', starter: 'idle', starterName: null, step: 'example' });
 
       mockIsStarterDocument.mockReturnValue(true);
       await reachPhysical('review');
       mockIsStarterDocument.mockReturnValue(false);
       expect(store().startRun()).toBe(false);
-      expect(store().step).toBe('prepare');
+      expect(store().step).toBe('example');
     });
 
-    test('the run hands over and then asks about the physical result', async () => {
+    test('the hand-off leads to Stay with the machine, which asks what the Dashboard shows', async () => {
       await reachPhysical('review');
 
       expect(store().startRun()).toBe(true);
-      expect(store().step).toBe('inspect');
+      expect(store().step).toBe('attend');
+      // after the hand-off, Back is not a way back: the answer is
+      store().back();
+      expect(store().step).toBe('attend');
 
-      store().notYet();
+      store().notStarted();
       expect(store().step).toBe('review');
+
+      store().startRun();
+      store().reportFinished();
+      expect(store().step).toBe('inspect');
     });
 
     test('I made this piece records the test engraving once confirmed', async () => {
@@ -363,7 +386,7 @@ describe('useFirstProjectGuideStore', () => {
 
       await store().confirmMade();
       expect(onComplete).not.toHaveBeenCalled();
-      expect(store()).toMatchObject({ notice: 'changed', step: 'prepare' });
+      expect(store()).toMatchObject({ notice: 'changed', step: 'example' });
     });
 
     test('losing the machine pauses every machine step; on return Prepare is checked again', async () => {
@@ -382,7 +405,7 @@ describe('useFirstProjectGuideStore', () => {
         isPaused: false,
         notice: 'changed',
         starter: 'loaded',
-        step: 'prepare',
+        step: 'example',
       });
     });
 
@@ -391,7 +414,7 @@ describe('useFirstProjectGuideStore', () => {
       store().setTargetLive(false);
       store().setTargetLive(true);
 
-      expect(store()).toMatchObject({ isPaused: false, notice: null, step: 'safety' });
+      expect(store()).toMatchObject({ isPaused: false, notice: null, step: 'project' });
     });
 
     test('the target is not watched in the reading edition', () => {
@@ -403,7 +426,7 @@ describe('useFirstProjectGuideStore', () => {
   });
 
   test('narrowing to a phone turns the physical attempt into reading and drops a load in progress', async () => {
-    await reachPhysical('prepare');
+    await reachPhysical('example');
 
     let signal: AbortSignal | undefined;
 
@@ -426,7 +449,7 @@ describe('useFirstProjectGuideStore', () => {
       onComplete: null,
       pack: null,
       starter: 'idle',
-      step: 'prepare',
+      step: 'example',
     });
   });
 

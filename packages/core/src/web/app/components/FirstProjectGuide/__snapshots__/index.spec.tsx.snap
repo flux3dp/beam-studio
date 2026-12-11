@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`FirstProjectGuide reading edition reads all four steps without a machine and goes back to the checklist 1`] = `
+exports[`FirstProjectGuide reading edition reads all seven pages without a machine and goes back to the checklist 1`] = `
 <section
   aria-labelledby="_r_0_"
   class="rail"
@@ -65,7 +65,7 @@ exports[`FirstProjectGuide reading edition reads all four steps without a machin
       class="step"
       tabindex="-1"
     >
-      Step 1 of 4 · Safety
+      Step 1 of 7 · Meet your first engraving
     </h3>
     <div
       aria-live="polite"
@@ -75,7 +75,44 @@ exports[`FirstProjectGuide reading edition reads all four steps without a machin
       class="body"
     >
       <p>
-        You can read all four steps here.
+        Follow this beamo II example from artwork to finished piece. You can read every step without a machine.
+      </p>
+      <figure
+        aria-labelledby="_r_1_"
+        class="figure"
+      >
+        <div
+          class="card"
+        >
+          <img
+            alt=""
+            class="picture"
+            decoding="async"
+            draggable="false"
+            src="assets/first-project-guide/bm2-space-badge-v1.png"
+          />
+          <span
+            class="size"
+          >
+            49.2 mm square
+          </span>
+        </div>
+        <figcaption
+          class="caption"
+          id="_r_1_"
+        >
+          <span
+            class="title"
+          >
+            beamo II in space 
+          </span>
+          <span>
+            beamo II example design. A rocket and astronaut surround the words “IT’S BEAMO II”.
+          </span>
+        </figcaption>
+      </figure>
+      <p>
+        This example shows a surface engraving on wood. Check the material label and your machine’s materials guide before choosing stock.
       </p>
       <ul
         class="safety"

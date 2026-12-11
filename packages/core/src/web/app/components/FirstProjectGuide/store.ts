@@ -15,8 +15,18 @@ import { isAbortError, StarterTargetChangedError } from './utils/errors';
 import { loadStarter } from './utils/loadStarter';
 import { getApprovedPack } from './utils/packs';
 
-/** The numbered steps, in order; "Step n of 4" counts these */
-export const NUMBERED_STEPS = ['safety', 'prepare', 'place', 'review'] as const satisfies ReadonlyArray<GuideStep>;
+/** The numbered pages, in order; "Step n of 7" counts these in both editions */
+export const NUMBERED_STEPS = [
+  'project',
+  'example',
+  'focus',
+  'place',
+  'review',
+  'attend',
+  'inspect',
+] as const satisfies ReadonlyArray<GuideStep>;
+
+export type NumberedStep = (typeof NUMBERED_STEPS)[number];
 
 interface GuideState {
   /** bumped on every open and close: late results of an earlier attempt are dropped */
@@ -52,7 +62,8 @@ interface GuideActions {
   confirmMade: () => Promise<void>;
   confirmPlacement: () => void;
   next: () => void;
-  notYet: () => void;
+  /** physical edition, Stay with the machine: the operator has not started the job yet */
+  notStarted: () => void;
   open: (
     options: OpenFirstProjectGuideOptions,
     env: {
@@ -63,12 +74,14 @@ interface GuideActions {
     },
   ) => void;
   openStarter: () => Promise<void>;
+  /** physical edition, Stay with the machine: the Dashboard shows this example finished */
+  reportFinished: () => void;
   retryCompletion: () => Promise<void>;
   setAcknowledged: (isAcknowledged: boolean) => void;
   setCollapsed: (isCollapsed: boolean) => void;
   /** physical edition: whether the bound machine is the editor's selected, discovered machine */
   setTargetLive: (isLive: boolean) => void;
-  /** physical edition, Review: checks the attempt, then moves to the page after the run */
+  /** physical edition, Check before starting: checks the attempt, then moves to Stay with the machine */
   startRun: () => boolean;
   /**
    * The physical edition becomes the reading edition (the window narrowed to phone width): a load in
@@ -86,7 +99,7 @@ const attemptState = {
   notice: null,
   starter: 'idle',
   starterName: null,
-  step: 'safety',
+  step: 'project',
 } as const satisfies Partial<GuideState>;
 
 let loadController: AbortController | null = null;
@@ -104,9 +117,9 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
   };
 
   /**
-   * The machine or the document changed under the attempt: back to Prepare (Safety if it was not
-   * passed yet), acknowledgments cleared, and the completion action gone until the steps are done
-   * again. A changed document also needs a fresh starter.
+   * The machine or the document changed under the attempt: back to Open the example (the first page
+   * if it was not passed yet), acknowledgments cleared, and the completion action gone until the
+   * steps are done again. A changed document also needs a fresh starter.
    */
   const invalidate = (reason: 'document' | 'machine') => {
     const { starter, step } = get();
@@ -123,7 +136,7 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
       notice: 'changed',
       starter: keepsStarter ? 'loaded' : 'idle',
       starterName: keepsStarter ? get().starterName : null,
-      step: step === 'safety' ? 'safety' : 'prepare',
+      step: step === 'project' ? 'project' : 'example',
     });
   };
 
@@ -155,13 +168,16 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
     ...attemptState,
     attempt: 0,
     back: () => {
-      const { step } = get();
+      const { mode, step } = get();
       const previous = match<GuideStep, GuideStep>(step)
-        .with('prepare', () => 'safety')
-        .with('place', () => 'prepare')
+        .with('example', () => 'project')
+        .with('focus', () => 'example')
+        .with('place', () => 'focus')
         .with('review', () => 'place')
-        .with('inspect', () => 'review')
-        .with('safety', 'success', () => step)
+        // after the hand-off the way back is the operator's answer on Stay with the machine
+        .with('attend', () => (mode === 'reading' ? 'review' : step))
+        .with('inspect', () => (mode === 'reading' ? 'attend' : step))
+        .with('project', 'success', () => step)
         .exhaustive();
 
       if (previous !== step) goTo(previous);
@@ -204,18 +220,23 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
       const { isAcknowledged, isPaused, mode, starter, step } = get();
       const isReading = mode === 'reading';
       const following = match<GuideStep, GuideStep | null>(step)
-        .with('safety', () => (isReading || isAcknowledged ? 'prepare' : null))
-        .with('prepare', () => (isReading || (starter === 'loaded' && !isPaused) ? 'place' : null))
-        // the physical edition moves on with Placement checked, which checks the document first
+        .with('project', () => (isReading || isAcknowledged ? 'example' : null))
+        .with('example', () => (isReading || (starter === 'loaded' && !isPaused) ? 'focus' : null))
+        .with('focus', () => (isReading || !isPaused ? 'place' : null))
+        // the physical edition moves on with its own buttons, which check the document first
         .with('place', () => (isReading ? 'review' : null))
-        .with('review', 'inspect', 'success', () => null)
+        .with('review', () => (isReading ? 'attend' : null))
+        .with('attend', () => (isReading ? 'inspect' : null))
+        .with('inspect', 'success', () => null)
         .exhaustive();
 
       if (following) goTo(following);
     },
 
-    notYet: () => {
-      if (get().step === 'inspect') goTo('review');
+    notStarted: () => {
+      const { mode, step } = get();
+
+      if (mode === 'physical' && step === 'attend') goTo('review');
     },
 
     onBackToChecklist: null,
@@ -293,6 +314,12 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
 
     pack: null,
 
+    reportFinished: () => {
+      const { mode, step } = get();
+
+      if (mode === 'physical' && step === 'attend') goTo('inspect');
+    },
+
     retryCompletion: async () => {
       if (get().completion === 'failed') await saveCompletion();
     },
@@ -317,7 +344,7 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
       set({ isPaused: false });
 
       // back again: whatever was checked before the interruption is checked again
-      if (step !== 'safety' || isAcknowledged) invalidate('machine');
+      if (step !== 'project' || isAcknowledged) invalidate('machine');
     },
 
     startRun: () => {
@@ -331,7 +358,7 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
         return false;
       }
 
-      goTo('inspect');
+      goTo('attend');
 
       return true;
     },
@@ -353,8 +380,7 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
         pack: null,
         starter: 'idle',
         starterName: null,
-        // the page after the run belongs to the physical edition
-        step: step === 'inspect' ? 'review' : step,
+        step,
       });
     },
   };

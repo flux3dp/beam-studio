@@ -65,7 +65,7 @@ describe('openFirstProjectGuide', () => {
       mode: 'reading',
       onBackToChecklist,
       onComplete: null,
-      step: 'safety',
+      step: 'project',
     });
     expect(mockLoadStarter).not.toHaveBeenCalled();
   });
