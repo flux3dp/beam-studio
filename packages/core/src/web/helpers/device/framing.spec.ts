@@ -64,6 +64,23 @@ jest.mock(
       mockCheckDeviceStatus(...args),
 );
 
+let mockHeldCanvasLocks = 0;
+
+jest.mock('@core/app/svgedit/canvases/canvasLock', () => ({
+  acquireCanvasLock: () => {
+    let isReleased = false;
+
+    mockHeldCanvasLocks += 1;
+
+    return () => {
+      if (isReleased) return;
+
+      isReleased = true;
+      mockHeldCanvasLocks -= 1;
+    };
+  },
+}));
+
 jest.mock('@core/helpers/device-master', () => ({
   getReport: jest.fn().mockResolvedValue({ st_id: 0 }),
   setField: jest.fn(),
@@ -254,6 +271,23 @@ describe('framing.ts — getCoords frame-preview coordinate logic (via Promark F
       const manager = new FramingTaskManager(PROMARK_DEVICE);
 
       expect(await manager.startFraming(FramingType.Framing, {})).toBe(false);
+    });
+
+    test('a running frame keeps its canvas until it is stopped; a refused one lets go at once', async () => {
+      mockPromarkGet.mockReturnValue({ field, galvoParameters });
+
+      const manager = new FramingTaskManager(PROMARK_DEVICE);
+      const before = mockHeldCanvasLocks;
+
+      expect(await manager.startFraming(FramingType.Framing, {})).toBe(true);
+      expect(mockHeldCanvasLocks).toBe(before + 1);
+
+      await manager.stopFraming();
+      expect(mockHeldCanvasLocks).toBe(before);
+
+      deviceMaster.setField.mockResolvedValueOnce({ error: 'LENS_REJECTED', success: false });
+      expect(await manager.startFraming(FramingType.Framing, {})).toBe(false);
+      expect(mockHeldCanvasLocks).toBe(before);
     });
 
     test('resetPromarkParams takes the red dot correction back off', async () => {

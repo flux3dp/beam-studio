@@ -15,6 +15,7 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import NS from '@core/app/constants/namespaces';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { acquireCanvasLock } from '@core/app/svgedit/canvases/canvasLock';
 import selectionManager from '@core/app/svgedit/selection';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -397,6 +398,17 @@ class FramingTaskManager extends EventEmitter {
   private changeWorkingStatus = (status: boolean): void => {
     this.isWorking = status;
     this.emit('status-change', status);
+
+    // the frame session has ended: another canvas can be shown again
+    if (!status) this.releaseCanvasLock();
+  };
+
+  /** Held from a Frame press until the session ends, so the frame keeps its starting canvas */
+  private releaseCanvas: (() => void) | null = null;
+
+  private releaseCanvasLock = (): void => {
+    this.releaseCanvas?.();
+    this.releaseCanvas = null;
   };
 
   private onSwiftrayDisconnected = (): void => {
@@ -937,6 +949,7 @@ class FramingTaskManager extends EventEmitter {
 
   public destroy = async () => {
     await this.stopFraming();
+    this.releaseCanvasLock();
 
     if (!this.jobOrigin && this.initialized && !this.isPromark) {
       if (deviceMaster.currentControlMode !== 'raw') await deviceMaster.enterRawMode();
@@ -1024,6 +1037,8 @@ class FramingTaskManager extends EventEmitter {
 
     if (!checkMultiCanvasOutput('frame')) return false;
 
+    this.releaseCanvasLock();
+    this.releaseCanvas = acquireCanvasLock();
     this.interrupted = false;
     this.isProcessing = true;
     this.showMessage(i18n.lang.framing.calculating_task, 0);
@@ -1045,6 +1060,8 @@ class FramingTaskManager extends EventEmitter {
     this.isProcessing = false;
 
     if (this.interrupted) {
+      this.releaseCanvasLock();
+
       return false;
     }
 
@@ -1064,12 +1081,18 @@ class FramingTaskManager extends EventEmitter {
         key: 'no-element-to-frame',
         level: MessageLevel.INFO,
       });
+      this.releaseCanvasLock();
 
       return false;
     }
 
     if (this.isPromark) {
-      return await this.startPromarkFraming(type === FramingType.RotateAxis, taskCode ?? undefined);
+      // a running Promark frame keeps its canvas until it is stopped (changeWorkingStatus(false))
+      const isStarted = await this.startPromarkFraming(type === FramingType.RotateAxis, taskCode ?? undefined);
+
+      if (!isStarted) this.releaseCanvasLock();
+
+      return isStarted;
     }
 
     try {

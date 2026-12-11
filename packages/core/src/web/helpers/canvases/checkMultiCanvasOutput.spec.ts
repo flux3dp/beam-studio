@@ -25,6 +25,7 @@ describe('checkMultiCanvasOutput', () => {
 
     expect(checkMultiCanvasOutput('go')).toBe(true);
     expect(checkMultiCanvasOutput('task-export')).toBe(true);
+    expect(checkMultiCanvasOutput('frame')).toBe(true);
     expect(mockPopUp).not.toHaveBeenCalled();
     expect(checkMultiCanvasOutput('export-image')).toBe(false);
     expect(mockPopUp).toHaveBeenCalledWith(
