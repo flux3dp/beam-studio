@@ -38,27 +38,6 @@ const MOVE = 'move';
 const LIST_COLUMNS = 10;
 const LIST_ID = 'layer-color-bar-list';
 
-/** Relative luminance (WCAG 2) of `#RRGGBB`. */
-const getLuminance = (hex: string): number => {
-  const [r, g, b] = [1, 3, 5].map((start) => {
-    const channel = Number.parseInt(hex.slice(start, start + 2), 16) / 255;
-
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-
-/** luminance of #1e1e1e, the app's ink */
-const INK_LUMINANCE = 0.013;
-
-/** The number on a swatch is drawn in ink where ink stands out more than white (green, yellow, cyan...). */
-const takesDarkNumber = (hex: string): boolean => {
-  const luminance = getLuminance(hex);
-
-  return (luminance + 0.05) / (INK_LUMINANCE + 0.05) > 1.05 / (luminance + 0.05);
-};
-
 /**
  * Arrow keys between the enabled buttons of `event.currentTarget`, wrapping; Home and End jump to
  * the ends. With `columns`, Arrow Up and Down move by a row inside a grid. Keys the bar handles,
@@ -187,10 +166,7 @@ const LayerColorBar = (): React.ReactNode => {
         tabIndex={inList || active === swatch.color ? 0 : -1}
         type="button"
       >
-        <span
-          className={classNames(styles.chip, { [styles['dark-number']]: takesDarkNumber(swatch.color) })}
-          style={{ backgroundColor: swatch.color }}
-        >
+        <span className={styles.chip} style={{ backgroundColor: swatch.color }}>
           {swatch.number !== null && (
             <span aria-hidden className={styles.number}>
               {swatch.number}

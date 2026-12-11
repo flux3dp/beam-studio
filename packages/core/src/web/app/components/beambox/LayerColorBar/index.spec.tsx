@@ -157,16 +157,15 @@ describe('LayerColorBar', () => {
       expect(pillSwatch('#FF6600')).toHaveAccessibleName('#FF6600: Imported');
     });
 
-    test('numbers are white on dark colours and a deep shade on lighter ones', () => {
+    test('numbers are white on every colour', () => {
       setDocument(
         [makeLayer('A', '#333333'), makeLayer('B', '#215CB6'), makeLayer('C', '#3C9D6A'), makeLayer('D', '#AA8D27')],
         'A',
       );
       render(<LayerColorBar />);
 
-      const dark = pillSwatches().filter((button) => button.querySelector('.dark-number'));
-
-      expect(dark.map((button) => button.dataset.color)).toEqual(['#3C9D6A', '#AA8D27']);
+      expect(pillSwatches()).toHaveLength(4);
+      expect(pillSwatches().filter((button) => button.querySelector('.dark-number'))).toEqual([]);
     });
 
     test('printing and full-colour layers leave no mark; with no laser layer, black 1 leads to a new one', () => {

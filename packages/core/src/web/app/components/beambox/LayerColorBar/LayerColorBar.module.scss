@@ -107,10 +107,7 @@ $chip-touch: 28px;
   }
 }
 
-// Colour balls, not boxes: a round swatch with a soft highlight up-left and a faint shade at the
-// bottom over its own colour (inline background-color), light enough that the number stays crisp.
-$ball-gloss: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 58%);
-
+// Colour balls, not boxes: flat round swatches in their own colour (inline background-color).
 .chip {
   display: flex;
   align-items: center;
@@ -118,23 +115,16 @@ $ball-gloss: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.34), rgba(
   width: $chip;
   height: $chip;
   border-radius: 50%;
-  background-image: $ball-gloss;
-  // a fine light edge keeps a dark colour (black, navy) apart from the dark glass; the inner shade
-  // rounds the ball off
-  box-shadow:
-    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.18);
+  // a fine light edge keeps a dark colour (black, navy) apart from the dark glass
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
   color: #ffffff;
   font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;
+  // every number is white; a faint shade keeps it legible on the lighter colours (green, sky blue, rose)
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.28);
 
-  // green, yellow, cyan, gray, sky blue and rose: a deep shade of the colour itself reads better
-  // than white
-  &.dark-number {
-    color: rgba(0, 0, 0, 0.78);
-  }
 
   // the colour of the current layer: a ring clear of the swatch, inside the cell
   .current & {
@@ -207,10 +197,8 @@ $ball-gloss: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.34), rgba(
   .chip {
     width: $chip;
     height: $chip;
-    // on the white popover a hairline keeps white-ish balls round; the same soft inner shade as the pill
-    box-shadow:
-      inset 0 0 0 1px rgba(0, 0, 0, 0.08),
-      inset 0 -2px 3px rgba(0, 0, 0, 0.14);
+    // on the white popover a hairline keeps the lighter balls round
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
     font-size: 11px;
   }
 
