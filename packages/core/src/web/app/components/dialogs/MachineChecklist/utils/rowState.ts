@@ -1,6 +1,6 @@
 import { match } from 'ts-pattern';
 
-import { canMakeFirstProject } from '@core/app/components/FirstProjectGuide/openFirstProjectGuide';
+import { canMakeFirstProject, isEditorTarget } from '@core/app/components/FirstProjectGuide/openFirstProjectGuide';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { maintenanceKeyFor } from '@core/helpers/machineChecklist/identity';
 import type { ChecklistTask } from '@core/helpers/machineChecklist/types';
@@ -13,7 +13,10 @@ export type UnavailableReason = 'computer_only' | 'looking_for' | 'maintenance_o
 
 export interface PrimaryActionState {
   available: boolean;
-  /** For the test-engraving row: an approved first project exists for this model, so the row makes it */
+  /**
+   * For the test-engraving row: an approved first project exists for this model and the machine is
+   * the editor's selected, live target on a computer or tablet, so the row engraves the example
+   */
   firstProject?: boolean;
   /** For the maintenance row: the key to open the maintenance checklist on */
   maintenanceKey?: string;
@@ -22,9 +25,10 @@ export interface PrimaryActionState {
 
 /**
  * Whether a row's own workflow can start for this machine now. Calibration needs this exact machine
- * live and a computer; the test-engraving row opens the first project guide for a model with an
- * approved starter on a computer or tablet (the guide itself waits for its machine), otherwise its
- * reading panel, so it can always open; the maintenance checklist needs the machine to be selectable there (live, or already known to it)
+ * live and a computer; the test-engraving row engraves the example with the first project guide for
+ * a model with an approved starter on a computer or tablet while this exact machine is the editor's
+ * selected, live target, otherwise it opens its reading panel, so it can always open; the
+ * maintenance checklist needs the machine to be selectable there (live, or already known to it)
  * under a key no other entry shares.
  */
 export const getPrimaryActionState = (
@@ -37,7 +41,12 @@ export const getPrimaryActionState = (
       'test-engraving',
       (): PrimaryActionState => ({
         available: true,
-        firstProject: canMakeFirstProject(machine.model as undefined | WorkAreaModel),
+        // the model question first: it is free, the target one asks the top bar
+        firstProject:
+          !isMobile &&
+          canMakeFirstProject(machine.model as undefined | WorkAreaModel) &&
+          machine.availability === 'live' &&
+          isEditorTarget(machine.liveDevice),
       }),
     )
     .with('camera-basic', (): PrimaryActionState => {

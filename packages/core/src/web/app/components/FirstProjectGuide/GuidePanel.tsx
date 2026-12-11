@@ -6,15 +6,17 @@ import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
-import { getWorkarea } from '@core/app/constants/workarea-constants';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './FirstProjectGuide.module.scss';
+import { ACKNOWLEDGMENT_ID, FOCUS_CHECK_ID, PHOTO_NEEDED_ID, READY_CHECK_ID } from './ids';
 import { READING_EXAMPLE_MODEL } from './manifest';
-import StepBody, { ACKNOWLEDGMENT_ID } from './StepBody';
+import StepBody from './StepBody';
 import { useFirstProjectGuideStore } from './store';
+import useFreshPhoto from './useFreshPhoto';
 import useStepLabel from './useStepLabel';
-import { focusEditorControl, GO_BUTTON_ID } from './utils/focusControl';
+import { GO_BUTTON_ID, handOffTo } from './utils/focusControl';
+import { modelLabelOf } from './utils/machine';
 
 interface GuidePanelProps {
   /** the step heading, for a host that has to focus it itself (the sheet, once it has opened) */
@@ -39,12 +41,15 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     confirmMade,
     confirmPlacement,
     isAcknowledged,
+    isFocused,
     isPaused,
+    isReady,
     machine,
+    machineLabel,
+    markDifferent,
     mode,
     next,
     notice,
-    notYet,
     onBackToChecklist,
     setCollapsed,
     starter,
@@ -56,6 +61,7 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
   // set when a button hands focus to an editor control, so the new step does not take it back
   const keepFocusRef = useRef(false);
   const stepLabel = useStepLabel();
+  const hasPhoto = useFreshPhoto();
   const isPhysical = mode === 'physical';
 
   // on open, on expand and on every step: the step heading, which also reads the count out
@@ -69,9 +75,11 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     stepHeadingRef.current?.focus({ preventScroll: true });
   }, [step, stepHeadingRef]);
 
+  const exampleMachine = sprintf(t.example_machine, { model: modelLabelOf(READING_EXAMPLE_MODEL) });
+  // the checklist's own line for the machine when it gave one; an unknown model keeps its name only
   const identity = machine
-    ? `${machine.name} · ${getWorkarea(machine.model).label}`
-    : sprintf(t.example_machine, { model: getWorkarea(READING_EXAMPLE_MODEL).label });
+    ? machineLabel || [machine.name, modelLabelOf(machine.model)].filter(Boolean).join(' · ')
+    : exampleMachine;
 
   const backToChecklist = () => {
     close();
@@ -90,20 +98,31 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
   );
 
   const footer = match(step)
-    .with('safety', () =>
+    .with('project', () =>
       isPhysical ? nextButton(!isAcknowledged, isAcknowledged ? undefined : ACKNOWLEDGMENT_ID) : nextButton(),
     )
-    .with('prepare', () => (
+    .with('example', () => (
       <>
         {backButton}
         {nextButton(isPhysical && (starter !== 'loaded' || isPaused))}
+      </>
+    ))
+    .with('focus', () => (
+      <>
+        {backButton}
+        {isPhysical ? nextButton(!isFocused || isPaused, isFocused ? undefined : FOCUS_CHECK_ID) : nextButton()}
       </>
     ))
     .with('place', () => (
       <>
         {backButton}
         {isPhysical ? (
-          <Button disabled={isPaused} onClick={confirmPlacement} type="primary">
+          <Button
+            aria-describedby={hasPhoto ? undefined : PHOTO_NEEDED_ID}
+            disabled={isPaused || !hasPhoto}
+            onClick={confirmPlacement}
+            type="primary"
+          >
             {t.placement_checked}
           </Button>
         ) : (
@@ -116,42 +135,63 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
         {backButton}
         {isPhysical ? (
           <Button
-            disabled={isPaused}
+            aria-describedby={isReady ? undefined : READY_CHECK_ID}
+            disabled={isPaused || !isReady}
             onClick={() => {
-              if (!startRun()) return;
-
+              // the new page must not take focus back from Go
               keepFocusRef.current = true;
-              focusEditorControl(GO_BUTTON_ID);
+
+              if (!startRun(() => handOffTo(GO_BUTTON_ID))) keepFocusRef.current = false;
             }}
             type="primary"
           >
             {sprintf(t.show_go, { go: lang.tutorial.newInterface.start_work })}
           </Button>
         ) : (
-          finishButton
+          nextButton()
         )}
       </>
     ))
-    .with('inspect', () => (
-      <>
-        <Button onClick={notYet}>{t.not_yet}</Button>
-        <Button disabled={isPaused || completion === 'saving'} onClick={confirmMade} type="primary">
-          {t.made_it}
-        </Button>
-      </>
-    ))
+    // physical: the operator's answers are on the page itself, and there is no way back past Go
+    .with('attend', () =>
+      isPhysical ? null : (
+        <>
+          {backButton}
+          {nextButton()}
+        </>
+      ),
+    )
+    .with('inspect', () =>
+      isPhysical ? (
+        <>
+          <Button onClick={markDifferent}>{t.different}</Button>
+          <Button disabled={isPaused || completion === 'saving'} onClick={confirmMade} type="primary">
+            {t.made_it}
+          </Button>
+        </>
+      ) : (
+        <>
+          {backButton}
+          {finishButton}
+        </>
+      ),
+    )
+    // the course is the optional next step; the checklist is the way back
     .with('success', () => (
       <>
-        {onBackToChecklist && <Button onClick={backToChecklist}>{t.back_to_checklist}</Button>}
         <Button
           onClick={() => {
             close();
             showFlux101();
           }}
-          type="primary"
         >
           {t.open_flux_101}
         </Button>
+        {onBackToChecklist && (
+          <Button onClick={backToChecklist} type="primary">
+            {t.back_to_checklist}
+          </Button>
+        )}
       </>
     ))
     .exhaustive();
@@ -160,7 +200,7 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
     <div className={styles.panel}>
       <div className={styles.header}>
         <h2 className={styles.title} id={titleId}>
-          {isPhysical ? t.title_make : t.title_read}
+          {isPhysical ? t.make_example : t.title_read}
         </h2>
         {variant === 'rail' && (
           <Button
@@ -187,6 +227,8 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
         )}
       </div>
       <p className={styles.identity}>{identity}</p>
+      {/* a machine the app does not know reads the beamo II example, labeled as such */}
+      {machine && !modelLabelOf(machine.model) && <p className={styles.identity}>{exampleMachine}</p>}
       <h3 className={styles.step} ref={stepHeadingRef} tabIndex={-1}>
         {stepLabel}
       </h3>
@@ -196,12 +238,17 @@ const GuidePanel = ({ headingRef, titleId, variant }: GuidePanelProps): React.JS
             {sprintf(t.reconnect, { machine: machine.name })} {t.paused}
           </p>
         )}
-        {notice === 'changed' && <p className={styles.notice}>{t.changed}</p>}
+        {match(notice)
+          .with('changed', () => <p className={styles.notice}>{t.changed}</p>)
+          .with('handoff', () => <p className={styles.notice}>{t.handoff_unavailable}</p>)
+          .with('photo', () => <p className={styles.notice}>{t.photo_needed}</p>)
+          .with(null, () => null)
+          .exhaustive()}
       </div>
       <div className={styles.body}>
         <StepBody />
       </div>
-      <div className={styles.footer}>{footer}</div>
+      {footer && <div className={styles.footer}>{footer}</div>}
     </div>
   );
 };

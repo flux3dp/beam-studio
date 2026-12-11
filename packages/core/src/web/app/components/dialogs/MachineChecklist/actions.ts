@@ -16,6 +16,7 @@ import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import { closeMachineChecklist, showMachineChecklist, showMachineChecklistForDevice } from './showMachineChecklist';
 import type { ChecklistMachine } from './useChecklistMachine';
+import { machineLabel } from './useChecklistMachine';
 import type { FocusTarget } from './useMachineChecklistStore';
 import { useMachineChecklistStore } from './useMachineChecklistStore';
 
@@ -85,17 +86,20 @@ const guideMachineOf = ({ key, liveDevice, model, name }: ChecklistMachine): Gui
 });
 
 /**
- * "Make your first project" on the test-engraving row of a model with an approved starter: the
- * guide's physical edition, bound to this machine. Only its "I made this piece" marks the row done,
- * for this machine's key whichever list is open by then. The checklist steps aside while the guide
- * is open; "Back to checklist" returns to this machine's list, on the row.
+ * "Engrave the example" on the test-engraving row of a selected, live machine whose model has an
+ * approved starter: the guide's physical edition, bound to this machine (it reads instead if that no
+ * longer holds when it opens). Only its "I made this piece" marks the row done, for this machine's
+ * key whichever list is open by then. The checklist steps aside while the guide is open; "Back to
+ * checklist" returns to this machine's list, on the row.
  */
 export const makeFirstProject = (machine: ChecklistMachine): void => {
   const { key } = machine;
 
   closeMachineChecklist();
   openFirstProjectGuide({
+    intent: 'make',
     machine: guideMachineOf(machine),
+    machineLabel: machineLabel(machine),
     onBackToChecklist: () => returnTo(key, 'test-engraving'),
     onComplete: () => {
       // the guide shows a rejection as "could not be saved" with Retry; the row keeps it as Not saved meanwhile
@@ -112,7 +116,9 @@ export const makeFirstProject = (machine: ChecklistMachine): void => {
 export const readFirstProjectGuide = (machine?: ChecklistMachine): void => {
   closeMachineChecklist();
   openFirstProjectGuide({
+    intent: 'read',
     machine: machine ? guideMachineOf(machine) : undefined,
+    machineLabel: machine ? machineLabel(machine) : undefined,
     onBackToChecklist: () => returnTo(machine?.key, machine ? 'test-engraving' : 'read-guide'),
   });
 };
