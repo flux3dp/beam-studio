@@ -6,6 +6,7 @@ import { useShallow } from 'zustand/shallow';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit/group/group';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { cloneSelectedElements, pasteElements } from '@core/app/svgedit/operations/clipboard';
 import selectionManager from '@core/app/svgedit/selection';
@@ -103,12 +104,12 @@ const Workarea = memo(({ className }: { className: string }) => {
       { type: 'divider' as const },
       { disabled: !select, key: 'delete', label: t.delete, onClick: () => svgEditor.deleteSelected() },
       { type: 'divider' as const },
-      { disabled: !select || !group, key: 'group', label: t.group, onClick: () => svgCanvas.groupSelectedElements() },
+      { disabled: !select || !group, key: 'group', label: t.group, onClick: () => groupSelectedElements() },
       {
         disabled: !select || !ungroup,
         key: 'ungroup',
         label: t.ungroup,
-        onClick: () => svgCanvas.ungroupSelectedElement(),
+        onClick: () => ungroupSelectedElement(),
       },
       { type: 'divider' as const },
       {

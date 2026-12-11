@@ -47,6 +47,7 @@ describe('selectedElementStore', () => {
         canGroup: false,
         canUngroup: false,
         canUngroupOrDisassemble: false,
+        isCrossLayerGroup: false,
         nodeCategory: 'no_selection',
         nodeType: 'no_selection',
       });
@@ -59,6 +60,34 @@ describe('selectedElementStore', () => {
       expect(data.nodeCategory).toBe('multi_select');
       expect(data.canGroup).toBe(true);
       expect(data.canUngroup).toBe(false);
+    });
+
+    it('should offer ungroup when the multi-selection is exactly one cross-layer group', () => {
+      document.body.innerHTML = `
+        <svg id="svgcontent">
+          <g id="temp" data-tempgroup="true">
+            <rect data-group-ids="xg" />
+            <image data-group-ids="xg" />
+            <rect data-imageborder="true" />
+          </g>
+        </svg>`;
+
+      const tempGroup = document.getElementById('temp')!;
+      const data = getDerivedData(tempGroup);
+
+      expect(data.nodeType).toBe('multi_select');
+      expect(data.canGroup).toBe(false);
+      expect(data.canUngroup).toBe(true);
+      expect(data.canUngroupOrDisassemble).toBe(true);
+      expect(data.isCrossLayerGroup).toBe(true);
+
+      // one more selected object: this is a new group in the making
+      tempGroup.appendChild(makeElem('rect'));
+
+      const dataWithExtra = getDerivedData(tempGroup);
+
+      expect(dataWithExtra.canGroup).toBe(true);
+      expect(dataWithExtra.canUngroup).toBe(false);
     });
 
     it('should map a real group to ungroupable but not groupable', () => {

@@ -15,6 +15,7 @@ import { showSettingsModal } from '@core/app/components/settings/modal/SettingsM
 import { getGestureIntroduction } from '@core/app/constants/media-tutorials';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
+import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit/group/group';
 import historyUtils from '@core/app/svgedit/history/utils';
 import { cloneSelectedElements, pasteElements, pasteWithDefaultPosition } from '@core/app/svgedit/operations/clipboard';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
@@ -88,7 +89,7 @@ export default {
   EXPORT_UV_PRINT: (): Promise<void> => exportUvPrintAsPdf(),
   FITS_TO_WINDOW: (): void => workareaManager.resetView(),
   FOLLOW_US: (): void => Dialog.showSocialMedia(),
-  GROUP: () => svgCanvas.groupSelectedElements(),
+  GROUP: () => groupSelectedElements(),
   IMAGE_CROP: (): void => Dialog.showCropPanel(),
   IMAGE_CURVE: (): void => showCurvePanel(),
   IMAGE_INVERT: (): Promise<void> => imageEdit.colorInvert(),
@@ -178,7 +179,7 @@ export default {
   },
   START_UI_INTRO: (): Promise<void> => Tutorials.startInterfaceTutorial(() => {}),
   UNDO: (): void => historyUtils.undo(),
-  UNGROUP: () => svgCanvas.ungroupSelectedElement(),
+  UNGROUP: () => ungroupSelectedElement(),
   ZOOM_IN: (): void => workareaManager.zoomIn(),
   ZOOM_OUT: (): void => workareaManager.zoomOut(),
   ZOOM_WITH_WINDOW: (): boolean => viewMenu.toggleZoomWithWindow(),

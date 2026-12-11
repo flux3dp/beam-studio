@@ -67,14 +67,12 @@ import type ISVGConfig from '@core/interfaces/ISVGConfig';
 import autoAlign from './autoAlign';
 import canvasBackground from './canvasBackground';
 import currentFileManager from './currentFileManager';
-import { ungroupElement } from './group/ungroup';
-import type { BaseHistoryCommand } from './history/history';
+import { copyGroupIds, GROUP_ANGLES_ATTR, rotateWholeGroups, splitIntoUnits } from './group/crossLayerGroup';
 import history from './history/history';
 import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
 import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
-import disassembleUse from './operations/disassembleUse';
 import setSvgContent from './operations/import/setSvgContent';
 import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
@@ -85,7 +83,7 @@ import textEdit from './text/textedit';
 import { getStartTransform, recalculateDimensions, setStartTransform } from './transform/recalculate';
 import { getRotationAngle, setRotationAngle } from './transform/rotation';
 import findDefs from './utils/findDef';
-import { getBBox } from './utils/getBBox';
+import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import workareaManager from './workarea';
 
 let svgCanvas: ISVGCanvas;
@@ -2323,6 +2321,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     );
 
     if (path) {
+      copyGroupIds(elem, path);
+
       if (selectionManager.getSelectedElements().includes(elem)) selectionManager.selectOnly([path]);
 
       if (cmd && !cmd.isEmpty() && !isSubCmd) {
@@ -2608,70 +2608,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     }
   };
 
-  this.groupSelectedElements = (isSubCmd = false): void | { command: BaseHistoryCommand; group: SVGGElement } => {
-    const selectedElements = selectionManager.getSelectedElements(true);
-
-    if (selectedElements.length < 1) return;
-
-    if (selectedElements.length === 1 && selectedElements[0].tagName === 'g') return;
-
-    const cmd_str = 'Group Elements';
-    const batchCmd = new history.BatchCommand(cmd_str);
-
-    const layerNames = [];
-
-    for (let i = 0; i < selectedElements.length; i++) {
-      let elem = selectedElements[i] as any;
-
-      if (elem.parentNode.tagName === 'a' && elem.parentNode.childNodes.length === 1) {
-        elem = elem.parentNode;
-      }
-
-      const layer = LayerHelper.getObjectLayer(elem);
-
-      if (layer) {
-        const { title } = layer;
-
-        layerNames.push(title);
-        elem.setAttribute('data-original-layer', title);
-      }
-    }
-
-    if (layerNames.length > 0) {
-      const sortedLayerNames = LayerHelper.sortLayerNamesByPosition([...new Set(layerNames)]);
-      const topLayer = sortedLayerNames[sortedLayerNames.length - 1];
-
-      layerManager.setCurrentLayer(topLayer);
-    }
-
-    // create and insert the group element
-    const group = addSvgElementFromJson({ attr: { 'data-ratiofixed': true, id: getNextId() }, element: 'g' });
-
-    batchCmd.addSubCommand(new history.InsertElementCommand(group));
-
-    for (let i = 0; i < selectedElements.length; i++) {
-      let elem = selectedElements[i] as any;
-
-      if (elem.parentNode.tagName === 'a' && elem.parentNode.childNodes.length === 1) {
-        elem = elem.parentNode;
-      }
-
-      const { nextSibling, parentNode } = elem;
-
-      group.appendChild(elem);
-      batchCmd.addSubCommand(new history.MoveElementCommand(elem, nextSibling, parentNode));
-    }
-
-    if (!batchCmd.isEmpty() && !isSubCmd) addCommandToHistory(batchCmd);
-
-    updateElementColor(group);
-
-    // update selection
-    selectionManager.selectOnly([group], true);
-
-    return { command: batchCmd, group };
-  };
-
   // Function: pushGroupProperties
   // Pushes all appropriate parent group properties down to its children, then
   // removes them from the group
@@ -2698,6 +2634,19 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     var gattrs: { [key: string]: any } = $(g).attr(['filter', 'opacity']);
     var gfilter;
     var changes;
+
+    // A cross-layer group has no element to keep its rotation on: it is turned as a temporary
+    // group, so its members remember how far, for the angle field to show and count from. Also
+    // when it is turned together with other objects.
+    if (gangle && g.getAttribute('data-tempgroup') === 'true') {
+      const selected = Array.from(g.children as HTMLCollectionOf<Element>).filter(
+        (child) => !child.hasAttribute('data-imageborder'),
+      );
+
+      rotateWholeGroups(selected, gangle).forEach(({ elem: member, oldAngles }) => {
+        batchCmd.addSubCommand(new history.ChangeElementCommand(member, { [GROUP_ANGLES_ATTR]: oldAngles }));
+      });
+    }
 
     for (i = 0; i < len; i++) {
       var elem = children[i];
@@ -2860,35 +2809,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     }
   });
 
-  // Function: ungroupSelectedElement
-  // Unwraps all the elements in a selected group (g) element. This requires
-  // significant recalculations to apply group's transforms, etc to its children
-  this.ungroupSelectedElement = (isSubCmd = false) => {
-    var g = selectionManager.getSelectedElements(true)[0];
-
-    if (!g) {
-      return;
-    }
-
-    if (g.tagName === 'use') {
-      disassembleUse([g]);
-
-      return;
-    }
-
-    const res = ungroupElement(g);
-
-    if (res) {
-      const { batchCmd, children } = res;
-
-      selectionManager.multiSelect(children as SVGElement[]);
-
-      if (!batchCmd.isEmpty() && !isSubCmd) addCommandToHistory(batchCmd);
-
-      return res;
-    }
-  };
-
   // Function: moveUpSelectedElement
   // Move selected element up in layer
   this.moveUpSelectedElement = function () {
@@ -2982,102 +2902,6 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       x: bbox.x + bbox.width / 2,
       y: bbox.y + bbox.height / 2,
     };
-  };
-
-  this.distHori = (isSubCmd) => {
-    const selectedElements = selectionManager.getSelectedElements(true);
-    const len = selectedElements.length;
-
-    if (len < 3) {
-      selectionManager.tempGroupSelectedElements();
-
-      return;
-    }
-
-    const batchCmd = new history.BatchCommand('Dist Hori');
-
-    selectedElements.sort((a, b) => {
-      const xa = this.getCenter(a).x;
-      const xb = this.getCenter(b).x;
-
-      return xa - xb;
-    });
-
-    const minX = this.getCenter(selectedElements[0]).x;
-    const maxX = this.getCenter(selectedElements[len - 1]).x;
-
-    if (maxX === minX) {
-      selectionManager.tempGroupSelectedElements();
-
-      return;
-    }
-
-    const dx = (maxX - minX) / (len - 1);
-
-    for (let i = 1; i < len - 1; i++) {
-      const x = this.getCenter(selectedElements[i]).x;
-      const cmd = moveElements([minX + dx * i - x], [0], [selectedElements[i]], false);
-
-      if (cmd && !cmd.isEmpty()) {
-        batchCmd.addSubCommand(cmd);
-      }
-    }
-
-    if (!batchCmd.isEmpty() && !isSubCmd) {
-      addCommandToHistory(batchCmd);
-    }
-
-    selectionManager.tempGroupSelectedElements();
-
-    return batchCmd;
-  };
-
-  this.distVert = (isSubCmd) => {
-    const selectedElements = selectionManager.getSelectedElements(true);
-    const len = selectedElements.length;
-
-    if (len < 3) {
-      selectionManager.tempGroupSelectedElements();
-
-      return;
-    }
-
-    const batchCmd = new history.BatchCommand('Dist Verti');
-
-    selectedElements.sort((a, b) => {
-      const ya = this.getCenter(a).y;
-      const yb = this.getCenter(b).y;
-
-      return ya - yb;
-    });
-
-    const minY = this.getCenter(selectedElements[0]).y;
-    const maxY = this.getCenter(selectedElements[len - 1]).y;
-
-    if (maxY === minY) {
-      selectionManager.tempGroupSelectedElements();
-
-      return;
-    }
-
-    const dy = (maxY - minY) / (len - 1);
-
-    for (let i = 1; i < len - 1; i++) {
-      const y = this.getCenter(selectedElements[i]).y;
-      const cmd = moveElements([0], [minY + dy * i - y], [selectedElements[i]], false);
-
-      if (cmd && !cmd.isEmpty()) {
-        batchCmd.addSubCommand(cmd);
-      }
-    }
-
-    if (!batchCmd.isEmpty() && !isSubCmd) {
-      addCommandToHistory(batchCmd);
-    }
-
-    selectionManager.tempGroupSelectedElements();
-
-    return batchCmd;
   };
 
   this.distEven = function () {
@@ -3194,11 +3018,16 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     let curheight = Number.MIN_VALUE;
 
     const selectedElements = selectionManager.getSelectedElements(true);
+    // the members of one cross-layer group share the group's bbox, so they move as one object
+    const units = splitIntoUnits(selectedElements);
 
     for (let i = 0; i < selectedElements.length; ++i) {
-      const elem = selectedElements[i];
+      const unit = units.find((elems) => elems.includes(selectedElements[i]))!;
 
-      bboxes[i] = getBBox(elem, { ignoreRotation: false, withStroke: true });
+      bboxes[i] = getBBoxFromElements(unit as unknown as SVGGraphicsElement[], {
+        ignoreRotation: false,
+        withStroke: true,
+      });
 
       // now bbox is axis-aligned and handles rotation
       switch (relativeTo) {

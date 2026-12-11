@@ -119,10 +119,20 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
 }));
 
 const calcPathClosed = jest.fn();
-const distHori = jest.fn();
-const distVert = jest.fn();
+const mockDistributeSelectedElements = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/distribute', () => ({
+  distributeSelectedElements: (...args: any[]) => mockDistributeSelectedElements(...args),
+}));
+
 const groupSelectedElements = jest.fn();
 const ungroupSelectedElement = jest.fn();
+
+jest.mock('@core/app/svgedit/group/group', () => ({
+  groupSelectedElements: (...args: any[]) => groupSelectedElements(...args),
+  ungroupSelectedElement: (...args: any[]) => ungroupSelectedElement(...args),
+}));
+
 const getLayerName = jest.fn();
 const deleteSelected = jest.fn();
 
@@ -130,11 +140,7 @@ getSVGAsync.mockImplementation((callback) => {
   callback({
     Canvas: {
       calcPathClosed,
-      distHori,
-      distVert,
       getCurrentDrawing: () => ({ getLayerName }),
-      groupSelectedElements,
-      ungroupSelectedElement,
     },
     Editor: { deleteSelected },
   });

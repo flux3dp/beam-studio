@@ -21,6 +21,7 @@ import { addFloatingPanel, removePanel, setMovedPanel } from './utils';
 const Tab = ({ api: panelApi }: IDockviewPanelHeaderProps) => {
   const lang = useI18n();
   const nodeType = useSelectedElementStore((state) => state.nodeType);
+  const isCrossLayerGroup = useSelectedElementStore((state) => state.isCrossLayerGroup);
   const tabRef = useRef<HTMLDivElement>(null);
   const tempElemRef = useRef<HTMLDivElement>(null);
 
@@ -35,8 +36,12 @@ const Tab = ({ api: panelApi }: IDockviewPanelHeaderProps) => {
       return [ActionPanelIcons.EditPath, tMenu.tab_path_edit, null];
     }
 
-    return [ObjectPanelIcons.Parameter, `${tTag[nodeType]} (O)`, tutorialConstants.TO_OBJECT_PANEL];
-  }, [lang, panelApi.component, nodeType]);
+    return [
+      ObjectPanelIcons.Parameter,
+      `${tTag[isCrossLayerGroup ? 'g' : nodeType]} (O)`,
+      tutorialConstants.TO_OBJECT_PANEL,
+    ];
+  }, [lang, panelApi.component, nodeType, isCrossLayerGroup]);
 
   const handleDragStart = useCallback(
     (e: DragEvent<HTMLDivElement>) => {

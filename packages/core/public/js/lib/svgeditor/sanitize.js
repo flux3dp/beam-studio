@@ -30,6 +30,8 @@
     // SVG Elements
     a: [
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'class',
       'clip-path',
@@ -57,6 +59,8 @@
     ],
     circle: [
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'vector-effect',
       'class',
@@ -92,6 +96,8 @@
     ellipse: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'vector-effect',
       'class',
@@ -153,6 +159,8 @@
     g: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'data-textpath-g',
       'class',
@@ -289,6 +297,8 @@
       'data-shading',
       'data-threshold',
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-fullcolor',
       'display-fullcolor',
       'class',
@@ -328,6 +338,8 @@
     ],
     line: [
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'vector-effect',
       'data-np',
       'class',
@@ -394,6 +406,8 @@
       'data-nodeTypes',
       'data-segInfo',
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'vector-effect',
       'class',
@@ -442,6 +456,8 @@
     polygon: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'vector-effect',
       'class',
@@ -475,6 +491,8 @@
     ],
     polyline: [
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'vector-effect',
       'class',
@@ -522,6 +540,8 @@
     rect: [
       'data-ratiofixed',
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'vector-effect',
       'class',
@@ -562,6 +582,8 @@
     stop: ['class', 'id', 'offset', 'requiredFeatures', 'stop-color', 'stop-opacity', 'style', 'systemLanguage'],
     svg: [
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'class',
       'clip-path',
@@ -656,6 +678,8 @@
       'data-verti',
       'data-line-spacing',
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'font-postscript',
       'data-vt-type',
       'data-vt-offset',
@@ -684,6 +708,8 @@
     title: [],
     tspan: [
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'class',
       'clip-path',
       'clip-rule',
@@ -726,6 +752,8 @@
       'data-ratiofixed',
       'data-xform',
       'data-original-layer',
+      'data-group-angles',
+      'data-group-ids',
       'data-np',
       'class',
       'clip-path',

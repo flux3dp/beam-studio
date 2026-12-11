@@ -30,6 +30,7 @@ import type { ICommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { IRect } from '@core/interfaces/ISVGCanvas';
 
+import { addSelectedGroupAngle, expandToGroups } from '../../group/crossLayerGroup';
 import history from '../../history/history';
 import undoManager from '../../history/undoManager';
 import layerManager from '../../layer/layerManager';
@@ -245,7 +246,8 @@ const mouseDown = async (evt: MouseEvent) => {
             setMouseMode('multiselect');
             setRubberBoxStart(startMouseX, startMouseY);
           } else {
-            selectionManager.addToSelection([mouseTarget]);
+            // a member of a cross-layer group brings the rest of its group along
+            selectionManager.addToSelection(expandToGroups([mouseTarget]) as SVGElement[]);
             selectedElements = selectionManager.getSelectedElements();
 
             if (selectedElements.length > 1) {
@@ -934,7 +936,7 @@ const mouseMove = (evt: MouseEvent) => {
       setRotationAngle(selected, angle < -180 ? 360 + angle : angle, { addToHistory: false });
       resizeSelector(selected);
       ObjectPanelController.updateDimensionValues({
-        rotation: angle < -180 ? 360 + angle : angle,
+        rotation: addSelectedGroupAngle(selected, angle < -180 ? 360 + angle : angle),
       });
 
       if (svgedit.utilities.getElem('text_cursor')) {
@@ -1097,6 +1099,8 @@ const mouseUp = async (evt: MouseEvent, blocked = false) => {
 
           selectedElements = intersectedElements;
         }
+
+        selectedElements = expandToGroups(selectedElements) as SVGElement[];
 
         if (selectedElements.length) {
           // if there are intersected elements, select one of them as current layer
