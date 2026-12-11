@@ -10,6 +10,7 @@ import { getAddOnInfo } from '@core/app/constants/addOn';
 import AlertConstants from '@core/app/constants/alert-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import type { PreviewTask, VariableTextTask } from '@core/app/contexts/MonitorContext';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
@@ -122,7 +123,11 @@ const generateUploadFile = async (thumbnail: string, thumbnailUrl: string) => {
   });
   Progress.popById('retrieve-image-data');
 
-  const svgString = svgCanvas.getSvgString({ fixTopExpansion: true });
+  // the active canvas: it cannot change while a job is being prepared (withCanvasLocked)
+  const svgString = svgCanvas.getSvgString({
+    canvasId: useCanvasesStore.getState().activeCanvasId,
+    fixTopExpansion: true,
+  });
 
   console.log('File Size', svgString.length);
   logMemory('export: getSvgString done', svgString.length);

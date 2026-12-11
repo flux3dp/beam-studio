@@ -7,6 +7,7 @@ import alertConstants from '@core/app/constants/alert-constants';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { PHOTO_3D_ATTR, STL_ATTR } from '@core/app/svgedit/stl/constants';
 import workareaManager from '@core/app/svgedit/workarea';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
@@ -29,7 +30,9 @@ export const checkExportBlockers = async (device: IDeviceInfo, lang: ILang): Pro
   const workarea = device.model;
   const isPromark = promarkModels.has(workarea);
   const workareaObj = getWorkarea(workarea);
-  const layers = [...document.querySelectorAll('#svgcontent > g.layer:not([display="none"])')];
+  const layers = [
+    ...document.querySelectorAll(`#svgcontent > g.layer${getCanvasLayerSelector()}:not([display="none"])`),
+  ];
   const addOnInfo = getAddOnInfo(workarea);
   const isCurveEngravingTask = curveEngravingModeController.hasArea() && addOnInfo.curveEngraving;
 

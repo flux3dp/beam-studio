@@ -1,5 +1,6 @@
 import { renderInnerEngravingThumbnail } from '@core/app/components/beambox/InnerEngraving/utils/thumbnail';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
@@ -27,6 +28,10 @@ const fetchThumbnail = async (): Promise<string[]> => {
   function cloneAndModifySvg(svg: SVGSVGElement) {
     const defs = findDefs();
     const clonedSvg = svg.cloneNode(true) as unknown as SVGSVGElement;
+    const clonedContent = clonedSvg.querySelector('#svgcontent');
+
+    // the job's picture is the active canvas of a multi-canvas document
+    if (clonedContent) pruneToCanvas(clonedContent);
 
     clonedSvg.appendChild(defs.cloneNode(true));
     clonedSvg.querySelectorAll('text').forEach((text) => text.remove());

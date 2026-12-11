@@ -72,3 +72,17 @@ export const pruneToCanvas = (root: Element, canvasId = useCanvasesStore.getStat
     if (isRegistry || (isLayer && !isLayerOnCanvas(child, canvasId))) child.remove();
   });
 };
+
+/**
+ * Whether a direct child of `#svgcontent` stays out of a job's scene for `canvasId`: a layer group
+ * of another canvas, or the canvas registry (a job is an ordinary single scene).
+ */
+export const isOutsideCanvasScene = (child: Node, canvasId: string): boolean => {
+  if (child.nodeType !== Node.ELEMENT_NODE) return false;
+
+  const element = child as Element;
+
+  if (element.tagName.toLowerCase() === 'metadata') return element.classList.contains(CANVAS_METADATA_CLASS);
+
+  return element.tagName === 'g' && element.classList.contains('layer') && !isLayerOnCanvas(element, canvasId);
+};

@@ -16,6 +16,7 @@ import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { getStorage } from '@core/app/stores/storageStore';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { getAutoFeeder } from '@core/helpers/addOn';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import alertConfig from '@core/helpers/api/alert-config';
@@ -36,7 +37,9 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
   const workarea = device.model;
   const isPromark = promarkModels.has(workarea);
   const workareaObj = getWorkarea(workarea);
-  const layers = [...document.querySelectorAll('#svgcontent > g.layer:not([display="none"])')];
+  const layers = [
+    ...document.querySelectorAll(`#svgcontent > g.layer${getCanvasLayerSelector()}:not([display="none"])`),
+  ];
   const addOnInfo = getAddOnInfo(workarea);
   const isAutoFeederTask = getAutoFeeder({ addOnInfo });
   const isCurveEngravingTask = curveEngravingModeController.hasArea() && addOnInfo.curveEngraving;

@@ -74,7 +74,11 @@ export default interface ISVGCanvas {
   getRootScreenMatrix: () => SVGMatrix;
   getRubberBox: () => SVGRectElement;
   getStarted: () => boolean;
-  getSvgString: (opts?: { fixTopExpansion?: boolean; unit?: Units }) => string;
+  /**
+   * @param opts.canvasId a job's scene: only that canvas's layers (and no canvas registry) of a
+   * multi-canvas document; omitted for a save, which always holds the whole document
+   */
+  getSvgString: (opts?: { canvasId?: string; fixTopExpansion?: boolean; unit?: Units }) => string;
   getVisibleElementsAndBBoxes: (elems?: SVGElement[]) => Array<{ bbox: IRect; elem: Element }>;
   getZoom: () => number; // Old getter for current_zoom
   groupSelectedElements: (isSubCmd?: boolean) => void | { command: BaseHistoryCommand; group: SVGGElement };

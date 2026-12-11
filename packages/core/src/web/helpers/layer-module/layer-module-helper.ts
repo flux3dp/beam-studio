@@ -5,6 +5,7 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getSupportedModules } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import i18n from '@core/helpers/i18n';
 
 const LaserModuleSet = new Set([LayerModule.LASER_10W_DIODE, LayerModule.LASER_20W_DIODE]);
@@ -77,7 +78,8 @@ const getSelector = (
 ): string => {
   let query = 'g.layer[data-module="{module}"]';
 
-  if (checkVisible) query += ':not([display="none"])';
+  // a shown layer is one on the active canvas with its eye on; the other checks are document-wide
+  if (checkVisible) query += `${getCanvasLayerSelector()}:not([display="none"])`;
 
   if (checkRepeat) query += ':not([data-repeat="0"])';
 

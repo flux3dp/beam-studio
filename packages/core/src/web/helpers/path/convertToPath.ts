@@ -2,6 +2,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import type { ConvertResultType } from '@core/app/actions/beambox/font-funcs';
 import fontFuncs, { ConvertResult } from '@core/app/actions/beambox/font-funcs';
 import alertConstants from '@core/app/constants/alert-constants';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { changeAttribute } from '@core/app/svgedit/history/changeAttribute';
 import { BatchCommand, InsertElementCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -266,7 +267,7 @@ export const convertAllTextToPath = async ({ pathPerChar = false }: { pathPerCha
   renderAllParamsLabels({ parentCmd: batchCmd });
 
   const texts = [
-    ...document.querySelectorAll('#svgcontent g.layer:not([display="none"]) text'),
+    ...document.querySelectorAll(`#svgcontent g.layer${getCanvasLayerSelector()}:not([display="none"]) text`),
     ...document.querySelectorAll('#svg_defs text'),
   ] as SVGElement[];
 

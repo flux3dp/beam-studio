@@ -45,7 +45,7 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStlStore } from '@core/app/stores/stlStore';
-import { isEditableRootChild } from '@core/app/svgedit/canvases/scope';
+import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
 import elementIntersectsRect from '@core/app/svgedit/utils/elementIntersectsRect';
 import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
@@ -1349,9 +1349,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   //
   // Returns:
   // String containing the SVG image for output
-  this.svgCanvasToString = function (opts: { fixTopExpansion?: boolean; unit?: Units } = {}) {
+  this.svgCanvasToString = function (opts: { canvasId?: string; fixTopExpansion?: boolean; unit?: Units } = {}) {
     // keep calling it until there are none to remove
-    const { fixTopExpansion, unit } = opts;
+    const { canvasId, fixTopExpansion, unit } = opts;
 
     svgedit.utilities.moveDefsIntoSvgContent();
     pathActions.clear();
@@ -1395,7 +1395,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       svgcontent.removeAttribute(MATERIAL_ATTRIBUTE);
     }
 
-    const output = this.svgToString(svgcontent, 0, unit, fixTopExpansion);
+    const output = this.svgToString(svgcontent, 0, unit, fixTopExpansion, canvasId);
 
     logMemory('svgCanvasToString: serialized', output.length);
 
@@ -1417,7 +1417,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   //
   // Returns:
   // String with the given element as an SVG tag
-  this.svgToString = function (elem, indent, unit: Units = 'pt', fixTopExpansion = false) {
+  this.svgToString = function (elem, indent, unit: Units = 'pt', fixTopExpansion = false, canvasId?: string) {
     const out = [];
     const toXml = svgedit.utilities.toXml;
     const unitRe = new RegExp('^-?[\\d\\.]+' + unit + '$');
@@ -1582,6 +1582,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         for (let i = 0; i < childs.length; i++) {
           const child = childs.item(i);
 
+          // a job's scene holds one canvas of a multi-canvas document
+          if (canvasId !== undefined && elem.id === 'svgcontent' && isOutsideCanvasScene(child, canvasId)) continue;
+
           switch (child.nodeType) {
             case 1: // element node
               if (!fixed) {
@@ -1725,7 +1728,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   //
   // Returns:
   // The current drawing as raw SVG XML text.
-  this.getSvgString = function (opts: { unit?: Units } = {}) {
+  this.getSvgString = function (opts: { canvasId?: string; fixTopExpansion?: boolean; unit?: Units } = {}) {
     if (selectionManager.isMultiSelecting) {
       selectionManager.ungroupTempGroup();
     }
