@@ -473,11 +473,11 @@ const introduceCanvasesPane = (): boolean => {
 
   if (!group) return false;
 
-  api.addPanel({
-    ...structuredClone(panelConfigs.panelCanvases),
-    inactive: true,
-    position: { referenceGroup: group.id },
-  });
+  const config = structuredClone(panelConfigs.panelCanvases);
+
+  config.inactive = true;
+  config.position = { referenceGroup: group.id };
+  api.addPanel(config);
   storage.set('canvases-pane-introduced', true);
 
   return true;
