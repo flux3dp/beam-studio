@@ -12,7 +12,7 @@ import { modelsWithModules, promarkModels } from '@core/app/actions/beambox/cons
 import { switchInnerEngravingMode } from '@core/app/actions/canvas/innerEngravingMode';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import rotaryAxis from '@core/app/actions/canvas/rotary-axis';
-import MachineModelIcon from '@core/app/components/common/MachineModelIcon';
+import MachineModelIcon, { GenericMachineIcon } from '@core/app/components/common/MachineModelIcon';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import alertConstants from '@core/app/constants/alert-constants';
 import { CanvasMode } from '@core/app/constants/canvasMode';
@@ -66,7 +66,7 @@ import browser from '@core/implementations/browser';
 import type { DocumentState } from '@core/interfaces/Preference';
 import type { PromarkInfo } from '@core/interfaces/Promark';
 
-import { FeatureIcon, GenericModelIcon } from './icons';
+import { FeatureIcon } from './icons';
 import styles from './index.module.scss';
 import InnerEngravingBlock from './InnerEngravingBlock';
 import JobOriginBlock from './JobOriginBlock';
@@ -235,7 +235,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
           label: (
             <span className={styles['model-option']}>
               <span className={styles['model-icon']}>
-                <MachineModelIcon fallback={<GenericModelIcon />} model={model} />
+                <MachineModelIcon fallback={<GenericMachineIcon />} model={model} />
               </span>
               <span className={styles['model-label']}>
                 <span>{option.label}</span>
