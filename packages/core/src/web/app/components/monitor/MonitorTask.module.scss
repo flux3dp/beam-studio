@@ -44,6 +44,13 @@
     }
   }
 
+  // BeamGo adds the framing warning, framing power and framing buttons under the preview;
+  // shrink the preview on short screens so they stay in view.
+  &.beamgo .info-container > img {
+    max-height: max(160px, min(60vh, calc(100vh - 500px)));
+    max-height: max(160px, min(60dvh, calc(100dvh - 500px)));
+  }
+
   .control-buttons {
     display: flex;
     justify-content: flex-end;
@@ -56,6 +63,10 @@
 
 .icon-framing {
   font-size: 22px;
+}
+
+.beamgo-framing {
+  margin-bottom: 20px;
 }
 
 .framing-buttons {

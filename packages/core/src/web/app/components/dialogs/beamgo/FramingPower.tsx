@@ -6,17 +6,19 @@ import useI18n from '@core/helpers/useI18n';
 
 interface Props {
   disabled?: boolean;
+  /** Controls placed at the end of the power row, e.g. the monitor's framing button. */
+  extra?: React.ReactNode;
   onChange: (value: number) => void;
   value: number;
 }
 
-const FramingPower = ({ disabled, onChange, value }: Props): React.JSX.Element => {
+const FramingPower = ({ disabled, extra, onChange, value }: Props): React.JSX.Element => {
   const { beamgo: t } = useI18n();
 
   return (
     <Flex gap={8} vertical>
       <Alert message={t.framing_warning} showIcon type="warning" />
-      <Flex align="center" gap={8}>
+      <Flex align="center" gap={8} wrap>
         <label htmlFor="beamgo-framing-power">{t.framing_power}</label>
         <InputNumber
           addonAfter="%"
@@ -30,6 +32,11 @@ const FramingPower = ({ disabled, onChange, value }: Props): React.JSX.Element =
           precision={0}
           value={value}
         />
+        {extra && (
+          <Flex align="center" gap={8} style={{ marginInlineStart: 'auto' }}>
+            {extra}
+          </Flex>
+        )}
       </Flex>
     </Flex>
   );
