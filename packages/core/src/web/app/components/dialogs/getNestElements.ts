@@ -11,9 +11,9 @@ const getNestElements = (): SVGElement[] =>
 
     if (layer.getAttribute('display') === 'none' || layer.getAttribute('data-lock') === 'true') return [];
 
-    return (Array.from(layer.children) as SVGElement[]).filter(
-      (child) => !CanvasElements.defElems.includes(child.nodeName),
-    );
+    const defElems: ReadonlyArray<string> = CanvasElements.defElems;
+
+    return (Array.from(layer.children) as SVGElement[]).filter((child) => !defElems.includes(child.nodeName));
   });
 
 export default getNestElements;
