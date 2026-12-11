@@ -1,0 +1,14 @@
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1em;
+  line-height: 1;
+
+  > svg {
+    width: 100%;
+    height: 100%;
+  }
+}
