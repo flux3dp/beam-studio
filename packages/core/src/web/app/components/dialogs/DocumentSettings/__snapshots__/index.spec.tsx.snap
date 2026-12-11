@@ -434,8 +434,15 @@ exports[`test DocumentSettings should render correctly 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -478,9 +485,16 @@ exports[`test DocumentSettings should render correctly 1`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <strong>
                             Passthrough
                           </strong>
@@ -1161,8 +1175,15 @@ exports[`test DocumentSettings should render correctly 2`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -1242,9 +1263,16 @@ exports[`test DocumentSettings should render correctly 2`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon active"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <div>
                             Passthrough
                           </div>
@@ -2473,8 +2501,15 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -2517,9 +2552,16 @@ exports[`test DocumentSettings should render correctly for ador 1`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <strong>
                             Passthrough
                           </strong>
@@ -3589,8 +3631,15 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon active"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -3719,9 +3768,16 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <strong>
                             Passthrough
                           </strong>
@@ -4785,8 +4841,15 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                       </div>
                     </div>
                     <div
-                      class="separator"
+                      class="separator with-icon"
                     >
+                      <span
+                        aria-hidden="true"
+                        class="feature-icon"
+                        data-feature="beamoIIModules"
+                      >
+                        <svgr-url />
+                      </span>
                       Module
                     </div>
                     <div
@@ -4796,8 +4859,15 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="printing"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="print_4c_module"
                           >
@@ -4860,8 +4930,15 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon active"
+                            data-feature="infraredLaser"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="laser_1064_module"
                           >
@@ -4902,8 +4979,15 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >
@@ -4946,9 +5030,16 @@ exports[`test DocumentSettings should render correctly for beamo 2 1`] = `
                         class="row"
                       >
                         <label
-                          class="title"
+                          class="title with-icon"
                           for="passthroughMaster"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="passThrough"
+                          >
+                            <svgr-url />
+                          </span>
                           <strong>
                             Passthrough
                           </strong>
@@ -6150,8 +6241,15 @@ exports[`test DocumentSettings should render correctly for promark 1`] = `
                         class="row"
                       >
                         <div
-                          class="title"
+                          class="title with-icon"
                         >
+                          <span
+                            aria-hidden="true"
+                            class="feature-icon"
+                            data-feature="rotary"
+                          >
+                            <svgr-url />
+                          </span>
                           <label
                             for="rotaryMaster"
                           >

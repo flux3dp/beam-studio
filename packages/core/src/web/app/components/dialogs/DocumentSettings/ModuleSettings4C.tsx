@@ -8,6 +8,7 @@ import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
 import useI18n from '@core/helpers/useI18n';
 
+import { FeatureTitle } from './icons';
 import styles from './ModuleSettings4C.module.scss';
 
 interface Props {
@@ -45,7 +46,7 @@ export const ModuleSettings4C = ({ onClose }: Props) => {
       onOk={handleSave}
       open
       scrollableContent
-      title={`${tDevice.submodule_type} (${tModule.printing})`}
+      title={<FeatureTitle feature="printing">{`${tDevice.submodule_type} (${tModule.printing})`}</FeatureTitle>}
       width={410}
     >
       <div className={styles.container}>

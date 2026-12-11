@@ -13,6 +13,7 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import useI18n from '@core/helpers/useI18n';
 
+import { FeatureIcon } from './icons';
 import styles from './index.module.scss';
 
 interface Props {
@@ -82,7 +83,8 @@ const RotaryBlock = memo(
       <>
         <div className={styles.block}>
           <div className={styles.row}>
-            <div className={styles.title}>
+            <div className={classNames(styles.title, styles['with-icon'])}>
+              <FeatureIcon active={rotaryMode} feature="rotary" />
               <label htmlFor="rotaryMaster">
                 <strong>{tDocument.rotary_mode}</strong>
               </label>

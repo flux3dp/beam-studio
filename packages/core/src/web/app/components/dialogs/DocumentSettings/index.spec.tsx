@@ -694,6 +694,31 @@ describe('test DocumentSettings', () => {
     expect(mockShowModuleSettings4C).toHaveBeenCalledTimes(1);
   });
 
+  it('leads the beamo II modules and add-ons with their icons, blue while switched on', () => {
+    const { baseElement } = render(<DocumentSettings unmount={mockUnmount} />);
+
+    act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="beamo II 360 × 240 mm"]'));
+
+    const icon = (feature: string) => baseElement.querySelector(`[data-feature="${feature}"]`);
+
+    expect(icon('beamoIIModules').parentElement).toHaveTextContent('Module');
+    expect(icon('printing').parentElement.querySelector('label')).toHaveAttribute('for', 'print_4c_module');
+    expect(icon('infraredLaser').parentElement.querySelector('label')).toHaveAttribute('for', 'laser_1064_module');
+    expect(icon('rotary').parentElement.querySelector('label')).toHaveAttribute('for', 'rotaryMaster');
+    expect(icon('passThrough').closest('label')).toHaveAttribute('for', 'passthroughMaster');
+    ['beamoIIModules', 'printing', 'infraredLaser', 'rotary', 'passThrough'].forEach((feature) =>
+      expect(icon(feature)).toHaveAttribute('aria-hidden', 'true'),
+    );
+    // 4C printing is on in the document, the others are off
+    expect(icon('printing')).toHaveClass('active');
+    expect(icon('infraredLaser')).not.toHaveClass('active');
+    fireEvent.click(baseElement.querySelector('button#rotaryMaster'));
+    expect(icon('rotary')).toHaveClass('active');
+    fireEvent.click(baseElement.querySelector('button#passthroughMaster'));
+    expect(icon('passThrough')).toHaveClass('active');
+  });
+
   test('set pass through master', async () => {
     const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
 

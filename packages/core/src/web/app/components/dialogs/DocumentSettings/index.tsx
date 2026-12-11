@@ -66,7 +66,7 @@ import browser from '@core/implementations/browser';
 import type { DocumentState } from '@core/interfaces/Preference';
 import type { PromarkInfo } from '@core/interfaces/Promark';
 
-import { GenericModelIcon } from './icons';
+import { FeatureIcon, GenericModelIcon } from './icons';
 import styles from './index.module.scss';
 import InnerEngravingBlock from './InnerEngravingBlock';
 import JobOriginBlock from './JobOriginBlock';
@@ -624,7 +624,8 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
     return (
       <>
         <div className={styles.row}>
-          <label className={styles.title} htmlFor="passthroughMaster">
+          <label className={classNames(styles.title, styles['with-icon'])} htmlFor="passthroughMaster">
+            <FeatureIcon active={autoFeeder || passThrough} feature="passThrough" />
             {isBold ? <strong>{tDocument.pass_through}</strong> : <div>{tDocument.pass_through}</div>}
             {renderWarningIcon(tGlobal.mode_conflict)}
           </label>
@@ -1067,11 +1068,15 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
           )}
           {addOnInfo.multiModules && (
             <>
-              <div className={styles.separator}>{tDevice.submodule_type}</div>
+              <div className={classNames(styles.separator, styles['with-icon'])}>
+                <FeatureIcon feature="beamoIIModules" />
+                {tDevice.submodule_type}
+              </div>
               <div className={styles.block}>
                 {workareaObj.supportedModules?.includes(LayerModule.PRINTER_4C) && (
                   <div className={styles.row}>
-                    <div className={styles.title}>
+                    <div className={classNames(styles.title, styles['with-icon'])}>
+                      <FeatureIcon active={enable4C} feature="printing" />
                       <label htmlFor="print_4c_module">{getModulesTranslations()[LayerModule.PRINTER]}</label>
                       <button
                         // named after the dialog it opens (ModuleSettings4C)
@@ -1090,7 +1095,8 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
                 )}
                 {workareaObj.supportedModules?.includes(LayerModule.LASER_1064) && (
                   <div className={styles.row}>
-                    <div className={styles.title}>
+                    <div className={classNames(styles.title, styles['with-icon'])}>
+                      <FeatureIcon active={enable1064} feature="infraredLaser" />
                       <label htmlFor="laser_1064_module">{getModulesTranslations()[LayerModule.LASER_1064]}</label>
                     </div>
                     <div className={styles.control}>
