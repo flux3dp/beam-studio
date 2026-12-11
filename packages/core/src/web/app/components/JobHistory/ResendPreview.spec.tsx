@@ -159,6 +159,17 @@ describe('ResendPreview', () => {
     expect(onStarted).not.toHaveBeenCalled();
   });
 
+  test('a connection the user cancelled leaves Start Job available', async () => {
+    mockLaunchResend.mockResolvedValue({ block: { kind: 'cancelled' }, ok: false });
+    await putRecord(makeRecord({ id: 'HOST-coaster' }), { pointer: true });
+    renderLast();
+    await screen.findByText('Coaster');
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Start Job' })));
+    expect(screen.getByRole('button', { name: 'Start Job' })).toBeEnabled();
+    expect(onStarted).not.toHaveBeenCalled();
+  });
+
   test('the last job deleted from history is said, never replaced by an older one', async () => {
     await putRecord(makeRecord({ id: 'HOST-older', sentAt: 1 }));
     useJobHistoryStore.setState({ pointers: { FAKESERIAL01: 'HOST-deleted' } });

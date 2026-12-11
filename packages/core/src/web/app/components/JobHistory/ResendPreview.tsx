@@ -122,7 +122,9 @@ const ResendPreview = ({
         return;
       }
 
-      setLaunchBlock(result.block);
+      // the user cancelled the connection: nothing to explain, and Start stays available (describeBlock gives no
+      // message or Retry for it, so keeping it as a block would leave Start disabled with no way back)
+      setLaunchBlock(result.block.kind === 'cancelled' ? null : result.block);
     } finally {
       setIsLaunching(false);
       setProgress(null);
