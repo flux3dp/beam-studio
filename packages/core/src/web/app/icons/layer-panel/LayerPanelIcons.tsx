@@ -2,6 +2,7 @@ import Add from './add.svg';
 import Expand from './expand.svg';
 import FullColor from './fullcolor.svg';
 import Handle from './handle.svg';
+import Infrared from './infrared.svg';
 import Invisible from './invisible.svg';
 import Laser from './laser.svg';
 import Lock from './lock.svg';
@@ -12,6 +13,8 @@ import Ref from './ref.svg';
 import Rename from './rename.svg';
 import Unlock from './unlock.svg';
 import UvPrint from './uvPrint.svg';
+import UvVarnish from './uvVarnish.svg';
+import UvWhiteInk from './uvWhiteInk.svg';
 import Visible from './visible.svg';
 
 export default {
@@ -19,6 +22,7 @@ export default {
   Expand,
   FullColor,
   Handle,
+  Infrared,
   Invisible,
   Laser,
   Lock,
@@ -29,5 +33,7 @@ export default {
   Rename,
   Unlock,
   UvPrint,
+  UvVarnish,
+  UvWhiteInk,
   Visible,
 };
