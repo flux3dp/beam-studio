@@ -3483,6 +3483,7 @@ const lang: ILang = {
     kind_machine_example: '機型範例',
     kind_template: '專案範本',
     layers: '圖層',
+    loading_preview: '正在載入預覽…',
     machine_examples: '機型範例',
     machine_model: '機型',
     material: '材質',

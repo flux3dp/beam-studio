@@ -3383,6 +3383,7 @@ export interface ILang {
     kind_machine_example: string;
     kind_template: string;
     layers: string;
+    loading_preview: string;
     machine_examples: string;
     machine_model: string;
     material: string;
