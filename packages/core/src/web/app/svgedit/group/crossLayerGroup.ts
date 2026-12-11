@@ -1,6 +1,8 @@
 // Cross-layer groups: members stay in their own layers and share a group id in an attribute.
 // See docs/prd/cross-layer-group.md.
 
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
+
 export const GROUP_IDS_ATTR = 'data-group-ids';
 export const GROUP_ANGLES_ATTR = 'data-group-angles';
 
@@ -80,10 +82,15 @@ export const newGroupId = (): string => `xg_${Math.random().toString(36).slice(2
  * Every element holding the id, at any nesting level of its id list. Only direct children of a
  * layer or of the temporary group count: an element that was wrapped into another object
  * afterwards (text on path, a <g>) is no longer a member.
+ *
+ * Only the active canvas counts: all canvases share one #svgcontent, and a group never reaches
+ * across them. When a member's layer is moved to another canvas, each canvas sees its own part as
+ * a group (or as no group, with one member left). The ids are untouched, so moving the layer back
+ * or undoing the move makes it one group again.
  */
 export const getGroupMembers = (id: string): Element[] => {
   const holder = `[${GROUP_IDS_ATTR}~="${id}"]`;
-  const selector = `:scope > g.layer > ${holder}, :scope > g[data-tempgroup] > ${holder}`;
+  const selector = `:scope > g.layer${getCanvasLayerSelector()} > ${holder}, :scope > g[data-tempgroup] > ${holder}`;
 
   return Array.from(document.getElementById('svgcontent')?.querySelectorAll(selector) ?? []);
 };

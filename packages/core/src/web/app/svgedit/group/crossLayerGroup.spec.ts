@@ -1,3 +1,5 @@
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+
 import {
   addSelectedGroupAngle,
   copyGroupIds,
@@ -217,5 +219,57 @@ describe('crossLayerGroup', () => {
       // a single element is not a temporary group at all
       expect(getSelectedGroupAngle(el('c1'))).toBe(0);
     });
+  });
+});
+
+describe('crossLayerGroup on a multi-canvas document', () => {
+  const { activeCanvasId, canvases } = useCanvasesStore.getState();
+
+  beforeEach(() => {
+    // one group whose layers ended up on two canvases (a layer was moved to "back")
+    useCanvasesStore.setState({
+      activeCanvasId: 'c0',
+      canvases: [
+        { id: 'c0', name: 'Front' },
+        { id: 'back', name: 'Back' },
+      ],
+    });
+    document.body.innerHTML = `
+      <svg id="svgcontent">
+        <g class="layer" id="layerA">
+          <rect id="a1" data-group-ids="g" />
+          <rect id="a2" data-group-ids="g" />
+        </g>
+        <g class="layer" id="layerB" data-canvas-id="back">
+          <rect id="b1" data-group-ids="g" />
+          <rect id="b2" data-group-ids="g" />
+        </g>
+      </svg>`;
+  });
+
+  afterEach(() => {
+    useCanvasesStore.setState({ activeCanvasId, canvases });
+  });
+
+  test('each canvas sees only its own members', () => {
+    expect(ids(getGroupMembers('g'))).toEqual(['a1', 'a2']);
+    expect(ids(expandToGroups([el('a1')]))).toEqual(['a1', 'a2']);
+
+    useCanvasesStore.setState({ activeCanvasId: 'back' });
+    expect(ids(getGroupMembers('g'))).toEqual(['b1', 'b2']);
+    expect(ids(expandToGroups([el('b1')]))).toEqual(['b1', 'b2']);
+  });
+
+  test('a member left alone on its canvas is no group there', () => {
+    el('a2').remove();
+
+    expect(getOutermostGroupId(el('a1'))).toBeNull();
+    expect(ids(expandToGroups([el('a1')]))).toEqual(['a1']);
+  });
+
+  test('the parts are one group again once their layers share a canvas', () => {
+    el('layerB').removeAttribute('data-canvas-id');
+
+    expect(ids(getGroupMembers('g'))).toEqual(['a1', 'a2', 'b1', 'b2']);
   });
 });
