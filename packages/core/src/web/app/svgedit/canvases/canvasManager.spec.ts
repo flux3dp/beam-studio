@@ -227,6 +227,22 @@ describe('canvasManager', () => {
     expect(layerManager.hasLayer('Back mark')).toBe(true);
   });
 
+  test('identifying the same document again stays on its canvas; another document starts as one canvas', () => {
+    const svgContent = setUpDocument(['Cut']);
+    const id = addCanvas()!;
+
+    // a layer clone, merge or full-colour split identifies the layers of the open document again
+    layerManager.identifyLayers();
+    expect(useCanvasesStore.getState().activeCanvasId).toBe(id);
+    expect(layerNames()).toEqual(['Layer 1']);
+
+    // New document: the same root is emptied and repointed
+    svgContent.replaceChildren();
+    layerManager.reset(svgContent);
+    expect(useCanvasesStore.getState().canvases).toEqual([{ id: 'c0', name: 'Canvas 1' }]);
+    expect(getAppliedCanvasMask()).toBe('');
+  });
+
   test('rename keeps the spelling, refuses empty or taken names, and undoes in one step', () => {
     setUpDocument(['Cut']);
 

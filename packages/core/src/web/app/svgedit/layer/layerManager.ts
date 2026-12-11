@@ -16,7 +16,7 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import type { LayerStoreState } from '@core/app/stores/layer/layerStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import type { CanvasRecord } from '@core/app/svgedit/canvases/constants';
-import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
+import { CANVAS_ID_ATTR, FIRST_CANVAS_ID } from '@core/app/svgedit/canvases/constants';
 import { applyCanvasMask, getCanvasMaskCss } from '@core/app/svgedit/canvases/mask';
 import { getGroupCanvasId, readCanvasRegistry } from '@core/app/svgedit/canvases/registry';
 import { PHOTO_3D_ATTR } from '@core/app/svgedit/stl/constants';
@@ -98,6 +98,9 @@ export class LayerManager {
 
   /** The layer last worked on per canvas, restored when the user returns to that canvas */
   private workingLayers = new Map<string, string>();
+
+  /** The root the canvases were last identified on: a different one is a newly opened document */
+  private identifiedRoot: null | SVGSVGElement = null;
 
   /**
    * Create a new LayerManager instance
@@ -488,14 +491,20 @@ export class LayerManager {
   };
 
   /**
-   * Updates layer system and sets the current layer to the top-most layer. The first canvas becomes
-   * the active one.
+   * Updates layer system and sets the current layer to the top-most layer of the active canvas.
+   * A newly opened document starts on its first canvas; the same document identified again (after a
+   * layer clone, merge or full-colour split) stays on the canvas being edited.
    */
   public identifyLayers = (): void => {
     const { canvases, layers } = this.buildDocumentFromDom();
+    const isSameDocument = this.identifiedRoot === this.svgContent;
+    const { activeCanvasId } = this.getCanvasesState();
+    const keepsCanvas = isSameDocument && canvases.some(({ id }) => id === activeCanvasId);
 
-    this.workingLayers.clear();
-    this.publishCanvases(canvases, canvases[0].id);
+    if (!isSameDocument) this.workingLayers.clear();
+
+    this.identifiedRoot = this.svgContent;
+    this.publishCanvases(canvases, keepsCanvas ? activeCanvasId : canvases[0].id);
 
     const projected = this.projectLayers(layers);
 
@@ -703,6 +712,10 @@ export class LayerManager {
   public reset = (svgContent: SVGSVGElement, identifyLayers = false): void => {
     this.clear();
     this.svgContent = svgContent;
+    // another document: it starts as one canvas until its layers are identified
+    this.identifiedRoot = null;
+    this.workingLayers.clear();
+    this.publishCanvases([{ id: FIRST_CANVAS_ID, name: formatDefaultCanvasName(1) }], FIRST_CANVAS_ID);
 
     if (identifyLayers) this.identifyLayers();
   };
