@@ -98,5 +98,5 @@ export default {
   },
   dpmm,
   fcodeV2Models,
-  highPowerModels: ['fhx2rf', 'fhexa1', 'ado1', 'flv1', 'fpm1'],
+  highPowerModels: ['fhx2rf', 'fhexa1', 'ado1', 'flv1', 'fpm1', 'fbg1'],
 };
