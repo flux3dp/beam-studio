@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Redigera en laserdesign för %s.',
       title: 'Start',
     },
+    templates_for_machine: 'Mallar för %s',
   },
   z_speed_limit_test: {
     alert_before: 'Innan kurvgraveringen startar, kommer systemet att utföra ett belastningstest för att förhindra stegförlust på grund av överdriven vikt.',

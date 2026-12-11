@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Edytuj projekt laserowy dla %s.',
       title: 'Start',
     },
+    templates_for_machine: 'Szablony dla %s',
   },
   z_speed_limit_test: {
     alert_before: 'Przed rozpoczęciem grawerowania krzywej system przeprowadzi test obciążenia, aby zapobiec utracie kroków z powodu nadmiernej wagi.',

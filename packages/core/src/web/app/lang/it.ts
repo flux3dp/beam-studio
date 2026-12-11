@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Modifica un design laser per %s.',
       title: 'Inizia',
     },
+    templates_for_machine: 'Modelli per %s',
   },
   z_speed_limit_test: {
     alert_before: 'Prima di iniziare l’incisione della curva, il sistema eseguirà un test di carico per evitare la perdita di passi dovuta a un peso eccessivo.',

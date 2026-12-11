@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Sunting desain laser untuk %s.',
       title: 'Mulai',
     },
+    templates_for_machine: 'Templat untuk %s',
   },
   z_speed_limit_test: {
     alert_before: 'Sebelum memulai ukiran kurva, sistem akan melakukan uji beban untuk mencegah kehilangan langkah akibat berat yang berlebihan.',

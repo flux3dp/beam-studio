@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Bewerk een laserontwerp voor %s.',
       title: 'Start',
     },
+    templates_for_machine: 'Sjablonen voor %s',
   },
   z_speed_limit_test: {
     alert_before: 'Voordat de krommegravure begint, voert het systeem een belastingstest uit om verlies van stappen door overmatig gewicht te voorkomen.',

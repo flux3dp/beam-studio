@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Muokkaa lasersuunnitelmaa koneelle %s.',
       title: 'Aloita',
     },
+    templates_for_machine: 'Pohjat laitteelle %s',
   },
   z_speed_limit_test: {
     alert_before: 'Ennen käyrän kaiverruksen aloittamista järjestelmä suorittaa kuormitustestin estääkseen askelhäviön liiallisen painon vuoksi.',

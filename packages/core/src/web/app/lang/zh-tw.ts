@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: '編輯適用於 %s 的雷射設計。',
       title: '開始',
     },
+    templates_for_machine: '適用於 %s 的範本',
   },
   z_speed_limit_test: {
     alert_before: '在進行曲面雕刻前，系統將先測試物體的負重，以防止因過重導致雕刻過程中失步。',

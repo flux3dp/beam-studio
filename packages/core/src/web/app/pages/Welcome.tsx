@@ -27,6 +27,7 @@ import WelcomeTemplates from '@core/app/components/ProjectTemplates/WelcomeTempl
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
 import type { IBanner } from '@core/app/components/welcome/Banners';
 import Banners from '@core/app/components/welcome/Banners';
+import MachineTemplates from '@core/app/components/welcome/MachineTemplates';
 import StartSection from '@core/app/components/welcome/StartSection';
 import TabFlux101 from '@core/app/components/welcome/TabFlux101';
 import TabFollowUs from '@core/app/components/welcome/TabFollowUs';
@@ -35,6 +36,7 @@ import TabMyCloud from '@core/app/components/welcome/TabMyCloud';
 import TabRecentFiles from '@core/app/components/welcome/TabRecentFiles';
 import ThemedButton from '@core/app/components/welcome/ThemedButton';
 import UserInfo from '@core/app/components/welcome/UserInfo';
+import useWelcomeAudience from '@core/app/components/welcome/useWelcomeAudience';
 import { MenuEvents, MiscEvents } from '@core/app/constants/ipcEvents';
 import FluxIcons from '@core/app/icons/flux/FluxIcons';
 import { DmktIcon } from '@core/app/icons/icons';
@@ -135,10 +137,16 @@ const Welcome = (): ReactNode => {
   const setUser = useCallback((user: IUser | null) => setCurrentUser(user ? { ...user } : user), []);
   const isDesktopMac = useMemo(() => !isWeb() && isMac(), []);
   const [isFullScreen, setIsFullScreen] = useState(false);
-  // A tab chosen earlier in this session comes back. Otherwise the web lands on My Cloud unless there is
-  // a draft or copies are kept (useBrowserCopiesLanding); the desktop lands on Recent Files.
+  const { hasMachine, isNewcomer } = useWelcomeAudience();
+  // A tab chosen earlier in this session comes back. Otherwise the desktop lands on Recent Files, the page's
+  // home. The web lands there too for someone who has not added a machine (Start is there); with a machine it
+  // lands on My Cloud unless there is a draft or copies are kept (useBrowserCopiesLanding).
   const [lastTab] = useState(getLastTab);
-  const [activeKey, setActiveKey] = useState<MenuKey>(lastTab ?? (isWeb() ? 'my-cloud' : 'recent-files'));
+  const [activeKey, setActiveKey] = useState<MenuKey>(
+    () => lastTab ?? (isWeb() && useStorageStore.getState()['selected-device'] ? 'my-cloud' : 'recent-files'),
+  );
+  // a project picked under Recent Files, shown in the Templates tab until the user goes back or elsewhere
+  const [pendingTemplateKey, setPendingTemplateKey] = useState<null | string>(null);
 
   useBrowserCopiesLanding(() => {
     if (!lastTab) setActiveKey((key) => (key === 'my-cloud' ? 'recent-files' : key));
@@ -147,8 +155,17 @@ const Welcome = (): ReactNode => {
   // Every choice of a tab (the sidebar, the Help menu, the course card) is remembered; the landing above is not
   const selectTab = useCallback((key: MenuKey) => {
     setActiveKey(key);
+    setPendingTemplateKey(null);
     rememberTab(key);
   }, []);
+
+  const openTemplate = useCallback(
+    (key: string) => {
+      selectTab('templates');
+      setPendingTemplateKey(key);
+    },
+    [selectTab],
+  );
   const defaultShopBanner = useMemo(() => {
     if (localeHelper.isTw) return twBanner;
     else if (localeHelper.isNorthAmerica) return naBanner;
@@ -297,7 +314,9 @@ const Welcome = (): ReactNode => {
     'help-center': <TabHelpCenter />,
     'my-cloud': <TabMyCloud user={currentUser} />,
     'recent-files': isWeb() ? <RecentFilesPanel /> : <TabRecentFiles />,
-    templates: <WelcomeTemplates />,
+    templates: (
+      <WelcomeTemplates initialKey={pendingTemplateKey ?? undefined} onLeaveInitial={() => selectTab('recent-files')} />
+    ),
   };
 
   // Without these the browser opens a dropped file itself and leaves the app; open it in the editor like Open does
@@ -325,8 +344,12 @@ const Welcome = (): ReactNode => {
   };
 
   const isFullTab = useMemo(() => activeKey === 'beamy' || activeKey === 'flux-101', [activeKey]);
-  // Someone looking for help came with a problem: promotions stay out of the way there
-  const showsBanners = !isFullTab && activeKey !== 'help-center';
+  // Recent Files is the page's home and the only tab with Start, the machine's templates and promotions: every
+  // other tab opens on what it is named for, not on the same blocks to scroll past. Start is for someone new
+  // (no machine, no files); anyone else sees their files first, then projects for their machine, then news.
+  const isHome = activeKey === 'recent-files';
+  const showsStart = isHome && isNewcomer;
+  const showsMachineTemplates = isHome && hasMachine;
 
   return isLoading ? (
     <div />
@@ -453,20 +476,20 @@ const Welcome = (): ReactNode => {
           )}
         </div>
         <div className={classNames(styles.main, { [styles['no-padding']]: isFullTab })}>
-          {!isFullTab && (
+          {!isFullTab && (isWeb() || showsStart) && (
             <div className={styles.start}>
-              {isWeb() && <WelcomeNotice isRecentFilesOpen={activeKey === 'recent-files'} />}
-              <StartSection onOpenCourse={() => selectTab('flux-101')} />
+              {isWeb() && <WelcomeNotice isRecentFilesOpen={isHome} />}
+              {showsStart && <StartSection onOpenCourse={() => selectTab('flux-101')} />}
             </div>
           )}
-          {showsBanners && !isMobile && <Banners banners={banners} />}
           {activeKey !== 'beamy' && <div className={styles[activeKey]}>{contents[activeKey]}</div>}
+          {showsMachineTemplates && <MachineTemplates onOpen={openTemplate} onShowAll={() => selectTab('templates')} />}
           {hasOpenedBeamy && (
             <div className={styles.beamy} hidden={activeKey !== 'beamy'}>
               <Chat />
             </div>
           )}
-          {showsBanners && isMobile && <Banners banners={banners} />}
+          {isHome && <Banners banners={banners} />}
         </div>
       </div>
     </div>

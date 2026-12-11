@@ -4616,6 +4616,7 @@ export interface ILang {
       open_example_description: string;
       title: string;
     };
+    templates_for_machine: string;
   };
   z_speed_limit_test: {
     alert_before: string;

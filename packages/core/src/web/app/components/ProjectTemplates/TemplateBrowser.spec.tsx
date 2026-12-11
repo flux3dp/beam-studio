@@ -137,6 +137,51 @@ describe('TemplateBrowser', () => {
     expect(onParentKeyDown).not.toHaveBeenCalled();
   });
 
+  test('a project picked outside opens in detail at the top, and its Back leaves the browser', () => {
+    const onLeaveInitial = jest.fn();
+    // the page it was picked on had been scrolled down
+    const renderIn = (initialKey?: string) => (
+      <div data-testid="scroller" style={{ overflowY: 'auto' }}>
+        <TemplateBrowser
+          context="welcome"
+          homeModel="fbm1"
+          initialKey={initialKey}
+          key={initialKey ?? ''}
+          onLeaveInitial={onLeaveInitial}
+        />
+      </div>
+    );
+    const { getByRole, getByTestId, rerender } = render(renderIn());
+
+    getByTestId('scroller').scrollTop = 300;
+    rerender(renderIn('example:IMPORT_EXAMPLE:fbm1'));
+
+    expect(getByRole('heading', { name: 'Example of beamo' })).toHaveFocus();
+    expect(getByTestId('scroller').scrollTop).toBe(0);
+
+    fireEvent.click(getByRole('button', { name: 'Back' }));
+    expect(onLeaveInitial).toHaveBeenCalledTimes(1);
+    expect(getByRole('heading', { name: 'Example of beamo' })).toBeInTheDocument();
+  });
+
+  test('once the list was shown, Back from another project returns to the list as usual', () => {
+    const onLeaveInitial = jest.fn();
+    const { getByRole } = render(
+      <TemplateBrowser
+        context="welcome"
+        homeModel="fbm1"
+        initialKey="example:missing:fbm1"
+        onLeaveInitial={onLeaveInitial}
+      />,
+    );
+
+    // an unknown key falls back to the list
+    fireEvent.click(getByRole('button', { name: 'Example of beamo' }));
+    fireEvent.click(getByRole('button', { name: 'Back' }));
+    expect(onLeaveInitial).not.toHaveBeenCalled();
+    expect(getByRole('button', { name: 'Example of beamo' })).toHaveFocus();
+  });
+
   test('from the editor, a project always opens in a new tab; a refused tab keeps the details with the reason', () => {
     const { getByRole } = render(<TemplateBrowser context="editor" homeModel="fbm1" />);
 

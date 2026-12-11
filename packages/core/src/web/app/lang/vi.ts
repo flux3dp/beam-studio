@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Chỉnh sửa một thiết kế laser cho %s.',
       title: 'Bắt đầu',
     },
+    templates_for_machine: 'Mẫu cho %s',
   },
   z_speed_limit_test: {
     alert_before: 'Trước khi bắt đầu khắc đường cong, hệ thống sẽ thực hiện kiểm tra tải trọng để ngăn chặn mất bước do trọng lượng quá mức.',

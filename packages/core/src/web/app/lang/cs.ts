@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Upravte laserový návrh pro %s.',
       title: 'Začít',
     },
+    templates_for_machine: 'Šablony pro %s',
   },
   z_speed_limit_test: {
     alert_before: 'Před zahájením rytí křivky systém provede zátěžový test, aby zabránil ztrátě kroků v důsledku nadměrné hmotnosti.',

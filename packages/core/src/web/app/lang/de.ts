@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Ein Laserdesign für %s bearbeiten.',
       title: 'Start',
     },
+    templates_for_machine: 'Vorlagen für %s',
   },
   z_speed_limit_test: {
     alert_before: 'Vor Beginn der Kurvengravur führt das System einen Belastungstest durch, um Schrittverluste aufgrund übermäßigen Gewichts zu verhindern.',

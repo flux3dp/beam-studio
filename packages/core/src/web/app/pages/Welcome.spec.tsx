@@ -4,12 +4,12 @@ import { act, fireEvent, render } from '@testing-library/react';
 
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import storage from '@core/implementations/storage';
 
 jest.mock('@core/app/stores/globalPreferenceStore');
 jest.mock('@core/app/components/Chat', () => 'mock-chat');
-jest.mock('@core/app/components/ProjectTemplates/WelcomeTemplates', () => 'mock-welcome-templates');
 jest.mock('@core/app/components/beambox/TopBar/tabs/Tabs', () => 'mock-tabs');
 jest.mock('@core/app/components/welcome/Banners', () => 'mock-banners');
 jest.mock('@core/app/components/welcome/StartSection', () => 'mock-start-section');
@@ -23,6 +23,27 @@ jest.mock('@core/app/components/browserCopies/RecentFilesPanel', () => 'mock-bro
 jest.mock('@core/app/components/browserCopies/WelcomeNotice', () => ({ isRecentFilesOpen }: any) => (
   <div data-recent-open={String(isRecentFilesOpen)} data-testid="mock-welcome-notice" />
 ));
+jest.mock('@core/app/components/welcome/MachineTemplates', () => ({ onOpen, onShowAll }: any) => (
+  <div data-testid="mock-machine-templates">
+    <button onClick={() => onOpen('mock-project')} type="button">
+      mock-open-template
+    </button>
+    <button onClick={onShowAll} type="button">
+      mock-show-all
+    </button>
+  </div>
+));
+jest.mock('@core/app/components/ProjectTemplates/WelcomeTemplates', () => ({ initialKey, onLeaveInitial }: any) => (
+  <div data-initial-key={initialKey ?? ''} data-testid="mock-welcome-templates">
+    <button onClick={onLeaveInitial} type="button">
+      mock-leave-template
+    </button>
+  </div>
+));
+
+const mockUseWelcomeAudience = jest.fn();
+
+jest.mock('@core/app/components/welcome/useWelcomeAudience', () => () => mockUseWelcomeAudience());
 
 let mockLandingSelect: (() => void) | undefined;
 
@@ -98,12 +119,19 @@ jest.mock('@core/implementations/browser', () => ({
 
 import Welcome from './Welcome';
 
+const setMachine = (hasMachine: boolean) =>
+  useStorageStore
+    .getState()
+    .set('selected-device', hasMachine ? ({ model: 'fbb2', uuid: 'mock-uuid' } as any) : undefined);
+
 describe('test Welcome', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     sessionStorage.clear();
     useScreenStore.setState({ isMobile: false });
     mockGetIsWelcomeTab.mockReturnValue(true);
+    mockUseWelcomeAudience.mockReturnValue({ hasMachine: false, isNewcomer: true });
+    setMachine(false);
   });
 
   it('keeps the standard toolbar out of the welcome tab when enabled', () => {
@@ -186,17 +214,100 @@ describe('test Welcome', () => {
   });
 
   it('should show the project templates in the Templates tab, after My Cloud', () => {
-    const { container, getByText } = render(<Welcome />);
+    const { container, getByText, queryByTestId } = render(<Welcome />);
     const menuItems = Array.from(container.querySelectorAll('nav button')).map(({ id }) => id);
 
     expect(menuItems.indexOf('welcome-tab-templates')).toBe(menuItems.indexOf('welcome-tab-my-cloud') + 1);
-    expect(container.querySelector('mock-welcome-templates')).toBeNull();
+    expect(queryByTestId('mock-welcome-templates')).toBeNull();
 
     fireEvent.click(getByText('Templates'));
 
-    expect(container.querySelector('mock-welcome-templates')).not.toBeNull();
-    // the one-action starter stays above it
-    expect(container.querySelector('mock-start-section')).not.toBeNull();
+    expect(queryByTestId('mock-welcome-templates')).not.toBeNull();
+    // the catalog starts at the top of the tab: Start and promotions stay on Recent Files
+    expect(container.querySelector('mock-start-section')).toBeNull();
+    expect(container.querySelector('mock-banners')).toBeNull();
+  });
+
+  describe('Recent Files, the home tab', () => {
+    const blocksInOrder = (container: HTMLElement) =>
+      Array.from(
+        container.querySelectorAll(
+          'mock-start-section, mock-tab-recent-files, [data-testid="mock-machine-templates"], mock-banners',
+        ),
+      ).map((element) => element.getAttribute('data-testid') ?? element.tagName.toLowerCase());
+
+    it('greets someone new with Start above their (empty) files, and promotions last', () => {
+      const { container } = render(<Welcome />);
+
+      expect(blocksInOrder(container)).toEqual(['mock-start-section', 'mock-tab-recent-files', 'mock-banners']);
+    });
+
+    it('shows files first to someone with a machine, then templates for it, then promotions', () => {
+      mockUseWelcomeAudience.mockReturnValue({ hasMachine: true, isNewcomer: false });
+
+      const { container } = render(<Welcome />);
+
+      expect(blocksInOrder(container)).toEqual(['mock-tab-recent-files', 'mock-machine-templates', 'mock-banners']);
+    });
+
+    it('drops Start for someone with files but no machine, with no machine to pick templates for', () => {
+      mockUseWelcomeAudience.mockReturnValue({ hasMachine: false, isNewcomer: false });
+
+      const { container } = render(<Welcome />);
+
+      expect(blocksInOrder(container)).toEqual(['mock-tab-recent-files', 'mock-banners']);
+    });
+
+    it('keeps promotions at the end on mobile too', () => {
+      useScreenStore.setState({ isMobile: true });
+
+      const { container } = render(<Welcome />);
+
+      expect(blocksInOrder(container)).toEqual(['mock-start-section', 'mock-tab-recent-files', 'mock-banners']);
+    });
+
+    it.each(['My Cloud', 'Templates', 'Help Center', 'Follow Us'])(
+      'leaves Start, the machine templates and promotions out of %s',
+      (tab) => {
+        mockUseWelcomeAudience.mockReturnValue({ hasMachine: true, isNewcomer: false });
+
+        const { container, getByText, queryByTestId } = render(<Welcome />);
+
+        fireEvent.click(getByText(tab));
+        expect(container.querySelector('mock-start-section')).toBeNull();
+        expect(queryByTestId('mock-machine-templates')).toBeNull();
+        expect(container.querySelector('mock-banners')).toBeNull();
+      },
+    );
+
+    it('opens a machine template in the Templates tab, and its Back returns to Recent Files', () => {
+      mockUseWelcomeAudience.mockReturnValue({ hasMachine: true, isNewcomer: false });
+
+      const { container, getByTestId, getByText } = render(<Welcome />);
+
+      fireEvent.click(getByText('mock-open-template'));
+      expect(getByTestId('mock-welcome-templates')).toHaveAttribute('data-initial-key', 'mock-project');
+      expect(container.querySelector('#welcome-tab-templates')).toHaveClass('active');
+
+      fireEvent.click(getByText('mock-leave-template'));
+      expect(container.querySelector('mock-tab-recent-files')).not.toBeNull();
+      expect(sessionStorage.getItem('welcome-last-tab')).toBe('recent-files');
+    });
+
+    it('opens the whole catalog from Show all, and forgets a picked project on another tab', () => {
+      mockUseWelcomeAudience.mockReturnValue({ hasMachine: true, isNewcomer: false });
+
+      const { getByTestId, getByText } = render(<Welcome />);
+
+      fireEvent.click(getByText('mock-open-template'));
+      fireEvent.click(getByText('Help Center'));
+      fireEvent.click(getByText('Templates'));
+      expect(getByTestId('mock-welcome-templates')).toHaveAttribute('data-initial-key', '');
+
+      fireEvent.click(getByText('Recent Files'));
+      fireEvent.click(getByText('mock-show-all'));
+      expect(getByTestId('mock-welcome-templates')).toHaveAttribute('data-initial-key', '');
+    });
   });
 
   it('should keep Beamy mounted but hidden after switching to another tab', () => {
@@ -226,7 +337,10 @@ describe('test Welcome', () => {
   describe('Recent Files on the web', () => {
     beforeEach(() => mockIsWeb.mockReturnValue(true));
 
-    it('lists Recent Files first but keeps landing on My Cloud, with the browser-copy notice above Start', () => {
+    it('lists Recent Files first but lands on My Cloud with a machine, with the browser-copy notice on top', () => {
+      setMachine(true);
+      mockUseWelcomeAudience.mockReturnValue({ hasMachine: true, isNewcomer: false });
+
       const { container, getByTestId, getByText } = render(<Welcome />);
 
       expect(getByText('Recent Files')).toBeInTheDocument();
@@ -236,14 +350,32 @@ describe('test Welcome', () => {
 
       const notice = getByTestId('mock-welcome-notice');
 
-      expect(notice.compareDocumentPosition(container.querySelector('mock-start-section')!)).toBe(
+      expect(notice.compareDocumentPosition(container.querySelector('mock-tab-my-cloud')!)).toBe(
         Node.DOCUMENT_POSITION_FOLLOWING,
       );
       expect(notice).toHaveAttribute('data-recent-open', 'false');
+      expect(container.querySelector('mock-start-section')).toBeNull();
+    });
+
+    it('lands someone without a machine on Recent Files, with the browser-copy notice above Start', () => {
+      const { container, getByTestId } = render(<Welcome />);
+
+      expect(container.querySelector('mock-browser-recent-files')).not.toBeNull();
+
+      const notice = getByTestId('mock-welcome-notice');
+
+      expect(notice.compareDocumentPosition(container.querySelector('mock-start-section')!)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(notice).toHaveAttribute('data-recent-open', 'true');
     });
 
     it('lands on Recent Files once there is a draft or copies are kept, unless another tab was picked', () => {
+      setMachine(true);
+
       const { container, getByTestId, getByText } = render(<Welcome />);
+
+      expect(container.querySelector('mock-tab-my-cloud')).not.toBeNull();
 
       act(() => mockLandingSelect!());
       expect(container.querySelector('mock-browser-recent-files')).not.toBeNull();
@@ -259,10 +391,12 @@ describe('test Welcome', () => {
   // 10-10: coming back to the page (the web reloads it on Home) restores the tab picked in this session
   describe('the last tab picked in this session', () => {
     it.each([
-      ['web', true, 'mock-tab-my-cloud'],
-      ['desktop', false, 'mock-tab-recent-files'],
-    ])('%s: a first visit opens the default tab', (_, web, defaultTab) => {
+      ['web with a machine', true, true, 'mock-tab-my-cloud'],
+      ['web without one', true, false, 'mock-browser-recent-files'],
+      ['desktop', false, true, 'mock-tab-recent-files'],
+    ])('%s: a first visit opens the default tab', (_, web, hasMachine, defaultTab) => {
       mockIsWeb.mockReturnValue(web);
+      setMachine(hasMachine);
 
       const { container } = render(<Welcome />);
 
@@ -315,6 +449,7 @@ describe('test Welcome', () => {
     it('ignores a stored value that is not a tab of the page', () => {
       sessionStorage.setItem('welcome-last-tab', 'dmkt');
       mockIsWeb.mockReturnValue(true);
+      setMachine(true);
 
       const { container } = render(<Welcome />);
 

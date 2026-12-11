@@ -248,6 +248,12 @@ $header-height: 60px;
         display: flex;
         flex-direction: column;
         gap: 16px;
+
+        // the browser-copies notice renders nothing once answered; an empty wrapper would still
+        // take a gap above the tab content
+        &:empty {
+          display: none;
+        }
       }
 
       &.no-padding {

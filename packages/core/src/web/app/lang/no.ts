@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Rediger et laserdesign for %s.',
       title: 'Start',
     },
+    templates_for_machine: 'Maler for %s',
   },
   z_speed_limit_test: {
     alert_before: 'Før du starter kurvegravering, vil systemet utføre en belastningstest for å forhindre trinntap på grunn av for høy vekt.',

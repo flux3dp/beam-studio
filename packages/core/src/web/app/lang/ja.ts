@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: '%s 用のレーザーデザインを編集します。',
       title: '開始',
     },
+    templates_for_machine: '%s 向けのテンプレート',
   },
   z_speed_limit_test: {
     alert_before: '曲面彫刻を開始する前に、システムは負荷テストを実施し、過剰な重量によるステップ損失を防ぎます。',

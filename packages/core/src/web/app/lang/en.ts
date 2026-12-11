@@ -4942,6 +4942,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
       open_example_description: 'Edit a laser design for %s.',
       title: 'Start',
     },
+    templates_for_machine: 'Templates for %s',
   },
   z_speed_limit_test: {
     alert_before: 'Before starting curve engraving, the system will perform a load test to prevent step loss due to excessive weight.',

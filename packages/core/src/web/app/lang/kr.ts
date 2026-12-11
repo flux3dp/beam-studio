@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: '%s용 레이저 디자인을 편집합니다.',
       title: '시작',
     },
+    templates_for_machine: '%s용 템플릿',
   },
   z_speed_limit_test: {
     alert_before: '곡선 조각을 시작하기 전에 시스템이 하중 테스트를 수행하여 과도한 무게로 인한 스텝 손실을 방지합니다.',

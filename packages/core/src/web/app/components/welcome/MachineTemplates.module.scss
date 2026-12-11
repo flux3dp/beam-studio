@@ -1,0 +1,58 @@
+@use './mixins' as mixins;
+@use '@core/styles/variables' as variables;
+
+.container {
+  container: machine-templates / inline-size;
+}
+
+// the section title on the left, Show all on the far end of the same line
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+
+.title {
+  @include mixins.title;
+  margin: 0;
+}
+
+// a quiet text link, the way Show all reads under a Templates section
+.show-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: variables.$primary-blue;
+  font-size: 14px;
+  cursor: pointer;
+
+  &:hover {
+    color: variables.$primary-blue-hover;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+
+  .chevron {
+    font-size: 12px;
+  }
+}
+
+// four to a row, as one row; two by two where four would be cramped
+.cards {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+
+  @container machine-templates (width < 640px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

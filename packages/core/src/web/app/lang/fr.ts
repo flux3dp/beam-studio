@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: 'Modifiez un design laser pour %s.',
       title: 'Démarrer',
     },
+    templates_for_machine: 'Modèles pour %s',
   },
   z_speed_limit_test: {
     alert_before: 'Avant de commencer la gravure de courbes, le système effectuera un test de charge pour éviter toute perte de pas due à un poids excessif.',

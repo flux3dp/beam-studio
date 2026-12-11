@@ -381,14 +381,14 @@ exports[`test Welcome should render correctly 1`] = `
         >
           <mock-start-section />
         </div>
-        <mock-banners
-          banners=""
-        />
         <div
           class="recent-files"
         >
           <mock-tab-recent-files />
         </div>
+        <mock-banners
+          banners=""
+        />
       </div>
     </div>
   </div>
@@ -1837,7 +1837,8 @@ exports[`test Welcome should render correctly in web 1`] = `
           class="menu"
         >
           <button
-            class="menu-item"
+            aria-current="page"
+            class="menu-item active"
             id="welcome-tab-recent-files"
             type="button"
           >
@@ -1864,8 +1865,7 @@ exports[`test Welcome should render correctly in web 1`] = `
             Recent Files
           </button>
           <button
-            aria-current="page"
-            class="menu-item active"
+            class="menu-item"
             id="welcome-tab-my-cloud"
             type="button"
           >
@@ -2119,19 +2119,19 @@ exports[`test Welcome should render correctly in web 1`] = `
           class="start"
         >
           <div
-            data-recent-open="false"
+            data-recent-open="true"
             data-testid="mock-welcome-notice"
           />
           <mock-start-section />
         </div>
+        <div
+          class="recent-files"
+        >
+          <mock-browser-recent-files />
+        </div>
         <mock-banners
           banners=""
         />
-        <div
-          class="my-cloud"
-        >
-          <mock-tab-my-cloud />
-        </div>
       </div>
     </div>
   </div>

@@ -4942,6 +4942,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       open_example_description: 'Edita un disseny làser per a %s.',
       title: 'Inici',
     },
+    templates_for_machine: 'Plantilles per a %s',
   },
   z_speed_limit_test: {
     alert_before: "Abans de començar el gravat corbat, el sistema realitzarà una prova de càrrega per evitar pèrdua de pas a causa d'un pes excessiu.",

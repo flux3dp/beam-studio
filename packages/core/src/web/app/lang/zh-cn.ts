@@ -4942,6 +4942,7 @@ const lang: ILang = {
       open_example_description: '编辑适用于 %s 的激光设计。',
       title: '开始',
     },
+    templates_for_machine: '适用于 %s 的模板',
   },
   z_speed_limit_test: {
     alert_before: '在开始曲面雕刻之前，系统将进行负载测试，以防止因过重导致步进丢失。',

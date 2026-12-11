@@ -4941,6 +4941,7 @@ const lang: ILang = {
       open_example_description: 'Edite un diseño láser para %s.',
       title: 'Comenzar',
     },
+    templates_for_machine: 'Plantillas para %s',
   },
   z_speed_limit_test: {
     alert_before: 'Antes de comenzar el grabado de curvas, el sistema realizará una prueba de carga para evitar la pérdida de pasos debido a un peso excesivo.',
