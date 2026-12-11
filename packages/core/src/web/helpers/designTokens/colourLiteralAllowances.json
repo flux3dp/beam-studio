@@ -290,7 +290,7 @@
     "apps/web/src/assets/scss/vendor/_cropperjs.scss": 9,
     "apps/web/src/assets/scss/vendor/_font-awesome.scss": 2,
     "apps/web/src/assets/scss/vendor/_message-growl.scss": 8,
-    "apps/web/src/assets/styles/loading.css": 3,
+    "apps/web/src/assets/styles/loading.css": 6,
     "apps/web/src/index.html": 4,
     "packages/core/src/web/app/actions/beambox/export-funcs-swiftray.ts": 1,
     "packages/core/src/web/app/actions/beambox/export-funcs.ts": 4,

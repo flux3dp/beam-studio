@@ -1,46 +1,102 @@
-/* Loading Animation */
-.loading-icon {
-  margin: auto;
-  display: inline-block;
-  margin: 10px 0 0 10px;
-  width: 20px;
-  height: 20px;
-}
-.loading-icon .rect {
-  background-color: black;
+/*
+ * The loading screen before React renders (#root in index.html): the FLUX mark, the product name and an
+ * indeterminate bar, centred. It fades in after a beat so a quick load does not flash it, and it uses only
+ * the manifest's text roles (text, text-secondary) so it reads the same as the app that replaces it.
+ */
+html,
+body {
+  margin: 0;
   height: 100%;
-  width: 4px;
-  float: left;
-  -webkit-animation: loading-rect 0.6s infinite ease-in-out;
-  -moz-animation: loading-rect 0.6s infinite ease-in-out;
-  -o-animation: loading-rect 0.6s infinite ease-in-out;
-  animation: loading-rect 0.6s infinite ease-in-out;
 }
-.loading-icon .rect ~ .rect {
-  margin-left: 4px;
+
+.boot {
+  --boot-ink: #1e1e1e;
+  --boot-muted: #595f66;
+  --boot-track: rgba(30, 30, 30, 0.1);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', 'PingFang TC', 'Microsoft JhengHei',
+    sans-serif;
+  animation: boot-in 0.4s ease-out 0.15s both;
 }
-.loading-icon .rect1 {
-  -webkit-animation-delay: -0.3s;
-  -moz-animation-delay: -0.3s;
-  -o-animation-delay: -0.3s;
-  animation-delay: -0.3s;
+
+.boot-logo {
+  width: auto;
+  height: 32px;
+  color: var(--boot-ink);
 }
-.loading-icon .rect2 {
-  -webkit-animation-delay: -0.2s;
-  -moz-animation-delay: -0.2s;
-  -o-animation-delay: -0.2s;
-  animation-delay: -0.2s;
+
+.boot-product {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--boot-muted);
 }
-.loading-icon .rect3 {
-  -webkit-animation-delay: -0.1s;
-  -moz-animation-delay: -0.1s;
-  -o-animation-delay: -0.1s;
-  animation-delay: -0.1s;
+
+.boot-bar {
+  position: relative;
+  width: 160px;
+  height: 3px;
+  margin-top: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background-color: var(--boot-track);
 }
-@-webkit-keyframes loading-rect{ 0%, 100% { -webkit-transform: scaleY(0.2); opacity: 0.2; } 50% { -webkit-transform: scaleY(1.0); opacity: 1; }}
-@-moz-keyframes loading-rect{ 0%, 100% { -moz-transform: scaleY(0.2); opacity: 0.2; } 50% { -moz-transform: scaleY(1.0); opacity: 1; }}
-@-o-keyframes loading-rect{ 0%, 100% { -o-transform: scaleY(0.2); opacity: 0.2; } 50% { -o-transform: scaleY(1.0); opacity: 1; }}
-@keyframes loading-rect{ 0%, 100% {-webkit-transform: scaleY(0.2);-moz-transform: scaleY(0.2);-ms-transform: scaleY(0.2);transform: scaleY(0.2); opacity: 0.2; } 50% {-webkit-transform: scaleY(1.0);-moz-transform: scaleY(1.0);-ms-transform: scaleY(1.0);transform: scaleY(1.0); opacity: 1; };
+
+.boot-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  border-radius: inherit;
+  background-color: var(--boot-ink);
+  animation: boot-slide 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes boot-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes boot-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes boot-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot {
+    animation: none;
+  }
+
+  .boot-bar-fill {
+    width: 100%;
+    animation: boot-pulse 2s ease-in-out infinite;
+  }
 }
 
 /* Dark appearance before React (development setting only, design-tokens-and-dark-mode PRD): surface-app and text */
@@ -49,6 +105,8 @@ html[data-appearance='dark'] body {
   background-color: #181b20;
   color: #f1f3f5;
 }
-html[data-appearance='dark'] .loading-icon .rect {
-  background-color: #f1f3f5;
+html[data-appearance='dark'] .boot {
+  --boot-ink: #f1f3f5;
+  --boot-muted: #bac2cc;
+  --boot-track: rgba(241, 243, 245, 0.14);
 }

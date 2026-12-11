@@ -109,7 +109,8 @@ describe('web pre-paint appearance bootstrap', () => {
 
     expect(darkRules).toContain(`background-color: ${getRoleColor('surface-app', 'dark')};`);
     expect(darkRules).toContain(`color: ${getRoleColor('text', 'dark')};`);
-    expect(darkRules).toContain(`.loading-icon .rect {\n  background-color: ${getRoleColor('text', 'dark')};`);
+    expect(darkRules).toContain(`.boot {\n  --boot-ink: ${getRoleColor('text', 'dark')};`);
+    expect(darkRules).toContain(`--boot-muted: ${getRoleColor('text-secondary', 'dark')};`);
     // the light placeholder is untouched
     expect(loadingCss.slice(0, loadingCss.indexOf("html[data-appearance='dark']"))).not.toContain('data-appearance');
   });
