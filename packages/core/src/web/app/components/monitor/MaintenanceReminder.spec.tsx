@@ -3,6 +3,7 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react';
 
 import DeviceConstants from '@core/app/constants/device-constants';
+import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import { getStorage, setStorage } from '@core/app/stores/storageStore';
 import { newUsage } from '@core/helpers/maintenance/usageRecord';
@@ -98,6 +99,25 @@ describe('MaintenanceReminder (PRD §7.1, M1, M2, M6)', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('is not used up while the History tab hides the Job pane', () => {
+    useMaintenanceUsageStore.getState().setCompletion(completion());
+
+    const { container, rerender } = render(
+      <MonitorContext value={{ mode: Mode.HISTORY, report: { st_id: COMPLETED } } as any}>
+        <MaintenanceReminder device={device} />
+      </MonitorContext>,
+    );
+
+    expect(reminderDay()).toBeUndefined();
+    rerender(
+      <MonitorContext value={{ mode: Mode.WORKING, report: { st_id: COMPLETED } } as any}>
+        <MaintenanceReminder device={device} />
+      </MonitorContext>,
+    );
+    expect(container).toHaveTextContent('Maintenance due on Lab B');
+    expect(reminderDay()).toBe('2026-12-10');
   });
 
   it('shows nothing when the finished result is found again on a later day', () => {

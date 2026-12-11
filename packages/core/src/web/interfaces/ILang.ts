@@ -2443,6 +2443,7 @@ export interface ILang {
     file_unavailable: string;
     finished_jobs_to_keep: string;
     history_off: string;
+    history_tab: string;
     job: string;
     job_count_one: string;
     job_count_other: string;

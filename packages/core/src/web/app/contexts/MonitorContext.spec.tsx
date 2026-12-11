@@ -45,11 +45,13 @@ const mockRestart = jest.fn();
 const mockResume = jest.fn();
 const mockDeleteFile = jest.fn();
 const mockFileInfo = jest.fn();
+const mockGetPreviewInfo = jest.fn();
 
 jest.mock('@core/helpers/device-master', () => ({
   deleteFile: (...args: any[]) => mockDeleteFile(...args),
   downloadFile: (...args: any[]) => mockDownloadFile(...args),
   fileInfo: (...args: any[]) => mockFileInfo(...args),
+  getPreviewInfo: (...args: any[]) => mockGetPreviewInfo(...args),
   go: (...args: any[]) => mockGo(...args),
   goFromFile: (...args: any[]) => mockGoFromFile(...args),
   restart: (...args: any[]) => mockRestart(...args),
@@ -596,6 +598,65 @@ describe('test MonitorContextProvider onPlay', () => {
       await provider.processReport(report);
 
       expect(mockObserveJobRun).toHaveBeenCalledWith('uuid', report, 'monitor');
+    });
+  });
+
+  describe('the History tab', () => {
+    const { RUNNING } = DeviceConstants.status;
+    const runningJob = ['B.fc', { TIME_COST: 90 }, new Blob(['running'])];
+    const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    beforeEach(() => mockGetPreviewInfo.mockResolvedValue(runningJob));
+
+    it('stays in front while a run starts and progresses; the run is loaded behind it once', async () => {
+      const provider = createPlayProvider({ mode: Mode.HISTORY, report: { st_id: IDLE } });
+
+      await provider.processReport({ error: [], prog: 0.1, st_id: RUNNING } as any);
+      await flush();
+      expect(provider.state.mode).toBe(Mode.HISTORY);
+      expect(provider.state.taskImageURL).toBe('blob:file');
+      expect(provider.state.totalTaskTime).toBe(90);
+
+      await provider.processReport({ error: [], prog: 0.2, st_id: RUNNING } as any);
+      await flush();
+      expect(provider.state.mode).toBe(Mode.HISTORY);
+      expect(mockGetPreviewInfo).toHaveBeenCalledTimes(1);
+    });
+
+    it('a tab the user picked while the run was loading is kept', async () => {
+      const provider = createPlayProvider({ mode: Mode.HISTORY, report: { st_id: IDLE } });
+
+      await provider.processReport({ error: [], prog: 0.1, st_id: RUNNING } as any);
+      // the Job tab's key while the machine runs (Monitor.tsx)
+      provider.setMonitorMode(Mode.WORKING);
+      await flush();
+      expect(provider.state.mode).toBe(Mode.WORKING);
+    });
+
+    it('when the run ends behind it, the Job tab gets its own task back and History stays', async () => {
+      const provider = createPlayProvider({ mode: Mode.HISTORY, report: { prog: 1, st_id: RUNNING } });
+
+      await provider.processReport({ error: [], st_id: IDLE } as any);
+      expect(provider.state.mode).toBe(Mode.HISTORY);
+      expect(provider.state.taskImageURL).toBe('blob:canvas');
+      expect(provider.state.totalTaskTime).toBe(120);
+    });
+
+    it('an idle machine leaves it alone', async () => {
+      const provider = createPlayProvider({ mode: Mode.HISTORY, report: { prog: 0, st_id: IDLE } });
+
+      await provider.processReport({ error: [], prog: 1, st_id: IDLE } as any);
+      await flush();
+      expect(provider.state.mode).toBe(Mode.HISTORY);
+      expect(mockGetPreviewInfo).not.toHaveBeenCalled();
+    });
+
+    it('a resend started from it brings the Job tab forward with the run', async () => {
+      const provider = createPlayProvider({ mode: Mode.HISTORY, report: { st_id: IDLE } });
+
+      await provider.showCurrentJob();
+      expect(provider.state.mode).toBe(Mode.WORKING);
+      expect(provider.state.taskImageURL).toBe('blob:file');
     });
   });
 

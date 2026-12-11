@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 
 import { Button } from 'antd';
 import { sprintf } from 'sprintf-js';
@@ -34,6 +34,8 @@ const JobDetails = ({ knownMachines, onBack, record }: JobDetailsProps): React.J
   const lang = useI18n();
   const t = lang.job_history;
   const headingRef = useRef<HTMLHeadingElement>(null);
+  // the Work Manager can show Details over a Dashboard's History tab that shows them too
+  const headingId = useId();
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -61,9 +63,9 @@ const JobDetails = ({ knownMachines, onBack, record }: JobDetailsProps): React.J
   };
 
   return (
-    <section aria-labelledby="job-history-details-heading" className={styles.details}>
+    <section aria-labelledby={headingId} className={styles.details}>
       <div className={styles.header}>
-        <h3 className={styles.heading} id="job-history-details-heading" ref={headingRef} tabIndex={-1}>
+        <h3 className={styles.heading} id={headingId} ref={headingRef} tabIndex={-1}>
           {getDisplayName(record.name, lang)} · {getMachineLabel(record.machine, knownMachines)}
         </h3>
         <Button onClick={onBack}>{lang.global.back}</Button>

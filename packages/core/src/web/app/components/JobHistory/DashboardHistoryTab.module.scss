@@ -1,0 +1,12 @@
+// while the list's code loads: centred in the pane, like the list's own loading line after it
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 100%;
+  padding: 16px var(--monitor-inset);
+  color: #8c8c8c;
+  line-height: 20px;
+}
