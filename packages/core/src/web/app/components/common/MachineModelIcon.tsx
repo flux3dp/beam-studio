@@ -27,8 +27,6 @@ const iconByModel: Record<string, IconComponent> = {
   fpm1: MachineModelIcons.Promark,
 };
 
-export const hasMachineModelIcon = (model?: null | string): boolean => Boolean(model && iconByModel[model]);
-
 interface MachineModelIconProps {
   className?: string;
   /** Rendered when the model has no drawing; nothing is rendered when it is left out. */

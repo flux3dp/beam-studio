@@ -2,7 +2,7 @@ import React from 'react';
 
 import { render } from '@testing-library/react';
 
-import MachineModelIcon, { GenericMachineIcon, hasMachineModelIcon } from './MachineModelIcon';
+import MachineModelIcon, { GenericMachineIcon } from './MachineModelIcon';
 
 describe('MachineModelIcon', () => {
   it('draws the family silhouette for a known model', () => {
@@ -33,12 +33,5 @@ describe('MachineModelIcon', () => {
     expect(icon).toHaveClass('icon', 'row-icon');
     expect(icon).toHaveAttribute('aria-hidden');
     expect(container.querySelector('[data-model]')).toBeNull();
-  });
-
-  it('reports which models have a drawing', () => {
-    expect(hasMachineModelIcon('fhx2rf')).toBe(true);
-    expect(hasMachineModelIcon('beamgo')).toBe(true);
-    expect(hasMachineModelIcon('fuv1')).toBe(false);
-    expect(hasMachineModelIcon(null)).toBe(false);
   });
 });
