@@ -199,8 +199,14 @@
   }
 }
 
+// The root of a docked panel (Layers, Objects, Path edit). It is the containing block of everything
+// positioned inside it: dockview's view around it is itself positioned and scrolls (overflow: auto),
+// so an absolutely positioned box with no positioned ancestor in the panel - a screen-reader-only
+// span, say - would escape every overflow box of the panel and make that outer view scroll, shifting
+// the whole panel, tabs included, up over the dock's grey background.
 @mixin panel {
   --focus-edge-color: #{variables.$focus-edge-color};
+  position: relative;
   width: 100%;
   height: 100%;
   min-width: variables.$sidePanelWidth;

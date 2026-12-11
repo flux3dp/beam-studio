@@ -53,7 +53,7 @@ jest.mock('@core/app/widgets/FloatingPanel', () => () => null);
 
 import React from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import type { Layer } from '@core/app/svgedit/layer/layer';
@@ -173,6 +173,26 @@ describe('test LayerPanel split layout', () => {
     expect(getListBox().style.height).toBe('300px');
     expect(document.querySelector('#layer-and-laser-panel')).toHaveClass('split');
     expect(setSpy).not.toHaveBeenCalled();
+  });
+
+  test('a dragged list still gives way when the panel shrinks to its height before the drag', () => {
+    setPanelHeight(900);
+    render(<LayerPanel />);
+
+    const separator = screen.getByRole('separator', { name: 'Layers' });
+
+    fireEvent.mouseDown(separator, { clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(document, { clientX: 0, clientY: 300 });
+    fireEvent.mouseUp(document, { clientX: 0, clientY: 300 });
+    expect(getListBox().style.height).toBe('500px');
+    expect(setSpy).toHaveBeenLastCalledWith('layer-panel-height', 500);
+
+    // 400px of panel leaves 200px for the list: the height it was rendered with before the drag
+    setPanelHeight(400);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+    });
+    expect(getListBox().style.height).toBe('200px');
   });
 
   test('below 300px the panel scrolls as one with a fixed 100px list and no handle', () => {

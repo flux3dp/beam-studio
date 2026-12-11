@@ -34,7 +34,10 @@ $layer-background: white;
     box-sizing: border-box;
   }
 
+  // positioned so that what is positioned inside the parameters (the help buttons' screen-reader
+  // text, say) scrolls and is clipped with them instead of reaching past the panel (see the panel mixin)
   .params-region {
+    position: relative;
     flex: 1 1 0;
     min-height: 0;
     overflow-y: auto;
