@@ -63,7 +63,16 @@ jest.mock('@core/app/actions/message-caller', () => ({
   default: { openMessage: jest.fn() },
   MessageLevel: { WARNING: 'warning' },
 }));
-jest.mock('@core/app/stores/selectedElementStore', () => ({ keepFocusDuring: (action: () => void) => action() }));
+jest.mock('@core/app/stores/selectedElementStore', () => {
+  const { create } = jest.requireActual('zustand');
+
+  return {
+    keepFocusDuring: (action: () => void) => action(),
+    useSelectedElementStore: create(() => ({ selectedElement: null })),
+  };
+});
+// the central mock does not notify subscribers; the pill re-renders from the real store
+jest.mock('@core/app/stores/layer/layerStore', () => jest.requireActual('@core/app/stores/layer/layerStore'));
 jest.mock('@core/app/svgedit/autoAlign', () => ({ collectAlignPoints: jest.fn() }));
 jest.mock('@core/app/svgedit/text/textactions', () => ({ isEditing: false, toSelectMode: jest.fn() }));
 jest.mock('@core/app/actions/canvas/clickSelect', () => ({ clickSelect: jest.fn() }));
@@ -120,6 +129,11 @@ jest.mock('@core/helpers/layer/deleteLayer', () => ({
     jest.requireActual('@core/app/svgedit/layer/layerManager').layerManager.removeLayerByName(name, options),
 }));
 
+import React from 'react';
+
+import { act, render, screen } from '@testing-library/react';
+
+import LayerColorBar from '@core/app/components/beambox/LayerColorBar';
 import { applySwatch } from '@core/app/components/beambox/LayerColorBar/utils/applySwatch';
 import {
   buildSwatches,
@@ -263,5 +277,27 @@ describe('the layer colour pill on a multi-canvas document', () => {
 
     click(BLACK);
     expect(canvasLayers(back)).toEqual([`Layer 1 ${BLACK}`, `Layer 2 ${BLACK}`]);
+  });
+
+  test('switching canvases changes the pill at once', () => {
+    const { back } = setUp();
+
+    render(React.createElement(LayerColorBar));
+
+    const colors = () =>
+      Array.from(document.querySelectorAll('#layer-color-bar [data-color]')).map((swatch) =>
+        swatch.getAttribute('data-color'),
+      );
+
+    expect(colors()).toEqual([BLACK]);
+    act(() => {
+      switchCanvas('c0');
+    });
+    expect(colors()).toEqual([BLUE]);
+    expect(screen.getByRole('button', { current: true })).toHaveAttribute('data-color', BLUE);
+    act(() => {
+      switchCanvas(back);
+    });
+    expect(colors()).toEqual([BLACK]);
   });
 });
