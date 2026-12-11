@@ -82,6 +82,10 @@ describe('check-cut-layer-fill', () => {
     expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'wood_engraving')])).toBe(false);
     expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'my_cutting')])).toBe(false);
     expect(hasCutLayerWithFill([setup('', '<image />', 'sticker_kiss_cut')])).toBe(true);
+    // BeamGo presets: only the cut mode counts
+    expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'beamgo-10-12-cut')])).toBe(true);
+    expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'beamgo-10-0-line')])).toBe(false);
+    expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'beamgo-10-0-fill')])).toBe(false);
   });
 
   test('keys only the Material Browser has count too', () => {
