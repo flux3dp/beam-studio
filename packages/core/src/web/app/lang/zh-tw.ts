@@ -703,8 +703,11 @@ const lang: ILang = {
       select_import_method: '選擇圖稿的分層方式',
       select_import_module: '選擇模組：',
       sentry: {
-        message: '發生錯誤時，要自動將相關資訊傳送給開發團隊嗎？',
-        title: '我們一起讓 Beam Studio 變得更好',
+        dont_send: '不傳送',
+        message: 'FLUX 會收到 Beam Studio 的錯誤資訊，以及偵測到的機器型號、識別碼和韌體版本。',
+        privacy_hint: '隨時可在「偏好設定」>「隱私權」中更改。',
+        send_reports: '傳送報告',
+        title: '自動傳送錯誤報告嗎？',
       },
       speed_too_high_lower_the_quality: '在此雕刻解析度使用過快的速度，可能導致漸層雕刻的品質較差。',
       still_continue: '繼續',

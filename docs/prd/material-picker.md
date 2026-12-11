@@ -100,12 +100,12 @@ The same regression fixtures exercise the adjacent entry points. Files read but 
 
 ### 7.1 Entry and one list
 
-Built in `RightPanel/MaterialPicker/` (`MaterialPickerTrigger.tsx` in the slot, `MaterialPicker.tsx` the dialog, `MaterialThumbnail.tsx` the swatches). The picker replaces the list when `useMaterialPickerShown` holds: a laser module on one of the models in `catalogue.ts`, and the new-user tutorial not running. Keep the entry in the existing Preset slot, above Power and Speed, where the result is visible. Keep the panel heading's save and manage icons. The trigger shows the current material's swatch (24 px; the My presets tile for a custom preset, a neutral tile for Custom/Various Presets), the current preset or Custom/Various Presets, and the action Choose material. On the phone the preset pill carries a 16 px swatch. A guided tutorial continues to use the familiar list.
+Built in `RightPanel/MaterialPicker/` (`MaterialPickerTrigger.tsx` in the slot, `MaterialPicker.tsx` the dialog, `MaterialThumbnail.tsx` the swatches). The picker replaces the list when `useMaterialPickerShown` holds: a laser module on one of the models in `catalogue.ts`, and the new-user tutorial not running. Keep the entry in the existing Preset slot, above Power and Speed, where the result is visible. Keep the panel heading's save and manage icons. One button contains the current material’s 24 px swatch, the preset name and a trailing chevron. My presets use the saved-preset tile. Custom and Various Presets use the neutral tile. The button is named Choose material. Hovering or focusing it shows the localized action and full preset name, including when the field truncates the name. On the phone the preset pill carries a 16 px swatch and shares its touch target with the caption. A guided tutorial continues to use the familiar list.
 
 ```text
 Parameter Settings (Outline)
 Preset                              [Save] [Manage]
-[▦] Wood - 3mm Cutting             [Choose material]
+[ ▦  Wood - 3mm Cutting                          ▾ ]
 Material Test Generator
 Power                 45 %          Speed    5 mm/s
 ```
@@ -147,7 +147,7 @@ On mobile, stack the list above the settings and keep the footer in view: the li
 ```text
 Parameter Settings                           [Close]
 Current Layer   Outline
-Preset          Wood - 3mm Cutting  [Choose material]
+Preset          [ ▦  Wood - 3mm Cutting           ▾ ]
 Power           45 %                Speed     5 mm/s
                                   [Cancel] [Confirm]
 ```
