@@ -36,7 +36,7 @@ describe('manipulate layers (basic)', () => {
     cy.get(`div[class*="${layerColorPickerPrefix}color"]`).should(
       'have.attr',
       'style',
-      'background: rgb(33, 92, 182);',
+      'background: rgb(49, 104, 235);',
     );
   });
 

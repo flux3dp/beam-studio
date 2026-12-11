@@ -6,7 +6,7 @@ import classNames from 'classnames';
 import { match } from 'ts-pattern';
 
 import colorConstants, { CMYK, objectsColorPresets } from '@core/app/constants/color-constants';
-import { layerPaletteColors } from '@core/app/constants/layerColorPalette';
+import { getLayerPaletteColor, layerPaletteColors } from '@core/app/constants/layerColorPalette';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './ColorPicker.module.scss';
@@ -60,6 +60,8 @@ const ColorPicker = ({
       .with('layer', () => layerPaletteColors)
       .otherwise(() => objectsColorPresets);
 
+    const checkedPreset = colorPresets === 'layer' ? getLayerPaletteColor(color) : color;
+
     return (
       <div
         onClick={(e) => e.stopPropagation()}
@@ -89,7 +91,7 @@ const ColorPicker = ({
           {presets.map((preset) => (
             <div
               className={classNames(styles['preset-block'], styles.color, {
-                [styles.checked]: preset === color,
+                [styles.checked]: preset === checkedPreset,
                 [styles.printing]: isForPrinter,
               })}
               key={preset}

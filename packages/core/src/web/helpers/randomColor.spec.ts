@@ -19,21 +19,21 @@ describe('default colour of a new layer', () => {
 
     mockGetAllLayers.mockImplementation(() => layersOf(document));
 
-    for (let i = 0; i < 5; i += 1) document.push(randomColor.getColor());
+    for (let i = 0; i < layerPaletteColors.length; i += 1) document.push(randomColor.getColor());
 
-    expect(document).toEqual(['#333333', '#215CB6', '#B53031', '#3C9D6A', '#AA8D27']);
+    expect(document).toEqual(layerPaletteColors);
   });
 
   test('skips the colours the document already uses, whatever their case, and ignores layers without one', () => {
-    mockGetAllLayers.mockReturnValue(layersOf(['#333333', '#215cb6', null, '#B53031', '#FF0000']));
+    mockGetAllLayers.mockReturnValue(layersOf(['#333', '#215cb6', null, '#D71A29', '#FF0000']));
 
-    expect(randomColor.getColor()).toBe('#3C9D6A');
+    expect(randomColor.getColor()).toBe('#008759');
   });
 
   test('fills a gap before going on', () => {
     mockGetAllLayers.mockReturnValue(layersOf(['#333333', '#B53031']));
 
-    expect(randomColor.getColor()).toBe('#215CB6');
+    expect(randomColor.getColor()).toBe('#3168EB');
   });
 
   test('carries on and wraps once every colour is taken; reset starts over', () => {

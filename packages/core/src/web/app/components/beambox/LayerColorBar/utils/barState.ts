@@ -1,6 +1,11 @@
 import { laserModules } from '@core/app/constants/layer-module/layer-modules';
 import type { LayerColorKey } from '@core/app/constants/layerColorPalette';
-import { layerColorPalette, normalizeLayerColor } from '@core/app/constants/layerColorPalette';
+import {
+  getLayerPaletteColor,
+  getLayerPaletteSlot,
+  layerColorPalette,
+  normalizeLayerColor,
+} from '@core/app/constants/layerColorPalette';
 import type { Layer } from '@core/app/svgedit/layer/layer';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 
@@ -64,8 +69,7 @@ export const getBarLayers = (layers: Layer[]): BarLayer[] =>
 const pick = (layers: BarLayer[], currentLayerName: null | string): BarLayer | undefined =>
   layers.find((layer) => layer.name === currentLayerName) ?? layers.at(-1);
 
-export const resolveTarget = (color: string, layers: BarLayer[], currentLayerName: null | string): SwatchTarget => {
-  const matches = layers.filter((layer) => layer.color === color);
+const pickTarget = (matches: BarLayer[], currentLayerName: null | string): SwatchTarget => {
   const usable = pick(
     matches.filter((layer) => !layer.locked && layer.visible),
     currentLayerName,
@@ -78,49 +82,61 @@ export const resolveTarget = (color: string, layers: BarLayer[], currentLayerNam
   return blocked ? { name: blocked.name, type: 'blocked' } : { type: 'new' };
 };
 
-const toSwatch = (
+/** The pill addresses exact document paint. A popover slot can reach either generation. */
+export const resolveTarget = (
   color: string,
-  key: LayerColorKey | null,
-  number: null | number,
   layers: BarLayer[],
   currentLayerName: null | string,
-): Swatch => {
-  const matches = layers.filter((layer) => layer.color === color);
+  match: 'paint' | 'slot' = 'slot',
+): SwatchTarget => {
+  if (match === 'paint') {
+    const paint = normalizeLayerColor(color);
+    const exact = layers.filter((layer) => layer.color === paint);
 
-  return {
-    color,
-    current: matches.some((layer) => layer.name === currentLayerName),
-    key,
-    layers: matches.map((layer) => layer.name),
-    number,
-    target: resolveTarget(color, layers, currentLayerName),
-  };
+    if (exact.length) return pickTarget(exact, currentLayerName);
+    // The painted layer can disappear between rendering and clicking. Recheck its slot before creating one.
+  }
+
+  const slotColor = getLayerPaletteColor(color);
+
+  return pickTarget(layers.filter((layer) => getLayerPaletteColor(layer.color) === slotColor), currentLayerName);
 };
 
-/**
- * Every swatch the bar knows: the twenty palette colours in their fixed order (the Move to list),
- * and one swatch for every other colour a laser layer has, in layer order from the bottom.
- */
-export const buildSwatches = (
-  layers: BarLayer[],
-  currentLayerName: null | string,
-): { extra: Swatch[]; palette: Swatch[] } => {
-  const paletteColors = new Set<string>(layerColorPalette.map(({ hex }) => hex));
-  const extraColors = [...new Set(layers.map((layer) => layer.color).filter((color) => !paletteColors.has(color)))];
+const groupLayers = (layers: BarLayer[], keyOf: (paint: string) => string) => {
+  const groups = new Map<string, BarLayer[]>();
 
-  return {
-    extra: extraColors.map((color) => toSwatch(color, null, null, layers, currentLayerName)),
-    palette: layerColorPalette.map(({ hex, key }, index) => toSwatch(hex, key, index + 1, layers, currentLayerName)),
-  };
+  for (const layer of layers) {
+    const key = keyOf(layer.color);
+    const group = groups.get(key);
+
+    if (group) group.push(layer);
+    else groups.set(key, [layer]);
+  }
+
+  return groups;
 };
 
-/**
- * The swatches on the pill: only the colours a layer has, palette colours in palette order and then
- * the document's other colours. A document whose laser layers all went (or has none) still shows
- * black 1, the colour of the default layer, so there is always a swatch to click.
- */
-export const getPillSwatches = ({ extra, palette }: { extra: Swatch[]; palette: Swatch[] }): Swatch[] => {
-  const used = [...palette, ...extra].filter((swatch) => swatch.layers.length > 0);
+export const buildSwatches = (layers: BarLayer[], currentLayerName: null | string) => {
+  const byPaint = groupLayers(layers, normalizeLayerColor);
+  const bySlot = groupLayers(layers, getLayerPaletteColor);
+  const swatch = (color: string, matches: BarLayer[]): Swatch => {
+    const slot = getLayerPaletteSlot(color);
 
-  return used.length ? used : [palette[0]];
+    return {
+      color,
+      current: matches.some((layer) => layer.name === currentLayerName),
+      key: slot?.key ?? null,
+      layers: matches.map((layer) => layer.name),
+      number: slot?.number ?? null,
+      target: pickTarget(matches, currentLayerName),
+    };
+  };
+  const palette = layerColorPalette.map(({ hex }) => swatch(hex, bySlot.get(hex) ?? []));
+  // Stable sort keeps layer order within one slot and among the unnumbered custom colours.
+  const afterPalette = palette.length + 1;
+  const pill = Array.from(byPaint, ([paint, group]) => swatch(paint, group)).sort(
+    (a, b) => (a.number ?? afterPalette) - (b.number ?? afterPalette),
+  );
+
+  return { palette, pill: pill.length ? pill : [palette[0]] };
 };

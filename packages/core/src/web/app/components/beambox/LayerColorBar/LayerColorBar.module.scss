@@ -1,16 +1,5 @@
 @use '@core/styles/variables' as variables;
 
-// The same dark glass pill as the Estimate time button and the zoom control (TimeEstimationButton,
-// CanvasControl): 40 px high, 44 px where they grow to 44 px too (touch, a narrow window or editor).
-// Each swatch sits in a cell as high as the pill less 4 px on either side, so the first swatch and
-// the Move to button are concentric with the pill's round ends.
-$pill-height: 40px;
-$cell: 32px;
-$chip: 24px;
-$pill-height-touch: 44px;
-$cell-touch: 40px;
-$chip-touch: 28px;
-
 @mixin touch-sized {
   @container (max-width: 600px) {
     @content;
@@ -27,15 +16,15 @@ $chip-touch: 28px;
   align-items: center;
   min-width: 0;
   max-width: 100%;
-  min-height: $pill-height;
-  padding: 0 4px;
-  // half the height: a pill on one row, a rounded box when many colours wrap onto a second
+  min-height: 40px;
+  // Both end controls are centred on the caps, despite their different widths.
+  padding: 0 4px 0 2px;
   border-radius: 20px;
   background-color: rgba(0, 0, 0, 0.6);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.1),
     0 1px 3px rgba(0, 0, 0, 0.14);
-  color: #ffffff;
+  color: white;
   pointer-events: auto;
 
   &.disabled > * {
@@ -43,7 +32,7 @@ $chip-touch: 28px;
   }
 
   @include touch-sized {
-    min-height: $pill-height-touch;
+    min-height: 44px;
     padding: 0 2px;
     border-radius: 22px;
   }
@@ -54,6 +43,7 @@ $chip-touch: 28px;
   flex-wrap: wrap;
   min-width: 0;
   padding: 4px 0;
+  row-gap: 4px;
 
   @include touch-sized {
     padding: 2px 0;
@@ -62,85 +52,62 @@ $chip-touch: 28px;
 
 .cell {
   position: relative;
-  display: flex;
+  display: grid;
   flex: none;
-  align-items: center;
-  justify-content: center;
-  width: $cell;
-  height: $cell;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px;
+  height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background-color: transparent;
+  border-radius: 12px;
+  background: transparent;
   color: inherit;
+  font-family: inherit;
   cursor: pointer;
-  transition: background-color 0.12s ease-out;
 
   &:disabled {
     cursor: default;
-  }
-
-  // the pill keeps one quiet tone: its controls answer the pointer with a light wash, as the zoom
-  // control's do
-  &:enabled:hover {
-    background-color: rgba(255, 255, 255, 0.16);
-  }
-
-  &:enabled:active {
-    background-color: rgba(255, 255, 255, 0.24);
   }
 
   &:focus-visible {
     z-index: 1;
     outline: 2px solid variables.$focus-edge-color;
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px #ffffff;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
+    box-shadow: 0 0 0 2px white;
   }
 
   @include touch-sized {
-    width: $cell-touch;
-    height: $cell-touch;
+    width: 40px;
+    height: 40px;
   }
 }
 
-// Colour balls, not boxes: flat round swatches in their own colour (inline background-color).
 .chip {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: $chip;
-  height: $chip;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  // a fine light edge keeps a dark colour (black, navy) apart from the dark glass
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  // every number is white; a faint shade keeps it legible on the lighter colours (green, sky blue, rose)
-  text-shadow: 0 0 2px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
 
-
-  // the colour of the current layer: a ring clear of the swatch, inside the cell
   .current & {
-    outline: 2px solid #ffffff;
-    outline-offset: 2px;
-  }
-
-  @include touch-sized {
-    width: $chip-touch;
-    height: $chip-touch;
-    font-size: 12px;
+    box-shadow:
+      0 0 0 2px rgba(0, 0, 0, 0.5),
+      0 0 0 3px white;
   }
 }
 
 .number {
-  pointer-events: none;
+  color: white;
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 16px;
+  // Paint the contour behind the glyph so white counters and stems stay open on gold.
+  -webkit-text-stroke: 2px rgba(0, 0, 0, 0.24);
+  paint-order: stroke fill;
 }
 
 .divider {
@@ -148,7 +115,8 @@ $chip-touch: 28px;
   width: 1px;
   height: 16px;
   margin: 0 4px;
-  background-color: rgba(255, 255, 255, 0.3);
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.24);
 }
 
 .anchor {
@@ -156,65 +124,121 @@ $chip-touch: 28px;
   flex: none;
 }
 
-.move svg {
-  width: 20px;
-  height: 20px;
+.move {
+  width: 32px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.09);
+
+  &[aria-expanded='true'] {
+    background: rgba(255, 255, 255, 0.22);
+  }
+
+  svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+
+  @include touch-sized {
+    width: 40px;
+  }
 }
 
-// The Move to list: all twenty colours in two rows of ten, on the white popover surface. It keeps
-// the 32 px cells on touch screens too, so ten still fit across a phone.
-.popover :global(.ant-popover-inner) {
-  padding: 8px;
+.popover {
+  max-width: calc(100vw - 16px);
+
+  :global(.ant-popover-inner) {
+    padding: 8px;
+    border-radius: 16px;
+    background: white;
+    box-shadow:
+      0 0 0 1px rgba(0, 0, 0, 0.07),
+      0 4px 16px rgba(0, 0, 0, 0.12);
+  }
 }
 
 .list {
   display: grid;
-  grid-template-columns: repeat(10, $cell);
+  grid-template-columns: repeat(10, 36px);
   row-gap: 4px;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
 
   .cell {
-    // the swatch on top, the in-use dot under it
-    align-items: flex-start;
-    width: $cell;
-    height: 40px;
+    height: 48px;
     padding-top: 4px;
+    align-items: start;
     border-radius: 8px;
 
-    &:enabled:hover {
-      background-color: rgba(0, 0, 0, 0.06);
-    }
-
-    &:enabled:active {
-      background-color: rgba(0, 0, 0, 0.1);
-    }
-
     &:focus-visible {
-      outline-offset: 0;
+      outline-offset: -2px;
       box-shadow: none;
     }
   }
 
   .chip {
-    width: $chip;
-    height: $chip;
-    // on the white popover a hairline keeps the lighter balls round
-    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
-    font-size: 11px;
+    box-shadow: none;
   }
 
   .current .chip {
-    outline-color: variables.$primary-gray;
+    box-shadow:
+      0 0 0 2px white,
+      0 0 0 4px currentColor;
+  }
+
+  @include touch-sized {
+    grid-template-columns: repeat(10, 40px);
   }
 }
 
-// a layer has this colour
 .in-use {
   position: absolute;
   bottom: 4px;
-  left: 50%;
+  left: calc(50% - 2px);
   width: 4px;
   height: 4px;
-  margin-left: -2px;
   border-radius: 50%;
-  background-color: variables.$primary-gray;
+  background: variables.$primary-gray;
+}
+
+@media (hover: hover) {
+  .cell:enabled:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+
+  .list .cell:enabled:hover {
+    background: rgba(variables.$primary-blue, 0.07);
+  }
+}
+
+.cell:enabled:active {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.list .cell:enabled:active {
+  background: rgba(variables.$primary-blue, 0.12);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cell {
+    transition: background-color 120ms ease-out;
+  }
+
+  .chip,
+  .move svg {
+    transition: transform 120ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .cell:enabled:hover .chip {
+      transform: scale(1.04);
+    }
+  }
+
+  .cell:enabled:active .chip,
+  .move:enabled:active svg {
+    transform: scale(0.94);
+  }
 }

@@ -585,7 +585,7 @@
     "packages/core/src/web/app/constants/canvasOverlay.ts": 1,
     "packages/core/src/web/app/constants/color-constants.ts": 29,
     "packages/core/src/web/app/constants/element-panel-constants.tsx": 7,
-    "packages/core/src/web/app/constants/layerColorPalette.ts": 24,
+    "packages/core/src/web/app/constants/layerColorPalette.ts": 43,
     "packages/core/src/web/app/contexts/MonitorContext.tsx": 3,
     "packages/core/src/web/app/icons/icons.tsx": 3,
     "packages/core/src/web/app/pages/Home.module.scss": 9,

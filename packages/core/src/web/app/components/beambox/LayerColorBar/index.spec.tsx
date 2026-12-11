@@ -199,6 +199,19 @@ describe('LayerColorBar', () => {
       expect(mockApplySwatch).toHaveBeenLastCalledWith('#B53031', { name: 'Cut', type: 'blocked' });
     });
 
+    test('rechecks the slot when a legacy paint disappears before the click', () => {
+      setDocument([makeLayer('Old blue', '#215CB6')], 'Old blue');
+      render(<LayerColorBar />);
+
+      mockGetAllLayers.mockReturnValue([makeLayer('New blue', '#3168EB')]);
+      fireEvent.click(pillSwatch('#215CB6'));
+      expect(mockApplySwatch).toHaveBeenLastCalledWith('#215CB6', { name: 'New blue', type: 'layer' });
+
+      mockGetAllLayers.mockReturnValue([]);
+      fireEvent.click(pillSwatch('#215CB6'));
+      expect(mockApplySwatch).toHaveBeenLastCalledWith('#3168EB', { type: 'new' });
+    });
+
     test('with the mouse gives the keyboard back to the canvas; Enter and Space keep focus on the swatch', () => {
       render(<LayerColorBar />);
 
@@ -241,12 +254,12 @@ describe('LayerColorBar', () => {
       );
       expect(listSwatches().filter((button) => button.querySelector('.in-use'))).toEqual([
         listSwatch('#333333'),
-        listSwatch('#B53031'),
+        listSwatch('#D71A29'),
       ]);
-      expect(listSwatch('#B53031')).toHaveAttribute('aria-current', 'true');
-      expect(listSwatch('#3C9D6A')).toHaveAccessibleName('Green 4: new layer');
+      expect(listSwatch('#D71A29')).toHaveAttribute('aria-current', 'true');
+      expect(listSwatch('#008759')).toHaveAccessibleName('Green 4: new layer');
       // opened on the current colour
-      expect(listSwatch('#B53031')).toHaveFocus();
+      expect(listSwatch('#D71A29')).toHaveFocus();
     });
 
     test('a pick with the pointer applies the colour, closes the list and hands the keyboard back', async () => {
@@ -254,10 +267,10 @@ describe('LayerColorBar', () => {
       await openList();
 
       // the button pressed takes focus, as a browser gives it on mouse down
-      act(() => listSwatch('#3C9D6A').focus());
-      fireEvent.click(listSwatch('#3C9D6A'), { detail: 1 });
+      act(() => listSwatch('#008759').focus());
+      fireEvent.click(listSwatch('#008759'), { detail: 1 });
       await settle();
-      expect(mockApplySwatch).toHaveBeenLastCalledWith('#3C9D6A', { type: 'new' });
+      expect(mockApplySwatch).toHaveBeenLastCalledWith('#008759', { type: 'new' });
       expect(moveButton()).toHaveAttribute('aria-expanded', 'false');
       expect(document.activeElement).toBe(document.body);
     });
@@ -267,17 +280,17 @@ describe('LayerColorBar', () => {
       render(<LayerColorBar />);
       await openList();
 
-      fireEvent.click(listSwatch('#B53031'), { detail: 1 });
-      expect(mockApplySwatch).toHaveBeenLastCalledWith('#B53031', { name: 'Cut', type: 'layer' });
+      fireEvent.click(listSwatch('#D71A29'), { detail: 1 });
+      expect(mockApplySwatch).toHaveBeenLastCalledWith('#D71A29', { name: 'Cut', type: 'layer' });
     });
 
     test('a pick with Enter or Space closes the list and puts focus back on the button', async () => {
       render(<LayerColorBar />);
       await openList();
 
-      fireEvent.click(listSwatch('#AA8D27'), { detail: 0 });
+      fireEvent.click(listSwatch('#B28200'), { detail: 0 });
       await settle();
-      expect(mockApplySwatch).toHaveBeenLastCalledWith('#AA8D27', { type: 'new' });
+      expect(mockApplySwatch).toHaveBeenLastCalledWith('#B28200', { type: 'new' });
       expect(moveButton()).toHaveAttribute('aria-expanded', 'false');
       expect(moveButton()).toHaveFocus();
     });

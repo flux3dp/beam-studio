@@ -1,4 +1,5 @@
 import {
+  getLayerPaletteSlot,
   layerColorBarBackground,
   layerColorPalette,
   layerPaletteColors,
@@ -79,10 +80,27 @@ describe('layer colour palette', () => {
     expect(layerPaletteColors[0]).toBe('#333333');
   });
 
-  test('every colour is at least 3:1 against the white work area and against the bar', () => {
-    layerPaletteColors.forEach((hex) => {
-      expect(contrast(hex, '#FFFFFF')).toBeGreaterThanOrEqual(3);
+  test('both generations map to the original twenty slots, including short-form charcoal', () => {
+    const legacy = [
+      '#333333', '#215CB6', '#B53031', '#3C9D6A', '#AA8D27', '#B75F21', '#3B9CA5', '#9E3A93', '#838383', '#213A7E',
+      '#721C1C', '#256637', '#7A7632', '#7B461E', '#448DD4', '#672675', '#555555', '#CD6F87', '#7A58B7', '#267D81',
+    ];
+
+    layerPaletteColors.forEach((hex, index) => {
+      const slot = getLayerPaletteSlot(hex);
+
+      expect(slot).toMatchObject({ hex, number: index + 1 });
+      expect(getLayerPaletteSlot(legacy[index].toLowerCase())).toBe(slot);
+    });
+    expect(getLayerPaletteSlot(' #333 ')?.number).toBe(1);
+    expect(getLayerPaletteSlot('#215CB7')).toBeUndefined();
+  });
+
+  test('lines contrast on white and both light surrounds, with white numeral contrast measured on the fill', () => {
+    layerColorPalette.forEach(({ hex, key }) => {
+      expect(contrast(hex, '#FFFFFF')).toBeGreaterThanOrEqual(key === 'yellow' ? 3.4 : 4.5);
       expect(contrast(hex, layerColorBarBackground)).toBeGreaterThanOrEqual(3);
+      expect(contrast(hex, '#F0F0F0')).toBeGreaterThanOrEqual(3);
     });
   });
 
@@ -94,12 +112,12 @@ describe('layer colour palette', () => {
     }
   });
 
-  // the documented minimums are 11.6, 7.0, 7.0 and 9.5 (docs/prd/layer-color-bar.md)
+  // the documented minimums are 12.18, 7.56, 7.38 and 9.72 (docs/prd/layer-color-bar.md)
   test.each([
-    ['normal', 11],
-    ['protan', 6.9],
-    ['deutan', 6.9],
-    ['tritan', 9],
+    ['normal', 12],
+    ['protan', 7.5],
+    ['deutan', 7.3],
+    ['tritan', 9.7],
   ])('neighbours on the bar stay apart for %s vision', (vision, minimum) => {
     for (let i = 0; i < layerPaletteColors.length - 1; i += 1) {
       expect(distance(layerPaletteColors[i], layerPaletteColors[i + 1], vision)).toBeGreaterThanOrEqual(minimum);

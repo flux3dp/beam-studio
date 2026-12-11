@@ -6,6 +6,7 @@ import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
+import { getLayerPaletteColor } from '@core/app/constants/layerColorPalette';
 import { getLayerColorBarLabels } from '@core/app/lang/layerColorBarLabels';
 import type { CanvasMouseMode } from '@core/app/stores/canvas/canvasStore';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
@@ -19,7 +20,7 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './LayerColorBar.module.scss';
 import { applySwatch } from './utils/applySwatch';
 import type { Swatch } from './utils/barState';
-import { buildSwatches, getBarLayers, getPillSwatches, resolveTarget } from './utils/barState';
+import { buildSwatches, getBarLayers, resolveTarget } from './utils/barState';
 
 /** Canvas states in which layers are not what the user is working on: the pill stays, disabled. */
 const inactiveMouseModes = new Set<CanvasMouseMode>([
@@ -100,12 +101,11 @@ const LayerColorBar = (): React.ReactNode => {
   const [focused, setFocused] = useState<null | string>(null);
   const [open, setOpen] = useState(false);
 
-  const swatches = useMemo(
+  const { palette, pill: shown } = useMemo(
     () => buildSwatches(getBarLayers(layers), currentLayerName),
     // eslint-disable-next-line hooks/exhaustive-deps -- re-read the layer attributes after every history step
     [layers, currentLayerName, historyVersion],
   );
-  const shown = getPillSwatches(swatches);
   const stops = [...shown.map((swatch) => swatch.color), MOVE];
   // one Tab stop: the item last focused, else the current layer's swatch, else the first
   const active =
@@ -135,9 +135,10 @@ const LayerColorBar = (): React.ReactNode => {
       swatch.color,
       getBarLayers(layerManager.getAllLayers()),
       layerManager.getCurrentLayerName(),
+      inList ? 'slot' : 'paint',
     );
 
-    applySwatch(swatch.color, target);
+    applySwatch(target.type === 'new' ? getLayerPaletteColor(swatch.color) : swatch.color, target);
 
     // a pointer click hands the keyboard back to the canvas (Delete, arrow keys, undo); Enter and
     // Space keep it on the pill, so another colour can be tried. A pick in the list closes it.
@@ -166,7 +167,7 @@ const LayerColorBar = (): React.ReactNode => {
         tabIndex={inList || active === swatch.color ? 0 : -1}
         type="button"
       >
-        <span className={styles.chip} style={{ backgroundColor: swatch.color }}>
+        <span className={styles.chip} style={{ backgroundColor: swatch.color, color: swatch.color }}>
           {swatch.number !== null && (
             <span aria-hidden className={styles.number}>
               {swatch.number}
@@ -202,7 +203,7 @@ const LayerColorBar = (): React.ReactNode => {
       }}
       role="group"
     >
-      {swatches.palette.map((swatch) => renderSwatch(swatch, true))}
+      {palette.map((swatch) => renderSwatch(swatch, true))}
     </div>
   );
 
@@ -272,11 +273,11 @@ const LayerColorBar = (): React.ReactNode => {
                 {/* an arrow into a box: the selection goes into the colour picked */}
                 <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
                   <path
-                    d="M11 4.5h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3M4 10h8.5M9.5 7l3 3-3 3"
+                    d="M12 3.5h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3M3 10h9m-3.5-3.5L12 10l-3.5 3.5"
                     stroke="currentColor"
                     strokeLinecap="round"
                     strokeLinejoin="round"
-                    strokeWidth="1.6"
+                    strokeWidth="1.5"
                   />
                 </svg>
               </button>

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | First built 2026-12-11 as a full-width row under the canvas (branch simon); redesigned the same day as a mini pill at the bottom left of the canvas (branch `simon-r2-colorbar`) — awaiting product-owner review |
+| Status | Palette and controls revised 2026-12-11 on `simon-r4-palette`. Awaiting visual review. |
 | Author | Beam Studio engineering |
 | Created | 2026-12-10 |
 | Target product | Beam Studio desktop (Electron, macOS and Windows) and web, phones included since the redesign |
@@ -13,7 +13,7 @@
 
 A small dark pill at the bottom left of the canvas, in the same glass as the Estimate time and zoom pills, shows the layer colours the document uses — black 1 in a new document — each as a swatch with its number in the palette (1–20). With nothing selected, a click on a colour makes its layer the current layer; with objects selected, it moves them to that colour's layer. A "Move to…" button at the end of the pill opens all twenty colours; picking one no layer has yet creates that layer, starting from the parameters of the layer the objects came from (or of the current layer), and moves the selection into it. A move that leaves a layer without objects deletes that layer, and the whole action is one undo step. The pill takes the place of the resolution read-out, which is gone; the resolution stays in the layer parameters and Document Settings. The pill can be turned off from the View menu, from Preferences and from its own right-click menu.
 
-The bar comes with a new set of twenty default layer colours: the families and the order of LightBurn's palette, with the saturation taken down and every colour dark enough to be read as a thin line on the white work area. The same twenty colours become the default colour sequence of new layers and the presets of the layer colour picker, so the pill, the "+" button and the picker agree. Colours already stored in a document are never changed, and import by colour keeps the file's exact colours.
+The bar comes with a new set of twenty default layer colours: the families and the order of LightBurn's palette, with hue-specific chroma and enough contrast for thin lines on both the white work area and the grey surround. The same twenty colours become the default colour sequence of new layers and the presets of the layer colour picker, so the pill, the "+" button and the picker agree. Colours already stored in a document are never changed, and import by colour keeps the file's exact colours.
 
 The first build (2026-12-10/11) was a full-width row of all twenty swatches under the canvas, LightBurn-style. The product owner replaced it with the mini pill on 2026-12-11 (decisions 8–16); the sections below describe the pill, and what the row did is kept only where a decision records it.
 
@@ -71,9 +71,9 @@ LightBurn's palette, from the documentation above, with the contrast of each col
 | 09 | `#0000A0` | 13.93 | 20 | `#D33F6A` | 4.48 | T2 | `#0C96D9` | 3.29 |
 | 10 | `#A00000` | 8.42 | 21 | `#8CD78C` | 1.72 | | | |
 
-Beam Studio's default sequence today (`app/constants/color-constants.ts:100-118`), seventeen Material Design colours: `#333333` 12.63, `#3F51B5` 6.87, `#F44336` 3.68, `#FFC107` 1.63, `#8BC34A` 2.10, `#2196F3` 3.12, `#009688` 3.67, `#FF9800` 2.16, `#CDDC39` 1.51, `#00BCD4` 2.30, `#FFEB3B` 1.22, `#E91E63` 4.35, `#673AB7` 7.33, `#03A9F4` 2.63, `#9C27B0` 6.30, `#607D8B` 4.37, `#9E9E9E` 2.68. Eight of the seventeen are below 3:1; the fourth layer a user adds is drawn in a yellow at 1.63:1.
+Beam Studio's default sequence before the colour bar (`app/constants/color-constants.ts:100-118`), seventeen Material Design colours: `#333333` 12.63, `#3F51B5` 6.87, `#F44336` 3.68, `#FFC107` 1.63, `#8BC34A` 2.10, `#2196F3` 3.12, `#009688` 3.67, `#FF9800` 2.16, `#CDDC39` 1.51, `#00BCD4` 2.30, `#FFEB3B` 1.22, `#E91E63` 4.35, `#673AB7` 7.33, `#03A9F4` 2.63, `#9C27B0` 6.30, `#607D8B` 4.37, `#9E9E9E` 2.68. Eight of the seventeen are below 3:1; the fourth layer a user adds is drawn in a yellow at 1.63:1.
 
-### Layers and layer colours in Beam Studio today
+### Layers and layer colours before the colour bar
 
 - A layer is a `<g class="layer">` in `#svgcontent` with its name in `<title>`. Its colour is `data-color`; `data-lock="true"`, `display="none"`, `data-fullcolor` and `data-module` hold the lock, visibility, full-colour flag and module (`app/svgedit/layer/layer.ts:73-119,158,194`). All five attributes are already whitelisted in `packages/core/public/js/lib/svgeditor/sanitize.js:186-200`.
 - `layerManager` is the only writer of layer state; `useLayerStore` holds `layers`, `currentLayerName` and `selectedLayers` for React (`app/stores/layer/layerStore.ts`). `layerManager.createLayer` appends the new layer on top and makes it current (`app/svgedit/layer/layerManager.ts:373-393`).
@@ -169,16 +169,16 @@ Operate: clear the selection (Escape or click empty canvas); click a swatch on t
 ### 4. Read the document from the pill
 
 - **AC4.1 Colours in use.** The pill has one swatch for each colour at least one laser layer has: palette colours in palette order (whatever the order of the layers), then colours outside the palette in layer order from the bottom. A palette colour no laser layer has is not on the pill. With no laser layer at all, the pill shows black 1.
-- **AC4.2 Numbers.** Each palette swatch carries its palette number, 1–20 (the order of the table in Design), centred, in 11 px semibold tabular figures (12 px on touch): white on the darker colours, and a deep shade of the colour itself (black at 78 % over it) on green 4, yellow 5, cyan 7, gray 9, sky blue 15 and rose 18, where white would read worse. A colour outside the palette has no number.
-- **AC4.3 Current.** The swatch of the current layer's colour has a 2 px white ring 2 px outside it. The ring moves nothing.
+- **AC4.2 Numbers.** Every palette swatch shows its slot (1–20) in centred, white 12 px semibold tabular figures. A saved shade and the new shade of a slot carry the same number. Custom colours have no number.
+- **AC4.3 Current.** A fine white ring with a dark inner gap identifies the current layer on the pill. The popover uses a ring in the swatch colour with a white gap. Neither ring changes layout.
 - **AC4.4 Names.** Hovering or focusing a swatch shows the colour name, its number and what a click reaches: `Blue 2: Layer 2`; with several layers, their names from bottom to top separated by commas; `Red 3: new layer` when no layer has it; `#FF6600: Imported` for a colour outside the palette. In Traditional Chinese: `藍色 2：圖層 2`, `紅色 3：新增圖層`.
 - **AC4.5 Always current.** The swatches, marks and names follow layer creation, deletion, recolouring, renaming, lock and visibility changes, a change of current layer, undo and redo, and opening another file, without reloading.
-- **AC4.6 The Move to list.** The button at the end of the pill is called "Move to…" (移動到…) while objects are selected and "All colors…" (所有顏色…) otherwise, in its tooltip and its accessible name. A click opens a popover above it with the twenty palette colours, numbered, in two rows of ten; a 4 px dark dot under each colour a laser layer has; a dark ring around the current layer's colour; tooltips as in AC4.4. A pick closes the popover; so does a second click on the button, a click elsewhere or Escape.
+- **AC4.6 The Move to list.** The button at the end of the pill is called "Move to…" (移動到…) while objects are selected and "All colors…" (所有顏色…) otherwise, in its tooltip and its accessible name. A click opens a popover above it with the twenty palette colours, numbered, in two rows of ten; a 4 px dark dot under each colour a laser layer has; a matching coloured ring around the current slot; tooltips as in AC4.4. A pick closes the popover; so does a second click on the button, a click elsewhere or Escape.
 - *Edge:* twenty layers in twenty colours: twenty numbered swatches, wrapping as AC1.5 says when the canvas is narrow; every colour in the list has a dot.
 
 ### 5. Work without a mouse
 
-- **AC5.1 One Tab stop.** Tab reaches the pill once (on the current layer's swatch, or the item focused last) and leaves it with the next Tab. Arrow Left and Right move between the swatches and the Move to button and wrap around; Home and End jump to the ends. The focused item has a 2 px blue ring outside a 2 px white band, which reads differently from the white current-layer ring.
+- **AC5.1 One Tab stop.** Tab reaches the pill once (on the current layer's swatch, or the item focused last) and leaves it with the next Tab. Arrow Left and Right move between the swatches and the Move to button and wrap around; Home and End jump to the ends. The focused item has a blue outline outside a white band around the button, which reads differently from the white current-layer ring.
 - **AC5.2 Activation.** Enter or Space does what a click does. Focus stays on the swatch afterwards and the selection is kept, so a second colour can be tried at once. A mouse click does not leave focus on the swatch: the keyboard goes back to the canvas, so Delete, the arrow keys and undo act on the selection right away.
 - **AC5.3 No side effects.** Arrow keys pressed in the pill or its list do not nudge the selected objects, and Enter or Space trigger no canvas shortcut.
 - **AC5.4 Names.** The pill is a toolbar named "Layer Color Bar". Each swatch is a button named as in AC4.4; the current one says so, `Blue 2: Layer 2 (current layer)`, and is marked as current (`aria-current`). The Move to button reports whether its list is open (`aria-expanded`) and which element it controls.
@@ -186,10 +186,12 @@ Operate: clear the selection (Escape or click empty canvas); click a swatch on t
 
 ### 6. Add layers the usual way
 
-- **AC6.1 New document.** Layer 1 is `#333333`, as before. "+" then gives `#215CB6`, `#B53031`, `#3C9D6A` and so on in palette order.
+- **AC6.1 New document.** Layer 1 is `#333333`, as before. "+" then gives `#3168EB`, `#D71A29`, `#008759` and so on in palette order.
 - **AC6.2 First free colour.** A new layer without a given colour gets the first palette colour that no layer of the document uses; when all twenty are in use, the sequence continues from where it stopped and wraps. *Edge:* after opening a file that already uses black, blue and red, "+" gives green, not a second blue.
 - **AC6.3 Picker presets.** The colour picker of a laser layer in the Layers panel offers the twenty palette colours as presets, in two rows of ten, above the free picker. Printing layers keep their ink presets; the fill and stroke pickers keep their nine presets.
 - **AC6.4 Existing colours stay.** Opening a document made before this change shows every layer in its stored colour. Importing an SVG "by color" names and colours each layer by the file's exact colour, and a DXF layer keeps its own colour. Layers created with a fixed colour by a feature (pass-through guide marks, keychain, stamp, Print and Cut, material test) keep that colour.
+
+- **AC6.5 Mixed generations.** Open a document with layers in both blues from the table below. Each actual blue appears on the pill as 2 and selects its own layer. The single blue slot in Move to lists both names, follows AC2.3 and shows the in-use dot. “+” considers blue occupied. Open an old blue layer’s colour picker and confirm without selecting a preset. Its saved colour stays the old blue. Explicitly picking blue 2 applies the new hex.
 
 ## Must not change
 
@@ -229,7 +231,15 @@ Every shared file the design touches, with its callers and the behaviour each mu
 
 **`interfaces/ILang.ts`, `app/lang/*.ts` (all 23)** — `resolution.readout` removed (only `DpiInfo` read it; `resolution.title` and `resolution.values` stay for `RightPanel/ConfigPanel/DpiBlock.tsx` and Preferences → Engraving); `layer_color_bar.more` removed (the More button is gone); `layer_color_bar.all_colors`, `move_to` and `numbered_color` added in `en.ts` and `zh-tw.ts`. No other key changes. The other 21 files lack the three new keys until they are translated, and the type check says so; they must be filled before release (a language with the block but without a key would show no Move to name).
 
-**`app/constants/layerColorPalette.ts`** — comment of `layerColorBarBackground` only; values and order unchanged.
+**`app/constants/layerColorPalette.ts`** — decision 19 revises the document paint and adds exact legacy aliases.
+
+- `app/constants/color-constants.ts` — exposes current hexes in their established order through `randomLayerColors`.
+- `helpers/randomColor.ts` — skips occupied slots in either generation and cycles through current hexes when full.
+- `app/widgets/ColorPicker.tsx` — layer presets show the new paint. The check mark recognises old paint and OK preserves it until a preset is picked.
+- `LayerColorBar/utils/barState.ts` — preserves document paint on the pill and resolves preset use on the active canvas.
+- `app/svgedit/canvases/canvasManager.ts` — a new canvas starts with black 1.
+- `app/svgedit/canvases/moveLayersToCanvas.ts` — a source canvas emptied by a move gets black 1.
+- `helpers/designTokens/colourLiteralAllowances.json` — the inventory includes the palette and its historical document paints.
 
 **`app/constants/color-constants.ts`** — `randomLayerColors` takes the new palette.
 
@@ -278,32 +288,22 @@ The pill (`LayerColorBar/index.tsx`) is the left item of the canvas's bottom ove
 
 ### The pill
 
-The same glass as `TimeEstimationButton` and `CanvasControl`, and the same height in every case they change height (`LayerColorBar/LayerColorBar.module.scss`). Sizes are on the 4 px scale.
+The canvas chip, layer pill, Estimate time and zoom share a 40 px baseline, 60% black glass and a small downward shadow. The overlay supplies the 8 px horizontal gap and 4 px gap between wrapped rows. On a coarse pointer or in a narrow editor the pill grows to 44 px.
 
-| Part | Fine pointer | Coarse pointer, window or canvas ≤ 600 px |
+| Part | Fine pointer | Coarse pointer or narrow window |
 | --- | --- | --- |
-| Pill | min-height 40 px, radius 20 px (a pill on one row, a rounded box when wrapped), padding 0 4 px; `rgba(0, 0, 0, 0.6)`; `box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 3px rgba(0, 0, 0, 0.14)` | min-height 44 px, radius 22 px, padding 0 2 px |
-| Cell (the button and hit target) | 32 × 32 px, radius 8 px, 4 px above and below | 40 × 40 px, 2 px above and below |
-| Swatch | 24 × 24 px, radius 6 px, the layer colour, a 1 px inner edge `rgba(255, 255, 255, 0.16)` so black and navy stay apart from the glass | 28 × 28 px, radius 8 px |
-| Number | centred, 11 px, weight 600, tabular figures; white, or `rgba(0, 0, 0, 0.78)` where that contrasts more (green, yellow, cyan, gray, sky blue, rose) | 12 px |
-| Current layer | `outline: 2px solid #fff`, offset 2 px: a ring 32 px across, exactly the cell | 36 px across |
-| Hover / pressed | the cell takes a `rgba(255, 255, 255, 0.16)` / `0.24` wash, 0.12 s, no transition with reduced motion — as the zoom control's buttons | same |
-| Keyboard focus | 2 px `$focus-edge-color` outline 2 px outside the cell over a 2 px white band, as the zoom control | same |
-| Divider | 1 × 16 px `rgba(255, 255, 255, 0.3)`, 4 px each side, as in `CanvasControl` | same |
-| Move to | a cell with a 20 px white icon: an arrow entering a box (1.6 px stroke, round caps) | 40 × 40 px cell |
-| Disabled | the contents at 40 % opacity | same |
-
-- The first swatch and the Move to button sit concentric with the pill's round ends: their cells' centres are 20 px (22 px) from the ends, the pill's radius.
-- Width: 49 + 32 × n px for n colours (81 px for one, 145 px for three, 689 px for twenty); 53 + 40 × n px on touch.
-- **Numbers on the swatch**, as LightBurn draws its palette numbers: no extra width per colour, and the number is read with the colour. The ink is chosen per colour (`takesDarkNumber`, `LayerColorBar/index.tsx:56`) by WCAG contrast against white and against `#1e1e1e` (equal at a relative luminance of about 0.21); the dark ink is translucent black, so it is a deep shade of the swatch's own colour rather than a grey.
-- A colour outside the palette has an unnumbered swatch.
-- Colour is never the only cue: the number, the tooltip and the accessible name carry it too.
+| Swatch button | 36 × 32 px, 28 px flat disc | 40 × 40 px, 28 px disc |
+| Numeral | White 12 px semibold tabular figures, centred, with a fine dark contour behind the glyph | Same |
+| Current layer | 1 px white outer rim and 2 px dark gap around the disc | Same |
+| Feedback | A light wash and a slight expansion on hover, a smaller disc while pressed, a separate blue keyboard outline. Reduced motion removes scale feedback and transitions. | Press and focus feedback |
+| Move to | 32 px round button, light resting tint, centred arrow entering a bracket. A short, translucent rule separates it from the swatches. | 40 × 40 px |
+| Disabled | Contents at 40% opacity | Same |
 
 ### The Move to list
 
-An Ant Design popover (no arrow, `placement="topLeft"`, 8 px padding, white) anchored on the Move to button. A grid of ten 32 px columns and 4 px row gap: two rows, 336 × 100 px overall. Each cell is 32 × 40 px: the 24 px numbered swatch at the top (4 px down), and, when a laser layer has the colour, a 4 × 4 px `#1e1e1e` dot 4 px from the bottom — under the swatch, where a dock marks a running app. The current layer's colour has a 2 px `#1e1e1e` ring 2 px out; hover is a `rgba(0, 0, 0, 0.06)` wash, focus a 2 px blue ring at the cell's edge. The list keeps 32 px cells on touch screens so that ten fit across a 360 px phone.
+The white popover sits above its trigger. Its two rows of ten have 36 × 48 px cells, 28 px discs and 12 px of breathing room at the edges. A small graphite dot below the disc marks use. The current slot has a coloured outer rim with white between the rim and the paint. The blue keyboard outline surrounds the button, so focus and the current layer are readable independently.
 
-The button is named for what a pick does: "Move to…" while objects are selected (`useSelectedElementStore`), "All colors…" otherwise, when a pick chooses or creates a layer and moves nothing.
+Touch cells are 40 px wide. A viewport too narrow for ten cells scrolls the two rows horizontally together. Vertical arrow keys still move exactly ten positions. The button keeps the existing “Move to…” and “All colors…” labels according to selection.
 
 ### What a click does
 
@@ -330,7 +330,7 @@ Target for a colour: the layers with that colour → prefer unlocked and visible
 
 ### What the pill shows
 
-The pill derives its state from `useLayerStore` (`layers`, `currentLayerName`) and re-reads the layer attributes when `useHistoryStore`'s `version` changes, which covers recolouring, locking, hiding, module changes, undo and redo. `buildSwatches` (`utils/barState.ts:104`) gives, for the twenty palette colours (numbered 1–20) and for each other colour of a bar layer, the names of its layers (bottom to top), whether one of them is the current layer, and the target. `getPillSwatches` (`utils/barState.ts:122`) keeps those a layer uses — palette colours first in palette order, then the others in layer order — and falls back to black 1 when there are none. The list always shows the twenty palette colours.
+The pill reads the active canvas’s laser layers from `useLayerStore` and refreshes on history steps. It shows each exact document colour once, sorted by slot, then custom colours in layer order. Two shades sharing a number stay individually addressable. With no laser layers it shows black 1. The popover always shows the twenty current colours. Its names, in-use dots and current marker include layers in the corresponding legacy shade.
 
 ### Keyboard and screen readers
 
@@ -344,55 +344,43 @@ The pill derives its state from `useLayerStore` (`layers`, `currentLayerName`) a
 
 ### Default layer colours
 
-Method
+**Decision 19 · 2026-12-11.** ~~Mute all twenty LightBurn families to a common chroma ceiling and use ochre for yellow.~~ Keep the familiar order and the original charcoal. Give the lead colours more chroma where their hue supports it: cobalt and poppy sit near jade in perceptual lightness, while navy, wine and forest provide a lower register. The two grays lean cool. Saffron has the highest lightness in the set and sits between jade and burnt orange.
 
-1. **Families and order from LightBurn 00–16**, which also puts RDWorks' black, blue, red, green first and contains all eight xTool colours. Three more fill the largest hue gaps of those seventeen, taken from LightBurn 20, 25 and 27. Twenty is RDWorks' count and makes two rows of ten in the picker; LightBurn's 21–24, 28 and 29 are pastels far below 3:1 on white, and 17–19 and 26 sit close to colours already in the set.
-2. **Black stays `#333333`**, the first default colour today, so Layer 1 of every existing document matches the first swatch.
-3. **Each colour is placed in OKLCH** near the reference hue (moved by up to 19° where that separates neighbours), with chroma between 0.08 and 0.17 — LightBurn's 01–07 are between 0.14 and 0.32 — and below the sRGB limit for its lightness and hue (at most 91 % of it), so none is a fully saturated colour.
-4. **Lightness is capped** so that every colour reaches 3:1 against the bar's `#f8f8f8`, which implies 3.19:1 against the white work area. This is why the yellow is an ochre: a light yellow cannot be seen as a thin line on white.
-5. **Lightness is staggered between neighbours** (0.52 red, 0.63 green, 0.65 yellow, 0.58 orange; 0.37 dark red, 0.46 dark green, 0.56 olive, 0.45 brown), and the green leans slightly to blue, because lightness and the blue–yellow axis are what remain when red and green cannot be told apart.
+The colours were placed in OKLCH, reducing chroma at fixed hue and lightness to fit sRGB. The table measures the actual 8-bit hexes. WCAG contrast is symmetric, so a coloured line on white and a white numeral on the same paint have identical ratios. Nineteen fills reach 4.5:1 for white text. Saffron favours a recognisably golden hue at 3.45:1. A 1 px contour in 24% black darkens the saffron immediately around the numeral to `#876300`. White against that edge measures 5.50:1 before antialiasing. The solid stroke colours measure at least 3.03:1 against the editor’s `#F0F0F0` surround. The review page shows how each stroke rasterises at 1 px and 2 px.
 
-Result
+| Slot | Family | Legacy hex | Current hex | OKLCH (L / C / h) | Line on white | White numeral on fill |
+| ---: | --- | --- | --- | --- | ---: | ---: |
+| 1 | Black | `#333333` | `#333333` | 0.321 / 0.000 / — | 12.63:1 | 12.63:1 |
+| 2 | Blue | `#215CB6` | `#3168EB` | 0.559 / 0.207 / 264° | 4.87:1 | 4.87:1 |
+| 3 | Red | `#B53031` | `#D71A29` | 0.562 / 0.217 / 25° | 5.16:1 | 5.16:1 |
+| 4 | Green | `#3C9D6A` | `#008759` | 0.550 / 0.123 / 161° | 4.56:1 | 4.56:1 |
+| 5 | Yellow | `#AA8D27` | `#B28200` | 0.637 / 0.131 / 82° | 3.45:1 | 3.45:1 |
+| 6 | Orange | `#B75F21` | `#B94D00` | 0.554 / 0.156 / 46° | 5.09:1 | 5.09:1 |
+| 7 | Cyan | `#3B9CA5` | `#00838D` | 0.556 / 0.095 / 204° | 4.53:1 | 4.53:1 |
+| 8 | Magenta | `#9E3A93` | `#9E0D8F` | 0.485 / 0.210 / 334° | 7.22:1 | 7.22:1 |
+| 9 | Gray | `#838383` | `#707478` | 0.557 / 0.008 / 248° | 4.71:1 | 4.71:1 |
+| 10 | Navy | `#213A7E` | `#224590` | 0.410 / 0.131 / 263° | 9.04:1 | 9.04:1 |
+| 11 | Dark Red | `#721C1C` | `#7B092D` | 0.377 / 0.144 / 12° | 10.94:1 | 10.94:1 |
+| 12 | Dark Green | `#256637` | `#0D6C37` | 0.467 / 0.118 / 152° | 6.53:1 | 6.53:1 |
+| 13 | Olive | `#7A7632` | `#757B08` | 0.559 / 0.122 / 113° | 4.57:1 | 4.57:1 |
+| 14 | Brown | `#7B461E` | `#834827` | 0.466 / 0.093 / 48° | 7.19:1 | 7.19:1 |
+| 15 | Sky Blue | `#448DD4` | `#007ABD` | 0.558 / 0.137 / 244° | 4.65:1 | 4.65:1 |
+| 16 | Purple | `#672675` | `#74308F` | 0.447 / 0.158 / 315° | 8.20:1 | 8.20:1 |
+| 17 | Dark Gray | `#555555` | `#434B53` | 0.409 / 0.017 / 248° | 8.86:1 | 8.86:1 |
+| 18 | Rose | `#CD6F87` | `#CA4577` | 0.589 / 0.173 / 1° | 4.54:1 | 4.54:1 |
+| 19 | Violet | `#7A58B7` | `#784FD2` | 0.542 / 0.192 / 293° | 5.46:1 | 5.46:1 |
+| 20 | Teal | `#267D81` | `#00666D` | 0.465 / 0.079 / 203° | 6.73:1 | 6.73:1 |
 
-| # | Name | Hex | OKLCH (L, C, h) | Derived from | Contrast on `#ffffff` | Contrast on `#f8f8f8` |
-| --- | --- | --- | --- | --- | --- | --- |
-| 00 | Black | `#333333` | 0.32, 0.00, – | LightBurn 00 `#000000`; current first default | 12.63 | 11.90 |
-| 01 | Blue | `#215CB6` | 0.49, 0.16, 259 | LightBurn 01 `#0000FF` | 6.42 | 6.05 |
-| 02 | Red | `#B53031` | 0.52, 0.17, 25 | LightBurn 02 `#FF0000` | 6.12 | 5.76 |
-| 03 | Green | `#3C9D6A` | 0.63, 0.12, 157 | LightBurn 03 `#00E000` | 3.37 | 3.18 |
-| 04 | Yellow | `#AA8D27` | 0.65, 0.12, 92 | LightBurn 04 `#D0D000` | 3.21 | 3.02 |
-| 05 | Orange | `#B75F21` | 0.58, 0.13, 51 | LightBurn 05 `#FF8000` | 4.49 | 4.23 |
-| 06 | Cyan | `#3B9CA5` | 0.64, 0.09, 204 | LightBurn 06 `#00E0E0` | 3.24 | 3.05 |
-| 07 | Magenta | `#9E3A93` | 0.52, 0.17, 332 | LightBurn 07 `#FF00FF` | 6.03 | 5.68 |
-| 08 | Gray | `#838383` | 0.61, 0.00, – | LightBurn 08 `#B4B4B4` | 3.79 | 3.57 |
-| 09 | Navy | `#213A7E` | 0.37, 0.12, 266 | LightBurn 09 `#0000A0` | 10.65 | 10.03 |
-| 10 | Dark red | `#721C1C` | 0.37, 0.12, 25 | LightBurn 10 `#A00000` | 11.06 | 10.42 |
-| 11 | Dark green | `#256637` | 0.46, 0.10, 150 | LightBurn 11 `#00A000` | 6.92 | 6.52 |
-| 12 | Olive | `#7A7632` | 0.56, 0.09, 106 | LightBurn 12 `#A0A000` | 4.70 | 4.43 |
-| 13 | Brown | `#7B461E` | 0.45, 0.09, 55 | LightBurn 13 `#C08000` | 7.67 | 7.22 |
-| 14 | Sky blue | `#448DD4` | 0.63, 0.13, 250 | LightBurn 14 `#00A0FF` | 3.50 | 3.29 |
-| 15 | Purple | `#672675` | 0.40, 0.14, 320 | LightBurn 15 `#A000A0` | 9.95 | 9.37 |
-| 16 | Dark gray | `#555555` | 0.45, 0.00, – | LightBurn 16 `#808080` | 7.46 | 7.02 |
-| 17 | Rose | `#CD6F87` | 0.66, 0.12, 5 | LightBurn 20 `#D33F6A` | 3.38 | 3.18 |
-| 18 | Violet | `#7A58B7` | 0.54, 0.15, 298 | LightBurn 25 `#500A78` | 5.37 | 5.06 |
-| 19 | Teal | `#267D81` | 0.54, 0.08, 200 | LightBurn 27 `#004754` | 4.85 | 4.56 |
+The smallest distance between any two colours is 8.51 in OKLab × 100 (green and dark green). The nineteen adjacent pairs were also checked after full-dichromacy simulation using the Machado, Oliveira and Fernandes matrices in linear sRGB, clipped to gamut before conversion to OKLab.
 
-Verification (script kept with the review material; distances are ΔE in OKLab × 100, where about 2 is a just-noticeable difference; colour-vision deficiencies are simulated as full dichromacy with the Machado, Oliveira and Fernandes 2009 matrices, the worst case of each type):
+| Vision | Closest neighbours | Distance (OKLab × 100) |
+| --- | --- | ---: |
+| Typical | 12 dark green and 13 olive | 12.18 |
+| Protanopia | 4 green and 5 yellow | 7.56 |
+| Deuteranopia | 7 cyan and 8 magenta | 7.38 |
+| Tritanopia | 16 purple and 17 dark gray | 9.72 |
 
-- **Contrast:** lowest 3.21:1 on `#ffffff` and 3.02:1 on `#f8f8f8` (yellow). All twenty pass 3:1 on both.
-- **Any two colours, normal vision:** lowest 8.9 (green and cyan), more than four just-noticeable differences.
-- **Neighbours on the bar** (the nineteen adjacent pairs), lowest distance per vision type:
-
-| Vision | Lowest neighbour distance | Pair |
-| --- | --- | --- |
-| Normal | 11.6 | yellow – orange |
-| Protanopia (red-blind) | 7.0 | green – yellow |
-| Deuteranopia (green-blind) | 7.0 | yellow – orange |
-| Tritanopia (blue-blind) | 9.5 | purple – dark gray |
-
-For comparison, the lowest neighbour distances of LightBurn 00–16 are 9.5 (normal), 0.9 (protanopia, green `#00E000` – yellow `#D0D000`), 3.0 (deuteranopia) and 10.2 (tritanopia); those of Beam Studio's current seventeen are 13.3, 4.7 (`#FFC107` – `#8BC34A`), 7.9 and 7.0. The new palette gives up a little against today's in normal vision and deuteranopia, where today's set is helped by its very light yellows, and gains in protanopia and tritanopia.
-
-- **Limit, stated plainly:** twenty colours cannot all be told apart pairwise without red–green vision. Non-neighbours such as red and olive (3.0 for deuteranopia) or gray and rose (1.3 for protanopia) are close in those simulations. The fixed order, the names in the tooltips and the layer names carry the difference there.
+An exact old or new hex identifies its slot for numbering, the picker check mark, in-use marks and automatic allocation. Comparison expands short hex and ignores case. The pill displays actual layer paint, and the popover resolves both generations to the current usable layer, then the topmost usable layer. The file and import paths keep their original paint. Creating a layer from an unused slot uses its current hex.
 
 ### Where the palette applies
 
@@ -411,7 +399,7 @@ For comparison, the lowest neighbour distances of LightBurn 00–16 are 9.5 (nor
 
 - **Preference:** `layer_color_bar?: boolean` in the global preference object (`beambox-preference` in storage). Absent means on. Sent between tabs as `TabEvents.GlobalPreferenceChanged` with the key and the value, like every global preference. The redesign keeps the key: it now turns the pill on and off.
 - **Menu action id:** `LAYER_COLOR_BAR`, a checkbox item in the web and native View → Toolbars submenu.
-- **Palette:** `layerColorPalette` in `app/constants/layerColorPalette.ts`, an ordered `as const` list of `{ key, hex }` with upper-case `#RRGGBB`; `key` is the i18n key of the colour name, and the position + 1 is the number shown on the swatch. `randomLayerColors` is the list of its hex values.
+- **Palette:** `layerColorPalette` in `app/constants/layerColorPalette.ts`, an ordered `as const` list of `{ key, hex, legacyHex }` with upper-case `#RRGGBB`; `key` is the i18n key of the colour name, and the position + 1 is the number shown on the swatch. `randomLayerColors` is the list of its hex values.
 - **Documents:** no new attribute and no format change. The pill reads `data-color`, `data-module`, `data-fullcolor`, `data-lock` and `display`, and writes only through `createLayer`, `cloneLayerConfig` (via `configFrom`), `moveElementsToLayer`, `deleteLayerByName` and `layerManager`. Nothing to add to `sanitize.js`.
 - **History:** `Move Elements to Layer` — a batch holding the move batch (same text) and one removal per emptied layer; `Move Elements to New Layer` — a batch holding a `Create Layer` batch, the move batch and the removals. With nothing selected, a new layer is a plain `Create Layer` entry; choosing an existing layer records nothing.
 - **i18n:** namespace `layer_color_bar` in `en.ts` and `zh-tw.ts`: `title`, `all_colors` (`All colors…` / `所有顏色…`), `move_to` (`Move to…` / `移動到…`), `numbered_color` (`%(color)s %(number)d`, giving `Blue 2` / `藍色 2`), `color_layers` (`%(color)s: %(layers)s`), `color_new_layer` (`%(color)s: new layer`), `current_layer` (`%s (current layer)`, wrapped around the accessible name), `separator` (between layer names: `, ` in English, `、` in Traditional Chinese), `layer_unavailable` (`%s` is the layer name) and `colors.<key>` for the twenty colour names. `more` (the first build's More button) and `resolution.readout` (the read-out) are removed from every language. Layer names in tooltips are the document's own: in Traditional Chinese the first layer is 預設圖層 and added ones are 圖層 N, as in the Layers panel.
@@ -434,28 +422,30 @@ Redesign (2026-12-11, branch `simon-r2-colorbar`), four commits: `createLayer` l
 4. ~~**Colours outside the palette.** Recommended: show them after a divider while a layer uses them, so imported files work with the bar. Alternative: palette only.~~ Built as recommended 2026-12-11. Redesign 2026-12-11: still shown while a layer uses them, after the palette colours, without a number and without a divider (the missing number sets them apart); they are not in the Move to list.
 5. ~~**Palette size.** Recommended: twenty. Alternative: all thirty LightBurn families, of which six are pastels that would have to become different colours to reach 3:1 on white.~~ Built as recommended 2026-12-11; the product owner's numbering request (1–20) confirms twenty.
 6. ~~**Placement.** Recommended: under the canvas, as wide as the canvas. Alternative: the full window width, under the panels too, as in LightBurn.~~ Built as recommended 2026-12-11, then superseded the same day by decision 8.
-7. ~~**Yellow.** Recommended: keep the 3:1 rule and accept an ochre (`#AA8D27`). Alternative: a light yellow, which reads as "yellow" on the bar and nearly disappears as a line on the work area.~~ Built as recommended 2026-12-11; the product owner has not confirmed it yet.
+7. ~~**Yellow.** Recommended: keep the 3:1 rule and accept an ochre (`#AA8D27`).~~ Superseded 2026-12-11 by decision 19.
 8. ~~**Full-width row or mini pill.**~~ Decided by the product owner 2026-12-11: a mini colour bar in a dark pill at the bottom left of the canvas, in place of the resolution read-out, which is removed. The 32 px row, its More button and its CSS variable are gone.
-9. ~~**Black 1 always on the pill, or only while a layer uses it.**~~ 2026-12-11: only while a layer uses it, so that the pill mirrors the layers (after the user's first sort, Layer 1 is often emptied and deleted, and black leaves the pill); black 1 is shown when no laser layer exists, so the pill always has a swatch. Showing black 1 always is a one-line change in `getPillSwatches`. The product owner has not confirmed it yet.
+9. ~~**Black 1 always on the pill, or only while a layer uses it.**~~ 2026-12-11: only while a layer uses it, so that the pill mirrors the layers (after the user's first sort, Layer 1 is often emptied and deleted, and black leaves the pill); black 1 is shown when no laser layer exists, so the pill always has a swatch. The product owner has not confirmed it yet.
 10. ~~**Whose parameters a new layer copies when the selection spans several layers.**~~ 2026-12-11: the current layer when it holds some of the objects, else the top-most layer that does — the order the target already uses; printing and full-colour layers never (they would make the new layer a printing layer), and the defaults when none is left.
 11. ~~**Phones.**~~ 2026-12-11: shown, 44 px high like the pills beside it; supersedes the non-goal of the first build, which was about a 32 px row taking canvas height.
 12. ~~**Say so when an emptied layer is deleted.**~~ 2026-12-11: no message — LightBurn drops unused colours silently, a message on every sort would be noise, and one Undo restores the layer. Revisit if users lose layers they kept on purpose.
 13. ~~**Unused palette colours on the pill.**~~ 2026-12-11: not on the pill (the request: show the colours in use); all twenty are in the Move to list.
-14. ~~**Where the number goes.**~~ 2026-12-11: on the swatch, as LightBurn numbers its palette, with the ink picked per colour for contrast. Beside the swatch would read on the dark glass whatever the colour, but costs about 16 px per colour.
+14. ~~**Where the number goes.**~~ 2026-12-11: on the swatch, as LightBurn numbers its palette, with ~~the ink picked per colour for contrast~~ white figures throughout (decision 19). Beside the swatch would read on the dark glass whatever the colour, but costs about 16 px per colour.
 15. ~~**What a pick in the list does to the list.**~~ 2026-12-11: closes it, by pointer and by keyboard (focus returns to Move to); the first build's More popover stayed open after a keyboard pick, but Move to is a one-shot choice.
 16. ~~**The Move to button's name without a selection.**~~ 2026-12-11: "All colors…" — without a selection a pick chooses or creates a layer and moves nothing, so "Move to…" would promise the wrong thing.
 17. ~~**Does the pill always keep a colour?**~~ Settled 2026-12-11 by the product owner ("保留至少最後一個圖層色"): yes. A colour move never deletes the last layer of the canvas being edited — a new colour's layer is created before the emptied one goes, and the emptied-layer deletion counts the active canvas's layers (`layerManager.getNumLayers()`), not the document's; when no laser layer is left (all printing or full colour) the pill shows black 1. A new canvas starts like a new document, with one black 1 layer. Covered by `app/svgedit/canvases/colorBar.spec.tsx`.
 18. ~~**What the pill shows in a document with several canvases** (`docs/prd/multi-canvas.md`).~~ Settled 2026-12-11. The pill and the Move to list are about the canvas being edited: (a) the pill shows only that canvas's laser-layer colours, and switching canvases changes it at once; (b) a number is the colour's place in the palette, so a colour has the same number on every canvas; (c) a colour that only another canvas has counts as unused here: a click creates a new layer of that colour on this canvas (with the objects when some are selected) and never moves objects across canvases or makes another canvas's layer current; (d) the Move to list marks only the colours in use on this canvas; (e) a new layer starts from the parameters of its source layer on this canvas (decision 10), and its name is unique in the whole document; (f) Undo and Redo of a colour move show the canvas it was made on, with its pill. Nothing in the pill's own code had to change: it reads the layer store, which holds the active canvas's layers. Covered by `app/svgedit/canvases/colorBar.spec.tsx`.
+
+19. **Palette and controls, 2026-12-11.** The measured palette, alias rules and white numeral treatment are recorded under Default layer colours. Visual review pending.
 
 ## Risks & follow-ups
 
 - **A deleted layer takes its parameters with it.** Emptying a layer by colour deletes it; a user who tuned a layer and moves its last object out loses those settings until Undo. The common case keeps them, since a layer created by the pill copies the source layer's parameters. Decision 12 records why there is no message.
 - **Not seen in a browser.** The redesign was built and unit-tested without running the app; the pill's alignment with the zoom pill (40/44 px), the wrap onto its own line, the wrap onto a second row of swatches, the list's position and the numbers on the light swatches need one look at 1440, 1024 and 768 px and on a phone.
 - **Untranslated strings.** `all_colors`, `move_to` and `numbered_color` are in English and Traditional Chinese only; the other 21 language files fail the type check until they are added, and must be filled before release.
-- **Returning users see a new second colour.** A user who adds a layer gets `#215CB6` where `#3F51B5` used to be. Stored documents are unaffected; the release note should say it.
+- **Returning users see a new second colour.** A user who adds a layer gets `#3168EB` for blue 2. Stored documents are unaffected; the release note should say it.
 - **Five Cypress specs pin the old sequence** (listed in Must not change) and were updated in the first build without a Cypress run in this environment; they need one run in CI.
-- **Touch targets** are 40 px on coarse pointers (the pill is 44 px), above the 24 px minimum and below the 44 px Apple recommends; the list keeps 32 px cells so that it fits a phone.
-- **Many colours on a narrow canvas.** Twenty colours need 689 px; below that the swatches wrap into a second row and the pill becomes a 72 px rounded box above the zoom pill. Rare (twenty layers in use), but the box then covers more canvas.
+- **Touch targets** are 40 px on coarse pointers (the pill is 44 px), above the 24 px minimum and below the 44 px Apple recommends; the list scrolls horizontally on narrow phones.
+- **Many colours on a narrow canvas.** Twenty current colours need 767 px; below that the swatches wrap into a second row and the pill becomes a 76 px rounded box above the zoom pill. Rare (twenty layers in use), but the box then covers more canvas.
 - **Layer Color Config.** Import by colour applies saved per-colour parameters by layer name; a layer created from the pill copies its source layer instead. If users expect "red always cuts", the pill can look up the saved config by colour — a follow-up, because the dialog's own colours (`DefaultColorConfigs`) are pure RGB and not this palette.
 - **Tool layers** (a colour that is shown but never sent to the machine) need a layer type of their own.
 - **Transformed multi-selections:** ungrouping a rotated or scaled temporary group can add its own history entry before the move. Checked in the browser on 2026-12-11 (first build) with two rectangles rotated together by 30° and moved to a new layer: one Undo returned both and removed the layer, the next one undid the rotation. Scaled and nested selections were not tried; if one shows two undo steps, both move paths (the pill and the object panel's layer select) should fold the entry into their batch.
@@ -468,8 +458,8 @@ Unit tests (Jest), mapped to the acceptance criteria:
 
 | Spec | Covers |
 | --- | --- |
-| `app/constants/layerColorPalette.spec.ts` | Palette order and size, unique upper-case hex values, 3:1 contrast on `#ffffff` and `#f8f8f8` for every colour, neighbour distances for normal, protan, deutan and tritan vision at or above the documented minimums (AC4.2, AC6.1) |
-| `helpers/randomColor.spec.ts` | First free colour, order on a new document, cycling when all are used, `reset()` (AC6.1, AC6.2) |
+| `app/constants/layerColorPalette.spec.ts` | Palette order and size, unique upper-case hex values, alias lookup, 3:1 line contrast through the actual surround and 4.5:1 white text except yellow, neighbour distances for normal, protan, deutan and tritan vision at or above the documented minimums (AC4.2, AC6.1) |
+| `helpers/randomColor.spec.ts` | First free slot across both generations, order on a new document, cycling when all are used, `reset()` (AC6.1, AC6.2) |
 | `app/components/beambox/LayerColorBar/utils/barState.spec.ts` | Laser layers only (`isBarLayer`), in-use and current flags, numbers 1–20, layer names bottom to top, extra colours and their order, target choice with shared colours, locked and hidden layers; the pill's colours: in use only, palette order then extras, black 1 by default, gone when unused, back when no laser layer exists (AC2.3, AC2.5, AC2.7, AC3.3, AC4.1–AC4.3) |
 | `app/components/beambox/LayerColorBar/utils/applySwatch.spec.ts` | On a real layer DOM: every cell of the click table; the move as one batch; emptied layers deleted inside it (one source, several, title and filter only); never the destination, a layer that held none of the selection, or the last layer; nothing when everything is there; a new layer with the source's parameters (current among the sources, else top-most in document order, printing sources excluded, defaults) as one create-move-delete batch; elements read before the layer is created; blocked message; printing confirmation and Cancel for new and existing targets; with nothing selected: choose, create with the current layer's parameters, printing current layer → defaults (AC2.1–AC2.8, AC3.1–AC3.3) |
 | `app/components/beambox/LayerColorBar/index.spec.tsx` | The pill's swatches, numbers, ink, current ring and names; extra colours; a printing-only document; clicks hand the colour and a freshly resolved target to `applySwatch`; focus after pointer and keyboard; the Move to button's name with and without a selection; the list's twenty numbered colours, in-use dots, current ring, opening focus, pointer and keyboard picks closing it, grid arrows, Escape; one Tab stop and arrow keys including Move to; keys kept from the editor; disabled modes; context-menu item (AC1.2, AC1.4, AC4.1–AC4.6, AC5.1–AC5.5) |
@@ -481,6 +471,8 @@ Unit tests (Jest), mapped to the acceptance criteria:
 | `app/actions/beambox/menuActions.spec.ts`, `app/components/beambox/TopBar/Menu.spec.tsx`, `apps/app/src/node/menu-manager.spec.ts`, `app/components/settings/categories/Editor/index.spec.tsx` | The menu action toggles the preference (unset counts as on); the web and native menus list the checkbox with its state; the Preferences switch is on until the pill is turned off, and writes the setting (AC1.2) |
 | `app/lang/layerColorBarLabels.spec.ts` | English and Traditional Chinese have the same keys and no empty string; the placeholders, `numbered_color` included; a language without the block gets the English one (AC4.4, AC5.4) |
 | `app/widgets/ColorPicker.spec.tsx`, `app/components/beambox/RightPanel/LayerPanel/LayerList.spec.tsx` | The `layer` presets are the palette in two rows; laser layers ask for them; printing layers and the default stay as they are, in one row (AC6.3) |
+
+Palette revision, 2026-12-11: 158 focused Jest tests passed across 12 suites, including slot aliases, the picker, multi-canvas targeting, SVG colour import and DXF import. The comparison HTML uses the compiled control styles. Live editor layout and device rendering await browser review.
 
 Browser checks for the redesign (web build, headless Chrome, device scale 2; not run in the redesign lane, which had no browser): at 1440, 1024 and 768 px and at 390 px (phone), in English and Traditional Chinese — AC1.1 and AC1.5 by measurement (the pill's height against the zoom pill's, its bottom against theirs, 20 px from the bottom, the wrap onto its own line and onto two rows with twenty colours); the click tables of sections 2 and 3 with the Layers panel and the undo stack in view, including scenario 2 and its Undo (scenario 5); the list by pointer and keyboard (AC4.6, AC5.5); the numbers on yellow 5, cyan 7 and rose 18 next to blue 2 and black 1.
 

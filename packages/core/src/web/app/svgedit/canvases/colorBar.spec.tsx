@@ -138,7 +138,6 @@ import { applySwatch } from '@core/app/components/beambox/LayerColorBar/utils/ap
 import {
   buildSwatches,
   getBarLayers,
-  getPillSwatches,
   resolveTarget,
 } from '@core/app/components/beambox/LayerColorBar/utils/barState';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
@@ -149,8 +148,8 @@ import { addCanvas, switchCanvas } from './canvasManager';
 
 const NS = 'http://www.w3.org/2000/svg';
 const BLACK = '#333333';
-const BLUE = '#215CB6';
-const RED = '#B53031';
+const BLUE = '#3168EB';
+const RED = '#D71A29';
 
 const makeLayer = (svgContent: Element, name: string, color: string, objects = 1, module = 15): SVGGElement => {
   const group = document.createElementNS(NS, 'g') as SVGGElement;
@@ -190,7 +189,7 @@ const setUp = (): { back: string; svgContent: SVGSVGElement } => {
 };
 
 const pill = () =>
-  getPillSwatches(buildSwatches(getBarLayers(layerManager.getAllLayers()), layerManager.getCurrentLayerName()));
+  buildSwatches(getBarLayers(layerManager.getAllLayers()), layerManager.getCurrentLayerName()).pill;
 const click = (color: string) =>
   applySwatch(
     color,

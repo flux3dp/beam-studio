@@ -1,5 +1,5 @@
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
-import { layerPaletteColors } from '@core/app/constants/layerColorPalette';
+import { layerColorPalette, layerPaletteColors } from '@core/app/constants/layerColorPalette';
 import type { Layer } from '@core/app/svgedit/layer/layer';
 
 // the central mock is a stub; this reads the same attributes the real getData does
@@ -15,7 +15,7 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
 }));
 
 import type { BarLayer } from './barState';
-import { buildSwatches, getBarLayers, getPillSwatches, isBarLayer, resolveTarget } from './barState';
+import { buildSwatches, getBarLayers, isBarLayer, resolveTarget } from './barState';
 
 const makeLayer = (
   name: string,
@@ -124,10 +124,10 @@ describe('resolveTarget', () => {
 
 describe('buildSwatches', () => {
   test('an empty document: the palette in order, black in use and current', () => {
-    const { extra, palette } = buildSwatches([barLayer('Layer 1', '#333333')], 'Layer 1');
+    const { palette, pill } = buildSwatches([barLayer('Layer 1', '#333333')], 'Layer 1');
 
     expect(palette.map(({ color }) => color)).toEqual(layerPaletteColors);
-    expect(extra).toEqual([]);
+    expect(pill.every(({ number }) => number !== null)).toBe(true);
     expect(palette[0]).toEqual({
       color: '#333333',
       current: true,
@@ -137,7 +137,7 @@ describe('buildSwatches', () => {
       target: { name: 'Layer 1', type: 'layer' },
     });
     expect(palette[1]).toEqual({
-      color: '#215CB6',
+      color: '#3168EB',
       current: false,
       key: 'blue',
       layers: [],
@@ -162,7 +162,7 @@ describe('buildSwatches', () => {
   });
 
   test('colours outside the palette follow as extra swatches, once each, in layer order', () => {
-    const { extra, palette } = buildSwatches(
+    const { palette, pill } = buildSwatches(
       [
         barLayer('#FF0000', '#FF0000'),
         barLayer('Layer 1', '#333333'),
@@ -173,7 +173,7 @@ describe('buildSwatches', () => {
     );
 
     expect(palette).toHaveLength(20);
-    expect(extra).toEqual([
+    expect(pill.filter(({ number }) => number === null)).toEqual([
       {
         color: '#FF0000',
         current: true,
@@ -193,19 +193,36 @@ describe('buildSwatches', () => {
     ]);
   });
 
-  test('twenty layers in twenty colours: every swatch is in use and nothing is extra', () => {
-    const layers = layerPaletteColors.map((color, index) => barLayer(`Layer ${index + 1}`, color));
-    const { extra, palette } = buildSwatches(layers, 'Layer 20');
+  test.each(['hex', 'legacyHex'] as const)('numbers all twenty document colours from %s', (field) => {
+    const layers = layerColorPalette.map((entry, index) => barLayer(`Layer ${index + 1}`, entry[field]));
+    const { palette, pill } = buildSwatches(layers, 'Layer 20');
 
-    expect(extra).toEqual([]);
+    expect(pill.map(({ color, number }) => [color, number])).toEqual(
+      layers.map(({ color }, index) => [color, index + 1]),
+    );
     expect(palette.every(({ layers: names }) => names.length === 1)).toBe(true);
     expect(palette.filter(({ current }) => current).map(({ key }) => key)).toEqual(['teal']);
   });
+
+  test('both paints of a slot stay individually selectable and share a single list entry', () => {
+    const layers = [barLayer('Old', '#215CB6'), barLayer('New', '#3168EB')];
+    const { palette, pill } = buildSwatches(layers, 'Old');
+
+    expect(pill.map(({ color, current, number }) => [color, current, number])).toEqual([
+      ['#215CB6', true, 2],
+      ['#3168EB', false, 2],
+    ]);
+    expect(palette[1]).toMatchObject({ current: true, layers: ['Old', 'New'], number: 2 });
+    expect(resolveTarget('#3168EB', layers, 'Old')).toEqual({ name: 'Old', type: 'layer' });
+    expect(resolveTarget('#3168EB', layers, 'Old', 'paint')).toEqual({ name: 'New', type: 'layer' });
+    layers[0].locked = true;
+    expect(resolveTarget('#3168EB', layers, 'Old')).toEqual({ name: 'New', type: 'layer' });
+  });
 });
 
-describe('getPillSwatches', () => {
+describe('pill swatches', () => {
   const pill = (layers: BarLayer[], current: string) =>
-    getPillSwatches(buildSwatches(layers, current)).map(({ color, current: isCurrent, number }) => ({
+    buildSwatches(layers, current).pill.map(({ color, current: isCurrent, number }) => ({
       color,
       current: isCurrent,
       number,

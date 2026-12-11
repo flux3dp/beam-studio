@@ -119,7 +119,7 @@ describe('manipulate layers (operations)', () => {
     cy.get(`div[class*="${layerColorPickerPrefix}color"]`).should(
       'have.attr',
       'style',
-      'background: rgb(181, 48, 49);',
+      'background: rgb(215, 26, 41);',
     );
   });
 });

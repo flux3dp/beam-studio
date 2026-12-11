@@ -1,5 +1,5 @@
 import colorConstants from '@core/app/constants/color-constants';
-import { normalizeLayerColor } from '@core/app/constants/layerColorPalette';
+import { getLayerPaletteColor } from '@core/app/constants/layerColorPalette';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 
 /**
@@ -21,7 +21,7 @@ class RandomColorHelper {
     layerManager.getAllLayers().forEach((layer) => {
       const color = layer.getColor();
 
-      if (color) used.add(normalizeLayerColor(color));
+      if (color) used.add(getLayerPaletteColor(color));
     });
 
     const free = colors.find((color) => !used.has(color));

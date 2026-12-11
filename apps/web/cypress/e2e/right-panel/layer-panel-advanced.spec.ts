@@ -33,7 +33,7 @@ describe('manipulate layers (advanced)', () => {
     cy.get('svg#svgcontent').trigger('mousedown', 100, 100, { force: true });
     cy.get('svg#svgcontent').trigger('mousemove', 200, 200, { force: true });
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
-    cy.get('#svg_2').should('have.attr', 'stroke', '#215CB6');
+    cy.get('#svg_2').should('have.attr', 'stroke', '#3168EB');
   });
 
   it('move object to different layer', () => {
@@ -51,7 +51,7 @@ describe('manipulate layers (advanced)', () => {
     cy.get('#svg_1').click({ force: true });
     cy.showPanel('layers');
     cy.moveElementToLayer('Layer 2');
-    cy.get('#svg_1').should('have.attr', 'stroke', '#215CB6');
+    cy.get('#svg_1').should('have.attr', 'stroke', '#3168EB');
     cy.clickToolBtn('Cursor');
     cy.get('#svg_1').click({ force: true });
     cy.showPanel('layers');

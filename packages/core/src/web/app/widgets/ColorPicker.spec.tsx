@@ -101,7 +101,24 @@ describe('test ColorPicker', () => {
     act(() => {
       fireEvent.click(getByText('ok'));
     });
-    expect(mockOnChange).toHaveBeenCalledWith('#B53031');
+    expect(mockOnChange).toHaveBeenCalledWith('#D71A29');
+  });
+
+  test('an old blue marks preset 2 and keeps its paint on OK unless the preset is picked', () => {
+    const { baseElement, getByText } = render(
+      <ColorPicker colorPresets="layer" initColor="#215cb6" onChange={mockOnChange} />,
+    );
+
+    fireEvent.click(baseElement.querySelector('.trigger'));
+    const blue = baseElement.querySelectorAll('.preset-block')[1];
+
+    expect(blue).toHaveClass('checked');
+    fireEvent.click(getByText('ok'));
+    expect(mockOnChange).toHaveBeenLastCalledWith('#215cb6');
+    fireEvent.click(baseElement.querySelector('.trigger'));
+    fireEvent.click(blue);
+    fireEvent.click(getByText('ok'));
+    expect(mockOnChange).toHaveBeenLastCalledWith('#3168EB');
   });
 
   describe('triggerButton (layer list)', () => {
