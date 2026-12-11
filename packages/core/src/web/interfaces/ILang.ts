@@ -1833,7 +1833,6 @@ export interface ILang {
     attend: string;
     back: string;
     back_to_checklist: string;
-    camera_recovery: string;
     cancel: string;
     changed: string;
     check_dashboard: string;
@@ -1841,7 +1840,7 @@ export interface ILang {
     collapse: string;
     different: string;
     end_guide: string;
-    engraving_only: string;
+    example_changed: string;
     example_machine: string;
     focus_caption: string;
     focus_checked: string;
@@ -1853,7 +1852,6 @@ export interface ILang {
     focus_why: string;
     handoff: string;
     handoff_unavailable: string;
-    in_progress: string;
     inspect_other: string;
     interrupted: string;
     live_required: string;
@@ -1862,7 +1860,6 @@ export interface ILang {
     made_it: string;
     make_example: string;
     marked_done: string;
-    material: string;
     media_failed: string;
     move_step: string;
     moved: string;
@@ -1876,29 +1873,25 @@ export interface ILang {
     phone_reading: string;
     photo_needed: string;
     photo_step: string;
-    picture_caption: string;
     place_other: string;
     placement_caption: string;
     placement_checked: string;
     read_example: string;
     read_intro: string;
     read_other: string;
-    read_stock: string;
     reading_finish: string;
-    recipe: string;
+    ready_line: string;
     reconnect: string;
     recovery_piece: string;
     recovery_run: string;
-    report: string;
     reported_finished: string;
+    restore_example: string;
     result_caption: string;
     resume: string;
     retry: string;
     review_again: string;
     save_failed: string;
-    show_go: string;
-    show_preview: string;
-    size_square: string;
+    size_about: string;
     step_count: string;
     steps: {
       attend: string;
@@ -1910,9 +1903,10 @@ export interface ILang {
       review: string;
     };
     success_title: string;
-    target_unclear: string;
     title_read: string;
-    unstarted: string;
+    unboxing_guide: string;
+    unboxing_item: string;
+    wood_plank: string;
   };
   flux_101: {
     badge_earned: string;

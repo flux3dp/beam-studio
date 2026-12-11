@@ -11,6 +11,7 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './FirstProjectGuide.module.scss';
 import GuidePanel from './GuidePanel';
 import { useFirstProjectGuideStore } from './store';
+import useCanvasAnchor from './useCanvasAnchor';
 import useStepLabel from './useStepLabel';
 import { GO_BUTTON_ID } from './utils/focusControl';
 import { isSameMachine } from './utils/machine';
@@ -88,7 +89,11 @@ const useRestoreFocus = (isOpen: boolean): void => {
   }, [isOpen]);
 };
 
-/** Desktop and tablet: a nonmodal rail over the canvas; Tab leaves it freely, Escape inside it ends the guide */
+/**
+ * Desktop and tablet: a nonmodal rail at the right edge of the canvas, from the first page to the
+ * last (it stays open while the user takes the Camera Preview photo and moves the picture on the
+ * left); Tab leaves it freely, Escape inside it ends the guide. The user may still collapse it.
+ */
 const GuideRail = (): React.JSX.Element => {
   const { first_project_guide: t } = useI18n();
   const titleId = useId();
@@ -96,10 +101,11 @@ const GuideRail = (): React.JSX.Element => {
   const close = useFirstProjectGuideStore((state) => state.close);
   const setCollapsed = useFirstProjectGuideStore((state) => state.setCollapsed);
   const stepLabel = useStepLabel();
+  const anchor = useCanvasAnchor(true);
 
   if (isCollapsed) {
     return (
-      <button className={styles.resume} onClick={() => setCollapsed(false)} type="button">
+      <button className={styles.resume} onClick={() => setCollapsed(false)} style={anchor} type="button">
         {`${t.resume} · ${stepLabel}`}
       </button>
     );
@@ -117,6 +123,7 @@ const GuideRail = (): React.JSX.Element => {
         event.preventDefault();
         close();
       }}
+      style={anchor}
     >
       <GuidePanel titleId={titleId} variant="rail" />
     </section>

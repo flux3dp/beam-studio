@@ -37,35 +37,23 @@ const Figure = ({ caption, children }: { caption: React.ReactNode; children: Rea
 };
 
 interface PictureProps {
-  /** the caption under the picture; the example's own description when left out */
-  caption?: string;
+  /** the caption under the picture: the project's name, or what the photo shows */
+  caption: string;
   /** a photo to show instead of the design (the approved specimen) */
   photo?: null | string;
-  /** a title above the caption, e.g. the project's name */
-  title?: string;
 }
 
-/** The example image as the project holds it, on a soft card with its printed size */
-export const ExampleFigure = ({ caption, photo, title }: PictureProps): React.ReactNode => {
-  const { first_project_guide: t } = useI18n();
-  const { picture, sizeMm } = useGuideExample();
+/** The example image as the project holds it, on a soft card, named by its caption */
+export const ExampleFigure = ({ caption, photo }: PictureProps): React.ReactNode => {
+  const { picture } = useGuideExample();
   const src = photo || picture;
 
   if (!src) return null;
 
   return (
-    <Figure
-      caption={
-        <>
-          {/* the space keeps the two apart in the figure's accessible name */}
-          {title && <span className={styles.title}>{`${title} `}</span>}
-          <span>{caption ?? t.picture_caption}</span>
-        </>
-      }
-    >
+    <Figure caption={caption}>
       <div className={styles.card}>
         <img alt="" className={styles.picture} decoding="async" draggable={false} src={src} />
-        {sizeMm && !photo && <span className={styles.size}>{sprintf(t.size_square, { size: sizeMm })}</span>}
       </div>
     </Figure>
   );
@@ -74,11 +62,11 @@ export const ExampleFigure = ({ caption, photo, title }: PictureProps): React.Re
 /** One layer row, as the layer panel would list the example: the image glyph, its name and size */
 export const LayerFigure = (): React.ReactNode => {
   const { first_project_guide: t } = useI18n();
-  const { pack, picture, sizeMm } = useGuideExample();
+  const { pack, picture, sizeCm } = useGuideExample();
 
   return (
     <Figure
-      caption={[t.one_engraving_layer, sizeMm && sprintf(t.size_square, { size: sizeMm })].filter(Boolean).join(' · ')}
+      caption={[t.one_engraving_layer, sizeCm && sprintf(t.size_about, { size: sizeCm })].filter(Boolean).join(' · ')}
     >
       <div aria-hidden className={styles.layers}>
         <div className={styles['layer-row']}>
@@ -95,12 +83,12 @@ export const LayerFigure = (): React.ReactNode => {
 /** Where the picture goes: centered with wood all around, and the same picture crossing an edge */
 export const PlacementFigure = (): React.ReactNode => {
   const { first_project_guide: t } = useI18n();
-  const { pack, picture } = useGuideExample();
+  const { picture } = useGuideExample();
 
   if (!picture) return null;
 
-  // the picture's share of the blank's width, e.g. 49.2 mm on 80 mm
-  const share = pack.stock && pack.artwork ? pack.artwork.sizeUnits / 10 / pack.stock.width : 0.6;
+  // the picture's share of the plank's width, for the drawing only
+  const share = 0.6;
   const style = { '--share': `${(share * 100).toFixed(1)}%` } as React.CSSProperties;
 
   return (

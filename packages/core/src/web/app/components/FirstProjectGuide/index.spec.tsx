@@ -12,11 +12,12 @@ const mockShowFlux101 = jest.fn();
 const mockRegister = jest.fn();
 const mockOpen = jest.fn();
 const mockGetApprovedPack = jest.fn();
-const mockGetPilotModels = jest.fn();
 const mockIsPristineDocument = jest.fn();
 const mockIsStarterDocument = jest.fn();
 const mockLoadStarter = jest.fn();
 const mockGetSelectedDevice = jest.fn();
+const mockPopConfetti = jest.fn();
+const mockRainConfetti = jest.fn();
 
 jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
   getSelectedDevice: () => mockGetSelectedDevice(),
@@ -30,6 +31,11 @@ jest.mock('@core/helpers/api/discover', () => ({
   discoverManager: { register: (...args: any[]) => mockRegister(...args) },
 }));
 
+jest.mock('@core/helpers/confetti', () => ({
+  popConfetti: (...args: any[]) => mockPopConfetti(...args),
+  rainConfetti: () => mockRainConfetti(),
+}));
+
 jest.mock('@core/implementations/browser', () => ({
   open: (...args: any[]) => mockOpen(...args),
 }));
@@ -37,10 +43,10 @@ jest.mock('@core/implementations/browser', () => ({
 jest.mock('./utils/packs', () => ({
   ...jest.requireActual('./utils/packs'),
   getApprovedPack: (...args: any[]) => mockGetApprovedPack(...args),
-  getPilotModels: () => mockGetPilotModels(),
 }));
 
 jest.mock('./utils/document', () => ({
+  getDocumentName: () => 'Fake badge',
   isPristineDocument: () => mockIsPristineDocument(),
   isStarterDocument: (...args: any[]) => mockIsStarterDocument(...args),
 }));
@@ -50,10 +56,12 @@ jest.mock('./utils/loadStarter', () => ({
 }));
 
 const mockCompareStarterScene = jest.fn();
+const mockVerifyStarterScene = jest.fn();
 
 jest.mock('./utils/scene', () => ({
   compareStarterScene: (...args: any[]) => mockCompareStarterScene(...args),
   readStarterScene: () => ({ position: { x: 0, y: 0 }, signature: 'job' }),
+  verifyStarterScene: (...args: any[]) => mockVerifyStarterScene(...args),
 }));
 
 import FirstProjectGuide from '.';
@@ -61,16 +69,6 @@ import { BM2_SPACE_BADGE } from './manifest';
 import { closeFirstProjectGuide, openFirstProjectGuide } from './openFirstProjectGuide';
 import { useFirstProjectGuideStore } from './store';
 
-const copy = {
-  acknowledgment: 'Fake acknowledgment',
-  description: 'Fake description',
-  focusSteps: ['Fake focus step one', 'Fake focus step two'],
-  inspect: 'Fake inspection sentence',
-  material: 'Fake stock, 3 mm',
-  name: 'Fake badge',
-  readyCheck: 'Fake ready check',
-  safety: ['Fake reviewed safety sentence'],
-};
 // a raster pack like the beamo II one, approved for this test only
 const pack: StarterPack = {
   approvedReview: 'fixture-review-1',
@@ -81,19 +79,37 @@ const pack: StarterPack = {
     source: { path: 'fixtures/source.bvg', sha256: 'def' },
   },
   asset: { path: 'fixtures/fake-badge.bvg', sha256: 'abc' },
-  copy: { en: copy },
+  copy: {
+    en: {
+      focusSteps: ['Fake focus step one', 'Fake focus step two'],
+      inspect: 'Fake inspection sentence',
+      name: 'Fake badge',
+    },
+  },
   id: 'fake-badge',
   layers: ['engraving'],
   model: 'fbm2',
   recipe: { airAssist: 100, dpi: 'medium', module: 15, passes: 1, power: 10, shading: true, speed: 300 },
   revision: 1,
-  stock: { height: 80, thickness: 3, width: 80 },
 };
 const machine = { model: 'fbm2' as const, name: 'Lab A', serial: 'FAKE000001', uuid: 'fake-uuid-a' };
+const scene = { position: { x: 0, y: 0 }, signature: 'job' };
 
-const renderGuide = (selectedDevice: null | typeof machine = null) =>
-  render(
+/** a laid-out control: jsdom gives every element an empty box, the spotlight needs a real one */
+const placed = (element: HTMLElement | null) => {
+  if (element) {
+    element.getBoundingClientRect = () =>
+      ({ bottom: 40, height: 32, left: 8, right: 40, top: 8, width: 32 }) as DOMRect;
+  }
+};
+
+const mockPreviewClick = jest.fn();
+const mockGoClick = jest.fn();
+
+const renderGuide = (selectedDevice: null | typeof machine = null) => {
+  const view = render(
     <CanvasContext value={{ selectedDevice } as any}>
+      <div id="workarea-container" />
       <button id="left-Preview" onClick={mockPreviewClick} type="button">
         Camera Preview
       </button>
@@ -104,26 +120,33 @@ const renderGuide = (selectedDevice: null | typeof machine = null) =>
     </CanvasContext>,
   );
 
-const mockPreviewClick = jest.fn();
-const mockGoClick = jest.fn();
+  placed(document.getElementById('left-Preview'));
+  placed(document.getElementById('topbar-go'));
+
+  return view;
+};
+
 const click = (name: RegExp | string) => fireEvent.click(screen.getByRole('button', { name }));
 const heading = (name: string) => screen.getByRole('heading', { name });
+const spotlight = () => document.querySelector<HTMLElement>('[data-testid="control-spotlight"]');
 /** a new Camera Preview photo, taken after focusing */
 const takePhoto = () =>
   act(() =>
     useCameraPreviewStore.setState({ previewPhotoTime: { first: Date.now() + 1000, last: Date.now() + 1000 } }),
   );
+/** let the spotlight find its control (it looks every 300 ms) */
+const settle = () => act(() => jest.advanceTimersByTime(400));
 
 describe('FirstProjectGuide', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useScreenStore.setState({ isMobile: false });
     mockGetApprovedPack.mockReturnValue(null);
-    mockGetPilotModels.mockReturnValue([]);
     mockIsPristineDocument.mockReturnValue(true);
     mockIsStarterDocument.mockReturnValue(true);
-    mockLoadStarter.mockResolvedValue({ name: 'Fake leaf', scene: null });
+    mockLoadStarter.mockResolvedValue({ name: 'Fake badge', scene });
     mockCompareStarterScene.mockReturnValue('same');
+    mockVerifyStarterScene.mockResolvedValue(null);
     mockRegister.mockReturnValue(jest.fn());
     mockGetSelectedDevice.mockReturnValue(null);
   });
@@ -146,76 +169,64 @@ describe('FirstProjectGuide', () => {
 
       expect(screen.getByRole('region', { name: 'Read the first project guide' })).toMatchSnapshot();
       expect(screen.getByText('Example machine: beamo II')).toBeInTheDocument();
-      expect(heading('Step 1 of 7 · Meet your first engraving')).toHaveFocus();
-      // the actual example picture, named by its caption, at its printed size
-      expect(screen.getByRole('figure', { name: /beamo II in space/ })).toBeInTheDocument();
-      expect(screen.getByText('49.2 mm square')).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          'Follow this beamo II example from artwork to finished piece. You can read every step without a machine.',
-        ),
-      ).toBeInTheDocument();
-      // the sentence the app already ships; no reviewed stock, no checkbox when reading
+      expect(heading('Step 1 of 7 · Your first piece')).toHaveFocus();
+      // the picture, named by the project only: no description of what it shows
+      expect(screen.getByRole('figure', { name: 'beamo II in space' })).toBeInTheDocument();
+      expect(screen.getByText('Follow the beamo II example from picture to finished piece.')).toBeInTheDocument();
+      // the plank from the accessory box, with its Unboxing Guide; the one safety sentence; nothing to tick
+      expect(screen.getByText('Wood plank from the accessory box')).toBeInTheDocument();
+      click('Unboxing Guide');
+      expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/articles/14128368849935');
       expect(screen.getByText('Never leave the machine running unattended.')).toBeInTheDocument();
-      expect(screen.queryByText(/basswood/)).toBeNull();
+      expect(screen.queryByText(/basswood|80 × 80/)).toBeNull();
       expect(screen.queryByRole('checkbox')).toBeNull();
       expect(mockRegister).not.toHaveBeenCalled();
 
-      click('Safety Consideration');
-      // beamo II's own article
-      expect(mockOpen).toHaveBeenCalledWith('https://support.flux3dp.com/hc/en-us/articles/13258320038415');
-
       click('Next');
       expect(heading('Step 2 of 7 · Open the example')).toHaveFocus();
-      expect(screen.getByRole('figure', { name: '1 engraving layer · 49.2 mm square' })).toBeInTheDocument();
-      // no load and no tested settings before approval
+      expect(screen.getByRole('figure', { name: '1 engraving layer · About 5 × 5 cm' })).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Open the example image' })).toBeNull();
-      expect(screen.queryByText(/% power/)).toBeNull();
 
       click('Next');
-      expect(heading('Step 3 of 7 · Focus on the material')).toHaveFocus();
-      // the restored beamo II film and its directions (FocusDemo)
+      expect(heading('Step 3 of 7 · Focus')).toHaveFocus();
       expect(document.querySelector('video source[src="video/bm2-focus.webm"]')).toBeInTheDocument();
       expect(
         screen.getByText(
           'Manually move the laser head above the material, then lower the focus probe to trigger autofocus.',
         ),
       ).toBeInTheDocument();
-      click('Focusing the Laser');
-      expect(mockOpen).toHaveBeenLastCalledWith('https://support.flux3dp.com/hc/en-us/articles/13276952000783');
 
       click('Next');
       expect(heading('Step 4 of 7 · Place the image')).toHaveFocus();
-      expect(
-        screen.getByRole('figure', {
-          name: 'The centered design fits on the blank. A design crossing an edge will be clipped.',
-        }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('figure', { name: 'Keep the whole picture on the wood.' })).toBeInTheDocument();
       expect(screen.getByText(/Choose Camera Preview in the left toolbar/)).toBeInTheDocument();
-      expect(screen.getByText(/Choose End Preview\. Drag the picture/)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Show the Camera Preview button' })).toBeNull();
+      // reading points at nothing in the editor
+      expect(spotlight()).toBeNull();
 
       click('Next');
-      expect(heading('Step 5 of 7 · Check before starting')).toHaveFocus();
-      // where the job is prepared, and where the laser is started
-      expect(screen.getByRole('figure', { name: /In the top bar, Go prepares the job/ })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /Show the Go button/ })).toBeNull();
+      expect(heading('Step 5 of 7 · Start the job')).toHaveFocus();
+      expect(
+        screen.getByRole('figure', { name: 'Choose Go in the top bar, then Start Job in the Dashboard.' }),
+      ).toBeInTheDocument();
+      expect(screen.getByText('Close the lid and stay nearby while it engraves.')).toBeInTheDocument();
 
       click('Next');
-      expect(heading('Step 6 of 7 · Stay with the machine')).toHaveFocus();
-      expect(screen.getByRole('figure', { name: /Use Pause to pause or Stop job to end the job/ })).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'This example finished in the Dashboard' })).toBeNull();
+      expect(heading('Step 6 of 7 · While it engraves')).toHaveFocus();
+      expect(
+        screen.getByRole('figure', { name: /Stay nearby until the Dashboard shows the job finished/ }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'The job has finished' })).toBeNull();
 
       click('Next');
       expect(heading('Step 7 of 7 · Check your piece')).toHaveFocus();
-      expect(screen.getByText(/Blank or faint\?/)).toBeInTheDocument();
+      expect(screen.getByText(/Too faint or blank\?/)).toBeInTheDocument();
       expect(
         screen.getByText('You’ve reached the end of the guide. Return to the checklist whenever you’re ready.'),
       ).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'I made this piece' })).toBeNull();
 
       click('Back');
-      expect(heading('Step 6 of 7 · Stay with the machine')).toHaveFocus();
+      expect(heading('Step 6 of 7 · While it engraves')).toHaveFocus();
       click('Next');
 
       click('Back to checklist');
@@ -228,10 +239,13 @@ describe('FirstProjectGuide', () => {
       renderGuide();
       act(() => openFirstProjectGuide({ machine: { ...machine, model: 'fbb2', name: 'Shop B' } }));
 
-      expect(screen.getByText('Shop B · Beambox II')).toBeInTheDocument();
+      // the name once, no model or address line
+      expect(screen.getByText('Shop B')).toBeInTheDocument();
       expect(
         screen.getByText(/The pictured example is for beamo II\. Follow the focus instructions for Beambox II/),
       ).toBeInTheDocument();
+      // beamo II's plank is not this machine's
+      expect(screen.queryByText('Wood plank from the accessory box')).toBeNull();
 
       click('Next');
       click('Next');
@@ -242,12 +256,10 @@ describe('FirstProjectGuide', () => {
       expect(screen.getByText(/Use your machine’s camera or positioning instructions/)).toBeInTheDocument();
     });
 
-    test('uses the checklist line for the machine, and labels an unknown model as reading the beamo II example', () => {
+    test('labels an unknown model as reading the beamo II example', () => {
       renderGuide();
-      act(() => openFirstProjectGuide({ machine, machineLabel: 'Lab A · beamo II · 192.168.1.23' }));
-      expect(screen.getByText('Lab A · beamo II · 192.168.1.23')).toBeInTheDocument();
-
       act(() => openFirstProjectGuide({ machine: { ...machine, model: 'fzz9' as any, name: 'Mystery' } }));
+
       expect(screen.getByText('Mystery')).toBeInTheDocument();
       expect(screen.getByText('Example machine: beamo II')).toBeInTheDocument();
       expect(screen.queryByText(/The pictured example is for beamo II/)).toBeNull();
@@ -287,7 +299,7 @@ describe('FirstProjectGuide', () => {
       renderGuide();
       act(() => openFirstProjectGuide());
 
-      fireEvent.keyDown(heading('Step 1 of 7 · Meet your first engraving'), { key: 'Escape' });
+      fireEvent.keyDown(heading('Step 1 of 7 · Your first piece'), { key: 'Escape' });
       expect(useFirstProjectGuideStore.getState().isOpen).toBe(false);
       expect(onWindowKeyDown).not.toHaveBeenCalled();
       window.removeEventListener('keydown', onWindowKeyDown);
@@ -305,6 +317,25 @@ describe('FirstProjectGuide', () => {
       expect(heading('Step 2 of 7 · Open the example')).toHaveFocus();
     });
 
+    test('sits at the right edge of the canvas, below its preview bar and above its zoom controls', () => {
+      const { innerWidth } = window;
+
+      window.innerWidth = 1600;
+
+      renderGuide();
+      document.getElementById('workarea-container')!.getBoundingClientRect = () =>
+        ({ bottom: 900, height: 800, left: 300, right: 1300, top: 100, width: 1000 }) as DOMRect;
+      act(() => openFirstProjectGuide());
+
+      const rail = screen.getByRole('region', { name: 'Read the first project guide' });
+
+      // 300 px of right panel plus 16 px; 88 px under the canvas top; 800 − 88 − 72 tall at most
+      expect(rail.style.getPropertyValue('--rail-right')).toBe('316px');
+      expect(rail.style.getPropertyValue('--rail-top')).toBe('188px');
+      expect(rail.style.getPropertyValue('--rail-max-height')).toBe('640px');
+      window.innerWidth = innerWidth;
+    });
+
     test('gives focus back to its opener when it closes', () => {
       renderGuide();
 
@@ -312,7 +343,7 @@ describe('FirstProjectGuide', () => {
 
       opener.focus();
       act(() => openFirstProjectGuide());
-      expect(opener).not.toHaveFocus();
+      act(() => opener.blur());
 
       act(() => closeFirstProjectGuide());
       expect(opener).toHaveFocus();
@@ -339,19 +370,19 @@ describe('FirstProjectGuide', () => {
 
   describe('physical edition', () => {
     beforeEach(() => {
+      jest.useFakeTimers();
       mockGetApprovedPack.mockReturnValue(pack);
-      mockGetPilotModels.mockReturnValue(['fbm2']);
-      mockLoadStarter.mockResolvedValue({ name: 'Fake badge', scene: { position: { x: 0, y: 0 }, signature: 'job' } });
       // the machine is the top bar's selected, discovered machine when the guide opens
       mockGetSelectedDevice.mockReturnValue(machine);
     });
 
+    afterEach(() => jest.useRealTimers());
+
     const openMake = (options = {}) =>
       act(() => openFirstProjectGuide({ intent: 'make', machine, onComplete: jest.fn(), ...options }));
 
-    /** pages 1–4 the ordinary way, ending on Check before starting */
+    /** pages 1–4 the ordinary way, ending on Start the job */
     const walkToReview = async () => {
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Fake acknowledgment' }));
       click('Next');
       await act(async () => click('Open the example image'));
       click('Next');
@@ -359,29 +390,28 @@ describe('FirstProjectGuide', () => {
       click('Next');
       takePhoto();
       click('Placement checked');
+      settle();
     };
 
-    test('makes the piece through the ordinary controls and records it once confirmed', async () => {
+    test('makes the piece through the ordinary controls, then celebrates it', async () => {
       const onComplete = jest.fn().mockResolvedValue(undefined);
 
       renderGuide(machine);
-      openMake({ machineLabel: 'Lab A · beamo II · 192.168.1.23', onBackToChecklist: jest.fn(), onComplete });
+      openMake({ onBackToChecklist: jest.fn(), onComplete });
+      await act(async () => {});
 
       expect(screen.getByRole('region', { name: 'Engrave the example' })).toBeInTheDocument();
-      expect(screen.getByText('Lab A · beamo II · 192.168.1.23')).toBeInTheDocument();
-      expect(screen.getByRole('figure', { name: /Fake badge/ })).toBeInTheDocument();
-      expect(screen.getByText('Material: Fake stock, 3 mm')).toBeInTheDocument();
-      expect(screen.getByText('Fake reviewed safety sentence')).toBeInTheDocument();
+      // the machine's name once
+      expect(screen.getByText('Lab A')).toBeInTheDocument();
       expect(mockRegister).toHaveBeenCalledWith('first-project-guide', expect.any(Function));
 
-      // 1: Next waits for the acknowledgment, which it names as the reason
-      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
-      expect(screen.getByRole('button', { name: 'Next' })).toHaveAccessibleDescription('Fake acknowledgment');
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Fake acknowledgment' }));
+      // 1: nothing to tick
+      expect(screen.getByRole('figure', { name: 'Fake badge' })).toBeInTheDocument();
+      expect(screen.queryByRole('checkbox')).toBeNull();
       click('Next');
 
-      // 2: the reviewed settings, then the example on request
-      expect(screen.getByText('49.2 mm square · 10% power · 300 mm/s · 1 pass')).toBeInTheDocument();
+      // 2: the example on request, its size said plainly
+      expect(screen.getByRole('figure', { name: '1 engraving layer · About 5 × 5 cm' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
       await act(async () => click('Open the example image'));
       expect(mockLoadStarter).toHaveBeenCalledWith(pack, expect.anything());
@@ -391,16 +421,17 @@ describe('FirstProjectGuide', () => {
       // 3: the film with the pack's own directions; the operator confirms focusing
       expect(document.querySelector('video source[src="video/bm2-focus.webm"]')).toBeInTheDocument();
       expect(screen.getByText('Fake focus step one')).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Next' })).toHaveAccessibleDescription('I’ve focused on the wood');
       fireEvent.click(screen.getByRole('checkbox', { name: 'I’ve focused on the wood' }));
       click('Next');
 
-      // 4: focus goes to the ordinary Camera Preview button, which is not pressed
-      click('Show the Camera Preview button');
-      expect(screen.getByRole('button', { name: 'Camera Preview' })).toHaveFocus();
-      expect(mockPreviewClick).not.toHaveBeenCalled();
-      click('Resume guide · Step 4 of 7 · Place the image');
+      // 4: Camera Preview is ringed on arrival; using it keeps the rail open on the right
+      settle();
+      expect(spotlight()).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Camera Preview' }));
+      expect(mockPreviewClick).toHaveBeenCalledTimes(1);
+      expect(spotlight()).toBeNull();
+      expect(screen.getByRole('region', { name: 'Engrave the example' })).toBeInTheDocument();
       // the placement waits for a photo taken since focusing
       expect(screen.getByRole('button', { name: 'Placement checked' })).toBeDisabled();
       expect(screen.getByRole('button', { name: 'Placement checked' })).toHaveAccessibleDescription(
@@ -409,41 +440,40 @@ describe('FirstProjectGuide', () => {
       takePhoto();
       click('Placement checked');
 
-      // 5: what will run, the final check, then focus on Go, which is not pressed either
-      expect(screen.getByText('Engraving only')).toBeInTheDocument();
-      // the machine line in the summary as well as under the title
-      expect(screen.getAllByText('Lab A · beamo II · 192.168.1.23')).toHaveLength(2);
-      expect(screen.getByRole('button', { name: 'Show the Go button' })).toBeDisabled();
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Fake ready check' }));
-      click('Show the Go button');
+      // 5: Go is ringed on arrival; using it moves the guide on by itself, and Go still does its own job
+      settle();
+      expect(spotlight()).toBeInTheDocument();
+      expect(screen.getByText('Close the lid and stay nearby while it engraves.')).toBeInTheDocument();
+      // a pointer press focuses the button it presses (as Chromium does)
+      act(() => screen.getByRole('button', { name: 'Go' }).focus());
+      fireEvent.click(screen.getByRole('button', { name: 'Go' }));
+      expect(mockGoClick).toHaveBeenCalledTimes(1);
+      expect(heading('Step 6 of 7 · While it engraves')).toBeInTheDocument();
+      // focus stays with the editor
       expect(screen.getByRole('button', { name: 'Go' })).toHaveFocus();
-      expect(mockGoClick).not.toHaveBeenCalled();
 
-      // 6: the guide asks; it never assumes the job ran
-      expect(heading('Step 6 of 7 · Stay with the machine')).toBeInTheDocument();
-      expect(
-        screen.getByRole('group', { name: 'What does the Dashboard show for this example on Lab A?' }),
-      ).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+      // 6: not started after all, then started; "stopped or unsure" shows what to check
+      click('Back');
+      expect(heading('Step 5 of 7 · Start the job')).toBeInTheDocument();
+      click('Next');
+      click('Stopped or unsure?');
+      expect(screen.getByText(/Once the machine is idle, you can try again/)).toBeInTheDocument();
       expect(onComplete).not.toHaveBeenCalled();
-      click('Stopped or unsure');
-      expect(screen.getByText(/Review a new attempt only after the machine is safely idle/)).toBeInTheDocument();
-      click('I haven’t started');
-      expect(heading('Step 5 of 7 · Check before starting')).toBeInTheDocument();
-      expect(screen.getByRole('checkbox', { name: 'Fake ready check' })).not.toBeChecked();
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Fake ready check' }));
-      click('Show the Go button');
-      click('This example finished in the Dashboard');
+      click('The job has finished');
 
       // 7: compare, then confirm
       expect(screen.getByText('Fake inspection sentence')).toBeInTheDocument();
       click('The result looks different');
-      expect(screen.getByText(/Blank or faint\?/)).toBeInTheDocument();
+      expect(screen.getByText(/Too faint or blank\?/)).toBeInTheDocument();
       await act(async () => click('I made this piece'));
       expect(onComplete).toHaveBeenCalledTimes(1);
-      expect(heading('Your piece is ready')).toBeInTheDocument();
-      expect(screen.getByText('Test engraving marked done for Lab A.')).toBeInTheDocument();
-      // back to the checklist is the main way on; the course is a choice
+
+      // the celebration: the picture with the large check, a warm title, confetti, then the way back
+      expect(heading('You made your first piece!')).toBeInTheDocument();
+      expect(screen.getByTestId('check-medallion')).toHaveClass('land');
+      expect(mockPopConfetti).toHaveBeenCalledTimes(1);
+      expect(mockRainConfetti).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Saved to Lab A’s checklist.')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Back to checklist' })).toHaveClass('ant-btn-primary');
 
       click('Open FLUX 101');
@@ -451,73 +481,57 @@ describe('FirstProjectGuide', () => {
       expect(useFirstProjectGuideStore.getState().isOpen).toBe(false);
     });
 
-    test('with the beamo II pack approved (fixture), it shows that pack’s reviewed stock, recipe and checks', async () => {
-      const approved = { ...BM2_SPACE_BADGE, approvedReview: 'fixture-review-for-tests' };
-
-      mockGetApprovedPack.mockReturnValue(approved);
-      mockLoadStarter.mockResolvedValue({
-        name: 'beamo II in space',
-        scene: { position: { x: 0, y: 0 }, signature: 'j' },
-      });
-      renderGuide(machine);
-      openMake();
-
-      expect(screen.getByRole('figure', { name: /beamo II in space/ })).toBeInTheDocument();
-      expect(screen.getByText('Material: Uncoated, laser-suitable solid basswood, 80 × 80 × 3 mm')).toBeInTheDocument();
-      fireEvent.click(
-        screen.getByRole('checkbox', {
-          name: 'I have the specified wood and laser head, and I can stay with this job.',
-        }),
-      );
-      click('Next');
-      expect(screen.getByText('49.2 mm square · 10% power · 300 mm/s · 1 pass')).toBeInTheDocument();
-      await act(async () => click('Open the example image'));
-      expect(mockLoadStarter).toHaveBeenCalledWith(approved, expect.anything());
-      expect(screen.getByText('beamo II in space · 1 engraving layer')).toBeInTheDocument();
-      click('Next');
-      expect(screen.getByText('With the machine idle, lay the blank flat on the bed.')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('checkbox', { name: 'I’ve focused on the wood' }));
-      click('Next');
-      takePhoto();
-      click('Placement checked');
-      expect(
-        screen.getByRole('checkbox', {
-          name: 'The image fits on the wood, the bed is clear, the exhaust is working and the lid is closed. I’ll stay with the machine.',
-        }),
-      ).toBeInTheDocument();
-    });
-
-    test('a Go button that cannot take the hand-off keeps the page and says why', async () => {
+    test('a press on an unavailable Go moves nothing on, and the page says what to check', async () => {
       renderGuide(machine);
       openMake();
       await walkToReview();
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Fake ready check' }));
 
-      // a job is being prepared
-      screen.getByRole('button', { name: 'Go' }).setAttribute('aria-busy', 'true');
-      click('Show the Go button');
-      expect(heading('Step 5 of 7 · Check before starting')).toBeInTheDocument();
+      const go = screen.getByRole('button', { name: 'Go' });
+
+      act(() => go.setAttribute('aria-disabled', 'true'));
+      settle();
+      fireEvent.click(go);
+      expect(heading('Step 5 of 7 · Start the job')).toBeInTheDocument();
+      expect(spotlight()).toBeInTheDocument();
       expect(
         screen.getByText('Return to the editor and check the machine selection and the message on the control.'),
       ).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: 'Go' })).not.toHaveFocus();
     });
 
     test('I moved the wood goes back to focusing on it', async () => {
       renderGuide(machine);
       openMake();
-      await walkToReview();
+      click('Next');
+      await act(async () => click('Open the example image'));
+      click('Next');
+      fireEvent.click(screen.getByRole('checkbox', { name: 'I’ve focused on the wood' }));
+      click('Next');
 
       click('I moved the wood');
-      expect(heading('Step 3 of 7 · Focus on the material')).toHaveFocus();
+      expect(heading('Step 3 of 7 · Focus')).toHaveFocus();
       expect(screen.getByRole('checkbox', { name: 'I’ve focused on the wood' })).not.toBeChecked();
     });
 
-    test('asks for a new project instead of loading over existing work', async () => {
+    test('a changed example offers to put it back in one tap', async () => {
+      renderGuide(machine);
+      openMake();
+      await walkToReview();
+
+      mockCompareStarterScene.mockReturnValue('job');
+      act(() => useFirstProjectGuideStore.getState().checkEdits());
+      expect(heading('Step 2 of 7 · Open the example')).toBeInTheDocument();
+      expect(screen.getByText('The example on the canvas was changed.')).toBeInTheDocument();
+
+      mockCompareStarterScene.mockReturnValue('same');
+      await act(async () => click('Put the example back'));
+      expect(mockLoadStarter).toHaveBeenCalledTimes(2);
+      expect(screen.getByText('Fake badge · 1 engraving layer')).toBeInTheDocument();
+    });
+
+    test('asks for a new project instead of loading over other work', async () => {
       mockIsPristineDocument.mockReturnValue(false);
       renderGuide(machine);
       openMake();
-      fireEvent.click(screen.getByRole('checkbox'));
       click('Next');
 
       await act(async () => click('Open the example image'));
@@ -526,10 +540,22 @@ describe('FirstProjectGuide', () => {
       expect(screen.getByText('Save your work, then choose File > New and reopen this guide.')).toBeInTheDocument();
     });
 
+    test('takes the example already on the canvas instead of asking for a new project', async () => {
+      mockIsPristineDocument.mockReturnValue(false);
+      mockVerifyStarterScene.mockResolvedValue(scene);
+      renderGuide(machine);
+      openMake();
+      await act(async () => {});
+      click('Next');
+
+      expect(screen.getByText('Fake badge · 1 engraving layer')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+      expect(mockLoadStarter).not.toHaveBeenCalled();
+    });
+
     test('pauses while another machine is the editor target', () => {
       renderGuide({ ...machine, serial: 'FAKE000002', uuid: 'fake-uuid-b' });
       openMake();
-      fireEvent.click(screen.getByRole('checkbox'));
       click('Next');
 
       expect(
@@ -538,7 +564,7 @@ describe('FirstProjectGuide', () => {
       expect(screen.getByRole('button', { name: 'Open the example image' })).toBeDisabled();
     });
 
-    test('waits for discovery before it pauses, and pauses once discovery no longer lists the machine', async () => {
+    test('waits for discovery before it pauses, and pauses once discovery no longer lists the machine', () => {
       renderGuide(machine);
       openMake();
       expect(useFirstProjectGuideStore.getState().isPaused).toBe(false);
@@ -560,24 +586,41 @@ describe('FirstProjectGuide', () => {
       expect(screen.getByText('Read the first project guide')).toBeInTheDocument();
     });
 
-    test('shows a failed save with Retry and withholds "marked done"', async () => {
+    test('with the beamo II pack approved (fixture), it shows that pack’s picture, plank and directions', async () => {
+      const approved = { ...BM2_SPACE_BADGE, approvedReview: 'fixture-review-for-tests' };
+
+      mockGetApprovedPack.mockReturnValue(approved);
+      mockLoadStarter.mockResolvedValue({ name: 'beamo II in space', scene });
+      renderGuide(machine);
+      openMake();
+
+      expect(screen.getByRole('figure', { name: 'beamo II in space' })).toBeInTheDocument();
+      expect(screen.getByText('Wood plank from the accessory box')).toBeInTheDocument();
+      click('Next');
+      expect(screen.getByRole('figure', { name: '1 engraving layer · About 5 × 5 cm' })).toBeInTheDocument();
+      await act(async () => click('Open the example image'));
+      expect(mockLoadStarter).toHaveBeenCalledWith(approved, expect.anything());
+      click('Next');
+      expect(screen.getByText('With the machine idle, lay the blank flat on the bed.')).toBeInTheDocument();
+    });
+
+    test('a failed save keeps the celebration, offers Retry and withholds the saved line', async () => {
       const onComplete = jest.fn().mockRejectedValueOnce(new Error('denied')).mockResolvedValueOnce(undefined);
 
       jest.spyOn(console, 'error').mockImplementation(() => {});
       renderGuide(machine);
       openMake({ onComplete });
       await walkToReview();
-      fireEvent.click(screen.getByRole('checkbox', { name: 'Fake ready check' }));
-      click('Show the Go button');
-      click('This example finished in the Dashboard');
+      click('Next');
+      click('The job has finished');
 
       await act(async () => click('I made this piece'));
-      expect(heading('Your piece is ready')).toBeInTheDocument();
+      expect(heading('You made your first piece!')).toBeInTheDocument();
       expect(screen.getByText('Progress could not be saved on this device.')).toBeInTheDocument();
-      expect(screen.queryByText('Test engraving marked done for Lab A.')).toBeNull();
+      expect(screen.queryByText('Saved to Lab A’s checklist.')).toBeNull();
 
       await act(async () => click('Retry'));
-      expect(screen.getByText('Test engraving marked done for Lab A.')).toBeInTheDocument();
+      expect(screen.getByText('Saved to Lab A’s checklist.')).toBeInTheDocument();
     });
   });
 });

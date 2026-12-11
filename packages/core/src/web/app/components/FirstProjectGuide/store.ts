@@ -12,12 +12,12 @@ import type {
   StarterPack,
   StarterStatus,
 } from './types';
-import { isPristineDocument, isStarterDocument } from './utils/document';
+import { getDocumentName, isPristineDocument, isStarterDocument } from './utils/document';
 import { isAbortError, StarterTargetChangedError } from './utils/errors';
 import { loadStarter } from './utils/loadStarter';
 import { getApprovedPack } from './utils/packs';
 import type { StarterScene } from './utils/scene';
-import { compareStarterScene, readStarterScene } from './utils/scene';
+import { compareStarterScene, readStarterScene, verifyStarterScene } from './utils/scene';
 
 /** The numbered pages, in order; "Step n of 7" counts these in both editions */
 export const NUMBERED_STEPS = [
@@ -31,9 +31,6 @@ export const NUMBERED_STEPS = [
 ] as const satisfies ReadonlyArray<GuideStep>;
 
 export type NumberedStep = (typeof NUMBERED_STEPS)[number];
-
-/** What the operator says the Dashboard shows after the hand-off to Go (PRD §7, page 6) */
-export type RunReport = 'finished' | 'running' | 'stopped' | 'unstarted';
 
 /**
  * Whether the canvas background holds a photo taken since `since` (ms): an actual capture drawn by
@@ -49,8 +46,6 @@ interface GuideState {
   /** bumped on every open and close: late results of an earlier attempt are dropped */
   attempt: number;
   completion: CompletionStatus;
-  /** the physical edition's first checkbox (stock, head, staying); per attempt, in memory only */
-  isAcknowledged: boolean;
   isCollapsed: boolean;
   /** Check your piece: the operator said the result looks different, so the recovery shows */
   isDifferent: boolean;
@@ -61,17 +56,10 @@ interface GuideState {
   isPaused: boolean;
   /** the operator confirmed the placement on a photo taken after focusing */
   isPlaced: boolean;
-  /** the final checkbox on Check before starting (placement, bed, exhaust, lid, staying) */
-  isReady: boolean;
   machine: GuideMachine | null;
-  /** display only: how the checklist names the machine (name · model · address or serial end) */
-  machineLabel: null | string;
   mode: GuideMode;
-  /**
-   * shown once: the machine or the project changed under the attempt; the Go button could not take
-   * the hand-off; no photo since focusing
-   */
-  notice: 'changed' | 'handoff' | 'photo' | null;
+  /** shown once: the machine or the project changed under the attempt; no photo since focusing */
+  notice: 'changed' | 'photo' | null;
   onBackToChecklist: (() => void) | null;
   onComplete: (() => Promise<unknown> | unknown) | null;
   /** the element focused when the guide opened; focus goes back there when it closes */
@@ -81,12 +69,12 @@ interface GuideState {
   placedAt: null | StarterScene['position'];
   /** when focusing was confirmed (ms): the placement needs a photo taken after it */
   placementSince: null | number;
-  /** Stay with the machine: the operator's last answer that keeps the page open */
-  runReport: 'running' | 'stopped' | null;
+  /** While it engraves: the operator said the job stopped or they are unsure, so the recovery shows */
+  runReport: 'stopped' | null;
   starter: StarterStatus;
-  /** the name the loaded starter document got, to recognize it later in this attempt */
+  /** the document's name when the example was loaded or recognised: the example's own document */
   starterName: null | string;
-  /** a raster starter's scene right after the import: the job this attempt reviews, wherever it is moved */
+  /** a raster starter's scene when it was loaded or recognised: the job, wherever the picture is moved */
   starterScene: null | StarterScene;
   step: GuideStep;
 }
@@ -96,7 +84,8 @@ interface GuideActions {
   cancelStarter: () => void;
   /**
    * physical edition, after a committed edit: a changed job sends the attempt back to Open the
-   * example; a moved picture after its placement was confirmed sends it back to Place the image
+   * example (with a one-tap restore); a picture moved after its placement was confirmed back to Place
+   * the image; an edit that brings the example back (Undo) is recognised again
    */
   checkEdits: () => void;
   close: () => void;
@@ -107,7 +96,7 @@ interface GuideActions {
   markDifferent: () => void;
   /** Place the image (or later): the blank moved, so focus and placement are done again */
   moved: () => void;
-  /** Review a new attempt: back to the first page with every physical confirmation cleared */
+  /** Try again with a fresh blank: back to focusing, every later confirmation cleared */
   newAttempt: () => void;
   next: () => void;
   open: (
@@ -119,22 +108,28 @@ interface GuideActions {
       opener: HTMLElement | null;
     },
   ) => void;
+  /** Open the example image: loads it into a new project, or takes the example already on the canvas */
   openStarter: () => Promise<void>;
-  /** Stay with the machine: what the operator says the Dashboard shows for this example */
-  report: (answer: RunReport) => void;
+  /**
+   * The canvas already holds this pack's example, maybe moved (an earlier attempt, or an edit taken
+   * back): the attempt takes it as its starter. Resolves whether it did.
+   */
+  recogniseStarter: () => Promise<boolean>;
+  /** While it engraves: what the operator says the Dashboard shows for this example */
+  report: (answer: 'finished' | 'stopped') => void;
+  /** The example was changed by an edit: load it again over its own document, as one undo step */
+  restoreStarter: () => Promise<void>;
   retryCompletion: () => Promise<void>;
-  setAcknowledged: (isAcknowledged: boolean) => void;
   setCollapsed: (isCollapsed: boolean) => void;
   /** Focus on the material: confirming starts a new placement session (a new photo is needed) */
   setFocused: (isFocused: boolean) => void;
-  setReady: (isReady: boolean) => void;
   /** physical edition: whether the bound machine is the editor's selected, discovered machine */
   setTargetLive: (isLive: boolean) => void;
   /**
-   * Check before starting: checks the attempt, then asks `handOff` to move focus to an available Go
-   * button; only a successful hand-off leads to Stay with the machine. Nothing here starts a job.
+   * Start the job: checks the attempt, then moves to While it engraves. Nothing here starts a job;
+   * the operator does, with Go and the Dashboard's Start Job.
    */
-  startRun: (handOff: () => boolean) => boolean;
+  startRun: () => boolean;
   /**
    * The physical edition becomes the reading edition (the window narrowed to phone width): a load in
    * progress is canceled, the completion is dropped, the project stays as it is. Making again needs
@@ -143,14 +138,13 @@ interface GuideActions {
   toReading: () => void;
 }
 
-/** the physical confirmations from the final check down to the first page, each level clearing the ones after it */
-const runConfirmations = { isDifferent: false, isReady: false, runReport: null } as const;
+/** the physical confirmations, each level clearing the ones after it */
+const runConfirmations = { isDifferent: false, runReport: null } as const;
 const placementConfirmations = { ...runConfirmations, isPlaced: false, placedAt: null } as const;
 const focusConfirmations = { ...placementConfirmations, isFocused: false, placementSince: null } as const;
-const allConfirmations = { ...focusConfirmations, isAcknowledged: false } as const;
 
 const attemptState = {
-  ...allConfirmations,
+  ...focusConfirmations,
   completion: 'idle',
   isCollapsed: false,
   isPaused: false,
@@ -168,6 +162,8 @@ const abortLoading = () => {
   loadController = null;
 };
 
+const stepIndex = (step: GuideStep) => NUMBERED_STEPS.indexOf(step as NumberedStep);
+
 export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set, get) => {
   const isMaking = (...steps: GuideStep[]) => {
     const { isOpen, mode, step } = get();
@@ -176,16 +172,17 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
   };
 
   /**
-   * How the document compares with this attempt's starter: still the same job and position, only
-   * moved (a raster starter), or not the starter any more (another document, other layers, or for a
-   * raster pack another image, setting or document mode)
+   * How the canvas compares with this attempt's starter: the same job in the same place, only moved,
+   * or not the starter (another document, other layers, or for a raster pack another picture,
+   * setting or document mode). A raster starter is its scene alone: saving or renaming the document,
+   * a preview photo, ending the preview or the guide closing and opening never change it.
    */
   const compareStarter = (): 'job' | 'position' | 'same' => {
     const { pack, placedAt, starterName, starterScene } = get();
 
-    if (!pack || !isStarterDocument(pack, starterName)) return 'job';
+    if (!pack) return 'job';
 
-    if (!pack.artwork) return 'same';
+    if (!pack.artwork) return isStarterDocument(pack, starterName) ? 'same' : 'job';
 
     if (!starterScene) return 'job';
 
@@ -199,15 +196,23 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
 
   const isStillStarter = () => compareStarter() !== 'job';
 
+  /** the open document is the one the example was loaded or recognised in (not another file) */
+  const isOwnDocument = () => {
+    const { starterName } = get();
+
+    return !!starterName && getDocumentName() === starterName;
+  };
+
   /**
    * Something changed under the attempt; the completion action is gone until the steps are done
-   * again, and the first unchecked page is next:
-   * - `document`: another job, so a fresh starter (Open the example) and every check after it;
-   * - `machine`: the machine was away, so every confirmation, from the first page on;
-   * - `position`: the picture moved after its placement was confirmed, so placement and final check.
+   * again, and the first page that needs doing again is next:
+   * - `document`: another job on the canvas, so the example again (one tap when it is still the
+   *   example's own document) and every check after it;
+   * - `machine`: the machine was away, so focus, placement and the rest again (the example stays);
+   * - `position`: the picture moved after its placement was confirmed, so the placement again.
    */
   const invalidate = (reason: 'document' | 'machine' | 'position') => {
-    const { starter, step } = get();
+    const { pack, starter, step } = get();
 
     if (step === 'success') return;
 
@@ -219,20 +224,68 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
 
     if (starter === 'loading') abortLoading();
 
-    const keepsStarter = reason === 'machine' && starter === 'loaded' && isStillStarter();
+    if (reason === 'machine' && starter === 'loaded' && isStillStarter()) {
+      set({
+        ...focusConfirmations,
+        completion: 'idle',
+        notice: 'changed',
+        step: stepIndex(step) > stepIndex('focus') ? 'focus' : step,
+      });
+
+      return;
+    }
+
+    const canRestore = !!pack?.artwork && starter === 'loaded' && isOwnDocument();
 
     set({
-      ...(reason === 'machine' ? allConfirmations : focusConfirmations),
+      ...focusConfirmations,
       completion: 'idle',
       notice: 'changed',
-      starter: keepsStarter ? 'loaded' : 'idle',
-      starterName: keepsStarter ? get().starterName : null,
-      starterScene: keepsStarter ? get().starterScene : null,
-      step: reason === 'machine' || step === 'project' ? 'project' : 'example',
+      starter: canRestore ? 'changed' : 'idle',
+      starterName: canRestore ? get().starterName : null,
+      starterScene: null,
+      step: step === 'project' ? 'project' : 'example',
     });
   };
 
   const goTo = (step: GuideStep) => set({ notice: null, step });
+
+  /** loads the pack: into a new project, or (`replace`) over the example's own changed document */
+  const load = async ({ replace }: { replace: boolean }) => {
+    const { attempt, pack } = get();
+
+    if (!pack) return;
+
+    const controller = new AbortController();
+    const isCurrent = () => get().attempt === attempt && loadController === controller;
+    const isTargetDocument = replace ? isOwnDocument : isPristineDocument;
+
+    loadController = controller;
+    set({ notice: null, starter: 'loading' });
+
+    try {
+      const { name, scene } = await loadStarter(pack, {
+        canImport: () => isCurrent() && !get().isPaused && isTargetDocument(),
+        isCurrent: () => isCurrent() && !get().isPaused,
+        signal: controller.signal,
+      });
+
+      if (isCurrent()) set({ starter: 'loaded', starterName: name, starterScene: scene });
+    } catch (error) {
+      if (!isCurrent()) return;
+
+      if (isAbortError(error)) {
+        set({ starter: replace ? 'changed' : 'idle' });
+      } else if (error instanceof StarterTargetChangedError) {
+        set({ notice: 'changed', starter: 'idle' });
+      } else {
+        console.error('First project guide: the starter could not be loaded', error);
+        set({ starter: 'failed' });
+      }
+    } finally {
+      if (loadController === controller) loadController = null;
+    }
+  };
 
   const saveCompletion = async () => {
     const { attempt, onComplete } = get();
@@ -266,18 +319,30 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
         .with('focus', () => 'example')
         .with('place', () => 'focus')
         .with('review', () => 'place')
-        // after the hand-off the way back is the operator's answer on Stay with the machine
-        .with('attend', () => (mode === 'reading' ? 'review' : step))
-        .with('inspect', () => (mode === 'reading' ? 'attend' : step))
+        // the job has not been started yet after all
+        .with('attend', () => 'review')
+        .with('inspect', () => 'attend')
         .with('project', 'success', () => step)
         .exhaustive();
 
-      if (previous !== step) goTo(previous);
+      if (previous === step) return;
+
+      if (mode === 'physical' && step === 'attend') set({ ...runConfirmations, notice: null, step: previous });
+      else goTo(previous);
     },
-    // the load itself reports the cancel and goes back to idle
+    // the load itself reports the cancel
     cancelStarter: () => loadController?.abort(),
     checkEdits: () => {
-      const { isPlaced, starter } = get();
+      const { isOpen, isPlaced, mode, starter, step } = get();
+
+      if (!isOpen || mode !== 'physical' || step === 'success') return;
+
+      // an Undo (or any edit) that brings the example back as it was
+      if (starter === 'changed') {
+        void get().recogniseStarter();
+
+        return;
+      }
 
       if (!isMaking('focus', 'place', 'review', 'attend') || starter !== 'loaded') return;
 
@@ -326,7 +391,6 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
     },
     isOpen: false,
     machine: null,
-    machineLabel: null,
     markDifferent: () => {
       if (isMaking('inspect')) set({ isDifferent: true });
     },
@@ -339,21 +403,21 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
 
       if (!isStillStarter()) {
         invalidate('document');
-        set({ isAcknowledged: false, step: 'project' });
 
         return;
       }
 
-      set({ ...allConfirmations, completion: 'idle', notice: null, step: 'project' });
+      // a fresh blank: lay it down and focus again, then place and start
+      set({ ...focusConfirmations, completion: 'idle', notice: null, step: 'focus' });
     },
     next: () => {
-      const { isAcknowledged, isFocused, isPaused, mode, starter, step } = get();
+      const { isFocused, isPaused, mode, starter, step } = get();
       const isReading = mode === 'reading';
       const following = match<GuideStep, GuideStep | null>(step)
-        .with('project', () => (isReading || isAcknowledged ? 'example' : null))
+        .with('project', () => 'example')
         .with('example', () => (isReading || (starter === 'loaded' && !isPaused) ? 'focus' : null))
         .with('focus', () => (isReading || (isFocused && !isPaused) ? 'place' : null))
-        // the physical edition moves on with its own buttons, which check the document first
+        // the physical edition moves on with its own buttons, which check the canvas first
         .with('place', () => (isReading ? 'review' : null))
         .with('review', () => (isReading ? 'attend' : null))
         .with('attend', () => (isReading ? 'inspect' : null))
@@ -380,7 +444,6 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
         attempt: get().attempt + 1,
         isOpen: true,
         machine,
-        machineLabel: options.machineLabel || null,
         mode: pack ? 'physical' : 'reading',
         onBackToChecklist: options.onBackToChecklist ?? null,
         // reading never records anything
@@ -388,52 +451,65 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
         opener,
         pack,
       });
+
+      // the example may already be on the canvas, from an earlier attempt: no second import needed
+      if (pack) void get().recogniseStarter();
     },
     opener: null,
     openStarter: async () => {
-      const { attempt, isPaused, mode, pack, starter } = get();
+      const { isPaused, mode, pack, starter } = get();
 
       if (mode !== 'physical' || !pack || isPaused || starter === 'loading' || starter === 'loaded') return;
 
-      // the starter never replaces work: anything but an untouched new project stays as it is
-      if (!isPristineDocument()) {
-        set({ notice: null, starter: 'needs-new-project' });
+      if (starter === 'changed') {
+        await get().restoreStarter();
 
         return;
       }
 
-      const controller = new AbortController();
-      const isCurrent = () => get().attempt === attempt && loadController === controller;
-
-      loadController = controller;
-      set({ notice: null, starter: 'loading' });
-
-      try {
-        const { name, scene } = await loadStarter(pack, {
-          canImport: () => isCurrent() && !get().isPaused && isPristineDocument(),
-          isCurrent: () => isCurrent() && !get().isPaused,
-          signal: controller.signal,
-        });
-
-        if (isCurrent()) set({ starter: 'loaded', starterName: name, starterScene: scene });
-      } catch (error) {
-        if (!isCurrent()) return;
-
-        if (isAbortError(error)) {
-          set({ starter: 'idle' });
-        } else if (error instanceof StarterTargetChangedError) {
-          set({ notice: 'changed', starter: 'idle' });
-        } else {
-          console.error('First project guide: the starter could not be loaded', error);
-          set({ starter: 'failed' });
+      // the starter never replaces other work: anything but a new project or the example itself stays
+      if (!isPristineDocument()) {
+        if (!(await get().recogniseStarter()) && get().starter !== 'loaded') {
+          set({ notice: null, starter: 'needs-new-project' });
         }
-      } finally {
-        if (loadController === controller) loadController = null;
+
+        return;
       }
+
+      await load({ replace: false });
     },
     pack: null,
     placedAt: null,
     placementSince: null,
+    recogniseStarter: async () => {
+      const { attempt, pack } = get();
+
+      if (!pack?.artwork) return false;
+
+      let scene: Awaited<ReturnType<typeof verifyStarterScene>> = null;
+
+      try {
+        scene = await verifyStarterScene(pack);
+      } catch (error) {
+        // a canvas the check cannot read is simply not the example
+        console.error('First project guide: could not check the canvas for the example', error);
+      }
+
+      const { isOpen, mode, starter } = get();
+
+      if (!scene || get().attempt !== attempt || !isOpen || mode !== 'physical' || starter === 'loaded') return false;
+
+      if (starter === 'loading') return false;
+
+      set({
+        notice: null,
+        starter: 'loaded',
+        starterName: getDocumentName(),
+        starterScene: scene,
+      });
+
+      return true;
+    },
     report: (answer) => {
       if (!isMaking('attend')) return;
 
@@ -442,16 +518,26 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
         .with('finished', () => {
           if (!get().isPaused) set({ notice: null, runReport: null, step: 'inspect' });
         })
-        // not started yet: the final check again before Go
-        .with('unstarted', () => set({ ...runConfirmations, notice: null, step: 'review' }))
-        .with('running', 'stopped', (runReport) => set({ runReport }))
+        .with('stopped', () => set({ runReport: 'stopped' }))
         .exhaustive();
+    },
+    restoreStarter: async () => {
+      const { isPaused, mode, starter } = get();
+
+      if (mode !== 'physical' || isPaused || starter !== 'changed') return;
+
+      if (!isOwnDocument()) {
+        set({ notice: null, starter: 'needs-new-project', starterName: null });
+
+        return;
+      }
+
+      await load({ replace: true });
     },
     retryCompletion: async () => {
       if (get().completion === 'failed') await saveCompletion();
     },
     runReport: null,
-    setAcknowledged: (isAcknowledged) => set({ isAcknowledged }),
     setCollapsed: (isCollapsed) => set({ isCollapsed }),
     setFocused: (isFocused) => {
       if (!isMaking('focus')) return;
@@ -459,11 +545,8 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
       // confirming focus starts a new placement session; the photo has to be taken after it
       set(isFocused ? { ...placementConfirmations, isFocused, placementSince: Date.now() } : focusConfirmations);
     },
-    setReady: (isReady) => {
-      if (isMaking('review')) set({ isReady, notice: null });
-    },
     setTargetLive: (isLive) => {
-      const { isAcknowledged, isOpen, isPaused, mode, step } = get();
+      const { isOpen, isPaused, mode, step } = get();
 
       if (!isOpen || mode !== 'physical' || step === 'success') return;
 
@@ -481,13 +564,13 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
       // nothing, the operator answers from the Dashboard as before
       if (step === 'attend' || step === 'inspect') return;
 
-      // back again before a run: whatever was checked before the interruption is checked again
-      if (step !== 'project' || isAcknowledged) invalidate('machine');
+      // back again before a run: focus and placement are checked again
+      if (stepIndex(step) > stepIndex('focus') || get().isFocused) invalidate('machine');
     },
-    startRun: (handOff) => {
-      const { isPaused, isReady } = get();
+    startRun: () => {
+      const { isPaused } = get();
 
-      if (!isMaking('review') || isPaused || !isReady) return false;
+      if (!isMaking('review') || isPaused) return false;
 
       const change = compareStarter();
 
@@ -497,14 +580,7 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
         return false;
       }
 
-      // the ordinary Go button prepares the job; the guide only hands focus to it when it can take it
-      if (!handOff()) {
-        set({ notice: 'handoff' });
-
-        return false;
-      }
-
-      set({ ...runConfirmations, isReady: true, notice: null, step: 'attend' });
+      set({ ...runConfirmations, notice: null, step: 'attend' });
 
       return true;
     },
@@ -515,7 +591,7 @@ export const useFirstProjectGuideStore = create<GuideActions & GuideState>((set,
 
       abortLoading();
       set({
-        ...allConfirmations,
+        ...focusConfirmations,
         attempt: get().attempt + 1,
         completion: 'idle',
         isPaused: false,

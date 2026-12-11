@@ -484,7 +484,7 @@ describe('MachineChecklist', () => {
       expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
       expect(mockOpenFirstProjectGuide).toHaveBeenCalledTimes(1);
       expect(guideOptions().machine).toEqual(machineA);
-      expect(guideOptions()).toMatchObject({ intent: 'read', machineLabel: 'Lab A · beamo · 192.168.1.23' });
+      expect(guideOptions().intent).toBe('read');
       // reading records nothing: the guide gets no completion to call
       expect(guideOptions().onComplete).toBeUndefined();
       expect(getDecision(KEY_A, 'test-engraving')).toBeUndefined();

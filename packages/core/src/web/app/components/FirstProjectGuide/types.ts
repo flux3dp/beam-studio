@@ -25,11 +25,6 @@ export interface OpenFirstProjectGuideOptions {
   intent?: GuideIntent;
   /** The machine the checklist row belongs to; leave it out to read the guide without a machine. */
   machine?: GuideMachine | null;
-  /**
-   * Display only: the line the checklist names the machine with (name · model · address or serial
-   * end), so two machines with the same name stay apart in the guide too. Never an identity.
-   */
-  machineLabel?: string;
   /** Shown as "Back to checklist" on the last page; without it that button reads "Close". */
   onBackToChecklist?: () => void;
   /**
@@ -40,24 +35,17 @@ export interface OpenFirstProjectGuideOptions {
   onComplete?: () => Promise<unknown> | unknown;
 }
 
-/** The words of one starter pack, written and approved together with its artwork. */
+/**
+ * The words of one starter pack, written and approved together with its artwork. The stock and the
+ * safety sentence are the guide's own (the accessory-box plank, `tips.machine_no_unattended_operation`).
+ */
 export interface StarterPackCopy {
-  /** the checkbox the physical edition asks for on its safety page, per attempt */
-  acknowledgment: string;
-  /** one sentence naming the finished piece */
-  description: string;
   /** how to focus this model on this material, one entry per step */
   focusSteps: string[];
   /** what a good result looks like, on Check your piece (the generic sentence without it) */
   inspect?: string;
-  /** stock, size and thickness, shown after "Material:" */
-  material: string;
   /** the project's name; the loaded document is named after it */
   name: string;
-  /** the final checkbox on Check before starting: placement, bed, exhaust, lid, staying */
-  readyCheck: string;
-  /** the reviewed safety sentences for this pack, shown above the ones the app already ships */
-  safety: string[];
 }
 
 /**
@@ -92,13 +80,6 @@ export interface StarterRecipe {
   speed: number;
 }
 
-/** The blank the pack was tested on, mm */
-export interface StarterStock {
-  height: number;
-  thickness: number;
-  width: number;
-}
-
 /**
  * A reviewed starter: its artwork, the exact model it was tested on and its words. Supplied by
  * hardware education; a pack is offered only once `approvedReview` is set (product and hardware
@@ -127,7 +108,6 @@ export interface StarterPack {
   /** a photo of the approved finished specimen, bundled like the starter; none before approval */
   resultPhoto?: null | string;
   revision: number;
-  stock?: StarterStock;
 }
 
 export type GuideMode = 'physical' | 'reading';
@@ -138,6 +118,11 @@ export type GuideMode = 'physical' | 'reading';
  */
 export type GuideStep = 'attend' | 'example' | 'focus' | 'inspect' | 'place' | 'project' | 'review' | 'success';
 
-export type StarterStatus = 'failed' | 'idle' | 'loaded' | 'loading' | 'needs-new-project';
+/**
+ * The example on the canvas: none yet, loading, loaded (or recognised on the canvas), failed, a
+ * document that is not a new project (and not the example), or the example changed by a real edit
+ * (a one-tap restore puts it back)
+ */
+export type StarterStatus = 'changed' | 'failed' | 'idle' | 'loaded' | 'loading' | 'needs-new-project';
 
 export type CompletionStatus = 'failed' | 'idle' | 'saved' | 'saving';

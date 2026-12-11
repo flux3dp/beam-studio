@@ -18,8 +18,8 @@ export interface GuideExample {
   pack: StarterPack;
   /** the example image, bundled with the app (null for a pack without one) */
   picture: null | string;
-  /** the printed width of the square image in mm, one decimal ("49.2"), or null */
-  sizeMm: null | string;
+  /** the printed width of the square image in whole centimetres ("5"), or null */
+  sizeCm: null | string;
 }
 
 /**
@@ -42,8 +42,8 @@ const useGuideExample = (): GuideExample => {
     otherModelLabel: machineModel && machineModel !== pack.model ? modelLabelOf(machineModel) : null,
     pack,
     picture: pack.artwork?.picture.path ?? null,
-    // 10 scene units per mm
-    sizeMm: sizeUnits ? (sizeUnits / 10).toFixed(1) : null,
+    // 10 scene units per mm, 100 per cm; said plainly ("about 5 × 5 cm"), not to the tenth of a mm
+    sizeCm: sizeUnits ? String(Math.max(1, Math.round(sizeUnits / 100))) : null,
   };
 };
 

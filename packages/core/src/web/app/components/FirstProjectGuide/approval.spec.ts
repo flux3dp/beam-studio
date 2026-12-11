@@ -6,8 +6,16 @@ jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () =>
   getSelectedDevice: () => mockGetSelectedDevice(),
 }));
 jest.mock('./utils/loadStarter', () => ({ loadStarter: jest.fn() }));
-jest.mock('./utils/document', () => ({ isPristineDocument: () => true, isStarterDocument: () => true }));
-jest.mock('./utils/scene', () => ({ compareStarterScene: () => 'same', readStarterScene: () => null }));
+jest.mock('./utils/document', () => ({
+  getDocumentName: () => null,
+  isPristineDocument: () => true,
+  isStarterDocument: () => true,
+}));
+jest.mock('./utils/scene', () => ({
+  compareStarterScene: () => 'same',
+  readStarterScene: () => null,
+  verifyStarterScene: async () => null,
+}));
 
 /**
  * The release switch (PRD §9 PR 7): approving the beamo II pack is the one change of its

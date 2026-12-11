@@ -11,6 +11,7 @@ jest.mock('@core/app/components/FirstProjectGuide/utils/packs', () => ({
   getApprovedPack: (...args: unknown[]) => mockGetApprovedPack(...args),
 }));
 jest.mock('@core/app/components/FirstProjectGuide/utils/document', () => ({
+  getDocumentName: () => null,
   isPristineDocument: () => true,
   isStarterDocument: () => true,
 }));
@@ -20,6 +21,7 @@ jest.mock('@core/app/components/FirstProjectGuide/utils/loadStarter', () => ({
 jest.mock('@core/app/components/FirstProjectGuide/utils/scene', () => ({
   compareStarterScene: () => 'same',
   readStarterScene: () => null,
+  verifyStarterScene: async () => null,
 }));
 
 const mockAddDialogComponent = jest.fn();
@@ -88,8 +90,6 @@ describe('the checklist hands over to the first project guide', () => {
     expect(guide()).toMatchObject({
       isOpen: true,
       machine: { model: 'fbm1', name: 'Lab A', serial: 'FAKESN0001' },
-      // the checklist's own line, which tells two machines of the same name apart
-      machineLabel: 'Lab A · beamo · 192.168.1.23',
       mode: 'reading',
       onComplete: null,
     });

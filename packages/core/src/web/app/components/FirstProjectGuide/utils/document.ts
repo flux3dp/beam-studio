@@ -17,6 +17,9 @@ export const isPristineDocument = (): boolean =>
   !currentFileManager.isCloudFile &&
   !currentFileManager.getHasUnsavedChanges();
 
+/** The open document's name (the example's own document keeps the name it was loaded or recognised with) */
+export const getDocumentName = (): null | string => currentFileManager.getName();
+
 /** The document's work area is the pack's model and its layers are exactly the pack's */
 export const hasStarterLayers = (pack: StarterPack): boolean => {
   if (useDocumentStore.getState().workarea !== pack.model) return false;

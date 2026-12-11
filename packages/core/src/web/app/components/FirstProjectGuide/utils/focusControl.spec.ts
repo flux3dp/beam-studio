@@ -1,22 +1,20 @@
-import { handOffTo, HIGHLIGHT_CLASS, isControlAvailable } from './focusControl';
+import { act, renderHook } from '@testing-library/react';
 
-describe('handing focus to an editor control', () => {
+import { isControlAvailable, useControlAvailable } from './focusControl';
+
+describe('whether an editor control can be used', () => {
   let button: HTMLButtonElement;
 
   beforeEach(() => {
     button = document.createElement('button');
     button.id = 'topbar-go';
-    button.onclick = jest.fn();
     document.body.appendChild(button);
   });
 
   afterEach(() => button.remove());
 
-  test('focuses and rings an available control without pressing it', () => {
-    expect(handOffTo('topbar-go')).toBe(true);
-    expect(button).toHaveFocus();
-    expect(button).toHaveClass(HIGHLIGHT_CLASS);
-    expect(button.onclick).not.toHaveBeenCalled();
+  test('an enabled control can', () => {
+    expect(isControlAvailable('topbar-go')).toBe(true);
   });
 
   test.each([
@@ -24,10 +22,20 @@ describe('handing focus to an editor control', () => {
     ['disabled', () => (button.disabled = true)],
     ['aria-disabled', () => button.setAttribute('aria-disabled', 'true')],
     ['busy', () => button.setAttribute('aria-busy', 'true')],
-  ])('a %s control is an unsuccessful hand-off and keeps its focus elsewhere', (_name, change) => {
+  ])('a %s control cannot', (_name, change) => {
     change();
     expect(isControlAvailable('topbar-go')).toBe(false);
-    expect(handOffTo('topbar-go')).toBe(false);
-    expect(button).not.toHaveFocus();
+  });
+
+  test('the hook follows the control while it watches', () => {
+    jest.useFakeTimers();
+
+    const { result } = renderHook(() => useControlAvailable('topbar-go'));
+
+    expect(result.current).toBe(true);
+    button.setAttribute('aria-disabled', 'true');
+    act(() => jest.advanceTimersByTime(600));
+    expect(result.current).toBe(false);
+    jest.useRealTimers();
   });
 });

@@ -5,25 +5,24 @@ import { sprintf } from 'sprintf-js';
 
 import useI18n from '@core/helpers/useI18n';
 
+import ControlSpotlight from '../ControlSpotlight';
 import { PlacementFigure } from '../Figures';
 import styles from '../FirstProjectGuide.module.scss';
 import { PHOTO_NEEDED_ID } from '../ids';
 import { useFirstProjectGuideStore } from '../store';
 import useFreshPhoto from '../useFreshPhoto';
 import useGuideExample from '../useGuideExample';
-import { focusEditorControl, PREVIEW_BUTTON_ID } from '../utils/focusControl';
+import { PREVIEW_BUTTON_ID } from '../utils/focusControl';
 
 /**
- * 4 · Place the image: take a photo of the blank with the ordinary Camera Preview, end the preview
- * and drag the picture to the middle of the wood. Physical: the guide only hands focus to the
- * Camera Preview button and steps aside; Placement checked waits for a photo taken since focusing,
- * and I moved the wood starts focus and placement again. Reading: the same explanation with the
- * two placements.
+ * 4 · Place the image: a photo of the wood with the ordinary Camera Preview (its button is ringed
+ * as soon as the page shows), End Preview, and the picture dragged onto the middle of the wood. The
+ * rail stays open on the right meanwhile. Placement checked waits for a photo taken since focusing;
+ * I moved the wood starts focus and placement again.
  */
 const PlacePage = (): React.ReactNode => {
   const { beambox, first_project_guide: t } = useI18n();
   const { isPhysical, otherModelLabel } = useGuideExample();
-  const setCollapsed = useFirstProjectGuideStore((state) => state.setCollapsed);
   const moved = useFirstProjectGuideStore((state) => state.moved);
   const hasPhoto = useFreshPhoto();
   const { end_preview: endPreview, preview } = beambox.left_panel.label;
@@ -39,22 +38,10 @@ const PlacePage = (): React.ReactNode => {
 
   return (
     <>
+      {isPhysical && <ControlSpotlight targetId={PREVIEW_BUTTON_ID} />}
       <PlacementFigure />
       <ol className={styles.directions}>
-        <li>
-          {sprintf(t.photo_step, { preview })}
-          {isPhysical && (
-            <Button
-              className={styles['inline-action']}
-              onClick={() => {
-                // the guide stays out of the way while the user takes the photo
-                if (focusEditorControl(PREVIEW_BUTTON_ID)) setCollapsed(true);
-              }}
-            >
-              {sprintf(t.show_preview, { preview })}
-            </Button>
-          )}
-        </li>
+        <li>{sprintf(t.photo_step, { preview })}</li>
         <li>{sprintf(t.move_step, { end: endPreview })}</li>
       </ol>
       {isPhysical && (
@@ -64,7 +51,6 @@ const PlacePage = (): React.ReactNode => {
               {t.photo_needed}
             </p>
           )}
-          <p className={styles.note}>{t.camera_recovery}</p>
           <Button className={styles.link} onClick={moved} type="link">
             {t.moved}
           </Button>

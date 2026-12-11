@@ -6,18 +6,19 @@ import { match } from 'ts-pattern';
 
 import useI18n from '@core/helpers/useI18n';
 
-import { ExampleFigure, LayerFigure } from '../Figures';
+import { LayerFigure } from '../Figures';
 import styles from '../FirstProjectGuide.module.scss';
 import { useFirstProjectGuideStore } from '../store';
 import useGuideExample from '../useGuideExample';
 
-/** Open the example image, with its busy, failed and new-project states */
+/** Open the example image, with its busy, failed, changed and new-project states */
 const StarterBlock = (): React.ReactNode => {
   const { first_project_guide: t, topbar } = useI18n();
   const { copy } = useGuideExample();
   const starter = useFirstProjectGuideStore((state) => state.starter);
   const isPaused = useFirstProjectGuideStore((state) => state.isPaused);
   const openStarter = useFirstProjectGuideStore((state) => state.openStarter);
+  const restoreStarter = useFirstProjectGuideStore((state) => state.restoreStarter);
   const cancelStarter = useFirstProjectGuideStore((state) => state.cancelStarter);
   const openButton = (
     <Button disabled={isPaused} onClick={openStarter} type="primary">
@@ -38,6 +39,14 @@ const StarterBlock = (): React.ReactNode => {
           </>
         ))
         .with('loaded', () => <p className={styles.done} role="status">{`${copy.name} · ${t.one_engraving_layer}`}</p>)
+        .with('changed', () => (
+          <>
+            <p role="alert">{t.example_changed}</p>
+            <Button disabled={isPaused} onClick={restoreStarter} type="primary">
+              {t.restore_example}
+            </Button>
+          </>
+        ))
         .with('failed', () => (
           <>
             <p role="alert">{t.load_failed}</p>
@@ -61,36 +70,18 @@ const StarterBlock = (): React.ReactNode => {
 };
 
 /**
- * 2 · Open the example: the same picture, its size and its one engraving layer. Physical: the
- * reviewed settings, read-only, and the one button that imports it. Reading: what a layer is, in
- * plain words; no load button.
+ * 2 · Open the example: one layer, its size in plain words, and the one button that opens it (or
+ * takes the example already on the canvas). Reading: what a layer is, in plain words; no button.
  */
 const ExamplePage = (): React.ReactNode => {
   const { first_project_guide: t } = useI18n();
-  const { copy, isPhysical, pack, sizeMm } = useGuideExample();
-  const { recipe } = pack;
-
-  if (!isPhysical) {
-    return (
-      <>
-        <p>{t.read_example}</p>
-        <LayerFigure />
-      </>
-    );
-  }
+  const { isPhysical } = useGuideExample();
 
   return (
     <>
-      <ExampleFigure title={copy.name} />
-      <div className={styles.facts}>
-        <span>{t.one_engraving_layer}</span>
-        {recipe && sizeMm && (
-          <span>
-            {sprintf(t.recipe, { passes: recipe.passes, power: recipe.power, size: sizeMm, speed: recipe.speed })}
-          </span>
-        )}
-      </div>
-      <StarterBlock />
+      {!isPhysical && <p>{t.read_example}</p>}
+      <LayerFigure />
+      {isPhysical && <StarterBlock />}
     </>
   );
 };

@@ -16,7 +16,6 @@ import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import { closeMachineChecklist, showMachineChecklist, showMachineChecklistForDevice } from './showMachineChecklist';
 import type { ChecklistMachine } from './useChecklistMachine';
-import { machineLabel } from './useChecklistMachine';
 import type { FocusTarget } from './useMachineChecklistStore';
 import { useMachineChecklistStore } from './useMachineChecklistStore';
 
@@ -86,11 +85,12 @@ const guideMachineOf = ({ key, liveDevice, model, name }: ChecklistMachine): Gui
 });
 
 /**
- * "Engrave the example" on the test-engraving row of a selected, live machine whose model has an
- * approved starter: the guide's physical edition, bound to this machine (it reads instead if that no
- * longer holds when it opens). Only its "I made this piece" marks the row done, for this machine's
- * key whichever list is open by then. The checklist steps aside while the guide is open; "Back to
- * checklist" returns to this machine's list, on the row.
+ * "Engrave the example" on the test-engraving row of a machine whose model has an approved starter:
+ * the guide's physical edition, bound to this machine (it reads instead when the machine is not the
+ * editor's selected, live target as it opens). Only its "I made this piece" marks the row done, for
+ * this machine's key whichever list is open by then, and the row's check lands when the list is next
+ * shown. The checklist steps aside while the guide is open; "Back to checklist" returns to this
+ * machine's list, on the row.
  */
 export const makeFirstProject = (machine: ChecklistMachine): void => {
   const { key } = machine;
@@ -99,7 +99,6 @@ export const makeFirstProject = (machine: ChecklistMachine): void => {
   openFirstProjectGuide({
     intent: 'make',
     machine: guideMachineOf(machine),
-    machineLabel: machineLabel(machine),
     onBackToChecklist: () => returnTo(key, 'test-engraving'),
     onComplete: () => {
       // the guide shows a rejection as "could not be saved" with Retry; the row keeps it as Not saved meanwhile
@@ -112,16 +111,15 @@ export const makeFirstProject = (machine: ChecklistMachine): void => {
 };
 
 /**
- * "Read the first project guide": the guide's reading edition, which records nothing. From a
- * machine's test-engraving steps it names that machine and returns to its row; from the no-machine
- * state it reads with its example machine and returns there.
+ * The guide's reading edition, which records nothing: View steps on the test-engraving row of a
+ * model without an approved starter (names that machine and returns to its row), or the no-machine
+ * state's Read the first project guide (reads with its example machine and returns there).
  */
 export const readFirstProjectGuide = (machine?: ChecklistMachine): void => {
   closeMachineChecklist();
   openFirstProjectGuide({
     intent: 'read',
     machine: machine ? guideMachineOf(machine) : undefined,
-    machineLabel: machine ? machineLabel(machine) : undefined,
     onBackToChecklist: () => returnTo(machine?.key, machine ? 'test-engraving' : 'read-guide'),
   });
 };

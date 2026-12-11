@@ -11,6 +11,7 @@ jest.mock('./utils/loadStarter', () => ({
 }));
 
 jest.mock('./utils/document', () => ({
+  getDocumentName: jest.fn(() => null),
   isPristineDocument: jest.fn(() => true),
   isStarterDocument: jest.fn(() => true),
 }));
@@ -18,6 +19,7 @@ jest.mock('./utils/document', () => ({
 jest.mock('./utils/scene', () => ({
   compareStarterScene: jest.fn(() => 'same'),
   readStarterScene: jest.fn(() => null),
+  verifyStarterScene: async () => null,
 }));
 
 jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
@@ -87,8 +89,8 @@ describe('openFirstProjectGuide', () => {
       openFirstProjectGuide({ intent: 'read', machine, onComplete });
       expect(guide()).toMatchObject({ mode: 'reading', onComplete: null, pack: null });
 
-      openFirstProjectGuide({ intent: 'make', machine, machineLabel: 'Lab A · beamo II · …0001', onComplete });
-      expect(guide()).toMatchObject({ machineLabel: 'Lab A · beamo II · …0001', mode: 'physical', onComplete });
+      openFirstProjectGuide({ intent: 'make', machine, onComplete });
+      expect(guide()).toMatchObject({ mode: 'physical', onComplete });
       expect(guide().pack).toBe(approved);
     });
 

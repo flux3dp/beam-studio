@@ -1,17 +1,16 @@
 @use '@core/styles/variables' as variables;
 
-// over the canvas, clear of the left toolbar and the right panel; under every antd modal (1000),
-// so the machine's own dialogs and the Dashboard take focus above it
+// over the right of the canvas (useCanvasAnchor sets the variables), clear of the right panel, the
+// preview bar and the zoom controls; under every antd modal (1000), so the machine's own dialogs and
+// the Dashboard take focus above it. The fallbacks hold until the canvas is measured.
 $rail-z-index: 999;
-$rail-offset-left: 60px;
-$rail-offset-bottom: 40px;
 
 .rail,
 .resume {
   position: fixed;
   z-index: $rail-z-index;
-  left: $rail-offset-left;
-  bottom: $rail-offset-bottom;
+  top: var(--rail-top, 128px);
+  right: var(--rail-right, #{variables.$sidePanelWidth + 16px});
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
 }
 
@@ -21,11 +20,10 @@ $rail-offset-bottom: 40px;
   flex-direction: column;
   // 320 px, up to 360 px where the window has room for the pictures
   width: clamp(320px, 28vw, 360px);
-  max-width: calc(100vw - #{$rail-offset-left * 2});
+  max-width: calc(100vw - 120px);
   // one height for every page, so the heading, Close and the Back/Next footer stay where the eye left
-  // them when the page changes (sized to content, the bottom-anchored rail made its top jump each page);
-  // a short page leaves room above the footer, a long one scrolls its body
-  height: min(600px, calc(100vh - 120px));
+  // them when the page changes; a short page leaves room above the footer, a long one scrolls its body
+  height: min(600px, var(--rail-max-height, calc(100vh - 200px)));
   overflow: hidden;
   border: 1px solid variables.$panelBorderColor;
   border-radius: 12px;
@@ -136,12 +134,8 @@ $rail-offset-bottom: 40px;
   overscroll-behavior: contain;
 }
 
-.question,
-.material {
-  font-weight: 600;
-}
 
-.safety,
+
 .directions {
   padding-left: 20px;
 
@@ -155,97 +149,85 @@ $rail-offset-bottom: 40px;
   font-weight: 600;
 }
 
-.inline-action {
-  display: flex;
-  margin-top: 8px;
-}
-
-.note {
-  color: variables.$tertiary-gray;
-  font-size: 13px;
-}
-
 .check {
   padding: 8px 12px;
   border: 1px solid rgba(variables.$primary-blue, 0.16);
   border-radius: 8px;
   background: rgba(variables.$primary-blue, 0.04);
 }
-
-.facts {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  color: variables.$tertiary-gray;
-  font-size: 13px;
-}
-
 .done {
   color: variables.$status-normal;
   font-weight: 600;
 }
 
-// the job as it will run: picture, machine and settings in one card
-.summary {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  align-self: stretch;
-  padding: 12px;
-  border: 1px solid rgba(variables.$primary-blue, 0.12);
-  border-radius: 12px;
-  background: linear-gradient(160deg, #fff 0%, #f5f9ff 100%);
-
-  ul {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-width: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 13px;
-  }
-}
-
-.summary-thumb {
-  flex: none;
-  width: 56px;
-  height: 56px;
-  object-fit: contain;
-}
-
-.summary-machine {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
 
 .finish {
   font-weight: 600;
 }
 
-// Stay with the machine: the operator's answers, one per line, the finished one first
-.answers {
+// the plank to use, with the Unboxing Guide one click away
+.plank {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  align-self: stretch;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-
-  legend {
-    margin-bottom: 4px;
-    padding: 0;
-    font-size: 14px;
-  }
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  font-weight: 600;
 
   :global(.ant-btn) {
-    height: auto;
-    min-height: 32px;
-    white-space: normal;
+    font-weight: 400;
   }
+}
+
+// the one safety sentence of a page: quiet, with a small shield of colour at its edge
+.safe {
+  align-self: stretch;
+  padding: 8px 12px;
+  border-left: 3px solid rgba(variables.$status-warning, 0.64);
+  border-radius: 4px;
+  background: rgba(variables.$status-warning, 0.08);
+  font-size: 13px;
+}
+
+// the piece is made: the picture with the large check landing on its corner
+.trophy {
+  position: relative;
+  align-self: center;
+  margin: 8px 0 4px;
+  padding: 16px;
+  border: 1px solid rgba(variables.$primary-blue, 0.12);
+  border-radius: 16px;
+  background: radial-gradient(circle at 30% 20%, #fff 0%, #f5f9ff 60%, #eaf3ff 100%);
+  box-shadow: 0 8px 24px rgba(variables.$primary-blue, 0.12);
+}
+
+.trophy-picture {
+  display: block;
+  width: 160px;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+
+.trophy-check {
+  position: absolute;
+  right: -12px;
+  bottom: -12px;
+  display: flex;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.trophy-name {
+  align-self: center;
+  font-weight: 600;
+  text-align: center;
+}
+
+.saved {
+  align-self: center;
+  color: variables.$tertiary-gray;
+  font-size: 13px;
+  text-align: center;
 }
 
 .recovery {
@@ -311,8 +293,36 @@ $rail-offset-bottom: 40px;
   }
 }
 
-// rings the editor control the guide just handed focus to (utils/focusControl.ts)
-:global(.first-project-guide-highlight) {
-  outline: 2px solid variables.$focus-edge-color;
-  outline-offset: 2px;
+// the ring around the editor control a page needs next (ControlSpotlight): soft, with a slow pulse
+.spotlight {
+  position: fixed;
+  // above the toolbar and the top bar, under the rail and every modal
+  z-index: $rail-z-index - 1;
+  border-radius: 10px;
+  box-shadow:
+    0 0 0 2px variables.$primary-blue,
+    0 0 0 4px rgba(variables.$primary-blue, 0.24);
+  pointer-events: none;
+  animation: spotlight 1.6s ease-in-out infinite;
+}
+
+@keyframes spotlight {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px variables.$primary-blue,
+      0 0 0 4px rgba(variables.$primary-blue, 0.24);
+  }
+
+  50% {
+    box-shadow:
+      0 0 0 2px variables.$primary-blue,
+      0 0 0 10px rgba(variables.$primary-blue, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight {
+    animation: none;
+  }
 }
