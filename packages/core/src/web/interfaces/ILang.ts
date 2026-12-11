@@ -1122,6 +1122,18 @@ export interface ILang {
         option_panel: {
           color: string;
           current_time: string;
+          dash: {
+            custom: string;
+            dashed: string;
+            dense: string;
+            disabled: string;
+            dotted: string;
+            gap: string;
+            length: string;
+            pattern: string;
+            title: string;
+            warning: string;
+          };
           depth_engraving: string;
           fill: string;
           fill_desc: string;

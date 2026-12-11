@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Colore',
           current_time: 'Ora corrente',
+          dash: {
+            custom: 'Personalizzato',
+            dashed: 'Tratteggiato',
+            dense: 'Questo motivo genera troppi segmenti. Aumenta la lunghezza del tratto o dello spazio.',
+            disabled: 'Disattiva il riempimento per usare le linee tratteggiate.',
+            dotted: 'Punteggiato',
+            gap: 'Spazio',
+            length: 'Lunghezza del tratto',
+            pattern: 'Motivo',
+            title: 'Linea tratteggiata',
+            warning: 'I tratteggi sui tracciati con più di 1.000 nodi possono rallentare la conversione. Usali preferibilmente su tracciati più semplici.',
+          },
           depth_engraving: 'Goffratura',
           fill: 'Riempimento',
           fill_desc: 'Nella lavorazione laser, attiva il riempimento per incidere l’interno oppure disattivalo per seguire il contorno.',

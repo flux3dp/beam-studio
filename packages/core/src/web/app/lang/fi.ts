@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Väri',
           current_time: 'Nykyinen aika',
+          dash: {
+            custom: 'Mukautettu',
+            dashed: 'Katkoviiva',
+            dense: 'Tämä kuvio tuottaa liian monta osaa. Kasvata viivan pituutta tai väliä.',
+            disabled: 'Poista täyttö käytöstä, jos haluat käyttää katkoviivoja.',
+            dotted: 'Pisteviiva',
+            gap: 'Väli',
+            length: 'Viivan pituus',
+            pattern: 'Kuvio',
+            title: 'Katkoviiva',
+            warning: 'Katkoviivan käyttö yli 1 000 solmun poluissa voi hidastaa muunnosta. Käytä sitä mieluiten yksinkertaisemmissa poluissa.',
+          },
           depth_engraving: 'Kohokuviointi',
           fill: 'Täyttö',
           fill_desc: 'Laserityössä täyttö päällä kaivertaa sisäalueen, ja täyttö pois päältä seuraa ääriviivaa.',

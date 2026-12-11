@@ -273,6 +273,7 @@ class WorkareaManager {
     const oldZoomRatio = this.zoomRatio;
 
     this.zoomRatio = targetZoom;
+    svgCanvas.style.setProperty('--beam-dash-zoom', String(targetZoom));
 
     const w = this.width * targetZoom;
     const h = this.height * targetZoom;

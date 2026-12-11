@@ -12,6 +12,7 @@ import type { EngraveDpiOption } from '@core/app/constants/resolutions';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { hasDashedShapes } from '@core/app/svgedit/dashes/pattern';
 import { preparePhotoPlaneElementsForExport } from '@core/app/svgedit/stl/photoPlane';
 import { alertPhotoTo3dError } from '@core/app/svgedit/stl/photoTo3d';
 import { PhotoTo3dCancelledError } from '@core/app/svgedit/stl/photoTo3d/runPhotoTo3d';
@@ -61,13 +62,25 @@ export const dpiTextMap: { [key in EngraveDpiOption]: number } = {
   ultra: 1016,
 };
 
+// A clip can cut off the beginning of a stroke. Preserve its original phase by clipping
+// the expanded job copy for dashed scenes. Ordinary scenes retain their original clip pipeline.
+const needsJobClip = () => {
+  const roots = ['svgcontent', 'svg_defs'].map((id) => document.getElementById(id));
+
+  return (
+    roots.some((root) => root?.querySelector('[clip-path*="url"]')) &&
+    roots.some((root) => root && hasDashedShapes(root))
+  );
+};
+
 const generateUploadFile = async (
   thumbnail: string,
   thumbnailUrl: string,
   {
+    clipJob = false,
     pointCloudObjects,
     withStlObjects = true,
-  }: { pointCloudObjects?: Record<string, string>; withStlObjects?: boolean } = {},
+  }: { clipJob?: boolean; pointCloudObjects?: Record<string, string>; withStlObjects?: boolean } = {},
 ): Promise<IWrappedSwiftrayTaskFile> => {
   Progress.openNonstopProgress({
     id: 'retrieve-image-data',
@@ -77,10 +90,14 @@ const generateUploadFile = async (
   Progress.popById('retrieve-image-data');
 
   // the active canvas: it cannot change while a job is being prepared (withCanvasLocked)
-  const svgString = svgCanvas.getSvgString({
+  const sceneOptions = {
     canvasId: useCanvasesStore.getState().activeCanvasId,
+    expandDashes: true,
     fixTopExpansion: true,
-  });
+  };
+  const svgString = clipJob
+    ? await svgCanvas.getSvgString({ ...sceneOptions, prepareJobScene: convertClipPath })
+    : svgCanvas.getSvgString(sceneOptions);
   // inner engraving only: the meshes the `data-stl` placeholder rects in svgString refer to
   const stlObjects = withStlObjects ? await getStlObjects() : undefined;
 
@@ -301,6 +318,8 @@ const fetchTaskCodeSwiftray = async (
   annotateLayerDpmm(device);
   annotateCurveEngravingZSpeed(device);
 
+  const clipJob = needsJobClip();
+
   // Prepare for Printing task & clean up temp modification
   revertFunctions.push(
     removeCurveEngravingZSpeedAnnotation,
@@ -308,7 +327,7 @@ const fetchTaskCodeSwiftray = async (
     await convertShapeToBitmap(),
     annotatePrintingColor(),
     await tempSplitFullColorLayers(),
-    await convertClipPath(),
+    ...(clipJob ? [] : [await convertClipPath()]),
     annotateLayerBBox(),
   );
 
@@ -322,9 +341,18 @@ const fetchTaskCodeSwiftray = async (
     message: 'Generating Upload File',
   });
 
-  const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { pointCloudObjects });
+  let uploadFile: IWrappedSwiftrayTaskFile;
 
-  await cleanUpTempModification();
+  try {
+    uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { clipJob, pointCloudObjects });
+  } catch (error) {
+    Progress.popById('fetch-task-code');
+    popupError(error instanceof Error ? error.message : String(error));
+
+    return {};
+  } finally {
+    await cleanUpTempModification();
+  }
 
   const didUpload = await uploadToParser(uploadFile);
 
@@ -477,10 +505,11 @@ const fetchFramingTaskCode = async (hull: boolean): Promise<null | string> => {
     message: 'Calculating clip path',
   });
 
-  const revertClipPath = await convertClipPath();
+  const clipJob = needsJobClip();
+  const revertClipPath = clipJob ? undefined : await convertClipPath();
 
   const cleanUpTempModification = async () => {
-    revertClipPath();
+    revertClipPath?.();
     revertBitmap();
     restorePhotoPlanes();
     revert();
@@ -494,9 +523,18 @@ const fetchFramingTaskCode = async (hull: boolean): Promise<null | string> => {
   });
 
   // framing only needs the outline of the projection rects, never the meshes themselves
-  const uploadFile = await generateUploadFile('', '', { withStlObjects: false });
+  let uploadFile: IWrappedSwiftrayTaskFile;
 
-  await cleanUpTempModification();
+  try {
+    uploadFile = await generateUploadFile('', '', { clipJob, withStlObjects: false });
+  } catch (error) {
+    Progress.popById('fetch-task-code');
+    popupError(error instanceof Error ? error.message : String(error));
+
+    return null;
+  } finally {
+    await cleanUpTempModification();
+  }
 
   const didUpload = await uploadToParser(uploadFile);
 

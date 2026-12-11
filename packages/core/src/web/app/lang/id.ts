@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Warna',
           current_time: 'Waktu saat ini',
+          dash: {
+            custom: 'Kustom',
+            dashed: 'Garis putus-putus',
+            dense: 'Pola ini menghasilkan terlalu banyak segmen. Perbesar panjang garis atau jaraknya.',
+            disabled: 'Nonaktifkan isian untuk menggunakan garis putus-putus.',
+            dotted: 'Titik-titik',
+            gap: 'Jarak',
+            length: 'Panjang garis',
+            pattern: 'Pola',
+            title: 'Garis putus-putus',
+            warning: 'Garis putus-putus pada jalur dengan lebih dari 1.000 simpul dapat memperlambat konversi. Sebaiknya gunakan pada jalur yang lebih sederhana.',
+          },
           depth_engraving: 'Emboss',
           fill: 'Isi',
           fill_desc: 'Untuk pengerjaan laser, aktifkan infill untuk mengukir bagian dalam, atau matikan untuk mengikuti garis luar.',

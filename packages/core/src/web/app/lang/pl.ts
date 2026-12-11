@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Kolor',
           current_time: 'Aktualny czas',
+          dash: {
+            custom: 'Własny',
+            dashed: 'Kreski',
+            dense: 'Ten wzór tworzy zbyt wiele odcinków. Zwiększ długość kreski lub odstęp.',
+            disabled: 'Wyłącz wypełnienie, aby użyć linii przerywanych.',
+            dotted: 'Kropki',
+            gap: 'Odstęp',
+            length: 'Długość kreski',
+            pattern: 'Wzór',
+            title: 'Linia przerywana',
+            warning: 'Linie przerywane na ścieżkach mających ponad 1000 węzłów mogą spowolnić konwersję. W miarę możliwości stosuj je na prostszych ścieżkach.',
+          },
           depth_engraving: 'Tłoczenie',
           fill: 'Wypełnienie',
           fill_desc: 'Przy pracy laserem włącz wypełnienie, aby grawerować wnętrze, lub wyłącz je, aby laser podążał wzdłuż konturu.',

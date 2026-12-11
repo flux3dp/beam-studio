@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Màu sắc',
           current_time: 'Thời gian hiện tại',
+          dash: {
+            custom: 'Tùy chỉnh',
+            dashed: 'Nét đứt',
+            dense: 'Kiểu nét này tạo quá nhiều đoạn. Hãy tăng độ dài nét hoặc khoảng cách.',
+            disabled: 'Tắt lấp đầy để dùng nét đứt.',
+            dotted: 'Nét chấm',
+            gap: 'Khoảng cách',
+            length: 'Độ dài nét',
+            pattern: 'Kiểu nét',
+            title: 'Đường nét đứt',
+            warning: 'Dùng nét đứt cho đường dẫn có hơn 1.000 nút có thể làm chậm quá trình chuyển đổi. Nên dùng cho các đường dẫn đơn giản hơn.',
+          },
           depth_engraving: 'Dập nổi',
           fill: 'Mức độ đặc',
           fill_desc: 'Khi gia công laser, bật lấp đầy để khắc phần bên trong, hoặc tắt để chạy theo đường viền.',

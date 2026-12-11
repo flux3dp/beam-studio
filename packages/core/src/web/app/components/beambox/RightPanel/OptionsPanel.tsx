@@ -5,6 +5,7 @@ import { match, P } from 'ts-pattern';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStlStore } from '@core/app/stores/stlStore';
+import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR } from '@core/app/svgedit/stl/constants';
 import { is3dProjection, isPhotoPlaneProjection, isStlProjection } from '@core/app/svgedit/stl/getters';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -19,6 +20,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import ColorPanel from './ColorPanel';
 import ObjectPanelItem from './ObjectPanelItem';
+import DashOptions from './OptionsBlocks/DashOptions';
 import ImageOptions from './OptionsBlocks/ImageOptions';
 import InFillBlock from './OptionsBlocks/InFillBlock';
 import MultiColorOptions from './OptionsBlocks/MultiColorOptions';
@@ -108,16 +110,37 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
     const matchedElem = sourceElem ?? elem;
     const tagName = matchedElem.tagName.toLowerCase();
     const is3d = is3dProjection(elem);
-    // InFillBlock renders nothing for a line or an open path: leave it out so the Options heading
-    // does not show with nothing under it
     const infillBlock = (key: string) =>
       svgCanvas?.isElemFillable(elem) ? <InFillBlock elems={[elem]} key={key} /> : null;
-    // a 3D object's projection fill means nothing: solid is a layer parameter in inner engraving
+    const strokeOptions = (elements: Element[], key: string) => (
+      <DashOptions
+        elems={elements}
+        infill={
+          elements.every((element) => svgCanvas?.isElemFillable(element)) ? <InFillBlock elems={elements} /> : null
+        }
+        key={key}
+      />
+    );
     const colorOrInfill = (key = 'infill') => {
       if (showColorPanel) return <ColorPanel elem={elem} key="color" />;
 
-      return is3d ? null : infillBlock(key);
+      if (is3d) return null;
+
+      return !isFullColor && elem.matches(dashShapes) ? strokeOptions([elem], key) : infillBlock(key);
     };
+
+    if (elem.hasAttribute('data-tempgroup') && !isFullColor) {
+      const children = Array.from(elem.children);
+
+      if (
+        children.length &&
+        children.every(
+          (child) => child.matches(dashShapes) && !is3dProjection(child) && !getIsFullColor(child as SVGElement),
+        )
+      ) {
+        return [strokeOptions(children, 'strokes')];
+      }
+    }
 
     const matchedOptions = match(tagName)
       .with('rect', () => [
@@ -175,12 +198,12 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
       .otherwise(() => [colorOrInfill()]);
 
     return matchedOptions;
-  }, [elem, showColorPanel, showVariableBlock, isMobile, threeDSourceOptions, stlObjectKind]);
+  }, [elem, showColorPanel, showVariableBlock, isMobile, threeDSourceOptions, stlObjectKind, isFullColor]);
 
   return isMobile ? (
     <div className={styles.container}>
       <ObjectPanelItem.Divider />
-      {contents?.reverse()}
+      {contents.toReversed()}
     </div>
   ) : (
     <>

@@ -251,6 +251,9 @@ describe('Fit within the visible canvas', () => {
         const background = fixture.querySelector('#canvasBackground')!;
 
         expect(workareaManager.zoomRatio).toBeCloseTo(zoom);
+        expect(
+          Number(fixture.querySelector<HTMLElement>('#svgcanvas')!.style.getPropertyValue('--beam-dash-zoom')),
+        ).toBeCloseTo(zoom);
         expect(Number(background.getAttribute('x')) - area.scrollLeft + (documentWidth * zoom) / 2).toBeCloseTo(
           (width + ruler) / 2,
         );

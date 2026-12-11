@@ -4,6 +4,7 @@
 
 import Progress from '@core/app/actions/progress-caller';
 import NS from '@core/app/constants/namespaces';
+import { hasDashedShapes } from '@core/app/svgedit/dashes/pattern';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import findDefs from '@core/app/svgedit/utils/findDef';
@@ -235,6 +236,8 @@ const makeSymbol = (
   // printing / uv-export layers keep the original stroke widths (symbol, image symbol and export)
   const laserOnly = `#${symbol.id}:not([data-fullcolor="1"])`;
 
+  const wireframeDash = hasDashedShapes(symbol) ? '' : 'stroke-dasharray: 0 !important;';
+
   prefixedStyle = `${prefixedStyle}
         ${laserOnly} ellipse[fill=none],
         ${laserOnly} circle[fill=none],
@@ -264,7 +267,7 @@ const makeSymbol = (
         ${laserOnly} *[data-wireframe] {
             stroke-width: 1px !important;
             stroke-opacity: 1.0 !important;
-            stroke-dasharray: 0 !important;
+            ${wireframeDash}
             opacity: 1 !important;
             vector-effect: non-scaling-stroke !important;
             filter: none !important;
@@ -350,6 +353,15 @@ const makeImageSymbol = async (
   } = {},
 ): Promise<null | SVGSymbolElement> => {
   const { force = false, fullColor = false, scale = 1 } = opts;
+
+  // A bitmap preview would scale the gap together with the image when a symbol is resized.
+  if (!fullColor && hasDashedShapes(symbol)) {
+    symbol.setAttribute('data-fullcolor', '0');
+    symbol.setAttribute('overflow', 'visible');
+
+    return null;
+  }
+
   let { imageSymbol } = opts;
   const svgdoc = (document.getElementById('svgcanvas') as Element).ownerDocument;
 

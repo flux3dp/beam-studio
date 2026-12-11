@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: '색깔',
           current_time: '현재 시간',
+          dash: {
+            custom: '사용자 지정',
+            dashed: '파선',
+            dense: '이 패턴은 선분을 너무 많이 생성합니다. 선분 길이나 간격을 늘리세요.',
+            disabled: '점선을 사용하려면 채우기를 끄세요.',
+            dotted: '점 모양',
+            gap: '간격',
+            length: '선분 길이',
+            pattern: '패턴',
+            title: '점선',
+            warning: '노드가 1,000개를 넘는 경로에 점선을 사용하면 변환이 느려질 수 있습니다. 가급적 단순한 경로에 사용하세요.',
+          },
           depth_engraving: '엠보싱',
           fill: '내부 채우기',
           fill_desc: '레이저 작업에서 내부 채우기를 켜면 내부를 각인하고, 끄면 윤곽선을 따라 가공합니다.',

@@ -1,0 +1,145 @@
+import React from 'react';
+
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import { useStorageStore } from '@core/app/stores/storageStore';
+import { useScreenStore } from '@core/app/stores/screenStore';
+import i18n from '@core/helpers/i18n';
+
+const mockAlert = jest.fn();
+const mockHistory = jest.fn();
+const mockChanged = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({}));
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockAlert(...args) }));
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (cb) =>
+    cb({
+      Canvas: {
+        addCommandToHistory: (...args) => mockHistory(...args),
+        calcElemFilledInfo: (elem: Element) => ({ isAnyFilled: elem.getAttribute('fill') === 'red' }),
+        call: (...args) => mockChanged(...args),
+      },
+    }),
+}));
+
+import DashOptions from './DashOptions';
+
+const t = i18n.lang.beambox.right_panel.object_panel.option_panel;
+const make = (tag: string, attrs: Record<string, string> = {}) => {
+  const elem = document.createElementNS('http://www.w3.org/2000/svg', tag);
+
+  Object.entries(attrs).forEach(([key, value]) => elem.setAttribute(key, value));
+
+  return elem;
+};
+const mount = (elems: Element[]) => render(<DashOptions elems={elems} infill={<span>{t.fill}</span>} />);
+const toggle = () => screen.getByRole('switch', { name: t.dash.title });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  useScreenStore.setState({ isMobile: false });
+});
+
+test.each([false, true])(
+  'on mobile=%s Infill precedes dashes and enabling expands numeric controls',
+  async (isMobile) => {
+    useScreenStore.setState({ isMobile });
+
+    const elem = make('line');
+
+    mount([elem]);
+    expect(screen.getByText(t.fill).compareDocumentPosition(toggle()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByLabelText(t.dash.length)).toBeNull();
+    await act(async () => fireEvent.click(toggle()));
+    expect(elem.getAttribute('stroke-dasharray')).toBe('20 10');
+    expect(screen.getByLabelText(t.dash.length)).toHaveValue('2');
+    expect(screen.getByLabelText(t.dash.gap)).toHaveValue('1');
+    expect(mockHistory).toHaveBeenCalledTimes(1);
+    fireEvent.mouseDown(screen.getByRole('combobox'));
+    await act(async () => fireEvent.click(screen.getByText(t.dash.dotted)));
+    expect(elem.getAttribute('stroke-dasharray')).toBe('1 10');
+    await act(async () => fireEvent.click(toggle()));
+    expect(elem.hasAttribute('stroke-dasharray')).toBe(false);
+    expect(screen.queryByRole('combobox')).toBeNull();
+  },
+);
+test('any filled selection member disables the control with a visible reason, including after undo', async () => {
+  const a = make('rect', { fill: 'red' });
+
+  mount([a, make('rect')]);
+  expect(toggle()).toBeDisabled();
+  expect(screen.getByText(t.dash.disabled)).toBeInTheDocument();
+  fireEvent.click(toggle());
+  expect(mockHistory).not.toHaveBeenCalled();
+  a.setAttribute('fill', 'none');
+  await waitFor(() => expect(toggle()).toBeEnabled());
+});
+test('mixed enable state uses one command and clearing removes both attributes', async () => {
+  const a = make('rect', { 'stroke-dasharray': '2 3', 'stroke-dashoffset': '-1' });
+
+  mount([a, make('rect')]);
+
+  const mixed = screen.getByRole('checkbox', { name: t.dash.title });
+
+  expect(mixed).toBePartiallyChecked();
+  await act(async () => fireEvent.click(mixed));
+  expect(mockHistory).toHaveBeenCalledTimes(1);
+  expect(a.hasAttribute('stroke-dashoffset')).toBe(false);
+  expect(mockHistory.mock.calls[0][0].elements()).toEqual([a]);
+});
+test('editing one mixed dimension preserves each pattern tail and offset', async () => {
+  const a = make('rect', { 'stroke-dasharray': '2 4', 'stroke-dashoffset': '-1' });
+  const b = make('rect', { 'stroke-dasharray': '5 3 1 2' });
+
+  mount([a, b]);
+  await act(async () => fireEvent.change(screen.getByLabelText(t.dash.length + ' 1'), { target: { value: '1.25' } }));
+  expect(a.getAttribute('stroke-dasharray')).toBe('12.5 4');
+  expect(b.getAttribute('stroke-dasharray')).toBe('12.5 3 1 2');
+  expect(a.getAttribute('stroke-dashoffset')).toBe('-1');
+
+  const command = mockHistory.mock.calls[0][0];
+
+  expect(new Set(command.elements())).toEqual(new Set([a, b]));
+  window.svgedit.transformlist = { getTransformList: () => null, removeElementFromListMap: jest.fn() };
+  window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 };
+  await act(async () => command.unapply());
+  expect(a.getAttribute('stroke-dasharray')).toBe('2 4');
+  expect(b.getAttribute('stroke-dasharray')).toBe('5 3 1 2');
+  await act(async () => command.apply());
+  expect(b.getAttribute('stroke-dasharray')).toBe('12.5 3 1 2');
+  expect(mockHistory).toHaveBeenCalledTimes(1);
+});
+test.each([
+  [1000, 0],
+  [1001, 1],
+])('warns once for paths with %i endpoints excluding closepath', async (nodes, warnings) => {
+  const paths = [make('path'), make('path')];
+
+  for (const path of paths) {
+    Object.defineProperty(path, 'pathSegList', {
+      value: {
+        getItem: (i: number) => ({ pathSegType: i === nodes ? 1 : i === 0 ? 2 : 4 }),
+        numberOfItems: nodes + 1,
+      },
+    });
+  }
+  mount(paths);
+  await act(async () => fireEvent.click(toggle()));
+  expect(mockAlert).toHaveBeenCalledTimes(warnings);
+
+  if (warnings) expect(mockAlert).toHaveBeenCalledWith(expect.objectContaining({ message: t.dash.warning }));
+
+  expect(paths[1].getAttribute('stroke-dasharray')).toBe('20 10');
+});
+
+test('passes millimetres and the inch preference to the shared unit editor', () => {
+  useStorageStore.getState().set('default-units', 'inches');
+  try {
+    mount([make('line', { 'stroke-dasharray': '254 127' })]);
+    expect(screen.getByLabelText(t.dash.length)).toHaveValue('25.4');
+    expect(screen.getAllByText('unit: in')).toHaveLength(3);
+  } finally {
+    useStorageStore.getState().set('default-units', 'mm');
+  }
+});

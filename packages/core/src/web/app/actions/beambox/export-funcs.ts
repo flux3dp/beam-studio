@@ -16,6 +16,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import { getActiveCanvasLabel } from '@core/app/svgedit/canvases/scope';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { expandGeneratedScene } from '@core/app/svgedit/dashes/jobScene';
 import workareaManager from '@core/app/svgedit/workarea';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import { hasSwiftray, swiftrayClient } from '@core/helpers/api/swiftray-client';
@@ -128,6 +129,7 @@ const generateUploadFile = async (thumbnail: string, thumbnailUrl: string) => {
   // the active canvas: it cannot change while a job is being prepared (withCanvasLocked)
   const svgString = svgCanvas.getSvgString({
     canvasId: useCanvasesStore.getState().activeCanvasId,
+    expandDashes: true,
     fixTopExpansion: true,
   });
 
@@ -199,12 +201,14 @@ const prepareCanvasScene = async (device: IDeviceInfo | null): Promise<null | Sc
     message: 'Generating Upload File',
   });
 
-  const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
+  try {
+    const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
 
-  cleanUp();
-  Progress.popById('fetch-task-code');
-
-  return { thumbnail, thumbnailBlobURL, uploadFile };
+    return { thumbnail, thumbnailBlobURL, uploadFile };
+  } finally {
+    cleanUp();
+    Progress.popById('fetch-task-code');
+  }
 };
 
 // Send svg string calculate taskcode, output Fcode in default
@@ -687,7 +691,7 @@ export default {
       thumbnail = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
     }: { onProgress?: (progress: TaskProgress) => void; thumbnail?: string } = {},
   ): Promise<Blob | undefined> => {
-    const uploadFile = await wrapUploadFile(thumbnail, svgString, uploadName);
+    const uploadFile = await wrapUploadFile(thumbnail, expandGeneratedScene(svgString), uploadName);
     const res = await fetchTaskCode(null, {
       onProgress,
       scene: { thumbnail, thumbnailBlobURL: thumbnail, uploadFile },
@@ -725,12 +729,14 @@ export default {
 
     const revertUpdateImagesResolution = await updateImagesResolution();
 
-    const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
+    try {
+      const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
 
-    revertUpdateImagesResolution();
-    revert();
-
-    return { thumbnailBlobURL, uploadFile };
+      return { thumbnailBlobURL, uploadFile };
+    } finally {
+      revertUpdateImagesResolution();
+      revert();
+    }
   },
   uploadFcode: async (device: IDeviceInfo, autoStart?: boolean): Promise<void> => {
     const { convertEngine } = getConvertEngine(device);

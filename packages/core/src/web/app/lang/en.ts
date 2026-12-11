@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Color',
           current_time: 'Current Time',
+          dash: {
+            custom: 'Custom',
+            dashed: 'Dashed',
+            dense: 'This pattern creates too many segments. Increase the dash or gap length.',
+            disabled: 'Turn off Infill to use dashed lines.',
+            dotted: 'Dotted',
+            gap: 'Gap',
+            length: 'Dash length',
+            pattern: 'Pattern',
+            title: 'Dashed line',
+            warning: 'Dashes on paths with more than 1,000 nodes may slow conversion. Use them on simpler paths when possible.',
+          },
           depth_engraving: 'Embossment',
           fill: 'Infill',
           fill_desc: 'For laser work, turn on infill to engrave the interior, or turn it off to follow the outline.',

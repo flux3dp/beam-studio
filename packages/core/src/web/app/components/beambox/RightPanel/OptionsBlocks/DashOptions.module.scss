@@ -1,0 +1,48 @@
+@use '../_mixins.scss' as mixins;
+@use '@core/styles/variables' as variables;
+
+.block {
+  @include mixins.panel-text;
+  min-width: 0;
+}
+.toggles {
+  min-width: max-content;
+}
+.row,
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 24px;
+  gap: 8px;
+}
+.hint {
+  color: variables.$secondary-gray;
+  font-size: 12px;
+}
+.fields {
+  display: grid;
+  gap: 4px;
+  padding: 4px 0 0 12px;
+}
+
+.mobile {
+  @include mixins.panel-text;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  .fields {
+    display: flex;
+    padding: 0;
+    gap: 8px;
+  }
+  .field {
+    flex-direction: column;
+    gap: 0;
+    white-space: nowrap;
+  }
+  .hint {
+    max-width: 120px;
+  }
+}

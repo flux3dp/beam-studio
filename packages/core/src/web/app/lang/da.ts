@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Farve',
           current_time: 'Aktuel tid',
+          dash: {
+            custom: 'Brugerdefineret',
+            dashed: 'Streger',
+            dense: 'Dette mønster giver for mange segmenter. Øg længden på stregerne eller mellemrummene.',
+            disabled: 'Slå udfyldning fra for at bruge stiplede linjer.',
+            dotted: 'Prikker',
+            gap: 'Mellemrum',
+            length: 'Streglængde',
+            pattern: 'Mønster',
+            title: 'Stiplet linje',
+            warning: 'Stiplede baner med mere end 1.000 knudepunkter kan gøre konverteringen langsommere. Brug helst stiplede linjer på enklere baner.',
+          },
           depth_engraving: 'Prægning',
           fill: 'Udfyldning',
           fill_desc: 'Ved laserarbejde skal du slå udfyldning til for at gravere det indre eller slå den fra for at følge omridset.',

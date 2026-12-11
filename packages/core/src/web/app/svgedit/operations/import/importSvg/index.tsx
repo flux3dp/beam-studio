@@ -9,6 +9,7 @@ import progressCaller from '@core/app/actions/progress-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { DashDensityError } from '@core/app/svgedit/dashes/geometry';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -265,7 +266,19 @@ const importSvg = async (
   if (!outputData) return; // Early exit if upload and divide failed
 
   const elementOptions = { parentCmd: batchCmd, targetModule, type: importType };
-  const processedElements = await processOutputData(outputData, blob, elementOptions, importType);
+  let processedElements: SVGUseElement[];
+
+  try {
+    processedElements = await processOutputData(outputData, blob, elementOptions, importType);
+  } catch (error) {
+    if (!(error instanceof DashDensityError)) throw error;
+
+    progressCaller.popById('loading_image');
+    alertCaller.popUpError({ message: lang.beambox.right_panel.object_panel.option_panel.dash.dense });
+
+    return;
+  }
+
   const bitmap = await handleBitmapImport(outputData, targetModule, batchCmd, processedElements.length > 0, lang);
 
   if (bitmap) processedElements.push(bitmap);

@@ -128,18 +128,18 @@ describe('should render correctly', () => {
 
     const switchBtn = container.querySelector('button');
 
-    expect(switchBtn).not.toHaveClass('filled');
+    expect(switchBtn).toHaveAttribute('aria-checked', 'mixed');
 
     // partial -> unfill
     fireEvent.click(switchBtn);
-    expect(switchBtn).not.toHaveClass('filled');
+    expect(switchBtn).not.toBeChecked();
     expect(setElemsUnfill).toHaveBeenCalledTimes(1);
     expect(setElemsUnfill).toHaveBeenNthCalledWith(1, [elem1, elem2]);
     expect(setElemsFill).not.toHaveBeenCalled();
 
     // unfill -> fill
     fireEvent.click(switchBtn);
-    expect(switchBtn).toHaveClass('filled');
+    expect(switchBtn).toBeChecked();
     expect(setElemsUnfill).toHaveBeenCalledTimes(1);
     expect(setElemsFill).toHaveBeenCalledTimes(1);
     expect(setElemsFill).toHaveBeenNthCalledWith(1, [elem1, elem2]);
@@ -149,27 +149,27 @@ describe('should render correctly', () => {
     ['div', { isAllFilled: true, isAnyFilled: true }, 'true'],
     ['div', { isAllFilled: false, isAnyFilled: false }, 'false'],
     ['g', { isAllFilled: false, isAnyFilled: true }, 'mixed'],
-  ])('icon button on a %s reports its fill state %j as aria-pressed', (tagName, filledInfo, expected) => {
+  ])('switch on a %s reports its fill state %j', (tagName, filledInfo, expected) => {
     isElemFillable.mockReturnValue(true);
     calcElemFilledInfo.mockReturnValue(filledInfo);
     document.body.innerHTML = `<svg><${tagName} id="flux" /></svg>`;
 
     const { getByRole } = render(<InFillBlock elems={[document.getElementById('flux')]} />);
 
-    expect(getByRole('button', { name: i18n.lang.beambox.right_panel.object_panel.option_panel.fill })).toHaveAttribute(
-      'aria-pressed',
+    expect(getByRole(expected === 'mixed' ? 'checkbox' : 'switch', { name: tOption.fill })).toHaveAttribute(
+      'aria-checked',
       expected,
     );
   });
 
-  test('the icon button explains infill in a tooltip instead of a native title', async () => {
+  test('the switch explains infill in a tooltip instead of a native title', async () => {
     isElemFillable.mockReturnValue(true);
     calcElemFilledInfo.mockReturnValue({ isAllFilled: false, isAnyFilled: false });
     document.body.innerHTML = '<div id="flux" />';
 
     render(<InFillBlock elems={[document.getElementById('flux')]} />);
 
-    const button = screen.getByRole('button', { name: tOption.fill });
+    const button = screen.getByRole('switch', { name: tOption.fill });
 
     expect(button).not.toHaveAttribute('title');
     expect(button).toHaveAttribute('aria-description', tOption.fill_desc);
@@ -184,7 +184,7 @@ describe('should render correctly', () => {
 
     render(<InFillBlock elems={[document.getElementById('flux')]} />);
     await act(async () => {
-      fireEvent.focus(screen.getByRole('button', { name: tOption.fill }));
+      fireEvent.focus(screen.getByRole('switch', { name: tOption.fill }));
       await new Promise((resolve) => setTimeout(resolve, 200));
     });
     expect(await screen.findByRole('tooltip')).toHaveTextContent(tOption.fill_desc);

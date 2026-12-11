@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Cor',
           current_time: 'Hora atual',
+          dash: {
+            custom: 'Personalizado',
+            dashed: 'Traços',
+            dense: 'Este padrão gera demasiados segmentos. Aumente o comprimento do traço ou o espaçamento.',
+            disabled: 'Desative o preenchimento para usar linhas tracejadas.',
+            dotted: 'Pontos',
+            gap: 'Espaço',
+            length: 'Comprimento do traço',
+            pattern: 'Padrão',
+            title: 'Linha tracejada',
+            warning: 'Os traços em caminhos com mais de 1.000 nós podem tornar a conversão mais lenta. Sempre que possível, use-os em caminhos mais simples.',
+          },
           depth_engraving: 'Relevo',
           fill: 'Preenchimento',
           fill_desc: 'No trabalho a laser, ative o preenchimento para gravar o interior ou desative-o para seguir o contorno.',

@@ -1120,6 +1120,18 @@ const lang: ILang = {
         option_panel: {
           color: 'Barva',
           current_time: 'Aktuální čas',
+          dash: {
+            custom: 'Vlastní',
+            dashed: 'Čárkovaná',
+            dense: 'Tento vzor vytváří příliš mnoho úseků. Zvětšete délku čárky nebo mezery.',
+            disabled: 'Chcete-li použít přerušovanou čáru, vypněte výplň.',
+            dotted: 'Tečkovaná',
+            gap: 'Mezera',
+            length: 'Délka čárky',
+            pattern: 'Vzor',
+            title: 'Přerušovaná čára',
+            warning: 'Čárkování cest s více než 1 000 uzly může zpomalit převod. Pokud možno je používejte u jednodušších cest.',
+          },
           depth_engraving: 'Ražba',
           fill: 'Výplň',
           fill_desc: 'Při práci s laserem zapněte výplň pro gravírování vnitřní plochy, nebo ji vypněte pro práci podél obrysu.',

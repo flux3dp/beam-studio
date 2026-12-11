@@ -1,5 +1,6 @@
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
-import { getDefaultModule } from '@core/helpers/layer-module/layer-module-helper';
+import { fullColorModules } from '@core/app/constants/layer-module/layer-modules';
+import { normalizeDividedDashes } from '@core/app/svgedit/dashes/importDashes';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import fileSystem from '@core/implementations/fileSystem';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -49,64 +50,57 @@ export function preprocessSvgString(rawSvgString: string, type: ImportType, file
     .replace(/fill= ?"#(fff(fff)?|FFF(FFF))"/g, 'fill="none"');
 }
 
-const readSVG = (
-  input: Blob | File,
-  {
-    layerName,
-    parentCmd = undefined,
-    targetModule = getDefaultModule(),
-    type,
-  }: { layerName?: string; parentCmd?: IBatchCommand; targetModule?: LayerModuleType; type: ImportType },
-) =>
-  new Promise<SVGUseElement[]>((resolve) => {
-    const parsedLayerName = layerName === 'nolayer' ? undefined : layerName;
-    const reader = new FileReader();
-
-    reader.onloadend = async (e) => {
-      const rawSvgString = e.target?.result as string;
-      const filePath = fileSystem.getPathForFile(input as File);
-      const modifiedSvgString = preprocessSvgString(rawSvgString, type, filePath);
-
-      const newElements = await importSvgString(modifiedSvgString, {
-        layerName: parsedLayerName,
-        parentCmd,
-        targetModule,
-        type,
-      });
-
-      // Apply style
-      svgCanvas.svgToString($('#svgcontent')[0], 0);
-
-      resolve(newElements);
-    };
-
-    reader.readAsText(input);
-  });
-
 export async function processOutputData(
   outputData: Record<string, Blob> & { bitmapOffset?: [number, number] },
   blob: Blob,
   elementOptions: { parentCmd: IBatchCommand; targetModule: LayerModuleType; type: ImportType },
   importType: ImportType,
 ): Promise<SVGUseElement[]> {
-  const newElements: SVGUseElement[] = [];
+  const divided = ['color', 'layer', 'nolayer'].includes(importType);
+  const parts: Array<{ input: Blob; layerName?: string }> = [];
 
-  if (['color', 'nolayer'].includes(importType)) {
-    if (outputData.strokes) newElements.push(...(await readSVG(outputData.strokes, elementOptions)));
+  if (importType === 'layer') {
+    for (const name of Object.keys(outputData)) {
+      const input = outputData[name];
 
-    if (outputData.colors) newElements.push(...(await readSVG(outputData.colors, elementOptions)));
-  } else if (importType === 'layer') {
-    const keys = Object.keys(outputData).filter((key) => !['bitmap', 'bitmapOffset'].includes(key));
-
-    for (const layerName of keys) {
-      if (outputData[layerName]) {
-        newElements.push(...(await readSVG(outputData[layerName], { ...elementOptions, layerName })));
+      if (name !== 'bitmap' && name !== 'bitmapOffset' && input) {
+        parts.push({ input, layerName: name === 'nolayer' ? undefined : name });
       }
     }
+  } else if (divided) {
+    if (outputData.strokes) parts.push({ input: outputData.strokes });
+
+    if (outputData.colors) parts.push({ input: outputData.colors });
   } else {
-    // Fallback for other types, or perhaps this branch is never hit if importType is validated
-    newElements.push(...(await readSVG(blob, elementOptions)));
+    parts.push({ input: blob });
   }
 
-  return newElements.filter(Boolean); // Filter out any null/undefined results from readSVG
+  // Resolve every part's dash geometry before inserting the first layer. An unrepresentable
+  // pattern in a later layer must leave the document and its undo history intact.
+  const prepared: Array<{ layerName?: string; source: Document | string }> = [];
+
+  for (const { input, layerName } of parts) {
+    const xml = preprocessSvgString(
+      await input.text(),
+      importType,
+      input instanceof File ? fileSystem.getPathForFile(input) : undefined,
+    );
+    let source: Document | string = xml;
+
+    if (divided && !fullColorModules.has(elementOptions.targetModule) && xml.includes('stroke-dasharray')) {
+      source = window.svgedit.utilities.text2xml(xml) as Document;
+      normalizeDividedDashes(source.documentElement);
+    }
+
+    prepared.push({ layerName, source });
+  }
+
+  const elements: SVGUseElement[] = [];
+
+  for (const { layerName, source } of prepared) {
+    elements.push(...(await importSvgString(source, { ...elementOptions, layerName })));
+    svgCanvas.svgToString($('#svgcontent')[0], 0);
+  }
+
+  return elements.filter(Boolean);
 }

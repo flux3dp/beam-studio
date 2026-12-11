@@ -27,23 +27,24 @@ const getElemString = (elem: Element) => {
 
 const checkParent = (
   elem: Element,
+  scene?: Element,
 ): { parent: Element; shouldSkip: false } | { parent?: Element; shouldSkip: true } => {
-  if (!elem.isConnected) {
+  if (!elem.isConnected && !scene?.contains(elem)) {
     return { shouldSkip: true };
   }
 
-  if (elem.tagName === 'defs' || ['svg_defs', 'svgcontent'].includes(elem.id)) {
+  if (elem === scene || elem.tagName === 'defs' || ['svg_defs', 'svgcontent'].includes(elem.id)) {
     return { parent: elem, shouldSkip: false };
   }
 
   if (elem.tagName === 'symbol') {
     return {
       parent: elem,
-      shouldSkip: !document.querySelector(`#svgcontent use[*|href="#${elem.id}"]`),
+      shouldSkip: !(scene ?? document).querySelector(`${scene ? '' : '#svgcontent '}use[*|href="#${elem.id}"]`),
     };
   }
 
-  return checkParent(elem.parentNode as Element);
+  return checkParent(elem.parentNode as Element, scene);
 };
 
 const updateMatrix = (elem: Element, matrix: null | SVGMatrix | undefined, inverse = false): null | SVGMatrix => {
@@ -224,16 +225,18 @@ interface ClipContext {
 // When importing svg files, fluxsvg only handles clip-path attributes with url and ignore those with basic shapes
 // Image is clipped once impoerted; however, passthrough may create a rect clip-path to image elems
 // Clip path loop will cause error and stop at importing step
-const convertClipPath = async (): Promise<() => void> => {
+const convertClipPath = async (scene?: Element): Promise<() => void> => {
   let revert = () => {};
   // another canvas of a multi-canvas document is not part of the job: leave its clip paths alone
   const canvasLayer = `#svgcontent > g.layer${getCanvasLayerSelector()}`;
   const clippedElems = Array.from(
-    document.querySelectorAll(
-      getCanvasLayerSelector()
-        ? `${canvasLayer}[clip-path*="url"], ${canvasLayer} *[clip-path*="url"], #svg_defs *[clip-path*="url"]`
-        : '#svgcontent *[clip-path*="url"], #svg_defs *[clip-path*="url"]',
-    ),
+    scene
+      ? scene.querySelectorAll('[clip-path*="url"]')
+      : document.querySelectorAll(
+          getCanvasLayerSelector()
+            ? `${canvasLayer}[clip-path*="url"], ${canvasLayer} *[clip-path*="url"], #svg_defs *[clip-path*="url"]`
+            : '#svgcontent *[clip-path*="url"], #svg_defs *[clip-path*="url"]',
+        ),
   );
 
   if (clippedElems.length === 0) {
@@ -490,7 +493,7 @@ const convertClipPath = async (): Promise<() => void> => {
       elem.removeAttribute('origImage');
     } else if (elem.tagName === 'use') {
       const symbolId = elem.getAttribute('xlink:href')?.replace('#', '') || '';
-      const symbol = document.getElementById(symbolId);
+      const symbol = scene ? scene.querySelector(`[id="${CSS.escape(symbolId)}"]`) : document.getElementById(symbolId);
 
       if (!symbol) {
         // Should not happen
@@ -558,7 +561,7 @@ const convertClipPath = async (): Promise<() => void> => {
       break;
     }
 
-    const { parent, shouldSkip } = checkParent(elem);
+    const { parent, shouldSkip } = checkParent(elem, scene);
 
     if (shouldSkip) {
       continue;
@@ -621,7 +624,9 @@ const convertClipPath = async (): Promise<() => void> => {
   }
 
   // Remove all clipPath elements
-  const clipPathElems = document.querySelectorAll('#svgcontent clipPath, #svg_defs clipPath');
+  const clipPathElems = scene
+    ? scene.querySelectorAll('clipPath')
+    : document.querySelectorAll('#svgcontent clipPath, #svg_defs clipPath');
 
   for (let i = 0; i < clipPathElems.length; i += 1) {
     const clipPathElem = clipPathElems[i];
@@ -630,6 +635,8 @@ const convertClipPath = async (): Promise<() => void> => {
     oldElems.unshift({ elem: clipPathElem, nextSibling, parentElement });
     clipPathElem.remove();
   }
+
+  if (scene) return revert;
 
   revert = () => {
     oldElems.forEach(({ elem, nextSibling, parentElement }) => {
