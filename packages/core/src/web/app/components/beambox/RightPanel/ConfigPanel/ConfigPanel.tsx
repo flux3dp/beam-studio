@@ -332,6 +332,11 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
   // a guided laser layer chooses through the material picker instead of the flat list
   const isMaterialPickerShown = useMaterialPickerShown(module.value);
   const currentPresetLabel = [...hiddenOptions, ...dropdownOptions].find(({ value }) => value === dropdownValue)?.label;
+  // the preset the slot names, for the picker's material swatch; none for Custom or Various Presets
+  const currentPreset =
+    dropdownValue === lang.custom_preset || dropdownValue === lang.various_preset
+      ? undefined
+      : presetList?.find((p) => (p.key ?? p.name) === dropdownValue);
   const displayName = selectedLayers.length === 1 ? selectedLayers[0] : lang.multi_layer;
   // the merged module is the current layer's: with a mixed selection, check every layer
   const isAllLaser = module.hasMultiValue
@@ -435,7 +440,11 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                   <ParameterTitle />
                   <div className={styles['preset-dropdown-container']}>
                     {isMaterialPickerShown ? (
-                      <MaterialPickerTrigger currentLabel={currentPresetLabel} type={UIType} />
+                      <MaterialPickerTrigger
+                        currentLabel={currentPresetLabel}
+                        currentPreset={currentPreset}
+                        type={UIType}
+                      />
                     ) : (
                       <Select
                         aria-labelledby={PRESET_TITLE_ID}
@@ -492,7 +501,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
           {module.value !== LayerModule.UV_PRINT && (
             <div className={styles['item-group']}>
               {isMaterialPickerShown ? (
-                <MaterialPickerTrigger currentLabel={currentPresetLabel} type={UIType} />
+                <MaterialPickerTrigger currentLabel={currentPresetLabel} currentPreset={currentPreset} type={UIType} />
               ) : (
                 <ObjectPanelItem.Select
                   id="laser-config-dropdown"
@@ -628,6 +637,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                 {isMaterialPickerShown ? (
                   <MaterialPickerTrigger
                     currentLabel={currentPresetLabel}
+                    currentPreset={currentPreset}
                     onStage={handleSelectPresets}
                     type={UIType}
                   />

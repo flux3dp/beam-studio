@@ -114,9 +114,9 @@ jest.mock('../ColorBlock', () => mockBlock);
 const mockUseMaterialPickerShown = jest.fn();
 
 jest.mock('../MaterialPicker/useMaterialPickerShown', () => () => mockUseMaterialPickerShown());
-jest.mock('../MaterialPicker/MaterialPickerTrigger', () => ({ currentLabel, onStage, type }: any) => (
+jest.mock('../MaterialPicker/MaterialPickerTrigger', () => ({ currentLabel, currentPreset, onStage, type }: any) => (
   <div data-testid="material-picker-trigger">
-    {currentLabel} type:{type}
+    {currentLabel} type:{type} preset:{currentPreset?.key ?? currentPreset?.name ?? 'none'}
     {onStage && <button onClick={() => onStage('wood_engraving')}>mock-stage</button>}
   </div>
 ));
@@ -301,7 +301,7 @@ describe('ConfigPanel: material picker in the preset slot', () => {
 
     const trigger = screen.getByTestId('material-picker-trigger');
 
-    expect(trigger).toHaveTextContent('Wood - Engraving type:default');
+    expect(trigger).toHaveTextContent('Wood - Engraving type:default preset:wood_engraving');
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(trigger.parentElement).toHaveClass('preset-dropdown-container');
     expect(trigger.parentElement!.nextElementSibling).toBe(
@@ -312,7 +312,7 @@ describe('ConfigPanel: material picker in the preset slot', () => {
   test('shows Custom for a layer edited by hand', () => {
     mockState.configName = { value: ' ' };
     render(<ConfigPanel />);
-    expect(screen.getByTestId('material-picker-trigger')).toHaveTextContent('Custom type:default');
+    expect(screen.getByTestId('material-picker-trigger')).toHaveTextContent('Custom type:default preset:none');
   });
 
   test('replaces the mobile preset item', () => {

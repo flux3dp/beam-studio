@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { LeftOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
+import { CheckOutlined, SearchOutlined } from '@ant-design/icons';
 import type { InputRef } from 'antd';
-import { Button, Input, Modal, Radio } from 'antd';
+import { Button, Input, Modal } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { useShallow } from 'zustand/react/shallow';
@@ -19,17 +19,10 @@ import { getPresetsList, usePresetList } from '@core/helpers/presets/preset-help
 import useI18n from '@core/helpers/useI18n';
 
 import { applyMaterialPreset } from './applyMaterialPreset';
-import { guidedPresetKeys } from './catalogue';
-import type { MaterialGroup, MaterialVariant, PickerEntry, PresetIdentity } from './materialIndex';
-import {
-  buildMaterialIndex,
-  findPresetByIdentity,
-  getIdentityValue,
-  isSameIdentity,
-  searchMaterialIndex,
-  searchPresetList,
-} from './materialIndex';
+import type { MaterialIndex, MaterialVariant, PickerEntry, PresetIdentity, SearchResult } from './materialIndex';
+import { buildMaterialIndex, findPresetByIdentity, getIdentityValue, searchMaterialIndex } from './materialIndex';
 import styles from './MaterialPicker.module.scss';
+import MaterialThumbnail from './MaterialThumbnail';
 import type { PickerContext, StagedValues } from './pickerContext';
 import { getMachineLabel, getPickerContext, getTargetsDiode } from './pickerContext';
 import { getReviewRows } from './review';
@@ -46,14 +39,6 @@ export interface MaterialPickerProps {
   type: 'default' | 'modal' | 'panel-item';
 }
 
-type View =
-  | { from: 'list' | 'materials'; identity: PresetIdentity; name: 'named' }
-  | { groupId: string; name: 'material' }
-  | { name: 'list' }
-  | { name: 'materials' };
-
-const guidedKeySet = new Set(guidedPresetKeys);
-
 /** In the object modal the parent's draft (dpi, module, diode) decides the values, not the layer. */
 const getStaged = (type: MaterialPickerProps['type']): StagedValues | undefined => {
   if (type !== 'modal') return undefined;
@@ -66,10 +51,24 @@ const getStaged = (type: MaterialPickerProps['type']): StagedValues | undefined 
 const getListModule = (context: PickerContext) =>
   context.module ?? useConfigPanelStore.getState().module.value ?? LayerModule.LASER_UNIVERSAL;
 
+const isVariant = (entry: PickerEntry): entry is MaterialVariant => 'rowLabel' in entry;
+
+/** The row of the list for the layer's preset (a built-in key or a custom name), if it is listed. */
+const findCurrentEntry = (index: MaterialIndex, value: string | undefined): PickerEntry | undefined => {
+  if (!value) return undefined;
+
+  const builtin = index.materials
+    .flatMap(({ variants }) => variants)
+    .find(({ identity }) => identity.kind === 'builtin' && identity.key === value);
+
+  return builtin ?? index.custom.find(({ identity }) => identity.kind === 'custom' && identity.name === value);
+};
+
 /**
- * Choose material (docs/prd/material-picker.md): material → thickness and process → settings to
- * apply, or a named review for My presets and the Preset list. Browsing reads only; Apply writes
- * once, after checking the selection, document and preset list are still what was reviewed.
+ * Choose material (docs/prd/material-picker.md): one list of every visible preset, My presets first,
+ * then each material with its thicknesses and processes; choosing a row shows the settings it would
+ * apply beside the list. Browsing reads only; Apply writes once, after checking the selection,
+ * document and preset list are still what was reviewed.
  */
 const MaterialPicker = ({ onClose, onStage, showGenerator = false, type }: MaterialPickerProps): React.JSX.Element => {
   const lang = useI18n();
@@ -91,32 +90,16 @@ const MaterialPicker = ({ onClose, onStage, showGenerator = false, type }: Mater
   const presetList = usePresetList(context.workarea, getListModule(context));
   const { index, isCatalogueUnavailable } = useMemo(() => {
     try {
-      return {
-        index: buildMaterialIndex(presetList, { guidedKeys: guidedKeySet, isInch, lang }),
-        isCatalogueUnavailable: false,
-      };
+      return { index: buildMaterialIndex(presetList, { isInch, lang }), isCatalogueUnavailable: false };
     } catch (error) {
       console.error('Failed to build the material index', error);
 
       return {
-        index: buildMaterialIndex(presetList, { guidedKeys: new Set(), isInch, lang }),
+        index: buildMaterialIndex(presetList, { grouped: false, isInch, lang }),
         isCatalogueUnavailable: true,
       };
     }
   }, [presetList, isInch, lang]);
-
-  const [view, setView] = useState<View>({ name: 'materials' });
-  const [query, setQuery] = useState('');
-  const [listQuery, setListQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<null | string>(null);
-  const [notice, setNotice] = useState<null | string>(null);
-  const searchRef = useRef<InputRef>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-  const footerRef = useRef<HTMLDivElement>(null);
-  const draftRef = useRef({ presetList, signature: context.signature });
-  // where each step was entered from, to return focus and scroll position on Back
-  const returnStack = useRef<Array<{ id: string; scrollTop: number }>>([]);
-  const pendingFocus = useRef<null | { id: string; scrollTop: number }>(null);
 
   const diode = getTargetsDiode(context.targets);
   const getReason = (entry: PickerEntry): null | string => {
@@ -132,10 +115,19 @@ const MaterialPicker = ({ onClose, onStage, showGenerator = false, type }: Mater
       }[context.blockReason]
     : null;
 
+  const [query, setQuery] = useState('');
+  // the layer's own preset starts selected, so its settings are in view from the start
+  const [selectedId, setSelectedId] = useState<null | string>(() => {
+    const current = configName.hasMultiValue ? undefined : findCurrentEntry(index, configName.value);
+
+    return current && !blockMessage && !getReason(current) ? current.id : null;
+  });
+  const [notice, setNotice] = useState<null | string>(null);
+  const searchRef = useRef<InputRef>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const draftRef = useRef({ presetList, signature: context.signature });
+
   const resetToStart = (message: string) => {
-    returnStack.current = [];
-    pendingFocus.current = null;
-    setView({ name: 'materials' });
     setSelectedId(null);
     setNotice(message);
   };
@@ -160,56 +152,42 @@ const MaterialPicker = ({ onClose, onStage, showGenerator = false, type }: Mater
   }, [context.signature, presetList]);
 
   useEffect(() => {
-    const focusTarget = pendingFocus.current;
+    searchRef.current?.focus();
 
-    pendingFocus.current = null;
+    // bring the layer's own preset into the middle of the list
+    const list = listRef.current;
+    const current = selectedId ? list?.querySelector<HTMLElement>(`[data-entry-id="${selectedId}"]`) : null;
 
-    if (focusTarget) {
-      if (bodyRef.current) bodyRef.current.scrollTop = focusTarget.scrollTop;
+    if (list && current) list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
+    // eslint-disable-next-line hooks/exhaustive-deps
+  }, []);
 
-      const selector = `[data-entry-id="${focusTarget.id}"]`;
+  const isSelectable = (entry: PickerEntry) => !blockMessage && !getReason(entry);
+  const getRows = ({ custom, materials }: SearchResult): PickerEntry[] => [
+    ...custom,
+    ...materials.flatMap(({ variants }) => variants),
+  ];
+  const result = searchMaterialIndex(index, query);
+  // a chosen row the search hides is kept for when it shows again, but is not what Apply applies
+  const selected = getRows(result).find(({ id }) => id === selectedId);
+  const applyIdentity = selected && isSelectable(selected) ? selected.identity : null;
 
-      (
-        bodyRef.current?.querySelector<HTMLElement>(selector) ?? footerRef.current?.querySelector<HTMLElement>(selector)
-      )?.focus();
-
-      return;
-    }
-
-    if (view.name === 'material') {
-      const radios = bodyRef.current;
-
-      (
-        radios?.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
-        radios?.querySelector<HTMLInputElement>('input[type="radio"]:not(:disabled)')
-      )?.focus();
-    } else if (view.name === 'materials' || view.name === 'list') {
-      searchRef.current?.focus();
-    }
-  }, [view]);
-
-  const navigate = (next: View, fromId: string) => {
-    returnStack.current.push({ id: fromId, scrollTop: bodyRef.current?.scrollTop ?? 0 });
+  const select = (id: string) => {
+    setSelectedId(id);
     setNotice(null);
-    setView(next);
   };
 
-  const goBack = () => {
-    pendingFocus.current = returnStack.current.pop() ?? null;
-    setNotice(null);
-    setView(view.name === 'named' && view.from === 'list' ? { name: 'list' } : { name: 'materials' });
-  };
+  const handleQueryChange = (value: string) => {
+    setQuery(value);
 
-  const openGroup = (group: MaterialGroup) => {
-    const current =
-      configName.hasMultiValue || !configName.value
-        ? undefined
-        : group.variants.find((v) => isSameIdentity(v.identity, { key: configName.value, kind: 'builtin' }));
-    const only = group.variants.length === 1 ? group.variants[0] : undefined;
-    const initial = [current, only].find((v) => v && !getReason(v));
+    // a search down to one choice chooses it, which still waits for Apply, and stays chosen when
+    // the search is cleared
+    const rows = getRows(searchMaterialIndex(index, value));
+    const selectable = rows.filter(isSelectable);
 
-    setSelectedId(initial?.id ?? null);
-    navigate({ groupId: group.id, name: 'material' }, `group-${group.id}`);
+    if (value.trim() && selectable.length === 1 && !rows.some(({ id }) => id === selectedId)) {
+      select(selectable[0].id);
+    }
   };
 
   const handleApply = (identity: PresetIdentity) => {
@@ -246,18 +224,18 @@ const MaterialPicker = ({ onClose, onStage, showGenerator = false, type }: Mater
       return;
     }
 
-    const result = applyMaterialPreset(
+    const applied = applyMaterialPreset(
       live.targets.map(({ name }) => name),
       preset!,
     );
 
-    if (result === 'failed') {
+    if (applied === 'failed') {
       resetToStart(t.apply_failed);
 
       return;
     }
 
-    onClose(result);
+    onClose(applied);
   };
 
   const applyLabel =
@@ -269,243 +247,166 @@ const MaterialPicker = ({ onClose, onStage, showGenerator = false, type }: Mater
   const machineLabel = getMachineLabel(context.workarea, context.module);
   const targetLabel =
     context.targets.length === 1 ? context.targets[0].name : sprintf(t.layer_count, { count: context.targets.length });
+  const radioName = `${baseId}-preset`;
 
-  /** One result row: a button that opens the next step, or stays put and says why it cannot */
-  const renderRow = (entryId: string, label: React.ReactNode, onOpen: () => void, reason: null | string) => {
-    const reasonId = `${baseId}-${entryId}-reason`;
+  /** One choice: a radio row; a preset that cannot be used stays listed, disabled, with its reason. */
+  const renderOption = (entry: PickerEntry, text: React.ReactNode) => {
+    const reason = getReason(entry);
+    const reasonId = `${baseId}-${entry.id}-reason`;
+    const isChecked = selected?.id === entry.id;
+    const isDisabled = !isSelectable(entry);
 
     return (
-      <li key={entryId}>
-        <button
-          aria-describedby={reason ? reasonId : undefined}
-          aria-disabled={reason ? true : undefined}
-          className={classNames(styles.row, { [styles.disabled]: reason })}
-          data-entry-id={entryId}
-          onClick={() => {
-            if (!reason) onOpen();
-          }}
-          type="button"
+      <div className={styles.option} key={entry.id}>
+        <label
+          className={classNames(styles['option-label'], {
+            [styles.disabled]: isDisabled,
+            [styles.selected]: isChecked,
+          })}
+          data-entry-id={entry.id}
         >
-          <span className={styles['row-label']}>{label}</span>
-          {!reason && <RightOutlined aria-hidden className={styles.chevron} />}
-        </button>
+          <input
+            aria-describedby={reason ? reasonId : undefined}
+            checked={isChecked}
+            className={styles['option-input']}
+            disabled={isDisabled}
+            name={radioName}
+            onChange={() => select(entry.id)}
+            type="radio"
+            value={entry.id}
+          />
+          <span className={styles['option-text']}>{text}</span>
+          <CheckOutlined aria-hidden className={styles.check} />
+        </label>
         {reason && (
           <div className={styles.reason} id={reasonId}>
             {reason}
           </div>
         )}
-      </li>
-    );
-  };
-
-  const renderEntry = (entry: PickerEntry, onOpen: () => void) =>
-    renderRow(entry.id, entry.label, onOpen, blockMessage ?? getReason(entry));
-
-  const renderSearch = (value: string, onChange: (value: string) => void) => (
-    <Input
-      allowClear
-      aria-label={t.search_placeholder}
-      className={styles.search}
-      onChange={(e) => onChange(e.target.value)}
-      onKeyDown={(e) => {
-        // the input method's Enter and Escape belong to the composition; Enter never applies
-        if (e.nativeEvent.isComposing) e.stopPropagation();
-
-        if (e.key === 'Enter') e.preventDefault();
-      }}
-      placeholder={t.search_placeholder}
-      prefix={<SearchOutlined aria-hidden />}
-      ref={searchRef}
-      value={value}
-    />
-  );
-
-  const renderMaterials = () => {
-    const result = searchMaterialIndex(index, query);
-
-    return (
-      <>
-        {renderSearch(query, setQuery)}
-        {isCatalogueUnavailable && <p className={styles.message}>{t.material_list_unavailable}</p>}
-        {blockMessage && <p className={styles.message}>{blockMessage}</p>}
-        {result.count === 0 && query.trim() ? (
-          <div className={styles.empty}>
-            <p className={styles.message}>{t.no_matches}</p>
-            <div className={styles['empty-actions']}>
-              <Button data-entry-id="clear-search" onClick={() => setQuery('')}>
-                {t.clear_search}
-              </Button>
-              {showGenerator && (
-                <Button onClick={() => onClose('generator')}>{lang.generators.material_test_generator}</Button>
-              )}
-            </div>
-          </div>
-        ) : (
-          <>
-            {result.custom.length > 0 && (
-              <section aria-labelledby={`${baseId}-custom`}>
-                <h3 className={styles['section-title']} id={`${baseId}-custom`}>
-                  {t.my_presets}
-                </h3>
-                <ul className={styles.rows}>
-                  {result.custom.map((entry) =>
-                    renderEntry(entry, () =>
-                      navigate({ from: 'materials', identity: entry.identity, name: 'named' }, entry.id),
-                    ),
-                  )}
-                </ul>
-              </section>
-            )}
-            {result.materials.length > 0 && (
-              <section aria-labelledby={`${baseId}-materials`}>
-                <h3 className={styles['section-title']} id={`${baseId}-materials`}>
-                  {t.materials}
-                </h3>
-                <ul className={styles.rows}>
-                  {result.materials.map((group) =>
-                    renderRow(`group-${group.id}`, group.label, () => openGroup(group), blockMessage),
-                  )}
-                </ul>
-              </section>
-            )}
-            {result.count === 0 && !isCatalogueUnavailable && <p className={styles.message}>{t.no_materials}</p>}
-          </>
-        )}
-      </>
-    );
-  };
-
-  const renderMaterial = (groupId: string) => {
-    const group = searchMaterialIndex(index, query).materials.find(({ id }) => id === groupId);
-
-    if (!group) return null;
-
-    const selected = group.variants.find(({ id }) => id === selectedId);
-    const selectedReason = selected ? getReason(selected) : null;
-    const choicesId = `${baseId}-choices`;
-
-    return (
-      <div className={styles.detail}>
-        <section aria-labelledby={choicesId} className={styles.choices}>
-          <h3 className={styles['section-title']} id={choicesId}>
-            {t.thickness_and_process}
-          </h3>
-          <div aria-labelledby={choicesId} role="radiogroup">
-            <Radio.Group
-              className={styles.variants}
-              name={`${baseId}-variant`}
-              onChange={(e) => setSelectedId(e.target.value)}
-              value={selectedId}
-            >
-              {group.variants.map((variant: MaterialVariant) => {
-                const reason = blockMessage ?? getReason(variant);
-
-                return (
-                  <Radio className={styles.variant} disabled={!!reason} key={variant.id} value={variant.id}>
-                    <span className={styles['variant-label']}>
-                      {[variant.thicknessLabel, variant.processLabel].filter(Boolean).join(' · ')}
-                    </span>
-                    {reason && <span className={styles.reason}>{reason}</span>}
-                  </Radio>
-                );
-              })}
-            </Radio.Group>
-          </div>
-          <p className={styles.note}>{t.thickness_missing}</p>
-        </section>
-        {selected && !selectedReason && (
-          <ReviewTable rows={getReviewRows(selected.preset, context.targets, { isInch, lang })} />
-        )}
       </div>
     );
   };
 
-  const getNamedEntry = (identity: PresetIdentity) =>
-    index.all.find((entry) => isSameIdentity(entry.identity, identity));
+  const renderVariantText = ({ rowLabel, rowThickness }: MaterialVariant) =>
+    rowThickness ? (
+      <>
+        <span className={styles.thickness}>{rowThickness}</span>
+        {rowLabel.slice(rowThickness.length)}
+      </>
+    ) : (
+      rowLabel
+    );
 
-  const renderNamed = (identity: PresetIdentity) => {
-    const entry = getNamedEntry(identity);
-
-    if (!entry) return null;
-
-    const reason = blockMessage ?? getReason(entry);
+  const renderGroup = (
+    key: string,
+    label: string,
+    thumbnail: React.ReactNode,
+    entries: PickerEntry[],
+    getText: (entry: PickerEntry) => React.ReactNode,
+  ) => {
+    const headingId = `${baseId}-group-${key}`;
 
     return (
-      <div className={styles.named}>
-        {/* a custom name can look like an official material: its source stays in sight */}
-        <p className={styles.source}>{identity.kind === 'custom' ? t.my_presets : t.preset_list}</p>
-        {reason ? (
-          <p className={styles.reason}>{reason}</p>
-        ) : (
-          <ReviewTable rows={getReviewRows(entry.preset, context.targets, { isInch, lang })} />
-        )}
+      <div className={styles.group} key={key}>
+        <h3 className={styles['group-title']} id={headingId}>
+          {thumbnail}
+          <span className={styles['group-label']}>{label}</span>
+        </h3>
+        <div aria-labelledby={headingId} className={styles.options} role="radiogroup">
+          {entries.map((entry) => renderOption(entry, getText(entry)))}
+        </div>
       </div>
     );
   };
 
   const renderList = () => {
-    const entries = searchPresetList(index, listQuery);
-    const custom = entries.filter(({ identity }) => identity.kind === 'custom');
-    const builtin = entries.filter(({ identity }) => identity.kind === 'builtin');
-    const open = (entry: PickerEntry) => navigate({ from: 'list', identity: entry.identity, name: 'named' }, entry.id);
+    if (result.count === 0 && query.trim()) {
+      return (
+        <div className={styles.empty}>
+          <p className={styles.message}>{t.no_matches}</p>
+          <div className={styles['empty-actions']}>
+            <Button
+              onClick={() => {
+                handleQueryChange('');
+                searchRef.current?.focus();
+              }}
+            >
+              {t.clear_search}
+            </Button>
+            {showGenerator && (
+              <Button onClick={() => onClose('generator')}>{lang.generators.material_test_generator}</Button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    if (result.count === 0) return !isCatalogueUnavailable && <p className={styles.message}>{t.no_materials}</p>;
 
     return (
       <>
-        {renderSearch(listQuery, setListQuery)}
-        {entries.length === 0 && (
-          <div className={styles.empty}>
-            <p className={styles.message}>{t.no_matches}</p>
-            <Button onClick={() => setListQuery('')}>{t.clear_search}</Button>
-          </div>
-        )}
-        {custom.length > 0 && (
-          <section aria-labelledby={`${baseId}-list-custom`}>
-            <h3 className={styles['section-title']} id={`${baseId}-list-custom`}>
-              {t.my_presets}
-            </h3>
-            <ul className={styles.rows}>{custom.map((entry) => renderEntry(entry, () => open(entry)))}</ul>
-          </section>
-        )}
-        {builtin.length > 0 && (
-          <section aria-labelledby={`${baseId}-list-builtin`}>
-            <h3 className={styles['section-title']} id={`${baseId}-list-builtin`}>
-              {t.materials}
-            </h3>
-            <ul className={styles.rows}>{builtin.map((entry) => renderEntry(entry, () => open(entry)))}</ul>
-          </section>
+        {result.custom.length > 0 &&
+          renderGroup(
+            'custom',
+            t.my_presets,
+            <MaterialThumbnail kind="custom" />,
+            result.custom,
+            (entry) => entry.label,
+          )}
+        {result.materials.map((group) =>
+          renderGroup(
+            group.id,
+            group.label,
+            <MaterialThumbnail kind={group.material ? 'material' : 'preset'} material={group.material} />,
+            group.variants,
+            (entry) => (isVariant(entry) ? renderVariantText(entry) : entry.label),
+          ),
         )}
       </>
     );
   };
 
-  const getTitle = (): string => {
-    if (view.name === 'material') return index.materials.find(({ id }) => id === view.groupId)?.label ?? '';
+  /** Under the chosen row's name: its thickness and process, or where it comes from. */
+  const getPreviewMeta = (entry: PickerEntry): string => {
+    // a custom name can look like an official material: its source stays in sight
+    if (entry.identity.kind === 'custom') return t.my_presets;
 
-    if (view.name === 'named') return getNamedEntry(view.identity)?.label ?? '';
+    if (!isVariant(entry) || !entry.material) return t.preset_list;
 
-    if (view.name === 'list') return t.preset_list;
+    // a row that kept its full label (two presets alike) says it in full here too
+    if (entry.rowLabel === entry.label) return entry.label;
 
-    return t.choose_material;
+    return [entry.thicknessLabel, entry.processLabel].filter(Boolean).join(' · ');
   };
 
-  const getApplyIdentity = (): null | PresetIdentity => {
-    if (blockMessage) return null;
-
-    if (view.name === 'material') {
-      const variant = searchMaterialIndex(index, query)
-        .materials.find(({ id }) => id === view.groupId)
-        ?.variants.find(({ id }) => id === selectedId);
-
-      return variant && !getReason(variant) ? variant.identity : null;
+  const renderPreview = () => {
+    if (!selected) {
+      return (
+        <div className={styles['preview-empty']}>
+          <MaterialThumbnail kind="preset" size={48} />
+          <p>{t.select_preset_hint}</p>
+        </div>
+      );
     }
 
-    if (view.name === 'named') {
-      const entry = getNamedEntry(view.identity);
+    const variant = isVariant(selected) && selected.material ? selected : null;
 
-      return entry && !getReason(entry) ? entry.identity : null;
-    }
-
-    return null;
+    return (
+      <>
+        <div className={styles['preview-head']}>
+          <MaterialThumbnail
+            kind={variant ? 'material' : selected.identity.kind === 'custom' ? 'custom' : 'preset'}
+            material={variant?.material}
+            size={48}
+          />
+          <div className={styles['preview-heading']}>
+            <h3 className={styles['preview-title']}>{variant?.materialLabel ?? selected.label}</h3>
+            <p className={styles['preview-meta']}>{getPreviewMeta(selected)}</p>
+          </div>
+        </div>
+        <ReviewTable rows={getReviewRows(selected.preset, context.targets, { isInch, lang })} />
+      </>
+    );
   };
 
   const getStatus = (): string => {
@@ -513,86 +414,81 @@ const MaterialPicker = ({ onClose, onStage, showGenerator = false, type }: Mater
 
     if (blockMessage) return blockMessage;
 
-    if (view.name === 'materials' && query.trim()) {
-      const { count } = searchMaterialIndex(index, query);
+    if (query.trim()) return result.count === 1 ? t.result_count_one : sprintf(t.result_count, { count: result.count });
 
-      return count === 1 ? t.result_count_one : sprintf(t.result_count, { count });
+    if (selected && isVariant(selected) && selected.materialLabel) {
+      return [selected.materialLabel, selected.rowLabel].join(' · ');
     }
 
-    if (view.name === 'list' && listQuery.trim()) {
-      const count = searchPresetList(index, listQuery).length;
-
-      return count === 1 ? t.result_count_one : sprintf(t.result_count, { count });
-    }
-
-    if (view.name === 'material') {
-      const variant = index.materials
-        .find(({ id }) => id === view.groupId)
-        ?.variants.find(({ id }) => id === selectedId);
-
-      return variant
-        ? [variant.materialLabel, variant.thicknessLabel, variant.processLabel].filter(Boolean).join(' · ')
-        : '';
-    }
-
-    return '';
+    return selected?.label ?? '';
   };
-
-  const applyIdentity = getApplyIdentity();
-  const isReview = view.name === 'material' || view.name === 'named';
 
   return (
     <Modal
       centered
       className={styles.modal}
       footer={
-        <div className={styles.footer} ref={footerRef}>
-          {view.name === 'materials' && (
-            <Button data-entry-id="preset-list" onClick={() => navigate({ name: 'list' }, 'preset-list')}>
-              {t.preset_list}
-            </Button>
-          )}
-          {isReview && (
-            <>
-              <Button onClick={() => onClose('cancelled')}>{lang.alert.cancel}</Button>
-              <Button
-                disabled={!applyIdentity}
-                onClick={() => applyIdentity && handleApply(applyIdentity)}
-                type="primary"
-              >
-                {applyLabel}
-              </Button>
-            </>
-          )}
+        <div className={styles.footer}>
+          <Button onClick={() => onClose('cancelled')}>{lang.alert.cancel}</Button>
+          <Button disabled={!applyIdentity} onClick={() => applyIdentity && handleApply(applyIdentity)} type="primary">
+            {applyLabel}
+          </Button>
         </div>
       }
       onCancel={() => onClose('cancelled')}
       open
-      title={
-        <div className={styles.header}>
-          {view.name !== 'materials' && (
-            <Button
-              aria-label={lang.material_picker.back}
-              className={styles.back}
-              icon={<LeftOutlined />}
-              onClick={goBack}
-              type="text"
-            />
-          )}
-          <span className={styles.title}>{getTitle()}</span>
-        </div>
-      }
-      width={720}
+      title={<span className={styles.title}>{t.choose_material}</span>}
+      width={760}
     >
       <p className={styles.context}>
         {machineLabel} · {targetLabel}
       </p>
       {notice && <p className={styles.notice}>{notice}</p>}
-      <div className={styles.body} ref={bodyRef}>
-        {view.name === 'materials' && renderMaterials()}
-        {view.name === 'material' && renderMaterial(view.groupId)}
-        {view.name === 'named' && renderNamed(view.identity)}
-        {view.name === 'list' && renderList()}
+      <div className={styles.layout}>
+        <div className={styles.browse}>
+          <Input
+            allowClear
+            aria-label={t.search_placeholder}
+            className={styles.search}
+            onChange={(e) => handleQueryChange(e.target.value)}
+            onKeyDown={(e) => {
+              // the input method's Enter and Escape belong to the composition; Enter never applies
+              if (e.nativeEvent.isComposing) {
+                e.stopPropagation();
+
+                return;
+              }
+
+              if (e.key === 'Enter') e.preventDefault();
+
+              // down into the list: the chosen row, or the first one that can be chosen
+              if (e.key === 'ArrowDown') {
+                const list = listRef.current;
+                const target =
+                  list?.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
+                  list?.querySelector<HTMLInputElement>('input[type="radio"]:not(:disabled)');
+
+                if (target) {
+                  e.preventDefault();
+                  target.focus();
+                }
+              }
+            }}
+            placeholder={t.search_placeholder}
+            prefix={<SearchOutlined aria-hidden />}
+            ref={searchRef}
+            value={query}
+          />
+          <div className={styles.list} ref={listRef}>
+            {isCatalogueUnavailable && <p className={styles.message}>{t.material_list_unavailable}</p>}
+            {blockMessage && <p className={styles.message}>{blockMessage}</p>}
+            {renderList()}
+          </div>
+        </div>
+        <div className={styles.preview}>
+          {renderPreview()}
+          <p className={styles.note}>{t.thickness_missing}</p>
+        </div>
       </div>
       <div aria-live="polite" className={styles['visually-hidden']} role="status">
         {getStatus()}

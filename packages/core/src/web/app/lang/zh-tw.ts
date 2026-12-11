@@ -2989,6 +2989,7 @@ const lang: ILang = {
     result_count: '共 %(count)d 個結果',
     result_count_one: '共 1 個結果',
     search_placeholder: '搜尋材質與預設',
+    select_preset_hint: '選擇一個預設，即可查看將套用的參數。',
     settings_to_apply: '將套用的參數',
     thickness_and_process: '厚度與加工方式',
     thickness_missing: '找不到厚度？清單只顯示已有預設的厚度。',

@@ -1,0 +1,138 @@
+@use '@core/styles/variables' as variables;
+
+// Fallback tiles: a soft top-to-bottom tint of the material's family and the glyph's ink colour.
+// Light enough to sit beside the swatch photos without reading as a missing image.
+@mixin tone($from, $to, $ink) {
+  --tile-from: #{$from};
+  --tile-to: #{$to};
+  --tile-ink: #{$ink};
+}
+
+.tile {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 32px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(160deg, var(--tile-from), var(--tile-to));
+  color: var(--tile-ink);
+
+  // a hairline just inside the edge, drawn over the photo too, so a pale swatch (plywood, paper)
+  // keeps its shape on the white dialog
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+    pointer-events: none;
+  }
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  svg {
+    display: block;
+    width: 16px;
+    height: 16px;
+  }
+
+  &.size-16 {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+
+    svg {
+      width: 10px;
+      height: 10px;
+    }
+  }
+
+  &.size-24 {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+
+    svg {
+      width: 12px;
+      height: 12px;
+    }
+  }
+
+  &.size-48 {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+
+  &[data-tone='acrylic'] {
+    @include tone(#eef7fc, #d9ebf6, #3d82ab);
+  }
+
+  &[data-tone='copper'] {
+    @include tone(#fbede4, #f1d6c5, #a2582f);
+  }
+
+  &[data-tone='glass'] {
+    @include tone(#edf8f6, #d5eee9, #317f73);
+  }
+
+  &[data-tone='gold'] {
+    @include tone(#fbf4dd, #f0e2b4, #8f721b);
+  }
+
+  &[data-tone='leather'] {
+    @include tone(#f7ece4, #ebd7c8, #87583a);
+  }
+
+  &[data-tone='metal'] {
+    @include tone(#f2f4f6, #e1e5e9, #5f6b77);
+  }
+
+  &[data-tone='neutral'] {
+    @include tone(#f4f5f7, #e6e8eb, #6b6b6b);
+  }
+
+  &[data-tone='paper'] {
+    @include tone(#f9f7f1, #eeeadf, #7d7257);
+  }
+
+  &[data-tone='plastic'] {
+    @include tone(#f4f1f8, #e5dfef, #6c5f87);
+  }
+
+  &[data-tone='stone'] {
+    @include tone(#f0f2f2, #dfe3e3, #5a6666);
+  }
+
+  &[data-tone='textile'] {
+    @include tone(#eff1fa, #dde2f3, #525c99);
+  }
+
+  &[data-tone='wood'] {
+    @include tone(#f7efe3, #eedfc8, #92653a);
+  }
+
+  // My presets: the app's blue, so the user's own presets read apart from the materials
+  &[data-tone='custom'] {
+    @include tone(rgba(variables.$primary-blue, 0.08), rgba(variables.$primary-blue, 0.18), variables.$primary-blue);
+  }
+
+  @media (forced-colors: active) {
+    background: Canvas;
+    color: CanvasText;
+  }
+}

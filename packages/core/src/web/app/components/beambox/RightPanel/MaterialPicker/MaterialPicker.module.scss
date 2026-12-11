@@ -1,7 +1,13 @@
+@use '@core/styles/mixins' as mixins;
 @use '@core/styles/variables' as variables;
 
-// below this width the two columns of a material's step stack: choices, then the review
+// below this width the list and the settings stack: list above, settings above the footer
 $stack-width: 600px;
+// the list's material headings: a 32 px swatch and 4 px above and below
+$group-title-height: 40px;
+// a row's text lines up with the material's name (32 px swatch + 8 px gap = 28 px + the row's
+// 12 px padding); its highlight reaches a little into the swatch column
+$row-indent: 28px;
 
 .modal {
   :global(.ant-modal-content) {
@@ -19,22 +25,10 @@ $stack-width: 600px;
   }
 }
 
-.header {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.title {
   // the close button sits in the title row
   padding-right: 40px;
-  min-height: 32px;
-
-  .back {
-    flex: none;
-    margin-left: -8px;
-  }
-
-  .title {
-    overflow-wrap: anywhere;
-  }
+  overflow-wrap: anywhere;
 }
 
 .context {
@@ -52,72 +46,172 @@ $stack-width: 600px;
   font-size: 13px;
 }
 
-// the one scroll area above the footer
-.body {
-  flex: 1;
+// list and settings side by side, a fixed height so filtering never makes the dialog jump; short
+// windows leave room for the title, context line and footer
+.layout {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  gap: 20px;
+  min-height: 240px;
+  height: min(480px, calc(100vh - 300px));
+  height: min(480px, calc(100dvh - 300px));
+
+  // stacked: the list takes what the settings leave, and scrolls; the dialog grows to the screen
+  @media (max-width: $stack-width) {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 12px;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+.browse {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  max-height: 60vh;
-  overflow-y: auto;
-  overflow-x: hidden;
+
+  @media (max-width: $stack-width) {
+    flex: 1 1 auto;
+    min-height: 200px;
+  }
 }
 
 .search {
-  margin-bottom: 12px;
+  flex: none;
+  margin-bottom: 8px;
 }
 
-.section-title {
-  margin: 12px 0 4px;
-  font-size: 12px;
-  font-weight: 600;
-  color: variables.$tertiary-gray;
+// the one scroll area of the list; positioned, so a row's offsetTop is measured from here
+.list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  // a row brought into view by the keyboard stays clear of the sticky material heading
+  scroll-padding-top: $group-title-height;
+  overscroll-behavior: contain;
 }
 
-.rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.group + .group {
+  margin-top: 8px;
 }
 
-.row {
+// the material's swatch and name; stays at the top while its rows scroll under it
+.group-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
-  width: 100%;
-  // a touch target of at least 44px
-  min-height: 44px;
-  padding: 8px 12px;
-  border: none;
-  border-bottom: 1px solid variables.$panelBorderColor;
-  background: transparent;
+  box-sizing: border-box;
+  min-height: $group-title-height;
+  margin: 0;
+  padding: 4px 0;
+  background: #fff;
   font-size: 14px;
-  text-align: left;
+  font-weight: 600;
+  line-height: 20px;
+  color: variables.$primary-gray;
+
+  .group-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: $row-indent;
+}
+
+.option-label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 32px;
+  padding: 4px 8px 4px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 20px;
   color: variables.$primary-gray;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 
-  &:hover,
-  &:focus-visible {
+  @media (pointer: coarse) {
+    // a touch target of at least 44 px
+    min-height: 44px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
+  &:hover {
     background: rgba(0, 0, 0, 0.04);
+  }
+
+  &:has(.option-input:focus-visible) {
+    @include mixins.keyboard-focus-ring(-2px);
+  }
+
+  .option-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .thickness {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .check {
+    flex: none;
+    font-size: 12px;
+    color: variables.$primary-blue;
+    visibility: hidden;
+  }
+
+  &.selected {
+    background: rgba(variables.$primary-blue, 0.08);
+
+    .check {
+      visibility: visible;
+    }
   }
 
   &.disabled {
     color: variables.$secondary-gray;
     cursor: not-allowed;
-  }
 
-  .row-label {
-    overflow-wrap: anywhere;
+    &:hover {
+      background: transparent;
+    }
   }
+}
 
-  .chevron {
-    flex: none;
-    color: variables.$secondary-gray;
-  }
+// the radio itself is out of sight; the row is its label and shows its state
+.option-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .reason {
   display: block;
-  padding: 0 12px 8px;
+  padding: 0 8px 4px 12px;
   font-size: 12px;
   line-height: 16px;
   color: variables.$tertiary-gray;
@@ -136,47 +230,83 @@ $stack-width: 600px;
   }
 }
 
-.detail {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px;
-
-  @media (max-width: $stack-width) {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-}
-
-.variants {
+// the settings of the chosen row, on a soft card beside the list
+.preview {
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 16px;
+  overflow-y: auto;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #f7f9fc, #f3f5f8);
+
+  @media (max-width: $stack-width) {
+    flex: none;
+    max-height: 40vh;
+    max-height: 40dvh;
+    padding: 12px;
+  }
 }
 
-.variant {
+.preview-head {
   display: flex;
-  align-items: flex-start;
-  min-height: 44px;
-  margin: 0;
-  padding: 10px 0;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 4px;
 
-  .variant-label {
-    display: block;
+  .preview-heading {
+    min-width: 0;
   }
 
-  .reason {
-    padding: 4px 0 0;
+  .preview-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 24px;
+    color: variables.$primary-gray;
+    overflow-wrap: anywhere;
+  }
+
+  .preview-meta {
+    margin: 0;
+    font-size: 13px;
+    line-height: 20px;
+    color: variables.$tertiary-gray;
+    overflow-wrap: anywhere;
+  }
+}
+
+.preview-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px 8px;
+  text-align: center;
+
+  p {
+    margin: 0;
+    max-width: 220px;
+    font-size: 13px;
+    line-height: 20px;
+    color: variables.$tertiary-gray;
   }
 }
 
 .note {
   margin: 12px 0 0;
   font-size: 12px;
+  line-height: 16px;
   color: variables.$tertiary-gray;
 }
 
-.named .source {
-  margin: 0 0 8px;
+.section-title {
+  margin: 12px 0 4px;
   font-size: 12px;
+  font-weight: 600;
   color: variables.$tertiary-gray;
 }
 
@@ -190,7 +320,11 @@ $stack-width: 600px;
     justify-content: space-between;
     gap: 12px;
     padding: 8px 0;
-    border-bottom: 1px solid variables.$panelBorderColor;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+
+    &:last-child {
+      border-bottom: none;
+    }
 
     dt {
       color: variables.$tertiary-gray;
@@ -198,6 +332,7 @@ $stack-width: 600px;
 
     dd {
       margin: 0;
+      font-variant-numeric: tabular-nums;
       text-align: right;
       overflow-wrap: anywhere;
     }
@@ -226,7 +361,7 @@ $stack-width: 600px;
   justify-content: flex-end;
   gap: 8px;
 
-  // touch targets of at least 44px where the steps stack
+  // touch targets of at least 44px where the panes stack
   @media (max-width: $stack-width) {
     :global(.ant-btn) {
       min-height: 44px;

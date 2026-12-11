@@ -64,6 +64,24 @@ describe('MaterialPickerTrigger', () => {
     );
   });
 
+  test.each([
+    ['a built-in shows its material’s swatch', { isDefault: true, key: 'wood_3mm_cutting' }, 'wood', true],
+    ['a material without a photo shows its tile', { isDefault: true, key: 'acrylic_3mm_cutting' }, 'acrylic', false],
+    ['a preset of My presets shows its tile', { name: 'Friday acrylic' }, 'custom', false],
+    ['Custom shows a neutral tile', undefined, 'neutral', false],
+  ])('%s beside the current preset', (_, currentPreset, tone, hasPhoto) => {
+    const { container } = render(
+      <MaterialPickerTrigger currentLabel="Current" currentPreset={currentPreset} type="default" />,
+    );
+    const tile = container.querySelector('[data-tone]')!;
+
+    expect(tile).toHaveAttribute('data-tone', tone);
+    expect(tile).toHaveAttribute('aria-hidden', 'true');
+    expect(!!tile.querySelector('img')).toBe(hasPhoto);
+    // decorative: the button is still described by the preset's name alone
+    expect(screen.getByRole('button', { name: 'Choose material' })).toHaveAccessibleDescription('Current');
+  });
+
   test('returns focus to Choose material when the picker closes', () => {
     render(<MaterialPickerTrigger currentLabel="Custom" type="default" />);
     fireEvent.click(screen.getByRole('button', { name: 'Choose material' }));
@@ -114,7 +132,15 @@ describe('MaterialPickerTrigger', () => {
   });
 
   test('on the phone it is a panel item that opens the picker and takes focus back', () => {
-    render(<MaterialPickerTrigger currentLabel="Wood - Engraving" type="panel-item" />);
+    const { container } = render(
+      <MaterialPickerTrigger
+        currentLabel="Wood - Engraving"
+        currentPreset={{ isDefault: true, key: 'wood_engraving' }}
+        type="panel-item"
+      />,
+    );
+
+    expect(container.querySelector('img')).toHaveAttribute('src', 'core-img/materials/wood-board.jpg');
 
     const item = screen.getByRole('button', { name: 'Preset: Wood - Engraving, Choose material' });
 

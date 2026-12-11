@@ -3,14 +3,8 @@ import en from '@core/app/lang/en';
 import zhTw from '@core/app/lang/zh-tw';
 import type { Preset } from '@core/interfaces/ILayerConfig';
 
-import { guidedModels, guidedPresetKeys, heldOutPresetKeys } from './catalogue';
-import {
-  buildMaterialIndex,
-  findPresetByIdentity,
-  formatThickness,
-  searchMaterialIndex,
-  searchPresetList,
-} from './materialIndex';
+import { guidedModels } from './catalogue';
+import { buildMaterialIndex, findPresetByIdentity, formatThickness, searchMaterialIndex } from './materialIndex';
 
 const { presets: realPresets } = jest.requireActual('@core/app/constants/presets');
 
@@ -33,16 +27,15 @@ const beamoList: Preset[] = [
   builtin('stainless_steel_bw_engraving_diode', 'Metal - Engraving (Diode Laser)', { power: 100, speed: 10 }),
   { name: 'Acrylic 3mm test', power: 60, speed: 3 },
 ];
-const guidedKeys = new Set(guidedPresetKeys);
 
 describe('buildMaterialIndex', () => {
-  test('groups the guided presets by material, ordered by their first member in the list', () => {
-    const index = buildMaterialIndex(beamoList, { guidedKeys, isInch: false, lang: en });
+  test('groups every built-in by material, ordered by their first member in the list', () => {
+    const index = buildMaterialIndex(beamoList, { isInch: false, lang: en });
 
-    expect(index.materials.map(({ id, label }) => [id, label])).toEqual([
-      ['wood', 'Wood'],
-      ['acrylic', 'Acrylic'],
-      ['metal', 'Metal'],
+    expect(index.materials.map(({ id, label, material }) => [id, label, material])).toEqual([
+      ['wood', 'Wood', 'wood'],
+      ['acrylic', 'Acrylic', 'acrylic'],
+      ['metal', 'Metal', 'metal'],
     ]);
     // numeric thickness ascending, then the one without a thickness
     expect(index.materials[0].variants.map((v) => [v.thicknessLabel, v.processLabel])).toEqual([
@@ -50,14 +43,41 @@ describe('buildMaterialIndex', () => {
       ['5 mm', 'Cutting'],
       ['Thickness unspecified', 'Engraving'],
     ]);
-    // the spray-prepared metal preset is held out of the guided rows
-    expect(index.materials[2].variants.map(({ identity }) => identity)).toEqual([
-      { key: 'stainless_steel_bw_engraving_diode', kind: 'builtin' },
+    // a row restates its label's parts, the thickness set apart; no thickness to show for engraving
+    expect(index.materials[0].variants.map(({ rowLabel, rowThickness }) => [rowLabel, rowThickness])).toEqual([
+      ['3 mm · Cutting', '3 mm'],
+      ['5 mm · Cutting', '5 mm'],
+      ['Engraving', undefined],
+    ]);
+    // the spray-prepared metal preset is listed under Metal like the rest
+    expect(index.materials[2].variants.map(({ identity, rowLabel }) => [identity, rowLabel])).toEqual([
+      [{ key: 'steel_engraving_spray_engraving', kind: 'builtin' }, 'Engraving'],
+      [{ key: 'stainless_steel_bw_engraving_diode', kind: 'builtin' }, 'Engraving (Diode Laser)'],
     ]);
   });
 
+  test('keeps a built-in without material metadata, under Preset list', () => {
+    const index = buildMaterialIndex([...beamoList, builtin('future_preset', 'Future Preset')], {
+      isInch: false,
+      lang: en,
+    });
+    const last = index.materials[index.materials.length - 1];
+
+    expect([last.id, last.label, last.material]).toEqual(['presets', 'Preset list', undefined]);
+    expect(last.variants.map(({ rowLabel }) => rowLabel)).toEqual(['Future Preset']);
+  });
+
+  test('lists every built-in flat when it is not to be grouped', () => {
+    const index = buildMaterialIndex(beamoList, { grouped: false, isInch: false, lang: en });
+
+    expect(index.materials).toHaveLength(1);
+    expect(index.materials[0].variants.map(({ rowLabel }) => rowLabel)).toEqual(
+      beamoList.filter(({ isDefault }) => isDefault).map(({ name }) => name),
+    );
+  });
+
   test('lists custom presets verbatim under My presets and every preset in the Preset list', () => {
-    const index = buildMaterialIndex(beamoList, { guidedKeys, isInch: false, lang: en });
+    const index = buildMaterialIndex(beamoList, { isInch: false, lang: en });
 
     expect(index.custom.map(({ label }) => label)).toEqual(['Friday acrylic', 'Acrylic 3mm test']);
     expect(index.custom.every(({ ambiguous }) => !ambiguous)).toBe(true);
@@ -73,7 +93,7 @@ describe('buildMaterialIndex', () => {
         { name: 'Wood - 3mm Cutting', power: 10 },
         { power: 10 },
       ],
-      { guidedKeys, isInch: false, lang: en },
+      { isInch: false, lang: en },
     );
 
     expect(index.custom.map(({ ambiguous, label }) => [label, ambiguous])).toEqual([
@@ -85,31 +105,27 @@ describe('buildMaterialIndex', () => {
     ]);
   });
 
-  test('drops variants a material cannot tell apart by thickness and process', () => {
+  test('rows a material cannot tell apart by thickness and process keep their full labels', () => {
     const list = [
       builtin('metal_bw_engraving', 'Metal - Engraving'),
       builtin('steel_engraving_spray_engraving', 'Metal - Engraving'),
       builtin('stainless_steel_bw_engraving_diode', 'Metal - Engraving (Diode Laser)'),
     ];
-    const index = buildMaterialIndex(list, {
-      guidedKeys: new Set([
-        'metal_bw_engraving',
-        'stainless_steel_bw_engraving_diode',
-        'steel_engraving_spray_engraving',
-      ]),
-      isInch: false,
-      lang: en,
-    });
+    const index = buildMaterialIndex(list, { isInch: false, lang: en });
 
-    expect(index.materials[0].variants.map(({ label }) => label)).toEqual(['Metal - Engraving (Diode Laser)']);
-    // still reachable through the Preset list
+    expect(index.materials[0].variants.map(({ rowLabel, rowThickness }) => [rowLabel, rowThickness])).toEqual([
+      ['Metal - Engraving', undefined],
+      ['Metal - Engraving', undefined],
+      ['Engraving (Diode Laser)', undefined],
+    ]);
     expect(index.all).toHaveLength(3);
   });
 
   test('shows the curated inch label with the exact size in inch mode', () => {
-    const index = buildMaterialIndex(beamoList, { guidedKeys, isInch: true, lang: en });
+    const index = buildMaterialIndex(beamoList, { isInch: true, lang: en });
 
     expect(index.materials[0].variants[0].thicknessLabel).toBe('1/8″ (3 mm)');
+    expect(index.materials[0].variants[0].rowLabel).toBe('1/8″ (3 mm) · Cutting');
     expect(index.materials[0].variants[0].identity).toEqual({ key: 'wood_3mm_cutting', kind: 'builtin' });
     // 0.8 mm and 1 mm share 1/32″: the exact size tells them apart
     expect(formatThickness(0.8, true, en)).toBe('1/32″ (0.8 mm)');
@@ -119,14 +135,14 @@ describe('buildMaterialIndex', () => {
 });
 
 describe('searchMaterialIndex', () => {
-  const index = buildMaterialIndex(beamoList, { guidedKeys, isInch: false, lang: en });
+  const index = buildMaterialIndex(beamoList, { isInch: false, lang: en });
 
-  test('a material match is one row carrying its matching variants', () => {
+  test('a material match keeps all its rows; the count is of rows', () => {
     const result = searchMaterialIndex(index, 'wood');
 
     expect(result.materials.map(({ id }) => id)).toEqual(['wood']);
     expect(result.materials[0].variants).toHaveLength(3);
-    expect(result.count).toBe(1);
+    expect(result.count).toBe(3);
   });
 
   test('a thickness narrows the variants', () => {
@@ -151,7 +167,7 @@ describe('searchMaterialIndex', () => {
 
   test('searches the Traditional Chinese labels', () => {
     const zhList = beamoList.map((p) => (p.key === 'wood_3mm_cutting' ? { ...p, name: '木材 - 3mm 切割' } : p));
-    const zhIndex = buildMaterialIndex(zhList, { guidedKeys, isInch: false, lang: zhTw });
+    const zhIndex = buildMaterialIndex(zhList, { isInch: false, lang: zhTw });
     const result = searchMaterialIndex(zhIndex, '木材');
 
     expect(result.materials.map(({ label }) => label)).toEqual(['木材']);
@@ -160,12 +176,13 @@ describe('searchMaterialIndex', () => {
     ]);
   });
 
-  test('the Preset list matches the original labels and custom names', () => {
-    expect(searchPresetList(index, 'metal').map(({ label }) => label)).toEqual([
-      'Metal - Engraving',
-      'Metal - Engraving (Diode Laser)',
-    ]);
-    expect(searchPresetList(index, '')).toHaveLength(beamoList.length);
+  test('the original labels match too', () => {
+    expect(
+      searchMaterialIndex(index, 'metal - engraving').materials.flatMap(({ variants }) =>
+        variants.map(({ label }) => label),
+      ),
+    ).toEqual(['Metal - Engraving', 'Metal - Engraving (Diode Laser)']);
+    expect(searchMaterialIndex(index, '').count).toBe(beamoList.length);
   });
 });
 
@@ -187,20 +204,18 @@ describe('findPresetByIdentity', () => {
   });
 });
 
-describe('guided catalogue', () => {
-  test('every guided key is a built-in with display-name parts and values on a guided model', () => {
-    guidedPresetKeys.forEach((key) => {
-      expect(presetNames[key]).toBeDefined();
-      expect(Object.keys(realPresets[key]).some((model) => guidedModels.has(model.replace(/_\d+$/, '') as any))).toBe(
-        true,
-      );
+describe('picker models', () => {
+  test('every model with the picker has 2D laser presets', () => {
+    guidedModels.forEach((model) => {
+      expect(
+        Object.values(realPresets).some((byModel: any) =>
+          Object.keys(byModel).some((key) => key.replace(/_\d+$/, '') === model),
+        ),
+      ).toBe(true);
     });
   });
 
-  test('held-out keys stay out of the guided rows', () => {
-    Object.keys(heldOutPresetKeys).forEach((key) => {
-      expect(realPresets[key]).toBeDefined();
-      expect(guidedPresetKeys).not.toContain(key);
-    });
+  test('every built-in has the material metadata the list groups it by', () => {
+    Object.keys(realPresets).forEach((key) => expect(presetNames[key]?.material).toBeDefined());
   });
 });
