@@ -1,0 +1,118 @@
+import React from 'react';
+
+import { fireEvent, render, waitFor } from '@testing-library/react';
+
+import { emptyNotes, MAX_TOTAL_BYTES } from '@core/app/svgedit/fileNotes/storage';
+
+import NotesEditor from './index';
+
+const mockImportImage = jest.fn();
+
+jest.mock('./image', () => ({ importImage: (file: File) => mockImportImage(file) }));
+jest.mock('@core/implementations/communicator', () => ({ send: jest.fn() }));
+
+const png = 'data:image/png;base64,iVBORw0KGgo=';
+const exec = jest.fn((command: string, _ui: boolean, value: string) => {
+  const range = window.getSelection()!.getRangeAt(0);
+
+  if (command === 'insertHTML') {
+    const fragment = range.createContextualFragment(value);
+
+    range.insertNode(fragment);
+    range.collapse(false);
+  }
+
+  return true;
+});
+
+describe('note editor interactions', () => {
+  const original = document.execCommand;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.execCommand = exec;
+    mockImportImage.mockResolvedValue(png);
+  });
+  afterAll(() => {
+    document.execCommand = original;
+  });
+
+  test.each(['picker', 'paste', 'clipboard item', 'drop'])('inserts a local attachment from %s', async (source) => {
+    const onChange = jest.fn();
+    const onPending = jest.fn();
+    const { container, getByRole } = render(
+      <NotesEditor initial={emptyNotes()} onChange={onChange} onPending={onPending} />,
+    );
+    const files = [new File(['pixels'], 'Setup.png', { type: 'image/png' })];
+    const editor = getByRole('textbox', { name: 'Notes' });
+
+    if (source === 'paste') {
+      fireEvent.paste(editor, { clipboardData: { files } });
+    } else if (source === 'clipboard item') {
+      fireEvent.paste(editor, { clipboardData: { files: [], items: [{ getAsFile: () => files[0] }] } });
+    } else if (source === 'drop') {
+      fireEvent.drop(editor, { dataTransfer: { files } });
+    } else {
+      fireEvent.change(container.querySelector('input[type=file]')!, { target: { files } });
+    }
+
+    expect(onPending).toHaveBeenCalledWith(true);
+    await waitFor(() => expect(getByRole('img', { name: 'Setup.png' })).toHaveAttribute('src', png));
+    expect(mockImportImage).toHaveBeenCalledWith(files[0]);
+    expect(onPending).toHaveBeenLastCalledWith(false);
+    expect(onChange).toHaveBeenLastCalledWith({
+      images: { 'img-1': png },
+      markdown: '![Setup.png](notes:img-1)',
+    });
+  });
+
+  test('keeps the existing draft when an attachment cannot fit or the dialog closes during decoding', async () => {
+    const onChange = jest.fn();
+    const { getByRole, unmount } = render(
+      <NotesEditor initial={{ images: {}, markdown: 'Keep this' }} onChange={onChange} onPending={jest.fn()} />,
+    );
+    const editor = getByRole('textbox', { name: 'Notes' });
+    const files = [new File(['pixels'], 'image.png', { type: 'image/png' })];
+
+    mockImportImage.mockResolvedValueOnce(png + 'A'.repeat(4 * Math.ceil(MAX_TOTAL_BYTES / 3)));
+    fireEvent.drop(editor, { dataTransfer: { files } });
+    await waitFor(() => expect(getByRole('alert')).toHaveTextContent('2 MiB'));
+    expect(editor).toHaveTextContent('Keep this');
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.paste(editor, { clipboardData: { files } });
+    unmount();
+    await Promise.resolve();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('uses the native formatting commands and validates a link before inserting it', () => {
+    const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />);
+    const editor = getByRole('textbox', { name: 'Notes' });
+
+    fireEvent.keyDown(editor, { ctrlKey: true, key: 'b' });
+    fireEvent.keyDown(editor, { key: 'i', metaKey: true });
+    expect(exec).toHaveBeenCalledWith('bold', false, undefined);
+    expect(exec).toHaveBeenCalledWith('italic', false, undefined);
+    fireEvent.keyDown(editor, { key: 'k', metaKey: true });
+
+    const link = getByRole('textbox', { name: 'Insert link' });
+
+    fireEvent.change(link, { target: { value: 'file:///local/path' } });
+    fireEvent.click(getByRole('button', { name: 'Apply' }));
+    expect(link).toHaveAttribute('aria-invalid', 'true');
+    expect(editor.querySelector('a')).toBeNull();
+    fireEvent.change(link, { target: { value: 'https://example.com' } });
+    fireEvent.click(getByRole('button', { name: 'Apply' }));
+    expect(editor.querySelector('a')?.href).toBe('https://example.com/');
+  });
+
+  test('pastes clipboard text as literal characters', () => {
+    const { getByRole } = render(<NotesEditor initial={emptyNotes()} onChange={jest.fn()} onPending={jest.fn()} />);
+    const getData = jest.fn().mockReturnValue('<b>sample</b>');
+
+    fireEvent.paste(getByRole('textbox', { name: 'Notes' }), { clipboardData: { files: [], getData } });
+    expect(getData).toHaveBeenCalledWith('text/plain');
+    expect(exec).toHaveBeenCalledWith('insertText', false, '<b>sample</b>');
+  });
+});

@@ -200,7 +200,7 @@ export const saveFile = async (): Promise<boolean> => {
         const revert = await convertVariableText();
 
         try {
-          return svgCanvas.getSvgString();
+          return svgCanvas.getSvgString({ includeFileNotes: true });
         } finally {
           revert?.();
         }

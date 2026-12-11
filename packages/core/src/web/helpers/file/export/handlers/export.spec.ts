@@ -64,6 +64,8 @@ describe('exportAsBVG', () => {
       { extensions: ['bvg'], name: 'Beam Studio Scene (*.bvg)' },
       { extensions: ['*'], name: 'All Files' },
     ]);
+    await mockWriteFileDialog.mock.calls[0][0]();
+    expect(mockGetSvgString).toHaveBeenCalledWith({ includeFileNotes: true });
     expect(mockUpdateRecentFiles).toHaveBeenCalledWith('/Users/me/cat-coaster.bvg');
     expect(mockSetLocalFile).not.toHaveBeenCalled();
     expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();

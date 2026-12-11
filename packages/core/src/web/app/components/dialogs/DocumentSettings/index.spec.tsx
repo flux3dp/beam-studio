@@ -4,6 +4,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import alertConstants from '@core/app/constants/alert-constants';
 import { LaserType } from '@core/app/constants/promark-constants';
+import { getFileNotes, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import i18n from '@core/helpers/i18n';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -33,6 +34,12 @@ const mockPopUp = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args) => mockPopUp(...args),
+}));
+
+const mockDirty = jest.fn();
+
+jest.mock('@core/app/svgedit/currentFileManager', () => ({
+  setHasUnsavedChanges: (...args: unknown[]) => mockDirty(...args),
 }));
 
 const mockUpdate = jest.fn();
@@ -233,6 +240,56 @@ describe('test DocumentSettings', () => {
     mockUseStorageStore.mockImplementation((selector) => selector(mockStorageState));
     // a save writes the real preference store; reset it so the default resolution note does not depend on test order
     useGlobalPreferenceStore.setState({ engrave_dpi: 'medium' });
+  });
+
+  describe('file notes', () => {
+    let root: Element;
+
+    beforeEach(() => {
+      root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      root.id = 'svgcontent';
+      document.body.append(root);
+      setFileNotes(root, { images: {}, markdown: 'Original' });
+    });
+    afterEach(() => root.remove());
+
+    it('commits the editor draft and the existing settings together', async () => {
+      const { getByRole } = render(<DocumentSettings unmount={mockUnmount} />);
+
+      expect(getByRole('region', { name: 'Machine setup' })).toContainElement(
+        document.getElementById('workareaSelect'),
+      );
+
+      const editor = getByRole('textbox', { name: 'Notes' });
+
+      expect(editor).toHaveTextContent('Original');
+      editor.textContent = 'New settings';
+      fireEvent.input(editor);
+      expect(getFileNotes(root).markdown).toBe('Original');
+      fireEvent.click(getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(mockUnmount).toHaveBeenCalled());
+      expect(mockUpdate).toHaveBeenCalledTimes(1);
+      expect(mockDirty).toHaveBeenCalledWith(true, false);
+      expect(getFileNotes(root).markdown).toBe('New settings');
+    });
+
+    it('discards edits on Cancel and keeps a save with untouched notes out of the dirty path', async () => {
+      const dialog = render(<DocumentSettings unmount={mockUnmount} />);
+      const editor = dialog.getByRole('textbox', { name: 'Notes' });
+
+      editor.textContent = '';
+      fireEvent.input(editor);
+      fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+      expect(getFileNotes(root).markdown).toBe('Original');
+      expect(mockUpdate).not.toHaveBeenCalled();
+      dialog.unmount();
+
+      const reopened = render(<DocumentSettings unmount={mockUnmount} />);
+
+      fireEvent.click(reopened.getByRole('button', { name: 'Save' }));
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
+      expect(mockDirty).not.toHaveBeenCalled();
+    });
   });
 
   it('focuses the machine field on open only when asked to', async () => {

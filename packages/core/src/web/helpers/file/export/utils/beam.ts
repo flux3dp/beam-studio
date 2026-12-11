@@ -102,7 +102,7 @@ export const generateBeamBuffer = async ({ thumbnail = true }: { thumbnail?: boo
       pointCloudSource: getPointCloudSources(),
       // inner engraving only: the meshes the `data-stl` placeholder rects in svgString stand for
       stlSource: getStlSources(),
-      svgString: svgCanvas.getSvgString(),
+      svgString: svgCanvas.getSvgString({ includeFileNotes: true }),
       thumbnail: (thumbnail && (await generateBeamThumbnail())) || undefined,
     },
     ({ depthSource, imageSource, pointCloudSource, stlSource, svgString, thumbnail }) =>

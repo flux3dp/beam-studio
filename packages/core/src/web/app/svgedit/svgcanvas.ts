@@ -47,6 +47,7 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
+import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import elementIntersectsRect from '@core/app/svgedit/utils/elementIntersectsRect';
 import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
@@ -160,6 +161,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   // This function resets the svgcontent element while keeping it in the DOM.
   var clearSvgContentElement = (canvas.clearSvgContentElement = function () {
+    setFileNotes(svgcontent, emptyNotes());
     while (svgcontent.firstChild) {
       svgcontent.removeChild(svgcontent.firstChild);
     }
@@ -909,6 +911,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // newDoc - The SVG DOM document
   this.prepareSvg = function (newDoc) {
     this.sanitizeSvg(newDoc.documentElement);
+    detachFileNotes(newDoc.documentElement);
 
     // convert paths into absolute commands
     const paths = newDoc.getElementsByTagNameNS(NS.SVG, 'path');
@@ -1745,7 +1748,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   //
   // Returns:
   // The current drawing as raw SVG XML text.
-  this.getSvgString = function (opts: { canvasId?: string; fixTopExpansion?: boolean; unit?: Units } = {}) {
+  this.getSvgString = function (opts: Parameters<ISVGCanvas['getSvgString']>[0] = {}) {
     if (selectionManager.isMultiSelecting) {
       selectionManager.ungroupTempGroup();
     }
@@ -1753,7 +1756,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     selectionManager.ungroupAllTempGroup();
     save_options.apply = false;
 
-    return this.svgCanvasToString(opts);
+    const scene = this.svgCanvasToString(opts);
+
+    return serializeFileScene(scene, svgcontent, opts);
   };
 
   // Function: randomizeIds
