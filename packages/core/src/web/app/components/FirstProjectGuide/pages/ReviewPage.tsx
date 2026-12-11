@@ -22,10 +22,8 @@ const ReviewPage = (): React.ReactNode => {
   const { isPhysical } = useGuideExample();
   const startRun = useFirstProjectGuideStore((state) => state.startRun);
   const isGoAvailable = useControlAvailable(GO_BUTTON_ID, isPhysical);
-  const handoff = sprintf(t.handoff, {
-    go: lang.tutorial.newInterface.start_work,
-    start: lang.monitor.go,
-  });
+  const go = lang.tutorial.newInterface.start_work;
+  const handoff = sprintf(t.handoff, { go, start: lang.monitor.go });
 
   return (
     <>
@@ -39,7 +37,7 @@ const ReviewPage = (): React.ReactNode => {
       )}
       <ControlsFigure caption={handoff} />
       <p className={styles.safe}>{t.ready_line}</p>
-      {isPhysical && !isGoAvailable && <p className={styles.hint}>{t.handoff_unavailable}</p>}
+      {isPhysical && !isGoAvailable && <p className={styles.hint}>{sprintf(t.handoff_unavailable, { go })}</p>}
     </>
   );
 };

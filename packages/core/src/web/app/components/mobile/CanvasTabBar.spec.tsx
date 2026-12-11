@@ -78,7 +78,7 @@ describe('CanvasTabBar', () => {
       'AI Create',
       'Generators',
       'Layer',
-      'Object list',
+      'Object List',
       'Pen',
       'Document',
       'Settings',
@@ -176,7 +176,7 @@ describe('CanvasTabBar', () => {
       '@core/app/components/beambox/RightPanel/contexts/RightPanelController',
     );
 
-    fireEvent.keyDown(getByText('Object list').closest('.adm-tab-bar-item')!, { key: 'Enter' });
+    fireEvent.keyDown(getByText('Object List').closest('.adm-tab-bar-item')!, { key: 'Enter' });
 
     expect(mockCanvasState.toggleDrawerMode).toHaveBeenCalledWith('object-list');
     // the Layers sheet gives way

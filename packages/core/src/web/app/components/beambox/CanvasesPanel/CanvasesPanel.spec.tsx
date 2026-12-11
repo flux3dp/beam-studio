@@ -81,7 +81,7 @@ describe('CanvasesPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Front/ }));
     expect(mockSwitchCanvas).toHaveBeenCalledWith('c0');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add canvas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'New Canvas' }));
     expect(mockAddCanvas).toHaveBeenCalled();
   });
 
@@ -123,11 +123,17 @@ describe('CanvasesPanel', () => {
   test('the row menu offers rename, moves and delete, each only where it applies', async () => {
     render(<CanvasesPanel />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for Front' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for “Front”' }));
 
     const items = await screen.findAllByRole('menuitem');
 
-    expect(items.map((item) => item.textContent)).toEqual(['Rename', 'Duplicate', 'Move up', 'Move down', 'Delete']);
+    expect(items.map((item) => item.textContent)).toEqual([
+      'Rename Canvas',
+      'Duplicate Canvas',
+      'Move Canvas Up',
+      'Move Canvas Down',
+      'Delete Canvas',
+    ]);
     expect(items[2]).toHaveAttribute('aria-disabled', 'true');
     expect(items[3]).toHaveAttribute('aria-disabled', 'false');
 
@@ -147,7 +153,7 @@ describe('CanvasesPanel', () => {
 
     fireEvent.keyDown(back, { key: 'F2' });
 
-    const input = screen.getByRole('textbox', { name: 'Rename' });
+    const input = screen.getByRole('textbox', { name: 'Rename Canvas' });
 
     expect(input).toHaveValue('Back');
     fireEvent.change(input, { target: { value: 'Front' } });

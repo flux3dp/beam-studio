@@ -304,7 +304,7 @@ describe('test DrawingToolButtonGroup', () => {
     // after the flexible separator, immediately before the book
     expect(button.previousElementSibling).toHaveClass('separator');
     expect(button.nextElementSibling).toHaveAttribute('id', 'left-Flux101');
-    expect(button).toHaveAttribute('aria-label', 'Object list');
+    expect(button).toHaveAttribute('aria-label', 'Object List');
     expect(button).toHaveAttribute('aria-expanded', 'false');
 
     mockClearSelection.mockClear();
@@ -327,13 +327,13 @@ describe('test DrawingToolButtonGroup', () => {
   });
 
   test('Object list is unavailable, with its reason, while the guide is open', () => {
-    mockObjectListAvailability = { isAvailable: false, reason: 'Object list (unavailable while the guide is open)' };
+    mockObjectListAvailability = { isAvailable: false, reason: 'Object List (unavailable while the guide is open)' };
 
     const { container } = render(<DrawingToolButtonGroup className="flux" />);
     const button = container.querySelector('#left-ObjectList')!;
 
     expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('aria-label', 'Object list (unavailable while the guide is open)');
+    expect(button).toHaveAttribute('aria-label', 'Object List (unavailable while the guide is open)');
     fireEvent.click(button);
     expect(mockToggleDrawerMode).not.toHaveBeenCalled();
   });

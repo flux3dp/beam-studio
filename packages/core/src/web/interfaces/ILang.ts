@@ -740,7 +740,6 @@ export interface ILang {
         add_canvas_unavailable_inner_engraving: string;
         add_canvas_unavailable_print_and_cut: string;
         canvases: string;
-        copy_name: string;
         default_name: string;
         delete: string;
         delete_confirm: string;
@@ -2114,6 +2113,8 @@ export interface ILang {
     | 'apply'
     | 'back'
     | 'cancel'
+    | 'copy_name'
+    | 'copy_name_numbered'
     | 'enable'
     | 'height'
     | 'mode_conflict'

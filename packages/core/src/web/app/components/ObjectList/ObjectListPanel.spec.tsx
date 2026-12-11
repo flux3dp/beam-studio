@@ -110,7 +110,7 @@ const fixture = `
     </g>
   </svg>
   <div id="drawer-container"></div>
-  <button id="left-ObjectList" type="button">Object list</button>`;
+  <button id="left-ObjectList" type="button">Object List</button>`;
 
 const element = (id: string) => document.getElementById(id) as unknown as SVGElement;
 const row = (name: RegExp | string) => screen.getByRole('treeitem', { name });
@@ -151,7 +151,7 @@ describe('ObjectListPanel', () => {
   test('opens beside the toolbar with layers frontmost first and the current layer open', () => {
     renderPanel();
 
-    const panel = screen.getByRole('region', { name: 'Object list' });
+    const panel = screen.getByRole('region', { name: 'Object List' });
 
     expect(document.getElementById('drawer-container')).toContainElement(panel);
     expect(within(panel).getByRole('note')).toHaveTextContent('4');
@@ -272,7 +272,7 @@ describe('ObjectListPanel', () => {
       'Mark, 1 object',
       'Front plate, Text, Mark',
     ]);
-    expect(screen.getByText('1 of 4 objects')).toBeInTheDocument();
+    expect(screen.getByText('Matches: 1 of 4')).toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: 'nothing here' } });
     expect(screen.getByText('No matching objects')).toBeInTheDocument();
@@ -287,7 +287,7 @@ describe('ObjectListPanel', () => {
     reportSelection([element('photo')]);
     fireEvent.change(screen.getByRole('textbox', { name: 'Search objects' }), { target: { value: 'plate' } });
 
-    expect(screen.getByText(/Selected but hidden by the search: 1/)).toBeInTheDocument();
+    expect(screen.getByText(/Selected but not in the results: 1/)).toBeInTheDocument();
   });
 
   test('the keyboard moves focus without selecting, Enter selects, arrows never reach the canvas', () => {

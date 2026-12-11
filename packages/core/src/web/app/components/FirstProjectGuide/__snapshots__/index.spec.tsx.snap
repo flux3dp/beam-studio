@@ -15,7 +15,7 @@ exports[`FirstProjectGuide reading edition reads all seven pages without a machi
         class="title"
         id="_r_0_"
       >
-        Read the first project guide
+        Guide to your first piece
       </h2>
       <button
         aria-label="Collapse guide"
@@ -75,7 +75,7 @@ exports[`FirstProjectGuide reading edition reads all seven pages without a machi
       class="body"
     >
       <p>
-        Follow the beamo II example from picture to finished piece.
+        Follow the beamo II example from image to finished piece.
       </p>
       <figure
         aria-labelledby="_r_1_"

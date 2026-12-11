@@ -186,7 +186,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
       />
       <button
         aria-expanded="false"
-        aria-label="Object list"
+        aria-label="Object List"
         class="container touchTarget"
         id="left-ObjectList"
         type="button"
@@ -431,7 +431,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
       />
       <button
         aria-expanded="false"
-        aria-label="Object list"
+        aria-label="Object List"
         class="container touchTarget"
         id="left-ObjectList"
         type="button"
