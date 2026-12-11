@@ -15,16 +15,29 @@
 }
 .list {
   box-sizing: border-box;
-  width: 260px;
+  width: 280px;
   flex: none;
-  padding: 8px 4px 12px;
+  padding: 8px 8px 12px;
   border-right: 1px solid variables.$panelBorderColor;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  // A soft shade along an edge only while more of the list hides past it: the white covers travel with the
+  // content and hide the shades (fixed to the box) once the list reaches that end.
+  $shade: rgba(variables.$primary-gray, 0.08);
+  background:
+    linear-gradient(white 50%, transparent) top / 100% 16px no-repeat local,
+    linear-gradient(transparent, white 50%) bottom / 100% 16px no-repeat local,
+    linear-gradient($shade, transparent) top / 100% 8px no-repeat scroll,
+    linear-gradient(transparent, $shade) bottom / 100% 8px no-repeat scroll,
+    white;
   @container course (width < 680px) {
     width: auto;
     border-right: 0;
     border-top: 1px solid variables.$panelBorderColor;
     overflow: visible;
+    background: none;
   }
 }
 .main {
