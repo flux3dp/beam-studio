@@ -26,6 +26,8 @@ import { useHasOverdueEssential } from '@core/helpers/maintenance/useHasOverdueE
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+import type { MachineMenuKey } from './machineMenuIcons';
+import { machineMenuIcons } from './machineMenuIcons';
 import styles from './SelectMachineButton.module.scss';
 
 /** How long the selected machine may be missing from discovery before the button calls it offline */
@@ -40,7 +42,16 @@ export const OFFLINE_AFTER_DROP_MS = 3000;
 const signature = (device: IDeviceInfo): string =>
   `${device.serial}|${device.uuid}|${device.name}|${device.st_id}|${device.st_prog}|${device.model}|${device.ipaddr}`;
 
-type MachineMenuKey = 'dashboard' | 'machine-checklist' | 'machine-info' | 'maintenance-checklist' | 'select-machine';
+/** An item's icon in the menu's fixed icon slot, so the labels line up whatever the drawing */
+const itemIcon = (key: MachineMenuKey): React.JSX.Element => {
+  const Icon = machineMenuIcons[key];
+
+  return (
+    <span aria-hidden className={styles['item-icon']} data-icon={key}>
+      <Icon />
+    </span>
+  );
+};
 
 /**
  * The machine menu replaces the picker on click only while a discovered machine is selected and the editor is in
@@ -268,8 +279,8 @@ function SelectMachineButton(): React.JSX.Element {
   };
 
   const menuItems: MenuProps['items'] = [
-    { key: 'dashboard', label: i18n.topbar.menu.dashboard },
-    { key: 'machine-info', label: i18n.topbar.menu.machine_info },
+    { icon: itemIcon('dashboard'), key: 'dashboard', label: i18n.topbar.menu.dashboard },
+    { icon: itemIcon('machine-info'), key: 'machine-info', label: i18n.topbar.menu.machine_info },
     {
       // the same mark as the button, with the word the checklist's legend uses for it
       extra: isMaintenanceOverdue ? (
@@ -278,12 +289,13 @@ function SelectMachineButton(): React.JSX.Element {
           {i18n.maintenance.status.overdue}
         </span>
       ) : undefined,
+      icon: itemIcon('maintenance-checklist'),
       key: 'maintenance-checklist',
       label: i18n.topbar.menu.maintenance_checklist,
     },
-    { key: 'machine-checklist', label: i18n.machine_checklist.title },
+    { icon: itemIcon('machine-checklist'), key: 'machine-checklist', label: i18n.machine_checklist.title },
     { type: 'divider' },
-    { key: 'select-machine', label: i18n.topbar.select_machine },
+    { icon: itemIcon('select-machine'), key: 'select-machine', label: i18n.topbar.select_machine },
   ];
 
   const button = (

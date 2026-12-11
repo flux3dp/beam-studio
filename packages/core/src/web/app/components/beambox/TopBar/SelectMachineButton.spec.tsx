@@ -486,6 +486,23 @@ describe('test SelectMachineButton', () => {
           'Select a machine',
         ]);
         expect(document.body.querySelector('[data-testid="maintenance-overdue"]')).not.toBeInTheDocument();
+
+        // every item leads with its own icon, hidden from the item's name
+        const icons = Array.from(document.body.querySelectorAll('[role="menuitem"]')).map((el) =>
+          el.querySelector('[data-icon]'),
+        );
+
+        expect(icons.map((icon) => icon?.getAttribute('data-icon'))).toEqual([
+          'dashboard',
+          'machine-info',
+          'maintenance-checklist',
+          'machine-checklist',
+          'select-machine',
+        ]);
+        icons.forEach((icon) => {
+          expect(icon).toHaveAttribute('aria-hidden');
+          expect(icon).toHaveClass('item-icon');
+        });
         expect(document.body.querySelector('[data-testid="machine-menu-summary"]')).toHaveTextContent(
           'device nameReady',
         );

@@ -185,6 +185,34 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
+  // One 16 px slot for every item's icon, so the labels line up whatever the drawing. The menu's icons are 30-grid
+  // line drawings; drawn at 24 px their glyph (about 14 px) and stroke (about 1.1 px) sit with the 14 px label,
+  // where 16 px would leave a 9 px glyph on a 0.75 px line. A quieter grey at rest, the label's ink under the
+  // pointer or keyboard.
+  .item-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    color: variables.$tertiary-gray;
+    transition: color 0.1s ease-out;
+
+    svg {
+      flex: none;
+      width: 24px;
+      height: 24px;
+    }
+  }
+  :global(.ant-dropdown-menu-item-active) .item-icon {
+    color: inherit;
+  }
+  @media (hover: hover) {
+    :global(.ant-dropdown-menu-item):hover .item-icon {
+      color: inherit;
+    }
+  }
   // "● Overdue" at the end of the Maintenance Checklist item: the checklist legend's red, the words kept quiet
   .overdue {
     display: inline-flex;
