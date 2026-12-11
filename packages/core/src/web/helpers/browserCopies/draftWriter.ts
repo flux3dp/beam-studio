@@ -33,8 +33,13 @@ interface DocumentWriter {
   /** Last revision kept in the store */
   committedRevision: number;
   dirty: boolean;
-  /** Created at the first checkpoint */
+  /** Set once the first checkpoint is kept */
   draftId: null | string;
+  /**
+   * A revision whose checkpoint could not be kept (too big, no room, serialization error): it is not tried
+   * again on a timer, only once a newer revision or an explicit flush asks for it
+   */
+  failedRevision: null | number;
   parentRecentId: null | string;
   recentBaseRevision: null | number;
   /** The recent this document came from or was last saved to */
@@ -55,6 +60,7 @@ const createDocumentWriter = (): DocumentWriter => ({
   committedRevision: 0,
   dirty: false,
   draftId: null,
+  failedRevision: null,
   parentRecentId: null,
   recentBaseRevision: null,
   recentId: null,
@@ -136,6 +142,7 @@ const writeCheckpoint = async (): Promise<void> => {
     }
 
     if (bytes.byteLength > MAX_PAYLOAD_BYTES) {
+      docWriter.failedRevision = revision;
       setStore({ writeState: 'oversize' });
 
       return;
@@ -144,6 +151,8 @@ const writeCheckpoint = async (): Promise<void> => {
     digest = await computeDigest(bytes);
   } catch (error) {
     console.error('Browser copies: could not serialize the draft', error);
+
+    docWriter.failedRevision = revision;
 
     if (docWriter === writer) setStore({ writeState: 'failed' });
 
@@ -156,12 +165,13 @@ const writeCheckpoint = async (): Promise<void> => {
     return;
   }
 
-  docWriter.draftId ??= v4();
-
+  // the id only becomes the writer's once something is kept under it: until then a save must still
+  // retire the draft this document was restored from (`transfer`), not an id that was never written
+  const draftId = docWriter.draftId ?? v4();
   const meta: DraftMeta = {
     byteCount: bytes.byteLength,
     digest,
-    id: docWriter.draftId,
+    id: draftId,
     name: currentFileManager.getName(),
     parentRecentId: docWriter.parentRecentId,
     revision,
@@ -199,13 +209,24 @@ const writeCheckpoint = async (): Promise<void> => {
         releaseDraftLock();
         setStore({ currentDraftId: null, lastKeptAt: null, writeState: 'idle' });
       })
-      .with(ERROR_CODES.oversize, () => setStore({ writeState: 'oversize' }))
-      .with(ERROR_CODES.quota, () => setStore({ writeState: 'quota' }))
-      .otherwise(() => setStore({ writeState: 'failed' }));
+      .with(ERROR_CODES.oversize, () => {
+        docWriter.failedRevision = revision;
+        setStore({ writeState: 'oversize' });
+      })
+      .with(ERROR_CODES.quota, () => {
+        docWriter.failedRevision = revision;
+        setStore({ writeState: 'quota' });
+      })
+      .otherwise(() => {
+        docWriter.failedRevision = revision;
+        setStore({ writeState: 'failed' });
+      });
 
     return;
   }
 
+  docWriter.draftId = draftId;
+  docWriter.failedRevision = null;
   docWriter.transfer = null;
   docWriter.committedRevision = Math.max(docWriter.committedRevision, revision);
   writeSessionHint(meta.id);
@@ -237,7 +258,9 @@ export const flushDraft = async (): Promise<void> => {
     if (isRerunWanted) {
       isRerunWanted = false;
       void flushDraft();
-    } else if (hasUnkeptRevision() && isEligible()) {
+    } else if (hasUnkeptRevision() && isEligible() && writer.failedRevision !== writer.revision) {
+      // a revision that just failed waits for the next change: retrying it every 2 s would serialize the whole
+      // scene again each time for the same result
       schedule();
     }
   });
@@ -281,15 +304,19 @@ const onDocumentReplaced = (discarded: boolean): void => {
   releaseDraftLock();
   setStore({ askRetention: false, currentDraftId: null, isDocumentDirty: false, lastKeptAt: null, writeState: 'idle' });
 
-  // an explicit Don't Save followed by a completed replacement retires that session's draft
-  if (discarded && previous.draftId) {
-    const { draftId } = previous;
-
+  // an explicit Don't Save followed by a completed replacement retires that session's draft; read its id
+  // once the checkpoint in flight is done, since a first checkpoint only sets it when it is kept
+  if (discarded) {
     void (async () => {
       const repository = await getRepository();
 
       try {
         await waitForCheckpoint();
+
+        const { draftId } = previous;
+
+        if (!draftId) return;
+
         await repository?.discardDraft(draftId);
         announceChange();
         await loadBrowserCopies();

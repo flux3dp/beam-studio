@@ -238,6 +238,25 @@ describe('draft writer', () => {
     expect(useBrowserCopiesStore.getState().writeState).toBe('quota');
   });
 
+  it('does not retry a revision that could not be kept until a newer one comes', async () => {
+    await optIn();
+    mockGenerateBeamBuffer.mockImplementation(async () => beamBytes(65));
+    notifyDirtyChange(true);
+    await settle(2000);
+    expect(useBrowserCopiesStore.getState().writeState).toBe('oversize');
+    expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
+
+    // no edit: the same oversize scene is not serialized again every 2 s
+    await settle(10000);
+    expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
+
+    mockGenerateBeamBuffer.mockImplementation(async () => beamBytes());
+    notifyDirtyChange(true);
+    await settle(2000);
+    expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(2);
+    expect(useBrowserCopiesStore.getState().writeState).toBe('kept');
+  });
+
   it('stops writing once another tab turned the copies off and cleared them', async () => {
     await optIn();
     notifyDirtyChange(true);
