@@ -2690,7 +2690,6 @@ const lang: ILang = {
     dismiss: '關閉提示',
     getting_started: '開始使用「%(machine)s」',
     hide_steps: '收合步驟',
-    i_made_test_engraving: '我已完成試雕',
     i_reviewed_checklist: '我已查看檢查表',
     looking_for: '正在尋找「%(machine)s」⋯',
     maintenance_offline: '請重新連線這台機器，以開啟維護檢查表。',
@@ -2714,9 +2713,8 @@ const lang: ILang = {
     tasks: {
       camera_basic: '校正相機',
       maintenance_review: '查看維護檢查表',
-      test_engraving: '對焦並試雕',
+      test_engraving: '雕刻第一件作品',
     },
-    test_engraving_steps: '請依照這台機器的說明對焦，並選擇適合機器與材質的範例。檢查作品後再回到這裡。',
     title: '機器入門清單',
     view_steps: '查看步驟',
   },

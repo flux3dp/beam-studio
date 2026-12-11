@@ -13,12 +13,12 @@ describe('getApplicableTasks', () => {
   test.each(['fbm1', 'fbm2', 'fbb1b', 'fbb1p', 'fbb2', 'fhexa1', 'fhx2rf', 'ado1'])(
     '%s has all three rows',
     (model) => {
-      expect(getApplicableTasks(model)).toEqual(['camera-basic', 'test-engraving', 'maintenance-review']);
+      expect(getApplicableTasks(model)).toEqual(['test-engraving', 'camera-basic', 'maintenance-review']);
     },
   );
 
   test('Promark only where the platform supports it', () => {
-    expect(getApplicableTasks('fpm1')).toEqual(['camera-basic', 'test-engraving', 'maintenance-review']);
+    expect(getApplicableTasks('fpm1')).toEqual(['test-engraving', 'camera-basic', 'maintenance-review']);
 
     mockCheckFpm1.mockReturnValue(false);
     // the maintenance schedule is not a platform feature

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import en from '@core/app/lang/en';
 import { getStorage } from '@core/app/stores/storageStore';
@@ -204,8 +204,7 @@ describe('MachineChecklist', () => {
       open(KEY_A);
 
       fireEvent.click(within(row('camera-basic')).getByText(t.already_done));
-      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
-      fireEvent.click(screen.getByText(t.i_made_test_engraving));
+      fireEvent.click(within(row('test-engraving')).getByText(t.already_done));
       fireEvent.click(within(row('maintenance-review')).getByText(t.skip));
 
       expect(summary()).toBe('2 done · 1 skipped');
@@ -463,17 +462,23 @@ describe('MachineChecklist', () => {
     const guideOptions = () => mockOpenFirstProjectGuide.mock.lastCall![0];
     const machineA = { model: 'fbm1', name: 'Lab A', serial: 'FAKESN0001', uuid: 'fake-uuid-a' };
 
-    test('without an approved project the row keeps View steps; its steps link to the reading edition', () => {
+    test('the first piece comes first, then the camera, then maintenance', () => {
+      open(KEY_A);
+
+      expect([...document.querySelectorAll('[data-task]')].map((element) => element.getAttribute('data-task'))).toEqual(
+        ['test-engraving', 'camera-basic', 'maintenance-review'],
+      );
+      expect(within(row('test-engraving')).getByText('Engrave your first piece')).toBeInTheDocument();
+    });
+
+    test('without an approved project the one action reads the guide for this machine, and records nothing', () => {
       open(KEY_A);
 
       expect(mockCanMakeFirstProject).toHaveBeenCalledWith('fbm1');
       expect(within(row('test-engraving')).queryByText(guide.make_example)).toBeNull();
-      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
-
-      // below the instructions, beside the manual confirmation
-      expect(screen.getByText(t.test_engraving_steps)).toBeInTheDocument();
-      expect(screen.getByText(t.i_made_test_engraving)).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: guide.title_read }));
+      // one way into the guide, never a second reading link
+      expect(within(row('test-engraving')).queryByText(guide.title_read)).toBeNull();
+      fireEvent.click(within(row('test-engraving')).getByRole('button', { name: t.view_steps }));
 
       // one dialog at a time: the checklist steps aside while the guide is open
       expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
@@ -487,69 +492,21 @@ describe('MachineChecklist', () => {
       // Back to checklist: the same machine, focus on the row that opened it
       act(() => guideOptions().onBackToChecklist());
       expect(mockAddDialogComponent).toHaveBeenCalledWith('machine-checklist', expect.anything());
-      expect(useMachineChecklistStore.getState()).toMatchObject({
-        focusTarget: 'test-engraving',
-        machineKey: KEY_A,
-        view: 'list',
-      });
+      expect(useMachineChecklistStore.getState()).toMatchObject({ focusTarget: 'test-engraving', machineKey: KEY_A });
     });
 
-    test('View steps shows this model’s focus film above its directions, and records nothing', () => {
-      const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
-      const pause = jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
-
-      open(KEY_A);
-      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
-
-      const sources = () => [...document.querySelectorAll('source')].map((source) => source.getAttribute('src'));
-
-      // original beamo: without the autofocus add-on unless the owner picks it
-      expect(sources()).toEqual(['video/bm_focus.webm', 'video/bm_focus.mp4']);
-      expect(screen.getByText(en.calibration.please_refocus.beamo)).toBeInTheDocument();
-      expect(screen.getByText(en.calibration.with_af)).toBeInTheDocument();
-      expect(document.querySelectorAll('video')).toHaveLength(1);
-      expect(getDecision(KEY_A, 'test-engraving')).toBeUndefined();
-
-      // Back puts the film away
-      fireEvent.click(screen.getByText(t.back_to_checklist));
-      expect(document.querySelector('video')).toBeNull();
-      expect(pause).toHaveBeenCalled();
-      play.mockRestore();
-      pause.mockRestore();
-    });
-
-    test('a beamo II without the example gets the original beamo II focus film', () => {
-      const play = jest.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
-      const bm2 = {
-        ...deviceA,
-        model: 'fbm2',
-        name: 'Studio',
-        serial: 'FAKESN0009',
-        uuid: 'fake-uuid-9',
-      } as IDeviceInfo;
-
-      rememberMachine(bm2);
-      mockDevices.mockReturnValue([bm2]);
-      open('serial:FAKESN0009');
-      fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
-
-      expect(document.querySelector('source')).toHaveAttribute('src', 'video/bm2-focus.webm');
-      expect(screen.getByText(en.calibration.beamo2_autofocus_material)).toBeInTheDocument();
-      expect(screen.getByText(en.first_project_guide.focus_stow_probe)).toBeInTheDocument();
-      play.mockRestore();
-    });
-
-    test('with an approved project the row makes it, bound to this machine, and its completion marks this row', () => {
+    test('with an approved project the one action engraves the example, and its completion marks this row', () => {
       mockCanMakeFirstProject.mockReturnValue(true);
       open(KEY_A);
 
       expect(within(row('test-engraving')).queryByText(t.view_steps)).toBeNull();
+      expect(within(row('test-engraving')).queryByText(guide.title_read)).toBeNull();
       fireEvent.click(within(row('test-engraving')).getByRole('button', { name: guide.make_example }));
 
       expect(mockPopDialogById).toHaveBeenCalledWith('machine-checklist');
       expect(guideOptions().machine).toEqual(machineA);
+      // the guide itself reads instead when the machine is not the editor's live target
       expect(guideOptions().intent).toBe('make');
-      expect(mockIsEditorTarget).toHaveBeenCalledWith(deviceA);
       // opening it records nothing
       expect(getTaskStatus(KEY_A, 'test-engraving')).toBe('todo');
 
@@ -561,36 +518,32 @@ describe('MachineChecklist', () => {
       expect(getDecision(KEY_A, 'test-engraving')?.rev).toBe(1);
     });
 
-    test('beside Engrave the example the row reads the same machine’s guide, which records nothing', () => {
+    test('an approved model offline keeps the same one action', () => {
       mockCanMakeFirstProject.mockReturnValue(true);
-      open(KEY_A);
-
-      fireEvent.click(within(row('test-engraving')).getByRole('button', { name: guide.title_read }));
-      expect(guideOptions()).toMatchObject({ intent: 'read', machine: machineA });
-      expect(guideOptions().onComplete).toBeUndefined();
-
-      act(() => guideOptions().onBackToChecklist());
-      expect(useMachineChecklistStore.getState()).toMatchObject({ focusTarget: 'test-engraving', machineKey: KEY_A });
-    });
-
-    test('without Engrave the example the row has no separate read action (View steps links to it)', () => {
-      open(KEY_A);
-
-      expect(within(row('test-engraving')).queryByRole('button', { name: guide.title_read })).toBeNull();
-    });
-
-    test('an approved model that is offline or not the editor target keeps View steps', () => {
-      mockCanMakeFirstProject.mockReturnValue(true);
-      mockIsEditorTarget.mockReturnValue(false);
-      open(KEY_A);
-
-      expect(within(row('test-engraving')).queryByText(guide.make_example)).toBeNull();
-      expect(within(row('test-engraving')).getByText(t.view_steps)).toBeInTheDocument();
-
-      mockIsEditorTarget.mockReturnValue(true);
       mockDevices.mockReturnValue([deviceB]);
       open(KEY_A);
-      expect(within(row('test-engraving')).getAllByText(t.view_steps)).not.toHaveLength(0);
+
+      fireEvent.click(within(row('test-engraving')).getByRole('button', { name: guide.make_example }));
+      expect(guideOptions().intent).toBe('make');
+    });
+
+    test('back from a piece made in the guide, the row’s large check lands once', () => {
+      mockCanMakeFirstProject.mockReturnValue(true);
+      open(KEY_A);
+      fireEvent.click(within(row('test-engraving')).getByRole('button', { name: guide.make_example }));
+      // the checklist is put away while the guide is open
+      cleanup();
+      guideOptions().onComplete();
+      act(() => guideOptions().onBackToChecklist());
+
+      open(KEY_A);
+      expect(within(row('test-engraving')).getByTestId('check-medallion')).toHaveClass('land');
+      expect(useMachineChecklistStore.getState().landing).toBeUndefined();
+
+      // the next showing is at rest
+      cleanup();
+      open(KEY_A);
+      expect(within(row('test-engraving')).getByTestId('check-medallion')).not.toHaveClass('land');
     });
 
     test('a piece made outside the guide can still be recorded on the row', () => {
@@ -676,18 +629,11 @@ describe('MachineChecklist', () => {
     });
   });
 
-  test('Escape leaves the reading panel before it closes the dialog', () => {
+  test('Escape closes the dialog', () => {
     const onClose = jest.fn();
 
     useMachineChecklistStore.getState().reset(KEY_A);
     render(<MachineChecklist onClose={onClose} />);
-    fireEvent.click(within(row('test-engraving')).getByText(t.view_steps));
-
-    const back = screen.getByText(t.back_to_checklist);
-
-    fireEvent.keyDown(back, { key: 'Escape' });
-    expect(onClose).not.toHaveBeenCalled();
-    expect(row('test-engraving')).toBeInTheDocument();
 
     fireEvent.keyDown(row('test-engraving'), { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);

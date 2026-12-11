@@ -6,7 +6,8 @@
  * confirmed).
  */
 
-export const CHECKLIST_TASKS = ['camera-basic', 'test-engraving', 'maintenance-review'] as const;
+/** In the order the list shows them: the first piece first, then the camera, then maintenance */
+export const CHECKLIST_TASKS = ['test-engraving', 'camera-basic', 'maintenance-review'] as const;
 
 export type ChecklistTask = (typeof CHECKLIST_TASKS)[number];
 

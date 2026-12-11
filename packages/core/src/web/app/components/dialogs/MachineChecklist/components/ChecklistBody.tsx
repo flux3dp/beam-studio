@@ -13,6 +13,7 @@ import useI18n from '@core/helpers/useI18n';
 import { launchCalibration, makeFirstProject, openMaintenanceReview, readFirstProjectGuide } from '../actions';
 import { showMachineChecklist } from '../showMachineChecklist';
 import { machineLabel, useChecklistMachine, useLiveChecklistDevices } from '../useChecklistMachine';
+import type { Landing } from '../useMachineChecklistStore';
 import { useMachineChecklistStore } from '../useMachineChecklistStore';
 import { countRows, getChecklistRows } from '../utils/rows';
 import { getPrimaryActionState } from '../utils/rowState';
@@ -21,7 +22,6 @@ import styles from './ChecklistBody.module.scss';
 import CheckMedallion from './CheckMedallion';
 import MachineHeader from './MachineHeader';
 import TaskRow from './TaskRow';
-import TestEngravingSteps from './TestEngravingSteps';
 
 interface ChecklistBodyProps {
   machineKey: string;
@@ -40,8 +40,8 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
   const reviewOffered = useMachineChecklistStore((state) => Boolean(state.reviewOffered[machineKey]));
   const setExpanded = useMachineChecklistStore((state) => state.setExpanded);
   const setFocusTarget = useMachineChecklistStore((state) => state.setFocusTarget);
-  const setView = useMachineChecklistStore((state) => state.setView);
-  const view = useMachineChecklistStore((state) => state.view);
+  const landing = useMachineChecklistStore((state) => state.landing);
+  const land = useMachineChecklistStore((state) => state.land);
   const data = useMachineProgressStore((state) => state.data);
   const unsaved = useMachineProgressStore((state) => state.unsaved);
   const saveFailed = useMachineProgressStore((state) => state.saveFailed);
@@ -53,6 +53,14 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
   const isAllDone = isCollapsed && rows.every(({ status, unsaved: isUnsaved }) => status === 'done' && !isUnsaved);
   // the machine whose list the user's own last decision just collapsed: its check settles in once
   const [settlingFor, setSettlingFor] = useState<string>();
+  // a Done the first project guide saved for this machine: its check lands once, on this showing
+  const [landed, setLanded] = useState<Landing>();
+  const landingTask = landed?.machineKey === machineKey ? landed.task : undefined;
+
+  if (landing?.machineKey === machineKey) {
+    land(undefined);
+    setLanded(landing);
+  }
 
   if (settlingFor && (!isCollapsed || settlingFor !== machineKey)) setSettlingFor(undefined);
 
@@ -92,9 +100,10 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
       .with('camera-basic', () => {
         if (machine.liveDevice) launchCalibration(machineKey, machine.liveDevice);
       })
+      // one way in: the guide engraves the example where it can, and reads it everywhere else
       .with('test-engraving', () => {
         if (state.firstProject) makeFirstProject(machine);
-        else setView('test-steps', 'test-steps');
+        else readFirstProjectGuide(machine);
       })
       .with('maintenance-review', () => {
         if (state.maintenanceKey) openMaintenanceReview(machineKey, state.maintenanceKey);
@@ -114,25 +123,11 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
     announce([live?.name ?? stored?.name, sprintf(t.summary, counts)].filter(Boolean).join(' · '));
   };
 
-  if (view === 'test-steps') {
-    return (
-      <TestEngravingSteps
-        machine={machine}
-        onBack={() => setView('list', 'test-engraving')}
-        onConfirm={() => {
-          changeStatus('test-engraving', 'done', { fromRow: false });
-          setView('list', useMachineChecklistStore.getState().focusTarget);
-        }}
-        onReadGuide={() => readFirstProjectGuide(machine)}
-      />
-    );
-  }
-
   return (
     <div className={styles.body}>
       <MachineHeader liveDevices={liveDevices} machine={machine} onChange={changeMachine} />
       <div className={classNames(styles.summary, { [styles.complete]: isAllDone })}>
-        {isAllDone && <CheckMedallion settle={settlingFor === machineKey} />}
+        {isAllDone && <CheckMedallion land={!!landingTask} settle={settlingFor === machineKey || !!landingTask} />}
         <span className={styles.counts} data-testid="checklist-summary">
           {sprintf(t.summary, countRows(rows))}
         </span>
@@ -160,29 +155,24 @@ const ChecklistBody = ({ machineKey }: ChecklistBodyProps): React.JSX.Element =>
       {rows.length === 0 && <div className={styles.empty}>{t.no_steps}</div>}
       {!isCollapsed && rows.length > 0 && (
         <ul aria-label={machineLabel(machine)} className={styles.rows} id={ROWS_ID}>
-          {rows.map(({ status, task, unsaved: isUnsaved }) => {
-            const primary = getPrimaryActionState(task, machine, { isMobile });
-
-            return (
-              <TaskRow
-                key={task}
-                machine={machine}
-                onPrimary={() => handlePrimary(task)}
-                // beside Engrave the example, the same machine's guide can always just be read
-                onReadGuide={primary.firstProject ? () => readFirstProjectGuide(machine) : undefined}
-                onReviewed={
-                  task === 'maintenance-review' && reviewOffered
-                    ? () => changeStatus('maintenance-review', 'done')
-                    : undefined
-                }
-                onStatusChange={(status) => changeStatus(task, status)}
-                primary={primary}
-                status={status}
-                task={task}
-                unsaved={isUnsaved}
-              />
-            );
-          })}
+          {rows.map(({ status, task, unsaved: isUnsaved }) => (
+            <TaskRow
+              isLanding={landingTask === task}
+              key={task}
+              machine={machine}
+              onPrimary={() => handlePrimary(task)}
+              onReviewed={
+                task === 'maintenance-review' && reviewOffered
+                  ? () => changeStatus('maintenance-review', 'done')
+                  : undefined
+              }
+              onStatusChange={(status) => changeStatus(task, status)}
+              primary={getPrimaryActionState(task, machine, { isMobile })}
+              status={status}
+              task={task}
+              unsaved={isUnsaved}
+            />
+          ))}
         </ul>
       )}
     </div>

@@ -16,13 +16,10 @@ import styles from './TaskRow.module.scss';
 import TaskTile from './TaskTile';
 
 export interface TaskRowProps {
+  /** a Done the first project guide just saved: the check lands with a flourish on this showing */
+  isLanding?: boolean;
   machine: ChecklistMachine;
   onPrimary: () => void;
-  /**
-   * The test-engraving row of a machine that makes the example: reading the guide, offered beside
-   * the primary action (the reading link of View steps covers the other machines)
-   */
-  onReadGuide?: () => void;
   onReviewed?: () => void;
   onStatusChange: (status: TaskStatus) => void;
   primary: PrimaryActionState;
@@ -37,9 +34,9 @@ export interface TaskRowProps {
  * large check), why the action is unavailable if it is, and the actions, wrapping under the title.
  */
 const TaskRow = ({
+  isLanding = false,
   machine,
   onPrimary,
-  onReadGuide,
   onReviewed,
   onStatusChange,
   primary,
@@ -52,7 +49,7 @@ const TaskRow = ({
   const titleId = useId();
   const reasonId = useId();
   // marked Done by this row's own Already done or I've reviewed: the check settles in once, when saved
-  const [isSettling, setIsSettling] = useState(false);
+  const [isSettling, setIsSettling] = useState(isLanding);
   const [shown, setShown] = useState({ key: machine.key, status });
 
   if (shown.key !== machine.key || shown.status !== status) {
@@ -98,7 +95,7 @@ const TaskRow = ({
           <span className={classNames(styles.status, styles[status])} data-testid={`status-${task}`}>
             {/* kept in place when empty, so the title never moves when the check arrives */}
             <span className={styles.badge}>
-              {status === 'done' && !unsaved && <CheckMedallion settle={isSettling} />}
+              {status === 'done' && !unsaved && <CheckMedallion land={isLanding} settle={isSettling} />}
             </span>
             <span>
               {t.status[status]}
@@ -121,7 +118,6 @@ const TaskRow = ({
           >
             {primaryLabel}
           </Button>
-          {onReadGuide && <Button onClick={onReadGuide}>{lang.first_project_guide.title_read}</Button>}
           {onReviewed && status !== 'done' && (
             <Button onClick={() => markDone(onReviewed)} type="primary">
               {t.i_reviewed_checklist}

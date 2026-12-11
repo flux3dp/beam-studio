@@ -104,6 +104,9 @@ export const makeFirstProject = (machine: ChecklistMachine): void => {
     onComplete: () => {
       // the guide shows a rejection as "could not be saved" with Retry; the row keeps it as Not saved meanwhile
       if (!completeTestEngraving(key)) throw new Error('The test engraving could not be saved on this device');
+
+      // back on the list, the row's check lands for the piece just made
+      useMachineChecklistStore.getState().land({ machineKey: key, task: 'test-engraving' });
     },
   });
 };

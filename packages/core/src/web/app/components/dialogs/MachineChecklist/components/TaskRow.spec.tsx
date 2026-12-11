@@ -27,27 +27,24 @@ const renderRow = (props: Partial<React.ComponentProps<typeof TaskRow>> = {}) =>
   );
 
 describe('TaskRow', () => {
-  test('a machine that makes the example offers it first and reading beside it', () => {
+  test('a machine that makes the example offers it as the one way in, then the secondary choices', () => {
     const onPrimary = jest.fn();
-    const onReadGuide = jest.fn();
 
-    renderRow({ onPrimary, onReadGuide, primary: { available: true, firstProject: true } });
+    renderRow({ onPrimary, primary: { available: true, firstProject: true } });
 
     const buttons = screen.getAllByRole('button').map((button) => button.textContent);
 
     expect(buttons).toEqual([
       en.first_project_guide.make_example,
-      en.first_project_guide.title_read,
       en.machine_checklist.already_done,
       en.machine_checklist.skip,
     ]);
 
-    fireEvent.click(screen.getByText(en.first_project_guide.title_read));
-    expect(onReadGuide).toHaveBeenCalledTimes(1);
-    expect(onPrimary).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText(en.first_project_guide.make_example));
+    expect(onPrimary).toHaveBeenCalledTimes(1);
   });
 
-  test('other machines keep View steps and no separate reading action', () => {
+  test('other machines open the guide to read it with View steps, and no second reading action', () => {
     renderRow();
 
     expect(screen.getByText(en.machine_checklist.view_steps)).toBeInTheDocument();

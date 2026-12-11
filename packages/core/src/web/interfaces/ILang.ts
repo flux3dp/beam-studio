@@ -2654,7 +2654,6 @@ export interface ILang {
     dismiss: string;
     getting_started: string;
     hide_steps: string;
-    i_made_test_engraving: string;
     i_reviewed_checklist: string;
     looking_for: string;
     maintenance_offline: string;
@@ -2680,7 +2679,6 @@ export interface ILang {
       maintenance_review: string;
       test_engraving: string;
     };
-    test_engraving_steps: string;
     title: string;
     view_steps: string;
   };

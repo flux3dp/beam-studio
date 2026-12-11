@@ -19,15 +19,14 @@ const TITLE_ID = 'machine-checklist-title';
 
 /**
  * Shell of the machine checklist: a single-column dialog, a full-height sheet at phone width. It
- * puts focus where the store asks once rendered, announces the user's changes politely, and lets
- * Escape leave the reading panel before it closes the dialog.
+ * puts focus where the store asks once rendered, announces the user's changes politely, and closes
+ * on Escape.
  */
 const MachineChecklist = ({ onClose }: MachineChecklistProps): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.machine_checklist;
   const isMobile = useIsMobile();
   const machineKey = useMachineChecklistStore((state) => state.machineKey);
-  const view = useMachineChecklistStore((state) => state.view);
   const focusTarget = useMachineChecklistStore((state) => state.focusTarget);
   const announcement = useMachineChecklistStore((state) => state.announcement);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -50,17 +49,14 @@ const MachineChecklist = ({ onClose }: MachineChecklistProps): React.JSX.Element
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [focusTarget, machineKey, view]);
+  }, [focusTarget, machineKey]);
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
     // keys from the machine switcher's menu, rendered in a portal, are that menu's own
     if (event.key !== 'Escape' || !event.currentTarget.contains(event.target as Node)) return;
 
-    // the topmost panel first: the reading panel goes back to the list
     event.stopPropagation();
-
-    if (view === 'test-steps') useMachineChecklistStore.getState().setView('list', 'test-engraving');
-    else onClose();
+    onClose();
   };
 
   return (
@@ -69,7 +65,7 @@ const MachineChecklist = ({ onClose }: MachineChecklistProps): React.JSX.Element
       className={classNames({ [styles.sheet]: isMobile })}
       footer={null}
       keyboard={false}
-      // Escape is handled around the whole dialog, header included, so the reading panel can take it first
+      // Escape is handled around the whole dialog, header included, and left to the switcher's own menu
       modalRender={(node) => (
         <div onKeyDown={handleKeyDown} role="presentation">
           {node}
