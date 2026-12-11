@@ -2539,7 +2539,7 @@ const lang: ILang = {
     file_unavailable: '無法取得已儲存的工作檔。',
     finished_jobs_to_keep: '保留的已結束工作數',
     history_off: '工作紀錄已關閉。',
-    history_tab: '工作紀錄',
+    history_tab: '歷史紀錄',
     job: '工作',
     job_count_one: '%s 筆工作',
     job_count_other: '%s 筆工作',
