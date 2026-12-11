@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Leikkaus',
     door_check: 'Turvaoven tunnistus',
-    field_warning: 'Työt edellyttävät 90 × 90 mm työaluetta. Muilla kooilla töitä ei voi käynnistää.',
     fill: 'Täyttö + kuva',
     framing_power: 'Esikatseluteho',
     framing_warning: 'Esikatselu lähettää sinistä laservaloa. Käytä sopivia lasersuojalaseja.',

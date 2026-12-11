@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Découpe',
     door_check: 'Détection de la porte de sécurité',
-    field_warning: 'Les tâches nécessitent une zone de 90 × 90 mm. Le démarrage est bloqué pour les autres tailles.',
     fill: 'Remplissage + image',
     framing_power: 'Puissance de prévisualisation',
     framing_warning: 'La prévisualisation émet un laser bleu. Portez des lunettes de protection laser adaptées.',

@@ -145,7 +145,6 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
               ]}
             />
           )}
-          {calibration && <Alert message={t.field_warning} showIcon type="info" />}
           <Form
             disabled={busy || !loaded}
             form={form}
@@ -165,15 +164,6 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
           >
             {calibration ? (
               <>
-                <Form.Item
-                  className={styles['inline-item']}
-                  label={lang.beambox.document_panel.workarea}
-                  layout="horizontal"
-                  name="fieldMm"
-                  rules={[{ max: 600, min: 10, required: true, type: 'integer' }]}
-                >
-                  <InputNumber addonAfter="mm" max={600} min={10} precision={0} />
-                </Form.Item>
                 <Flex className={styles.switches} wrap>
                   {(['swapXY', 'reverseX', 'reverseY'] as const).map((key, index) => (
                     <Form.Item

@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'カット',
     door_check: '安全ドア検知',
-    field_warning: '加工には 90 × 90 mm の加工範囲が必要です。他のサイズでは開始できません。',
     fill: '塗りつぶし＋画像',
     framing_power: 'プレビュー出力',
     framing_warning: 'プレビュー中は青色レーザーが照射されます。適切なレーザー保護メガネを着用してください。',

@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Cięcie',
     door_check: 'Wykrywanie drzwi bezpieczeństwa',
-    field_warning: 'Zadania wymagają pola 90 × 90 mm. Przy innych wymiarach nie można ich uruchomić.',
     fill: 'Wypełnienie + obraz',
     framing_power: 'Moc podglądu',
     framing_warning: 'Podgląd emituje niebieskie światło laserowe. Załóż odpowiednie okulary ochronne do lasera.',

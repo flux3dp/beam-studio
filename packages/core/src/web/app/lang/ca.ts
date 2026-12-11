@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Tall',
     door_check: 'Detecció de la porta de seguretat',
-    field_warning: 'Les tasques requereixen una àrea de 90 × 90 mm. No es poden iniciar amb altres mides.',
     fill: 'Farciment + imatge',
     framing_power: 'Potència de previsualització',
     framing_warning: 'La previsualització emet llum làser blava. Porteu ulleres de protecció làser adequades.',

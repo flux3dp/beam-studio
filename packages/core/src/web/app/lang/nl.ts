@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Snijden',
     door_check: 'Detectie veiligheidsdeur',
-    field_warning: 'Taken vereisen een werkgebied van 90 × 90 mm. Starten is bij andere afmetingen niet mogelijk.',
     fill: 'Vulling + afbeelding',
     framing_power: 'Voorbeeldvermogen',
     framing_warning: 'Het voorbeeld zendt blauw laserlicht uit. Draag een geschikte laserveiligheidsbril.',

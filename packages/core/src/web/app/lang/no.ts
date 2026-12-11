@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Skjæring',
     door_check: 'Registrering av sikkerhetsdør',
-    field_warning: 'Jobber krever et arbeidsområde på 90 × 90 mm. Andre størrelser kan ikke starte jobber.',
     fill: 'Fyll + bilde',
     framing_power: 'Effekt for forhåndsvisning',
     framing_warning: 'Forhåndsvisningen sender ut blått laserlys. Bruk egnede laservernebriller.',

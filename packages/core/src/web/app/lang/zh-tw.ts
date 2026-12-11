@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: '切割',
     door_check: '安全門偵測',
-    field_warning: '工作需要 90 × 90 mm 幅面，其他幅面大小將無法開始工作。',
     fill: '填色＋圖片',
     framing_power: '外框預覽功率',
     framing_warning: '外框預覽會發出藍光雷射，請配戴適用的雷射護目鏡。',

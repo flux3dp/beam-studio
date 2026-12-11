@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Schneiden',
     door_check: 'Erkennung der Sicherheitstür',
-    field_warning: 'Aufträge erfordern ein Arbeitsfeld von 90 × 90 mm. Bei anderen Größen ist kein Start möglich.',
     fill: 'Füllung + Bild',
     framing_power: 'Vorschauleistung',
     framing_warning: 'Die Vorschau gibt blaues Laserlicht ab. Tragen Sie eine geeignete Laserschutzbrille.',

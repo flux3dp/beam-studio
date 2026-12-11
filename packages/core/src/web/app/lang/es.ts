@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Corte',
     door_check: 'Detección de puerta de seguridad',
-    field_warning: 'Los trabajos requieren un área de 90 × 90 mm. No pueden iniciarse con otros tamaños.',
     fill: 'Relleno + imagen',
     framing_power: 'Potencia de vista previa',
     framing_warning: 'La vista previa emite luz láser azul. Use gafas de protección láser adecuadas.',

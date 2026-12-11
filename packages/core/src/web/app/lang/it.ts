@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Taglio',
     door_check: 'Rilevamento sportello di sicurezza',
-    field_warning: 'I lavori richiedono un’area di 90 × 90 mm. Non possono essere avviati con altre dimensioni.',
     fill: 'Riempimento + immagine',
     framing_power: 'Potenza anteprima',
     framing_warning: 'L’anteprima emette luce laser blu. Indossare occhiali di protezione laser adeguati.',

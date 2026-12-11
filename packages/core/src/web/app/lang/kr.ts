@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: '커팅',
     door_check: '안전 도어 감지',
-    field_warning: '작업에는 90 × 90 mm 작업 영역이 필요합니다. 다른 크기에서는 시작할 수 없습니다.',
     fill: '채우기＋이미지',
     framing_power: '미리보기 출력',
     framing_warning: '미리보기 중 파란색 레이저가 방출됩니다. 적절한 레이저 보안경을 착용하세요.',

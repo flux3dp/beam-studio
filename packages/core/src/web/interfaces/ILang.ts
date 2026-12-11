@@ -1117,7 +1117,6 @@ export interface ILang {
     };
     cut: string;
     door_check: string;
-    field_warning: string;
     fill: string;
     framing_power: string;
     framing_warning: string;

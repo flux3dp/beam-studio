@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Cắt',
     door_check: 'Phát hiện cửa an toàn',
-    field_warning: 'Công việc yêu cầu vùng làm việc 90 × 90 mm. Không thể bắt đầu với kích thước khác.',
     fill: 'Tô + Hình ảnh',
     framing_power: 'Công suất xem trước',
     framing_warning: 'Xem trước phát ra tia laser xanh. Hãy đeo kính bảo hộ laser phù hợp.',

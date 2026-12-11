@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Potong',
     door_check: 'Pengesanan Pintu Keselamatan',
-    field_warning: 'Kerja memerlukan kawasan 90 × 90 mm. Saiz lain tidak boleh memulakan kerja.',
     fill: 'Isian + Imej',
     framing_power: 'Kuasa Pratonton',
     framing_warning: 'Pratonton memancarkan cahaya laser biru. Pakai cermin mata keselamatan laser yang sesuai.',

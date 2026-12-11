@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Skärning',
     door_check: 'Detektering av säkerhetslucka',
-    field_warning: 'Jobb kräver ett arbetsområde på 90 × 90 mm. Andra storlekar kan inte starta jobb.',
     fill: 'Fyllning + bild',
     framing_power: 'Förhandsvisningseffekt',
     framing_warning: 'Förhandsvisningen avger blått laserljus. Använd lämpliga laserskyddsglasögon.',

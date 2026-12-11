@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Řezání',
     door_check: 'Detekce bezpečnostních dvířek',
-    field_warning: 'Úlohy vyžadují pracovní plochu 90 × 90 mm. Při jiných rozměrech je nelze spustit.',
     fill: 'Výplň + obrázek',
     framing_power: 'Výkon náhledu',
     framing_warning: 'Náhled vyzařuje modré laserové světlo. Používejte vhodné ochranné brýle pro laser.',

@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: '切割',
     door_check: '安全门检测',
-    field_warning: '工作需要 90 × 90 mm 幅面，其他幅面无法启动工作。',
     fill: '填色＋图片',
     framing_power: '预览功率',
     framing_warning: '预览会发射蓝光激光，请佩戴合适的激光防护眼镜。',

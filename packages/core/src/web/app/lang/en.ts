@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Cut',
     door_check: 'Safety Door Detection',
-    field_warning: 'Jobs require a 90 × 90 mm field. Other field sizes cannot start jobs.',
     fill: 'Fill + Image',
     framing_power: 'Framing Power',
     framing_warning: 'Framing emits blue laser light. Wear appropriate laser safety goggles.',

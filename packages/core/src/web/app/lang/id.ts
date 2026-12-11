@@ -1123,7 +1123,6 @@ const lang: ILang = {
     },
     cut: 'Potong',
     door_check: 'Deteksi Pintu Pengaman',
-    field_warning: 'Pekerjaan memerlukan area 90 × 90 mm. Ukuran lain tidak dapat memulai pekerjaan.',
     fill: 'Isian + Gambar',
     framing_power: 'Daya Pratinjau',
     framing_warning: 'Pratinjau memancarkan laser biru. Kenakan kacamata pelindung laser yang sesuai.',
