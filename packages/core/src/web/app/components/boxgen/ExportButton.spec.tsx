@@ -48,7 +48,7 @@ const mockGetLayerByName = jest.fn();
 const mockResync = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
-  getAllLayers: (...args: unknown[]) => mockGetAllLayers(...args),
+  getDocumentLayers: (...args: unknown[]) => mockGetAllLayers(...args),
   getLayerByName: (...args: unknown[]) => mockGetLayerByName(...args),
   resync: () => mockResync(),
 }));

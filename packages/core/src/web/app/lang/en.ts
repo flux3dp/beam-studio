@@ -751,9 +751,11 @@ const lang: ILang = {
         move_up: 'Move up',
         name_empty: 'Enter a name.',
         name_taken: 'Another canvas already has this name.',
+        passthrough_single_canvas: 'Passthrough works on a document with one canvas. Move this design to its own file to use Passthrough.',
         preview_unavailable: 'Preview unavailable',
         print_and_cut_single_canvas: 'Print and Cut works on a document with one canvas. Move this design to its own file to print and cut it.',
         rename: 'Rename',
+        switch_busy: 'Finish what is running on this canvas before showing another one.',
         switch_canvas: 'Choose canvas',
       },
       laser_panel: {

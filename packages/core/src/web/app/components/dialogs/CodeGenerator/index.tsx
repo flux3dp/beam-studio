@@ -15,6 +15,7 @@ import {
   rememberSettings,
 } from '@core/app/components/Generators/rememberedSettings';
 import ResetToDefaultButton from '@core/app/components/Generators/ResetToDefaultButton';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
@@ -134,7 +135,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
     setFieldsKey((key) => key + 1);
   };
 
-  const handleOk = async () => {
+  const importCode = async () => {
     const svgElement = generatorRef.current?.getElem();
     const props = generatorRef.current?.getProps();
     let elem: SVGElement;
@@ -179,6 +180,9 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
 
     onClose();
   };
+
+  // the insert keeps the canvas it started on: no canvas can be shown until it is done
+  const handleOk = () => withCanvasLocked(importCode);
 
   const tabOptions = useMemo(
     () => [

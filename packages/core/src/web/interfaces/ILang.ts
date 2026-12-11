@@ -753,9 +753,11 @@ export interface ILang {
         move_up: string;
         name_empty: string;
         name_taken: string;
+        passthrough_single_canvas: string;
         preview_unavailable: string;
         print_and_cut_single_canvas: string;
         rename: string;
+        switch_busy: string;
         switch_canvas: string;
       };
       laser_panel: {

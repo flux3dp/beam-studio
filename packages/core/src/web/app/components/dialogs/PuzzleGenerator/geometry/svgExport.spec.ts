@@ -15,9 +15,13 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
 
 const mockImportedLayers = new Set<string>();
 
+/** layers of another canvas: they take a name, but this canvas cannot find them */
+const mockOtherCanvasLayers = new Set<string>();
+
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getLayerByName: (name: string) =>
     mockImportedLayers.has(name) ? { getGroup: () => ({}), setColor: jest.fn() } : null,
+  hasLayer: (name: string) => mockImportedLayers.has(name) || mockOtherCanvasLayers.has(name),
   resync: jest.fn(),
   setCurrentLayer: jest.fn(),
 }));
@@ -78,6 +82,7 @@ describe('PuzzleGenerator exportToCanvas', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockImportedLayers.clear();
+    mockOtherCanvasLayers.clear();
   });
 
   it('selects the elements of every imported layer, not the layer groups, after adding the undo step', async () => {
@@ -137,5 +142,28 @@ describe('PuzzleGenerator exportToCanvas', () => {
     expect(mockAddCommandToHistory.mock.invocationCallOrder[0]).toBeLessThan(
       mockSelectOnly.mock.invocationCallOrder[0],
     );
+  });
+
+  it('takes the next free suffix when another canvas already has puzzle layers', async () => {
+    mockOtherCanvasLayers.add('Puzzle Pieces');
+    mockImportSvgString.mockImplementation(async (_svg: string, { layerName }: { layerName: string }) => {
+      mockImportedLayers.add(layerName);
+
+      return [document.createElementNS(NS_SVG, 'use')];
+    });
+    mockComputeExportLayout.mockReturnValue({ boardOffsetX: 0, hasBorder: false, totalHeight: 10, totalWidth: 10 });
+
+    await exportToCanvas(
+      { border: { enabled: false }, image: { enabled: false } } as any,
+      { id: 'rectangle' } as any,
+      {
+        boundaryPath: 'M1 1',
+        edges: { horizontalEdges: 'M2 2', verticalEdges: '' },
+        meta: { fillsBoundingBox: true },
+      } as any,
+    );
+
+    expect(mockImportSvgString.mock.calls.map(([, { layerName }]) => layerName)).toEqual(['Puzzle Pieces 2']);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 });

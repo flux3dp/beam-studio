@@ -454,6 +454,35 @@ export const saveLayout = () => {
   storage.set('dockviewLayout', layoutStr);
 };
 
+/**
+ * A layout saved before the Canvases pane existed gets its tab once, as Window › Canvases would add
+ * it: in the group of Layers and Objects, behind the tab that is showing, without taking focus. The
+ * flag is set when the tab is added (or found in a new user's default layout), so a user who closes
+ * it never gets it back unasked. Returns whether the tab was added.
+ */
+const introduceCanvasesPane = (): boolean => {
+  if (!api || storage.get('canvases-pane-introduced')) return false;
+
+  if (api.getPanel('panelCanvases')) {
+    storage.set('canvases-pane-introduced', true);
+
+    return false;
+  }
+
+  const group = (api.getPanel('panelLayerControls') ?? api.getPanel('panelObjectProperties'))?.group;
+
+  if (!group) return false;
+
+  const config = structuredClone(panelConfigs.panelCanvases);
+
+  config.inactive = true;
+  config.position = { referenceGroup: group.id };
+  api.addPanel(config);
+  storage.set('canvases-pane-introduced', true);
+
+  return true;
+};
+
 export const loadLayout = (type: 'cached' | 'default' | 'storage' | 'tutorial') => {
   if (!api) return;
 
@@ -477,9 +506,13 @@ export const loadLayout = (type: 'cached' | 'default' | 'storage' | 'tutorial') 
     layout = defaultLayout;
   }
 
+  let isCanvasesPaneIntroduced = false;
+
   try {
     disableSaveLayout = true;
     api.fromJSON(layout ?? defaultLayout);
+
+    if (type === 'storage') isCanvasesPaneIntroduced = introduceCanvasesPane();
 
     api.layout(window.innerWidth, window.innerHeight - layoutConstants.topBarHeight);
 
@@ -512,6 +545,9 @@ export const loadLayout = (type: 'cached' | 'default' | 'storage' | 'tutorial') 
     if (type !== 'tutorial') {
       disableSaveLayout = false;
     }
+
+    // keep the added tab in the saved layout, so the next start does not depend on a later layout change
+    if (isCanvasesPaneIntroduced) saveLayout();
   }
 };
 

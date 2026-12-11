@@ -8,6 +8,7 @@ import { sprintf } from 'sprintf-js';
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { useResumeConfigStore } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
 import { CanvasMode } from '@core/app/constants/canvasMode';
+import { layerColorPalette } from '@core/app/constants/layerColorPalette';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
@@ -162,7 +163,8 @@ export const addCanvas = (): null | string => {
   writeCanvasRecords(records, batchCmd);
   // the new canvas becomes active before its layer is created, so createLayer tags the layer with it
   layerManager.resync(id, { repairEmptyCanvases: false });
-  createLayer(getNewLayerName(), { initConfig: true, parentCmd: batchCmd });
+  // like a new document's first layer: black 1, so the colour pill shows a colour right away
+  createLayer(getNewLayerName(), { hexCode: layerColorPalette[0].hex, initConfig: true, parentCmd: batchCmd });
   layerManager.resync(id);
   setCommandCanvasNavigation(batchCmd, previousId, id);
   undoManager.addCommandToHistory(batchCmd);

@@ -1,6 +1,7 @@
 import type { CutLayer } from '@core/app/components/Generators/cutSettingsNotice';
 import { showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
 import NS from '@core/app/constants/namespaces';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -78,7 +79,7 @@ let isImporting = false;
  * any failure the partial import is rolled back, the previous selection and current layer come back,
  * and the error is rethrown. Returns false without doing anything while another import is running.
  */
-export const importRecipeBuild = async (recipe: RecipeId, build: RecipeBuild): Promise<boolean> => {
+const importRecipeBuildUnlocked = async (recipe: RecipeId, build: RecipeBuild): Promise<boolean> => {
   if (isImporting) return false;
 
   isImporting = true;
@@ -125,3 +126,8 @@ export const importRecipeBuild = async (recipe: RecipeId, build: RecipeBuild): P
     isImporting = false;
   }
 };
+
+// an insert that awaits keeps the canvas it started on: no canvas can be shown until it is done
+export const importRecipeBuild = (
+  ...args: Parameters<typeof importRecipeBuildUnlocked>
+): ReturnType<typeof importRecipeBuildUnlocked> => withCanvasLocked(() => importRecipeBuildUnlocked(...args));

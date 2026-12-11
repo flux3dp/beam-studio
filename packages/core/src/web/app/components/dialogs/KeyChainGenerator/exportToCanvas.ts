@@ -3,6 +3,7 @@ import { PaperOffset } from 'paperjs-offset';
 
 import type { CutLayer } from '@core/app/components/Generators/cutSettingsNotice';
 import { showCutSettingsNotice } from '@core/app/components/Generators/cutSettingsNotice';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -186,7 +187,7 @@ const exportEmbossLayers = async (
  * The result is placed in view as one piece (placeNewContent) and every created element is selected
  * afterwards so the import can be moved as one piece.
  */
-export const exportToCanvas = async (): Promise<void> => {
+const exportToCanvasUnlocked = async (): Promise<void> => {
   let { shape } = useKeychainShapeStore.getState();
 
   if (!shape) {
@@ -218,3 +219,8 @@ export const exportToCanvas = async (): Promise<void> => {
     showCutSettingsNotice(cutLayers);
   }
 };
+
+// an insert that awaits keeps the canvas it started on: no canvas can be shown until it is done
+export const exportToCanvas = (
+  ...args: Parameters<typeof exportToCanvasUnlocked>
+): ReturnType<typeof exportToCanvasUnlocked> => withCanvasLocked(() => exportToCanvasUnlocked(...args));

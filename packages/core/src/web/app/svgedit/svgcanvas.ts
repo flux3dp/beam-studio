@@ -45,6 +45,7 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStlStore } from '@core/app/stores/stlStore';
+import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
 import elementIntersectsRect from '@core/app/svgedit/utils/elementIntersectsRect';
 import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
@@ -1530,6 +1531,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
               continue;
             }
 
+            // a job's or an export's scene is one plain scene: no canvas tags
+            if (canvasId !== undefined && attr.localName === CANVAS_ID_ATTR) {
+              continue;
+            }
+
             out.push(' ');
 
             if (elem.tagName === 'path' && attr.localName === 'd') {
@@ -1600,7 +1606,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
               }
 
               out.push('\n');
-              out.push(this.svgToString(childs.item(i), indent, undefined, fixTopExpansion));
+              out.push(this.svgToString(childs.item(i), indent, undefined, fixTopExpansion, canvasId));
               break;
             case 3: // text node
               // to keep the spaces before a line

@@ -120,6 +120,7 @@ jest.mock('@core/implementations/pdfHelper', () => ({
 }));
 
 import AlertConstants from '@core/app/constants/alert-constants';
+import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { isFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 
@@ -257,6 +258,21 @@ describe('handleImportFile', () => {
 
       expect(mockRecordLocalOpen).not.toHaveBeenCalled();
     });
+  });
+
+  it('keeps the canvas being edited until the artwork is in', async () => {
+    let finish: (elements: Element[]) => void = () => {};
+
+    mockImportSvg.mockImplementation(() => new Promise((resolve) => (finish = resolve)));
+
+    const importing = handleImportFile(makeFile('art.svg', 'image/svg+xml'));
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(isCanvasSwitchLocked()).toBe(true);
+
+    finish([document.createElement('g')]);
+    await importing;
+    expect(isCanvasSwitchLocked()).toBe(false);
   });
 
   describe('adding artwork without options (Open, drop, paste)', () => {

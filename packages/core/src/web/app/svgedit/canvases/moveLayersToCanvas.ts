@@ -2,6 +2,7 @@
  * Layers → Move to canvas (docs/prd/multi-canvas.md, "Canvas actions and history"). Kept apart from
  * canvasManager so the Layers menu does not load the canvas pane's editing helpers.
  */
+import { layerColorPalette } from '@core/app/constants/layerColorPalette';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -57,7 +58,7 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
 
     while (layerManager.hasLayer(`${base} ${i}`)) i += 1;
 
-    createLayer(`${base} ${i}`, { initConfig: true, parentCmd: batchCmd });
+    createLayer(`${base} ${i}`, { hexCode: layerColorPalette[0].hex, initConfig: true, parentCmd: batchCmd });
   }
 
   setCommandCanvasNavigation(batchCmd, sourceId, targetCanvasId);

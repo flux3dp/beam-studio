@@ -36,7 +36,17 @@ const checkLayerModule = (layer: Element, targetModule: LayerModuleType): boolea
 
 const appendUseElement = (
   symbol: null | SVGSymbolElement,
-  args: { hidden?: boolean; layerName?: string; targetModule?: LayerModuleType; type: ImportType },
+  args: {
+    hidden?: boolean;
+    layerName?: string;
+    /**
+     * Requested layer name → the layer this import created for it. A name another canvas of the
+     * document already uses gets a unique one; every later part of the same import follows it there.
+     */
+    layerNames?: Map<string, string>;
+    targetModule?: LayerModuleType;
+    type: ImportType;
+  },
 ): null | {
   command: ICommand;
   element: SVGUseElement;
@@ -47,7 +57,7 @@ const appendUseElement = (
   }
 
   const batchCmd = new history.BatchCommand('Append Use Element');
-  const { hidden = false, layerName, targetModule = getDefaultModule(), type } = args;
+  const { hidden = false, layerName, layerNames, targetModule = getDefaultModule(), type } = args;
   const useEl = document.createElementNS(NS.SVG, 'use');
 
   useEl.id = svgCanvas.getNextId();
@@ -73,10 +83,20 @@ const appendUseElement = (
       targetLayerName = rgbToHex(color!);
     }
 
+    const requestedLayerName = targetLayerName;
+
+    targetLayerName = layerNames?.get(requestedLayerName) ?? requestedLayerName;
+
     const targetLayer = layerManager.getLayerElementByName(targetLayerName);
 
     if (!targetLayer || !checkLayerModule(targetLayer, targetModule)) {
-      const { layer: newLayer } = createLayer(targetLayerName, { initConfig: true, parentCmd: batchCmd });
+      const { layer: newLayer, name: newLayerName } = createLayer(targetLayerName, {
+        initConfig: true,
+        parentCmd: batchCmd,
+      });
+
+      layerNames?.set(requestedLayerName, newLayerName);
+
       const { maxSpeed, minSpeed } = getWorkarea(useDocumentStore.getState().workarea);
 
       if (type === 'layer' && targetLayerName) {

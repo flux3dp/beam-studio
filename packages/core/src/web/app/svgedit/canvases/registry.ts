@@ -202,3 +202,14 @@ export const createCanvasMetadataElement = (doc: Document, records: CanvasRecord
 
   return metadata;
 };
+
+/**
+ * Take the canvas ownership out of artwork added to a document (an imported SVG that came from a
+ * multi-canvas Beam Studio file): the tags and the registry belong to the document it came from;
+ * the artwork lands on the canvas being edited.
+ */
+export const stripCanvasOwnership = (root: Element): void => {
+  root.querySelectorAll(`[${CANVAS_ID_ATTR}]`).forEach((element) => element.removeAttribute(CANVAS_ID_ATTR));
+  root.removeAttribute(CANVAS_ID_ATTR);
+  root.querySelectorAll(`metadata.${CANVAS_METADATA_CLASS}`).forEach((element) => element.remove());
+};

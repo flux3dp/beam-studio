@@ -13,11 +13,13 @@ jest.mock('./constants', () => ({
   fixedGroupIds: ['groupTools', 'groupCanvas'],
   fixedPanelIds: ['panelTools', 'panelCanvas'],
   minFloatingHeight: 200,
-  panelConfigs: {},
+  panelConfigs: { panelCanvases: { component: 'rightPanelCanvases', id: 'panelCanvases' } },
   rightPanelWidth: 260,
 }));
 
-import { addFloatingGroup, disableDockview, onReady, saveLayout, setMovedPanel } from './utils';
+import storage from '@core/implementations/storage';
+
+import { addFloatingGroup, disableDockview, loadLayout, onReady, saveLayout, setMovedPanel } from './utils';
 
 const { topBarHeight } = layoutConstants;
 const dockAreaHeight = 860;
@@ -43,8 +45,11 @@ const createGroup = (dockedHeight: number, location = 'grid') => {
 const mockLayout = jest.fn();
 const mockToJSON = jest.fn();
 
+const mockAddPanel = jest.fn();
+
 const mockApi = {
   addFloatingGroup: (...args: unknown[]) => mockAddFloatingGroup(...args),
+  addPanel: (...args: unknown[]) => mockAddPanel(...args),
   fromJSON: jest.fn(),
   getGroup: (...args: unknown[]) => mockGetGroup(...args),
   getPanel: jest.fn(),
@@ -183,5 +188,53 @@ describe('docking a floated group back', () => {
       minimumWidth: 260,
     });
     expect(mockLayout).toHaveBeenLastCalledWith(window.innerWidth, window.innerHeight - topBarHeight, true);
+  });
+});
+
+describe('the Canvases tab for a layout saved before the pane', () => {
+  const layersGroup = { id: 'groupControls' };
+
+  beforeEach(() => {
+    storage.removeAt('canvases-pane-introduced');
+    storage.set('dockviewLayout', '{}');
+    mockApi.getPanel.mockReset();
+  });
+
+  test('is added once beside Layers, behind the tab that shows, and the layout is saved with it', () => {
+    mockApi.getPanel.mockImplementation((id: string) =>
+      id === 'panelLayerControls' ? { group: layersGroup } : undefined,
+    );
+    loadLayout('storage');
+
+    expect(mockAddPanel).toHaveBeenCalledTimes(1);
+    expect(mockAddPanel).toHaveBeenCalledWith(
+      expect.objectContaining({ inactive: true, position: { referenceGroup: 'groupControls' } }),
+    );
+    expect(storage.get('canvases-pane-introduced')).toBe(true);
+    expect(storage.get('dockviewLayout')).toBe(JSON.stringify({ floatingGroups: [] }));
+
+    // closed by the user, or simply the next start: never again
+    mockAddPanel.mockClear();
+    loadLayout('storage');
+    expect(mockAddPanel).not.toHaveBeenCalled();
+  });
+
+  test('a layout that already has it (a new user, a reset layout) only records that', () => {
+    mockApi.getPanel.mockImplementation((id: string) => (id === 'panelCanvases' ? { group: layersGroup } : undefined));
+    loadLayout('storage');
+
+    expect(mockAddPanel).not.toHaveBeenCalled();
+    expect(storage.get('canvases-pane-introduced')).toBe(true);
+  });
+
+  test('the tutorial and default layouts are left as they are', () => {
+    mockApi.getPanel.mockImplementation((id: string) =>
+      id === 'panelLayerControls' ? { group: layersGroup } : undefined,
+    );
+    loadLayout('tutorial');
+    loadLayout('default');
+
+    expect(mockAddPanel).not.toHaveBeenCalled();
+    expect(storage.get('canvases-pane-introduced')).toBeUndefined();
   });
 });
