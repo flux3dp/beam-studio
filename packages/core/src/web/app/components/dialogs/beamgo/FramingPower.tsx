@@ -32,7 +32,7 @@ const FramingPower = ({ block, disabled, extra, onChange, value }: Props): React
             if (next !== null && Number.isInteger(next) && next >= 1 && next <= 100) onChange(next);
           }}
           precision={0}
-          style={block ? { flex: 1 } : undefined}
+          style={block ? { flex: 1 } : { width: 120 }}
           value={value}
         />
         {extra && (
