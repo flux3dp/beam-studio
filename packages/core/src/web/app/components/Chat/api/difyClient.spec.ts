@@ -1,11 +1,13 @@
+import { BEAMY_APP_CODE } from '../bots';
+
 import {
   BeamyRequestError,
   fetchFollowUps,
   fetchHistory,
-  getStoredSession,
+  getStoredConversation,
   sendFeedback,
+  setStoredConversation,
   streamChat,
-  updateStoredSession,
 } from './difyClient';
 
 const mockReadSseStream = jest.fn();
@@ -14,8 +16,6 @@ jest.mock('./parseSse', () => ({
   readSseStream: (...args: unknown[]) => mockReadSseStream(...args),
 }));
 
-const CODE = 'bot-code';
-
 const jsonResponse = (body: unknown, status = 200) => ({
   body: {},
   json: async () => body,
@@ -23,6 +23,9 @@ const jsonResponse = (body: unknown, status = 200) => ({
   status,
   text: async () => JSON.stringify(body),
 });
+
+const storePassport = (passport: string) =>
+  window.localStorage.setItem('beamy-chat', JSON.stringify({ conversations: {}, passport }));
 
 describe('difyClient', () => {
   let fetchSpy: jest.Mock;
@@ -40,31 +43,30 @@ describe('difyClient', () => {
       .mockResolvedValueOnce(jsonResponse({ data: ['A?', '', 3, 'B?'] }))
       .mockResolvedValueOnce(jsonResponse({ data: [] }));
 
-    await expect(fetchFollowUps(CODE, 'm 1')).resolves.toEqual(['A?', 'B?']);
-    await fetchHistory(CODE, 'conv-1');
+    await expect(fetchFollowUps('m 1')).resolves.toEqual(['A?', 'B?']);
+    await fetchHistory('conv-1');
 
     expect(fetchSpy).toHaveBeenNthCalledWith(1, 'https://udify.app/api/passport', {
-      headers: { 'X-App-Code': CODE },
+      headers: { 'X-App-Code': BEAMY_APP_CODE },
     });
     expect(fetchSpy.mock.calls[1][0]).toBe('https://udify.app/api/messages/m%201/suggested-questions');
     expect(fetchSpy.mock.calls[1][1].headers).toEqual({
       'Content-Type': 'application/json',
-      'X-App-Code': CODE,
+      'X-App-Code': BEAMY_APP_CODE,
       'X-App-Passport': 'passport-1',
     });
     expect(fetchSpy.mock.calls[2][0]).toBe('https://udify.app/api/messages?conversation_id=conv-1&limit=20');
     expect(fetchSpy).toHaveBeenCalledTimes(3);
-    expect(getStoredSession(CODE)).toEqual({ passport: 'passport-1' });
   });
 
   it('gets a new passport once when the stored one is rejected', async () => {
-    updateStoredSession(CODE, { passport: 'old' });
+    storePassport('old');
     fetchSpy
       .mockResolvedValueOnce(jsonResponse({ code: 'unauthorized' }, 401))
       .mockResolvedValueOnce(jsonResponse({ access_token: 'new' }))
       .mockResolvedValueOnce(jsonResponse({ result: 'success' }));
 
-    await sendFeedback(CODE, 'msg', 'like');
+    await sendFeedback('msg', 'like');
 
     expect(fetchSpy.mock.calls[0][1].headers['X-App-Passport']).toBe('old');
     expect(fetchSpy.mock.calls[1][0]).toBe('https://udify.app/api/passport');
@@ -73,21 +75,21 @@ describe('difyClient', () => {
   });
 
   it('reports a server failure as unavailable with its status, and a failed request as a network failure', async () => {
-    updateStoredSession(CODE, { passport: 'p' });
+    storePassport('p');
     fetchSpy
       .mockResolvedValueOnce(jsonResponse({ code: 'not_found' }, 404))
       .mockRejectedValueOnce(new TypeError('offline'));
 
-    const notFound = await fetchHistory(CODE, 'gone').catch((error) => error);
-    const offline = await fetchHistory(CODE, 'conv').catch((error) => error);
+    const notFound = await fetchHistory('gone').catch((error) => error);
+    const offline = await fetchHistory('conv').catch((error) => error);
 
     expect(notFound).toBeInstanceOf(BeamyRequestError);
     expect(notFound).toMatchObject({ kind: 'unavailable', status: 404 });
     expect(offline).toMatchObject({ kind: 'network' });
   });
 
-  it('posts the question for a streamed answer and reads the stream', async () => {
-    updateStoredSession(CODE, { passport: 'p' });
+  it('posts the question with the machine and language inputs and reads the stream', async () => {
+    storePassport('p');
 
     const response = jsonResponse({});
 
@@ -97,7 +99,13 @@ describe('difyClient', () => {
     const onEvent = jest.fn();
     const { signal } = new AbortController();
 
-    await streamChat(CODE, { conversationId: 'conv', onEvent, query: 'Hi', signal });
+    await streamChat({
+      conversationId: 'conv',
+      inputs: { language: 'zh-tw', machine: 'beamo II' },
+      onEvent,
+      query: 'Hi',
+      signal,
+    });
 
     const [url, init] = fetchSpy.mock.calls[0];
 
@@ -106,7 +114,7 @@ describe('difyClient', () => {
     expect(init.signal).toBe(signal);
     expect(JSON.parse(init.body)).toEqual({
       conversation_id: 'conv',
-      inputs: {},
+      inputs: { language: 'zh-tw', machine: 'beamo II' },
       query: 'Hi',
       response_mode: 'streaming',
     });
@@ -114,11 +122,13 @@ describe('difyClient', () => {
   });
 
   it('turns a broken stream into a network failure, but lets an abort through', async () => {
-    updateStoredSession(CODE, { passport: 'p' });
+    storePassport('p');
     fetchSpy.mockResolvedValue(jsonResponse({}));
     mockReadSseStream.mockRejectedValueOnce(new TypeError('network error'));
 
-    const broken = await streamChat(CODE, {
+    const inputs = { language: 'en', machine: 'General' };
+    const broken = await streamChat({
+      inputs,
       onEvent: jest.fn(),
       query: 'Hi',
       signal: new AbortController().signal,
@@ -132,16 +142,19 @@ describe('difyClient', () => {
     controller.abort();
     mockReadSseStream.mockRejectedValueOnce(abort);
 
-    await expect(streamChat(CODE, { onEvent: jest.fn(), query: 'Hi', signal: controller.signal })).rejects.toBe(abort);
+    await expect(streamChat({ inputs, onEvent: jest.fn(), query: 'Hi', signal: controller.signal })).rejects.toBe(
+      abort,
+    );
   });
 
-  it('merges stored session fields and removes undefined ones', () => {
-    updateStoredSession(CODE, { conversationId: 'c', passport: 'p' });
-    updateStoredSession(CODE, { conversationId: undefined });
-    updateStoredSession('other', { conversationId: 'x' });
+  it('keeps one conversation per machine and keeps the passport when forgetting one', () => {
+    storePassport('p');
+    setStoredConversation('beamo II', 'c1');
+    setStoredConversation('Ador', 'c2');
+    setStoredConversation('beamo II', undefined);
 
-    expect(getStoredSession(CODE)).toEqual({ passport: 'p' });
-    expect(getStoredSession('other')).toEqual({ conversationId: 'x' });
-    expect(getStoredSession('none')).toEqual({});
+    expect(getStoredConversation('beamo II')).toBeUndefined();
+    expect(getStoredConversation('Ador')).toBe('c2');
+    expect(JSON.parse(window.localStorage.getItem('beamy-chat')!).passport).toBe('p');
   });
 });

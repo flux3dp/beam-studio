@@ -1,17 +1,19 @@
 import { match, P } from 'ts-pattern';
 import { create } from 'zustand';
 
+import { getActiveLang } from '@core/helpers/i18n';
+
 import type { BeamyFailure, BeamyRating } from './api/difyClient';
 import {
   BeamyRequestError,
   fetchBotSettings,
   fetchFollowUps,
   fetchHistory,
-  getStoredSession,
+  getStoredConversation,
   sendFeedback,
+  setStoredConversation,
   stopAnswer,
   streamChat,
-  updateStoredSession,
 } from './api/difyClient';
 import type { DifyStreamEvent } from './api/parseSse';
 
@@ -39,14 +41,14 @@ export interface BeamySession {
 }
 
 interface BeamyState {
-  newChat: (code: string) => void;
-  /** Creates the bot's session on first use and restores its last conversation */
-  open: (code: string) => void;
-  rate: (code: string, key: string, rating: BeamyRating | null) => Promise<void>;
-  retry: (code: string, key: string) => Promise<void>;
-  send: (code: string, query: string) => Promise<void>;
+  newChat: (machine: string) => void;
+  /** Creates the machine's session on first use and restores its last conversation */
+  open: (machine: string) => void;
+  rate: (machine: string, key: string, rating: BeamyRating | null) => Promise<void>;
+  retry: (machine: string, key: string) => Promise<void>;
+  send: (machine: string, query: string) => Promise<void>;
   sessions: Record<string, BeamySession>;
-  stop: (code: string) => void;
+  stop: (machine: string) => void;
 }
 
 const emptySession = (): BeamySession => ({ followUps: [], followUpsEnabled: false, history: 'done', messages: [] });
@@ -58,7 +60,7 @@ const nextKey = () => {
   return `beamy-${keySeed}`;
 };
 
-/** In-flight answers by bot code; kept out of the store because they are not state to render */
+/** In-flight answers by machine; kept out of the store because they are not state to render */
 const controllers = new Map<string, AbortController>();
 
 const logFailure = (context: string, error: unknown) => console.warn(`Beamy: ${context}`, error);
@@ -70,60 +72,60 @@ export const isBusy = (session?: BeamySession): boolean => {
 };
 
 export const useBeamyStore = create<BeamyState>((set, get) => {
-  const patchSession = (code: string, patch: (session: BeamySession) => Partial<BeamySession>) =>
+  const patchSession = (machine: string, patch: (session: BeamySession) => Partial<BeamySession>) =>
     set((state) => {
-      const session = state.sessions[code] ?? emptySession();
+      const session = state.sessions[machine] ?? emptySession();
 
-      return { sessions: { ...state.sessions, [code]: { ...session, ...patch(session) } } };
+      return { sessions: { ...state.sessions, [machine]: { ...session, ...patch(session) } } };
     });
 
-  const patchMessage = (code: string, key: string, patch: (message: BeamyMessage) => Partial<BeamyMessage>) =>
-    patchSession(code, (session) => ({
+  const patchMessage = (machine: string, key: string, patch: (message: BeamyMessage) => Partial<BeamyMessage>) =>
+    patchSession(machine, (session) => ({
       messages: session.messages.map((message) => (message.key === key ? { ...message, ...patch(message) } : message)),
     }));
 
-  const setConversation = (code: string, conversationId?: string) => {
-    if (get().sessions[code]?.conversationId === conversationId) return;
+  const setConversation = (machine: string, conversationId?: string) => {
+    if (get().sessions[machine]?.conversationId === conversationId) return;
 
-    patchSession(code, () => ({ conversationId }));
-    updateStoredSession(code, { conversationId });
+    patchSession(machine, () => ({ conversationId }));
+    setStoredConversation(machine, conversationId);
   };
 
-  const loadFollowUps = async (code: string, key: string, messageId: string) => {
+  const loadFollowUps = async (machine: string, key: string, messageId: string) => {
     try {
-      const followUps = (await fetchFollowUps(code, messageId)).slice(0, 3);
+      const followUps = (await fetchFollowUps(messageId)).slice(0, 3);
 
       // Only for the answer that is still the latest one
-      if (get().sessions[code]?.messages.at(-1)?.key === key) patchSession(code, () => ({ followUps }));
+      if (get().sessions[machine]?.messages.at(-1)?.key === key) patchSession(machine, () => ({ followUps }));
     } catch (error) {
       logFailure('could not load follow-up questions', error);
     }
   };
 
-  const ask = async (code: string, key: string, query: string) => {
+  const ask = async (machine: string, key: string, query: string) => {
     const controller = new AbortController();
     let failure: BeamyFailure | undefined;
     let stopped = false;
     let answer = '';
 
-    controllers.set(code, controller);
+    controllers.set(machine, controller);
 
     const onEvent = (event: DifyStreamEvent) => {
-      if (event.conversation_id) setConversation(code, event.conversation_id);
+      if (event.conversation_id) setConversation(machine, event.conversation_id);
 
-      if (event.task_id && get().sessions[code]?.taskId !== event.task_id) {
-        patchSession(code, () => ({ taskId: event.task_id }));
+      if (event.task_id && get().sessions[machine]?.taskId !== event.task_id) {
+        patchSession(machine, () => ({ taskId: event.task_id }));
       }
 
       // The stream also carries workflow and node progress, pings and TTS chunks, which Beamy ignores
       match(event.event)
         .with(P.union('message', 'agent_message'), () => {
           answer += event.answer ?? '';
-          patchMessage(code, key, () => ({ answer, id: event.message_id ?? null, status: 'streaming' }));
+          patchMessage(machine, key, () => ({ answer, id: event.message_id ?? null, status: 'streaming' }));
         })
         .with('message_replace', () => {
           answer = event.answer ?? '';
-          patchMessage(code, key, () => ({ answer }));
+          patchMessage(machine, key, () => ({ answer }));
         })
         .with('error', () => {
           failure = 'unavailable';
@@ -142,8 +144,9 @@ export const useBeamyStore = create<BeamyState>((set, get) => {
     };
 
     try {
-      await streamChat(code, {
-        conversationId: get().sessions[code]?.conversationId,
+      await streamChat({
+        conversationId: get().sessions[machine]?.conversationId,
+        inputs: { language: getActiveLang(), machine },
         onEvent,
         query,
         signal: controller.signal,
@@ -156,61 +159,61 @@ export const useBeamyStore = create<BeamyState>((set, get) => {
         logFailure('could not get an answer', error);
 
         // The conversation is gone on the server (deleted, or from another account): start a new one
-        if (error instanceof BeamyRequestError && error.status === 404) setConversation(code, undefined);
+        if (error instanceof BeamyRequestError && error.status === 404) setConversation(machine, undefined);
       }
     } finally {
-      if (controllers.get(code) === controller) controllers.delete(code);
+      if (controllers.get(machine) === controller) controllers.delete(machine);
 
-      patchSession(code, () => ({ taskId: undefined }));
+      patchSession(machine, () => ({ taskId: undefined }));
     }
 
     if (stopped) {
-      patchMessage(code, key, () => ({ status: 'stopped' }));
+      patchMessage(machine, key, () => ({ status: 'stopped' }));
 
       return;
     }
 
     if (failure || !answer.trim()) {
-      patchMessage(code, key, () => ({ error: failure ?? 'unavailable', status: 'error' }));
+      patchMessage(machine, key, () => ({ error: failure ?? 'unavailable', status: 'error' }));
 
       return;
     }
 
-    patchMessage(code, key, () => ({ status: 'done' }));
+    patchMessage(machine, key, () => ({ status: 'done' }));
 
-    const { followUpsEnabled, messages } = get().sessions[code] ?? emptySession();
+    const { followUpsEnabled, messages } = get().sessions[machine] ?? emptySession();
     const messageId = messages.find((message) => message.key === key)?.id;
 
-    if (followUpsEnabled && messageId) await loadFollowUps(code, key, messageId);
+    if (followUpsEnabled && messageId) await loadFollowUps(machine, key, messageId);
   };
 
   return {
-    newChat: (code) => {
-      if (isBusy(get().sessions[code])) get().stop(code);
+    newChat: (machine) => {
+      if (isBusy(get().sessions[machine])) get().stop(machine);
 
-      setConversation(code, undefined);
-      patchSession(code, () => ({ followUps: [], messages: [] }));
+      setConversation(machine, undefined);
+      patchSession(machine, () => ({ followUps: [], messages: [] }));
     },
 
-    open: (code) => {
-      if (get().sessions[code]) return;
+    open: (machine) => {
+      if (get().sessions[machine]) return;
 
-      const { conversationId } = getStoredSession(code);
+      const conversationId = getStoredConversation(machine);
 
       set((state) => ({
         sessions: {
           ...state.sessions,
-          [code]: { ...emptySession(), conversationId, history: conversationId ? 'loading' : 'done' },
+          [machine]: { ...emptySession(), conversationId, history: conversationId ? 'loading' : 'done' },
         },
       }));
 
-      fetchBotSettings(code)
-        .then(({ followUps }) => patchSession(code, () => ({ followUpsEnabled: followUps })))
+      fetchBotSettings()
+        .then(({ followUps }) => patchSession(machine, () => ({ followUpsEnabled: followUps })))
         .catch((error) => logFailure('could not load the bot settings', error));
 
       if (!conversationId) return;
 
-      fetchHistory(code, conversationId)
+      fetchHistory(conversationId)
         .then((history) => {
           const messages: BeamyMessage[] = history.map((item) => ({
             answer: item.answer ?? '',
@@ -222,71 +225,71 @@ export const useBeamyStore = create<BeamyState>((set, get) => {
             status: item.status === 'error' || !item.answer ? 'error' : 'done',
           }));
 
-          patchSession(code, (session) => ({ history: 'done', messages: [...messages, ...session.messages] }));
+          patchSession(machine, (session) => ({ history: 'done', messages: [...messages, ...session.messages] }));
         })
         .catch((error) => {
           logFailure('could not restore the conversation', error);
 
           // Deleted or foreign conversation: start a new one. A network failure keeps it to continue later.
-          if (error instanceof BeamyRequestError && error.kind === 'unavailable') setConversation(code, undefined);
+          if (error instanceof BeamyRequestError && error.kind === 'unavailable') setConversation(machine, undefined);
 
-          patchSession(code, () => ({ history: 'done' }));
+          patchSession(machine, () => ({ history: 'done' }));
         });
     },
 
-    rate: async (code, key, rating) => {
-      const message = get().sessions[code]?.messages.find((item) => item.key === key);
+    rate: async (machine, key, rating) => {
+      const message = get().sessions[machine]?.messages.find((item) => item.key === key);
 
       if (!message?.id) return;
 
       const previous = message.feedback ?? null;
 
-      patchMessage(code, key, () => ({ feedback: rating }));
+      patchMessage(machine, key, () => ({ feedback: rating }));
 
       try {
-        await sendFeedback(code, message.id, rating);
+        await sendFeedback(message.id, rating);
       } catch (error) {
         logFailure('could not save the rating', error);
-        patchMessage(code, key, () => ({ feedback: previous }));
+        patchMessage(machine, key, () => ({ feedback: previous }));
       }
     },
 
-    retry: async (code, key) => {
-      const session = get().sessions[code];
+    retry: async (machine, key) => {
+      const session = get().sessions[machine];
       const message = session?.messages.find((item) => item.key === key);
 
       if (!message || isBusy(session)) return;
 
-      patchMessage(code, key, () => ({ answer: '', error: undefined, id: null, status: 'pending' }));
-      patchSession(code, () => ({ followUps: [] }));
-      await ask(code, key, message.query);
+      patchMessage(machine, key, () => ({ answer: '', error: undefined, id: null, status: 'pending' }));
+      patchSession(machine, () => ({ followUps: [] }));
+      await ask(machine, key, message.query);
     },
 
-    send: async (code, rawQuery) => {
+    send: async (machine, rawQuery) => {
       const query = rawQuery.trim();
-      const session = get().sessions[code];
+      const session = get().sessions[machine];
 
       if (!query || isBusy(session) || session?.history === 'loading') return;
 
       const key = nextKey();
 
-      patchSession(code, (current) => ({
+      patchSession(machine, (current) => ({
         followUps: [],
         messages: [...current.messages, { answer: '', id: null, key, query, status: 'pending' }],
       }));
-      await ask(code, key, query);
+      await ask(machine, key, query);
     },
 
     sessions: {},
 
-    stop: (code) => {
-      const { taskId } = get().sessions[code] ?? {};
+    stop: (machine) => {
+      const { taskId } = get().sessions[machine] ?? {};
 
-      controllers.get(code)?.abort();
+      controllers.get(machine)?.abort();
 
       // Ends the generation on Dify as well, so it does not keep spending tokens
       if (taskId) {
-        stopAnswer(code, taskId).catch((error) => logFailure('could not stop the answer on the server', error));
+        stopAnswer(taskId).catch((error) => logFailure('could not stop the answer on the server', error));
       }
     },
   };

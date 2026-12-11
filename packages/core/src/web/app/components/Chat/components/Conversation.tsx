@@ -18,13 +18,13 @@ const NO_QUESTIONS: string[] = [];
 const STICK_DISTANCE = 80;
 
 interface ConversationProps {
-  code: string;
   describedBy: string;
+  machine: string;
   onAsk: (question: string) => void;
   session?: BeamySession;
 }
 
-const Conversation = ({ code, describedBy, onAsk, session }: ConversationProps): React.JSX.Element => {
+const Conversation = ({ describedBy, machine, onAsk, session }: ConversationProps): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beamy;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ const Conversation = ({ code, describedBy, onAsk, session }: ConversationProps):
 
   useLayoutEffect(() => {
     stickRef.current = true;
-  }, [messageCount, code]);
+  }, [messageCount, machine]);
 
   useLayoutEffect(() => {
     const element = scrollRef.current;
@@ -92,7 +92,7 @@ const Conversation = ({ code, describedBy, onAsk, session }: ConversationProps):
           </div>
         )}
         {messages.map((message) => (
-          <Message code={code} key={message.key} message={message} />
+          <Message key={message.key} machine={machine} message={message} />
         ))}
         {lastMessage?.status === 'done' && followUps.length > 0 && (
           <div className={styles['follow-ups']}>{renderChips(followUps, t.follow_ups)}</div>

@@ -3,25 +3,34 @@ import { match, P } from 'ts-pattern';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 
-export interface BeamyBot {
-  /** Dify web-app code (the public share code of the chatbot) */
-  code: string;
-  /** Machine family the bot answers for; null for the universal bot */
+/**
+ * Share code of the unified Beamy app on Dify Cloud ("Beamy (Unified)"). One chatflow answers for every
+ * machine: it routes each question to that machine's knowledge base, using the `machine` input below
+ * when the question names no machine (docs/prd/beamy-native-chat.md, §7.6).
+ */
+export const BEAMY_APP_CODE = 'XDkfJnr3zAfHJFAq';
+
+export interface BeamyMachine {
+  /** Machine family shown above the chat; null when Beamy answers in general */
   label: null | string;
+  /** Value of the chatflow's `machine` input; one of the names its router knows */
+  machine: string;
 }
 
-/** The Dify app that answers for the work area's machine family */
-export const getBeamyBot = (workarea: WorkAreaModel): BeamyBot =>
-  match<WorkAreaModel, BeamyBot>(workarea)
-    .with('fbm1', () => ({ code: 'bPvkL6zLs0RnJUm9', label: getWorkarea('fbm1').label })) // beamo
+export const GENERAL_MACHINE = 'General';
+
+/** The machine family Beamy answers for, from the document's work area */
+export const getBeamyMachine = (workarea: WorkAreaModel): BeamyMachine =>
+  match<WorkAreaModel, BeamyMachine>(workarea)
+    .with('fbm1', () => ({ label: getWorkarea('fbm1').label, machine: 'beamo' }))
     .with(P.union('fbb1b', 'fbb1p'), () => ({
-      code: 'N05117vn4lNB5WJk',
       label: `${getWorkarea('fbb1b').label} / ${getWorkarea('fbb1p').label}`,
-    })) // Beambox, Beambox Pro
-    .with('fbb2', () => ({ code: 'MmX2ialzth55uAjH', label: getWorkarea('fbb2').label })) // Beambox II
-    .with('fhexa1', () => ({ code: '18ssC0u14uPrRxHJ', label: getWorkarea('fhexa1').label })) // HEXA
-    .with('fpm1', () => ({ code: 'FtMMdyuoqCoKlnw1', label: getWorkarea('fpm1').label })) // Promark
-    .with('ado1', () => ({ code: 'bG66TKuYtJ52GLGP', label: getWorkarea('ado1').label })) // Ador
-    .with('fhx2rf', () => ({ code: '2yqEuvNfpGCz0RcH', label: getWorkarea('fhx2rf').label })) // HEXA RF
-    .with('fbm2', () => ({ code: 'zvqEXpnWDXEBR4wr', label: getWorkarea('fbm2').label })) // Beamo II
-    .otherwise(() => ({ code: 'bNnVJgi3N9b7X4KV', label: null })); // Universal
+      machine: 'Beambox',
+    }))
+    .with('fbb2', () => ({ label: getWorkarea('fbb2').label, machine: 'Beambox II' }))
+    .with('fhexa1', () => ({ label: getWorkarea('fhexa1').label, machine: 'HEXA' }))
+    .with('fpm1', () => ({ label: getWorkarea('fpm1').label, machine: 'Promark' }))
+    .with('ado1', () => ({ label: getWorkarea('ado1').label, machine: 'Ador' }))
+    .with('fhx2rf', () => ({ label: getWorkarea('fhx2rf').label, machine: 'HEXA RF' }))
+    .with('fbm2', () => ({ label: getWorkarea('fbm2').label, machine: 'beamo II' }))
+    .otherwise(() => ({ label: null, machine: GENERAL_MACHINE }));

@@ -24,23 +24,23 @@ jest.mock('@core/implementations/browser', () => ({ open: (...args: unknown[]) =
 const mockStreamChat = jest.fn();
 const mockFetchBotSettings = jest.fn();
 const mockFetchHistory = jest.fn();
-const mockGetStoredSession = jest.fn();
+const mockGetStoredConversation = jest.fn();
 
 jest.mock('./api/difyClient', () => ({
   BeamyRequestError: class extends Error {},
   fetchBotSettings: (...args: unknown[]) => mockFetchBotSettings(...args),
   fetchFollowUps: jest.fn().mockResolvedValue([]),
   fetchHistory: (...args: unknown[]) => mockFetchHistory(...args),
-  getStoredSession: (...args: unknown[]) => mockGetStoredSession(...args),
+  getStoredConversation: (...args: unknown[]) => mockGetStoredConversation(...args),
   sendFeedback: jest.fn().mockResolvedValue(undefined),
+  setStoredConversation: jest.fn(),
   stopAnswer: jest.fn().mockResolvedValue(undefined),
   streamChat: (...args: unknown[]) => mockStreamChat(...args),
-  updateStoredSession: jest.fn(),
 }));
 
 const answerWith =
   (answer: string) =>
-  async (_code: string, { onEvent }: { onEvent: (event: DifyStreamEvent) => void }) => {
+  async ({ onEvent }: { onEvent: (event: DifyStreamEvent) => void }) => {
     onEvent({ answer, conversation_id: 'c', event: 'message', message_id: 'm', task_id: 't' });
   };
 
@@ -52,7 +52,7 @@ describe('Chat', () => {
     useBeamyStore.setState({ sessions: {} });
     mockUseWorkarea.mockReturnValue('fbm1');
     mockIsAtPage.mockReturnValue(false);
-    mockGetStoredSession.mockReturnValue({});
+    mockGetStoredConversation.mockReturnValue(undefined);
     // Never settles: the bot settings only matter to follow-up questions, tested in the store spec
     mockFetchBotSettings.mockReturnValue(new Promise(() => {}));
     onLineSpy = jest.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true);
@@ -81,8 +81,7 @@ describe('Chat', () => {
 
     expect(await screen.findByText('focus tool')).toHaveProperty('tagName', 'STRONG');
     expect(mockStreamChat).toHaveBeenCalledWith(
-      'bPvkL6zLs0RnJUm9',
-      expect.objectContaining({ query: 'How do I focus the laser?' }),
+      expect.objectContaining({ inputs: { language: 'en', machine: 'beamo' }, query: 'How do I focus the laser?' }),
     );
     expect(screen.queryByRole('list', { name: 'Suggested questions' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Copy answer' })).toBeInTheDocument();
@@ -109,7 +108,7 @@ describe('Chat', () => {
   });
 
   it('restores the last conversation of the bot', async () => {
-    mockGetStoredSession.mockReturnValue({ conversationId: 'conv' });
+    mockGetStoredConversation.mockImplementation((machine: string) => (machine === 'beamo' ? 'conv' : undefined));
     mockFetchHistory.mockResolvedValue([{ answer: 'Earlier answer', id: 'm1', query: 'Earlier question' }]);
 
     render(<Chat />);
@@ -118,7 +117,7 @@ describe('Chat', () => {
     expect(screen.getByRole('textbox')).toBeDisabled();
     expect(await screen.findByText('Earlier answer')).toBeInTheDocument();
     expect(screen.getByText('Earlier question')).toBeInTheDocument();
-    expect(mockFetchHistory).toHaveBeenCalledWith('bPvkL6zLs0RnJUm9', 'conv');
+    expect(mockFetchHistory).toHaveBeenCalledWith('conv');
   });
 
   it('tells the user when they are offline and blocks sending', () => {
@@ -191,7 +190,9 @@ describe('Chat', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'How do I focus the laser?' }));
       await screen.findByText('ok');
-      expect(mockStreamChat).toHaveBeenCalledWith('MmX2ialzth55uAjH', expect.anything());
+      expect(mockStreamChat).toHaveBeenCalledWith(
+        expect.objectContaining({ inputs: expect.objectContaining({ machine: 'Beambox II' }) }),
+      );
     });
 
     it('keeps the conversation between work areas of one bot and switches it for another', async () => {
@@ -209,17 +210,24 @@ describe('Chat', () => {
       setWorkarea('fhexa1');
       expect(screen.getByText('Help for HEXA')).toBeInTheDocument();
       expect(screen.queryByText('Beambox answer')).toBeNull();
-      await waitFor(() => expect(mockFetchBotSettings).toHaveBeenCalledWith('18ssC0u14uPrRxHJ'));
+      await waitFor(() => expect(mockFetchBotSettings).toHaveBeenCalledTimes(2));
 
       setWorkarea('fbb1b');
       expect(screen.getByText('Beambox answer')).toBeInTheDocument();
     });
 
-    it('offers general help for a model without a dedicated bot', () => {
+    it('offers general help for a model without a dedicated bot', async () => {
       workarea = 'fuv1';
+      mockStreamChat.mockImplementation(answerWith('ok'));
       render(<Chat />);
 
       expect(screen.getByText('General FLUX product help')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'How do I focus the laser?' }));
+      await screen.findByText('ok');
+      expect(mockStreamChat).toHaveBeenCalledWith(
+        expect.objectContaining({ inputs: expect.objectContaining({ machine: 'General' }) }),
+      );
     });
   });
 });

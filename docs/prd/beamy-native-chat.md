@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| **Status** | Implemented on branch `simon-beamy-chat`, 2026-12-11 — awaiting product-owner review. Checked end to end against Dify Cloud in the web preview (desktop drawer, Welcome tab, phone sheet; zh-TW and de) after OpenAI credits were restored; see §13 |
+| **Status** | Implemented on branch `simon-beamy-chat`, 2026-12-11 — awaiting product-owner review. Beam Studio now talks to one unified Dify app (§7.6). Checked end to end against Dify Cloud in the web preview (desktop drawer, Welcome tab, phone sheet; zh-TW and de); Dify-side repairs, model benchmark and the graded answer-quality evaluation (relevance filter, gpt-6-luna, published 2026-12-11) in §13 |
 | **Author** | Claude (Opus 5.5) for Simon Ko |
 | **Created** | 2026-12-11 |
 | **Target product** | Beam Studio desktop (Electron) and web, including mobile web |
 | **Owner area** | Help / Beamy AI assistant |
-| **Related code** | UI: `packages/core/src/web/app/components/Chat/` (`index.tsx`, `MobileBeamy.tsx`, `components/`); Dify client and stream parser: `Chat/api/`; session store: `Chat/useBeamyStore.ts`; bot map: `Chat/bots.ts`; Markdown: `Chat/utils/markdown.tsx`; placements: `components/beambox/SvgEditor/SvgEditor.tsx` (drawer), `pages/Welcome.tsx` (Beamy tab); Electron: `apps/app/src/node/tabManager.ts`; i18n: `beamy` namespace in `packages/core/src/web/app/lang/*.ts`, `interfaces/ILang.ts` |
-| **External repos** | None. Dify Cloud (`cloud.dify.ai`, web apps on `udify.app`, Dify 1.20.0 on 2026-12-11) is configured by FLUX outside this repo |
+| **Related code** | UI: `packages/core/src/web/app/components/Chat/` (`index.tsx`, `MobileBeamy.tsx`, `components/`); Dify client and stream parser: `Chat/api/`; session store: `Chat/useBeamyStore.ts`; app code and machine map: `Chat/bots.ts`; Markdown: `Chat/utils/markdown.tsx`; placements: `components/beambox/SvgEditor/SvgEditor.tsx` (drawer), `pages/Welcome.tsx` (Beamy tab); Electron: `apps/app/src/node/tabManager.ts`; i18n: `beamy` namespace in `packages/core/src/web/app/lang/*.ts`, `interfaces/ILang.ts` |
+| **External repos** | None. Dify Cloud (`cloud.dify.ai`, web apps on `udify.app`, Dify 1.20.0 on 2026-12-11) is configured by FLUX outside this repo. Unified app: "Beamy (Unified)" (app id `7332dbc8-f196-4e02-9e4f-c740bcf214ea`, share code `XDkfJnr3zAfHJFAq`) |
 
 ---
 
@@ -108,7 +108,7 @@ The stream is parsed by `Chat/api/parseSse.ts` (fetch + `ReadableStream`, no `Ev
 
 ### 7.2 State
 
-`Chat/useBeamyStore.ts` (Zustand, colocated) holds one session per app code: messages, conversation id, pending task, follow-ups, load state. A session survives the drawer closing and the Welcome tab hiding. `localStorage['beamy-sessions']` keeps `{ [code]: { passport, conversationId } }` so a reload restores the conversation (decision 3). The work area picks the code (`Chat/bots.ts`, same mapping as before).
+`Chat/useBeamyStore.ts` (Zustand, colocated) holds one session per machine family: messages, conversation id, pending task, follow-ups, load state. A session survives the drawer closing and the Welcome tab hiding. `localStorage['beamy-chat']` keeps `{ passport, conversations: { [machine]: conversationId } }` so a reload restores the conversation (decision 3). The work area picks the machine (`Chat/bots.ts`); each machine keeps its own conversation because Dify fixes a conversation's inputs at its first message.
 
 ### 7.3 UI
 
@@ -129,13 +129,29 @@ The stream is parsed by `Chat/api/parseSse.ts` (fetch + `ReadableStream`, no `Ev
 
 The `onHeadersReceived` hook for `https://udify.app/*` in `tabManager.ts` is removed: no frame loads from `udify.app` any more, and fetch responses are not subject to CSP.
 
+### 7.6 Unified Dify app (2026-12-11)
+
+Beam Studio no longer picks one of nine per-machine Dify apps. It talks to **Beamy (Unified)** and sends two inputs with every conversation: `machine` (from the work area: `beamo`, `Beambox`, `Beambox II`, `HEXA`, `HEXA RF`, `Promark`, `Ador`, `beamo II`, or `General`) and `language` (the active UI language, e.g. `zh-tw`). The chatflow:
+
+1. **Context Classifier** (gpt-6-luna, reasoning none, structured output) rephrases the question and names the language the user wrote in (`language` field); with no product named it defaults to the `machine` input instead of a hard-coded beamo II.
+2. **HTTP Request → OpenAI Decisions** (`POST /v1/decisions`, `gpt-6-luna`, one `choice` question over the nine targets). It decides from the user's own words (`original`), falling back to `machine`, then `General`. The OpenAI key is the app's secret environment variable `OPENAI_API_KEY`. On any HTTP failure the node outputs a default empty body.
+3. **IF/ELSE** on the response text (`"choice":"<target>"`, closing quote included so `beamo` ≠ `beamo II`, `HEXA` ≠ `HEXA RF`) → one knowledge-retrieval node per target: each machine's knowledge base plus Beam Studio; General = Beam Studio only. When Decisions answers General (or fails) but a machine is selected, eight more cases route on the `machine` input, so General is reached only when nothing is selected. Every retrieval queries the rephrased question, top 10, score ≥ 0.1, weighted hybrid search.
+4. **Relevance filter** — *Build relevance request* (Code) → *Relevance filter* (HTTP, OpenAI Decisions, one `predicate` question per retrieved passage, title + first 1200 characters) → *Keep relevant passages* (Code). Passages with probability ≥ 0.3 are kept (at most six), grouped per article in document order, each article headed by its title and its `source_url` from document metadata. If the filter call fails, the top five passages by score are used. The three nodes add about 0.4 s and $0.0003 per question.
+5. **Forming Response** (gpt-6-luna, reasoning low) answers directly from the kept passages, with no coded-analysis step: the customer's machine and language are stated in the prompt; error messages start with the action the message asks for; procedures are given as complete ordered checklists; links are cited only from the context's `source_url` lines; the support sentence is translated into the reply language. **Answer** streams it token by token.
+
+The answer prompt no longer carries a hard-coded article list. The one it inherited from the beamo II app listed beamo II articles for every machine, under a link template (`/hc/en-us/<id>`, without `/articles/`) that opens the Help Center's "page doesn't exist".
+
+The old nine apps are untouched apart from the rerank repair in §13 and keep serving released Beam Studio versions.
+
 ## 8. Data contracts
 
-Stored (`localStorage['beamy-sessions']`):
+Stored (`localStorage['beamy-chat']`):
 
 ```ts
-type StoredSessions = Record<string /* app code */, { conversationId?: string; passport?: string }>;
+interface StoredState { conversations?: Record<string /* machine */, string /* conversation id */>; passport?: string }
 ```
+
+Sent with each question (`POST /chat-messages`): `inputs: { machine: string; language: string }`.
 
 Message model (store):
 
@@ -160,14 +176,22 @@ One PR from `simon-beamy-chat`: PRD, client and parser with specs, store with sp
 2. ~~Markdown library~~ — **Decided 2026-12-11**: a small in-house renderer to React elements instead of adding `react-markdown` + `remark-gfm` (new dependencies and lockfile churn for both apps). Revisit if answers need footnotes, math or syntax highlighting.
 3. Conversation memory — keep only the last conversation per bot (current), or add a history list? Pending product input.
 4. Citations — five bots can return `retriever_resources`; the metadata is not shown, because document names have no link to open. The beamo II chatflow already appends a Markdown "Source(s)" list with Help Center links to its answers, which renders as links. Pending: whether every bot should do the same.
-5. Bot-side language — the bots have no input variable for the UI language; they answer in the language of the question. A `language` input on the chatflows would make answers follow the UI language even for mixed-language questions. Needs a Dify change. Pending.
-6. English hand-off reply — the chatflows end in a "Code → Answer" step that sometimes replaces the answer with a fixed English text ("To get this sorted out, our expert team will need to take a closer look. Could you please email them directly at support@flux3dp.com?…"). On 2026-12-11 the Beambox bot gave it for "雷射要怎麼對焦？" in 3 of 5 runs and a full Chinese answer otherwise. Localizing it (or letting the LLM write it) is a Dify change. Pending.
+5. ~~Bot-side language~~ — **Decided 2026-12-11**: the unified app takes a `language` input; the reply follows the question's language and falls back to the UI language.
+6. English hand-off reply — the chatflows end in a "Code → Answer" step that sometimes replaces the answer with a fixed English text ("To get this sorted out, our expert team will need to take a closer look. Could you please email them directly at support@flux3dp.com?…"). On 2026-12-11 the Beambox bot gave it for "雷射要怎麼對焦？" in 3 of 5 runs and a full Chinese answer otherwise. Localizing it (or letting the LLM write it) is a Dify change. **Done 2026-12-11 in the unified app**: the escalation is written in the reply's language, and the extracting Code node (which also cut the first 15 characters when the model omitted `<final_response>`) is gone. The old apps still have it.
+
+7. ~~One app or nine~~ — **Decided 2026-12-11**: one unified app; machine knowledge is chosen per question (Decisions API), with the work area as the default.
+8. ~~Models~~ — **Decided 2026-12-11**, revised the same day from the graded evaluation in §13: Context Classifier, routing and relevance filter all `gpt-6-luna` (classifier reasoning none), answer `gpt-6-luna` reasoning low. It graded as well as or better than gpt-5.4-mini at a tenth of the cost and about 0.5 s faster. Earlier benchmark: Claude Haiku 4.5 and Gemini 3.5 Flash answered no faster and cited less; gpt-5.4-nano broke the classifier's JSON; gpt-4.1-nano is retired at OpenAI.
+9. ~~Rerank~~ — **Decided 2026-12-11**: the SiliconFlow rerank (key returns 401) is replaced by the Decisions relevance filter (§7.6 step 4), which drops unrelated passages such as connection errors returned for "won't cut through". Knowledge bases stay on weighted hybrid search.
+10. Released Beam Studio versions still use the per-machine apps. The beamo II and HEXA RF apps keep the broken `/hc/en-us/<id>` link template; fixing it (adding `/articles/`) was offered on 2026-12-11 and not chosen. Pending.
 
 ## 11. Risks & follow-ups
 
 - The web-app API is Dify's own front-end API, not a published contract; a Dify upgrade could change it (the passport header already moved from `Authorization` to `X-App-Passport` in 1.x). The client logs the failing endpoint and the UI degrades to the error state with a Help Center link.
 - Passport tokens have no expiry claim today; a 401 triggers one refresh.
-- Production outage 2026-12-11: all nine bots fail with OpenAI `insufficient_quota`. Not a code issue, but the new error state is what users will see until it is fixed.
+- Production outage 2026-12-11: all nine bots failed with OpenAI `insufficient_quota` (real users since at least 12/04); FLUX added credits the same day.
+- The OpenAI key lives in the unified app's secret variable and in the TEST copies made for the evaluation; rotate it there if it changes, and delete the copies when they are no longer needed.
+- Time to first text is about 5.5–6 s: classifier and routing ~1.2 s, retrieval ~1.3 s, filter ~0.4 s, answer ~2.5 s, plus Dify's scheduling between nodes. Showing progress from the stream's node events ("Searching the beamo II guides…") would make the wait feel shorter.
+- Knowledge-base content limits answer quality more than the pipeline now (grades for "helpful" stay around 3/5): the seven older knowledge bases split articles into small chunks (often under 1,000 characters), so a long procedure such as "Material cannot be cut through" arrives in fragments; the Help Center has articles no knowledge base holds (#934, #927 outside beamo II); 13 V3 articles are empty (7 need a Help Center sign-in); feature wording differs from questions (Beam Studio's trace lives in "2-3 Image Object", which "bitmap to vector" does not retrieve). Follow-up: re-chunk the older knowledge bases with larger chunks and sync them with the Help Center.
 
 ## 12. Test plan
 
@@ -182,6 +206,34 @@ One PR from `simon-beamy-chat`: PRD, client and parser with specs, store with sp
 | End to end | Manual against Dify once the bots answer again (see §13) |
 
 ## 13. Verification log
+
+- 2026-12-11, Dify repairs (whole workspace):
+  - All nine knowledge bases (752 documents) had every document disabled and their vector collections gone ("Collection not found"); app retrievals had stopped on 2026-08-25/27, so Beamy had been answering without its documents. All documents were re-enabled and re-indexed (Team plan, within quota).
+  - Restoring the indexes exposed a broken SiliconFlow rerank key (401): seven knowledge bases used it inside hybrid search (silently returning nothing) and four retrieval nodes in the beamo II, HEXA RF and HEXA apps used it (failing the whole run). Knowledge bases switched to weighted score; the four nodes' rerank turned off and those three apps republished (their drafts matched the published versions apart from this).
+  - Four retrieval nodes in the old flows searched with the classifier's whole raw output instead of the rephrased question; fixed in the unified app only.
+- 2026-12-11, unified app, 12 questions (all nine targets; zh-TW, en, ja; machine named vs. selected), two runs of the final configuration: routing 24/24, escalations 1/24, answers citing Help Center sources 16/24, no reasoning leaked into the reply, median time to first text 6.9–8.1 s, intent + routing 0.9–1.1 s. Before the knowledge bases were repaired the same set gave 8/12 escalations.
+- Answer-model benchmark (same 12 questions): gpt-5.4-mini medium — first text 6.55 s, 10 cited, 0 escalations; gpt-5.4-mini low — 6.18 s, 7 cited; Claude Haiku 4.5 — 6.03 s, 5 cited, 4 escalations; Gemini 3.5 Flash — 7.63 s with one 224 s outlier, 5 cited, 2 escalations (and it bills Dify's limited platform credits).
+- 2026-12-11, OpenAI model plugin 0.4.2 → 1.2.1 (adds the gpt-6 family; 1.x calls the Responses API). Right after the update Beamy (Promark) failed: its gpt-4o-mini nodes still sent `presence_penalty`/`frequency_penalty`/`top_p`, which 1.x rejects. Those parameters were removed from Promark, Ador Develop and Knowledge Helper and the apps republished; teammates' unpublished drafts were put back unchanged. Every other bot answered before and after.
+- 2026-12-11, quality evaluation: 20 questions — the standard "切不斷怎麼辦" and "beamo II 列印效果不佳" in zh-TW/en/ja/de, plus Beam Studio machine error messages pasted verbatim from the language files (#900, #902, #910, #913, #919, #920, #927, #929, #931, #934 in en, zh-TW, ja, de, fr, es) across all nine targets. Answers graded blind by a separate model on helpfulness, language, machine fit, escalation and citations.
+  - Broken links: the answer prompt of the unified, beamo II and HEXA RF apps carries a hard-coded article list (in the unified app, beamo II's list for every machine) whose link template `support.flux3dp.com/hc/en-us/<id>` lacks `/articles/` and opens the Help Center's "page doesn't exist". 8–10 of 20 answers carried such a link.
+  - Knowledge gaps: only the first chunk (V3 knowledge bases) or a separate front-matter chunk (older ones) held an article's link, so most retrieved passages had none. 13 V3 articles are empty ("null"): 7 need a Help Center sign-in, 6 are public (two LightBurn guides, four short HEXA RF add-on pages). #934 exists on the Help Center but in no knowledge base; #927 is only in beamo II's.
+  - Knowledge-base fix applied: a `source_url` metadata field on all 752 documents, which retrieval returns with every passage.
+  - Variants, each on all 20 questions (first text = median time to the first streamed text; cited = answers with a valid article link; overall = blind grade out of 10, two grading rounds where run twice):
+
+    | Variant | First text | Cited | Broken links | Overall | Cost / answer |
+    |---|---|---|---|---|---|
+    | Production before (gpt-5.4-mini medium, hard-coded list) | 8.6 s | 10 | 10 | 5.15 / 5.00 | $0.0087 |
+    | + relevance filter, top 10 | 7.0 s | 11 | 8 | — | — |
+    | + selected-machine routing, list removed | 7.0 s | 8 | 0 | — | — |
+    | + `source_url` per passage (F3, gpt-5.4-mini) | 6.5 s | 17 | 0 | 5.85 / 5.80 | $0.0060 |
+    | F3 with gpt-6-luna medium | 6.8 s | 13 | 0 | 5.65 | $0.0020 |
+    | F3 with gpt-6-luna low, luna classifier (F5) | 5.8 s | 14 | 0 | 6.55 / 5.55 | $0.0005 |
+    | F5 + rewritten answer prompt (F6) | 5.4 s | 17 | 0 | 6.00 / 5.30 | — |
+    | F6 + filter cutoff 0.3, no "the guide lacks" remarks (F7) | 6.1 s | 18 | 0 | 5.80 (beat F6 in 11 of 20 pairs, lost 2) | — |
+    | F7 + language from the classifier (F9, **published**) | 5.3–6.0 s | 18–19 | 0 | — | < $0.001 |
+
+  - Language: F7/F8 answered 1 of 20 English error messages in Chinese (following the articles' language); F9 names the user's language in the classifier and gave 0 wrong-language replies in 60 runs (en, zh-TW, ja, de, fr, es).
+  - Production "Beamy (Unified)" was replaced by F9 on 2026-12-11 with the product owner's approval, after checking its draft matched the published version; the same 20 questions then gave routing 20/20, first text 6.0 s, 19 cited, 0 broken links, 0 wrong-language replies.
 
 - 2026-12-11: all nine app codes answer `/passport`, `/site`, `/parameters`, `/messages`, `/conversations`, stop and feedback from a cross-origin page (`Origin: http://127.0.0.1:8080` and `Origin: null`, as Electron's `file://` sends).
 - 2026-12-11, morning: every `/chat-messages` run of all nine bots failed in the "Knowledge Router" node with OpenAI 429 `insufficient_quota` (a production outage of the iframe too). FLUX added credits; later runs succeeded.

@@ -9,7 +9,7 @@ import { isAtPage } from '@core/helpers/hashHelper';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import useI18n from '@core/helpers/useI18n';
 
-import { getBeamyBot } from './bots';
+import { getBeamyMachine } from './bots';
 import Composer from './components/Composer';
 import Conversation from './components/Conversation';
 import styles from './index.module.scss';
@@ -20,16 +20,16 @@ const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine ===
 const UnmemorizedChat = () => {
   const t = useI18n().beamy;
   const workarea = useWorkarea();
-  const { code, label } = useMemo(() => getBeamyBot(workarea), [workarea]);
-  const session = useBeamyStore((state) => state.sessions[code]);
+  const { label, machine } = useMemo(() => getBeamyMachine(workarea), [workarea]);
+  const session = useBeamyStore((state) => state.sessions[machine]);
   const scopeId = useId();
   const inWelcomePage = useMemo(() => isAtPage('welcome'), []);
   const [online, setOnline] = useState(() => !isOffline());
   const busy = isBusy(session);
   const hasMessages = !!session?.messages.length;
 
-  // Each machine family has its own bot and conversation
-  useEffect(() => useBeamyStore.getState().open(code), [code]);
+  // Each machine family has its own conversation: Dify keeps a conversation's machine input
+  useEffect(() => useBeamyStore.getState().open(machine), [machine]);
 
   useEffect(() => {
     const handleOnline = () => setOnline(true);
@@ -44,7 +44,7 @@ const UnmemorizedChat = () => {
     };
   }, []);
 
-  const send = (text: string) => useBeamyStore.getState().send(code, text);
+  const send = (text: string) => useBeamyStore.getState().send(machine, text);
 
   return (
     <div
@@ -65,13 +65,13 @@ const UnmemorizedChat = () => {
             className={styles['new-chat']}
             disabled={!hasMessages}
             icon={<FormOutlined />}
-            onClick={() => useBeamyStore.getState().newChat(code)}
+            onClick={() => useBeamyStore.getState().newChat(machine)}
             size="small"
             type="text"
           />
         </Tooltip>
       </div>
-      <Conversation code={code} describedBy={scopeId} onAsk={send} session={session} />
+      <Conversation describedBy={scopeId} machine={machine} onAsk={send} session={session} />
       <div className={styles.footer}>
         <div className={styles.column}>
           {/* Always rendered so the notice is announced when it appears */}
@@ -82,7 +82,7 @@ const UnmemorizedChat = () => {
             busy={busy}
             disabled={!online || session?.history === 'loading'}
             onSend={send}
-            onStop={() => useBeamyStore.getState().stop(code)}
+            onStop={() => useBeamyStore.getState().stop(machine)}
           />
           <p className={styles.disclaimer}>{t.disclaimer}</p>
         </div>

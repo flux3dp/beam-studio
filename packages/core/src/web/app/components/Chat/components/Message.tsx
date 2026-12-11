@@ -26,11 +26,11 @@ import styles from './Conversation.module.scss';
 const COPIED_MS = 1500;
 
 interface MessageProps {
-  code: string;
+  machine: string;
   message: BeamyMessage;
 }
 
-const Message = ({ code, message }: MessageProps): React.JSX.Element => {
+const Message = ({ machine, message }: MessageProps): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beamy;
   const [copied, setCopied] = useState(false);
@@ -55,7 +55,8 @@ const Message = ({ code, message }: MessageProps): React.JSX.Element => {
     }
   };
 
-  const rate = (rating: BeamyRating) => useBeamyStore.getState().rate(code, key, feedback === rating ? null : rating);
+  const rate = (rating: BeamyRating) =>
+    useBeamyStore.getState().rate(machine, key, feedback === rating ? null : rating);
 
   return (
     <div className={styles.turn}>
@@ -83,7 +84,7 @@ const Message = ({ code, message }: MessageProps): React.JSX.Element => {
             <div className={styles.error}>
               <p>{error === 'network' ? t.error_network : t.error_unavailable}</p>
               <div className={styles['error-actions']}>
-                <Button onClick={() => useBeamyStore.getState().retry(code, key)} size="small">
+                <Button onClick={() => useBeamyStore.getState().retry(machine, key)} size="small">
                   {lang.alert.retry}
                 </Button>
                 <Button
