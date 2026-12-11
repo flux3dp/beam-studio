@@ -10,6 +10,7 @@ const mockRenameCanvas = jest.fn();
 
 const mockMoveCanvas = jest.fn();
 const mockDeleteCanvas = jest.fn();
+const mockDuplicateCanvas = jest.fn();
 
 jest.mock('@core/app/svgedit/canvases/canvasManager', () => ({
   moveCanvas: (...args: any[]) => mockMoveCanvas(...args),
@@ -18,6 +19,7 @@ jest.mock('@core/app/svgedit/canvases/canvasManager', () => ({
 jest.mock('./utils', () => ({
   addCanvasWithFeedback: () => mockAddCanvas(),
   deleteCanvasWithFeedback: (...args: any[]) => mockDeleteCanvas(...args),
+  duplicateCanvasWithFeedback: (...args: any[]) => mockDuplicateCanvas(...args),
   renameCanvasWithFeedback: (...args: any[]) => mockRenameCanvas(...args),
   switchCanvasWithFeedback: (...args: any[]) => mockSwitchCanvas(...args),
 }));
@@ -125,12 +127,15 @@ describe('CanvasesPanel', () => {
 
     const items = await screen.findAllByRole('menuitem');
 
-    expect(items.map((item) => item.textContent)).toEqual(['Rename', 'Move up', 'Move down', 'Delete']);
-    expect(items[1]).toHaveAttribute('aria-disabled', 'true');
-    expect(items[2]).toHaveAttribute('aria-disabled', 'false');
+    expect(items.map((item) => item.textContent)).toEqual(['Rename', 'Duplicate', 'Move up', 'Move down', 'Delete']);
+    expect(items[2]).toHaveAttribute('aria-disabled', 'true');
+    expect(items[3]).toHaveAttribute('aria-disabled', 'false');
+
+    fireEvent.click(items[1]);
+    expect(mockDuplicateCanvas).toHaveBeenCalledWith('c0');
 
     mockDeleteCanvas.mockResolvedValue(true);
-    fireEvent.click(items[3]);
+    fireEvent.click(items[4]);
     expect(mockDeleteCanvas).toHaveBeenCalledWith('c0');
   });
 

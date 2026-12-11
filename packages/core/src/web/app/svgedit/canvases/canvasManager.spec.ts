@@ -56,6 +56,16 @@ jest.mock('@core/app/components/dialogs/PrintAndCut/resumeConfigStore', () => ({
   useResumeConfigStore: { getState: () => ({ config: null }) },
 }));
 jest.mock('@core/helpers/layer/layer-helper', () => ({
+  cloneLayer: (name: string, { parentCmd, source }: any) => {
+    const { layerManager } = jest.requireActual('@core/app/svgedit/layer/layerManager');
+    const layer = layerManager.createLayer(`${name} copy`, { parentCmd });
+
+    Array.from(source.children as HTMLCollection)
+      .filter((child) => child.tagName !== 'title')
+      .forEach((child) => layer.getGroup().appendChild(child.cloneNode(true)));
+
+    return { cmd: null, elem: layer.getGroup(), name: layer.getName() };
+  },
   createLayer: (name: string, { parentCmd }: any) => {
     const { layerManager } = jest.requireActual('@core/app/svgedit/layer/layerManager');
     const layer = layerManager.createLayer(name, { parentCmd });
@@ -72,6 +82,7 @@ import { layerManager } from '@core/app/svgedit/layer/layerManager';
 import {
   addCanvas,
   deleteCanvas,
+  duplicateCanvas,
   hasCanvasContent,
   moveCanvas,
   renameCanvas,
@@ -79,6 +90,7 @@ import {
   withCanvasLocked,
 } from './canvasManager';
 import { getAppliedCanvasMask } from './mask';
+import { moveLayersToCanvas } from './moveLayersToCanvas';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -326,6 +338,57 @@ describe('canvasManager', () => {
     expect(layerNames()).toEqual(['Layer 1']);
     // a sole canvas that is not the implicit default keeps its record
     expect(JSON.parse(metadataText()!).canvases).toEqual([{ id: back, name: 'Canvas 2' }]);
+  });
+
+  test('duplicate copies every layer with its eye after the source and shows the copy; undo removes it', () => {
+    const svgContent = setUpDocument(['Cut', 'Star']);
+
+    layerManager.getLayerByName('Star')!.getGroup().setAttribute('display', 'none');
+
+    const copy = duplicateCanvas('c0')!;
+
+    expect(useCanvasesStore.getState().canvases).toEqual([
+      { id: 'c0', name: 'Canvas 1' },
+      { id: copy, name: 'Canvas 1 copy' },
+    ]);
+    expect(useCanvasesStore.getState().activeCanvasId).toBe(copy);
+    expect(layerNames()).toEqual(['Cut copy', 'Star copy']);
+    expect(layerManager.getLayerByName('Star copy')!.getGroup().getAttribute('display')).toBe('none');
+    expect(svgContent.querySelectorAll('rect')).toHaveLength(4);
+
+    undo();
+    expect(useCanvasesStore.getState().canvases).toHaveLength(1);
+    expect(svgContent.querySelectorAll('rect')).toHaveLength(2);
+  });
+
+  test('move to canvas takes whole layers to the top of the destination and back with one undo', () => {
+    const svgContent = setUpDocument(['Cut', 'Star']);
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+    expect(moveLayersToCanvas(['Star'], back)).toBe(true);
+    expect(useCanvasesStore.getState().activeCanvasId).toBe(back);
+    expect(layerNames()).toEqual(['Layer 1', 'Star']);
+    expect(layerManager.getSelectedLayers()).toEqual(['Star']);
+    expect(svgContent.querySelector('g:last-of-type title')?.textContent).toBe('Star');
+
+    undo();
+    expect(useCanvasesStore.getState().activeCanvasId).toBe('c0');
+    expect(layerNames()).toEqual(['Cut', 'Star']);
+
+    redo();
+    expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Cut']);
+  });
+
+  test('a canvas that gives away all its layers keeps one empty layer', () => {
+    setUpDocument(['Cut']);
+
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+    expect(moveLayersToCanvas(['Cut'], back)).toBe(true);
+    expect(layerManager.getCanvasLayers('c0').map((layer) => layer.getName())).toEqual(['Layer 2']);
+    expect(layerNames()).toEqual(['Layer 1', 'Cut']);
   });
 
   test('an output in progress keeps the active canvas', async () => {

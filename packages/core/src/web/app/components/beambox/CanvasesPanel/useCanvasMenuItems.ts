@@ -7,7 +7,7 @@ import { moveCanvas } from '@core/app/svgedit/canvases/canvasManager';
 import type { CanvasRecord } from '@core/app/svgedit/canvases/constants';
 import useI18n from '@core/helpers/useI18n';
 
-import { deleteCanvasWithFeedback } from './utils';
+import { deleteCanvasWithFeedback, duplicateCanvasWithFeedback } from './utils';
 
 interface Options {
   /** after a canvas was deleted: the row that should take focus */
@@ -26,6 +26,7 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
 
       return [
         { key: 'rename', label: lang.rename, onClick: () => onRename(canvas.id) },
+        { key: 'duplicate', label: lang.duplicate, onClick: () => duplicateCanvasWithFeedback(canvas.id) },
         { type: 'divider' },
         { disabled: index <= 0, key: 'move-up', label: lang.move_up, onClick: () => moveCanvas(canvas.id, index - 1) },
         {

@@ -126,14 +126,17 @@ export const cloneLayer = (
     isSub = false,
     name: clonedLayerName,
     parentCmd,
+    source,
   }: {
     configOnly?: boolean; // if true, only clone layer config
     isSub?: boolean; // if true, do not add command to history
     name?: string; // if provided, use this name instead of auto generated name
     parentCmd?: IBatchCommand;
+    /** the layer group to copy when it is not on the active canvas (Duplicate canvas) */
+    source?: SVGGElement;
   },
 ): null | { cmd: ICommand; elem: SVGGElement; name: string } => {
-  const layer = layerManager.getLayerElementByName(layerName);
+  const layer = source ?? layerManager.getLayerElementByName(layerName);
 
   if (!layer) return null;
 

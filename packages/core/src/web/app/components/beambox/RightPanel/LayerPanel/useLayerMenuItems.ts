@@ -1,4 +1,5 @@
 import type { MenuProps } from 'antd';
+import { useShallow } from 'zustand/react/shallow';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { modelsWithModules } from '@core/app/actions/beambox/constant';
@@ -6,7 +7,9 @@ import alertConstants from '@core/app/constants/alert-constants';
 import colorConstants from '@core/app/constants/color-constants';
 import type { PrintingColors } from '@core/app/constants/color-constants';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
+import { moveLayersToCanvas } from '@core/app/svgedit/canvases/moveLayersToCanvas';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
@@ -39,6 +42,10 @@ const useLayerMenuItems = ({ renameLayer, selectOnlyLayer }: UseLayerMenuItemsPr
   const LANG = lang.beambox.right_panel.layer_panel;
   const workarea = useWorkarea();
   const selectedLayers = useLayerStore((state) => state.selectedLayers);
+  // the other canvases of a multi-canvas document, destinations of Move to canvas
+  const otherCanvases = useCanvasesStore(
+    useShallow((state) => state.canvases.filter(({ id }) => id !== state.activeCanvasId)),
+  );
   const layerElem = layerManager.getLayerElementByName(selectedLayers[0])!;
   const isLocked = layerElem?.getAttribute('data-lock') === 'true';
 
@@ -210,6 +217,20 @@ const useLayerMenuItems = ({ renameLayer, selectOnlyLayer }: UseLayerMenuItemsPr
             key: 'split_color',
             label: LANG.layers.splitFullColor,
             onClick: handleSplitColor,
+          },
+        ]
+      : []),
+    ...(otherCanvases.length > 0
+      ? [
+          { type: 'divider' as const },
+          {
+            children: otherCanvases.map(({ id, name }) => ({
+              key: `move_to_canvas_${id}`,
+              label: name,
+              onClick: () => moveLayersToCanvas(selectedLayers, id),
+            })),
+            key: 'move_to_canvas',
+            label: lang.beambox.right_panel.canvas_panel.move_to_canvas,
           },
         ]
       : []),

@@ -3,6 +3,8 @@
  * edits of the Canvases pane. Layer and canvas state is still written by layerManager alone; this
  * module edits the SVG through history commands and asks layerManager to resync.
  */
+import { sprintf } from 'sprintf-js';
+
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { useResumeConfigStore } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
 import { CanvasMode } from '@core/app/constants/canvasMode';
@@ -17,7 +19,7 @@ import selectionManager from '@core/app/svgedit/selection';
 import textActions from '@core/app/svgedit/text/textactions';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import i18n from '@core/helpers/i18n';
-import { createLayer } from '@core/helpers/layer/layer-helper';
+import { cloneLayer, createLayer } from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 import { isCanvasSwitchLocked } from './canvasLock';
@@ -306,6 +308,62 @@ export const deleteCanvas = (canvasId: string): boolean => {
   return true;
 };
 
+/** Layer attributes the eye, lock and look of a duplicate copy along with its parameters */
+const COPIED_LAYER_ATTRIBUTES = ['display', 'data-lock', 'data-fullcolor', 'opacity'];
+
+/**
+ * Duplicate a canvas after itself and show the copy: every layer (empty, hidden and locked ones too)
+ * with its order, parameters, colour, eye, lock and artwork, under new layer names and element IDs.
+ * One undo step removes the copy.
+ */
+export const duplicateCanvas = (canvasId: string): null | string => {
+  if (!canAddCanvas()) return null;
+
+  const canvases = getCanvases();
+  const index = canvases.findIndex(({ id }) => id === canvasId);
+
+  if (index < 0) return null;
+
+  const previousId = layerManager.getActiveCanvasId();
+  const sources = layerManager.getCanvasLayers(canvasId).map((layer) => layer.getGroup());
+  const id = generateCanvasId(canvases.map((canvas) => canvas.id));
+  const name = getNextCanvasName(
+    canvases.map((canvas) => canvas.name),
+    (n) => sprintf(i18n.lang.beambox.right_panel.canvas_panel.copy_name, canvases[index].name) + (n > 1 ? ` ${n}` : ''),
+  );
+  const records = [...canvases];
+
+  records.splice(index + 1, 0, { id, name });
+
+  const batchCmd = new history.BatchCommand('Duplicate Canvas');
+
+  prepareCanvasChange();
+  writeCanvasRecords(records, batchCmd);
+  // the copy becomes active first, so each cloned layer is created on it
+  layerManager.resync(id, { repairEmptyCanvases: false });
+  sources.forEach((source) => {
+    const res = cloneLayer(source.querySelector('title')?.textContent ?? '', {
+      isSub: true,
+      parentCmd: batchCmd,
+      source,
+    });
+
+    if (!res) return;
+
+    COPIED_LAYER_ATTRIBUTES.forEach((attribute) => {
+      const value = source.getAttribute(attribute);
+
+      if (value !== null) res.elem.setAttribute(attribute, value);
+    });
+  });
+  layerManager.resync(id);
+  setCommandCanvasNavigation(batchCmd, previousId, id);
+  undoManager.addCommandToHistory(batchCmd);
+  afterCanvasChange();
+
+  return id;
+};
+
 /** The canvas records as they are now, for the pane */
 export const getCanvasRecords = getCanvases;
 
@@ -324,6 +382,7 @@ export default {
   canAddCanvas,
   canSwitchCanvas,
   deleteCanvas,
+  duplicateCanvas,
   getAddCanvasBlocker,
   hasCanvasContent,
   moveCanvas,

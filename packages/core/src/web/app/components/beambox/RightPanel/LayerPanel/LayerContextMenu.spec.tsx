@@ -97,6 +97,12 @@ jest.mock(
       mockUpdateLayerColor(...args),
 );
 
+const mockMoveLayersToCanvas = jest.fn();
+
+jest.mock('@core/app/svgedit/canvases/moveLayersToCanvas', () => ({
+  moveLayersToCanvas: (...args: any[]) => mockMoveLayersToCanvas(...args),
+}));
+
 const mockGetCurrentLayerName = jest.fn();
 const mockGetLayerName = jest.fn();
 
@@ -108,6 +114,8 @@ const mockElem = {
 const mockSelectOnlyLayer = jest.fn();
 const mockRenameLayer = jest.fn();
 const t = i18n.lang.beambox.right_panel.layer_panel.layers;
+
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 
 import LayerContextMenu from './LayerContextMenu';
 
@@ -274,6 +282,23 @@ describe('test LayerContextMenu', () => {
 
     expect(entries).toEqual([t.rename, t.dupe, t.lock, '|', t.merge_down, t.merge_all, t.merge_selected, '|', t.del]);
     expect(screen.getByText(t.del).closest('li')).toHaveClass('ant-dropdown-menu-item-danger');
+  });
+
+  test('a multi-canvas document offers Move to canvas with the other canvases', async () => {
+    useLayerStore.setState({ selectedLayers: ['layer1'] });
+    useCanvasesStore.setState({
+      activeCanvasId: 'c0',
+      canvases: [
+        { id: 'c0', name: 'Front' },
+        { id: 'c-back', name: 'Back' },
+      ],
+    });
+
+    renderDesktop();
+    openContextMenu();
+    fireEvent.mouseEnter(await screen.findByText('Move to canvas'));
+    fireEvent.click(await screen.findByText('Back'));
+    expect(mockMoveLayersToCanvas).toHaveBeenCalledWith(['layer1'], 'c-back');
   });
 
   test('mobile delete goes through the feedback helper', () => {
