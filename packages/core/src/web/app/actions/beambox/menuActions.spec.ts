@@ -66,6 +66,7 @@ jest.mock('@core/helpers/is-dev', () => ({ isUvDev: () => mockIsUvDev() }));
 const mockZoomToSelection = jest.fn();
 
 jest.mock('@core/app/svgedit/zoomToSelection', () => () => mockZoomToSelection());
+jest.mock('@core/app/svgedit/group/group', () => ({}));
 
 jest.mock('@core/app/actions/alert-caller', () => ({}));
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));

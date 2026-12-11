@@ -14,12 +14,14 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
     layer.appendChild(title);
     document.getElementById('svgcontent')!.appendChild(layer);
 
-    return { getGroup: () => layer, setColor: jest.fn() };
+    return { getGroup: () => layer, getName: () => name, setColor: jest.fn() };
   },
   getAllLayerNames: () => Array.from(document.querySelectorAll('g.layer > title')).map((title) => title.textContent),
   getLayerElementByName: (name: string) => mockFindLayer(name),
   hasLayer: (name: string) => Boolean(mockFindLayer(name)),
   identifyLayers: jest.fn(),
+  // one canvas here, so a display name is taken when a layer has it
+  isLayerNameTaken: (name: string) => Boolean(mockFindLayer(name)),
 }));
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
 jest.mock('@core/app/svgedit/history/history', () => ({ BatchCommand: jest.fn(() => mockBatch()) }));

@@ -49,6 +49,7 @@ const mockState = {
 };
 
 jest.mock('../../store', () => ({ usePrintAndCutStore: { getState: () => mockState } }));
+jest.mock('@core/helpers/api/open-cv', () => ({ checkOpenCvSupport: jest.fn(async () => true) }));
 
 jest.mock('./alignLog', () => ({
   fitSummary: jest.fn(),

@@ -36,6 +36,10 @@ jest.mock('@core/app/svgedit/history/history', () => ({
 }));
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getAllLayers: () => [] }));
+// a cross-layer group is nested as one unit; these elements are in none
+jest.mock('@core/app/svgedit/group/groupUnits', () => ({
+  wrapGroupsAsUnits: (elems: Element[]) => ({ elems, unwrap: () => {} }),
+}));
 
 jest.mock('@core/app/svgedit/utils/getBBox', () => ({
   getBBox: () => ({ height: 10, width: 10, x: 0, y: 0 }),
@@ -87,7 +91,12 @@ describe('SvgNestButtons', () => {
     jest.clearAllMocks();
     (window as any).SvgNest = { config: mockConfig, nestElements: mockNestElements, stop: mockStop };
     setStorage('default-units', 'mm');
-    mockGetSelectedElements.mockReturnValue([document.createElementNS('http://www.w3.org/2000/svg', 'rect')]);
+
+    // in the document, as a selected element is: Stop skips detached ones (a cross-layer group's wrapper)
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    document.body.appendChild(rect);
+    mockGetSelectedElements.mockReturnValue([rect]);
   });
 
   test('leaves Smart Nest with Done', () => {

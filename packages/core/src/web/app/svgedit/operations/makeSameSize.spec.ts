@@ -9,9 +9,12 @@ jest.mock('@core/app/svgedit/selector', () => ({
 }));
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 jest.mock('@core/helpers/layer/layer-helper', () => ({
-  getObjectLayer: (element: Element) => ({
-    title: element.getAttribute('data-original-layer') || element.parentElement!.id,
-  }),
+  // the real one's shape: the layer element as well, which hides a hidden layer's members while selected
+  getObjectLayer: (element: Element) => {
+    const title = element.getAttribute('data-original-layer') || element.parentElement!.id;
+
+    return { elem: document.getElementById(title), title };
+  },
 }));
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getCurrentLayerElement: () => document.getElementById('layer1'),
