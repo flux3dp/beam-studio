@@ -35,7 +35,7 @@ export type LayerColorKey = (typeof layerColorPalette)[number]['key'];
 
 export const layerPaletteColors: string[] = layerColorPalette.map(({ hex }) => hex);
 
-/** Background of the layer colour bar; the palette is checked against it and against white. */
+/** The light grey of the panels (and of the first, full-width colour bar); the palette is checked against it and against white. */
 export const layerColorBarBackground = '#F8F8F8';
 
 /**

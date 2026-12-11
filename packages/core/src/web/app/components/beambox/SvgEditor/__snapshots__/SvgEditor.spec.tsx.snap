@@ -75,11 +75,11 @@ exports[`test svg-editor should render correctly in mac 1`] = `
             class="readouts"
           >
             <div
-              class="dpi-wrapper"
+              class="layer-colors"
               data-canvas-obstacle="true"
             >
               <div>
-                MockDpiInfo
+                MockLayerColorBar
               </div>
             </div>
             <div
@@ -95,9 +95,6 @@ exports[`test svg-editor should render correctly in mac 1`] = `
             </div>
           </div>
         </div>
-      </div>
-      <div>
-        MockLayerColorBar
       </div>
       <div
         class="invisible-tools"
@@ -211,11 +208,11 @@ exports[`test svg-editor should render correctly in win 1`] = `
             class="readouts"
           >
             <div
-              class="dpi-wrapper"
+              class="layer-colors"
               data-canvas-obstacle="true"
             >
               <div>
-                MockDpiInfo
+                MockLayerColorBar
               </div>
             </div>
             <div
@@ -231,9 +228,6 @@ exports[`test svg-editor should render correctly in win 1`] = `
             </div>
           </div>
         </div>
-      </div>
-      <div>
-        MockLayerColorBar
       </div>
       <div
         class="invisible-tools"

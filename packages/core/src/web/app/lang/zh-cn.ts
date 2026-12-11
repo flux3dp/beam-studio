@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s（当前图层）',
     layer_unavailable: '图层“%s”已锁定或隐藏。请先解锁并显示该图层，再将对象移入。',
-    more: '更多颜色',
     separator: '、',
     title: '图层颜色栏',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: '正在更新预览…',
   },
   resolution: {
-    readout: '%(title)s：%(dpi)s DPI',
     title: '分辨率',
     values: {
       detailed: '详细',

@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (livello corrente)',
     layer_unavailable: 'Il livello «%s» è bloccato o nascosto. Sbloccalo e mostralo per spostarvi gli oggetti.',
-    more: 'Altri colori',
     separator: ', ',
     title: 'Barra colori livelli',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Aggiornamento dell’anteprima…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Risoluzione',
     values: {
       detailed: 'Ultra Fine',

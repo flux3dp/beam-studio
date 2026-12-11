@@ -1,8 +1,10 @@
 const mockGetLayerElementByName = jest.fn();
 
 const mockSetSelectedLayers = jest.fn();
+const mockCreateLayer = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  createLayer: (...args: any[]) => mockCreateLayer(...args),
   getLayerElementByName: (name: string) => mockGetLayerElementByName(name),
   setSelectedLayers: (...args: any[]) => mockSetSelectedLayers(...args),
 }));
@@ -14,10 +16,17 @@ jest.mock('@core/app/svgedit/operations/clipboard', () => ({ handlePastedRef: je
 const mockGetSelectedElements = jest.fn();
 
 jest.mock('@core/app/svgedit/selection', () => ({
+  clearSelection: jest.fn(),
   getSelectedElements: () => mockGetSelectedElements(),
 }));
+
+const mockCloneLayerConfig = jest.fn();
+const mockInitLayerConfig = jest.fn();
+
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
+  cloneLayerConfig: (...args: any[]) => mockCloneLayerConfig(...args),
   getData: (layer: Element, key: string) => (key === 'module' ? Number(layer.getAttribute('data-module')) : undefined),
+  initLayerConfig: (...args: any[]) => mockInitLayerConfig(...args),
 }));
 jest.mock('@core/helpers/color/updateLayerColor', () => jest.fn());
 jest.mock('@core/helpers/color/updateLayerColorFilter', () => jest.fn());
@@ -30,7 +39,43 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { moveSelectedToLayer } from '@core/helpers/layer/moveToLayer';
 
-import { getObjectLayer, moveToOtherLayer, showMergeAlert } from './layer-helper';
+import { createLayer, getObjectLayer, moveToOtherLayer, showMergeAlert } from './layer-helper';
+
+describe('createLayer', () => {
+  const NS = 'http://www.w3.org/2000/svg';
+  let group: SVGGElement;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    group = document.createElementNS(NS, 'g');
+    mockCreateLayer.mockReturnValue({
+      getGroup: () => group,
+      getName: () => 'Layer 2',
+      setColor: (color: string) => group.setAttribute('data-color', color),
+      setFullColor: jest.fn(),
+    });
+  });
+
+  it('starts from the default parameters with initConfig', () => {
+    createLayer('Layer 2', { hexCode: '#B53031', initConfig: true });
+
+    expect(mockInitLayerConfig).toHaveBeenCalledWith(group);
+    expect(mockCloneLayerConfig).not.toHaveBeenCalled();
+    expect(group.getAttribute('data-color')).toBe('#B53031');
+  });
+
+  it('starts from another layer’s parameters with configFrom, and keeps its own colour', () => {
+    const base = document.createElementNS(NS, 'g');
+
+    // cloneLayerConfig copies data-color along with every parameter
+    mockCloneLayerConfig.mockImplementation(() => group.setAttribute('data-color', '#333333'));
+    createLayer('Layer 2', { configFrom: base, hexCode: '#B53031', initConfig: true });
+
+    expect(mockCloneLayerConfig).toHaveBeenCalledWith('Layer 2', base);
+    expect(mockInitLayerConfig).not.toHaveBeenCalled();
+    expect(group.getAttribute('data-color')).toBe('#B53031');
+  });
+});
 
 describe('getObjectLayer', () => {
   beforeEach(() => {

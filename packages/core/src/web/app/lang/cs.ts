@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (aktuální vrstva)',
     layer_unavailable: 'Vrstva „%s“ je uzamčená nebo skrytá. Chcete-li do ní přesunout objekty, odemkněte ji a zobrazte.',
-    more: 'Další barvy',
     separator: ', ',
     title: 'Lišta barev vrstev',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Aktualizuji náhled…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Rozlišení',
     values: {
       detailed: 'Ultra Jemný',

@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (lapisan semasa)',
     layer_unavailable: 'Lapisan “%s” dikunci atau disembunyikan. Buka kunci dan tunjukkan lapisan itu untuk memindahkan objek ke dalamnya.',
-    more: 'Lagi warna',
     separator: ', ',
     title: 'Bar Warna Lapisan',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Mengemas kini pratonton…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolusi',
     values: {
       detailed: 'Ultra Halus',

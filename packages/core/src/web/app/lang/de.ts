@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (aktuelle Ebene)',
     layer_unavailable: 'Die Ebene „%s“ ist gesperrt oder ausgeblendet. Entsperren Sie sie und blenden Sie sie ein, um Objekte dorthin zu verschieben.',
-    more: 'Weitere Farben',
     separator: ', ',
     title: 'Ebenenfarbleiste',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Vorschau wird aktualisiert…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Auflösung',
     values: {
       detailed: 'Ultra Fein',

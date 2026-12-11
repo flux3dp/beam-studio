@@ -1,155 +1,222 @@
 @use '@core/styles/variables' as variables;
 
-// the same numbers as utils/overflow.ts
-$bar-height: 32px;
-$cell: 28px;
-$swatch: 20px;
-$ring: variables.$primary-gray;
+// The same dark glass pill as the Estimate time button and the zoom control (TimeEstimationButton,
+// CanvasControl): 40 px high, 44 px where they grow to 44 px too (touch, a narrow window or editor).
+// Each swatch sits in a cell as high as the pill less 4 px on either side, so the first swatch and
+// the Move to button are concentric with the pill's round ends.
+$pill-height: 40px;
+$cell: 32px;
+$chip: 24px;
+$pill-height-touch: 44px;
+$cell-touch: 40px;
+$chip-touch: 28px;
 
-// The overlays of the editor (zoom and time pills, resolution label, drawers) keep their distance
-// from the bar through this variable; without the bar it is unset and they fall back to 0px.
-:global(.beambox-studio):has(.bar) {
-  --layer-color-bar-height: #{$bar-height};
+@mixin touch-sized {
+  @container (max-width: 600px) {
+    @content;
+  }
+
+  @media (pointer: coarse), (max-width: 600px) {
+    @content;
+  }
 }
 
-.bar {
-  --swatch-surface: #f8f8f8;
-
+.pill {
   box-sizing: border-box;
   display: flex;
-  flex: 0 0 $bar-height;
   align-items: center;
-  width: 100%;
-  height: $bar-height;
-  padding: 0 8px;
-  overflow: hidden;
-  background: var(--swatch-surface);
-  box-shadow: inset 0 1px variables.$panelBorderColor;
-  -webkit-app-region: no-drag;
+  min-width: 0;
+  max-width: 100%;
+  min-height: $pill-height;
+  padding: 0 4px;
+  // half the height: a pill on one row, a rounded box when many colours wrap onto a second
+  border-radius: 20px;
+  background-color: rgba(0, 0, 0, 0.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 1px 3px rgba(0, 0, 0, 0.14);
+  color: #ffffff;
+  pointer-events: auto;
 
   &.disabled > * {
     opacity: 0.4;
+  }
+
+  @include touch-sized {
+    min-height: $pill-height-touch;
+    padding: 0 2px;
+    border-radius: 22px;
+  }
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+  padding: 4px 0;
+
+  @include touch-sized {
+    padding: 2px 0;
   }
 }
 
 .cell {
   position: relative;
   display: flex;
-  flex: 0 0 $cell;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: $cell;
   height: $cell;
   padding: 0;
   border: 0;
-  border-radius: 6px;
-  background: transparent;
+  border-radius: 8px;
+  background-color: transparent;
+  color: inherit;
   cursor: pointer;
+  transition: background-color 0.12s ease-out;
 
   &:disabled {
     cursor: default;
   }
 
-  // outside the current-layer ring, so both can be read at once
+  // the pill keeps one quiet tone: its controls answer the pointer with a light wash, as the zoom
+  // control's do
+  &:enabled:hover {
+    background-color: rgba(255, 255, 255, 0.16);
+  }
+
+  &:enabled:active {
+    background-color: rgba(255, 255, 255, 0.24);
+  }
+
   &:focus-visible {
-    outline: 2px solid #0074bf;
-    outline-offset: 0;
+    z-index: 1;
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #ffffff;
   }
 
-  &:enabled:hover .swatch {
-    box-shadow:
-      0 0 0 2px var(--swatch-surface),
-      0 0 0 4px rgba($ring, 0.25);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 
-  &.current .swatch,
-  &.current:enabled:hover .swatch {
-    box-shadow:
-      0 0 0 2px var(--swatch-surface),
-      0 0 0 4px $ring;
+  @include touch-sized {
+    width: $cell-touch;
+    height: $cell-touch;
   }
 }
 
-.swatch {
-  position: relative;
-  display: block;
-  width: $swatch;
-  height: $swatch;
-  border-radius: 4px;
-  transition: box-shadow 0.1s;
+.chip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: $chip;
+  height: $chip;
+  border-radius: 6px;
+  // a fine light edge keeps a dark colour (black, navy) apart from the dark glass
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 
-  // a hairline so that a very light document colour still has an edge
-  &.light::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    box-shadow: inset 0 0 0 1px rgba($ring, 0.2);
+  // green, yellow, cyan, gray, sky blue and rose: a deep shade of the colour itself reads better
+  // than white
+  &.dark-number {
+    color: rgba(0, 0, 0, 0.78);
+  }
+
+  // the colour of the current layer: a ring clear of the swatch, inside the cell
+  .current & {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+
+  @include touch-sized {
+    width: $chip-touch;
+    height: $chip-touch;
+    border-radius: 8px;
+    font-size: 12px;
   }
 }
 
-// a layer uses this colour
-.dot {
-  position: absolute;
-  inset: 0;
-  width: 6px;
-  height: 6px;
-  margin: auto;
-  border-radius: 50%;
-  background: #ffffff;
-
-  &.dark {
-    background: $ring;
-  }
+.number {
+  pointer-events: none;
 }
 
 .divider {
-  flex: 0 0 1px;
+  flex: none;
   width: 1px;
   height: 16px;
   margin: 0 4px;
-  background: variables.$panelBorderColor;
+  background-color: rgba(255, 255, 255, 0.3);
 }
 
-.more {
-  color: variables.$secondary-gray;
-
-  svg {
-    width: 16px;
-    height: 16px;
-    fill: currentColor;
-  }
-
-  &:enabled:hover,
-  &[aria-expanded='true'] {
-    color: $ring;
-    background: #e8e8e8;
-  }
-
-  // a swatch inside is in use
-  .badge {
-    position: absolute;
-    top: 2px;
-    right: 2px;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: $ring;
-  }
-}
-
-.overflow {
-  --swatch-surface: #ffffff;
-
+.anchor {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  // eight cells a row
-  max-width: $cell * 8;
+  flex: none;
 }
 
-.popover {
-  :global(.ant-popover-inner) {
-    padding: 8px;
+.move svg {
+  width: 20px;
+  height: 20px;
+}
+
+// The Move to list: all twenty colours in two rows of ten, on the white popover surface. It keeps
+// the 32 px cells on touch screens too, so ten still fit across a phone.
+.popover :global(.ant-popover-inner) {
+  padding: 8px;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(10, $cell);
+  row-gap: 4px;
+
+  .cell {
+    // the swatch on top, the in-use dot under it
+    align-items: flex-start;
+    width: $cell;
+    height: 40px;
+    padding-top: 4px;
+
+    &:enabled:hover {
+      background-color: rgba(0, 0, 0, 0.06);
+    }
+
+    &:enabled:active {
+      background-color: rgba(0, 0, 0, 0.1);
+    }
+
+    &:focus-visible {
+      outline-offset: 0;
+      box-shadow: none;
+    }
   }
+
+  .chip {
+    width: $chip;
+    height: $chip;
+    border-radius: 6px;
+    box-shadow: none;
+    font-size: 11px;
+  }
+
+  .current .chip {
+    outline-color: variables.$primary-gray;
+  }
+}
+
+// a layer has this colour
+.in-use {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background-color: variables.$primary-gray;
 }

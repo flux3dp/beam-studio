@@ -33,6 +33,8 @@ describe('layer colour bar strings', () => {
       expect(labels.color_new_layer).toContain('%(color)s');
       expect(labels.layer_unavailable).toContain('%s');
       expect(labels.current_layer).toContain('%s');
+      expect(labels.numbered_color).toContain('%(color)s');
+      expect(labels.numbered_color).toContain('%(number)d');
     }
   });
 

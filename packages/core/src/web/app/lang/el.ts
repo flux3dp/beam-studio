@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (τρέχον στρώμα)',
     layer_unavailable: 'Το στρώμα «%s» είναι κλειδωμένο ή κρυφό. Ξεκλειδώστε το και εμφανίστε το για να μετακινήσετε αντικείμενα σε αυτό.',
-    more: 'Περισσότερα χρώματα',
     separator: ', ',
     title: 'Γραμμή χρωμάτων στρώματος',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Ενημέρωση προεπισκόπησης…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Ανάλυση',
     values: {
       detailed: 'Εξαιρετικά Λεπτό',

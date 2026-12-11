@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (현재 레이어)',
     layer_unavailable: '“%s” 레이어가 잠겨 있거나 숨겨져 있습니다. 개체를 옮기려면 잠금을 해제하고 표시하세요.',
-    more: '더 많은 색상',
     separator: ', ',
     title: '레이어 색상 막대',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: '미리보기 업데이트 중…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: '해상도',
     values: {
       detailed: '초정밀',

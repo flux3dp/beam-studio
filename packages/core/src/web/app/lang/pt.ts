@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (camada atual)',
     layer_unavailable: 'A camada “%s” está bloqueada ou oculta. Desbloqueie e mostre a camada para mover objetos para ela.',
-    more: 'Mais cores',
     separator: ', ',
     title: 'Barra de cores das camadas',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Atualizando pré-visualização…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolução',
     values: {
       detailed: 'Ultra Fino',

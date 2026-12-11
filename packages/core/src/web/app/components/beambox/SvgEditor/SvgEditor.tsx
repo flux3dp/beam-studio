@@ -37,7 +37,6 @@ import MobileGenerators from '../../Generators/mobile/MobileGenerators';
 
 import Banner from './Banner';
 import CanvasControl from './CanvasControl';
-import DpiInfo from './DpiInfo';
 import ElementTitle from './ElementTitle';
 import EmptyCanvasHint from './EmptyCanvasHint';
 import FileDropOverlay from './FileDropOverlay';
@@ -48,7 +47,7 @@ import Ruler from './Ruler';
 import SelectionStatus from './SelectionStatus';
 import styles from './SvgEditor.module.scss';
 import TimeEstimationButton from './TimeEstimationButton';
-import useDpiClearance from './useDpiClearance';
+import useOverlayClearance from './useOverlayClearance';
 import Workarea from './Workarea';
 
 const SvgEditor = (): ReactNode => {
@@ -58,11 +57,9 @@ const SvgEditor = (): ReactNode => {
   const colorBar = useLayerColorBarVisible();
   const osName = useMemo(() => getOS(), []);
   const guidanceRef = useRef<HTMLDivElement>(null);
-  const bottomRightRef = useRef<HTMLDivElement>(null);
-  const controlsRef = useRef<HTMLDivElement>(null);
-  const dpiWrapperRef = useRef<HTMLDivElement>(null);
+  const overlaysRef = useRef<HTMLDivElement>(null);
 
-  useDpiClearance(bottomRightRef, controlsRef, dpiWrapperRef, mode !== CanvasMode.PathPreview);
+  useOverlayClearance(overlaysRef, mode !== CanvasMode.PathPreview);
 
   useLayoutEffect(() => {
     const guidance = guidanceRef.current;
@@ -170,12 +167,13 @@ const SvgEditor = (): ReactNode => {
           {mode !== CanvasMode.PathPreview && (
             <>
               {!isMobile && <PreviewFloatingBar />}
-              <div className={styles['bottom-right']}>
-                <div className={styles.readouts} ref={bottomRightRef}>
-                  <div className={styles['dpi-wrapper']} data-canvas-obstacle ref={dpiWrapperRef}>
-                    {!innerEngraving && <DpiInfo />}
+              <div className={styles['bottom-right']} ref={overlaysRef}>
+                <div className={styles.readouts}>
+                  {/* the layer colour pill, at the left; the resolution is in the layer parameters */}
+                  <div className={styles['layer-colors']} data-canvas-obstacle>
+                    {colorBar && <LayerColorBar />}
                   </div>
-                  <div className={styles.controls} data-canvas-obstacle ref={controlsRef}>
+                  <div className={styles.controls} data-canvas-obstacle>
                     <TimeEstimationButtonContextProvider>
                       <TimeEstimationButton />
                       <CanvasControl />
@@ -191,7 +189,6 @@ const SvgEditor = (): ReactNode => {
             </>
           )}
         </div>
-        {colorBar && mode !== CanvasMode.PathPreview && <LayerColorBar />}
         <div className={styles['invisible-tools']}>
           <div id="tool_import" style={{ display: 'none' }} />
           {/* focused by text editing (textactions); kept out of the Tab order so Tab never lands off-screen */}

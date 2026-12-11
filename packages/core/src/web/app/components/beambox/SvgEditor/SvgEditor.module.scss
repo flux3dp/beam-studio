@@ -173,13 +173,12 @@
   }
 }
 
-.dpi-wrapper {
+.layer-colors {
   // Wrapping into a row above the controls happens during layout, including the very first Fit.
-  position: relative;
   flex: none;
+  display: flex;
   width: max-content;
   max-width: 100%;
-  bottom: var(--dpi-bottom, 0px);
 
   &:empty {
     display: none;

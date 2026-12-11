@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (lapisan saat ini)',
     layer_unavailable: 'Lapisan “%s” terkunci atau tersembunyi. Buka kunci dan tampilkan lapisan untuk memindahkan objek ke sana.',
-    more: 'Warna lainnya',
     separator: ', ',
     title: 'Bilah Warna Lapisan',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Memperbarui pratinjau…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolusi',
     values: {
       detailed: 'Ultra Halus',

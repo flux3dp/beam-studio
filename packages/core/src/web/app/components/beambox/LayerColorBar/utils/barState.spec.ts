@@ -15,7 +15,7 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
 }));
 
 import type { BarLayer } from './barState';
-import { buildSwatches, getBarLayers, resolveTarget } from './barState';
+import { buildSwatches, getBarLayers, getPillSwatches, isBarLayer, resolveTarget } from './barState';
 
 const makeLayer = (
   name: string,
@@ -79,6 +79,18 @@ describe('getBarLayers', () => {
   });
 });
 
+describe('isBarLayer', () => {
+  test('a laser layer that is not full colour', () => {
+    expect(isBarLayer(makeLayer('Laser', { module: LayerModule.LASER_UNIVERSAL }).getGroup())).toBe(true);
+    expect(isBarLayer(makeLayer('Saved without a module', {}).getGroup())).toBe(true);
+    expect(isBarLayer(makeLayer('Print', { fullcolor: true, module: LayerModule.PRINTER }).getGroup())).toBe(false);
+    expect(isBarLayer(makeLayer('UV', { module: LayerModule.UV_PRINT }).getGroup())).toBe(false);
+    expect(isBarLayer(makeLayer('Full', { fullcolor: true, module: LayerModule.LASER_UNIVERSAL }).getGroup())).toBe(
+      false,
+    );
+  });
+});
+
 describe('resolveTarget', () => {
   test('no layer of that colour: a new layer', () => {
     expect(resolveTarget('#B53031', [barLayer('Layer 1', '#333333')], 'Layer 1')).toEqual({ type: 'new' });
@@ -121,9 +133,18 @@ describe('buildSwatches', () => {
       current: true,
       key: 'black',
       layers: ['Layer 1'],
+      number: 1,
       target: { name: 'Layer 1', type: 'layer' },
     });
-    expect(palette[1]).toEqual({ color: '#215CB6', current: false, key: 'blue', layers: [], target: { type: 'new' } });
+    expect(palette[1]).toEqual({
+      color: '#215CB6',
+      current: false,
+      key: 'blue',
+      layers: [],
+      number: 2,
+      target: { type: 'new' },
+    });
+    expect(palette.map(({ number }) => number)).toEqual(Array.from({ length: 20 }, (_, index) => index + 1));
     expect(palette.filter(({ layers }) => layers.length)).toHaveLength(1);
   });
 
@@ -158,6 +179,7 @@ describe('buildSwatches', () => {
         current: true,
         key: null,
         layers: ['#FF0000', 'Red again'],
+        number: null,
         target: { name: 'Red again', type: 'layer' },
       },
       {
@@ -165,6 +187,7 @@ describe('buildSwatches', () => {
         current: false,
         key: null,
         layers: ['Old default'],
+        number: null,
         target: { name: 'Old default', type: 'blocked' },
       },
     ]);
@@ -177,5 +200,46 @@ describe('buildSwatches', () => {
     expect(extra).toEqual([]);
     expect(palette.every(({ layers: names }) => names.length === 1)).toBe(true);
     expect(palette.filter(({ current }) => current).map(({ key }) => key)).toEqual(['teal']);
+  });
+});
+
+describe('getPillSwatches', () => {
+  const pill = (layers: BarLayer[], current: string) =>
+    getPillSwatches(buildSwatches(layers, current)).map(({ color, current: isCurrent, number }) => ({
+      color,
+      current: isCurrent,
+      number,
+    }));
+
+  test('a new document: black 1 only, the default layer', () => {
+    expect(pill([barLayer('Layer 1', '#333333')], 'Layer 1')).toEqual([{ color: '#333333', current: true, number: 1 }]);
+  });
+
+  test('only the colours in use, in palette order whatever the layer order, then the colours outside the palette', () => {
+    expect(
+      pill(
+        [
+          barLayer('Imported', '#FF6600'),
+          barLayer('Cut', '#B53031'),
+          barLayer('Engrave', '#333333'),
+          barLayer('Teal', '#267D81'),
+          barLayer('Cut 2', '#B53031'),
+        ],
+        'Cut 2',
+      ),
+    ).toEqual([
+      { color: '#333333', current: false, number: 1 },
+      { color: '#B53031', current: true, number: 3 },
+      { color: '#267D81', current: false, number: 20 },
+      { color: '#FF6600', current: false, number: null },
+    ]);
+  });
+
+  test('black leaves the pill when no layer has it any more', () => {
+    expect(pill([barLayer('Layer 2', '#B53031')], 'Layer 2')).toEqual([{ color: '#B53031', current: true, number: 3 }]);
+  });
+
+  test('no laser layer at all (printing layers only): black 1 stays as the way to a new laser layer', () => {
+    expect(pill([], 'Print')).toEqual([{ color: '#333333', current: false, number: 1 }]);
   });
 });

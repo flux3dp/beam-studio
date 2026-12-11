@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s (nykyinen taso)',
     layer_unavailable: 'Taso ”%s” on lukittu tai piilotettu. Avaa lukitus ja näytä taso siirtääksesi objekteja siihen.',
-    more: 'Lisää värejä',
     separator: ', ',
     title: 'Tasovärien palkki',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'Päivitetään esikatselua…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Tarkkuus',
     values: {
       detailed: 'Ultra Hieno',

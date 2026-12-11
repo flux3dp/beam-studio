@@ -2649,7 +2649,6 @@ const lang: ILang = {
     },
     current_layer: '%s (capa actual)',
     layer_unavailable: 'La capa «%s» está bloqueada u oculta. Desbloquéela y muéstrela para mover objetos a ella.',
-    more: 'Más colores',
     separator: ', ',
     title: 'Barra de colores de capa',
   },
@@ -3748,7 +3747,6 @@ const lang: ILang = {
     updating_preview: 'Actualizando vista previa…',
   },
   resolution: {
-    readout: '%(title)s: %(dpi)s DPI',
     title: 'Resolución',
     values: {
       detailed: 'Detallada',

@@ -2650,7 +2650,6 @@ const lang: ILang = {
     },
     current_layer: '%s（現在のレイヤー）',
     layer_unavailable: 'レイヤー「%s」はロックまたは非表示になっています。オブジェクトを移動するには、ロックを解除して表示してください。',
-    more: 'その他の色',
     separator: '、',
     title: 'レイヤーカラーバー',
   },
@@ -3749,7 +3748,6 @@ const lang: ILang = {
     updating_preview: 'プレビューを更新中…',
   },
   resolution: {
-    readout: '%(title)s：%(dpi)s DPI',
     title: '解像度',
     values: {
       detailed: 'ウルトラファイン',
