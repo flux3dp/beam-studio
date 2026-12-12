@@ -9,6 +9,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import dialogCaller from '@core/app/actions/dialog-caller';
+import GeneratorArtwork from '@core/app/components/Generators/GeneratorArtwork';
 import showMaterialTestGenerator from '@core/app/components/Generators/showMaterialTestGenerator';
 import tutorialController from '@core/app/components/tutorials/tutorialController';
 import { getAddOnInfo } from '@core/app/constants/addOn';
@@ -17,7 +18,6 @@ import type { LayerModuleType } from '@core/app/constants/layer-module/layer-mod
 import { laserModules, LayerModule, UVModules } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import tutorialConstants from '@core/app/constants/tutorial-constants';
-import GeneratorIcons from '@core/app/icons/generator/GeneratorIcons';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
@@ -474,7 +474,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                       type="button"
                     >
                       <span aria-hidden className={styles['generator-icon']}>
-                        <GeneratorIcons.Material />
+                        <GeneratorArtwork id="material-test" />
                       </span>
                       <span>{fullLang.generators.material_test_generator}</span>
                     </button>

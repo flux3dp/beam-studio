@@ -239,6 +239,7 @@ describe('ConfigPanel: Material Test Generator link', () => {
     expect(link).not.toHaveClass('ant-btn');
     expect(link.firstElementChild).toHaveAttribute('aria-hidden');
     expect(link.firstElementChild).toHaveClass('generator-icon');
+    expect(link.querySelector('img')).toHaveAttribute('src', 'core-img/generators/material-test.webp');
     fireEvent.click(link);
     expect(mockShowMaterialTestGenerator).toHaveBeenCalledWith(false, expect.any(Function));
     // closing returns focus to the link
