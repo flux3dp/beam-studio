@@ -263,6 +263,8 @@ describe('auto-save-helper', () => {
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
 
       expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
+      // a timer must not end what the user is in the middle of (pen, node editing, shape transform)
+      expect(mockGenerateBeamBuffer).toHaveBeenCalledWith({ keepEditing: true });
       // Writes the generated buffer to a .beam file in the configured directory.
       expect(mockWriteStream).toHaveBeenCalledWith(
         expect.stringContaining('/docs/Beam Studio/auto-save/beam-studio autosave-'),
