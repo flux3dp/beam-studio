@@ -1,6 +1,11 @@
 import { collectLayers, restoreSymbolReferences } from './localVectors';
 
 const mockSimulate = jest.fn();
+const mockOutlineText = jest.fn();
+
+jest.mock('@core/helpers/svg-preprocessing/text', () => ({
+  outlineText: (doc: Document) => mockOutlineText(doc),
+}));
 
 jest.mock('@core/app/stores/globalPreferenceStore', () => ({ useGlobalPreferenceStore: { getState: () => ({}) } }));
 jest.mock('@core/app/svgedit/canvases/scope', () => ({ pruneToCanvas: jest.fn() }));
@@ -16,6 +21,35 @@ jest.mock('@core/helpers/svg-preprocessing/client', () => ({
 const scene = (body: string) =>
   new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + body + '</svg>', 'image/svg+xml')
     .documentElement;
+
+it('outlines legacy material chart labels without changing the source spans or their placement', async () => {
+  const svg = scene(`
+    <g class="layer"><text text-anchor="undefined" fill="#000">
+      <tspan id="svg_668" vector-effect="non-scaling-stroke" x="23" y="17">P50</tspan>
+    </text></g>`);
+  const original = svg.outerHTML;
+
+  mockOutlineText.mockImplementationOnce((doc: Document) => {
+    const span = doc.querySelector('tspan')!;
+
+    expect(span.hasAttribute('id')).toBe(false);
+    expect(span.hasAttribute('vector-effect')).toBe(false);
+    expect(span.getAttribute('x')).toBe('23');
+    expect(span.getAttribute('y')).toBe('17');
+    expect(span.textContent).toBe('P50');
+
+    const path = doc.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+    path.setAttribute('d', 'M23 17h10v10z');
+    path.setAttribute('fill', '#000');
+    doc.querySelector('text')!.replaceWith(path);
+  });
+
+  const layers = await collectLayers(svg, new AbortController().signal);
+
+  expect(new TextDecoder().decode(layers[0].xml)).toContain('M23 17h10v10z');
+  expect(svg.outerHTML).toBe(original);
+});
 
 it('keeps layer order, repeats, travel setting and references without mutating the original', async () => {
   const svg = scene(`

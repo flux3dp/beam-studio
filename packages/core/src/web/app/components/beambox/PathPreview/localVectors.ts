@@ -16,6 +16,7 @@ import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { copyForBackgroundSave } from '@core/app/svgedit/selection/tempGroupFreeScene';
 import { simulate, type SimulationLayer } from '@core/helpers/svg-preprocessing/client';
+import { outlineText } from '@core/helpers/svg-preprocessing/text';
 import { isSvgPreprocessingEnabled } from '@core/helpers/svgPreprocessingPreference';
 
 import { printLayer } from './localPrint';
@@ -164,7 +165,6 @@ export async function collectLayers(
     }
 
     if (item.localName === 'text') {
-      const { outlineText } = await import('@core/helpers/svg-preprocessing/text');
       const doc = document.implementation.createDocument(NS.SVG, 'svg', null);
       const text = doc.importNode(item, true);
 
@@ -174,12 +174,17 @@ export async function collectLayers(
         text.setAttribute('font-family', 'Arial');
       }
 
-      for (const span of text.querySelectorAll('tspan[vector-effect="non-scaling-stroke"]')) {
-        span.removeAttribute('vector-effect');
+      // A detached label has no external references. Legacy BVG files give
+      // each span an editor ID, which the strict import outliner cannot keep.
+      for (const span of text.querySelectorAll('tspan')) {
+        span.removeAttribute('id');
+
+        if (span.getAttribute('vector-effect') === 'non-scaling-stroke') span.removeAttribute('vector-effect');
       }
       doc.documentElement.append(text);
       await outlineText(doc, async () => undefined);
-      signal.throwIfAborted();
+
+      if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
 
       const path = doc.documentElement.firstElementChild;
 
