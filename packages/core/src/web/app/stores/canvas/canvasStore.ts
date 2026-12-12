@@ -19,7 +19,8 @@ export type CanvasMouseOperationMode =
   | 'rect'
   | 'select'
   | 'text'
-  | 'textedit'; // intermediate ?
+  | 'textedit' // intermediate ?
+  | 'warp';
 
 /**
  * Modes that represent ongoing operations, usually intermediate states
@@ -30,7 +31,8 @@ export type CanvasMouseIntermediateMode =
   | 'drag-rotary-axis'
   | 'multiselect'
   | 'resize'
-  | 'rotate';
+  | 'rotate'
+  | 'shear';
 export type CanvasMouseMode = CanvasMouseIntermediateMode | CanvasMouseOperationMode;
 
 export type CanvasDrawerMode = 'ai-chat' | 'ai-generate' | 'element-panel' | 'generator' | 'none' | 'object-list';

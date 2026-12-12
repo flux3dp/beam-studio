@@ -1,0 +1,60 @@
+@use '@core/styles/variables' as variables;
+
+.mesh {
+  user-select: none;
+}
+
+.net,
+.edge {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+  pointer-events: none;
+  stroke: #2976aa;
+}
+.net {
+  stroke-dasharray: 4 4;
+  opacity: 0.55;
+}
+.handle {
+  cursor: move;
+  touch-action: none;
+  .dot {
+    fill: white;
+    stroke: #2976aa;
+    vector-effect: non-scaling-stroke;
+  }
+  &:focus-visible .dot {
+    fill: #2976aa;
+    stroke: black;
+  }
+}
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.body,
+.panel {
+  display: grid;
+  gap: 12px;
+}
+
+// in the object panel's place, which has no padding of its own
+.panel {
+  padding: 12px;
+}
+
+.mobile {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 8px;
+  right: 8px;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: variables.$backgroundColor;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+}

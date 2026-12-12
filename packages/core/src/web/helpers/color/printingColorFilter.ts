@@ -12,6 +12,18 @@ type PrintingColorKey = keyof typeof printingColorMap;
 
 const getFilterId = (colorKey: PrintingColorKey): string => `printing-color-filter-${colorKey}`;
 
+const getPrintingColorKey = (image: Element): null | PrintingColorKey => {
+  const ink = image.getAttribute('data-color') as null | PrintingColorKey;
+
+  return ink && Object.hasOwn(printingColorMap, ink) ? ink : null;
+};
+
+export const getPrintingColorFilterId = (image: Element): null | string => {
+  const key = getPrintingColorKey(image);
+
+  return key && getFilterId(key);
+};
+
 const ensurePrintingColorFilter = (colorKey: PrintingColorKey): string => {
   const filterId = getFilterId(colorKey);
   const defs = findDefs();
@@ -42,9 +54,9 @@ const ensurePrintingColorFilter = (colorKey: PrintingColorKey): string => {
  * using global filters in svg defs; removes the filter attribute for other images.
  */
 export const updatePrintingColorFilter = (image: Element): void => {
-  const colorKey = image.getAttribute('data-color') as null | PrintingColorKey;
+  const colorKey = getPrintingColorKey(image);
 
-  if (colorKey && printingColorMap[colorKey]) {
+  if (colorKey) {
     image.setAttribute('filter', `url(#${ensurePrintingColorFilter(colorKey)})`);
   } else {
     image.removeAttribute('filter');

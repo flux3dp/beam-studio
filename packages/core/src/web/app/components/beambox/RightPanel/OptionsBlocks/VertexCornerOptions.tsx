@@ -4,7 +4,6 @@ import { Select } from 'antd';
 import classNames from 'classnames';
 
 import constant from '@core/app/actions/beambox/constant';
-import english from '@core/app/lang/en';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { cornerAttribute, cornerSelection } from '@core/app/svgedit/vertexCorners/model';
 import type { CornerStyle } from '@core/app/svgedit/vertexCorners/utils/geometry';
@@ -30,9 +29,7 @@ interface VertexCornerOptionsProps {
 }
 
 export default function VertexCornerOptions({ className, elem, selected }: VertexCornerOptionsProps) {
-  const t =
-    useI18n().beambox.right_panel.object_panel.option_panel.vertex_corners ??
-    english.beambox.right_panel.object_panel.option_panel.vertex_corners!;
+  const t = useI18n().beambox.right_panel.object_panel.option_panel.vertex_corners;
   const unitId = useId();
   const isInch = useStorageStore((state) => state.isInch);
   const [, refresh] = useReducer((n: number) => n + 1, 0);

@@ -154,7 +154,8 @@ const startAutoSave = (): void => {
 
         const target = fs.join(directory, getFilename());
         const epoch = unsavedEpoch;
-        const buffer = await generateBeamBuffer();
+        // a backup on a timer must not put away the pen, node editing or a shape transform being made
+        const buffer = await generateBeamBuffer({ keepEditing: true });
 
         fs.writeStream(target, 'w', [buffer]);
 

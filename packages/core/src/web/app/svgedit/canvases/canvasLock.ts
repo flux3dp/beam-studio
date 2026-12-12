@@ -1,7 +1,9 @@
+import { finishWarp } from '@core/app/svgedit/warp/draft';
+
 /**
  * Outputs being prepared (Go, an exported task, a frame session, Path Preview, a Dashboard that
  * reruns a variable-text job) read the active canvas's layers, so the active canvas must not change
- * under them. Dependency-free so the output code can hold it without loading the editor.
+ * under them. The transient-draft store can be settled without loading the graphics editor.
  */
 let locks = 0;
 
@@ -9,6 +11,8 @@ export const isCanvasSwitchLocked = (): boolean => locks > 0;
 
 /** Keep the active canvas fixed until the returned release is called. Releasing twice does nothing. */
 export const acquireCanvasLock = (): (() => void) => {
+  finishWarp();
+
   let isReleased = false;
 
   locks += 1;

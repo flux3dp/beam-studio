@@ -19,6 +19,7 @@ import { getMouseMode, setCursor, setMouseMode } from '@core/app/stores/canvas/u
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
+import { leaveWarpAt, useWarpDraft } from '@core/app/svgedit/warp/draft';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { setupPreviewMode } from '@core/helpers/device/camera/previewMode';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -113,6 +114,15 @@ const mouseSelectModeCmds = Array.of<ICommand>();
 const mouseDown = async (evt: MouseEvent) => {
   if (checkShouldIgnore() || svgCanvas.spaceKey || evt.button === MouseButtons.Mid) return;
 
+  if (useWarpDraft.getState().draft?.grip || (evt.target as Element)?.closest?.('#warp-overlay')) return;
+
+  if (useWarpDraft.getState().draft) {
+    // The touch dispatcher decides between a tap and a two-finger pan after touchstart.
+    if (evt.type.startsWith('touch')) return;
+
+    if (!leaveWarpAt(evt)) return;
+  }
+
   // Check if the element in the clipboard can be pasted
   hasClipboardData().then((paste) => {
     workareaEvents.emit('update-context-menu', { paste });
@@ -175,7 +185,7 @@ const mouseDown = async (evt: MouseEvent) => {
 
     if (gripType === 'rotate') {
       // rotating
-      angleOffset = +grip.getAttribute('data-angleOffset')! || 90;
+      angleOffset = Number(grip.getAttribute('data-angleOffset') ?? 90);
       setMouseMode('rotate');
     } else if (gripType === 'resize') {
       // resizing
@@ -675,6 +685,8 @@ const onResizeMouseMove = (evt: MouseEvent, selected: SVGElement, x: number, y: 
 // in this function we do not record any state changes yet (but we do update
 // any elements that are still being created, moved or resized on the svgCanvas)
 const mouseMove = (evt: MouseEvent) => {
+  if (useWarpDraft.getState().draft || (evt.target as Element)?.closest?.('#warp-overlay')) return;
+
   if (evt.button === MouseButtons.Mid || svgCanvas.spaceKey) return;
 
   const started = svgCanvas.getStarted();
@@ -970,6 +982,8 @@ const mouseMove = (evt: MouseEvent) => {
 // this is done in when we recalculate the selected dimensions()
 
 const mouseUp = async (evt: MouseEvent, blocked = false) => {
+  if (useWarpDraft.getState().draft || (evt.target as Element)?.closest?.('#warp-overlay')) return;
+
   autoAlign.clearAlignLines();
 
   const rightClick = evt.button === MouseButtons.Right;
@@ -1228,7 +1242,12 @@ const mouseUp = async (evt: MouseEvent, blocked = false) => {
           setMouseMode('select');
           t = evt.target;
 
-          if (
+          const alreadySelected =
+            currentMode === 'select' && !tempJustSelected && !moved && !evt.shiftKey && !evt.altKey && !blocked;
+
+          if (alreadySelected && (evt.detail ?? 1) < 2 && selectedElements.length === 1) {
+            void svgCanvas.selectorManager.requestSelector(selectedElements[0])?.toggleShearGrips();
+          } else if (
             selectedElements[0].nodeName === 'path' &&
             selectedElements[1] == null &&
             // licensed artwork is not ours to reshape, so a second click leaves it selected
@@ -1465,9 +1484,25 @@ const mouseEnter = (evt: MouseEvent) => {
 };
 
 const dblClick = (evt: MouseEvent) => {
+  if (useWarpDraft.getState().draft || (evt.target as Element)?.closest?.('#warp-overlay')) return;
+
   const currentMode = getMouseMode();
   const mouseTarget: Element = svgCanvas.getMouseTarget(evt);
   const { tagName } = mouseTarget;
+  const selected = selectionManager.getSelectedElements()[0];
+
+  if (selected) svgCanvas.selectorManager.requestSelector(selected)?.cancelGripClick();
+
+  if (
+    currentMode === 'select' &&
+    selected === mouseTarget &&
+    tagName === 'path' &&
+    !isNounProjectElement(mouseTarget)
+  ) {
+    svgCanvas.pathActions.toEditMode(mouseTarget);
+
+    return;
+  }
 
   if (!['preview_color', 'text', 'textedit'].includes(currentMode)) {
     if (tagName === 'text') {

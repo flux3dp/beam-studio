@@ -3,6 +3,7 @@ import { canSwitchCanvas, prepareCanvasChange } from '@core/app/svgedit/canvases
 import { getCommandLayerGroups, getRedoCanvas, getUndoCanvas } from '@core/app/svgedit/canvases/historyCanvas';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { cancelWarp } from '@core/app/svgedit/warp/draft';
 import shortcuts, { isFocusingOnInputs } from '@core/helpers/shortcuts';
 
 import undoManager from '../undoManager';
@@ -20,6 +21,8 @@ const selectStepLayers = (command: null | object | undefined): void => {
 };
 
 export const undo = ({ checkFocus = true, checkShortCutsScope = true }: Options = {}): void => {
+  if (cancelWarp()) return;
+
   if (checkShortCutsScope && !shortcuts.isInBaseScope()) return;
 
   if (checkFocus && isFocusingOnInputs()) {
@@ -55,6 +58,8 @@ export const undo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
 };
 
 export const redo = ({ checkFocus = true, checkShortCutsScope = true }: Options = {}): void => {
+  if (cancelWarp()) return;
+
   if (checkShortCutsScope && !shortcuts.isInBaseScope()) return;
 
   if (checkFocus && isFocusingOnInputs()) {
