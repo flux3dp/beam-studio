@@ -15,6 +15,7 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import NS from '@core/app/constants/namespaces';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { BITMAP_USE } from '@core/app/svgedit/bitmapInstances/model';
 import { acquireCanvasLock } from '@core/app/svgedit/canvases/canvasLock';
 import selectionManager from '@core/app/svgedit/selection';
 import findDefs from '@core/app/svgedit/utils/findDef';
@@ -239,7 +240,7 @@ const getCanvasImage = async (negative = false): Promise<Blob | null> => {
 
   symbolMaker.switchImageSymbolForAll(true);
   allLayers.forEach((layer) => {
-    const images = layer.querySelectorAll('image');
+    const images = layer.querySelectorAll(`image, ${BITMAP_USE}`);
 
     images.forEach((image) => {
       const x = image.getAttribute('x');

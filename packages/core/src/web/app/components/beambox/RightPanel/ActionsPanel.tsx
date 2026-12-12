@@ -24,6 +24,7 @@ import { textButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
 import { isMobile } from '@core/app/stores/screenStore';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { autoFit } from '@core/app/svgedit/operations/autoFit';
@@ -695,7 +696,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, typeOverride }: Props): React.
     const conversionButtons: React.JSX.Element[] = [];
     const optimizationButtons: React.JSX.Element[] = [];
 
-    if (children.some((child) => child.nodeName === 'use')) {
+    if (children.some((child) => child.nodeName === 'use' && !isBitmapUse(child))) {
       const isDisassembleDisabled = children.every((child) => getVariableTextType(child) !== VariableTextType.NONE);
 
       actionButtons.push(

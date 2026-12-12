@@ -1,5 +1,6 @@
 import { match, P } from 'ts-pattern';
 
+import { isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import selectionManager from '@core/app/svgedit/selection';
 import {
@@ -34,16 +35,19 @@ export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | 
       .with({ children: { length: P.not(0) }, tagName: 'g' }, (elem) => {
         groups.push(elem);
       })
-      .with({ tagName: 'use' }, async (element) => {
-        const { command: subCommand, path } = await convertUseToPath({ element });
+      .when(
+        (elem) => elem.tagName === 'use' && !isBitmapUse(elem),
+        async (element) => {
+          const { command: subCommand, path } = await convertUseToPath({ element });
 
-        if (subCommand) {
-          command.addSubCommand(subCommand);
-        }
+          if (subCommand) {
+            command.addSubCommand(subCommand);
+          }
 
-        elementsToOffset.push(path!);
-      })
-      .with({ tagName: 'image' }, async (element) => {
+          elementsToOffset.push(path!);
+        },
+      )
+      .when(isBitmap, async (element) => {
         const { command: subCommand, rect } = generateImageRect(element as SVGImageElement);
         const { path } = convertSvgToPath(rect!, { parentCmd: subCommand });
 

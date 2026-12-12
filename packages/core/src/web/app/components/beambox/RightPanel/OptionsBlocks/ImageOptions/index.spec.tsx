@@ -13,7 +13,9 @@ jest.mock('@core/helpers/hooks/useWorkarea', () => () => 'fpm1');
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({
   useInnerEngravingActive: () => mockUseInnerEngravingActive(),
 }));
+jest.mock('@core/app/svgedit/selection', () => ({ selectOnly: jest.fn() }));
 jest.mock('@core/app/svgedit/history/history', () => ({
+  ...jest.requireActual('@core/app/svgedit/history/history'),
   BatchCommand: jest.fn(() => ({ addSubCommand: mockBatchAddSubCommand, isEmpty: () => false })),
 }));
 jest.mock('@core/app/svgedit/history/undoManager', () => ({

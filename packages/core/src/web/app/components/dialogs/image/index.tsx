@@ -4,6 +4,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { dpmm } from '@core/app/actions/beambox/constant';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import { isBitmap, originalUrl } from '@core/app/svgedit/bitmapInstances/model';
 import selectionManager from '@core/app/svgedit/selection';
 import { getCurrentUser } from '@core/helpers/api/flux-id';
 import i18n from '@core/helpers/i18n';
@@ -20,9 +21,9 @@ import UpscaleModal from './UpscaleModal';
 const getProps = (elem?: SVGImageElement) => {
   const element = elem ?? selectionManager.getSelectedElements()[0];
 
-  if (!element || element.tagName !== 'image') return;
+  if (!element || !isBitmap(element)) return;
 
-  const src = element.getAttribute('origImage') || element.getAttribute('xlink:href');
+  const src = originalUrl(element);
 
   if (!src) return;
 

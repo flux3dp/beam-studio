@@ -1,4 +1,5 @@
 import constant from '@core/app/actions/beambox/constant';
+import { expandBitmapUses } from '@core/app/svgedit/bitmapInstances/scene';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import getUtilWS from '@core/helpers/api/utils-ws';
@@ -16,6 +17,8 @@ const layerToImage = async (
 }> => {
   const { blendKWithCmy = false, dpmm = 300 / 25.4, isFullColor = false, shapesOnly = false } = opt || {};
   const layerClone = layer.cloneNode(true) as SVGGElement;
+
+  expandBitmapUses(layerClone, true);
 
   if (shapesOnly) {
     layerClone.querySelectorAll('image').forEach((image) => image.remove());

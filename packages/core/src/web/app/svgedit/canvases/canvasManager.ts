@@ -11,6 +11,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
+import { releaseBitmaps } from '@core/app/svgedit/bitmapInstances/changes';
 import { remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -316,6 +317,7 @@ export const deleteCanvas = (canvasId: string): boolean => {
 
     group.remove();
     batchCmd.addSubCommand(new history.RemoveElementCommand(group, nextSibling, parentNode!));
+    releaseBitmaps([group], batchCmd);
   });
   // deleting the first row makes the next one the owner of untagged layers
   rebaseFirstCanvas(canvases[0].id, records[0].id, batchCmd);

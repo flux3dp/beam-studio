@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 
 import { useStlStore } from '@core/app/stores/stlStore';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { getWholeGroupId } from '@core/app/svgedit/group/crossLayerGroup';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
 import { isFitText, isParamsLabel } from '@core/app/svgedit/text/textedit/getters';
@@ -79,6 +80,8 @@ const getNodeType = (
         nodeType = 'pass_through_object';
       } else if (isStlObject(elem)) {
         nodeType = 'stl';
+      } else if (isBitmapUse(elem)) {
+        nodeType = 'image';
       } else if (elem.tagName.toLowerCase() !== 'use') {
         nodeType = elem.tagName.toLowerCase() as CanvasNodeType;
       } else if (elem.getAttribute('data-svg') === 'true') {

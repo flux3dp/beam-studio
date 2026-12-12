@@ -6,6 +6,7 @@ import { CanvasElements } from '@core/app/constants/canvasElements';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import type { StlObject } from '@core/app/stores/stlStore';
+import { installBitmaps, snapshotBitmaps } from '@core/app/svgedit/bitmapInstances/copy';
 import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
 import { remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
@@ -179,7 +180,10 @@ export const cloneLayer = (
       const child = children[i] as Element;
 
       if (child.tagName !== 'title') {
-        const copiedElem = drawing.copyElem(child);
+        const refs: Record<string, Element> = {};
+        const copiedElem = drawing.copyElem(snapshotBitmaps(child, refs));
+
+        installBitmaps(copiedElem, batchCmd, (id) => refs[id]);
 
         newLayerElem.appendChild(copiedElem);
         clonedStlObjects.push(...createClonedStlObjects(child, copiedElem));

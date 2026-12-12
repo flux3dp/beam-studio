@@ -1,5 +1,6 @@
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import NS from '@core/app/constants/namespaces';
+import { currentBitmap } from '@core/app/svgedit/bitmapInstances/model';
 import { cancelWarp, finishWarp } from '@core/app/svgedit/warp/draft';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import updateElementColor from '@core/helpers/color/updateElementColor';
@@ -84,7 +85,7 @@ export class SelectionManager {
 
     // now add each element consecutively
     for (let i = elemsToAdd.length - 1; i >= 0; i -= 1) {
-      let elem = elemsToAdd[i];
+      let elem = currentBitmap(elemsToAdd[i]);
 
       if (!elem) {
         continue;
@@ -131,7 +132,7 @@ export class SelectionManager {
 
   multiSelect = (elems: SVGElement[]): void => {
     // a member of a cross-layer group brings the rest of its group along
-    elems = expandToGroups(elems) as SVGElement[];
+    elems = expandToGroups(elems.map(currentBitmap)) as SVGElement[];
     this.clearSelection(true);
     this.addToSelection(elems, true);
 

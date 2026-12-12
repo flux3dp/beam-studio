@@ -6,6 +6,7 @@ import { match } from 'ts-pattern';
 import Constant from '@core/app/actions/beambox/constant';
 import { iconButtonTheme } from '@core/app/constants/antd-config';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { getSelectedGroupAngle } from '@core/app/svgedit/group/crossLayerGroup';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -123,7 +124,7 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
 
       const posVal = val * Constant.dpmm;
 
-      if (!['text', 'use'].includes(elem.tagName)) {
+      if (isBitmapUse(elem) || !['text', 'use'].includes(elem.tagName)) {
         svgCanvas.changeSelectedAttribute(type, posVal, [elem]);
       } else {
         svgCanvas.setSvgElemPosition(type as 'x' | 'y', posVal, elem);
@@ -172,7 +173,7 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       const elemSize = val > 0.1 ? val : 0.1;
       let cmd: ICommand | null = null;
 
-      match(elem?.tagName)
+      match(isBitmapUse(elem) ? 'image' : elem?.tagName)
         .with('ellipse', 'rect', 'image', () => {
           undoManager.beginUndoableChange(type, [elem!]);
           svgCanvas.changeSelectedAttributeNoUndo(type, elemSize, [elem!]);

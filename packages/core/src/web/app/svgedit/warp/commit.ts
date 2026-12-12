@@ -1,3 +1,4 @@
+import { releaseBitmaps } from '@core/app/svgedit/bitmapInstances/changes';
 import { BatchCommand, InsertElementCommand, RemoveElementCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
@@ -40,6 +41,7 @@ export function commit(scene: Scene, revision: number, keepShearGrips = false) {
       el.addEventListener('mouseleave', canvas.handleGenerateSensorArea);
     }
   }
+  releaseBitmaps(scene.roots, batch);
   undoManager.addCommandToHistory(batch);
   selectionManager.multiSelect(scene.templates);
 

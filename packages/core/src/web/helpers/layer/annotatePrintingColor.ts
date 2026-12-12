@@ -1,6 +1,7 @@
 import type { PrintingColors } from '@core/app/constants/color-constants';
 import { colorMap } from '@core/app/constants/color-constants';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { BITMAP_USE } from '@core/app/svgedit/bitmapInstances/model';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 
 import { getData } from './layer-config-helper';
@@ -30,7 +31,7 @@ export const annotatePrintingColor = (): (() => void) => {
 
     if (!colorShortName) return;
 
-    layer.querySelectorAll('image').forEach((image) => {
+    layer.querySelectorAll(`image, ${BITMAP_USE}`).forEach((image) => {
       image.setAttribute('data-color', colorShortName);
       annotatedElments.push(image);
     });

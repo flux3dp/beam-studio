@@ -50,6 +50,7 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStlStore } from '@core/app/stores/stlStore';
+import { bitmapScene, referencedBitmapImages } from '@core/app/svgedit/bitmapInstances/scene';
 import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { isEditableRootChild, isOutsideCanvasScene } from '@core/app/svgedit/canvases/scope';
 import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
@@ -1445,7 +1446,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     let scene: Element;
 
     try {
-      scene = opts.expandDashes ? dashedJobScene(source, canvasId) : source;
+      const prepared = opts.expandDashes ? dashedJobScene(source, canvasId) : source;
+
+      scene = bitmapScene(prepared, canvasId, opts.expandDashes || Boolean(opts.prepareJobScene));
 
       if (!opts.prepareJobScene) return serialize(scene);
 
@@ -1735,13 +1738,14 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // Returns:
   // String or Binary containing image ids and image sources
   this.getImageSource = async () => {
-    const images = $('#svgcontent').find('image').toArray();
-    const ret = {};
+    // Freeze the source references before the first fetch yields to another edit.
+    const images = [...svgcontent.querySelectorAll('image'), ...referencedBitmapImages(svgcontent)].map((image) => ({
+      blobUrl: image.getAttribute('origImage'),
+      id: image.id,
+    }));
+    const ret: Record<string, ArrayBuffer> = {};
 
-    for (let i = 0; i < images.length; i++) {
-      const blobUrl = images[i].getAttributeNS(null, 'origImage');
-      const id = images[i].getAttributeNS(null, 'id');
-
+    for (const { blobUrl, id } of images) {
       if (blobUrl) {
         const res = await fetch(blobUrl);
         const blob = await res.blob();

@@ -1,4 +1,5 @@
 import NS from '@core/app/constants/namespaces';
+import { BITMAP_USE } from '@core/app/svgedit/bitmapInstances/model';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 
 /**
@@ -15,8 +16,8 @@ const convertBitmapToInfilledRect = (): (() => void) => {
   // a frame of a multi-canvas document outlines the active canvas only
   const canvasSelector = getCanvasLayerSelector();
   const images = canvasSelector
-    ? svgcontent.querySelectorAll(`:scope > g.layer${canvasSelector} image`)
-    : svgcontent.querySelectorAll('image');
+    ? svgcontent.querySelectorAll(`:scope > g.layer${canvasSelector} :is(image, ${BITMAP_USE})`)
+    : svgcontent.querySelectorAll(`image, ${BITMAP_USE}`);
   const oldElemMap: Array<{ elem: Element; nextSibling: Node | null; parentNode: Node | null }> = [];
   const newElems: Element[] = [];
 

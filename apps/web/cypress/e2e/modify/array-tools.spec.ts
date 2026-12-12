@@ -17,16 +17,17 @@ describe('array tools', () => {
     cy.findByTestId('row').clear({ force: true }).type('2', { force: true }).blur();
     cy.findByTestId('dx').clear({ force: true }).type('100', { force: true }).blur();
     cy.findByTestId('dy').clear({ force: true }).type('150', { force: true }).blur();
-    cy.findAllByText('Confirm').click();
+    cy.get('button[aria-describedby="array-status"]').should('be.enabled').click();
     // Wait for modal to close
     cy.findByTestId('column').should('not.exist');
   };
 
   it('image', () => {
-    cy.uploadFile('flux.png', 'image/png');
+    cy.uploadImage('flux.png');
     applyArray();
     cy.getElementTitle().should('have.text', 'Multiple Objects');
-    cy.get('g[data-tempgroup="true"]').children('image').should('have.length', '4');
+    cy.get('g[data-tempgroup="true"]').children('use[data-bitmap="1"]').should('have.length', 4);
+    cy.get('#svg_defs symbol[data-bitmap="1"] image').should('have.length', 1);
   });
 
   it('geometry', () => {
@@ -63,7 +64,7 @@ describe('array tools', () => {
   });
 
   it('group', () => {
-    cy.uploadFile('flux.png', 'image/png');
+    cy.uploadImage('flux.png');
     // Create ellipse
     cy.clickToolBtn('Ellipse');
     cy.get('svg#svgcontent').trigger('mousedown', 200, 200, { force: true });
@@ -80,7 +81,11 @@ describe('array tools', () => {
     cy.getElementTitle().should('have.text', 'Multiple Objects');
     // Verify 4 groups were created, each containing an image and ellipse
     cy.get('g[data-tempgroup="true"]').children('g').should('have.length', '4');
-    cy.get('#svgcontent image').should('have.length', '4');
+    cy.get('g[data-tempgroup="true"] > g').each(($group) => {
+      expect($group.find('use[data-bitmap="1"]')).to.have.length(1);
+      expect($group.find('ellipse')).to.have.length(1);
+    });
+    cy.get('#svg_defs symbol[data-bitmap="1"] image').should('have.length', 1);
     cy.get('#svgcontent ellipse').should('have.length', '4');
   });
 

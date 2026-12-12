@@ -1,3 +1,5 @@
+import { releaseBitmaps } from '@core/app/svgedit/bitmapInstances/changes';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
@@ -96,10 +98,12 @@ export const deleteElements = (elems: Element[], isSub = false): IBatchCommand =
       batchCmd.addSubCommand(new history.RemoveElementCommand(elemToRemove, nextSibling!, parent));
     }
 
-    if (elem.tagName === 'use') {
+    if (elem.tagName === 'use' && !isBitmapUse(elem)) {
       deleteUseRef(elem as SVGUseElement, { parentCmd: batchCmd });
     }
   }
+
+  releaseBitmaps(deletedElems, batchCmd);
 
   if (stlObjects.length) {
     syncStlObjectsWithDom(stlObjects);

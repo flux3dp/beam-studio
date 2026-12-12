@@ -9,6 +9,7 @@ import NS from '@core/app/constants/namespaces';
 import { type EngraveDpiOption, getEngraveDpmm } from '@core/app/constants/resolutions';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { expandBitmapUses } from '@core/app/svgedit/bitmapInstances/scene';
 import { pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashedJobScene } from '@core/app/svgedit/dashes/jobScene';
@@ -391,10 +392,8 @@ export async function vectorSimulation(signal: AbortSignal, model?: WorkAreaMode
   pruneToCanvas(copy);
   restoreSymbolReferences(copy);
 
-  if (
-    copy.querySelector('use[data-bitmap="1"]') ||
-    Array.from(copy.querySelectorAll('[data-kerf]')).some((g) => Number(g.getAttribute('data-kerf')) !== 0)
-  ) {
+  if (copy.querySelector('use[data-bitmap="1"]')) expandBitmapUses(copy, true);
+  if (Array.from(copy.querySelectorAll('[data-kerf]')).some((g) => Number(g.getAttribute('data-kerf')) !== 0)) {
     unsupported();
   }
 

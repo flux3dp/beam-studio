@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 
 import tabController from '@core/app/actions/tabController';
 import type { StlObject } from '@core/app/stores/stlStore';
+import { getSymbolImage } from '@core/app/svgedit/bitmapInstances/model';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { ClipboardCore, ClipboardData, ClipboardElement } from '@core/interfaces/Clipboard';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -30,7 +31,9 @@ const serializeElement = ({
   const result: ClipboardElement = {
     attributes: [],
     childNodes: [],
-    innerHTML,
+    // copyElemData restores children recursively. Repeating a bitmap's pixels inside
+    // its parent's markup would double the largest field on the system clipboard.
+    innerHTML: nodeName === 'symbol' ? '' : innerHTML,
     namespaceURI,
     nodeName,
     nodeType,
@@ -58,6 +61,9 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
    */
   private writtenDataId: null | string = null;
 
+  // The same pasted data can be used for hundreds of placements. Decode a portable original once.
+  private bitmapDataId: null | string = null;
+
   /** The meshes re-keyed onto the elements the last `getData()` handed back. */
   private pastedStl: Record<string, StlObject> = {};
 
@@ -71,6 +77,7 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
     };
 
     this.writtenDataId = serializedData.id;
+    this.bitmapDataId = serializedData.id;
     useClipboardStore.getState().reset(serializedData.id);
 
     elems.forEach((elem) => {
@@ -84,9 +91,16 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
     }
 
     // save original image data as base64
-    const origImageUrls = Array.from(
-      new Set(elems.filter((elem) => elem.tagName === 'image').map((elem) => elem.getAttribute('origImage'))),
-    ).filter(Boolean);
+    const images = [...elems, ...Object.values(this.refClipboard)].flatMap((elem) =>
+      elem.tagName === 'image' ? [elem] : Array.from(elem.querySelectorAll('image')),
+    );
+    const origImageUrls = [
+      ...new Set(
+        images
+          .map((elem) => elem.getAttribute('origImage'))
+          .filter((url): url is string => Boolean(url?.startsWith('blob:'))),
+      ),
+    ];
 
     const imageResults = await Promise.allSettled(
       origImageUrls.map(async (url) => {
@@ -149,33 +163,27 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
     const { elements, imageData, refs } = data;
     const drawing = svgCanvas.getCurrentDrawing();
     const keys = Object.keys(refs);
+    const cached = data.id === this.bitmapDataId ? this.refClipboard : {};
 
+    this.bitmapDataId = data.id;
     this.refClipboard = {};
 
     for (const key of keys) {
+      if (getSymbolImage(cached[key])) {
+        this.refClipboard[key] = cached[key];
+        continue;
+      }
+
       const symbolElemData = refs[key];
       const id = symbolElemData.attributes.find(({ nodeName }) => nodeName === 'id')?.value!;
       const newSymbol = drawing.copyElemData(symbolElemData) as SVGSymbolElement;
 
-      updateSymbolStyle(newSymbol, id);
+      // copyElemData assigned fresh local IDs to the symbol and its pixels. Its original
+      // clipboard key is only a lookup key, never a document ID to trust across tabs.
+      if (!getSymbolImage(newSymbol)) updateSymbolStyle(newSymbol, id);
+
       this.refClipboard[key] = newSymbol;
     }
-
-    // retrieve image data and convert to blob url
-    await Promise.allSettled(
-      Object.keys(imageData).map(async (key) => {
-        try {
-          const base64 = imageData[key];
-          const resp = await fetch(base64);
-          const blob = await resp.blob();
-          const url = URL.createObjectURL(blob);
-
-          imageData[key] = url;
-        } catch (error) {
-          console.error('Failed to fetch image data', error);
-        }
-      }),
-    );
 
     const newElements = elements.map((element) => drawing.copyElemData(element));
 
@@ -195,22 +203,38 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
       });
     }
 
-    // use clipboard image data if original image is not available
-    await Promise.allSettled(
-      newElements.map(async (element: Element) => {
-        if (element.tagName === 'image') {
-          const origImage = element.getAttribute('origImage');
-
-          if (origImage && imageData[origImage]) {
-            try {
-              await fetch(origImage);
-            } catch {
-              element.setAttribute('origImage', imageData[origImage]);
-            }
-          }
-        }
-      }),
+    // A blob URL in another tab may disappear even after a successful paste. Rebuild its
+    // original now so closing the source document cannot break an edit or a later save.
+    const restored = new Map<string, Promise<string>>();
+    const images = [...newElements, ...Object.values(this.refClipboard)].flatMap((elem) =>
+      elem.tagName === 'image' ? [elem] : Array.from(elem.querySelectorAll('image')),
     );
+
+    if (data.id !== this.writtenDataId) {
+      await Promise.all(
+        images.map(async (element) => {
+          const url = element.getAttribute('origImage');
+
+          if (!url || !imageData[url] || !url.startsWith('blob:')) return;
+
+          if (!restored.has(url)) {
+            const restore = async () => {
+              const response = await fetch(imageData[url]);
+
+              return URL.createObjectURL(await response.blob());
+            };
+
+            restored.set(url, restore());
+          }
+
+          try {
+            element.setAttribute('origImage', await restored.get(url)!);
+          } catch {
+            element.setAttribute('origImage', imageData[url]);
+          }
+        }),
+      );
+    }
 
     return newElements;
   };

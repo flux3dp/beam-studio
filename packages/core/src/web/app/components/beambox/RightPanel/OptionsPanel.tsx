@@ -5,6 +5,7 @@ import { match, P } from 'ts-pattern';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStlStore } from '@core/app/stores/stlStore';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR } from '@core/app/svgedit/stl/constants';
 import { is3dProjection, isPhotoPlaneProjection, isStlProjection } from '@core/app/svgedit/stl/getters';
@@ -109,7 +110,7 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
 
     const sourceElem = threeDSourceOptions.sourceElem;
     const matchedElem = sourceElem ?? elem;
-    const tagName = matchedElem.tagName.toLowerCase();
+    const tagName = isBitmapUse(matchedElem) ? 'image' : matchedElem.tagName.toLowerCase();
     const is3d = is3dProjection(elem);
     const infillBlock = (key: string) =>
       svgCanvas?.isElemFillable(elem) ? <InFillBlock elems={[elem]} key={key} /> : null;

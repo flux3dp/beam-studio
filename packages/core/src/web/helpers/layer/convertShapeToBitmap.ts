@@ -4,6 +4,7 @@
  */
 import { printingModules, UVModules } from '@core/app/constants/layer-module/layer-modules';
 import NS from '@core/app/constants/namespaces';
+import { BITMAP_USE } from '@core/app/svgedit/bitmapInstances/model';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
 
@@ -22,7 +23,7 @@ const convertShapeToBitmap = async (): Promise<() => void> => {
   const newImages: SVGImageElement[] = [];
   const elementsToKeep: Array<{ elem: Element; nextSibling: Node | null; parentNode: Node | null }> = [];
   // clean element unrelated to image
-  const selector = ['g', 'image', 'title', 'filter', 'clipPath', 'clipPath > *']
+  const selector = ['g', 'image', BITMAP_USE, 'title', 'filter', 'clipPath', 'clipPath > *']
     .map((tagName) => `:not(${tagName})`)
     .join('');
 

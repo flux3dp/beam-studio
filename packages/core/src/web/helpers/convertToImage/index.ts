@@ -4,6 +4,7 @@ import { match, P } from 'ts-pattern';
 import { dpmm } from '@core/app/actions/beambox/constant';
 import progressCaller from '@core/app/actions/progress-caller';
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { imageForUse, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import ungroupElement from '@core/app/svgedit/group/ungroup';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -49,6 +50,14 @@ export const convertSvgToImage: MainConverterFunc = async ({
   const layer = pipe(svgElement, getLayerTitles, sortLayerNamesByPosition, (titles) => titles.at(-1));
 
   const result = await match(svgElement)
+    .when(
+      (el) => isBitmapUse(el),
+      async (el) => {
+        const image = imageForUse(el);
+
+        return image ? { imageElements: [image], svgElements: [el] } : undefined;
+      },
+    )
     .with({ tagName: 'use' }, async (el) => await convertUseToImage({ isToSelect, parentCmd, svgElement: el }))
     .with({ tagName: 'image' }, async (el) => ({ imageElements: [el as SVGImageElement], svgElements: [el] }))
     .when(

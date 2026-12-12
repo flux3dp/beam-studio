@@ -1,4 +1,6 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { updateBitmapDisplay } from '@core/app/svgedit/bitmapInstances/display';
+import { isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import updatePrintingColorFilter from '@core/helpers/color/printingColorFilter';
 import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
@@ -80,10 +82,12 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
             elem.querySelectorAll('tspan, textpath').forEach((child) => child.removeAttribute('vector-effect'));
           }
         }
-      } else if (elem.tagName === 'image') {
+      } else if (isBitmap(elem)) {
         // eslint-disable-next-line no-async-promise-executor
         const promise = new Promise<void>(async (resolve) => {
-          if (!elem.closest('#svg_defs')) {
+          if (isBitmapUse(elem)) {
+            await updateBitmapDisplay(elem, isFullColor);
+          } else if (!elem.closest('#svg_defs')) {
             await updateImageDisplay(elem as SVGImageElement);
           }
 

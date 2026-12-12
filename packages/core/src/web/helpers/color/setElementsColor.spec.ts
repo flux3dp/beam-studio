@@ -1,5 +1,7 @@
 import setElementsColor from './setElementsColor';
 
+jest.mock('@core/app/svgedit/bitmapInstances/display', () => ({}));
+jest.mock('@core/app/svgedit/bitmapInstances/model', () => ({ isBitmap: () => false }));
 jest.mock('@core/helpers/color/printingColorFilter', () => jest.fn());
 jest.mock('@core/helpers/image/updateImageDisplay', () => jest.fn());
 jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({}));

@@ -2,6 +2,7 @@ import { match, P } from 'ts-pattern';
 
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { useStlStore } from '@core/app/stores/stlStore';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { isPhotoPlaneProjection } from '@core/app/svgedit/stl/getters';
 import { getExtrusionSourceTagName } from '@core/app/svgedit/stl/sourceType';
 
@@ -10,7 +11,7 @@ export type ActionsPanelType = 'group' | 'image' | 'multi' | 'path' | 'shape' | 
 
 /** Which actions the Actions section shows: by tag, or by the 2D source tag of a 3D object. */
 export const getActionsPanelType = (elem?: Element | null, typeOverride?: null | string): ActionsPanelType | null =>
-  match(typeOverride ?? elem?.tagName.toLowerCase())
+  match(typeOverride ?? (isBitmapUse(elem) ? 'image' : elem?.tagName.toLowerCase()))
     .with(P.union('image', 'img'), (): ActionsPanelType => 'image')
     .with('text', (): ActionsPanelType => 'text')
     .with('path', (): ActionsPanelType => 'path')

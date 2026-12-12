@@ -4,6 +4,7 @@
  * Licensed under the MIT License
  */
 
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { remapCorners } from '@core/app/svgedit/vertexCorners/model';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -70,7 +71,7 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
     }
   }
 
-  const elName = selected.tagName;
+  const elName = isBitmapUse(selected) ? 'image' : selected.tagName;
 
   if (elName === 'g' || elName === 'text' || elName === 'tspan' || elName === 'use') {
     // if it was a translate, then just update x,y

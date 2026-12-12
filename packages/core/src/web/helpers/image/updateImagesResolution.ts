@@ -1,6 +1,9 @@
 import { laserModules } from '@core/app/constants/layer-module/layer-modules';
 import NS from '@core/app/constants/namespaces';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { displaySizes, rememberDisplaySize } from '@core/app/svgedit/bitmapInstances/display';
+import { BITMAP_USE, bitmapSource, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
+import { jobBitmapDisplays, referencedBitmapImages } from '@core/app/svgedit/bitmapInstances/scene';
 import imageData from '@core/helpers/image-data';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import { getAllLayers } from '@core/helpers/layer/layer-helper';
@@ -14,34 +17,44 @@ import updateImageDisplay from './updateImageDisplay';
  */
 const updateImagesResolution = async (): Promise<() => void> => {
   const allLayers = getAllLayers();
-  const promises: Array<Promise<void>> = [];
+  const placements = new Map<Element, Promise<string>>();
   const changedImages: SVGImageElement[] = [];
+  const rendered = new Map<Element, Map<string, Promise<string>>>();
+  const fullSizeUses: Element[] = [];
+
+  jobBitmapDisplays.clear();
 
   allLayers.forEach((layer) => {
     if (layer.getAttribute('display') === 'none') return;
 
     const layerModule = getData(layer, 'module');
 
-    if (laserModules.has(layerModule!)) {
-      const dpi = getData(layer, 'dpi') || 'medium';
-
-      if (!['detailed', 'high', 'ultra'].includes(dpi)) return;
-    }
-
-    const images = Array.from(layer.querySelectorAll('image'));
+    const dpi = getData(layer, 'dpi') || 'medium';
+    const fullSize = !laserModules.has(layerModule!) || ['detailed', 'high', 'ultra'].includes(dpi);
+    const images = Array.from(layer.querySelectorAll(fullSize ? `image, ${BITMAP_USE}` : BITMAP_USE));
 
     images.forEach((image) => {
-      const origImage = image.getAttribute('origImage');
+      const size = fullSize ? undefined : displaySizes.get(image);
 
-      if (!origImage) return;
+      // An original placement which has never been repainted retains its import display.
+      if (!fullSize && !size) return;
+
+      const source = bitmapSource(image);
+      const origImage = source?.getAttribute('origImage');
+
+      if (!origImage || !source) return;
 
       const isFullColor = image.getAttribute('data-fullcolor') === '1';
       const isShading = image.getAttribute('data-shading') === 'true';
       const threshold = Number.parseInt(image.getAttribute('data-threshold') || '128', 10);
 
-      changedImages.push(image as SVGImageElement);
-      promises.push(
-        new Promise<void>((resolve) => {
+      const key = JSON.stringify([size, isFullColor, isShading, threshold]);
+      const versions = rendered.get(source) ?? new Map<string, Promise<string>>();
+
+      rendered.set(source, versions);
+
+      if (!versions.has(key)) {
+        const display = new Promise<string>((resolve, reject) => {
           imageData(origImage, {
             grayscale: isFullColor
               ? undefined
@@ -51,20 +64,41 @@ const updateImagesResolution = async (): Promise<() => void> => {
                   is_svg: false,
                   threshold,
                 },
-            isFullResolution: true,
-            onComplete: (result: IImageDataResult) => {
-              image.setAttributeNS(NS.XLINK, 'xlink:href', result.pngBase64);
-              resolve();
-            },
-          });
-        }),
-      );
+            ...size,
+            isFullResolution: fullSize,
+            onComplete: (result: IImageDataResult) => resolve(result.pngBase64),
+            onError: reject,
+          }).catch(reject);
+        });
+
+        versions.set(key, display);
+      }
+
+      if (fullSize && isBitmapUse(image)) fullSizeUses.push(image);
+
+      placements.set(image, versions.get(key)!);
     });
   });
 
-  await Promise.all(promises);
+  // Publish only after every render succeeds. A late callback from a failed export cannot
+  // repopulate a job cache or change an editor image after the caller has cleaned up.
+  const displays = await Promise.all(placements.values());
+  let index = 0;
+
+  for (const image of placements.keys()) {
+    const display = displays[index++];
+
+    if (isBitmapUse(image)) {
+      jobBitmapDisplays.set(image.id, display);
+    } else {
+      changedImages.push(image as SVGImageElement);
+      image.setAttributeNS(NS.XLINK, 'xlink:href', display);
+    }
+  }
 
   return () => {
+    jobBitmapDisplays.clear();
+    fullSizeUses.forEach(rememberDisplaySize);
     changedImages.forEach((image) => {
       updateImageDisplay(image);
     });
@@ -72,7 +106,13 @@ const updateImagesResolution = async (): Promise<() => void> => {
 };
 
 const updateAllImageResolution = () => {
-  const images = Array.from(document.getElementById('svgcontent')?.querySelectorAll('image') ?? []);
+  const content = document.getElementById('svgcontent');
+
+  if (!content) return;
+
+  content.querySelectorAll(BITMAP_USE).forEach((use) => displaySizes.delete(use));
+
+  const images = [...content.querySelectorAll('image'), ...referencedBitmapImages(content)];
 
   images.forEach((image) => {
     updateImageDisplay(image as SVGImageElement, { useNativeSize: true });

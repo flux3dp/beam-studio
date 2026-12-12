@@ -1,7 +1,10 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { releaseBitmaps } from '@core/app/svgedit/bitmapInstances/changes';
+import { BITMAP_USE } from '@core/app/svgedit/bitmapInstances/model';
 import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
+import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { collectStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
@@ -24,14 +27,21 @@ export const deleteLayerByName = (
   // The mesh is outside the SVG DOM, so removing the layer group cannot remove it by itself. Keep
   // the objects for undo, then mirror whether their projection rects are currently in the document.
   const stlObjects = collectStlObjects([layer.getGroup()]);
-  const cmd = layerManager.removeLayerByName(layerName, opts);
+  const group = layer.getGroup();
+  const removal = group.querySelector(BITMAP_USE) ? new BatchCommand('Delete Layer') : null;
+  const cmd = layerManager.removeLayerByName(layerName, removal ? { parentCmd: removal } : opts);
+
+  if (cmd && removal) {
+    releaseBitmaps([group], removal);
+    handleHistoryActionOptions(removal, opts);
+  }
 
   if (cmd && stlObjects.length) {
     syncStlObjectsWithDom(stlObjects);
     cmd.onAfter = () => syncStlObjectsWithDom(stlObjects);
   }
 
-  return cmd;
+  return removal ?? cmd;
 };
 
 export interface DeleteLayersResult {

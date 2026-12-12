@@ -394,7 +394,9 @@ export class LayerManager {
     if (!promarkModels.has(workarea)) return;
 
     const layers = this.getState().selectedLayers.map(this.getLayerElementByName);
-    const hasGradient = layers.some((layer) => Boolean(layer?.querySelector('image[data-shading="true"]')));
+    const hasGradient = layers.some((layer) =>
+      Boolean(layer?.querySelector('image[data-shading="true"], use[data-bitmap="1"][data-shading="true"]')),
+    );
     const hasStlPhoto = layers.some((layer) => Boolean(layer?.querySelector(`image[${PHOTO_3D_ATTR.marker}]`)));
 
     useLayerStore.setState({ hasGradient, hasStlPhoto });

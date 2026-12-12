@@ -6,8 +6,11 @@ import GradientBlock from '@core/app/components/beambox/RightPanel/OptionsBlocks
 import PwmBlock from '@core/app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/PwmBlock';
 import ThresholdBlock from '@core/app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/ThresholdBlock';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { writableBitmap } from '@core/app/svgedit/bitmapInstances/changes';
+import { bitmapSource, originalUrl } from '@core/app/svgedit/bitmapInstances/model';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
+import selectionManager from '@core/app/svgedit/selection';
 import { isPhotoPlaneProjection } from '@core/app/svgedit/stl/getters';
 import { photoPlaneEvents } from '@core/app/svgedit/stl/photoPlane';
 import { setHref } from '@core/app/svgedit/utils/href';
@@ -44,22 +47,24 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
   useEffect(() => {
     elemRef.current = getNextCallID();
     thresholdCache.current = Array.from<null | string>({ length: 256 }).fill(null);
-    thresholdCache.current[getCacheIndex(isGradient, threshold)] = elem.getAttribute('xlink:href');
+    thresholdCache.current[getCacheIndex(isGradient, threshold)] =
+      bitmapSource(elem)?.getAttribute('xlink:href') ?? null;
     // eslint-disable-next-line hooks/exhaustive-deps
   }, [elem]);
 
   const changeAttribute = useCallback(
     (changes: { [key: string]: boolean | number | string }): void => {
       const batchCommand: IBatchCommand = new history.BatchCommand('Image Option Panel');
+      const target = changes['xlink:href'] ? writableBitmap(elem, batchCommand) : elem;
       const setAttribute = (key: string, value: boolean | number | string) => {
-        undoManager.beginUndoableChange(key, [elem]);
+        undoManager.beginUndoableChange(key, [target]);
 
         if (key === 'xlink:href' && isPhotoPlaneProjection(elem)) {
           // the 3D canvas reads the texture through the namespaced href
           setHref(elem as SVGElement, String(value));
           photoPlaneEvents.emit('texture-changed', elem.id, String(value));
         } else {
-          elem.setAttribute(key, value as string);
+          target.setAttribute(key, value as string);
         }
 
         const cmd = undoManager.finishUndoableChange();
@@ -87,6 +92,8 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
         undoManager.addCommandToHistory(batchCommand);
       }
 
+      if (target !== elem) selectionManager.selectOnly([target as SVGElement], true);
+
       // Force update this component
       updateObjectPanel();
     },
@@ -101,7 +108,7 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
       if (thresholdCache.current[index]) return thresholdCache.current[index];
 
       const pngBase64 = await new Promise<string>((resolve) => {
-        ImageData(elem.getAttribute('origImage')!, {
+        ImageData(originalUrl(elem), {
           grayscale: {
             is_rgba: true,
             is_shading: isShading,

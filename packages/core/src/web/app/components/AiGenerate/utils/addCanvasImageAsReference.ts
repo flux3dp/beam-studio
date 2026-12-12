@@ -1,4 +1,5 @@
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { originalUrl } from '@core/app/svgedit/bitmapInstances/model';
 import i18n from '@core/helpers/i18n';
 
 import { useAiGenerateStore } from '../useAiGenerateStore';
@@ -20,7 +21,7 @@ const EXTENSIONS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': '
  * matter. Nothing leaves the machine.
  */
 const readSourceImage = async (elem: Element): Promise<File | null> => {
-  const url = elem.getAttribute('origImage') || elem.getAttribute('xlink:href');
+  const url = originalUrl(elem);
 
   if (!url) return null;
 

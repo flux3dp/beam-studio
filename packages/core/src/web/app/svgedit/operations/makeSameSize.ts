@@ -1,5 +1,6 @@
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -31,7 +32,7 @@ export function makeSameSize(axis: 'height' | 'width'): void {
   try {
     const measurements = elements.map((element) => {
       // Text and symbols have their own dimension-panel measurement (including data-xform).
-      const local = element.tagName !== 'use' && element.tagName !== 'text';
+      const local = (element.tagName !== 'use' || isBitmapUse(element)) && element.tagName !== 'text';
       const box = getBBox(element, { ignoreTransform: local });
 
       return { box, element, local };

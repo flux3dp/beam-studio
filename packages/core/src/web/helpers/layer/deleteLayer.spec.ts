@@ -19,6 +19,7 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
 }));
 
 jest.mock('@core/app/svgedit/history/history', () => ({
+  ...jest.requireActual('@core/app/svgedit/history/history'),
   BatchCommand: jest.fn().mockImplementation(() => {
     const subCommands: unknown[] = [];
 

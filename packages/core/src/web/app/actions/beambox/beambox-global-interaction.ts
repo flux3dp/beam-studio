@@ -5,6 +5,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import { isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { getArrangeSelection } from '@core/app/svgedit/operations/arrangeSelection';
 import selectionManager from '@core/app/svgedit/selection';
 import {
@@ -129,7 +130,7 @@ class BeamboxGlobalInteraction {
       menu.enable(['ZOOM_TO_SELECTION']);
     }
 
-    if (tagName === 'image') {
+    if (isBitmap(firstElement)) {
       menu.enable(['PHOTO_EDIT']);
       menu.disable(['PATH']);
     } else if (tagName === 'use') {
@@ -142,7 +143,7 @@ class BeamboxGlobalInteraction {
       menu.enable(['DECOMPOSE_PATH']);
     } else if (
       firstElement.getAttribute('data-tempgroup') === 'true' &&
-      Array.from(firstElement.children).some((child) => child.tagName === 'use')
+      Array.from(firstElement.children).some((child) => child.tagName === 'use' && !isBitmapUse(child))
     ) {
       menu.enable(['SVG_EDIT']);
     }

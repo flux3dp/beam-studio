@@ -4,6 +4,7 @@
 
 import Progress from '@core/app/actions/progress-caller';
 import NS from '@core/app/constants/namespaces';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { hasDashedShapes } from '@core/app/svgedit/dashes/pattern';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -447,7 +448,7 @@ const makeImageSymbol = async (
 };
 
 const reRenderImageSymbol = async (useElement: SVGUseElement, opts: { force?: boolean } = {}): Promise<void> => {
-  if (!useElement.parentNode) return;
+  if (!useElement.parentNode || isBitmapUse(useElement)) return;
 
   const { force = false } = opts;
   const { height, width } = getBBox(useElement);
@@ -505,6 +506,8 @@ const reRenderAllImageSymbols = async (): Promise<void> => {
 };
 
 const switchImageSymbol = (elem: SVGUseElement, shouldUseImage: boolean): IBatchCommand | null => {
+  if (isBitmapUse(elem)) return null;
+
   const href = elem.getAttribute('xlink:href') as string;
 
   if (href.endsWith('_image') && shouldUseImage) {

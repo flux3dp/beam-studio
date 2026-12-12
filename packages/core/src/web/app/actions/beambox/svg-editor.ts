@@ -23,6 +23,7 @@ import canvasEvents from '@core/app/actions/canvas/canvasEvents';
 import { clearResumeConfig } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
 import AlertConstants from '@core/app/constants/alert-constants';
 import { PanelType } from '@core/app/constants/right-panel-types';
+import { writableBitmap } from '@core/app/svgedit/bitmapInstances/changes';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { markFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import { addSelectedGroupAngle } from '@core/app/svgedit/group/crossLayerGroup';
@@ -908,18 +909,22 @@ const svgEditor = (window['svgEditor'] = (function () {
                 height: imgHeight,
                 onComplete: function (result) {
                   const batchCmd = new history.BatchCommand('Replace Image');
+                  const target = writableBitmap(imageElem, batchCmd);
+
+                  if (target !== imageElem) selectionManager.selectOnly([target as SVGElement], true);
+
                   let cmd;
 
-                  svgCanvas.undoMgr.beginUndoableChange('origImage', [imageElem]);
-                  imageElem.setAttribute('origImage', src);
+                  svgCanvas.undoMgr.beginUndoableChange('origImage', [target]);
+                  target.setAttribute('origImage', src);
                   cmd = svgCanvas.undoMgr.finishUndoableChange();
 
                   if (!cmd.isEmpty()) {
                     batchCmd.addSubCommand(cmd);
                   }
 
-                  svgCanvas.undoMgr.beginUndoableChange('xlink:href', [imageElem]);
-                  imageElem.setAttribute('xlink:href', result.pngBase64);
+                  svgCanvas.undoMgr.beginUndoableChange('xlink:href', [target]);
+                  target.setAttribute('xlink:href', result.pngBase64);
                   cmd = svgCanvas.undoMgr.finishUndoableChange();
 
                   if (!cmd.isEmpty()) {

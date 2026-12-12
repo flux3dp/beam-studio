@@ -4,6 +4,8 @@ import ImageTracer from 'imagetracerjs';
 import alertCaller from '@core/app/actions/alert-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import progress from '@core/app/actions/progress-caller';
+import { writableBitmap } from '@core/app/svgedit/bitmapInstances/changes';
+import { isBitmap, originalUrl } from '@core/app/svgedit/bitmapInstances/model';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { deleteElements } from '@core/app/svgedit/operations/delete';
@@ -42,7 +44,7 @@ const getSelectedElem = (): null | SVGImageElement => {
 
   const element = selectedElements[0] as SVGImageElement;
 
-  if (element.tagName !== 'image') return null;
+  if (!element || !isBitmap(element)) return null;
 
   return element;
 };
@@ -55,7 +57,7 @@ const getImageAttributes = (
   shading: boolean;
   threshold: number;
 } => {
-  const imgUrl = (elem.getAttribute('origImage') || elem.getAttribute('xlink:href')) as string;
+  const imgUrl = originalUrl(elem);
   const isFullColor = elem.getAttribute('data-fullcolor') === '1';
   const shading = elem.getAttribute('data-shading') === 'true';
   let threshold = Number.parseInt(elem.getAttribute('data-threshold') || '128', 10);
@@ -106,13 +108,17 @@ const addBatchCommand = (
   changes: { [key: string]: boolean | number | string | undefined },
 ): IBatchCommand => {
   const batchCommand: IBatchCommand = new history.BatchCommand(commandName);
+  const target = writableBitmap(elem, batchCommand);
+
+  if (target !== elem) selectionManager.selectOnly([target as SVGElement], true);
+
   const setAttribute = (key: string, value: any) => {
-    undoManager.beginUndoableChange(key, [elem]);
+    undoManager.beginUndoableChange(key, [target]);
 
     if (value === undefined) {
-      elem.removeAttribute(key);
+      target.removeAttribute(key);
     } else {
-      elem.setAttribute(key, value);
+      target.setAttribute(key, value);
     }
 
     const cmd = undoManager.finishUndoableChange();

@@ -43,6 +43,7 @@ import type { DevicePickerResult } from '@core/app/constants/connection-constant
 import { INTERFACE_TUTORIAL_ID } from '@core/app/constants/tutorial-constants';
 import { eventEmitter } from '@core/app/contexts/DialogContext';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { isBitmap, originalUrl } from '@core/app/svgedit/bitmapInstances/model';
 import selectionManager from '@core/app/svgedit/selection';
 import DialogBox from '@core/app/widgets/Dialog-Box';
 import { loadLayout } from '@core/app/widgets/dockable/utils';
@@ -419,11 +420,11 @@ export default {
 
     const element = selectionManager.getSelectedElements()[0];
 
-    if (!element || element.tagName !== 'image') {
+    if (!element || !isBitmap(element)) {
       return;
     }
 
-    const src = element.getAttribute('origImage') || element.getAttribute('xlink:href');
+    const src = originalUrl(element);
 
     addDialogComponent(
       'image-crop',
@@ -560,11 +561,11 @@ export default {
 
     const element = selectionManager.getSelectedElements()[0];
 
-    if (!element || element.tagName !== 'image') {
+    if (!element || !isBitmap(element)) {
       return;
     }
 
-    const src = element.getAttribute('origImage') || element.getAttribute('xlink:href');
+    const src = originalUrl(element);
 
     addDialogComponent(
       'image-edit-panel',
@@ -761,11 +762,11 @@ export default {
 
     const element = selectionManager.getSelectedElements()[0];
 
-    if (!element || element.tagName !== 'image') {
+    if (!element || !isBitmap(element)) {
       return;
     }
 
-    const src = element.getAttribute('origImage') || element.getAttribute('xlink:href');
+    const src = originalUrl(element);
 
     addDialogComponent(
       'stamp-maker-panel',

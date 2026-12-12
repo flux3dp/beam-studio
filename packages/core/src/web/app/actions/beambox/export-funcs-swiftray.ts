@@ -12,6 +12,7 @@ import type { EngraveDpiOption } from '@core/app/constants/resolutions';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { BITMAP_USE } from '@core/app/svgedit/bitmapInstances/model';
 import { hasDashedShapes } from '@core/app/svgedit/dashes/pattern';
 import { preparePhotoPlaneElementsForExport } from '@core/app/svgedit/stl/photoPlane';
 import { alertPhotoTo3dError } from '@core/app/svgedit/stl/photoTo3d';
@@ -69,7 +70,10 @@ const needsJobClip = () => {
 
   return (
     roots.some((root) => root?.querySelector('[clip-path*="url"]')) &&
-    roots.some((root) => root && hasDashedShapes(root))
+    roots.some(
+      (root) =>
+        root && (hasDashedShapes(root) || root.querySelector(BITMAP_USE)),
+    )
   );
 };
 

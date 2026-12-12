@@ -1,3 +1,4 @@
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import history from '@core/app/svgedit/history/history';
 import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
 import findDefs from '@core/app/svgedit/utils/findDef';
@@ -58,6 +59,8 @@ export const handlePastedRef = async (copy: SVGGElement, opts: { parentCmd?: IBa
   }
 
   uses.forEach((use: SVGUseElement) => {
+    if (isBitmapUse(use)) return;
+
     clipboardCore.addRefToClipboard(use);
     promises.push(pasteRef(use, { parentCmd: opts?.parentCmd }));
   });

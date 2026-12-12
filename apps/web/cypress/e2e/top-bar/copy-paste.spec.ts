@@ -16,9 +16,14 @@ describe('verify copy/paste behaviors', () => {
   };
 
   it('image', () => {
-    cy.uploadFile('flux.png', 'image/png');
+    cy.uploadImage('flux.png');
     copyAndPaste();
-    cy.get('g.layer').find('image').should('have.length', '2');
+    cy.get('#svg_defs symbol[data-bitmap="1"]').should('have.length', 1).then(($source) => {
+      const ref = `#${$source.attr('id')}`;
+      cy.get('g.layer use[data-bitmap="1"]').should('have.length', 2).each(($placement) => {
+        expect($placement.attr('xlink:href')).to.eq(ref);
+      });
+    });
   });
 
   it('geometry', () => {

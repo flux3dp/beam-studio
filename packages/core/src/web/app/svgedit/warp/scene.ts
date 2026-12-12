@@ -2,6 +2,7 @@ import paper from 'paper';
 import { SVGPathData } from 'svg-pathdata';
 
 import NS from '@core/app/constants/namespaces';
+import { imageForUse, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { elementMatrix, shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashArray, dashOffset, dashShapes, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { getPrintingColorFilterId } from '@core/helpers/color/printingColorFilter';
@@ -163,6 +164,14 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
     layerColor: null | string,
     laserSymbolStyle = false,
   ): Promise<SVGElement> {
+    if (isBitmapUse(el)) {
+      const image = imageForUse(el);
+
+      if (!image) throw new Error('Missing bitmap source');
+
+      el = image;
+    }
+
     const filter = el.getAttribute('filter');
 
     if (

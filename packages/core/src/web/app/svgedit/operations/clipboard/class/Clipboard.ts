@@ -1,5 +1,6 @@
 import type { StlObject } from '@core/app/stores/stlStore';
 import { useStlStore } from '@core/app/stores/stlStore';
+import { snapshotBitmaps } from '@core/app/svgedit/bitmapInstances/copy';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
 import { getHref } from '@core/app/svgedit/utils/href';
 import type { ClipboardCore, ClipboardData } from '@core/interfaces/Clipboard';
@@ -48,6 +49,7 @@ export class Clipboard implements ClipboardCore {
 
   copyElements = async (elems: Element[]): Promise<void> => {
     const layerNames = new Set<string>();
+    const snapshots: Element[] = [];
     let layerCount = 0;
 
     this.refClipboard = {};
@@ -56,7 +58,11 @@ export class Clipboard implements ClipboardCore {
     for (const elem of elems) {
       const layerName = elem.closest('g.layer')?.querySelector('title')?.textContent;
 
-      if (layerName) elem.setAttribute('data-origin-layer', layerName);
+      const snapshot = snapshotBitmaps(elem, this.refClipboard);
+
+      snapshots.push(snapshot);
+
+      if (layerName) snapshot.setAttribute('data-origin-layer', layerName);
 
       if (elem.tagName === 'use') this.addRefToClipboard(elem as SVGUseElement);
       else Array.from(elem.querySelectorAll('use')).forEach((use: SVGUseElement) => this.addRefToClipboard(use));
@@ -71,10 +77,10 @@ export class Clipboard implements ClipboardCore {
 
     // If there is only one layer selected, don't force user to paste on the same layer
     if (layerCount === 1) {
-      elems.forEach((elem) => elem?.removeAttribute('data-origin-layer'));
+      snapshots.forEach((elem) => elem?.removeAttribute('data-origin-layer'));
     }
 
-    await this.writeDataToClipboard(elems);
+    await this.writeDataToClipboard(snapshots);
     useClipboardStore.setState((state) => ({ writeVersion: state.writeVersion + 1 }));
   };
 

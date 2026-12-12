@@ -104,6 +104,43 @@ test.each([2, 4] as const)('preserves a closed dashed contour with %i points per
   expect(document.querySelector('#object')).toBe(path);
 });
 
+test('warps a shared bitmap in placement coordinates without changing the other use or its source', async () => {
+  const root = load(
+    '<use id="object" data-bitmap="1" x="21" y="16" width="120" height="40" href="#photo" data-threshold="76"/>' +
+      '<use id="sibling" data-bitmap="1" x="61" y="90" width="60" height="20" href="#photo"/>',
+  );
+
+  document.body.insertAdjacentHTML(
+    'afterbegin',
+    '<svg id="svg_defs"><defs><symbol id="photo" data-bitmap="1"><image width="1" height="1" href="display"/></symbol></defs></svg>',
+  );
+
+  const pixels = document.querySelector('#photo image')!;
+
+  pixels.setAttribute('origImage', 'original');
+
+  const before = document.body.innerHTML;
+  const scene = await prepareScene(root);
+  const leaf = scene.leaves[0];
+
+  expect(scene.box).toEqual({ height: 40, width: 120, x: 21, y: 16 });
+  expect(leaf.image).toMatchObject({ display: 'display', source: 'original', threshold: 76 });
+  expect(document.body.innerHTML).toBe(before);
+  bake(
+    scene,
+    createField(shearGrid(scene.box, 15, 0)),
+    new Map([[leaf, { box: scene.box, display: 'new-display', pixels: 4800, source: 'new-source' }]]),
+  );
+  commit(scene, undoManager.getRevision());
+  expect(document.querySelector('image#object')?.getAttribute('origImage')).toBe('new-source');
+  expect(document.querySelector('use#sibling')?.getAttribute('href')).toBe('#photo');
+  expect(pixels.getAttribute('origImage')).toBe('original');
+  expect(undoManager.undo()).toBe(true);
+  expect(document.body.innerHTML).toBe(before);
+  expect(undoManager.redo()).toBe(true);
+  expect(document.querySelector('image#object')?.getAttribute('origImage')).toBe('new-source');
+});
+
 test('source and processed pixels change together; input comes from origImage', async () => {
   const root = load(
     '<image id="object" width="10" height="20" origImage="colour" href="threshold" data-threshold="81"/>',

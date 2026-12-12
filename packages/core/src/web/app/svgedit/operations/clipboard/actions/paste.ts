@@ -1,6 +1,7 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import type { StlObject } from '@core/app/stores/stlStore';
+import { installBitmaps } from '@core/app/svgedit/bitmapInstances/copy';
 import { remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -122,7 +123,12 @@ export const pasteElements = async ({
       continue;
     }
 
-    const copy = drawing.copyElem(source) as SVGGElement;
+    const copy = installBitmaps(
+      drawing.copyElem(source),
+      batchCmd,
+      (id) => clipboardCore.getRefFromClipboard(id),
+      innerEngraving,
+    ) as SVGGElement;
 
     if (!svgedit.utilities.getElem(elem.id)) {
       copy.id = elem.id;

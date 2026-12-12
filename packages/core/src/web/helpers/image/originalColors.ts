@@ -1,4 +1,6 @@
 import NS from '@core/app/constants/namespaces';
+import { BITMAP_USE, bitmapSource, imageForUse, setHref } from '@core/app/svgedit/bitmapInstances/model';
+import { referencedBitmapImages } from '@core/app/svgedit/bitmapInstances/scene';
 
 /**
  * Layer color is applied to <image> via a color filter over a mono-processed
@@ -25,7 +27,11 @@ const blobUrlToDataUrl = async (url: string): Promise<string> => {
  */
 export const getOriginalImageHrefs = async (): Promise<Map<string, string>> => {
   const result = new Map<string, string>();
-  const images = [...document.querySelectorAll('#svgcontent g.layer image')] as SVGImageElement[];
+  const content = document.getElementById('svgcontent');
+  const images = [
+    ...document.querySelectorAll('#svgcontent g.layer image'),
+    ...(content ? referencedBitmapImages(content) : []),
+  ];
 
   await Promise.all(
     images.map(async (image) => {
@@ -52,6 +58,19 @@ export const getOriginalImageHrefs = async (): Promise<Map<string, string>> => {
  * - point uses at their vector origin symbol instead of the tinted bitmap symbol
  */
 export const restoreOriginalColors = (root: Element, imageHrefs?: Map<string, string>): void => {
+  root.querySelectorAll(BITMAP_USE).forEach((use) => {
+    const source = bitmapSource(use);
+    const image = imageForUse(use, source);
+
+    if (!source || !image) return;
+
+    const original = imageHrefs?.get(source.id) ?? (!imageHrefs && source.getAttribute('origImage'));
+
+    if (original) setHref(image, original);
+
+    image.removeAttribute('filter');
+    use.replaceWith(image);
+  });
   root.querySelectorAll('image').forEach((image) => {
     image.removeAttribute('filter');
 

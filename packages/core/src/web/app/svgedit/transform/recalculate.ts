@@ -6,6 +6,7 @@
  */
 
 import NS from '@core/app/constants/namespaces';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { BatchCommand, ChangeElementCommand } from '@core/app/svgedit/history/history';
 
 import { getBBox } from '../utils/getBBox';
@@ -141,7 +142,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
       }
     }
 
-    if (selected.tagName !== 'text' && selected.tagName !== 'use') {
+    if (selected.tagName !== 'text' && (selected.tagName !== 'use' || isBitmapUse(selected))) {
       if (tlist.numberOfItems === 1 && getRotationAngle(selected as SVGElement)) return null;
     }
   }
@@ -220,7 +221,7 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
   let initial: null | Record<string, any> = null;
   let attrs: string[] = [];
 
-  switch (selected.tagName) {
+  switch (isBitmapUse(selected) ? 'image' : selected.tagName) {
     case 'line':
       attrs = ['x1', 'y1', 'x2', 'y2'];
       break;

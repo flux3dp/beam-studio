@@ -24,6 +24,7 @@ export const imageData = async (
     height?: number;
     isFullResolution?: boolean;
     onComplete?: (result: IImageDataResult) => Promise<void> | void;
+    onError?: (error: unknown) => void;
     purpose?: string;
     rotationFlag?: number;
     type?: string;
@@ -51,7 +52,7 @@ export const imageData = async (
 
     if (opts?.purpose !== 'splitting' && isCMYK) {
       const blob = await resp.blob();
-      const jpgBase64 = await new Promise<string>((resolve) => {
+      const jpgBase64 = await new Promise<string>((resolve, reject) => {
         const fileReader = new FileReader();
 
         fileReader.onload = () => {
@@ -59,6 +60,8 @@ export const imageData = async (
 
           resolve(`data:image/jpeg;base64,${base64String}`);
         };
+        fileReader.onerror = () => reject(fileReader.error);
+        fileReader.onabort = () => reject(new Error('Reading image cancelled'));
         fileReader.readAsDataURL(blob);
       });
 
@@ -253,12 +256,28 @@ export const imageData = async (
         pngBase64,
         size,
       });
-
-      // remove event
-      img.removeEventListener('load', onload, false);
     };
 
-    img.addEventListener('load', onload, false);
+    // Jobs need to abort on a failed decode, including errors thrown inside the asynchronous
+    // load handler. Existing fire-and-forget display callers keep their callback behavior.
+    if (opts.onError) {
+      const fail = opts.onError;
+
+      img.addEventListener('error', () => fail(new Error('Failed to decode bitmap')), { once: true });
+      img.addEventListener(
+        'load',
+        async (event) => {
+          try {
+            await onload(event);
+          } catch (error) {
+            fail(error);
+          }
+        },
+        { once: true },
+      );
+    } else {
+      img.addEventListener('load', onload, { once: true });
+    }
 
     if (source instanceof Blob) {
       img.src = URL.createObjectURL(source);

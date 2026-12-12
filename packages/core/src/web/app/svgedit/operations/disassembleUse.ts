@@ -4,6 +4,7 @@ import progressCaller from '@core/app/actions/progress-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import NS from '@core/app/constants/namespaces';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
@@ -118,7 +119,7 @@ export const disassembleUse = async (
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
 
-    if (!elem || elem.tagName !== 'use') continue;
+    if (!elem || elem.tagName !== 'use' || isBitmapUse(elem)) continue;
 
     if (getVariableTextType(elem) !== VariableTextType.NONE) {
       isSomeVariableText = true;
