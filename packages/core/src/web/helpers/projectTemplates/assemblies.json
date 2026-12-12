@@ -723,6 +723,13 @@
       {"cuts": [6], "name": "Coaster 4 mandala", "position": [0, 0, 28.5], "rotation": [0.0, 0.0, 0.0, 1.0], "thickness": 3, "color": "#e3bf8a"}
     ]
   },
+  "mandala-wall-clock": {
+    "variant": "hexa",
+    "checksum": "4f536be5a46f5f73a03d545366d9c05d3074aab4ae4b4c9e094da8aeb99a163f",
+    "parts": [
+      {"cuts": [0], "name": "Clock face", "position": [0, 0, 1.5], "rotation": [0, 0, 0, 1], "thickness": 3, "color": "#397696"}
+    ]
+  },
   "moonlit-snow-village": {
     "variant": "hexa",
     "checksum": "eae43a9aff484b05f295ee8c355e79b65dd9e3d5aa7c8f551af949cf67d4a9aa",

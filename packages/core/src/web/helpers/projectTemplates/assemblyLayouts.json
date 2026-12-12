@@ -142,6 +142,9 @@
     {"checksums": ["a61b8f55512ce32ea9825ff3af1814d5ed2372211d2d1ebd214e1625065e8c76"], "order": [0, 1, 2, 3, 4, 5, 8, 9, 6, 10, 7, 11, 12, 13], "turns": [0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0]},
     {"checksums": ["f85789defc4648838cc9c76c9a63e9b6b2e08ab1ed29601318d5c1edb3915928"], "order": [0, 1, 2, 3, 4, 6, 7, 8, 5, 9, 10, 11, 12, 13], "turns": [1, 1, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0]}
   ],
+  "mandala-wall-clock": [
+    {"checksums": ["d616dd22e41bcbefd9062755961ebc94ecb90169c6a924b924812ef90ac350a5", "447217839dae71a1922ce09f790651949341c6868302511877df60f80e3ef8ec", "e4140b9719e6bfd0575b230ae13fa24054dcfe74f23e99ecf2ea4555cfe895a4", "4f536be5a46f5f73a03d545366d9c05d3074aab4ae4b4c9e094da8aeb99a163f"], "order": [0], "turns": [0]}
+  ],
   "moonlit-snow-village": [
     {"checksums": ["23ff02fab8616d5ab18f5a45bcaf25d7688b842e15e1dee053afdf94fe911ea0", "36240e695ff5c957ab5c42b19af230e70048efe277e869600a0450df5b7f7246", "e0a0aa0c79d5799cda2c065b5a1395b09955364d6b9a0ee77aae96958279abe3", "eacad05e914e1d7ac55ab3bf2c4adb68a664d72a1a3165957d6e13467086f1db", "ceed245f55e8e88a5625c5e6bab1fbfadcd0f2bcb1fe1f7ec4fbb7f8b7068704", "eae43a9aff484b05f295ee8c355e79b65dd9e3d5aa7c8f551af949cf67d4a9aa"], "order": [3, 1, 2, 0, 4, 5, 6], "turns": [0, 0, 0, 0, 0, 0, 0]}
   ],
