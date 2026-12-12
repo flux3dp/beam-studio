@@ -80,6 +80,30 @@ test('one shear command replaces geometry and restores the complete original wit
   expect(document.body.innerHTML).toBe(after);
 });
 
+test.each([2, 4] as const)('preserves a closed dashed contour with %i points per side', async (side) => {
+  const root = load(
+    '<path id="object" fill="none" stroke="red" stroke-dasharray="8 3 2 3" stroke-dashoffset="-2" d="M0 0H100V60H0Z"/>',
+  );
+  const scene = await prepareScene(root);
+  const points = grid(scene.box, side);
+
+  points[0].x += 3;
+  bake(scene, createField(points), new Map());
+  commit(scene, undoManager.getRevision());
+
+  const path = document.querySelector('#object')!;
+  const d = path.getAttribute('d')!;
+
+  expect(d.match(/M/g)).toHaveLength(1);
+  expect(d).toMatch(/^M3 0.*Z$/);
+  expect(path.getAttribute('stroke-dasharray')).toBe('8 3 2 3');
+  expect(path.getAttribute('stroke-dashoffset')).toBe('-2');
+  expect(undoManager.undo()).toBe(true);
+  expect(document.querySelector('#object')).toBe(root);
+  expect(undoManager.redo()).toBe(true);
+  expect(document.querySelector('#object')).toBe(path);
+});
+
 test('source and processed pixels change together; input comes from origImage', async () => {
   const root = load(
     '<image id="object" width="10" height="20" origImage="colour" href="threshold" data-threshold="81"/>',

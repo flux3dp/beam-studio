@@ -2,8 +2,8 @@ import paper from 'paper';
 import { SVGPathData } from 'svg-pathdata';
 
 import NS from '@core/app/constants/namespaces';
-import { elementMatrix, segmentPath, shapePath } from '@core/app/svgedit/dashes/geometry';
-import { dashShapes, readPattern } from '@core/app/svgedit/dashes/pattern';
+import { elementMatrix, shapePath } from '@core/app/svgedit/dashes/geometry';
+import { dashArray, dashOffset, dashShapes, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { getPrintingColorFilterId } from '@core/helpers/color/printingColorFilter';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import getRealSymbol from '@core/helpers/symbol-helper/getRealSymbol';
@@ -25,6 +25,8 @@ const retained = [
   'fill-rule',
   'stroke',
   'stroke-width',
+  dashArray,
+  dashOffset,
   'stroke-miterlimit',
   'stroke-opacity',
   'stroke-linecap',
@@ -304,24 +306,21 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
     include(bounds.minX, bounds.minY);
     include(bounds.maxX, bounds.maxY);
 
-    let parsed = outline;
-    const pattern = readPattern(el);
+    // Keep the continuous contour editable. Job export measures the pattern on the transformed path.
     const filled = el.getAttribute('fill');
 
     if (
-      pattern.length &&
-      !fullColor &&
-      (!filled || ['#fff', '#ffffff', 'none'].includes(filled) || el.getAttribute('fill-opacity') === '0')
+      readPattern(el).length &&
+      (fullColor ||
+        (filled && !['#fff', '#ffffff', 'none'].includes(filled) && el.getAttribute('fill-opacity') !== '0'))
     ) {
-      parsed = inScene(segmentPath(d, pattern, number(el, 'stroke-dashoffset'), matrix));
-    } else if (pattern.length) {
       throw new Error('Filled dashed shape');
     }
 
     const element = node('path');
 
     copyPaint(el, element, laserSymbolStyle);
-    leaves.push({ d: parsed.encode(), element });
+    leaves.push({ d: outline.encode(), element });
 
     return element;
   }

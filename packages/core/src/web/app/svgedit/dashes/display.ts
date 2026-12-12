@@ -22,7 +22,7 @@ export function observeDashDisplay(canvas: HTMLElement): () => void {
       const suffix = offset === null ? `:not([${dashOffset}])` : `[${dashOffset}="${CSS.escape(offset)}"]`;
       const scaled = (value: number) => `calc(${value}px * var(--beam-dash-zoom, 1))`;
 
-      rules.add(`#svgcanvas :is(#svgcontent,#svg_defs) :is(${dashShapes})[${dashArray}="${raw}"]${suffix}:not([data-fullcolor="1"] *, [data-stl]) {
+      rules.add(`#svgcanvas :is(#svgcontent,#svg_defs,#warp-overlay) :is(${dashShapes})[${dashArray}="${raw}"]${suffix}:not([data-fullcolor="1"] *, [data-stl]) {
         vector-effect: non-scaling-stroke !important;
         stroke-dasharray: ${cuttingPattern(pattern).map(scaled).join(' ')} !important;
         stroke-dashoffset: ${scaled(Number.isFinite(Number(offset)) ? Number(offset) : 0)} !important;
