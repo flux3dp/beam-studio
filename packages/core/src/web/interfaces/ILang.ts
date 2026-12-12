@@ -2153,14 +2153,17 @@ export interface ILang {
   generator_projects?: {
     back: string;
     browse: string;
+    categories: string;
     clear: string;
     empty: string;
     fit: string;
     join: string;
+    layered: string;
     limit: string;
     material: string;
     minimum: string;
     paths: string;
+    projects: string;
     range: string;
     search: string;
     tools: string;

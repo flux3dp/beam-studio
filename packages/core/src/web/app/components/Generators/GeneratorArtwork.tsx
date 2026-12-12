@@ -25,6 +25,7 @@ interface GeneratorArtworkProps {
 /** The surrounding button already supplies the localized name and description. */
 export default function GeneratorArtwork({ id }: GeneratorArtworkProps) {
   const [failed, setFailed] = useState(false);
+
   if (!failed) {
     return <img alt="" draggable={false} onError={() => setFailed(true)} src={`core-img/generators/${id}.webp`} />;
   }

@@ -1,6 +1,6 @@
 import React, { use, useEffect, useRef, useState } from 'react';
 
-import { AppstoreOutlined, LeftOutlined, SearchOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, LeftOutlined, RightOutlined, SearchOutlined } from '@ant-design/icons';
 import type { InputRef } from 'antd';
 import { Button, Input, Segmented, Spin } from 'antd';
 
@@ -13,7 +13,7 @@ import GeneratorArtwork from '../GeneratorArtwork';
 import type { GeneratorConfig } from '../generators.config';
 
 import styles from './Browser.module.scss';
-import { families, inFamily, matches, searchProjects } from './catalog';
+import { families, inFamily, matches, projects, searchProjects } from './catalog';
 import type { Family } from './catalog';
 import Drawing from './Drawing';
 import { layerTools } from './layerTools';
@@ -61,6 +61,46 @@ interface BrowserProps {
   onNavigate?: () => void;
   renderTool: (generator: GeneratorConfig) => React.ReactNode;
   restricted?: boolean;
+}
+
+function Heading({ count, title }: { count: number; title: string }) {
+  return (
+    <h3 className={styles.heading}>
+      {title}
+      <span>{count}</span>
+    </h3>
+  );
+}
+
+// Keep Tab order native. Vertical arrows follow the actual number of columns.
+function moveFocus(event: React.KeyboardEvent<HTMLDivElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.nativeEvent.isComposing) return;
+
+  const target = event.target as HTMLElement;
+  const group = target.closest<HTMLElement>('[data-project-list]');
+
+  if (!group) return;
+
+  const items = Array.from(group.querySelectorAll('button'));
+  const index = items.findIndex((item) => item === target);
+
+  if (index < 0) return;
+
+  const columns = group.dataset.projectList === 'grid' ? 2 : 1;
+  const next: Record<string, number> = {
+    ArrowDown: index + columns,
+    ArrowLeft: index - 1,
+    ArrowRight: index + 1,
+    ArrowUp: index - columns,
+    End: items.length - 1,
+    Home: 0,
+  };
+  const destination = items[next[event.key]];
+
+  if (!destination) return;
+
+  event.preventDefault();
+  destination.focus();
 }
 
 export default function Browser({ generators, listClass, onClose, onNavigate, renderTool, restricted }: BrowserProps) {
@@ -243,40 +283,52 @@ export default function Browser({ generators, listClass, onClose, onNavigate, re
           />
         )}
       </div>
-      <div className={listClass} onKeyDown={handleEscape} ref={list}>
+      <div
+        className={listClass}
+        onKeyDown={(event) => {
+          handleEscape(event);
+          moveFocus(event);
+        }}
+        ref={list}
+      >
         {results && !tools.length && !designs.length && !specials.length && (
           <div className={styles.empty}>
             <span role="status">{t.empty}</span>
-            <Button onClick={() => changeQuery('')} type="link">
+            <Button
+              onClick={() => {
+                changeQuery('');
+                input.current?.focus();
+              }}
+              type="link"
+            >
               {t.clear}
             </Button>
           </div>
         )}
         {showTools && tools.map(renderTool)}
-        {results && !current && designs.length + specials.length > 0 && (
-          <span className={styles.results}>
-            {t.browse} · {designs.length + specials.length}
-          </span>
-        )}
+        {specials.length > 0 && <Heading count={specials.length} title={t.layered} />}
         {specials.length > 0 && (
-          <div className={styles.grid}>
+          <div className={styles.grid} data-project-list="grid">
             {specials.map((tool) => (
               <button
-                className={styles.family}
+                className={styles.special}
                 data-special={tool.id}
                 key={tool.id}
                 onClick={() => void open(tool)}
                 type="button"
               >
-                <GeneratorArtwork id={tool.id} />
+                <span className={styles.art}>
+                  <GeneratorArtwork id={tool.id} />
+                </span>
                 <strong>{tool.name[locale]}</strong>
                 <span className={styles.description}>{tool.description[locale]}</span>
               </button>
             ))}
           </div>
         )}
+        {showFamilies && <Heading count={groupResults ? hits.length : projects.length} title={t.categories} />}
         {showFamilies && (
-          <div className={styles.grid}>
+          <div className={styles.categories} data-project-list="list">
             {families.map((group) => {
               const matched = groupResults ? hits.filter((p) => group.ids.includes(p.id)) : null;
 
@@ -301,11 +353,12 @@ export default function Browser({ generators, listClass, onClose, onNavigate, re
                   type="button"
                 >
                   <img alt="" draggable={false} src={`core-img/generators/projects/${group.id}.webp`} />
-                  <strong>
-                    {group.title[locale]}
-                    {matched && ` · ${matched.length}`}
-                  </strong>
-                  <span className={styles.description}>{summary}</span>
+                  <span className={styles.copy}>
+                    <strong>{group.title[locale]}</strong>
+                    <span className={styles.description}>{summary}</span>
+                  </span>
+                  <span className={styles.count}>{matched?.length ?? group.ids.length}</span>
+                  <RightOutlined aria-hidden />
                 </button>
               );
             })}
@@ -314,12 +367,13 @@ export default function Browser({ generators, listClass, onClose, onNavigate, re
         {current && (
           <div className={styles.back}>
             <Button aria-label={t.back} icon={<LeftOutlined />} onClick={back} type="text" />
-            <strong>{current.title[locale]}</strong>
+            <Heading count={designs.length} title={current.title[locale]} />
           </div>
         )}
         {failed && <span role="alert">{lang.recipe_generator.errors.build_failed}</span>}
+        {!groupResults && !current && designs.length > 0 && <Heading count={designs.length} title={t.projects} />}
         {!groupResults && designs.length > 0 && (
-          <div className={styles.grid}>
+          <div className={styles.grid} data-project-list="grid">
             {designs.map((project) => (
               <button
                 className={styles.project}

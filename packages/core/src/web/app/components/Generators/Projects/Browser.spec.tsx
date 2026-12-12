@@ -31,6 +31,32 @@ test('inner engraving has no project or search surface', () => {
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
   expect(screen.queryByText('By project')).not.toBeInTheDocument();
 });
+test('shows the project totals, uses matching layered artwork and keeps keyboard navigation local', async () => {
+  renderList();
+  fireEvent.click(screen.getByText('By project'));
+  expect(screen.getByRole('heading', { name: /Project library.*52/ })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: /Layered projects.*2/ })).toBeInTheDocument();
+
+  const cutting = screen.getByRole('button', { name: /Layered Cutting/ });
+  const slicer = screen.getByRole('button', { name: /3D Model Layers/ });
+
+  expect(cutting.querySelector('img')).toHaveAttribute('src', 'core-img/generators/layered-cutting.webp');
+  expect(slicer.querySelector('img')).toHaveAttribute('src', 'core-img/generators/model-slicer.webp');
+  fireEvent.error(cutting.querySelector('img')!);
+  expect(cutting.querySelector('svg')).toBeInTheDocument();
+  fireEvent.keyDown(cutting, { key: 'ArrowRight' });
+  expect(slicer).toHaveFocus();
+
+  const names = screen.getByRole('button', { name: /Names & signs/ });
+
+  fireEvent.keyDown(names, { key: 'ArrowDown' });
+  expect(screen.getByRole('button', { name: /Weddings & events/ })).toHaveFocus();
+  fireEvent.keyDown(names, { key: 'End' });
+  expect(screen.getByRole('button', { name: /Desk & stationery/ })).toHaveFocus();
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'G3' } });
+  expect(screen.getByRole('heading', { name: /Project library.*10/ })).toBeInTheDocument();
+});
+
 test('moves focus into a family and back without flattening the project list', async () => {
   renderList();
   fireEvent.click(screen.getByText('By project'));
