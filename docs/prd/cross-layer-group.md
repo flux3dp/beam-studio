@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **Status** | Implemented in PR #1085 (2026-12). Rotated selection frame for a cross-layer group not built (§10.1); follow-ups in §11. |
+| **Status** | Implemented in PR #1085 (2026-12). Kept to one canvas when it met multi-canvas (2026-12-12, §7.9). Rotated selection frame for a cross-layer group not built (§10.1); follow-ups in §11. |
 | **Author** | Product with the software team |
 | **Created** | 2026-12-03 |
 | **Target product** | Beam Studio desktop (Electron) and web. All models. 2D canvas only. |
 | **Owner area** | Canvas selection and grouping |
-| **Related code** | Group / ungroup: `packages/core/src/web/app/svgedit/group/group.ts` (`groupSelectedElements`, `ungroupSelectedElement`, moved out of `svgcanvas.ts` by this feature), `app/svgedit/group/ungroup.ts`, `app/svgedit/group/crossLayerGroup.ts`; Selection: `app/svgedit/selection/SelectionManager.ts`, `app/svgedit/interaction/mouse/index.ts`; Panel state: `app/stores/selectedElementStore.ts`; Clipboard: `app/svgedit/operations/clipboard/actions/paste.ts`; Layer lookup: `helpers/layer/layer-helper.ts`; File load whitelist: `packages/core/public/js/lib/svgeditor/sanitize.js` |
+| **Related code** | Group / ungroup: `packages/core/src/web/app/svgedit/group/group.ts` (`groupSelectedElements`, `ungroupSelectedElement`, moved out of `svgcanvas.ts` by this feature), `app/svgedit/group/ungroup.ts`, `app/svgedit/group/crossLayerGroup.ts`; Selection: `app/svgedit/selection/SelectionManager.ts`, `app/svgedit/interaction/mouse/index.ts`; Panel state: `app/stores/selectedElementStore.ts`; Clipboard: `app/svgedit/operations/clipboard/actions/paste.ts`; Layer lookup: `helpers/layer/layer-helper.ts`; Canvas scope: `app/svgedit/canvases/scope.ts`, `app/svgedit/canvases/canvasManager.ts`; File load whitelist: `packages/core/public/js/lib/svgeditor/sanitize.js` |
 
 ---
 
@@ -74,6 +74,7 @@ Measured 2026-12-03 in the web editor (Chrome 158), native `getBBox()`:
   but after deselect and reselect the frame is axis-aligned, as for any multi-selection, and
   width and height are those of the upright frame.
 - No change to stacking order rules. Members float to the top while selected, as multi-select does.
+- No group across canvases ([multi-canvas.md](multi-canvas.md)). A group belongs to the canvas being edited (§7.9).
 - Inner engraving (3D canvas) is out of scope; it does not use temporary groups.
 - The scene-model rewrite.
 
@@ -89,6 +90,7 @@ Measured 2026-12-03 in the web editor (Chrome 158), native `getBBox()`:
 - **S6 Copies.** Paste, duplicate and Array produce independent groups.
 - **S7 Group actions.** Offset, Array, Convert to Image, Smart Nest, Auto Fit.
 - **S8 Save and reopen**, including in an older version.
+- **S9 Several canvases.** Move one of the group's layers to another canvas, or duplicate the canvas.
 
 ## 5. Acceptance criteria
 
@@ -156,12 +158,22 @@ layers and keep each resulting copy grouped.
 **S8.** Save as `.beam`, reopen: groups behave as before saving. Open the file in the previous
 release: all objects are present in the correct layers and are not grouped.
 
+**S9.** In a document with the canvases Front and Back, group a1 and a2 in layer A with b1 and b2 in
+layer B, all on Front. Move layer B to Back (Layers panel, Move to Canvas).
+- On Front, clicking a1 selects a1 and a2 only. On Back, clicking b1 selects b1 and b2 only. The
+  frame, x/y/w/h and every group action cover the members on the shown canvas only.
+- Deselecting puts every object back in its own layer; nothing changes canvas.
+- Undo the move, or move layer B back to Front: clicking any of the four selects all four again.
+- Edge: only one member is left on a canvas: it behaves as an ungrouped object there.
+- Duplicate a canvas that holds a group: the copies form a group of their own with the same nesting,
+  and stay apart from the originals even after a copied layer is moved to the source canvas.
+
 ## 6. Must not change
 
 | Shared file / function | Callers and the behaviour that must stay |
 |---|---|
-| `group/group.ts` `groupSelectedElements` (was a method of `svgCanvas`; removed from `svgcanvas.ts` and `ISVGCanvas`) | `ObjectPanel.tsx`, `Workarea.tsx` context menu, `menuActions.ts` GROUP: same-layer selections still produce a `<g>` and select it. `postImportElement.ts:38`: imported elements are still wrapped in a `<g>`. `convertGroupToImage.ts:71` (`isSubCmd = true`): still returns `{ command, group }` when the images share a layer. For a cross-layer group `group` is the temporary group, so the return shape is unchanged. |
-| `group/group.ts` `ungroupSelectedElement` (moved the same way) | `ObjectPanel.tsx`, `Workarea.tsx`, `menuActions.ts` UNGROUP: a selected `<g>` or `<use>` ungroups or disassembles as today. |
+| `group/group.ts` `groupSelectedElements` (was a method of `svgCanvas`; removed from `svgcanvas.ts` and `ISVGCanvas`) | `ObjectPanel.tsx`, `Workarea.tsx` context menu, `menuActions.ts` GROUP, `StandardToolbar/commands.ts`: same-layer selections still produce a `<g>` and select it. `postImportElement.ts:38`: imported elements are still wrapped in a `<g>`. `convertGroupToImage.ts:71` (`isSubCmd = true`): still returns `{ command, group }` when the images share a layer. For a cross-layer group `group` is the temporary group, so the return shape is unchanged. |
+| `group/group.ts` `ungroupSelectedElement` (moved the same way) | `ObjectPanel.tsx`, `Workarea.tsx`, `menuActions.ts` UNGROUP, `StandardToolbar/commands.ts`: a selected `<g>` or `<use>` ungroups or disassembles as today. |
 | `SelectionManager.multiSelect` | About 80 call sites in 36 files. For elements without a group id the selection is exactly the passed list. `autoFit/apply.ts:120` and `SvgNestButtons.tsx:209` reselect their results. |
 | `SelectionManager.addToSelection`, `selectOnly` | Not changed. Programmatic single selection of a group member stays a single selection. |
 | `SelectionManager.tempGroupSelectedElements`, `ungroupTempGroup`, `removeFromTempGroup` | Members without a group id and in visible layers go through unchanged. Inner engraving still skips the temporary group. Shift+click on an ungrouped object takes out that one object and leaves the stacking order of every layer alone; so does taking out a group. |
@@ -172,9 +184,10 @@ release: all objects are present in the correct layers and are not grouped.
 | `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`, `textPathEdit.ts`, `image-edit.ts`, `rotation.ts`, `SelectionManager` (temporary group teardown and `pushTempGroupProperties`): children get the same transforms as before. Added: every cross-layer group that is whole inside a rotated temporary group (alone or next to other objects) also records the angle on its members, in the same command. A multi-selection without a cross-layer group gets no extra record. |
 | `transform/recalculate.ts` `recalculateDimensions`, group scale path | Every caller that scales a `<g>` or a temporary group (`setSvgElemSize`, mouse resize): geometry is unchanged. Added: a child whose transform changed without a command coming back (a rotated rect, ellipse, image or text under a one-axis scale) now gets its transform change recorded, so the step can be undone. Found with rotated cross-layer groups; a plain multi-selection had the same gap. |
 | `DimensionPanel.tsx` `handleRotationChange`, `svg-editor.ts` `updateContextPanel`, `mouse/index.ts` rotate move | For a single object, a `<g>` and a plain multi-selection the angle field shows and applies the same values as before (a multi-selection goes back to 0). Only a selected cross-layer group shows its remembered angle. |
-| `distHori` / `distVert` (were methods of `svgCanvas`; now `distributeSelectedElements` in `app/svgedit/operations/distribute.ts`) and `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. Distribute now measures with rotation included, as align does: for a single element the centre is the same either way, so only groups are affected. |
+| `distHori` / `distVert` (were methods of `svgCanvas`; now `distributeSelectedElements` in `app/svgedit/operations/distribute.ts`) and `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`, `StandardToolbar/commands.ts`, `svgeditor-function-wrapper.ts`, `readBitmapFile.ts`: for elements without a group id every element is its own object, so spacing and alignment are as before. Distribute now measures with rotation included, as align does: for a single element the centre is the same either way, so only groups are affected. |
 | `SvgNestButtons.tsx` | Elements without a group id are nested one by one as before; one undo step restores them. With nothing selected, ungrouped objects in hidden or locked layers are still left out. |
 | `helpers/layer/layer-helper.ts` `cloneLayers` | `LayerContextMenu.tsx` (Duplicate Layer): layers without group members are copied as before, in one undo step. `cloneLayer` itself is not changed, so `splitFullColorLayer.ts` still gets copies that carry the ids of the layer they replace. |
+| `canvases/canvasManager.ts` `duplicateCanvas` | Duplicate Canvas: layers, names, parameters and the single undo step are as before. Added: the copies get fresh group ids. |
 | `autoFit/apply.ts` | A single element, or a selection within one layer, is cloned to the current layer at the same positions and angles as before. Changed: a multi-selection across layers now keeps each clone in its source layer (they all went to the current layer). |
 | `helpers/layer/setLayerVisibility.ts` | Toggling the current layer still clears the selection. New: any multi-selection is cleared too, whichever layer is toggled. |
 | `svgcanvas.ts` `convertToPath`, `helpers/path/convertToPath.ts` `convertTextToPath`, `disassembleUse.ts` | The new element only gains a copy of `data-group-ids`; nothing else changes. |
@@ -200,14 +213,16 @@ Rules that keep the data consistent:
    group involved.
 3. A group id held by fewer than two elements is treated as absent. No cleanup pass is needed after
    deleting a layer or a member.
+4. Only holders on the active canvas count, for rule 3 as well (§7.9).
 
 ### 7.2 Helper
 
 A small module `app/svgedit/group/crossLayerGroup.ts`:
 
 - `getGroupIds(elem)`: the id list.
-- `getGroupMembers(id)`: `svgcontent.querySelectorAll('[data-group-ids~="id"]')`. The `~=` token
-  match finds every member of an outer group in one query because ids are unique.
+- `getGroupMembers(id)`: the elements matching `[data-group-ids~="id"]` that are direct children of a
+  layer of the active canvas or of the temporary group. The `~=` token match finds every member of an
+  outer group in one query because ids are unique.
 - `expandToGroups(elems)`: adds all members of each element's outermost group, those in locked or
   hidden layers included.
 - `remapGroupIds(elems)`: replaces every id in the given elements with a fresh one, same old id to
@@ -260,6 +275,9 @@ cell, so each cell becomes its own group.
 `remapGroupIds` itself, once for the copies of all the layers of the call. An id that ends up on
 a single copy, because the other layers of the group were not duplicated, counts as absent by
 the fewer-than-two rule (§7.1).
+
+`duplicateCanvas` clones layer by layer with `cloneLayer`, so it also calls `remapGroupIds` itself,
+once for the copies of all the layers.
 
 ### 7.6 A group as one object
 
@@ -314,6 +332,22 @@ today, applied to the members right away, and the selection frame stays upright.
   30° and deselect. Selecting the group alone shows 30°, and typing 0 brings it back upright.
   The same after Smart Nest turned the group. One undo restores geometry and angle together.
 
+### 7.9 Several canvases
+
+All canvases of a document share one `#svgcontent`; a layer names its canvas in `data-canvas-id`, and
+one without it is on the first canvas ([multi-canvas.md](multi-canvas.md)). A lookup over the whole document would therefore reach objects
+the user cannot see: picking a group would pull in members of another canvas, and deselecting would
+drop them on the current layer, because `returnToLayer` finds layers of the active canvas only.
+
+`getGroupMembers` adds `getCanvasLayerSelector()` (`canvases/scope.ts`) to its layer selector. Every
+group operation finds its members through it, so this one place scopes them all. The selector is
+empty for a single-canvas document, which behaves as before.
+
+Moving a layer to another canvas does not rewrite the ids. Each canvas treats its part as a group,
+and the parts are one group again once their layers share a canvas, by undo or by moving back.
+Giving the moved part new ids was the alternative: it needs its own undo record, and moving the layer
+back would no longer restore the group.
+
 ## 8. Data contracts
 
 | Attribute | On | Value | Persisted |
@@ -358,6 +392,9 @@ One PR for the whole feature, built as commits in this order:
    `pushGroupProperties`), reviewing about 38 `<g>` checks in 23 files, and paying the
    temporary-group cost on every click of a large group. This feature is needed first
    either way, so this can be reopened afterwards with real performance numbers.
+7. ~~Groups across canvases.~~ Decided 2026-12-12: no, a group is kept to the canvas being edited.
+   Moving a member's layer to another canvas splits the group in effect; the ids stay, so undo or
+   moving the layer back joins it again (§7.9).
 
 ## 11. Risks & follow-ups
 
@@ -373,6 +410,9 @@ One PR for the whole feature, built as commits in this order:
   typing 0 afterwards does not give the pre-flip orientation.
 - **Remembered angle of Auto Fit copies.** Each copy is rotated by its contour on its own, while
   its remembered angle is the one copied from the source.
+- **Parts of a group changed on separate canvases.** Each part can be ungrouped or turned on its own.
+  After the layers share a canvas again, a part that was ungrouped stays out, and the angle field
+  shows the remembered angle of the first member, which may differ from the other part's.
 - The rotation centre argument against `display="none"` comes from reading the code, not from a
   run in the app.
 
@@ -388,9 +428,11 @@ One PR for the whole feature, built as commits in this order:
 - Unit, from the review of PR #1085: `cloneLayers` (all, some and one of a group's layers),
   distribute with a rotated member against the real bbox code (both axes), stacking order after
   `removeFromTempGroup`, `wrapGroupsAsUnits` given part of a group.
+- Unit, several canvases: `crossLayerGroup.spec.ts` (members per canvas, a member left alone, the parts
+  joining again) and `canvasManager.spec.ts` (a duplicated canvas gets its own group).
 - Manual for §7.8: rotate by drag, reselect, type 0; type two angles in a row; undo and redo;
   nest and ungroup; copy; save and reopen; a plain multi-selection still goes back to 0.
-- Manual, mapped to S1–S8 in §5, on desktop and web. S8's older-version check uses the last
+- Manual, mapped to S1–S9 in §5, on desktop and web. S8's older-version check uses the last
   released build.
 - Regression from §6: same-layer group and ungroup, SVG import grouping, plain multi-select,
   shift+click on ungrouped objects, copy and paste of ungrouped objects, Array of a single object.

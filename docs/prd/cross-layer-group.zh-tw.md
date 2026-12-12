@@ -4,12 +4,12 @@
 
 | | |
 |---|---|
-| **狀態** | 已於 PR #1085 實作（2026-12）。跨圖層群組的傾斜選取外框未做（§10.1）；後續事項見 §11。 |
+| **狀態** | 已於 PR #1085 實作（2026-12）。與多畫布合併時限定在單一畫布內（2026-12-12，§7.9）。跨圖層群組的傾斜選取外框未做（§10.1）；後續事項見 §11。 |
 | **作者** | 產品與軟體團隊 |
 | **建立日期** | 2026-12-03 |
 | **目標產品** | Beam Studio 桌面版（Electron）與網頁版。所有機型。僅限 2D 畫布。 |
 | **負責領域** | 畫布選取與群組 |
-| **相關程式碼** | 群組／解散：`packages/core/src/web/app/svgedit/group/group.ts`（`groupSelectedElements`、`ungroupSelectedElement`，由本功能從 `svgcanvas.ts` 搬出）、`app/svgedit/group/ungroup.ts`、`app/svgedit/group/crossLayerGroup.ts`；選取：`app/svgedit/selection/SelectionManager.ts`、`app/svgedit/interaction/mouse/index.ts`；面板狀態：`app/stores/selectedElementStore.ts`；剪貼簿：`app/svgedit/operations/clipboard/actions/paste.ts`；圖層查詢：`helpers/layer/layer-helper.ts`；載入白名單：`packages/core/public/js/lib/svgeditor/sanitize.js` |
+| **相關程式碼** | 群組／解散：`packages/core/src/web/app/svgedit/group/group.ts`（`groupSelectedElements`、`ungroupSelectedElement`，由本功能從 `svgcanvas.ts` 搬出）、`app/svgedit/group/ungroup.ts`、`app/svgedit/group/crossLayerGroup.ts`；選取：`app/svgedit/selection/SelectionManager.ts`、`app/svgedit/interaction/mouse/index.ts`；面板狀態：`app/stores/selectedElementStore.ts`；剪貼簿：`app/svgedit/operations/clipboard/actions/paste.ts`；圖層查詢：`helpers/layer/layer-helper.ts`；畫布範圍：`app/svgedit/canvases/scope.ts`、`app/svgedit/canvases/canvasManager.ts`；載入白名單：`packages/core/public/js/lib/svgeditor/sanitize.js` |
 
 ---
 
@@ -51,6 +51,7 @@
 - 不改工作輸出、`svg-laser-parser.ts` 或任何後端。
 - 不做傾斜的選取外框。跨圖層群組的角度會以數字記住（§7.8），但取消選取再選回來，外框是水平的，和任何多選一樣，寬高也是水平外框的寬高。
 - 不改堆疊順序規則。成員在選取期間浮到最上層，和多選一樣。
+- 不做跨畫布的群組（[multi-canvas.md](multi-canvas.md)）。群組屬於正在編輯的畫布（§7.9）。
 - 內雕（3D 畫布）不在範圍內；它不使用暫時群組。
 - 場景模型重寫。
 
@@ -64,6 +65,7 @@
 - **S6 複本。** 貼上、再製、Array 產生各自獨立的群組。
 - **S7 群組動作。** Offset、Array、Convert to Image、Smart Nest、Auto Fit。
 - **S8 存檔再開啟**，包含用舊版開啟。
+- **S9 多張畫布。** 把群組的其中一個圖層移到另一張畫布，或複製整張畫布。
 
 ## 5. 驗收條件
 
@@ -112,12 +114,19 @@
 
 **S8.** 存成 `.beam` 再開啟：群組行為和存檔前相同。用上一個釋出版本開啟：所有物件都在正確的圖層，未群組。
 
+**S9.** 文件有 Front 與 Back 兩張畫布。在 Front 上，把圖層 A 的 a1、a2 和圖層 B 的 b1、b2 組成一個群組，再把圖層 B 移到 Back（圖層面板的「移至畫布」）。
+- 在 Front 點 a1 只選到 a1、a2；在 Back 點 b1 只選到 b1、b2。外框、x/y/w/h 與所有群組動作都只涵蓋目前畫布上的成員。
+- 取消選取後，每個物件都回到自己的圖層，不會換到別張畫布。
+- 復原這次移動，或把圖層 B 移回 Front：點四個物件中的任何一個，都會再次選到全部四個。
+- 邊界：某張畫布上只剩一個成員時，它在那裡就像未群組的物件。
+- 複製含有群組的畫布：複本自成一個群組、巢狀結構相同；即使之後把複製出來的圖層移到來源畫布，也不會和原件併成一組。
+
 ## 6. 不得改變
 
 | 共用檔案／函式 | 呼叫者與必須維持的行為 |
 |---|---|
-| `group/group.ts` `groupSelectedElements`（原為 `svgCanvas` 的方法；已從 `svgcanvas.ts` 與 `ISVGCanvas` 移除） | `ObjectPanel.tsx`、`Workarea.tsx` 右鍵選單、`menuActions.ts` GROUP：同圖層選取仍產生 `<g>` 並選取它。`postImportElement.ts:38`：匯入的元素仍包成 `<g>`。`convertGroupToImage.ts:71`（`isSubCmd = true`）：圖片在同一圖層時仍回傳 `{ command, group }`。跨圖層群組時 `group` 是暫時群組，所以回傳的形狀不變。 |
-| `group/group.ts` `ungroupSelectedElement`（同樣搬出） | `ObjectPanel.tsx`、`Workarea.tsx`、`menuActions.ts` UNGROUP：選到 `<g>` 或 `<use>` 時照舊解散或拆解。 |
+| `group/group.ts` `groupSelectedElements`（原為 `svgCanvas` 的方法；已從 `svgcanvas.ts` 與 `ISVGCanvas` 移除） | `ObjectPanel.tsx`、`Workarea.tsx` 右鍵選單、`menuActions.ts` GROUP、`StandardToolbar/commands.ts`：同圖層選取仍產生 `<g>` 並選取它。`postImportElement.ts:38`：匯入的元素仍包成 `<g>`。`convertGroupToImage.ts:71`（`isSubCmd = true`）：圖片在同一圖層時仍回傳 `{ command, group }`。跨圖層群組時 `group` 是暫時群組，所以回傳的形狀不變。 |
+| `group/group.ts` `ungroupSelectedElement`（同樣搬出） | `ObjectPanel.tsx`、`Workarea.tsx`、`menuActions.ts` UNGROUP、`StandardToolbar/commands.ts`：選到 `<g>` 或 `<use>` 時照舊解散或拆解。 |
 | `SelectionManager.multiSelect` | 36 個檔案約 80 個呼叫點。對沒有群組 id 的元素，選取結果就是傳入的清單。`autoFit/apply.ts:120` 與 `SvgNestButtons.tsx:209` 會重新選取它們的結果。 |
 | `SelectionManager.addToSelection`、`selectOnly` | 不改。程式內單選群組成員仍是單選。 |
 | `SelectionManager.tempGroupSelectedElements`、`ungroupTempGroup`、`removeFromTempGroup` | 沒有群組 id 且在可見圖層的成員，行為不變。內雕仍跳過暫時群組。對未群組物件 Shift+點擊只移出該物件，各圖層的堆疊順序不變；移出群組時也一樣。 |
@@ -128,9 +137,10 @@
 | `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`、`textPathEdit.ts`、`image-edit.ts`、`rotation.ts`、`SelectionManager`（暫時群組拆除與 `pushTempGroupProperties`）：子物件得到的 transform 不變。新增：被旋轉的暫時群組裡每個完整的跨圖層群組（單獨或和其他物件一起），會在同一個指令內把角度記到成員上。沒有跨圖層群組的多選不會多出任何紀錄。 |
 | `transform/recalculate.ts` `recalculateDimensions` 的群組縮放路徑 | 所有縮放 `<g>` 或暫時群組的呼叫者（`setSvgElemSize`、滑鼠縮放）：幾何結果不變。新增：子物件的 transform 變了卻沒有回傳指令時（已旋轉的矩形、橢圓、圖片、文字受到單軸縮放），現在會補記 transform 的變更，這一步才能復原。是在旋轉過的跨圖層群組上發現的；一般多選原本也有同樣的缺口。 |
 | `DimensionPanel.tsx` `handleRotationChange`、`svg-editor.ts` `updateContextPanel`、`mouse/index.ts` 旋轉拖曳 | 單一物件、`<g>`、一般多選的角度欄位顯示與套用的值不變（多選仍回到 0）。只有選到跨圖層群組時顯示記住的角度。 |
-| `distHori`／`distVert`（原為 `svgCanvas` 的方法；現為 `app/svgedit/operations/distribute.ts` 的 `distributeSelectedElements`）與 `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`、`svgeditor-function-wrapper.ts`、`readBitmapFile.ts`：沒有群組 id 的元素各自是一個物件，均分與對齊結果不變。均分現在和對齊一樣把旋轉算進外框：單一元素的中心兩種算法相同，所以只影響群組。 |
+| `distHori`／`distVert`（原為 `svgCanvas` 的方法；現為 `app/svgedit/operations/distribute.ts` 的 `distributeSelectedElements`）與 `svgcanvas.ts` `alignSelectedElements` | `ObjectPanel.tsx`、`StandardToolbar/commands.ts`、`svgeditor-function-wrapper.ts`、`readBitmapFile.ts`：沒有群組 id 的元素各自是一個物件，均分與對齊結果不變。均分現在和對齊一樣把旋轉算進外框：單一元素的中心兩種算法相同，所以只影響群組。 |
 | `SvgNestButtons.tsx` | 沒有群組 id 的元素照舊逐一排版；一次復原即可還原。沒有選取時，隱藏或鎖定圖層中未群組的物件仍然不參與。 |
 | `helpers/layer/layer-helper.ts` `cloneLayers` | `LayerContextMenu.tsx`（複製圖層）：沒有群組成員的圖層照舊複製，一次復原。`cloneLayer` 本身沒有改，所以 `splitFullColorLayer.ts` 拿到的複本仍帶著被取代圖層的 id。 |
+| `canvases/canvasManager.ts` `duplicateCanvas` | 複製畫布：圖層、名稱、參數與單次復原都和以前一樣。新增：複本會拿到新的群組 id。 |
 | `autoFit/apply.ts` | 單一元素、或同一圖層內的選取，複本仍放在目前圖層，位置與角度不變。改變：跨圖層的多選，複本現在留在各自的來源圖層（原本全部進目前圖層）。 |
 | `helpers/layer/setLayerVisibility.ts` | 切換目前圖層仍會清除選取。新增：只要是多選，不論切換哪個圖層都會清除。 |
 | `svgcanvas.ts` `convertToPath`、`helpers/path/convertToPath.ts` `convertTextToPath`、`disassembleUse.ts` | 新元素只多了一份 `data-group-ids`；其他不變。 |
@@ -149,13 +159,14 @@
 1. 這個 attribute 只出現在圖層的直接子物件上（或選取期間暫時群組的直接子物件上）。選取內容只要有任何元素帶這個 attribute，群組就一律走 attribute 路徑，即使全部在同一圖層，所以成員永遠不會被包進 `<g>`。
 2. 寫入群組關係時不看鎖定與可見性。群組與解散會寫到所有相關群組的每個成員。
 3. 持有者少於兩個的群組 id 視為不存在。刪除圖層或成員後不需要清理。
+4. 只計算目前畫布上的持有者，規則 3 也是如此（§7.9）。
 
 ### 7.2 Helper
 
 一個小模組 `app/svgedit/group/crossLayerGroup.ts`：
 
 - `getGroupIds(elem)`：id 清單。
-- `getGroupMembers(id)`：`svgcontent.querySelectorAll('[data-group-ids~="id"]')`。因為 id 唯一，`~=` 的 token 比對一次查詢就能找到外層群組的所有成員。
+- `getGroupMembers(id)`：符合 `[data-group-ids~="id"]`，且是目前畫布的圖層或暫時群組直接子物件的元素。因為 id 唯一，`~=` 的 token 比對一次查詢就能找到外層群組的所有成員。
 - `expandToGroups(elems)`：加入每個元素最外層群組的全部成員，包含鎖定或隱藏圖層裡的成員。
 - `remapGroupIds(elems)`：把傳入元素上的每個 id 換成新的，同一次呼叫內同一個舊 id 對應同一個新 id。
 
@@ -187,6 +198,8 @@
 
 `cloneLayers`（複製圖層）用 `drawing.copyElem` 複製，不經過貼上，所以它自己呼叫 `remapGroupIds`，一次涵蓋該次呼叫所有圖層的複本。若群組的其他圖層沒有被複製，id 只剩一個複本持有，依「少於兩個」規則視為不存在（§7.1）。
 
+`duplicateCanvas` 用 `cloneLayer` 逐層複製，所以它也自己呼叫 `remapGroupIds`，一次涵蓋所有圖層的複本。
+
 ### 7.6 群組作為一個物件
 
 逐一走訪選取內容的操作使用 `splitIntoUnits`（同一個最外層群組的成員在一起，其餘各自一個）：
@@ -214,6 +227,14 @@
 - 群組再群組時，新的外層從 0 開始。解散時外層的角度交給內一層的群組，和 `<g>` 裡的 `<g>` 在外層解散時接手旋轉一樣。
 - 複本會帶著這個 attribute，所以記得相同的角度。
 - 驗收：跨圖層群組兩個物件，再加選一個未群組物件，輸入 30° 後取消選取。單獨選取該群組顯示 30°，輸入 0 會轉回水平。Smart Nest 轉動群組後也一樣。一次復原同時還原幾何與角度。
+
+### 7.9 多張畫布
+
+文件的所有畫布共用一個 `#svgcontent`，圖層以 `data-canvas-id` 標示自己屬於哪張畫布，沒有標示的屬於第一張（[multi-canvas.md](multi-canvas.md)）。如果查詢整份文件，就會碰到使用者看不見的物件：點選群組會把另一張畫布的成員拉進來；取消選取時，因為 `returnToLayer` 只找得到目前畫布的圖層，這些成員會掉進目前圖層。
+
+`getGroupMembers` 在圖層選擇器加上 `getCanvasLayerSelector()`（`canvases/scope.ts`）。所有群組操作都透過它找成員，所以只要在這一處限定範圍。單一畫布的文件，這個選擇器是空的，行為和以前相同。
+
+把圖層移到另一張畫布時不改寫 id。每張畫布把自己的那一部分當成一個群組；圖層回到同一張畫布後（復原或移回），各部分又是同一個群組。另一個做法是給移走的部分新的 id，但那需要自己的復原紀錄，而且把圖層移回來也不會恢復群組。
 
 ## 8. 資料契約
 
@@ -245,6 +266,7 @@
 4. ~~鎖定成員。~~ 2026-12-03 決定：不納入選取與 transform。2026-12-04 經團隊討論後改回：鎖定圖層只擋直接點選，所以鎖定的成員會隨群組被選取與變形，和隱藏的成員一樣。
 5. ~~對成員 Shift+點擊。~~ 2026-12-03 決定：整個群組移出選取。
 6. ~~同圖層群組也改用 attribute 群組。~~ 2026-12-03 決定：不改，同圖層群組維持 `<g>`。全面改用 attribute 需要消化匯入與拆解產生的每個 `<g>`、開檔時轉換舊檔、把群組的填色與線條推給成員（`pushGroupProperties` 裡的 TODO）、盤點 23 個檔案約 38 處對 `<g>` 的判斷，並且每次點選大群組都要付暫時群組的成本。這個功能兩條路都要先做，所以之後可以帶著實際的效能數字重新評估。
+7. ~~跨畫布的群組。~~ 2026-12-12 決定：不支援，群組限定在正在編輯的畫布內。把成員的圖層移到另一張畫布，效果上就是拆開群組；id 保留不動，所以復原或把圖層移回來就會重新合成一組（§7.9）。
 
 ## 11. 風險與後續
 
@@ -254,6 +276,7 @@
 - 上述若不夠嚴密，**當機後的自動儲存資料可能殘留 `visibility`**。
 - **翻轉後記住的角度。** 翻轉群組不會把記住的角度變號，之後輸入 0 不會回到翻轉前的方向。
 - **Auto Fit 複本記住的角度。** 每個複本各自依輪廓旋轉，但記住的角度是從來源照抄的。
+- **群組的各部分在不同畫布上分別被改動。** 每個部分都可以各自解散或旋轉。圖層回到同一張畫布後，已解散的部分不會回到群組；角度欄顯示第一個成員記住的角度，可能和另一部分不同。
 - 不用 `display="none"` 的旋轉中心論點來自讀程式，不是在 app 內實跑的結果。
 
 ## 12. 測試計畫
@@ -263,6 +286,7 @@
 - 單元：`sanitize.js` 保留 `data-group-ids`。
 - 單元：群組角度（累加與正規化、新外層從 0 開始、解散時角度交給內層、只有整群才讀得到）。
 - 單元，來自 PR #1085 的 review：`cloneLayers`（複製群組的全部、部分、單一圖層）、含旋轉成員的均分（使用真實的 bbox 程式，兩個方向）、`removeFromTempGroup` 後的堆疊順序、只給部分成員的 `wrapGroupsAsUnits`。
+- 單元，多張畫布：`crossLayerGroup.spec.ts`（各畫布各自的成員、只剩一個成員、各部分重新合成一組）與 `canvasManager.spec.ts`（複製的畫布自成一個群組）。
 - §7.8 的手動測試：拖曳旋轉後重選再輸入 0；連續輸入兩個角度；復原與重做；巢狀與解散；複製；存檔重開；一般多選仍回到 0。
-- 手動，對應 §5 的 S1–S8，桌面版與網頁版。S8 的舊版檢查使用最近一個釋出版本。
+- 手動，對應 §5 的 S1–S9，桌面版與網頁版。S8 的舊版檢查使用最近一個釋出版本。
 - §6 的回歸：同圖層群組與解散、SVG 匯入的群組、一般多選、對未群組物件 Shift+點擊、未群組物件的複製貼上、單一物件的 Array。
