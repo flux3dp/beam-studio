@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: "Optimisation des points d'ancrage",
     simplify_clipper_path_description: 'Réduit le nombre de points d’ancrage des tracés de décalage générés.',
     single_object: 'Objet unique',
+    svg_preprocessing: 'Moteur de prétraitement 2.0',
+    svg_preprocessing_description: 'Le nouveau moteur peut accélérer l’importation de fichiers SVG. Certains fichiers peuvent avoir un aspect légèrement différent après l’importation.',
+    svg_preprocessing_invite: 'Voulez-vous l’activer maintenant ? Vous pourrez modifier ce réglage plus tard dans %s.',
     tabs: {
       device: 'Machine',
       general: 'Général',

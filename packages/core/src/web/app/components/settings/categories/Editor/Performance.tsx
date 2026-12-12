@@ -2,6 +2,7 @@ import React from 'react';
 
 import type { DefaultOptionType } from 'antd/es/select';
 
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { hasSwiftray } from '@core/helpers/api/swiftray-client';
 import useI18n from '@core/helpers/useI18n';
 
@@ -10,6 +11,9 @@ import { SettingSelect, SettingSwitch, useSettingStore } from '../../shared';
 function Performance(): React.JSX.Element {
   const lang = useI18n();
   const { getPreference, setPreference } = useSettingStore();
+
+  // Follow other tabs until the user stages a local edit.
+  useGlobalPreferenceStore((state) => state['svg-preprocessing']);
 
   const imageDownSamplingOptions = [
     { label: lang.settings.bitmap_resolution_reduced, value: true },
@@ -61,6 +65,13 @@ function Performance(): React.JSX.Element {
           onChange={(e) => setPreference('use_ga_reorder', e)}
         />
       )}
+      <SettingSwitch
+        checked={getPreference('svg-preprocessing') === true}
+        description={lang.settings.svg_preprocessing_description}
+        id="svg-preprocessing"
+        label={lang.settings.svg_preprocessing}
+        onChange={(enabled) => setPreference('svg-preprocessing', enabled)}
+      />
     </>
   );
 }

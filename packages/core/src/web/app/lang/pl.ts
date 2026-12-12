@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Optymalizacja punktów kotwiczenia',
     simplify_clipper_path_description: 'Zmniejsza liczbę punktów zakotwiczenia w generowanych ścieżkach przesunięcia.',
     single_object: 'Pojedynczy obiekt',
+    svg_preprocessing: 'Silnik przetwarzania wstępnego 2.0',
+    svg_preprocessing_description: 'Nowy silnik może przyspieszyć import plików SVG. Niektóre pliki po zaimportowaniu mogą wyglądać nieco inaczej.',
+    svg_preprocessing_invite: 'Czy włączyć go teraz? To ustawienie można później zmienić w sekcji %s.',
     tabs: {
       device: 'Maszyna',
       general: 'Ogólne',

@@ -95,6 +95,11 @@ exports[`test AboutBeamStudio should render correctly 1`] = `
                         1.2.3
                       </span>
                     </div>
+                    <div
+                      title="test-revision"
+                    >
+                      Swiftray WASM 2.1.2
+                    </div>
                     <div>
                       Copyright ⓒ 1976 
                       <span

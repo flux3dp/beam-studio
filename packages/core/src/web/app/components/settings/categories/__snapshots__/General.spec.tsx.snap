@@ -27,6 +27,12 @@ exports[`should render correctly desktop version 1`] = `
       >
         Version 2.5.0 (Apple Silicon)
       </div>
+      <div
+        class="version"
+        title="test-revision"
+      >
+        Swiftray WASM 2.1.2
+      </div>
     </div>
   </div>
   <div>

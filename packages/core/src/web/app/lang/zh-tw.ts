@@ -627,6 +627,7 @@ const lang: ILang = {
       dxf_bounding_box_size_over: '圖形超出工作範圍，請在 CAD 軟體中將圖形放置於原點附近，或確認檔案的單位是否正確設定。',
       dxf_paste_failed: '無法從剪貼簿貼上 DXF，請確認複製的內容為有效的 DXF。',
       dxf_version_waring: '此 DXF 檔版本非 2013 版，可能有潛在的不相容風險。',
+      empty_svg: '這份 SVG 沒有可匯入的圖形。',
       facebook_group_invitation: {
         already_joined: '已加入用戶社群',
         join_now: '馬上加入',
@@ -742,7 +743,19 @@ const lang: ILang = {
       too_fast_for_path: '含有路徑物件的圖層速度過快，可能導致切割時位置誤差。<br/>切割路徑時不建議超過 %(limit)s。',
       too_fast_for_path_and_constrain: '以下圖層：<strong>%(layers)s</strong><br/>含有向量路徑物件且速度超過 %(limit)s，為維持雕刻的精度，向量路徑速度將被限制在 %(limit)s，您可以在偏好設定解除此限制。',
       touchpad: '觸控板',
+      traced_svg_text: '部分文字已依本機字型描成輪廓，請確認字形和間距。',
       vectorize_shading_image: '漸層影像在向量化時將花費較多時間，且容易有雜點，請將影像漸層關閉後再執行。',
+    },
+    preview_modes: {
+      engrave_distance: '雕刻距離',
+      engrave_time: '雕刻時間',
+      laser_on_time: '出光時間',
+      local_paths: '路徑預覽',
+      local_paths_hint: '時間為本機預估。準備加工檔後，可確認機器設定並選擇續切位置。',
+      local_paths_offline: '時間由本機預估。連接機器後即可準備加工檔。',
+      local_paths_unsupported: '這份圖稿或加工設定需要機器支援。請連接機器後重新開啟「路徑預覽」，查看完整加工內容。',
+      path_error: '無法產生路徑。請重新開啟路徑預覽並重試。',
+      prepare_job: '準備加工檔…',
     },
     rating_panel: {
       description: '如果您喜歡 Beam Studio，請給我們評分，我們將不勝感激。',
@@ -4368,6 +4381,9 @@ const lang: ILang = {
     simplify_clipper_path: '曲線錨點最佳化',
     simplify_clipper_path_description: '減少產生偏移路徑時使用的錨點。',
     single_object: '單一物件',
+    svg_preprocessing: '前處理引擎 2.0',
+    svg_preprocessing_description: '新引擎可加快 SVG 匯入速度，部分檔案的匯入結果可能略有不同。',
+    svg_preprocessing_invite: '要立即啟用嗎？您也可以稍後到「%s」變更設定。',
     tabs: {
       device: '機器',
       general: '一般',

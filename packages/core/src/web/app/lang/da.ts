@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Ankerpunkt optimering',
     simplify_clipper_path_description: 'Reducerer antallet af ankerpunkter i genererede forskydningsstier.',
     single_object: 'Enkelt Objekt',
+    svg_preprocessing: 'Forbehandlingsmotor 2.0',
+    svg_preprocessing_description: 'Den nye motor kan gøre import af SVG-filer hurtigere. Nogle filer kan se lidt anderledes ud efter import.',
+    svg_preprocessing_invite: 'Vil du aktivere den nu? Du kan ændre indstillingen senere under %s.',
     tabs: {
       device: 'Maskine',
       general: 'Generelt',

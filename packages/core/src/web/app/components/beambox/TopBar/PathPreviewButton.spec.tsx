@@ -1,10 +1,15 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
+
+const mockInner = jest.fn(() => false);
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({ useInnerEngravingActive: () => mockInner() }));
 
 const checkWebGL = jest.fn();
 
@@ -45,7 +50,7 @@ describe('test PathPreviewButton', () => {
     const { container } = render(<PathPreviewButton isDeviceConnected={false} />);
 
     expect(container).toBeEmptyDOMElement();
-    useScreenStore.setState({ isMobile: false });
+    act(() => useScreenStore.setState({ isMobile: false }));
   });
 
   describe('has WebGL', () => {
@@ -147,6 +152,53 @@ describe('test PathPreviewButton', () => {
           expect(useCanvasStore.getState().mode).toBe(CanvasMode.PathPreview);
         });
       });
+    });
+  });
+
+  describe('local path preview on web', () => {
+    const originalWorker = window.Worker;
+
+    beforeEach(() => {
+      jest.clearAllMocks();
+      window.FLUX.version = 'web';
+      window.Worker = jest.fn();
+      mockInner.mockReturnValue(false);
+      checkWebGL.mockReturnValue(true);
+      isCanvasEmpty.mockReturnValue(false);
+      useCanvasStore.getState().setMode(CanvasMode.Draw);
+      useGlobalPreferenceStore.setState({ 'svg-preprocessing': true });
+    });
+
+    afterEach(() => {
+      window.Worker = originalWorker;
+      useGlobalPreferenceStore.setState({ 'svg-preprocessing': false });
+    });
+
+    test('opens and closes offline with WASM and the preference enabled', () => {
+      const { getByRole } = render(<PathPreviewButton isDeviceConnected={false} />);
+      const button = getByRole('button');
+
+      expect(button).not.toHaveAttribute('aria-disabled');
+      fireEvent.click(button);
+      expect(useCanvasStore.getState().mode).toBe(CanvasMode.PathPreview);
+      expect(clearSelection).toHaveBeenCalledTimes(1);
+      fireEvent.click(button);
+      expect(useCanvasStore.getState().mode).toBe(CanvasMode.Draw);
+    });
+
+    test.each(['opt-out', 'inner engraving', 'missing worker'])('keeps the native requirement for %s', (reason) => {
+      if (reason === 'opt-out') useGlobalPreferenceStore.setState({ 'svg-preprocessing': false });
+
+      if (reason === 'inner engraving') mockInner.mockReturnValue(true);
+
+      if (reason === 'missing worker') window.Worker = undefined as unknown as typeof Worker;
+
+      const { getByRole, rerender } = render(<PathPreviewButton isDeviceConnected={false} />);
+
+      expect(getByRole('button')).toHaveAttribute('aria-disabled', 'true');
+      expect(useCanvasStore.getState().mode).toBe(CanvasMode.Draw);
+      rerender(<PathPreviewButton isDeviceConnected />);
+      expect(getByRole('button')).not.toHaveAttribute('aria-disabled');
     });
   });
 });

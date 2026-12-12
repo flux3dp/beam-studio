@@ -20,8 +20,11 @@ import { RASTER_T, Reader, walkContentEntries } from './parseFcode';
 // remainder of the current line is skipped, ≤0.2mm). Pixel-exact restart would
 // mask leading pixels of the current line's fill words, like the gcode flow does.
 
-export interface FcodeTask extends Omit<ParsedFcode, 'metadata'> {
+export interface FcodeTask
+  extends Omit<ParsedFcode, 'metadata' | 'parsedGcode' | 'rasterTravelSegments' | 'recordOffsets'> {
   buffer: ArrayBuffer;
+  parsedGcode: Pick<ParsedFcode['parsedGcode'], 'getItem'>;
+  recordOffsets: ArrayLike<number>;
 }
 
 const TRAVEL_FEEDRATE = 7500; // mm/min, matches the gcode start-here preparation

@@ -499,6 +499,24 @@ exports[`settings/Editor initially no warning 1`] = `
       type="checkbox"
     />
   </div>
+  <div>
+    mock-switch-control id:
+    svg-preprocessing
+    label:
+    Preprocessing Engine 2.0
+    url:
+    description:The new engine can speed up SVG imports. Some SVG files may look slightly different after import.
+    checked:
+    false
+    disabled:
+    undefined
+    <input
+      class="switch-control"
+      id="svg-preprocessing"
+      readonly=""
+      type="checkbox"
+    />
+  </div>
 </div>
 `;
 
@@ -997,6 +1015,24 @@ exports[`settings/Editor initially no warning 2`] = `
     <input
       class="switch-control"
       id="use-ga-reorder"
+      readonly=""
+      type="checkbox"
+    />
+  </div>
+  <div>
+    mock-switch-control id:
+    svg-preprocessing
+    label:
+    Preprocessing Engine 2.0
+    url:
+    description:The new engine can speed up SVG imports. Some SVG files may look slightly different after import.
+    checked:
+    false
+    disabled:
+    undefined
+    <input
+      class="switch-control"
+      id="svg-preprocessing"
       readonly=""
       type="checkbox"
     />
@@ -1503,6 +1539,24 @@ exports[`settings/Editor initially no warning 3`] = `
       type="checkbox"
     />
   </div>
+  <div>
+    mock-switch-control id:
+    svg-preprocessing
+    label:
+    Preprocessing Engine 2.0
+    url:
+    description:The new engine can speed up SVG imports. Some SVG files may look slightly different after import.
+    checked:
+    false
+    disabled:
+    undefined
+    <input
+      class="switch-control"
+      id="svg-preprocessing"
+      readonly=""
+      type="checkbox"
+    />
+  </div>
 </div>
 `;
 
@@ -2001,6 +2055,24 @@ exports[`settings/Editor initially no warning 4`] = `
     <input
       class="switch-control"
       id="use-ga-reorder"
+      readonly=""
+      type="checkbox"
+    />
+  </div>
+  <div>
+    mock-switch-control id:
+    svg-preprocessing
+    label:
+    Preprocessing Engine 2.0
+    url:
+    description:The new engine can speed up SVG imports. Some SVG files may look slightly different after import.
+    checked:
+    false
+    disabled:
+    undefined
+    <input
+      class="switch-control"
+      id="svg-preprocessing"
       readonly=""
       type="checkbox"
     />

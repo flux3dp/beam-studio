@@ -22,6 +22,9 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ILang } from '@core/interfaces/ILang';
 import type { ImportType } from '@core/interfaces/ImportSvg';
 
+import { prepareLayerTransforms } from '../vectorImport/layerTransforms';
+import { prepareSvg } from '../vectorImport/prepareSvg';
+
 import type { SvgSource } from './utils/detectSvgSource';
 import { detectSvgSource } from './utils/detectSvgSource';
 import { determineImportType } from './utils/determineImportType';
@@ -96,7 +99,14 @@ export async function performSvgPreChecks(
   sizeThresholdMaxBytes: number = MAX_SVG_FILE_SIZE_BYTES,
   elementCountThreshold: number = ELEMENT_COUNT_THRESHOLD,
   pathDCommandCountThreshold: number = PATH_D_COMMAND_COUNT_THRESHOLD,
-): Promise<{ elementCount?: number; proceed: boolean; source?: SvgSource; totalPathDCommands?: number }> {
+): Promise<{
+  byLayer?: string;
+  elementCount?: number;
+  normalized?: string;
+  proceed: boolean;
+  source?: SvgSource;
+  totalPathDCommands?: number;
+}> {
   const {
     beambox: {
       popup: { import_svg: t },
@@ -116,28 +126,19 @@ export async function performSvgPreChecks(
       });
     }
 
-    // 2. Read file content
-    let svgStringContent: string;
+    // 2. Validate the document before showing import options or handing it to the divider.
+    let prepared: Awaited<ReturnType<typeof prepareSvg>>;
 
     try {
-      svgStringContent = await file.text();
+      prepared = await prepareSvg(file);
     } catch (error) {
-      console.error('Error reading SVG file content for pre-check:', error);
+      console.warn('SVG parsing error detected.', error);
+      alertCaller.popUpError({ id: 'svg-parse-error', message: t.parse_error });
 
       return { proceed: false };
     }
 
-    // Parse the SVG string once
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(svgStringContent, 'image/svg+xml');
-
-    if (doc.getElementsByTagName('parsererror').length > 0) {
-      console.warn('SVG parsing error detected.');
-      // Always tell the user, whatever the too-large warning's "don't show again" setting says
-      alertCaller.popUpError({ id: 'svg-parse-error', message: i18n.lang.beambox.popup.import_svg.parse_error });
-
-      return { proceed: false }; // Hard stop
-    }
+    const { doc, normalized } = prepared;
 
     // 3. Total Element Count Check
     const elementCount = getTotalElementCount(doc);
@@ -182,7 +183,14 @@ export async function performSvgPreChecks(
     }
 
     // All checks passed, or user agreed to continue through the combined warning
-    return { elementCount, proceed: true, source: detectSvgSource(doc), totalPathDCommands };
+    return {
+      byLayer: prepareLayerTransforms(doc),
+      elementCount,
+      normalized,
+      proceed: true,
+      source: detectSvgSource(doc),
+      totalPathDCommands,
+    };
   } catch (error) {
     // Catch any unexpected errors during the process
     console.error('Unexpected error in performSvgPreChecks:', error);
@@ -261,7 +269,9 @@ const importSvg = async (
 
   // This function is the heavy part of the import process,
   // mainly on the division of the SVG into elements
-  const outputData = await uploadAndDivideSvg(blob, importType, lang);
+  const source =
+    importType === 'layer' ? (preCheckResult.byLayer ?? preCheckResult.normalized) : preCheckResult.normalized;
+  const outputData = await uploadAndDivideSvg(blob, importType, lang, source);
 
   if (!outputData) return; // Early exit if upload and divide failed
 
@@ -271,10 +281,14 @@ const importSvg = async (
   try {
     processedElements = await processOutputData(outputData, blob, elementOptions, importType);
   } catch (error) {
-    if (!(error instanceof DashDensityError)) throw error;
-
     progressCaller.popById('loading_image');
-    alertCaller.popUpError({ message: lang.beambox.right_panel.object_panel.option_panel.dash.dense });
+    console.error('Failed to import divided SVG:', error);
+    alertCaller.popUpError({
+      message:
+        error instanceof DashDensityError
+          ? lang.beambox.right_panel.object_panel.option_panel.dash.dense
+          : lang.beambox.popup.failed_to_load_svg,
+    });
 
     return;
   }
@@ -282,6 +296,13 @@ const importSvg = async (
   const bitmap = await handleBitmapImport(outputData, targetModule, batchCmd, processedElements.length > 0, lang);
 
   if (bitmap) processedElements.push(bitmap);
+
+  if (!processedElements.length) {
+    progressCaller.popById('loading_image');
+    alertCaller.popUpError({ message: lang.beambox.popup.failed_to_load_svg });
+
+    return;
+  }
 
   finalizeImport(processedElements, Boolean(isFromNounProject), batchCmd, parentCmd);
 

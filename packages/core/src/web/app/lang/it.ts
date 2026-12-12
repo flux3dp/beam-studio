@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Ottimizzazione punti di ancoraggio',
     simplify_clipper_path_description: 'Riduce il numero di punti di ancoraggio nei percorsi di offset generati.',
     single_object: 'Oggetto singolo',
+    svg_preprocessing: 'Motore di preelaborazione 2.0',
+    svg_preprocessing_description: 'Il nuovo motore può velocizzare l’importazione dei file SVG. Alcuni file potrebbero apparire leggermente diversi dopo l’importazione.',
+    svg_preprocessing_invite: 'Vuoi attivarlo ora? Puoi modificare questa impostazione in seguito in %s.',
     tabs: {
       device: 'Macchina',
       general: 'Generale',

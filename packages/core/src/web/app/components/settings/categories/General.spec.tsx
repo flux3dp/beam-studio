@@ -3,6 +3,8 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { create } from 'zustand';
 
+jest.mock('@core/helpers/svg-preprocessing/revision', () => ({ revision: 'test-revision', wasmVersion: '2.1.2' }));
+
 const mockGetConfig = jest.fn();
 const mockGetPreference = jest.fn();
 const mockSetConfig = jest.fn();

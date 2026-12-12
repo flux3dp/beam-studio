@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'การเพิ่มประสิทธิภาพจุดยึด',
     simplify_clipper_path_description: 'ลดจำนวนจุดยึดในเส้นทางออฟเซ็ตที่สร้างขึ้น',
     single_object: 'วัตถุเดี่ยว',
+    svg_preprocessing: 'เอนจินประมวลผลเบื้องต้น 2.0',
+    svg_preprocessing_description: 'เอนจินใหม่ช่วยให้นำเข้าไฟล์ SVG ได้เร็วขึ้น ไฟล์บางไฟล์อาจดูต่างไปเล็กน้อยหลังนำเข้า',
+    svg_preprocessing_invite: 'ต้องการเปิดใช้ตอนนี้หรือไม่ คุณสามารถเปลี่ยนการตั้งค่านี้ภายหลังได้ที่ %s',
     tabs: {
       device: 'เครื่อง',
       general: 'ทั่วไป',

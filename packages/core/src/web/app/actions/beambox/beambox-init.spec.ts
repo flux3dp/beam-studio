@@ -50,6 +50,9 @@ jest.mock('@core/helpers/fonts/fontInitialization', () => ({ initializeAllFonts:
 
 const mockAskAndInitSentry = jest.fn();
 const mockShowUpdatePathEngineDialog = jest.fn();
+const mockShowSvgPreprocessingDialog = jest.fn();
+
+jest.mock('@core/helpers/initialization/showSvgPreprocessingDialog', () => () => mockShowSvgPreprocessingDialog());
 
 jest.mock('@core/helpers/initialization', () => ({
   askAndInitSentry: (...args: any[]) => mockAskAndInitSentry(...args),
@@ -125,6 +128,7 @@ describe('test BeamboxInit start-up dialogs', () => {
     expect(mockAnnouncementInit).not.toHaveBeenCalled();
     // new-user defaults without the upgrade question
     expect(mockShowUpdatePathEngineDialog).toHaveBeenCalledWith(true);
+    expect(mockShowSvgPreprocessingDialog).not.toHaveBeenCalled();
     expect(mockStorage['new-user']).toBeUndefined();
     expect(mockStorage['last-installed-version']).toBe('1.0.0');
   });
@@ -149,6 +153,7 @@ describe('test BeamboxInit start-up dialogs', () => {
     expect(mockShowChangLog).not.toHaveBeenCalled();
     expect(mockAnnouncementInit).not.toHaveBeenCalled();
     expect(mockShowUpdatePathEngineDialog).toHaveBeenCalledWith(true);
+    expect(mockShowSvgPreprocessingDialog).not.toHaveBeenCalled();
     expect(mockStorage['last-installed-version']).toBe('1.0.0');
   });
 
@@ -160,6 +165,13 @@ describe('test BeamboxInit start-up dialogs', () => {
     expect(mockShowChangLog).toHaveBeenCalledTimes(1);
     expect(mockAnnouncementInit).toHaveBeenCalledWith(false);
     expect(mockShowUpdatePathEngineDialog).toHaveBeenCalledWith(false);
+    expect(mockShowSvgPreprocessingDialog).toHaveBeenCalledTimes(1);
+    expect(mockShowSvgPreprocessingDialog.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockShowUpdatePathEngineDialog.mock.invocationCallOrder[0],
+    );
+    expect(mockAnnouncementInit.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockShowSvgPreprocessingDialog.mock.invocationCallOrder[0],
+    );
     expect(mockMarkFirstLinkPending).not.toHaveBeenCalled();
     expect(mockShowMediaTutorial).not.toHaveBeenCalled();
     expect(mockStorage['last-installed-version']).toBe('1.0.0');

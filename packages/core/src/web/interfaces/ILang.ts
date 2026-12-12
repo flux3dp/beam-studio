@@ -629,6 +629,7 @@ export interface ILang {
       dxf_bounding_box_size_over: string;
       dxf_paste_failed: string;
       dxf_version_waring: string;
+      empty_svg?: string;
       facebook_group_invitation: {
         already_joined: string;
         join_now: string;
@@ -744,7 +745,19 @@ export interface ILang {
       too_fast_for_path: string;
       too_fast_for_path_and_constrain: string;
       touchpad: string;
+      traced_svg_text?: string;
       vectorize_shading_image: string;
+    };
+    preview_modes?: {
+      engrave_distance: string;
+      engrave_time: string;
+      laser_on_time: string;
+      local_paths: string;
+      local_paths_hint: string;
+      local_paths_offline: string;
+      local_paths_unsupported: string;
+      path_error: string;
+      prepare_job: string;
     };
     rating_panel: {
       description: string;
@@ -4042,6 +4055,9 @@ export interface ILang {
     simplify_clipper_path: string;
     simplify_clipper_path_description: string;
     single_object: string;
+    svg_preprocessing: string;
+    svg_preprocessing_description: string;
+    svg_preprocessing_invite: string;
     tabs: {
       device: string;
       general: string;

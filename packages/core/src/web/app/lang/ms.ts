@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Pengoptimuman Titik Sauh',
     simplify_clipper_path_description: 'Mengurangkan bilangan titik sauh dalam laluan ofset yang dijana.',
     single_object: 'Objek Tunggal',
+    svg_preprocessing: 'Enjin Prapemprosesan 2.0',
+    svg_preprocessing_description: 'Enjin baharu boleh mempercepat import SVG. Sesetengah fail mungkin kelihatan sedikit berbeza selepas diimport.',
+    svg_preprocessing_invite: 'Aktifkan sekarang? Anda boleh menukar tetapan ini kemudian di %s.',
     tabs: {
       device: 'Mesin',
       general: 'Umum',

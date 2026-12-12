@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: '曲线锚点优化',
     simplify_clipper_path_description: '减少生成的偏移路径中的锚点数量。',
     single_object: '单一对象',
+    svg_preprocessing: '预处理引擎 2.0',
+    svg_preprocessing_description: '新引擎可以加快 SVG 导入速度，部分文件的导入结果可能略有不同。',
+    svg_preprocessing_invite: '要立即启用吗？您也可以稍后在“%s”中更改设置。',
     tabs: {
       device: '机器',
       general: '一般',

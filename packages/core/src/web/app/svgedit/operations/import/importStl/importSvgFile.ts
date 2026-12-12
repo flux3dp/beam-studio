@@ -9,6 +9,7 @@ import { performSvgPreChecks } from '@core/app/svgedit/operations/import/importS
 import { preprocessSvgString } from '@core/app/svgedit/operations/import/importSvg/utils/processOutputData';
 import { uploadAndDivideSvg } from '@core/app/svgedit/operations/import/importSvg/utils/uploadAndDivideSvg';
 import readBitmapFile from '@core/app/svgedit/operations/import/readBitmapFile';
+import { normalizeDividedBackground } from '@core/app/svgedit/operations/import/vectorImport/svgViewport';
 import parseSvg from '@core/app/svgedit/operations/parseSvg';
 import { buildExtrusion } from '@core/app/svgedit/stl/extrusionSource';
 import { initializePhotoPlane } from '@core/app/svgedit/stl/photoPlane';
@@ -48,9 +49,7 @@ interface Rect {
  * Sized by the same `parseSvg` the 2D import uses, so an SVG comes in at the size it would have on
  * the 2D canvas. `parseSvg` leaves a symbol in the document's defs; it is only read here and removed.
  */
-const toCanvasMarkup = (svgString: string): string => {
-  const doc = svgedit.utilities.text2xml(svgString) as Document;
-
+const toCanvasMarkup = (doc: Document): string => {
   svgCanvas.prepareSvg(doc);
 
   const svg = document.adoptNode(doc.documentElement);
@@ -100,9 +99,11 @@ const getImageRect = (elem: SVGImageElement): Rect => ({
 const importSvgFileAsStl = async (file: Blob): Promise<boolean> => {
   const { lang } = i18n;
 
-  if (!(await performSvgPreChecks(file, lang)).proceed) return false;
+  const preCheck = await performSvgPreChecks(file, lang);
 
-  const outputData = await uploadAndDivideSvg(file, 'nolayer', lang);
+  if (!preCheck.proceed) return false;
+
+  const outputData = await uploadAndDivideSvg(file, 'nolayer', lang, preCheck.normalized);
 
   if (!outputData) return false;
 
@@ -114,8 +115,19 @@ const importSvgFileAsStl = async (file: Blob): Promise<boolean> => {
     let markup = '';
 
     // strokes and fills are divided into two files; in 3D both are extruded as filled outlines
+    let strokes: Element | undefined;
+
     for (const key of ['strokes', 'colors'] as const) {
-      if (outputData[key]) markup += toCanvasMarkup(preprocessSvgString(await outputData[key].text(), 'nolayer'));
+      if (!outputData[key]) continue;
+
+      const xml = preprocessSvgString(await outputData[key].text(), 'nolayer');
+      const doc = svgedit.utilities.text2xml(xml) as Document;
+
+      normalizeDividedBackground(doc.documentElement, strokes);
+
+      if (key === 'strokes') strokes = doc.documentElement;
+
+      markup += toCanvasMarkup(doc);
     }
 
     const united = markup ? unitePathData(markup) : null;

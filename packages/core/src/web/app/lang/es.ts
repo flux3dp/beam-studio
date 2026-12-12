@@ -4367,6 +4367,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Optimizar el trazado calculado',
     simplify_clipper_path_description: 'Reduce el número de puntos de anclaje en los trazados de desplazamiento generados.',
     single_object: 'Objeto único',
+    svg_preprocessing: 'Motor de preprocesamiento 2.0',
+    svg_preprocessing_description: 'El nuevo motor puede acelerar la importación de archivos SVG. Algunos archivos pueden verse ligeramente distintos después de importarlos.',
+    svg_preprocessing_invite: '¿Quieres activarlo ahora? Puedes cambiar esta opción más adelante en %s.',
     tabs: {
       device: 'Máquina',
       general: 'General',

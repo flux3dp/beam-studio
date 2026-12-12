@@ -228,12 +228,16 @@ describe('show_rulers default', () => {
   });
 });
 
-describe('desktop toolbar defaults', () => {
+describe('profile defaults', () => {
   const stored: Record<string, unknown> = {};
   const start = () => {
     jest.isolateModules(() => require('./beambox-preference'));
 
-    return stored['beambox-preference'] as { arrange_buttons: boolean; standard_toolbar?: boolean };
+    return stored['beambox-preference'] as {
+      arrange_buttons: boolean;
+      standard_toolbar?: boolean;
+      'svg-preprocessing'?: boolean;
+    };
   };
 
   beforeEach(() => {
@@ -247,6 +251,34 @@ describe('desktop toolbar defaults', () => {
   afterEach(() => {
     jest.restoreAllMocks();
     for (const key of Object.keys(stored)) delete stored[key];
+  });
+
+  test('a clean profile opts into the new engine before opening the first document', () => {
+    expect(start()['svg-preprocessing']).toBe(true);
+    stored['last-installed-version'] = 'web';
+    expect(start()['svg-preprocessing']).toBe(true);
+  });
+
+  test('existing profiles keep the engine off until asked even when the old preference record is absent', () => {
+    stored['last-installed-version'] = 'old';
+    expect(start()['svg-preprocessing']).toBeUndefined();
+    stored['beambox-preference'] = { show_rulers: true };
+    expect(start()['svg-preprocessing']).toBeUndefined();
+  });
+
+  test('setup can initialize a partial record as a new user', () => {
+    stored['beambox-preference'] = { show_rulers: true };
+    stored['new-user'] = true;
+    expect(start()['svg-preprocessing']).toBe(true);
+  });
+
+  test.each([true, false])('preserves an explicit SVG preprocessing choice of %s across setup and updates', (value) => {
+    stored['beambox-preference'] = { 'svg-preprocessing': value };
+    stored['new-user'] = true;
+    expect(start()['svg-preprocessing']).toBe(value);
+    delete stored['new-user'];
+    stored['last-installed-version'] = 'old';
+    expect(start()['svg-preprocessing']).toBe(value);
   });
 
   test.each([

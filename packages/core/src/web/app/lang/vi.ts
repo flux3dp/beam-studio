@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Tối ưu hóa điểm neo',
     simplify_clipper_path_description: 'Giảm số điểm neo trong các đường offset được tạo ra.',
     single_object: 'Đối tượng đơn',
+    svg_preprocessing: 'Bộ máy tiền xử lý 2.0',
+    svg_preprocessing_description: 'Bộ máy mới có thể giúp nhập tệp SVG nhanh hơn. Một số tệp có thể trông hơi khác sau khi nhập.',
+    svg_preprocessing_invite: 'Bật ngay bây giờ? Bạn có thể thay đổi cài đặt này sau trong %s.',
     tabs: {
       device: 'Máy',
       general: 'Chung',

@@ -1,13 +1,14 @@
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { fullColorModules } from '@core/app/constants/layer-module/layer-modules';
 import { normalizeDividedDashes } from '@core/app/svgedit/dashes/importDashes';
-import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import { getSVGAsync, getSVGEdit } from '@core/helpers/svg-editor-helper';
 import fileSystem from '@core/implementations/fileSystem';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ImportType } from '@core/interfaces/ImportSvg';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import importSvgString from '../../importSvgString';
+import { normalizeDividedBackground } from '../../vectorImport/svgViewport';
 
 let svgCanvas: ISVGCanvas;
 
@@ -36,9 +37,6 @@ export function preprocessSvgString(rawSvgString: string, type: ImportType, file
     svgString = svgString.replace('xlink:href="../', `xlink:href="${basePath}/../`);
     svgString = svgString.replace('xlink:href="./', `xlink:href="${basePath}/`);
   }
-
-  svgString = svgString.replace(/<!\[CDATA\[([^\]]*)\]\]>/g, (_, p1) => p1);
-  svgString = svgString.replace(/<switch[^>]*>[^<]*<[^/]*\/switch>/g, () => '');
 
   if (!['color', 'layer'].includes(type)) {
     svgString = svgString.replace(/<image[^>]*>[^<]*<[^/]*\/image>/g, () => '');
@@ -77,7 +75,9 @@ export async function processOutputData(
 
   // Resolve every part's dash geometry before inserting the first layer. An unrepresentable
   // pattern in a later layer must leave the document and its undo history intact.
-  const prepared: Array<{ layerName?: string; source: Document | string }> = [];
+  const prepared: Array<{ layerName?: string; source: Document }> = [];
+
+  let strokes: Element | undefined;
 
   for (const { input, layerName } of parts) {
     const xml = preprocessSvgString(
@@ -85,10 +85,19 @@ export async function processOutputData(
       importType,
       input instanceof File ? fileSystem.getPathForFile(input) : undefined,
     );
-    let source: Document | string = xml;
+    const source = getSVGEdit().utilities.text2xml(xml) as Document;
+
+    if (source.documentElement.localName !== 'svg' || source.querySelector('parsererror')) {
+      throw new Error('Invalid divided SVG');
+    }
+
+    if (divided) {
+      normalizeDividedBackground(source.documentElement, strokes);
+
+      if (importType !== 'layer' && input === outputData.strokes) strokes = source.documentElement;
+    }
 
     if (divided && !fullColorModules.has(elementOptions.targetModule) && xml.includes('stroke-dasharray')) {
-      source = window.svgedit.utilities.text2xml(xml) as Document;
       normalizeDividedDashes(source.documentElement);
     }
 

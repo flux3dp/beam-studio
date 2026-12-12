@@ -2,6 +2,8 @@ import React from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
+jest.mock('@core/helpers/svg-preprocessing/revision', () => ({ revision: 'test-revision', wasmVersion: '2.1.2' }));
+
 const mockIsWeb = jest.fn();
 
 jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
@@ -61,6 +63,7 @@ describe('test AboutBeamStudio', () => {
 
     expect(baseElement).toMatchSnapshot();
     expect(getByText('Version')).toHaveTextContent('Version 1.2.3');
+    expect(getByText('Swiftray WASM 2.1.2')).toHaveAttribute('title', 'test-revision');
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(getByText('OK'));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -73,6 +76,7 @@ describe('test AboutBeamStudio', () => {
     const { getByText, queryByText } = render(<AboutBeamStudio onClose={jest.fn()} />);
 
     expect(getByText('Web build')).toHaveTextContent('Web build 2026-12-10');
+    expect(getByText('Swiftray WASM 2.1.2')).toBeInTheDocument();
     expect(queryByText(/Version/)).not.toBeInTheDocument();
   });
 
@@ -94,7 +98,13 @@ describe('test AboutBeamStudio', () => {
     });
 
     expect(mockWriteText).toHaveBeenCalledWith(
-      ['Beam Studio', 'Version 1.2.3', 'Operating system: macOS (Apple Silicon)', 'Language: en'].join('\n'),
+      [
+        'Beam Studio',
+        'Version 1.2.3',
+        'Swiftray WASM 2.1.2 (test-revision)',
+        'Operating system: macOS (Apple Silicon)',
+        'Language: en',
+      ].join('\n'),
     );
     expect(getByRole('status')).toHaveTextContent('System info copied.');
 
@@ -116,9 +126,14 @@ describe('test AboutBeamStudio', () => {
     });
 
     expect(mockWriteText).toHaveBeenCalledWith(
-      ['Beam Studio', 'Web build 2026-12-10', 'Operating system: Windows', 'Browser: Unavailable', 'Language: en'].join(
-        '\n',
-      ),
+      [
+        'Beam Studio',
+        'Web build 2026-12-10',
+        'Swiftray WASM 2.1.2 (test-revision)',
+        'Operating system: Windows',
+        'Browser: Unavailable',
+        'Language: en',
+      ].join('\n'),
     );
     expect(mockGetArchDisplayName).not.toHaveBeenCalled();
   });
@@ -137,7 +152,13 @@ describe('test AboutBeamStudio', () => {
     expect(getByText('Copy the system info below manually.')).toBeInTheDocument();
     expect(textArea).toHaveAttribute('readonly');
     expect(textArea.value).toBe(
-      ['Beam Studio', 'Version 1.2.3', 'Operating system: macOS (Apple Silicon)', 'Language: en'].join('\n'),
+      [
+        'Beam Studio',
+        'Version 1.2.3',
+        'Swiftray WASM 2.1.2 (test-revision)',
+        'Operating system: macOS (Apple Silicon)',
+        'Language: en',
+      ].join('\n'),
     );
     expect(textArea).toHaveFocus();
     expect(getByRole('status')).toHaveTextContent('');

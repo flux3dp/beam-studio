@@ -20,6 +20,11 @@ const findLayer = (scene: Element, name: null | string): Element | undefined =>
 export const withTempGroupsUngrouped = (svgcontent: Element, currentLayerName: string): Element => {
   if (!svgcontent.querySelector(TEMP_GROUP_SELECTOR)) return svgcontent;
 
+  return copyForBackgroundSave(svgcontent, currentLayerName);
+};
+
+/** Serialization cleans up attributes and moves definitions. Never give it live editing nodes. */
+export const copyForBackgroundSave = (svgcontent: Element, currentLayerName: string, defs?: Element): Element => {
   const scene = svgcontent.cloneNode(true) as Element;
 
   scene.querySelectorAll(TEMP_GROUP_SELECTOR).forEach((group) => {
@@ -60,6 +65,8 @@ export const withTempGroupsUngrouped = (svgcontent: Element, currentLayerName: s
 
     group.remove();
   });
+
+  if (defs) scene.prepend(defs.cloneNode(true));
 
   return scene;
 };

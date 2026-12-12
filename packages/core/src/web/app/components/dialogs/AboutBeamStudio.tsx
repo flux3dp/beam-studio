@@ -10,6 +10,7 @@ import { getOS } from '@core/helpers/getOS';
 import { getWebBuildDate } from '@core/helpers/getWebBuildDate';
 import { getActiveLang } from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
+import { revision, wasmVersion } from '@core/helpers/svg-preprocessing/revision';
 import { getArchDisplayName, isIOS } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 import type { ILang } from '@core/interfaces/ILang';
@@ -21,6 +22,7 @@ interface Props {
 }
 
 const COPIED_STATUS_MS = 3000;
+const engine = 'Swiftray WASM ' + wasmVersion;
 
 const getVersionParts = (lang: ILang): [string, string?, string?] => {
   if (!isWeb()) return [`${lang.topmenu.version} `, window.FLUX.version];
@@ -58,7 +60,12 @@ const getSystemInfo = (lang: ILang): string => {
   const osName = getOSName();
   const arch = isWeb() ? null : getArchDisplayName();
   const osText = osName ? `${osName}${arch ? ` (${arch})` : ''}` : t.unavailable;
-  const lines = ['Beam Studio', getVersionParts(lang).join(''), sprintf(t.os_line, osText)];
+  const lines = [
+    'Beam Studio',
+    getVersionParts(lang).join(''),
+    engine + ' (' + revision + ')',
+    sprintf(t.os_line, osText),
+  ];
 
   if (isWeb()) lines.push(sprintf(t.browser_line, getBrowserName() ?? t.unavailable));
 
@@ -136,6 +143,7 @@ function AboutBeamStudio({ onClose }: Props): React.JSX.Element {
             {version && <span className={styles.unit}>{version}</span>}
             {versionSuffix}
           </div>
+          <div title={revision}>{engine}</div>
           <div>
             {`Copyright ⓒ ${new Date().getFullYear()} `}
             <span className={styles.unit}>FLUX Inc.</span>

@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Ankkuripisteiden optimointi',
     simplify_clipper_path_description: 'Vähentää ankkuripisteiden määrää luoduissa siirtymäpoluissa.',
     single_object: 'Yksittäinen objekti',
+    svg_preprocessing: 'Esikäsittelymoottori 2.0',
+    svg_preprocessing_description: 'Uusi moottori voi nopeuttaa SVG-tiedostojen tuontia. Jotkin tiedostot voivat näyttää hieman erilaisilta tuonnin jälkeen.',
+    svg_preprocessing_invite: 'Otetaanko moottori käyttöön nyt? Voit muuttaa asetusta myöhemmin kohdassa %s.',
     tabs: {
       device: 'Laite',
       general: 'Yleiset',

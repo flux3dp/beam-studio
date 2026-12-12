@@ -33,6 +33,9 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: "pnpm"
 
+      - name: Check packaged Swiftray WASM version and assets
+        run: node tools/svg-preprocessing/sync.mjs --check
+
       - name: Install system dependencies
         run: |
           sudo apt-get update
