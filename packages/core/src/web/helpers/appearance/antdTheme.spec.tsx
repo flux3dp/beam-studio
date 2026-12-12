@@ -9,6 +9,22 @@ import { getRoleColor } from '@core/helpers/designTokens';
 import { getAppearanceTokens, getRootAntdTheme, getStaticAntdTheme } from './antdTheme';
 
 describe('Ant Design theme for the appearance', () => {
+  test('web UI and static dialogs share the locally packaged font in both appearances', () => {
+    const version = window.FLUX.version;
+
+    window.FLUX.version = 'web';
+    try {
+      for (const appearance of ['light', 'dark'] as const) {
+        const stack = getRootAntdTheme(appearance).token?.fontFamily;
+
+        expect(stack).toMatch(/^"Plus Jakarta Sans"/);
+        expect(getStaticAntdTheme(appearance).token?.fontFamily).toBe(stack);
+      }
+    } finally {
+      window.FLUX.version = version;
+    }
+  });
+
   test("light is Ant Design's own palette plus a hover wash on secondary buttons and a rounder tooltip", () => {
     expect(getRootAntdTheme('light')).toEqual({
       algorithm: theme.defaultAlgorithm,

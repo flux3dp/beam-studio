@@ -4,10 +4,13 @@ import { match } from 'ts-pattern';
 
 import { antdScreenTokens } from '@core/app/stores/screenStore';
 import { getCompatColor, getRoleColor } from '@core/helpers/designTokens';
+import isWeb from '@core/helpers/is-web';
 
 import type { EffectiveAppearance } from './constants';
 
 type AliasToken = NonNullable<ThemeConfig['token']>;
+
+const webFontFamily = '"Plus Jakarta Sans", "Helvetica Neue", Arial, "PingFang TC", "Microsoft JhengHei", sans-serif';
 
 export const ROOT_FONT_FAMILY =
   '"Helvetica Neue", "HelveticaNeue-Light", "Helvetica Neue Light", "Open Sans", Helvetica, Arial, "Lucida Grande", sans-serif, "Microsoft JhengHei", "微軟正黑體"';
@@ -127,7 +130,7 @@ export const getRootAntdTheme = (effective: EffectiveAppearance): ThemeConfig =>
       colorPrimaryBorder: getRoleColor('focus', effective),
       controlOutline: getRoleColor('focus', effective),
     }),
-    fontFamily: ROOT_FONT_FAMILY,
+    fontFamily: isWeb() ? webFontFamily : ROOT_FONT_FAMILY,
     lineWidthFocus: 2,
     ...antdScreenTokens,
     ...getAppearanceTokens(effective),
@@ -137,5 +140,5 @@ export const getRootAntdTheme = (effective: EffectiveAppearance): ThemeConfig =>
 /** For static methods (notification.info, …) rendered outside the root provider: colours only */
 export const getStaticAntdTheme = (effective: EffectiveAppearance): ThemeConfig => ({
   algorithm: getAppearanceAlgorithm(effective),
-  token: getAppearanceTokens(effective),
+  token: { ...getAppearanceTokens(effective), ...(isWeb() && { fontFamily: webFontFamily }) },
 });
