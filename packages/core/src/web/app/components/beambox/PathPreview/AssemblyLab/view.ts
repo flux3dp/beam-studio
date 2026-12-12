@@ -1,0 +1,463 @@
+import {
+  Box3,
+  BufferAttribute,
+  BufferGeometry,
+  DirectionalLight,
+  GridHelper,
+  Group,
+  HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  OrthographicCamera,
+  PCFSoftShadowMap,
+  Plane,
+  PlaneGeometry,
+  Raycaster,
+  Scene,
+  ShadowMaterial,
+  SphereGeometry,
+  Vector2,
+  Vector3,
+  WebGLRenderer,
+} from 'three';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+
+import { reposition } from './kinematics';
+import { snapFace } from './snap';
+import type { Assembly, Sheet, Vec3 } from './types';
+import type { LabView, Pick, ViewInput } from './viewTypes';
+
+function createSheet(sheet: Sheet) {
+  const solid = new BufferGeometry();
+  const outline = new BufferGeometry();
+  const lines: number[] = [];
+
+  solid.setAttribute('position', new BufferAttribute(sheet.positions, 3));
+  solid.setAttribute('normal', new BufferAttribute(sheet.normals, 3));
+  for (const ring of sheet.contours) {
+    for (let i = 0; i < ring.length; i++) {
+      const [x, y] = ring[i],
+        [a, b] = ring[(i + 1) % ring.length];
+
+      lines.push(x, y, 0, a, b, 0, x, y, 1, a, b, 1);
+
+      if (ring.length < 32) lines.push(x, y, 0, x, y, 1);
+    }
+  }
+  outline.setAttribute('position', new BufferAttribute(new Float32Array(lines), 3));
+
+  return { outline, solid };
+}
+
+const up = new Vector3(0, 0, 1);
+
+export function createView(canvas: HTMLCanvasElement): LabView {
+  const renderer = new WebGLRenderer({ alpha: true, antialias: true, canvas });
+  const scene = new Scene();
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 0.01, 20000);
+
+  camera.up.copy(up);
+  camera.position.set(140, -210, 160);
+
+  const controls = new OrbitControls(camera, canvas);
+  const raycaster = new Raycaster();
+  const key = new DirectionalLight(0xfff4de, 2.1);
+  const grid = new GridHelper(2000, 200, 0x93a4b6, 0xc2ceda);
+  const shadow = new Mesh(new PlaneGeometry(10000, 10000), new ShadowMaterial({ opacity: 0.13 }));
+  const markerShape = new SphereGeometry(1, 18, 12);
+  const markerColors = [0x1677e3, 0xf28624, 0x27a085, 0x00b2ca].map(
+    (color) => new MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true }),
+  );
+  const ghost = new Mesh(markerShape, markerColors[3]);
+  const meshes = new Map<Sheet, ReturnType<typeof createSheet>>();
+  const solids = new Map<Mesh, { id: string; sheet: Sheet }>();
+  const markers = new Map<Mesh, Pick>();
+  const groups = new Map<string, Group>();
+  const materials = new Set<LineBasicMaterial | MeshStandardMaterial>();
+  let state: ViewInput;
+  let span = 220;
+  let padding = 0.88;
+  let height = 1;
+  let frame = 0;
+  let drag: null | {
+    assembly: Assembly;
+    id: string;
+    next?: Assembly;
+    origin: Vector3;
+    pointer: number;
+    position: Vec3;
+  } = null;
+
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFSoftShadowMap;
+  key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.bias = -0.0004;
+  grid.rotation.x = Math.PI / 2;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.5;
+  shadow.receiveShadow = true;
+  ghost.visible = false;
+  ghost.renderOrder = 6;
+  scene.add(grid, shadow, ghost, key, key.target, new HemisphereLight(0xf8fbff, 0xf3dcc5, 1.68));
+
+  const draw = () => {
+    if (frame) return;
+
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+
+      const size = (7 * (camera.top - camera.bottom)) / camera.zoom / height;
+
+      ghost.scale.setScalar(size);
+      for (const mesh of markers.keys()) mesh.scale.setScalar(size);
+      renderer.render(scene, camera);
+    });
+  };
+  const resize = () => {
+    const width = Math.max(1, canvas.clientWidth);
+
+    height = Math.max(1, canvas.clientHeight);
+    renderer.setSize(width, height, false);
+
+    const aspect = width / height;
+    const h = (span * padding) / Math.min(1, aspect);
+
+    Object.assign(camera, { bottom: -h, left: -h * aspect, right: h * aspect, top: h });
+    camera.updateProjectionMatrix();
+    draw();
+  };
+  const fit = (top = false) => {
+    const box = new Box3();
+
+    for (const mesh of solids.keys()) box.expandByObject(mesh);
+
+    const center = box.getCenter(new Vector3());
+
+    const size = box.getSize(new Vector3());
+    const template = state.assembly.kitId?.startsWith('template/');
+    const card = template && state.readOnly;
+    const flat = template && size.z < Math.min(size.x, size.y) * 0.2;
+    const angle = flat ? new Vector3(card ? 0.09 : 0.28, -0.68, 1.45) : new Vector3(0.78, -1.38, 1.04);
+    const offset = top ? new Vector3(0, -0.00001, 1) : angle;
+
+    span = box.isEmpty() ? 200 : Math.max(8, size.length());
+    padding = card ? 0.55 : template ? 0.68 : 0.88;
+    grid.visible = !card;
+
+    camera.position.copy(center).addScaledVector(offset.normalize(), span * 3);
+    camera.far = span * 12 + 100;
+    camera.zoom = 1;
+    controls.target.copy(center);
+    controls.update();
+    grid.position.z = box.isEmpty() ? -0.1 : Math.min(0, box.min.z) - 0.05;
+    shadow.position.z = grid.position.z - 0.025;
+    grid.scale.setScalar(Math.max(1, span / 500));
+    key.position.copy(center).add(new Vector3(-span * 1.4, -span, span * 2.5));
+    key.target.position.copy(center);
+    Object.assign(key.shadow.camera, { bottom: -span, far: span * 8, left: -span, right: span, top: span });
+    key.shadow.camera.updateProjectionMatrix();
+    resize();
+  };
+  const pose = (assembly: Assembly) => {
+    for (const item of assembly.instances) {
+      const group = groups.get(item.id);
+
+      if (!group) continue;
+
+      group.position.set(...item.position);
+      group.quaternion.set(...item.rotation);
+      group.updateMatrixWorld(true);
+    }
+    draw();
+  };
+  const clear = () => {
+    for (const group of groups.values()) scene.remove(group);
+    for (const material of materials) material.dispose();
+    materials.clear();
+    groups.clear();
+    solids.clear();
+    markers.clear();
+    ghost.visible = false;
+  };
+  const releaseMeshes = () => {
+    meshes.forEach(({ outline, solid }) => {
+      solid.dispose();
+      outline.dispose();
+    });
+    meshes.clear();
+  };
+  const rebuild = () => {
+    clear();
+
+    // A generator preview supplies a fresh library on each edit. Its prior sheets cannot be reused.
+    if (state.readOnly) releaseMeshes();
+
+    for (const item of state.assembly.instances) {
+      const part = state.library.get(item.partId);
+
+      if (!part) continue;
+
+      const group = new Group();
+      const edges = new LineBasicMaterial({ transparent: true });
+
+      materials.add(edges);
+      groups.set(item.id, group);
+      scene.add(group);
+      for (const sheet of part.sheets) {
+        const geometry = meshes.get(sheet) ?? createSheet(sheet);
+
+        meshes.set(sheet, geometry);
+
+        const material = new MeshStandardMaterial({
+          color: sheet.color,
+          metalness: sheet.material === 'metal' ? 0.42 : 0,
+          opacity: sheet.opacity ?? 1,
+          roughness: sheet.material === 'acrylic' ? 0.16 : 0.72,
+          transparent: sheet.opacity !== undefined && sheet.opacity < 1,
+        });
+        const mesh = new Mesh(geometry.solid, material);
+        const outline = new LineSegments(geometry.outline, edges);
+
+        materials.add(material);
+        mesh.position.z = sheet.z;
+        mesh.scale.z = sheet.thickness;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.add(outline);
+        group.add(mesh);
+        solids.set(mesh, { id: item.id, sheet });
+      }
+      for (const anchor of item.anchors) {
+        const mesh = new Mesh(markerShape, markerColors[0]);
+
+        mesh.position.set(...anchor.position);
+        mesh.renderOrder = 4;
+        group.add(mesh);
+        markers.set(mesh, { anchor: anchor.id, id: item.id });
+      }
+    }
+    pose(state.assembly);
+  };
+  const update = (input: ViewInput) => {
+    const reset =
+      !state ||
+      state.assembly.id !== input.assembly.id ||
+      (!state.assembly.instances.length && input.assembly.instances.length > 0);
+    const changed = !state || input.assembly !== state.assembly || input.library !== state.library;
+
+    const rebuildMeshes =
+      reset ||
+      input.library !== state.library ||
+      input.assembly.instances.length !== state.assembly.instances.length ||
+      input.assembly.instances.some((item, i) => {
+        const previous = state.assembly.instances[i];
+
+        return item.id !== previous.id || item.partId !== previous.partId || item.anchors !== previous.anchors;
+      });
+
+    if (changed && drag) {
+      drag = null;
+      controls.enabled = true;
+    }
+
+    state = input;
+
+    if (rebuildMeshes) rebuild();
+    else if (changed) pose(input.assembly);
+
+    const colors = new Map(input.assembly.instances.map((item) => [item.id, item.color]));
+
+    for (const [mesh, { id, sheet }] of solids) {
+      const active = id === state.selected;
+      const conflict = state.conflicts.has(id);
+      const material = mesh.material as MeshStandardMaterial;
+      const line = (mesh.children[0] as LineSegments<BufferGeometry, LineBasicMaterial>).material;
+
+      material.color.set(colors.get(id) ?? sheet.color);
+
+      // Keep the actual finish visible, especially on a close-fitting kit with several flagged joints.
+      line.color.set(active ? 0x1677ff : conflict ? 0xc63631 : 0x583f2e);
+      line.opacity = conflict || active ? 1 : 0.45;
+    }
+    for (const [mesh, pick] of markers) {
+      const active = state.focus?.id === pick.id && state.focus.anchor === pick.anchor;
+      const used = state.assembly.joints.some(
+        (j) =>
+          (j.child === pick.id && j.childAnchor === pick.anchor) ||
+          (j.parent === pick.id && j.parentAnchor === pick.anchor),
+      );
+
+      mesh.material = markerColors[active ? 1 : used ? 2 : 0];
+      mesh.renderOrder = active ? 5 : 4;
+      mesh.visible = state.tool !== 'move' || active || state.selected === pick.id;
+    }
+    ghost.visible = false;
+    canvas.style.cursor = state.tool === 'move' ? 'grab' : 'crosshair';
+
+    if (reset) fit();
+
+    draw();
+  };
+
+  const ray = (x: number, y: number) => {
+    const rect = canvas.getBoundingClientRect();
+
+    camera.updateMatrixWorld();
+    raycaster.setFromCamera(
+      new Vector2((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height),
+      camera,
+    );
+  };
+  const floorAt = (x: number, y: number, z: number) => {
+    ray(x, y);
+
+    if (Math.abs(raycaster.ray.direction.z) < 0.015) return null;
+
+    const p = raycaster.ray.intersectPlane(new Plane(up, -z), new Vector3());
+
+    return p ? (p.toArray() as Vec3) : null;
+  };
+  const pickSurface = (e: PointerEvent) => {
+    ray(e.clientX, e.clientY);
+
+    const hit = raycaster.intersectObjects([...solids.keys()], false)[0];
+
+    if (!hit?.face) return null;
+
+    const { id, sheet } = solids.get(hit.object as Mesh)!;
+    const group = groups.get(id)!;
+    const local = group.worldToLocal(hit.point.clone()).toArray() as Vec3;
+    const normal = hit.face.normal.clone().normalize().toArray() as Vec3;
+    const position = state.snap && !e.altKey ? snapFace(sheet, local, normal) : local;
+
+    return { group, hit, id, normal, position };
+  };
+  const down = (e: PointerEvent) => {
+    if (!state || state.readOnly || e.button !== 0 || !e.isPrimary || e.shiftKey) return;
+
+    ray(e.clientX, e.clientY);
+
+    const marker = raycaster.intersectObjects(
+      [...markers.keys()].filter((m) => m.visible),
+      false,
+    )[0];
+
+    if (marker && state.tool !== 'anchor') {
+      e.stopImmediatePropagation();
+      state.onPick(markers.get(marker.object as Mesh)!);
+
+      return;
+    }
+
+    const surface = pickSurface(e);
+
+    if (!surface) return;
+
+    const { hit, id, normal, position } = surface;
+
+    e.stopImmediatePropagation();
+
+    if (state.tool === 'anchor') {
+      state.onAnchor(id, { normal, position });
+      ghost.visible = false;
+      draw();
+
+      return;
+    }
+
+    state.onSelect(id);
+
+    if (state.tool !== 'move' || state.assembly.joints.some((j) => j.child === id)) return;
+
+    const item = state.assembly.instances.find((i) => i.id === id)!;
+
+    drag = { assembly: state.assembly, id, origin: hit.point.clone(), pointer: e.pointerId, position: item.position };
+    canvas.setPointerCapture(e.pointerId);
+    controls.enabled = false;
+    canvas.style.cursor = 'grabbing';
+  };
+  const move = (e: PointerEvent) => {
+    if (!state) return;
+
+    if (drag && drag.pointer === e.pointerId) {
+      const now = floorAt(e.clientX, e.clientY, drag.origin.z);
+
+      if (!now) return;
+
+      const p = new Vector3(...drag.position).add(new Vector3(...now).sub(drag.origin));
+
+      drag.next = reposition(drag.assembly, drag.id, p.toArray() as Vec3);
+      pose(drag.next);
+
+      return;
+    }
+
+    if (state.tool === 'anchor') {
+      const surface = pickSurface(e);
+
+      ghost.visible = !!surface;
+
+      if (surface) ghost.position.copy(surface.group.localToWorld(new Vector3(...surface.position)));
+
+      draw();
+    }
+  };
+  const finish = (e: PointerEvent) => {
+    if (!drag || drag.pointer !== e.pointerId) return;
+
+    const { next } = drag;
+
+    drag = null;
+    controls.enabled = true;
+    canvas.style.cursor = 'grab';
+
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+
+    if (next && e.type === 'pointerup') state.onCommit(next);
+    else pose(state.assembly);
+  };
+
+  controls.minZoom = 0.04;
+  controls.maxZoom = 50;
+  controls.addEventListener('change', draw);
+  canvas.addEventListener('pointerdown', down, true);
+  canvas.addEventListener('pointermove', move);
+  canvas.addEventListener('pointerup', finish, true);
+  canvas.addEventListener('pointercancel', finish, true);
+  canvas.addEventListener('lostpointercapture', finish);
+
+  const observer = new ResizeObserver(resize);
+
+  observer.observe(canvas);
+
+  return {
+    dispose: () => {
+      observer.disconnect();
+      canvas.removeEventListener('pointerdown', down, true);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', finish, true);
+      canvas.removeEventListener('pointercancel', finish, true);
+      canvas.removeEventListener('lostpointercapture', finish);
+      controls.removeEventListener('change', draw);
+      controls.dispose();
+      cancelAnimationFrame(frame);
+      clear();
+      releaseMeshes();
+      markerShape.dispose();
+      markerColors.forEach((m) => m.dispose());
+      shadow.geometry.dispose();
+      shadow.material.dispose();
+      grid.dispose();
+      key.shadow.dispose();
+      renderer.dispose();
+    },
+    fit,
+    floorAt,
+    update,
+  };
+}
