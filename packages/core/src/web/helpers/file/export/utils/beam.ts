@@ -103,6 +103,9 @@ export const generateBeamBuffer = async ({
   // before the images are collected: a warped photo kept here brings new pixels
   if (!keepEditing) finishWarp();
 
+  // Capture the SVG in the same turn as the image references, before fetching their bytes can yield.
+  const snapshot = keepEditing ? svgCanvas.getSvgString({ includeFileNotes: true, keepEditing }) : undefined;
+
   return pipe(
     {
       depthSource: getDepthSources(),
@@ -110,9 +113,7 @@ export const generateBeamBuffer = async ({
       pointCloudSource: getPointCloudSources(),
       // inner engraving only: the meshes the `data-stl` placeholder rects in svgString stand for
       stlSource: getStlSources(),
-      svgString: svgCanvas.getSvgString(
-        keepEditing ? { includeFileNotes: true, keepEditing } : { includeFileNotes: true },
-      ),
+      svgString: snapshot ?? svgCanvas.getSvgString({ includeFileNotes: true }),
       thumbnail: (thumbnail && (await generateBeamThumbnail())) || undefined,
     },
     ({ depthSource, imageSource, pointCloudSource, stlSource, svgString, thumbnail }) =>

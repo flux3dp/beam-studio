@@ -128,7 +128,7 @@ export const recordLocalOpen = async ({ file, isBvg, name }: { file: Blob; isBvg
   const generation = getDocumentGeneration();
 
   try {
-    const blob = isBvg ? new Blob([Uint8Array.from(await generateBeamBuffer())]) : file;
+    const blob = isBvg ? new Blob([Uint8Array.from(await generateBeamBuffer({ keepEditing: true }))]) : file;
 
     if (generation !== getDocumentGeneration()) return;
 

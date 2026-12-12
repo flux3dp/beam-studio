@@ -51,7 +51,12 @@ test('only a background capture asks the scene to leave the pen and node editing
   mockGetSvgString.mockReturnValue('<svg xmlns="http://www.w3.org/2000/svg"/>');
 
   await generateBeamBuffer({ thumbnail: false });
-  await generateBeamBuffer({ keepEditing: true, thumbnail: false });
+
+  const capture = generateBeamBuffer({ keepEditing: true, thumbnail: false });
+
+  // A new edit may begin as soon as the event loop yields for the first image source.
+  expect(mockGetSvgString).toHaveBeenCalledTimes(2);
+  await capture;
 
   expect(mockGetSvgString.mock.calls).toEqual([
     [{ includeFileNotes: true }],

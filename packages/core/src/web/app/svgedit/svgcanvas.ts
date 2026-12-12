@@ -94,7 +94,7 @@ import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
 import { scaleFromPoint } from './operations/scaleFromPoint';
 import selectionManager from './selection';
-import { withTempGroupsUngrouped } from './selection/tempGroupFreeScene';
+import { copyForBackgroundSave } from './selection/tempGroupFreeScene';
 import selector from './selector';
 import textActions from './text/textactions';
 import textEdit from './text/textedit';
@@ -1376,18 +1376,25 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     // keep calling it until there are none to remove
     const { canvasId, fixTopExpansion, keepEditing, unit } = opts;
 
-    svgedit.utilities.moveDefsIntoSvgContent();
+    const source = keepEditing
+      ? copyForBackgroundSave(
+          svgcontent,
+          layerManager.getCurrentLayerName(),
+          document.querySelector('#svg_defs defs') ?? undefined,
+        )
+      : svgcontent;
 
     // clearing throws away a path the pen is still drawing and ends node editing
     if (!keepEditing) {
+      svgedit.utilities.moveDefsIntoSvgContent();
       cancelWarp();
       pathActions.clear();
     }
 
     // Keep SVG-Edit comment on top
-    $.each(svgcontent.childNodes, function (i, node) {
+    $.each(source.childNodes, function (i, node) {
       if (i && node.nodeType === 8 && node.data.includes('Created with')) {
-        svgcontent.insertBefore(node, svgcontent.firstChild);
+        source.insertBefore(node, source.firstChild);
       }
     });
 
@@ -1397,30 +1404,30 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const isUsingDiode = !!(documentState['enable-diode'] && addOnInfo.hybridLaser);
     const isUsingAF = !!documentState['enable-autofocus'];
 
-    svgcontent.setAttribute('data-rotary_mode', documentState.rotary_mode ? 'true' : 'false');
-    svgcontent.setAttribute('data-en_diode', String(isUsingDiode));
-    svgcontent.setAttribute('data-en_af', String(isUsingAF));
+    source.setAttribute('data-rotary_mode', documentState.rotary_mode ? 'true' : 'false');
+    source.setAttribute('data-en_diode', String(isUsingDiode));
+    source.setAttribute('data-en_af', String(isUsingAF));
 
     if (getAutoFeeder({ addOnInfo })) {
-      svgcontent.setAttribute('data-auto-feeder-height', documentState['auto-feeder-height']!.toFixed(2));
+      source.setAttribute('data-auto-feeder-height', documentState['auto-feeder-height']!.toFixed(2));
     }
 
     if (getPassThrough({ addOnInfo })) {
-      svgcontent.setAttribute('data-pass_through', documentState['pass-through-height']!.toFixed(2));
+      source.setAttribute('data-pass_through', documentState['pass-through-height']!.toFixed(2));
     }
 
-    svgcontent.setAttribute('data-workarea', workarea);
+    source.setAttribute('data-workarea', workarea);
 
     // inner engraving mode travels with the file the same way rotary does, so reopening a .beam
     // brings back the 3D canvas rather than showing the projection rects as flat rectangles
     if (documentState['inner-engraving']) {
-      svgcontent.setAttribute('data-inner-engraving', 'true');
+      source.setAttribute('data-inner-engraving', 'true');
       // the material decides the refraction compensation and the Z range of every export, so it
       // travels with the file too; svgToString escapes the JSON quotes
-      svgcontent.setAttribute(MATERIAL_ATTRIBUTE, serializeMaterial(documentState));
+      source.setAttribute(MATERIAL_ATTRIBUTE, serializeMaterial(documentState));
     } else {
-      svgcontent.removeAttribute('data-inner-engraving');
-      svgcontent.removeAttribute(MATERIAL_ATTRIBUTE);
+      source.removeAttribute('data-inner-engraving');
+      source.removeAttribute(MATERIAL_ATTRIBUTE);
     }
 
     const serialize = (scene: Element): string => {
@@ -1438,16 +1445,13 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     let scene: Element;
 
     try {
-      // a background capture writes a multi-selection's members in their layers and leaves it selected on the canvas
-      const source = keepEditing ? withTempGroupsUngrouped(svgcontent, layerManager.getCurrentLayerName()) : svgcontent;
-
       scene = opts.expandDashes ? dashedJobScene(source, canvasId) : source;
 
       if (!opts.prepareJobScene) return serialize(scene);
 
       if (scene === svgcontent) scene = scene.cloneNode(true) as Element;
     } finally {
-      svgedit.utilities.moveDefsOutfromSvgContent();
+      if (!keepEditing) svgedit.utilities.moveDefsOutfromSvgContent();
     }
 
     // Clipping may await bitmap work. Release the live defs before handing off the detached scene.
@@ -1805,9 +1809,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       }
 
       selectionManager.ungroupAllTempGroup();
+      save_options.apply = false;
     }
-
-    save_options.apply = false;
 
     // A job scene prepared asynchronously is never a file, so it never carries the notes.
     if (opts.prepareJobScene) return this.svgCanvasToString(opts);

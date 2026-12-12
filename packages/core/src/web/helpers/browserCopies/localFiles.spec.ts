@@ -81,6 +81,7 @@ describe('browser copies of local files', () => {
       await recordLocalOpen({ file: new File(['<svg/>'], 'Tags.bvg'), isBvg: true, name: 'Tags' });
 
       expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
+      expect(mockGenerateBeamBuffer).toHaveBeenCalledWith({ keepEditing: true });
       expect(state().recents).toEqual([expect.objectContaining({ byteCount: 7 })]);
     });
 
