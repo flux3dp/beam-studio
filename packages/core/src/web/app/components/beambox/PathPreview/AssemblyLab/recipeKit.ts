@@ -166,6 +166,8 @@ async function assemble(pages: Page[], read: ReadPath, firstCanvasId: string): P
       }
     }
 
+    const frosted = art && data.canvasId ? { ...art, frosted: true } : undefined;
+
     for (const part of data.parts) {
       const outlines: Outline[] = [];
       const pathIds: string[] = [];
@@ -226,7 +228,16 @@ async function assemble(pages: Page[], read: ReadPath, firstCanvasId: string): P
           pathIds,
           pose: { position: part.position, rotation: part.rotation },
         },
-        layers: [{ art, color, material: opacity === undefined ? 'wood' : 'acrylic', opacity, outlines, thickness }],
+        layers: [
+          {
+            art: part.frosted ? frosted : art,
+            color,
+            material: opacity === undefined ? 'wood' : 'acrylic',
+            opacity,
+            outlines,
+            thickness,
+          },
+        ],
         name: part.name,
       };
 

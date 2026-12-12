@@ -191,7 +191,11 @@ it.each(cases)(
 
     if (id === 'christmas-tree-card-box') {
       expect(parts.filter(({ name }) => name.startsWith('Box '))).toHaveLength(10);
-      expect(parts.filter(({ name }) => name.endsWith('card'))).toHaveLength(3);
+      const cards = parts.filter(({ name }) => name.endsWith('card'));
+
+      expect(cards).toHaveLength(3);
+      expect(cards.every(({ sheets }) => sheets[0].art?.frosted)).toBe(true);
+      expect(parts.find(({ name }) => name === 'Box front')!.sheets[0].art?.frosted).toBeUndefined();
     }
 
     if (id === 'fraction-pizza-set') {

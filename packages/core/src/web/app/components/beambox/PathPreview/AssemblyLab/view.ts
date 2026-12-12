@@ -35,7 +35,7 @@ import { createHandles, type Handle, measureHandle } from './transformHandles';
 import type { Assembly, Instance, Sheet, SurfaceArt, Vec3 } from './types';
 import type { LabView, Pick, ViewInput } from './viewTypes';
 
-function paintSurface({ height, paths, width }: SurfaceArt) {
+function paintSurface({ frosted, height, paths, width }: SurfaceArt) {
   const canvas = document.createElement('canvas');
   const scale = Math.min(1, 2048 / Math.max(width, height));
 
@@ -47,10 +47,12 @@ function paintSurface({ height, paths, width }: SurfaceArt) {
   if (!context) return null;
 
   context.scale(canvas.width / width, canvas.height / height);
-  context.fillStyle = '#ffffff';
+  // Frosted engravings scatter light over the stock color. A light mask
+  // keeps the engraving visible when the user repaints a dark sheet.
+  context.fillStyle = frosted ? '#000000' : '#ffffff';
   context.fillRect(0, 0, width, height);
-  context.fillStyle = '#4d392d';
-  context.strokeStyle = '#70513b';
+  context.fillStyle = frosted ? '#ffffff' : '#4d392d';
+  context.strokeStyle = frosted ? '#f4dfb3' : '#70513b';
   context.lineWidth = 3;
   for (const { d, fill } of paths) {
     const path = new Path2D(d);
@@ -281,9 +283,10 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
         if (sheet.art && !textures.has(sheet.art)) textures.set(sheet.art, paintSurface(sheet.art));
 
+        const texture = sheet.art ? (textures.get(sheet.art) ?? null) : null;
         const material = new MeshStandardMaterial({
           color: sheet.color,
-          map: sheet.art ? (textures.get(sheet.art) ?? null) : null,
+          ...(texture && sheet.art?.frosted ? { emissive: 0xecebe1, emissiveMap: texture } : { map: texture }),
           metalness: sheet.material === 'metal' ? 0.42 : 0,
           opacity: sheet.opacity ?? 1,
           roughness: sheet.material === 'acrylic' ? 0.16 : 0.72,

@@ -30,6 +30,7 @@ export interface Stock {
 }
 
 export interface SurfaceArt {
+  frosted?: boolean;
   height: number;
   paths: Array<{ d: string; fill: boolean }>;
   width: number;

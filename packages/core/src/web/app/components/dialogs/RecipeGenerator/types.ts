@@ -87,6 +87,8 @@ export interface RecipePart {
   color?: string;
   /** Indices into cut, including the holes of this part. */
   cuts: number[];
+  /** Light engraving on colored acrylic, as in the tree cards. */
+  frosted?: boolean;
   name: string;
   opacity?: number;
   /** Clockwise rotation applied when packing a featured drawing, in radians. */
