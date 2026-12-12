@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: 'Valitse automaattisesti, kun löytyy vain yksi laite',
     auto_full_area_preview: 'Koko alueen automaattinen esikatselu',
     auto_full_area_preview_description: 'Ottaa kuvan koko työalueesta aina, kun avaat ja suljet valitun beamo II:n, Beambox II:n tai HEXA RF:n kannen sen ollessa joutilaana. Laserpää liikkuu beamo II:ssa kuvan ottamista varten.',
+    auto_full_area_preview_hint: 'Kaikki tuetut mallit ottavat kuvan, kun kansi suljetaan laitteen ollessa vapaana. beamo II:n pää liikkuu kuvauksen aikana.',
     auto_switch_tab: 'Automaattinen vaihto taso- ja objektipaneelin välillä',
     autofocus_offset: 'Automaattitarkennuksen siirtymä',
     autosave_enabled: 'Automaattinen tallennus',

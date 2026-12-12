@@ -1,6 +1,7 @@
 import MachineMenuIcons from '@core/app/icons/machine-menu/MachineMenuIcons';
 
 export type MachineMenuKey =
+  | 'auto-photo'
   | 'dashboard'
   | 'machine-checklist'
   | 'machine-info'
@@ -13,6 +14,7 @@ export type MachineMenuKey =
  * cannot be added without choosing its icon here.
  */
 export const machineMenuIcons = {
+  'auto-photo': MachineMenuIcons.AutoPhoto,
   dashboard: MachineMenuIcons.Dashboard,
   'machine-checklist': MachineMenuIcons.MachineChecklist,
   'machine-info': MachineMenuIcons.MachineInfo,

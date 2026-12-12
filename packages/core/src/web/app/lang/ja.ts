@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: 'マシンが1台だけ見つかったときに自動選択',
     auto_full_area_preview: '全範囲自動プレビュー',
     auto_full_area_preview_description: '選択中の beamo II、Beambox II、HEXA RF が待機中に、ドアを開けて閉じるたびに作業エリア全体を撮影します。beamo II では、撮影のためにレーザーヘッドが移動します。',
+    auto_full_area_preview_hint: '対応する全機種で、待機中にカバーを閉じると撮影します。beamo II は撮影時にヘッドが動きます。',
     auto_switch_tab: 'レイヤーとオブジェクトパネルの自動切り替え',
     autofocus_offset: 'オートフォーカスオフセット',
     autosave_enabled: '自動保存',

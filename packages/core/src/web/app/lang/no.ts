@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: 'Velg automatisk når bare én maskin blir funnet',
     auto_full_area_preview: 'Automatisk forhåndsvisning av hele området',
     auto_full_area_preview_description: 'Tar et bilde av hele arbeidsområdet hver gang du åpner og lukker dekselet på valgt beamo II, Beambox II eller HEXA RF mens den står ledig. På beamo II flytter laserhodet seg for å ta bildet.',
+    auto_full_area_preview_hint: 'Alle støttede modeller tar et bilde når lokket lukkes mens maskinen er inaktiv. Hodet på beamo II beveger seg under opptaket.',
     auto_switch_tab: 'Automatisk bytte mellom lag- og objektpanel',
     autofocus_offset: 'Autofokusforskyvning',
     autosave_enabled: 'Autoslagre',

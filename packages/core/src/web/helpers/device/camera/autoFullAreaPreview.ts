@@ -2,9 +2,9 @@ import previewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-
 import Beamo2PreviewManager from '@core/app/actions/camera/preview-helper/Beamo2PreviewManager';
 import { getWideAngleCameraData } from '@core/app/actions/camera/preview-helper/getWideAngleCameraData';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { autoFullAreaPreviewModels } from '@core/app/constants/autoFullAreaPreview';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { bb2FullAreaPerspectiveGrid, hx2FullAreaPerspectiveGrid } from '@core/app/constants/fisheyeCameraConstants';
-import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -46,7 +46,7 @@ export const pickPhoto = (photos: Photo[], lastOpenAt: number): Photo | undefine
 class AutoFullAreaPreview implements BackgroundTask {
   readonly id = 'auto-full-area-preview';
   // Settings names these models, and fbm2 as the one whose head moves (settings.auto_full_area_preview_description)
-  readonly models: ReadonlySet<WorkAreaModel> = new Set<WorkAreaModel>(['fbb2', 'fbm2', 'fhx2rf']);
+  readonly models = autoFullAreaPreviewModels;
   private device: IDeviceInfo | null = null;
   private timer: NodeJS.Timeout | null = null;
   private polling = false;

@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| **狀態** | 已於 2.7.4 實作，建立在背景任務管理器（`background-tasks.md`）與 fluxghost 姿態檢查（`auto-full-area-preview-pose-check.md`，fluxghost 2.5.8）之上。已做硬體驗證：fbm2 A1、A4、A5、A6、A11 與 A12、fhx2rf 快速關蓋挑選（2026-11-04）、正常速度關蓋的 A2、A10 與 A14（2026-11-05；A13 由 A2 涵蓋）、fhx2rf 姿態檢查研究（2026-11-06，配套 §2.3）、fbb2 姿態檢查於 8 組 frame dump 加一次實機（2026-11-17，配套 §7.1）、fbb2 A2 與 A3、fbm2 A7 與 A17、fhx2rf 姿態檢查 L1–L5（L2 的慢關彎曲以配套 R6 接受）與 fbb2 L3（2026-11-18）。待辦：無；上線前做第二台 fbb2 的偏移檢查（配套 R4）。 |
+| **狀態** | 2026-12-12 已在本機驗證機器選單捷徑（A8a，模擬裝置）。原功能已於 2.7.4 實作，建立在背景任務管理器（`background-tasks.md`）與 fluxghost 姿態檢查（`auto-full-area-preview-pose-check.md`，fluxghost 2.5.8）之上。已做硬體驗證：fbm2 A1、A4、A5、A6、A11 與 A12、fhx2rf 快速關蓋挑選（2026-11-04）、正常速度關蓋的 A2、A10 與 A14（2026-11-05；A13 由 A2 涵蓋）、fhx2rf 姿態檢查研究（2026-11-06，配套 §2.3）、fbb2 姿態檢查於 8 組 frame dump 加一次實機（2026-11-17，配套 §7.1）、fbb2 A2 與 A3、fbm2 A7 與 A17、fhx2rf 姿態檢查 L1–L5（L2 的慢關彎曲以配套 R6 接受）與 fbb2 L3（2026-11-18）。待辦：無；上線前做第二台 fbb2 的偏移檢查（配套 R4）。 |
 | **作者** | 產品與軟體團隊 |
 | **建立日期** | 2026-10-19 |
 | **目標產品** | Beam Studio 桌面版（Electron）與網頁版。機型：`fbm2`（beamo II）、`fbb2`（Beambox II）、`fhx2rf`（HEXA RF）。 |
@@ -25,7 +25,7 @@
 2. **一次拍攝 = 重用既有 preview manager 的一次性執行**，在預覽模式之外跑。沒有浮動工具列、不改滑鼠模式、不碰 `PreviewModeController`。Manager 新增兩個選項：`silent`（永不跳 alert）、`messagePrefix`（讓原本的「擷取影像中…」序列顯示成「自動預覽：擷取影像中…」）。
 3. **關一半的門蓋照片不應變成背景。** fbb2 與 fhx2rf 在開蓋期間連拍；fluxghost 對每張原始影格量測機架邊框，與校正時的姿態比對，標記該影格門蓋 OK 與否（配套 PRD）。關門時畫門蓋仍讀到開啟時完成的最新一張 OK 的；沒有任何一張通過就什麼都不畫（門蓋從未到校正止點，沒有照片會符合校正；手動預覽只要一鍵）。檢查無法啟用時迴圈不啟動，和沒有廣角校正一樣。fhx2rf 蜂巢板上的 ArUco 標記與純時間挑片都評估過、不採用（§2.6、§2.7）。
 
-本功能預設開啟，可在「設定 → 相機」關閉。它是 `docs/prd/background-tasks.md` 所定義的背景任務：只在機器閒置、且此 Beam Studio 實例沒有其他動作在用機器時執行；如果使用者在拍攝中途開始匯出、框選或校正，管理器在 `checkDeviceStatus` 裡的前景讓路會顯示這個任務的提示：「機器正在自動拍攝工作區域，是否中止拍攝並繼續？」。
+本功能預設關閉，可在「設定 → 相機」或已選機器的下拉選單切換。它是 `docs/prd/background-tasks.md` 所定義的背景任務：只在機器閒置、且此 Beam Studio 實例沒有其他動作在用機器時執行；如果使用者在拍攝中途開始匯出、框選或校正，管理器在 `checkDeviceStatus` 裡的前景讓路會顯示這個任務的提示：「機器正在自動拍攝工作區域，是否中止拍攝並繼續？」。
 
 ---
 
@@ -139,7 +139,8 @@ fhx2rf 與 fbm2 的蜂巢板四角有四個 ArUco 標記；fbb2 的沒有，而�
 | A5 | A1 進行中開門。 | 拍攝靜默中止，雷射頭停回，不跳 alert，背景不變。 | — |
 | A6 | 第二台電腦在同一台機器跑工作。在第一台開關門。 | 無動作；只有 console log。 | 第二台在 raw 模式（校正）：同。 |
 | A7 | A1 進行中從另一台電腦踢掉這台。 | 不跳 alert；對方釋放機器後約 5 秒內，門蓋週期恢復運作。 | — |
-| A8 | 設定 → 相機 → 「自動全範圍拍照」關閉。開關門。 | 無動作。重新開啟：下一週期不用重啟 app 就能運作。 | 全新安裝預設為開啟。 |
+| A8 | 設定 → 相機 → 「自動全範圍拍照」關閉。開關門。 | 無動作。重新開啟：下一週期不用重啟 app 就能運作。 | 全新安裝預設為關閉。 |
+| A8a | 在繪圖模式選已探索到的支援機型，開啟機器選單。點按自動全範圍拍照，或使用空白鍵、Enter。 | 選單保持開啟，每次切換一次。與「設定 → 相機」共用，提示 beamo II 機頭會移動。 | 未支援機型不顯示，切換機器後舊選單不可生效。 |
 | A9 | 文件設定 → 啟用工作原點。開關門。 | 無動作（所有機型）。停用：下一週期可運作。 | — |
 | A10 | 文件工作區設為與所選機器不同的機型。 | 無動作。 | — |
 | A11 | Electron：開第二個分頁、聚焦、開關門。 | 第一個分頁無動作；第二個分頁（選同一台機器）拍攝。網頁版：切到其他瀏覽器分頁 → 無動作；切回 → 下一週期可運作。 | — |
@@ -153,6 +154,9 @@ fhx2rf 與 fbm2 的蜂巢板四角有四個 ArUco 標記；fbb2 的沒有，而�
 ---
 
 ## 6. 不得改變
+
+- `app/components/beambox/TopBar/SelectMachineButton.tsx` 與其樣式、`machineMenuIcons.ts`、`app/icons/machine-menu/MachineMenuIcons.tsx` — TopBar 保留原有選機、儀表板、清單及離線行為。機器選單其他圖示與操作不變。
+- `helpers/device/camera/autoFullAreaPreview.ts` — 背景任務與選單共用同一份機型清單。輪詢、拍照條件、手動預覽與取消流程不變。
 
 設計會碰到的共用檔案，列出每個呼叫者與必須維持的行為。
 
@@ -255,7 +259,7 @@ await sleep(LOOP_GUARD_MS = 200)               // 拍攝錯誤 → sleep 1000
 
 ### 7.7 偏好設定與設定頁
 
-Key `auto-full-area-preview: boolean`，預設 `true`，加到 `Preference.d.ts`、`beambox-preference.ts` 預設值、`globalPreferenceStore.ts`，並在 `Camera.tsx` 的「保留預覽結果」下方加一個 `SettingSwitch`。標籤 `settings.auto_full_area_preview` = "Auto Full-Area Preview"／自動全範圍拍照。切換時透過 store 訂閱即時啟停監聽器。
+Key `auto-full-area-preview: boolean`，`globalPreferenceStore.ts` 預設為 `false`，型別定義於 `Preference.d.ts`，並在 `Camera.tsx` 的「保留預覽結果」下方加一個 `SettingSwitch`。標籤 `settings.auto_full_area_preview` = "Auto Full-Area Preview"／自動全範圍拍照。切換時透過 store 訂閱即時啟停監聽器。
 
 ### 7.8 i18n key
 
@@ -269,7 +273,7 @@ Key `auto-full-area-preview: boolean`，預設 `true`，加到 `Preference.d.ts`
 
 ### 8.1 偏好設定
 
-`'auto-full-area-preview': boolean`（預設 `true`）。
+`'auto-full-area-preview': boolean`（預設 `false`）。
 
 ---
 
@@ -313,6 +317,8 @@ Key `auto-full-area-preview: boolean`，預設 `true`，加到 `Preference.d.ts`
 ---
 
 ## 12. 測試計畫
+
+- A8a（2026-12-12）以模擬機器在 macOS Electron 驗證選單與設定雙向同步，並於網頁版 320、360、390、600、1120、1280 px 寬度檢查邊界、點擊、Enter、空白鍵、Esc、重開選單及偏好儲存。`SelectMachineButton.spec.tsx` 另涵蓋支援機型、其他機型與即將進入手動預覽的情況。本次未操作實機。
 
 免硬體（Jest，依 `unit-test` skill 慣例；管理器、`checkDeviceStatus` 與分頁焦點的測試在 `background-tasks.md` §12）：
 

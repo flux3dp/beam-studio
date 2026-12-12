@@ -153,12 +153,19 @@
 .machine-menu {
   min-width: min(224px, calc(100vw - 16px));
   max-width: min(320px, calc(100vw - 16px));
+  max-height: calc(100dvh - 64px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 8px;
   background: white;
   box-shadow:
     0 6px 16px rgba(0, 0, 0, 0.08),
     0 3px 6px -4px rgba(0, 0, 0, 0.12),
     0 9px 28px 8px rgba(0, 0, 0, 0.05);
+
+  &:has(.auto-photo) {
+    width: min(292px, calc(100vw - 16px));
+  }
 
   .summary {
     display: flex;
@@ -257,6 +264,62 @@
       min-height: 44px;
     }
   }
+  :global(.ant-dropdown-menu-item).auto-photo {
+    align-items: flex-start;
+    padding-block: 8px;
+
+    .item-icon {
+      margin-top: 2px;
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: -2px;
+    }
+  }
+
+  .photo-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-weight: 500;
+  }
+
+  .photo-hint {
+    display: block;
+    margin-top: 4px;
+    max-width: 236px;
+    color: variables.$tertiary-gray;
+    font-size: 12px;
+    line-height: 16px;
+    text-wrap: pretty;
+  }
+
+  .switch {
+    display: flex;
+    flex: none;
+    align-items: center;
+    width: 32px;
+    height: 20px;
+    padding: 2px;
+    border-radius: 10px;
+    background: variables.$secondary-gray;
+
+    &::before {
+      content: '';
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: white;
+    }
+  }
+
+  [aria-checked='true'] .switch {
+    justify-content: flex-end;
+    background: variables.$primary-blue;
+  }
+
   // the same pale blue wash as the main menu
   :global(.ant-dropdown-menu) :global(.ant-dropdown-menu-item:not(.ant-dropdown-menu-item-disabled)) {
     transition: background-color 0.1s ease-out;

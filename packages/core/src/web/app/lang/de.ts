@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: 'Automatisch auswählen, wenn nur eine Maschine gefunden wird',
     auto_full_area_preview: 'Automatische Vorschau des gesamten Bereichs',
     auto_full_area_preview_description: 'Nimmt jedes Mal ein Foto des gesamten Arbeitsbereichs auf, wenn Sie die Tür der ausgewählten beamo II, Beambox II oder HEXA RF im Leerlauf öffnen und wieder schließen. Beim beamo II bewegt sich dafür der Laserkopf.',
+    auto_full_area_preview_hint: 'Alle unterstützten Modelle fotografieren im Leerlauf beim Schließen des Deckels. Der Kopf des beamo II bewegt sich dabei.',
     auto_switch_tab: 'Automatisches Umschalten von Ebenen- und Objektpanel',
     autofocus_offset: 'Autofokus-Versatz',
     autosave_enabled: 'Automatisch Speichern',

@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: 'Pilih secara automatik apabila hanya satu mesin ditemui',
     auto_full_area_preview: 'Pratonton Automatik Seluruh Kawasan',
     auto_full_area_preview_description: 'Mengambil foto seluruh kawasan kerja setiap kali anda membuka dan menutup pintu beamo II, Beambox II atau HEXA RF yang dipilih semasa mesin tidak beroperasi. Pada beamo II, kepala laser bergerak untuk mengambil foto.',
+    auto_full_area_preview_hint: 'Semua model yang disokong mengambil foto apabila penutup ditutup semasa melahu. Kepala beamo II bergerak semasa foto diambil.',
     auto_switch_tab: 'Tukar Automatik Panel Lapisan dan Objek',
     autofocus_offset: 'Ofset Autofokus',
     autosave_enabled: 'Simpan Automatik',

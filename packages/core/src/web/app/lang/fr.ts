@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: "Sélection automatique lorsqu'une seule machine est trouvée",
     auto_full_area_preview: 'Aperçu automatique de toute la zone',
     auto_full_area_preview_description: "Prend une photo de toute la zone de travail chaque fois que vous ouvrez puis refermez la porte de la beamo II, de la Beambox II ou de la HEXA RF sélectionnée pendant qu'elle est inactive. Sur la beamo II, la tête laser se déplace pour prendre la photo.",
+    auto_full_area_preview_hint: 'Tous les modèles compatibles au repos prennent une photo à la fermeture du capot. La tête du beamo II se déplace pendant la prise de vue.',
     auto_switch_tab: "Changement automatique entre le panneau de calques et d'objets",
     autofocus_offset: 'Décalage de la mise au point automatique',
     autosave_enabled: 'Sauvegarde automatique',

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented in 2.7.4, on top of the background-task manager (`background-tasks.md`) and the fluxghost pose check (`auto-full-area-preview-pose-check.md`, fluxghost 2.5.8). Hardware so far: fbm2 A1, A4, A5, A6, A11 and A12, fhx2rf fast-close pick (2026-11-04), A2 at normal close speed, A10 and A14 (2026-11-05; A13 covered by A2), pose-check study on fhx2rf (2026-11-06, companion §2.3), fbb2 pose check on 8 frame-dump runs plus a live run (2026-11-17, companion §7.1), fbb2 A2 and A3, fbm2 A7 and A17, pose-check L1–L5 on fhx2rf (L2 with the slow-close bend accepted as companion R6) and L3 on fbb2 (2026-11-18). Pending: none; before release, the second-fbb2 offset check (companion R4). |
+| **Status** | Machine menu shortcut A8a verified locally with simulated devices on 2026-12-12. Original task implemented in 2.7.4, on top of the background-task manager (`background-tasks.md`) and the fluxghost pose check (`auto-full-area-preview-pose-check.md`, fluxghost 2.5.8). Hardware so far: fbm2 A1, A4, A5, A6, A11 and A12, fhx2rf fast-close pick (2026-11-04), A2 at normal close speed, A10 and A14 (2026-11-05; A13 covered by A2), pose-check study on fhx2rf (2026-11-06, companion §2.3), fbb2 pose check on 8 frame-dump runs plus a live run (2026-11-17, companion §7.1), fbb2 A2 and A3, fbm2 A7 and A17, pose-check L1–L5 on fhx2rf (L2 with the slow-close bend accepted as companion R6) and L3 on fbb2 (2026-11-18). Pending: none; before release, the second-fbb2 offset check (companion R4). |
 | **Author** | Product with the software team |
 | **Created** | 2026-10-19 |
 | **Target product** | Beam Studio desktop (Electron) and web. Models: `fbm2` (beamo II), `fbb2` (Beambox II), `fhx2rf` (HEXA RF). |
@@ -23,7 +23,7 @@ Three design choices drive everything else:
 2. **A capture is a one-shot reuse of the existing preview managers**, run outside preview mode. No floating bar, no mouse-mode change, no `PreviewModeController`. The managers gain two options: `silent` (never pop alerts) and `messagePrefix` (so the usual "Capturing image…" sequence reads "Auto preview: Capturing image…").
 3. **A half-closed lid should not become the background.** fbb2 and fhx2rf shoot while the lid is open; fluxghost measures the chassis rims on each raw frame against the pose the calibration was shot at and marks the frame pose-OK or not (companion PRD). At close, draw the newest pose-OK photo that finished while the door still read open; when none passed, draw nothing (the lid was never at its calibrated stop, so no photo would match the calibration; a manual preview is one click away). When the check cannot be enabled the loop does not start, as without a wide-angle calibration. The ArUco markers on the fhx2rf honeycomb and a purely time-based pick were evaluated and not used (§2.6, §2.7).
 
-The feature is on by default and switchable in Settings → Camera. It is a background task in the sense of `docs/prd/background-tasks.md`: it only ever runs when the machine is idle and nothing else in this Beam Studio instance is using the machine; if the user starts an export, framing or calibration mid-capture, the manager's foreground yield in `checkDeviceStatus` shows this task's prompt: "The machine is capturing the work area for auto preview. Stop capturing and continue?".
+The feature defaults to off and can be toggled in Settings → Camera or in the selected machine menu. It is a background task in the sense of `docs/prd/background-tasks.md`: it only ever runs when the machine is idle and nothing else in this Beam Studio instance is using the machine; if the user starts an export, framing or calibration mid-capture, the manager's foreground yield in `checkDeviceStatus` shows this task's prompt: "The machine is capturing the work area for auto preview. Stop capturing and continue?".
 
 ---
 
@@ -137,7 +137,8 @@ Each criterion names how to operate it and what proves it. "Toast" means the top
 | A5 | During A1, open the door. | Capture aborts silently, head parks, no alert, background unchanged. | — |
 | A6 | Second computer running a job on the same machine. Cycle the door on the first. | Nothing happens; console log only. | Second computer in raw mode (calibration): same. |
 | A7 | Kick this computer from another one during A1. | No alert; within ~5 s after the other side releases the machine, door cycles work again. | — |
-| A8 | Settings → Camera → "Auto full-area preview" off. Cycle the door. | Nothing. Turn it back on: next cycle works without restarting the app. | Default for a fresh install is on. |
+| A8 | Settings → Camera → "Auto full-area preview" off. Cycle the door. | Nothing. Turn it back on: next cycle works without restarting the app. | Default for a fresh install is off. |
+| A8a | In Draw, select a discovered supported model. Open its menu. Use click, Space or Enter on Auto Full-Area Preview. | Menu stays open, one change per action. Settings → Camera shares the value. The menu explains beamo II head motion. | Hide for unsupported models. Changing machines invalidates the old menu. |
 | A9 | Document Settings → enable job origin. Cycle the door. | Nothing (all models). Disable: next cycle works. | — |
 | A10 | Document workarea set to another model than the selected machine. | Nothing. | — |
 | A11 | Electron: open a second tab, focus it, cycle the door. | Nothing in the first tab; the second tab (same machine selected) captures. Web: switch browser tab away → nothing; back → next cycle works. | — |
@@ -151,6 +152,9 @@ Each criterion names how to operate it and what proves it. "Toast" means the top
 ---
 
 ## 6. Must not change
+
+- `app/components/beambox/TopBar/SelectMachineButton.tsx`, its styles, `machineMenuIcons.ts` and `app/icons/machine-menu/MachineMenuIcons.tsx` — TopBar keeps picker, dashboard, list, offline and preview behavior. Existing actions and glyphs stay intact.
+- `helpers/device/camera/autoFullAreaPreview.ts` — Background manager and menu share the same model set. Polling, eligibility, manual preview and cancellation stay unchanged.
 
 Shared files the design touches, with each caller and the behaviour that must stay the same.
 
@@ -253,7 +257,7 @@ From the manager (`background-tasks.md` §7.5): Electron tab focus, browser-tab 
 
 ### 7.7 Preference and settings
 
-Key `auto-full-area-preview: boolean`, default `true`, added to `Preference.d.ts`, `beambox-preference.ts` defaults, `globalPreferenceStore.ts`, and a `SettingSwitch` in `Camera.tsx` under "Keep Preview Result". Label `settings.auto_full_area_preview` = "Auto Full-Area Preview" / 自動全範圍拍照. Changing it starts or stops the listener live via the store subscription.
+Key `auto-full-area-preview: boolean`, default `false` in `globalPreferenceStore.ts`, typed in `Preference.d.ts`, with a `SettingSwitch` in `Camera.tsx` under "Keep Preview Result". Label `settings.auto_full_area_preview` = "Auto Full-Area Preview" / 自動全範圍拍照. Changing it starts or stops the listener live via the store subscription.
 
 ### 7.8 i18n keys
 
@@ -267,7 +271,7 @@ Key `auto-full-area-preview: boolean`, default `true`, added to `Preference.d.ts
 
 ### 8.1 Preference
 
-`'auto-full-area-preview': boolean` (default `true`).
+`'auto-full-area-preview': boolean` (default `false`).
 
 ---
 
@@ -311,6 +315,8 @@ Pending facts (not decisions): fbb2 pose-check data (companion decision 3).
 ---
 
 ## 12. Test plan
+
+- A8a, 2026-12-12. With simulated discovery, macOS Electron passed two-way menu and Settings store updates. Web at 320, 360, 390, 600, 1120 and 1280 px passed bounds, click, Enter, Space, Escape, reopen and preference persistence checks. `SelectMachineButton.spec.tsx` covers the three models, an unsupported model and stale activation during preview startup. No physical hardware was used for this menu change.
 
 Hardware-free (Jest, `unit-test` skill conventions; manager, `checkDeviceStatus` and tab-focus tests live in `background-tasks.md` §12):
 

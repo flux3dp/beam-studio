@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: 'Wybierz automatycznie, gdy znaleziono tylko jedną maszynę',
     auto_full_area_preview: 'Automatyczny podgląd całego obszaru',
     auto_full_area_preview_description: 'Robi zdjęcie całego obszaru roboczego za każdym razem, gdy otworzysz i zamkniesz pokrywę wybranej maszyny beamo II, Beambox II lub HEXA RF w stanie bezczynności. W beamo II głowica lasera przesuwa się, aby zrobić zdjęcie.',
+    auto_full_area_preview_hint: 'Wszystkie obsługiwane modele w stanie bezczynności robią zdjęcie po zamknięciu pokrywy. Głowica beamo II porusza się podczas zdjęcia.',
     auto_switch_tab: 'Automatyczne przełączanie między panelem warstw a panelem obiektów',
     autofocus_offset: 'Przesunięcie autofokusa',
     autosave_enabled: 'Automatyczne zapisywanie',

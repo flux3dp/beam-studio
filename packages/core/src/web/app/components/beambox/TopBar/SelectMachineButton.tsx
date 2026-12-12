@@ -11,6 +11,7 @@ import previewModeController from '@core/app/actions/beambox/preview-mode-contro
 import MachineModelIcon from '@core/app/components/common/MachineModelIcon';
 import { showMachineChecklistForDevice } from '@core/app/components/dialogs/MachineChecklist/showMachineChecklist';
 import { showMaintenanceChecklist } from '@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist';
+import { autoFullAreaPreviewModels } from '@core/app/constants/autoFullAreaPreview';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
@@ -18,6 +19,7 @@ import { openMachines } from '@core/app/pages/Machines/openMachines';
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { getDeviceIdentityParts } from '@core/helpers/device/deviceIdentity';
 import getDevice from '@core/helpers/device/get-device';
@@ -70,6 +72,8 @@ const isMenuModeNow = (hasLiveDevice: boolean): boolean =>
 function SelectMachineButton(): React.JSX.Element {
   const isMobile = useIsMobile();
   const i18n = useI18n();
+  const autoPhotoId = useId();
+  const autoPhotoEnabled = useGlobalPreferenceStore((state) => !!state['auto-full-area-preview']);
   const progressId = useId();
   const identityId = useId();
   const overdueId = useId();
@@ -81,6 +85,7 @@ function SelectMachineButton(): React.JSX.Element {
     [devices, selectedUuid],
   );
   const isFound = Boolean(liveDevice);
+  const supportsAutoPhoto = liveDevice && autoFullAreaPreviewModels.has(liveDevice.model);
   // the uuid that has been missing for OFFLINE_AFTER_MS, kept per uuid so a new selection starts unknown
   const [offlineUuid, setOfflineUuid] = useState<null | string>(null);
   // the last selected uuid that discovery has listed: when that one goes missing the wait is the short one
@@ -261,7 +266,7 @@ function SelectMachineButton(): React.JSX.Element {
   const handleMenuClick: MenuProps['onClick'] = async ({ key }) => {
     const device = liveDevice;
 
-    setIsMenuOpen(false);
+    if (key !== 'auto-photo') setIsMenuOpen(false);
 
     if (isActing.current || !device || menuUuid.current !== device.uuid) return;
 
@@ -270,6 +275,14 @@ function SelectMachineButton(): React.JSX.Element {
     try {
       // the same actions the Machines menu runs for this machine
       await match(key as MachineMenuKey)
+        .with('auto-photo', () => {
+          if (!isMenuOpen || !supportsAutoPhoto || !isMenuModeNow(isFound)) return;
+
+          // Settings and the background task both use this preference. The menu never starts a capture.
+          const preferences = useGlobalPreferenceStore.getState();
+
+          preferences.set('auto-full-area-preview', !preferences['auto-full-area-preview']);
+        })
         .with('dashboard', () => menuDeviceActions.DASHBOARD(device))
         .with('machine-list', openMachines)
         .with('machine-info', () => menuDeviceActions.MACHINE_INFO(device))
@@ -280,6 +293,36 @@ function SelectMachineButton(): React.JSX.Element {
     } finally {
       isActing.current = false;
     }
+  };
+
+  // One focusable, checkable row. rc-menu already activates it on Enter.
+  const autoPhotoItem = {
+    'aria-checked': autoPhotoEnabled,
+    'aria-describedby': autoPhotoId,
+    'aria-label': i18n.settings.auto_full_area_preview,
+    className: styles['auto-photo'],
+    icon: itemIcon('auto-photo'),
+    key: 'auto-photo',
+    label: (
+      <>
+        <span className={styles['photo-heading']}>
+          {i18n.settings.auto_full_area_preview}
+          <span aria-hidden className={styles.switch} />
+        </span>
+        <span className={styles['photo-hint']} id={autoPhotoId}>
+          {i18n.settings.auto_full_area_preview_hint}
+        </span>
+      </>
+    ),
+    onKeyDown: (event: React.KeyboardEvent<HTMLLIElement>) => {
+      if (event.key !== ' ') return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (!event.repeat) event.currentTarget.click();
+    },
+    role: 'menuitemcheckbox',
   };
 
   const menuItems: MenuProps['items'] = [
@@ -299,6 +342,7 @@ function SelectMachineButton(): React.JSX.Element {
     },
     { icon: itemIcon('machine-checklist'), key: 'machine-checklist', label: i18n.machine_checklist.title },
     { type: 'divider' },
+    ...(supportsAutoPhoto ? [autoPhotoItem, { type: 'divider' as const }] : []),
     ...(!isWeb()
       ? [{ icon: itemIcon('machine-list'), key: 'machine-list', label: i18n.device_selection.machine_list }]
       : []),

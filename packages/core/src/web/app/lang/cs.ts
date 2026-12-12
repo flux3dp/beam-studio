@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: 'Automaticky vybrat, když je nalezen jen jeden stroj',
     auto_full_area_preview: 'Automatický náhled celé plochy',
     auto_full_area_preview_description: 'Při každém otevření a zavření víka vybraného přístroje beamo II, Beambox II nebo HEXA RF v nečinném stavu vyfotí celou pracovní plochu. U beamo II se při focení pohybuje laserová hlava.',
+    auto_full_area_preview_hint: 'Všechny podporované modely v klidu pořídí snímek při zavření víka. Hlava beamo II se při focení pohybuje.',
     auto_switch_tab: 'Automatický přepínač panelu vrstev a objektů',
     autofocus_offset: 'Ofset autofokusu',
     autosave_enabled: 'Automatické ukládání',

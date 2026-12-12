@@ -4370,6 +4370,7 @@ const lang: ILang = {
     auto_connect: '只有一台機器時自動選取',
     auto_full_area_preview: '自動全範圍拍照',
     auto_full_area_preview_description: '所選的 beamo II、Beambox II 或 HEXA RF 閒置時，每次打開再關上門蓋，就會自動拍攝整個工作範圍。beamo II 拍攝時雷射頭會移動。',
+    auto_full_area_preview_hint: '所有支援機型共用，閒置時開關蓋即拍照。beamo II 拍照時機頭會移動。',
     auto_switch_tab: '自動切換圖層與物件面板',
     autofocus_offset: '自動對焦高度補償',
     autosave_enabled: '自動儲存',

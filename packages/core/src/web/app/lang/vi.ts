@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: 'Tự động chọn khi chỉ tìm thấy một máy',
     auto_full_area_preview: 'Tự động xem trước toàn vùng',
     auto_full_area_preview_description: 'Chụp ảnh toàn bộ vùng làm việc mỗi khi bạn mở rồi đóng cửa máy beamo II, Beambox II hoặc HEXA RF đang được chọn trong lúc máy rảnh. Với beamo II, đầu laser sẽ di chuyển để chụp ảnh.',
+    auto_full_area_preview_hint: 'Mọi mẫu máy được hỗ trợ đều chụp ảnh khi đóng nắp lúc máy rảnh. Đầu máy beamo II di chuyển khi chụp.',
     auto_switch_tab: 'Chuyển đổi tự động giữa bảng Lớp và Đối tượng',
     autofocus_offset: 'Bù đắp Lấy nét tự động',
     autosave_enabled: 'Tự động lưu',

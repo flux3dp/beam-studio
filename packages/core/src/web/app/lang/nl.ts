@@ -4232,6 +4232,7 @@ const lang: ILang = {
     auto_connect: 'Automatisch selecteren als er maar één machine is gevonden',
     auto_full_area_preview: 'Automatisch voorbeeld van volledig gebied',
     auto_full_area_preview_description: 'Maakt een foto van het hele werkgebied telkens wanneer u het deksel van de geselecteerde beamo II, Beambox II of HEXA RF opent en weer sluit terwijl die niets doet. Bij de beamo II beweegt de laserkop om de foto te maken.',
+    auto_full_area_preview_hint: 'Alle ondersteunde modellen in rust maken een foto als het deksel sluit. De kop van de beamo II beweegt tijdens de opname.',
     auto_switch_tab: 'Automatisch schakelen tussen laag- en objectpaneel',
     autofocus_offset: 'Autofocus offset',
     autosave_enabled: 'Automatisch opslaan',

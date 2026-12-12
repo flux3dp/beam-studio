@@ -6,6 +6,7 @@ import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
 
 const mockGetIsPreviewMode = jest.fn();
@@ -456,7 +457,73 @@ describe('test SelectMachineButton', () => {
       const liveDevice = { ...selectedDevice, ipaddr: '192.0.2.10', model: 'fbm2', name: 'device name', st_id: 0 };
       const menuButtonName = 'device name · Ready';
 
-      test('live machine in drawing: click opens the menu with a summary and five items', async () => {
+      beforeEach(() => {
+        useGlobalPreferenceStore.setState({ 'auto-full-area-preview': false });
+      });
+
+      test.each(['fbm2', 'fbb2', 'fhx2rf'])('uses the shared auto photo preference on live %s', async (model) => {
+        mockUseDeviceList.mockReturnValue([{ ...liveDevice, model }]);
+
+        const { getByRole, rerender } = renderButton();
+        const button = getByRole('button', { name: menuButtonName });
+        const row = () => getByRole('menuitemcheckbox', { name: 'Auto Full-Area Preview' });
+        const refresh = () =>
+          rerender(
+            <CanvasContext value={{ selectedDevice } as React.ContextType<typeof CanvasContext>}>
+              <SelectMachineButton />
+            </CanvasContext>,
+          );
+
+        fireEvent.click(button);
+        expect(row()).toHaveAttribute('aria-checked', 'false');
+        expect(row()).toHaveAccessibleDescription(/beamo II head moves/);
+        expect(row().querySelector('[data-icon="auto-photo"]')).toHaveAttribute('aria-hidden');
+
+        await act(async () => {
+          fireEvent.click(row());
+        });
+        expect(useGlobalPreferenceStore.getState()['auto-full-area-preview']).toBe(true);
+        expect(button).toHaveAttribute('aria-expanded', 'true');
+        refresh();
+        expect(row()).toHaveAttribute('aria-checked', 'true');
+
+        await act(async () => {
+          fireEvent.keyDown(row(), { key: ' ' });
+        });
+        expect(useGlobalPreferenceStore.getState()['auto-full-area-preview']).toBe(false);
+
+        await act(async () => {
+          fireEvent.keyDown(row(), { key: 'Enter', keyCode: 13, which: 13 });
+        });
+        expect(useGlobalPreferenceStore.getState()['auto-full-area-preview']).toBe(true);
+        useGlobalPreferenceStore.setState({ 'auto-full-area-preview': false });
+        refresh();
+        expect(row()).toHaveAttribute('aria-checked', 'false');
+        expect(mockGetDevice).not.toHaveBeenCalled();
+      });
+
+      test('omits auto photo on unsupported models and ignores a stale click during preview startup', async () => {
+        mockUseDeviceList.mockReturnValue([selectedDevice]);
+
+        const { getByRole, queryByRole, unmount } = renderButton();
+
+        fireEvent.click(getByRole('button'));
+        expect(getByRole('menu')).toBeInTheDocument();
+        expect(queryByRole('menuitemcheckbox')).toBeNull();
+        unmount();
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const next = renderButton();
+
+        fireEvent.click(next.getByRole('button', { name: menuButtonName }));
+        mockGetIsStarting.mockReturnValue(true);
+        await act(async () => {
+          fireEvent.click(next.getByRole('menuitemcheckbox'));
+        });
+        expect(useGlobalPreferenceStore.getState()['auto-full-area-preview']).toBe(false);
+      });
+
+      test('live machine in drawing: click opens the menu with a summary and machine actions', async () => {
         mockUseDeviceList.mockReturnValue([liveDevice]);
 
         const { getByRole } = renderButton();

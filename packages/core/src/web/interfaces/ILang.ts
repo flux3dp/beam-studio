@@ -4044,6 +4044,7 @@ export interface ILang {
     auto_connect: string;
     auto_full_area_preview: string;
     auto_full_area_preview_description: string;
+    auto_full_area_preview_hint: string;
     auto_switch_tab: string;
     autofocus_offset: string;
     autosave_enabled: string;

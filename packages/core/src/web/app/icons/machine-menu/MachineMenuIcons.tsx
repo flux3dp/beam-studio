@@ -1,3 +1,4 @@
+import AutoPhoto from './auto-photo.svg';
 import Dashboard from './dashboard.svg';
 import History from './history.svg';
 import MachineChecklist from './machine-checklist.svg';
@@ -7,6 +8,7 @@ import MaintenanceChecklist from './maintenance-checklist.svg';
 import SelectMachine from './select-machine.svg';
 
 export default {
+  AutoPhoto,
   Dashboard,
   History,
   MachineChecklist,
