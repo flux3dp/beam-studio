@@ -4,7 +4,6 @@ import { Button, Progress, Radio, Spin } from 'antd';
 import { createPortal } from 'react-dom';
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
-import english from '@core/app/lang/en';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -33,8 +32,7 @@ function Editor({ draft }: { draft: Draft }) {
   const host = useWarpDraft((s) => s.host);
   const inner = useInnerEngravingActive();
   const lang = useI18n();
-  const t =
-    lang.beambox.right_panel.object_panel.shape_transform ?? english.beambox.right_panel.object_panel.shape_transform!;
+  const t = lang.beambox.right_panel.object_panel.shape_transform;
   const [scene, setScene] = useState<Scene>();
   const [error, setError] = useState('');
   const [horizontal, vertical] = draft.angles ?? [0, 0];

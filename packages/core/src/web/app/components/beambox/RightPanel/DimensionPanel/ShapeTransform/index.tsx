@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import { Button, InputNumber, Popover } from 'antd';
 
 import ShapeIcon from '@core/app/icons/dimension-panel/shape-transform.svg';
-import english from '@core/app/lang/en';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { beginWarp } from '@core/app/svgedit/warp/draft';
 import type { Mode } from '@core/app/svgedit/warp/utils/field';
@@ -19,8 +18,7 @@ export default function ShapeTransform({ elem }: { elem: null | SVGElement }) {
   const [vertical, setVertical] = useState(0);
   const mobile = useIsMobile();
   const lang = useI18n();
-  const t =
-    lang.beambox.right_panel.object_panel.shape_transform ?? english.beambox.right_panel.object_panel.shape_transform!;
+  const t = lang.beambox.right_panel.object_panel.shape_transform;
   const start = (mode: Mode) => {
     if (!elem) return;
 

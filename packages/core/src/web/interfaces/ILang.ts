@@ -1191,7 +1191,7 @@ export interface ILang {
           threshold_short: string;
           variable_text: string;
           variable_text_link: string;
-          vertex_corners?: {
+          vertex_corners: {
             chamfer: string;
             distance: string;
             mixed: string;
@@ -1224,7 +1224,7 @@ export interface ILang {
           optimizations: string;
           options: string;
         };
-        shape_transform?: {
+        shape_transform: {
           deform: string;
           failed: string;
           handle: string;
