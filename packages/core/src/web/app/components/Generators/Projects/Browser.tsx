@@ -9,13 +9,13 @@ import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { DrawerExit } from '@core/app/widgets/drawerExit';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 
+import GeneratorArtwork from '../GeneratorArtwork';
 import type { GeneratorConfig } from '../generators.config';
 
 import styles from './Browser.module.scss';
 import { families, inFamily, matches, searchProjects } from './catalog';
 import type { Family } from './catalog';
 import Drawing from './Drawing';
-import { LayerIcon } from './layers';
 import { layerTools } from './layerTools';
 import type { LayerTool } from './layerTools';
 import { loadDialog, loadSamples } from './lazy';
@@ -268,7 +268,7 @@ export default function Browser({ generators, listClass, onClose, onNavigate, re
                 onClick={() => void open(tool)}
                 type="button"
               >
-                <LayerIcon id={tool.id} />
+                <GeneratorArtwork id={tool.id} />
                 <strong>{tool.name[locale]}</strong>
                 <span className={styles.description}>{tool.description[locale]}</span>
               </button>

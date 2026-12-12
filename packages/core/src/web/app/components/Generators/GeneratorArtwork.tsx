@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 
 import GeneratorIcons from '@core/app/icons/generator/GeneratorIcons';
 
+import { LayerIcon } from './Projects/layers';
+import type { LayerTool } from './Projects/layerTools';
+
 const fallbacks = {
   box: GeneratorIcons.Box,
   coaster: GeneratorIcons.Coaster,
@@ -16,17 +19,19 @@ const fallbacks = {
 export type GeneratorId = keyof typeof fallbacks;
 
 interface GeneratorArtworkProps {
-  id: GeneratorId;
+  id: GeneratorId | LayerTool['id'];
 }
 
 /** The surrounding button already supplies the localized name and description. */
 export default function GeneratorArtwork({ id }: GeneratorArtworkProps) {
   const [failed, setFailed] = useState(false);
+  if (!failed) {
+    return <img alt="" draggable={false} onError={() => setFailed(true)} src={`core-img/generators/${id}.webp`} />;
+  }
+
+  if (id === 'layered-cutting' || id === 'model-slicer') return <LayerIcon id={id} />;
+
   const Fallback = fallbacks[id];
 
-  return failed ? (
-    <Fallback />
-  ) : (
-    <img alt="" draggable={false} onError={() => setFailed(true)} src={`core-img/generators/${id}.webp`} />
-  );
+  return <Fallback />;
 }
