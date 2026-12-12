@@ -27,6 +27,20 @@ export interface SimulationLayer {
     segment: boolean;
   };
   loopMm?: number;
+  printing?: {
+    channel: number;
+    density: number;
+    flags: number;
+    height: number;
+    ink: number;
+    left: number;
+    module: number;
+    passes: number;
+    ratios: number[];
+    smooth: number;
+    top: number;
+    width: number;
+  };
   repeat: number;
   speed: number;
   speedLimit?: number;
@@ -46,6 +60,31 @@ function dispose() {
   worker = undefined;
 }
 
+type RasterRequest = { kind: 'rasterize'; xml: ArrayBuffer };
+
+// Chrome decodes isolated SVGs in an image sandbox, preserving gradients,
+// symbols and transforms. Return only the next requested layer so ten large
+// print layers never require ten concurrent full-bed image buffers.
+async function rasterize(xml: ArrayBuffer, port: MessagePort, signal?: AbortSignal) {
+  const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml' }));
+  const image = new Image();
+  let bitmap: ImageBitmap | undefined;
+
+  try {
+    signal?.throwIfAborted();
+    image.src = url;
+    await image.decode();
+    signal?.throwIfAborted();
+    bitmap = await createImageBitmap(image);
+    signal?.throwIfAborted();
+    port.postMessage(bitmap, [bitmap]);
+  } finally {
+    bitmap?.close();
+    port.close();
+    URL.revokeObjectURL(url);
+  }
+}
+
 // Process requests serially so cancelling a preview never discards an unrelated import.
 function request<T extends Division | Preview>(data: object, buffers: ArrayBuffer[], signal?: AbortSignal): Promise<T> {
   const execute = async () => {
@@ -59,7 +98,21 @@ function request<T extends Division | Preview>(data: object, buffers: ArrayBuffe
         const timer = setTimeout(() => reject(new Error('SVG engine timeout')), 30000);
 
         signal?.addEventListener('abort', cancel, { once: true });
-        active.onmessage = ({ data: response }: MessageEvent<T>) => resolve(response);
+        active.onmessage = async ({ data: response, ports }: MessageEvent<RasterRequest | T>) => {
+          if ('ok' in response) {
+            resolve(response);
+
+            return;
+          }
+
+          try {
+            if (response.kind !== 'rasterize' || !ports[0]) throw new Error('Invalid print request');
+
+            await rasterize(response.xml, ports[0], signal);
+          } catch (error) {
+            reject(error);
+          }
+        };
         active.onerror = (event) => {
           event.preventDefault();
           reject(new Error(event.message || 'SVG engine unavailable'));

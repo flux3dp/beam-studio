@@ -24,11 +24,13 @@ beforeEach(() => {
 
 it('uses the same model limit, resolution, travel rate and loop compensation for a flat job', () => {
   expect(localPathOptions('fbb1b')).toEqual({
+    compensateInk: true,
     customBacklash: false,
     defaultDpi: 'high',
     loopMm: 0.2,
     minSpeed: 0.5,
     model: 'fbb1b',
+    oneWayPrint: true,
     shrink: false,
     speedLimit: 20,
     travel: 125,

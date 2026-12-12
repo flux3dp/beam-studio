@@ -14,11 +14,11 @@ const files = ['swiftray-svg.mjs', 'swiftray-svg.wasm'];
 const [loader, binary] = await Promise.all(files.map((file) => readFile(join(source, file))));
 const { default: create } = await import(pathToFileURL(join(source, files[0])).href);
 const module = await create({ wasmBinary: binary });
-for (const name of ['_planLayer', '_plan', '_divide', '_solve', '_free', '_malloc', '_version', 'HEAPF64', 'HEAPU8']) {
+for (const name of ['_planLayer', '_planPrint', '_plan', '_divide', '_solve', '_free', '_malloc', '_version', 'HEAPF64', 'HEAPU8']) {
   if (!module[name]) throw Error('Missing ABI export ' + name);
 }
 const version = module.UTF8ToString(module._version());
-if (!/^2\.(?:[2-9]|[1-9]\d+)\.\d+$/.test(version)) throw Error('Incompatible Swiftray WASM version ' + version);
+if (!/^2\.(?:[3-9]|[1-9]\d+)\.\d+$/.test(version)) throw Error('Incompatible Swiftray WASM version ' + version);
 const worker = await readFile(new URL('worker.mjs', assets));
 const revision = createHash('sha256').update(loader).update(binary).update(worker).digest('hex').slice(0, 20);
 const metadata = [

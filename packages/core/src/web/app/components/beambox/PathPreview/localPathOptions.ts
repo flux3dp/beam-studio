@@ -30,11 +30,13 @@ export function localPathOptions(model: WorkAreaModel): LayerOptions {
   const travel = isDev() ? Number(localStorage.getItem('path_travel_speed')) / 60 : 0;
 
   return {
+    compensateInk: !isDev() || prefs['multipass-compensation'],
     customBacklash: isDev() && prefs['enable-custom-backlash'],
     defaultDpi: prefs.engrave_dpi,
     loopMm: Number(storage.get('loop_compensation') || 0),
     minSpeed: area.minSpeed,
     model,
+    oneWayPrint: !isDev() || prefs['one-way-printing'],
     reverseY: prefs['reverse-engraving'],
     segment: prefs['segmented-engraving'],
     shrink: Boolean(doc.auto_shrink && area.autoShrink),

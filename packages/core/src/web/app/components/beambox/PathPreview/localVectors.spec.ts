@@ -153,6 +153,7 @@ it.each([
   expect(layer.engraving).toMatchObject({ acceleration, minimum, pwmLimit });
   root.firstElementChild!.setAttribute('data-minPaddingOverride', '1');
   root.firstElementChild!.setAttribute('data-minPadding', '12');
+
   const [override] = await collectLayers(root, new AbortController().signal, { model });
 
   expect(override.engraving?.minimum).toBe(12);

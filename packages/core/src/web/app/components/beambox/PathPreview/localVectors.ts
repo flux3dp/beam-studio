@@ -2,6 +2,7 @@ import {
   fullColorModules,
   LayerModule,
   type LayerModuleType,
+  printingModules,
   UVModules,
 } from '@core/app/constants/layer-module/layer-modules';
 import NS from '@core/app/constants/namespaces';
@@ -16,6 +17,8 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import { copyForBackgroundSave } from '@core/app/svgedit/selection/tempGroupFreeScene';
 import { simulate, type SimulationLayer } from '@core/helpers/svg-preprocessing/client';
 import { isSvgPreprocessingEnabled } from '@core/helpers/svgPreprocessingPreference';
+
+import { printLayer } from './localPrint';
 
 const unsupported = (): never => {
   throw new DOMException('Unsupported local path preview', 'NotSupportedError');
@@ -51,11 +54,13 @@ export function restoreSymbolReferences(scene: Element) {
 
 // This simulation has no task file. One unsupported operation defers the whole job.
 export interface LayerOptions {
+  compensateInk?: boolean;
   customBacklash?: boolean;
   defaultDpi?: EngraveDpiOption;
   loopMm?: number;
   minSpeed?: number;
   model?: WorkAreaModel;
+  oneWayPrint?: boolean;
   reverseY?: boolean;
   segment?: boolean;
   shrink?: boolean;
@@ -127,6 +132,8 @@ export async function collectLayers(
   let start = performance.now();
   const encoder = new TextEncoder();
 
+  let activeSvg: SVGSVGElement | undefined;
+
   async function copy(
     item: Element,
     parent: Element,
@@ -147,7 +154,41 @@ export async function collectLayers(
 
     if (hidden(item) || item.matches('title,desc,defs,metadata,filter')) return;
 
-    if (item.matches('[clip-path],[mask],[data-stl],[data-bitmap-instance]')) unsupported();
+    // Old Beam symbols include CSS for editor handles and wireframe colors.
+    if (
+      item.localName === 'style' &&
+      item.textContent?.includes('*[data-color]') &&
+      item.textContent.includes('vector-effect: non-scaling-stroke')
+    ) {
+      return;
+    }
+
+    if (item.localName === 'text') {
+      const { outlineText } = await import('@core/helpers/svg-preprocessing/text');
+      const doc = document.implementation.createDocument(NS.SVG, 'svg', null);
+      const text = doc.importNode(item, true);
+
+      if (text.getAttribute('text-anchor') === 'undefined') text.removeAttribute('text-anchor');
+
+      if (!text.hasAttribute('font-family') && text.getAttribute('font-postscript') === 'Arial-BoldMT') {
+        text.setAttribute('font-family', 'Arial');
+      }
+
+      for (const span of text.querySelectorAll('tspan[vector-effect="non-scaling-stroke"]')) {
+        span.removeAttribute('vector-effect');
+      }
+      doc.documentElement.append(text);
+      await outlineText(doc, async () => undefined);
+      signal.throwIfAborted();
+
+      const path = doc.documentElement.firstElementChild;
+
+      if (!path) return unsupported();
+
+      return copy(path, parent, depth + 1, wire, fill, rule);
+    }
+
+    if (item.matches('[mask],[data-stl],[data-bitmap-instance]')) unsupported();
 
     const style = (item as SVGElement).style;
 
@@ -165,6 +206,28 @@ export async function collectLayers(
     const group = item.matches('g, use, symbol');
     const fillRule = style?.fillRule || item.getAttribute('fill-rule') || rule;
     const node = document.createElementNS(NS.SVG, group ? 'g' : item.localName === 'image' ? 'image' : 'path');
+
+    const clip = item.getAttribute('clip-path');
+
+    if (clip && clip !== 'none' && !(item.matches('g.layer') && clip === 'url(#scene_mask)')) {
+      const id = /^url\(#([^)]+)\)$/.exec(clip)?.[1];
+      const source = id && definitions.get(id);
+
+      if (!source || source.localName !== 'clipPath' || source.children.length !== 1) return unsupported();
+
+      const svg = activeSvg;
+
+      if (!svg) return unsupported();
+
+      if (!svg.getElementById(source.id)) {
+        const defs = document.createElementNS(NS.SVG, 'defs');
+
+        defs.append(source.cloneNode(true));
+        svg.prepend(defs);
+      }
+
+      node.setAttribute('clip-path', clip);
+    }
 
     if (transform) node.setAttribute('transform', transform);
 
@@ -243,7 +306,7 @@ export async function collectLayers(
   for (const layer of Array.from(root.children).reverse()) {
     if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
 
-    if (layer.matches('defs,metadata,title,desc')) continue;
+    if (layer.matches('defs,metadata,title,desc,filter,style')) continue;
 
     if (!layer.matches('g.layer')) unsupported();
 
@@ -255,16 +318,28 @@ export async function collectLayers(
 
     const moduleId = Number(layer.getAttribute('data-module')) as LayerModuleType;
 
+    if (printingModules.has(moduleId)) {
+      const print = printLayer(root, layer, options, repeat);
+
+      bytes += print.xml.byteLength;
+
+      if (bytes > 24 * 1024 * 1024) unsupported();
+
+      layers.push(print);
+      continue;
+    }
+
     if (fullColorModules.has(moduleId) || UVModules.has(moduleId) || layer.matches('[data-fullcolor="1"]')) {
       unsupported();
     }
 
     const svg = document.createElementNS(NS.SVG, 'svg');
 
+    activeSvg = svg;
     svg.setAttribute('viewBox', root.getAttribute('viewBox') ?? '0 0 6000 3750');
     await copy(layer, svg);
 
-    if (!svg.querySelector('path,image')) continue;
+    if (!svg.querySelector('g path, g image')) continue;
 
     const speed = Math.max(options.minSpeed ?? 0, positive(Number(layer.getAttribute('data-speed') ?? 20)));
     // Swiftray's default path travel rate is 7500 mm/min. Layer overrides are mm/s.
@@ -273,7 +348,7 @@ export async function collectLayers(
     const dpmm = getEngraveDpmm(dpi, options.model ?? 'fbm1');
     const xml = encoder.encode(new XMLSerializer().serializeToString(svg)).buffer;
 
-    const engraving = svg.querySelector('path[fill],image') ? engravingSettings(layer, options) : undefined;
+    const engraving = svg.querySelector('g path[fill],g image') ? engravingSettings(layer, options) : undefined;
 
     layers.push({
       dpmm,
@@ -314,8 +389,9 @@ export async function vectorSimulation(signal: AbortSignal, model?: WorkAreaMode
   if (
     copy.querySelector('use[data-bitmap="1"]') ||
     Array.from(copy.querySelectorAll('[data-kerf]')).some((g) => Number(g.getAttribute('data-kerf')) !== 0)
-  )
+  ) {
     unsupported();
+  }
 
   const layers = await collectLayers(dashedJobScene(copy), signal, { model, ...options });
   const result = await simulate(layers, useGlobalPreferenceStore.getState().use_ga_reorder, signal);
