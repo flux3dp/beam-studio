@@ -304,7 +304,7 @@ Use real compressed scenes for cases 11–14. Cover precedence, independent canv
 
 ### Validation and limitations
 
-The 53 supported templates cover 323 verified machine files, including 42 files for the seven additions. The winter village has 47 pieces, snowflake trees 191, calendar 210, clock 1, bank 16, toy car 26 and sedan plus van 123. The clock contains a dial only. Trees use the stack height available on each trunk. The toy car stock is inferred from the slots. The bank uses a 36 mm radius with five-degree chord segments for the interference estimate. This is a visual model of a living hinge, not a material deformation calculation.
+The first 53 supported templates cover 323 verified machine files, including 42 files for the seven additions. The winter village has 47 pieces, snowflake trees 191, calendar 210, clock 1, bank 16, toy car 26 and sedan plus van 123. The clock contains a dial only. Trees use the stack height available on each trunk. The toy car stock is inferred from the slots. The bank uses a 36 mm radius with five-degree chord segments for the interference estimate. This is a visual model of a living hinge, not a material deformation calculation.
 
 Snowflake base slots are restored from the intact HEXA sheet. Car sides and detached windows use mirror symmetry and door spacing. Unidentified accessory panels stay next to the vehicles. The village side slots, calendar drawer tabs and vehicle fittings still show interference in the original nominal sizes. Retain the existing collision threshold. The models have not been test cut.
 
@@ -327,3 +327,62 @@ Open each of the 52 projects in Generators. An actual kit opens in 3D and can al
 - dialogs/RecipeGenerator/exportToCanvas.ts and helpers/generator/recipeKit.ts — recipes, projects, the model slicer and layered cuts preserve their existing path placement, batch undo, selection and sheet visibility. When a project includes a kit, associate each engraving layer with its own kit UUID and page. No duplicated SVG geometry in saved records. Existing files without a mark binding still open.
 - public/js/lib/svgeditor/sanitize.js and AssemblyLab/{recipeKit.ts,buildParts.ts} — preserve the group attribute data-recipe-marks through save. Read artwork only within the kit's canvas. Unrelated layers with matching localized names must not contribute marks. Templates, box kits and ordinary manual parts continue to use their own discovery rules.
 - Test every default build plus alternate frame and stand modes. Compare the generator geometry to an imported and serialized drawing. Exercise actual controls, visible engraving, sheet switching, editing and collision checks. Physical tolerances and hardware are outside this preview.
+
+## Featured kits with shared cuts and folds
+
+| Field | Value |
+| --- | --- |
+| Status | Verified in Chrome and Jest, 2026-12-13. Physical fit remains untested. |
+| Author | Codex |
+| Created | 2026-12-13 |
+| Target product | Beam Studio web and desktop |
+| Owner area | Template detail and Assembly Lab |
+| Related code | `packages/core/src/web/helpers/projectTemplates/assembly.ts`, `packages/core/src/web/app/components/beambox/PathPreview/AssemblyLab/recipeKit.ts`, `tools/project-templates/map_assemblies.py` |
+
+### Summary and background
+
+`helpers/projectTemplates/assembly.ts` maps a part to a disjoint set of complete paths. Some templates have a shared radial cut or a single scored box net. A closed-path extrusion alone cannot show either assembled object. Extend the verified catalog mapping for these cases and retire Mask ear savers.
+
+### Goals, scenarios and acceptance criteria
+
+- Open each of the fiddle leaf plant, animal door hangers, Christmas cards and box, four storage boxes, pizza set and mantel clock from Templates. The initial 3D view and Assembly Lab should show the same arrangement. Switch to Image for comparison. Check holes in both animal tags, raised letters, intersecting plant supports, carved openings and the clock dial.
+- Open the card box and pizza set on small and large beds. Folded panels and adjoining slices must retain the supplied orientation, color and artwork. Move a slice, save and reopen. A modified source outline invalidates the preset. The original sheet remains editable and nested as before.
+- Inspect the dog aperture on beamo and beamo II. It must stay on the same canvas and in the same relative location as on HEXA. Searching Templates for Mask ear savers returns no entry.
+
+### Must not change
+
+- `helpers/generator/recipeKit.ts` and `app/components/dialogs/RecipeGenerator/types.ts` — recipe and project generators keep their existing single-part records, page ownership, signatures and limits.
+- `PathPreview/AssemblyLab/recipeKit.ts` — project reopen and preview keep ordinary kits and reject stale or incomplete sheets.
+- `PathPreview/AssemblyLab/{view.ts,types.ts}` — the lab, template detail and project generator views keep their existing colors unless the template requests frosted engraving on acrylic. Only the three cards use the light engraving mask.
+- `PathPreview/ObjectPreview/geometry.ts` — regular object preview leaves open cuts open. Only approved template parts request wider endpoint joins.
+- `PathPreview/ObjectPreview/linkedPaint.ts` — changing an object's color in the sheet view updates all linked original panels. Independent copies keep their colors.
+- `helpers/projectTemplates/{fluxPicks.ts,assembly.ts}` — template browsing and opening preserve all unaffected entries, exact checksum checks, Score layers and fallback to Image.
+
+### Design, data contracts and rollout
+
+Keep the disjoint cut partition and validate it before expanding a part. A template can carry bounded panel contours relative to the first cut's start in reference scene units, with individual millimeter poses. Restore the original sheet transform for texture sampling. Reuse the recipe record budget and give each panel its own stable identifier. Only the preview consumes this data. The storage boxes carry 422 paired stroke edges. The mapper verifies a unique counterpart on the source sheet and maps both edges together. The preview keeps the inner edge on five outside perimeters and the outer edge on the remaining apertures. No new SVG attributes or machine commands are needed.
+
+Ship the catalog changes and machine layout repairs separately. Then enable the individual kits. Reapply `tools/project-templates/repair_animal_door_hangers.py --write` before mapping regenerated scenes.
+
+### Open decisions and risks
+
+1. ~~How many drawers should the storage cabinet show?~~ 2026-12-13. Show the single set of drawer pieces actually supplied. Mechanical clearances and fold behavior still require physical testing.
+
+### Test plan
+
+Run the catalog and recipe tests, exercise the real BVG files with `BEAM_TEST_ALL_ASSEMBLIES=1`, inspect the assembled views in Chrome and compare the mapped cuts with their reference variants. Check default stitch limits, changed source rejection, panel counts and color propagation independently.
+
+### Verified coverage
+
+The catalog has 111 entries after retirement. The 59 assembled designs cover 361 machine drawings. This batch adds 135 independently editable instances across 38 drawings.
+
+| Template | Machine drawings | Instances | Interference pairs on HEXA |
+|---|---:|---:|---:|
+| Animal door hangers | 7 | 16 | 0 |
+| Christmas tree cards and box | 6 | 13 | 0 |
+| Fraction pizza set | 7 | 14 | 0 |
+| Wooden fiddle leaf | 6 | 33 | 3 |
+| Four carved storage boxes | 7 | 46 | 7 |
+| Baroque mantel clock | 5 | 13 | 9 |
+
+All six designs opened in Chrome in the default 3D detail view, switched to Image and back, and loaded in Assembly Lab. Moving Crust 4 by 25 mm in Chrome, undoing and redoing moved only that piece. The three interference-free designs passed on all supported beds. On the other drawings the plant reports 4–5 pairs, the boxes 15–21 and the clock 13–14. The clock crown tab spans 42.87 mm over a 42.75 mm opening. The original clock file has no hands. Keep the supplied silhouettes and the standard interference test. The results describe preview placement only.
