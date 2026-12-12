@@ -35,7 +35,7 @@ export function validPart(part: RecipePart): boolean {
   return (
     !!part &&
     validName(part.name) &&
-    (part.stitchMm === undefined || (Number.isFinite(part.stitchMm) && part.stitchMm > 0 && part.stitchMm <= 0.31)) &&
+    (part.stitchMm === undefined || (Number.isFinite(part.stitchMm) && part.stitchMm > 0 && part.stitchMm <= 0.54)) &&
     (part.bend === undefined ||
       (!!part.bend &&
         (part.bend.axis === 'x' || part.bend.axis === 'y') &&

@@ -84,6 +84,7 @@ const samples = [
 ];
 const newTemplates = new Map([
   ['advent-calendar-drawers', 210],
+  ['animal-door-hangers', 16],
   ['jungle-coin-bank', 16],
   ['layered-toy-car', 26],
   ['mandala-wall-clock', 1],
@@ -171,6 +172,12 @@ it.each(cases)(
 
       expect(cuts).toHaveLength(6);
       expect(cuts.reduce((n, path) => n + (path.getAttribute('d')!.match(/Z/g)?.length ?? 0), 0)).toBe(147);
+    }
+
+    if (id === 'animal-door-hangers') {
+      for (const name of ['Cat hanger', 'Dog hanger']) {
+        expect(parts.find((part) => part.name === name)!.sheets[0].contours).toHaveLength(2);
+      }
     }
 
     if (id === 'mandala-wall-clock') {

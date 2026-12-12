@@ -239,6 +239,28 @@
       {"cuts": [437], "name": "Drawer 24 pull", "position": [157.393, -47.15, 30.985], "rotation": [0.0, 0.0, 0.0, 1.0], "thickness": 3, "color": "#9b4c2e"}
     ]
   },
+  "animal-door-hangers": {
+    "variant": "hexa",
+    "checksum": "78af42f9a3bb53b36112bc62368c7e6b85bd7a9613f406d31cb843e9b6f2de52",
+    "parts": [
+      {"cuts": [4, 5], "name": "Cat hanger", "position": [-92, 0, 1.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#d8b987"},
+      {"cuts": [18], "name": "Cat B", "position": [-127.12, 15.525, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [20], "name": "Cat E", "position": [-116.48, 15.555, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [14], "name": "Cat D", "position": [-105.23, 15.555, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [15], "name": "Cat R", "position": [-93.625, 15.555, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [9], "name": "Cat O 1", "position": [-82.385, 15.605, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [10], "name": "Cat O 2", "position": [-69.725, 15.605, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [12], "name": "Cat M", "position": [-56.67, 15.54, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [0, 1, 2, 3, 6], "name": "Dog hanger", "position": [50, 0, 1.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#d8b987", "stitchMm": 0.54},
+      {"cuts": [17], "name": "Dog B", "position": [14.9503, 15.56, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [19], "name": "Dog E", "position": [25.6203, 15.59, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [13], "name": "Dog D", "position": [36.8753, 15.59, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [16], "name": "Dog R", "position": [48.5153, 15.59, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [8], "name": "Dog O 1", "position": [59.7153, 15.64, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [7], "name": "Dog O 2", "position": [72.3853, 15.64, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"},
+      {"cuts": [11], "name": "Dog M", "position": [85.4353, 15.575, 4.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#fff8ef"}
+    ]
+  },
   "animal-habitat-diorama": {
     "variant": "hexa",
     "checksum": "24624e64c7f33faec60ee3cabec93ef5cec1d638174eadf8ee9a9cbb3cf6b56a",

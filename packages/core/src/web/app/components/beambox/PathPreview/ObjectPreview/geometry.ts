@@ -36,7 +36,7 @@ const vectors = (node: Node) => node.Contour().map(({ X, Y }) => new Vector2(X /
 // endpoint matches within this part. A branch or missing edge invalidates it.
 function stitchContours(fragments: Vertex[][], tolerance: number): Vertex[][] {
   // Bound the pairwise search independently of the vertex budget.
-  if (fragments.length < 2 || fragments.length > 512 || !(tolerance > 0 && tolerance <= 0.31)) return [];
+  if (fragments.length < 2 || fragments.length > 512 || !(tolerance > 0 && tolerance <= 0.54)) return [];
 
   const ends = fragments.flatMap((path) => [path[0], path.at(-1)!]);
   const mates = ends.map((point, i) => {
