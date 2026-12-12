@@ -52,7 +52,7 @@ describe('FLUX ID login', { testIsolation: false }, () => {
     );
     window.localStorage.setItem('last-installed-version', 'web');
     window.localStorage.setItem('did-gesture-tutorial', '1');
-    window.localStorage.setItem('beambox-preference', '{"font-convert":"2.0", "auto-switch-tab": false}');
+    window.localStorage.setItem('beambox-preference', '{"font-convert":"2.0", "auto-switch-tab": false, "svg-preprocessing":false}');
     window.localStorage.setItem('announcement-record', '{"times":1,"isIgnored":[], "skip":true}');
   };
 

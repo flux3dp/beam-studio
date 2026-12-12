@@ -38,6 +38,7 @@ declare global {
       inputValueCloseTo: (selector: string, value: number, tolerance: number) => Chainable<void>;
       inputText: (value: string) => Chainable<void>;
       getElementTitle: (childSelector?: string) => Chainable<JQuery<HTMLElement>>;
+      openPathPreview: (timeout?: number) => Chainable<void>;
       getTopBar: (childSelector?: string) => Chainable<JQuery<HTMLElement>>;
       moveElementToLayer: (targetLayer: string, needConfirm?: boolean) => Chainable<void>;
       /** Wait for progress/loading indicators to disappear */

@@ -36,8 +36,8 @@
  *   depend on workarea.
  *
  * ── Precondition ─────────────────────────────────────────────────────────────────────────────
- *   getTaskGcode() drives the Path Preview UI, which calls exportFuncs.getGcode() → FLUXGhost.
- *   The caller MUST have landed the editor with the FileReader capture hook installed in
+ *   getTaskGcode() drives the Paths UI. Text-based jobs expose their GCode at the worker boundary.
+ *   The caller MUST have landed the editor with the task capture hook installed in
  *   onBeforeLoad — use installGcodeCaptureHook() inside landingEditor({ onBeforeLoad }). This is
  *   the least-invasive route: it drives the real convert engine end-to-end and needs no source
  *   changes (exportFuncs is not exposed on window). The web build never uses Swiftray
@@ -205,40 +205,24 @@ export interface RasterLineStats {
 
 const NUL = /\0/g;
 
-/**
- * Install a FileReader capture hook on `win`. PathPreview.updateGcode() reads the FLUXGhost
- * gcode blob via `new FileReader().readAsText(blob)`; we tee the result onto
- * `win.__taskGcode` when it looks like gcode. MUST be called from landingEditor's onBeforeLoad
- * (before app code runs) so the patched prototype is in place when PathPreview reads the blob.
- */
+/** Inspect GCode inputs at the worker boundary without changing the data sent to the parser. */
 export const installGcodeCaptureHook = (win: Window): void => {
-  const w = win as unknown as { FileReader: typeof FileReader; __taskGcode?: string };
+  const w = win as unknown as { Worker: typeof Worker; __taskGcode?: string };
+  const post = w.Worker.prototype.postMessage;
 
-  w.__taskGcode = undefined;
+  w.Worker.prototype.postMessage = function (this: Worker, input, options?) {
+    if (input?.kind === 'gcode' && input.blob) {
+      void input.blob.text().then((text: string) => {
+        if (text.length > 200 && /G1/.test(text) && /G1[VS]0/.test(text)) w.__taskGcode = text;
+      });
+    }
 
-  const orig = win.FileReader.prototype.readAsText;
-
-  win.FileReader.prototype.readAsText = function patched(this: FileReader, blob: Blob) {
-    this.addEventListener('loadend', () => {
-      const r = this.result;
-
-      // Heuristic: only capture real toolpath text (has G-moves + FLUXGhost laser markers).
-      if (typeof r === 'string' && r.length > 200 && /G1/.test(r) && /G1[VS]0/.test(r)) {
-        w.__taskGcode = r;
-      }
-    });
-
-    return orig.call(this, blob);
+    return post.call(this, input, options);
   };
 };
 
 /**
- * Trigger FLUXGhost toolpath generation for the current scene and resolve the raw gcode text.
- *
- * Drives the Path Preview button (the same forced-click precedent as path-preview-ghost.spec.ts:
- * the button is only visually disabled without a discovered machine, its handler still toggles
- * preview and runs exportFuncs.getGcode()). Waits out the FLUXGhost calculation via the side
- * panel, then reads the text captured by installGcodeCaptureHook.
+ * Trigger FLUXGhost toolpath generation for the current scene and resolve the raw GCode text.
  *
  * Precondition: installGcodeCaptureHook() must have run in landingEditor's onBeforeLoad, and the
  * scene must be non-empty. `timeout` bounds the FLUXGhost calculation (default 90s).
@@ -246,9 +230,10 @@ export const installGcodeCaptureHook = (win: Window): void => {
 export const getTaskGcode = (options: { timeout?: number } = {}): Cypress.Chainable<string> => {
   const { timeout = 90_000 } = options;
 
-  cy.get('[title="Path Preview"]').click({ force: true });
-  cy.get('#path-preview-side-panel', { timeout }).should('exist');
-  cy.get('#path-preview-side-panel', { timeout }).should('not.contain', 'NaN');
+  cy.window().then((win) => {
+    delete (win as Window & { __taskGcode?: string }).__taskGcode;
+  });
+  cy.openPathPreview(timeout);
 
   return cy
     .window({ timeout })

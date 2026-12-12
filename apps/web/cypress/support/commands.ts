@@ -29,7 +29,7 @@ const setStorage = () => {
       anonymous: { lessons: {}, nudgeDismissed: true, updatedAt: '1970-01-01T00:00:00.000Z' },
     }),
   );
-  window.localStorage.setItem('beambox-preference', '{"font-convert":"2.0", "auto-switch-tab": false}');
+  window.localStorage.setItem('beambox-preference', '{"font-convert":"2.0", "auto-switch-tab": false, "svg-preprocessing":false}');
   window.localStorage.setItem('announcement-record', '{"times":1,"isIgnored":[], "skip":true}');
 };
 
@@ -68,7 +68,7 @@ Cypress.Commands.add('landingEditor', (opts: Partial<Cypress.VisitOptions> = {})
         setStorage();
         // Visit once to ensure the session is properly initialized
         cy.visit('/#/studio/beambox', { failOnStatusCode: false });
-        cy.get('[aria-label="Prepare Job File"]', { timeout: 30000 }).should('be.visible');
+        cy.get('#topbar-go', { timeout: 30000 }).should('be.visible');
       },
       {
         cacheAcrossSpecs: false, // Disable cross-spec caching to prevent parallel test interference
@@ -93,7 +93,7 @@ Cypress.Commands.add('landingEditor', (opts: Partial<Cypress.VisitOptions> = {})
   // Then wait for the editor container to be visible (indicates app has mounted)
   cy.get('.studio-container', { timeout: 30000 }).should('be.visible');
   // Finally wait for GoButton to detect frontend render complete
-  cy.get('[aria-label="Prepare Job File"]', { timeout: 30000 }).should('exist');
+  cy.get('#topbar-go', { timeout: 30000 }).should('exist');
   // Wait for svgCanvas to be available on window object
   cy.window().its('svgCanvas', { timeout: 5000 }).should('exist');
 });
@@ -387,7 +387,7 @@ Cypress.Commands.add('clickToolGroupBtn', (groupId: string, optionId: string, ch
 });
 
 Cypress.Commands.add('changeWorkarea', (workarea: string, save = true) => {
-  cy.getMenuItem(['Edit'], 'Document Settings').click();
+  cy.get('button[aria-label="Document Settings"]:visible').first().click();
   cy.get('#workareaSelect').closest('.ant-select').as('select');
   cy.get('@select').find('.ant-select-selection-item').click();
   cy.get('@select').should('have.class', 'ant-select-open');
@@ -421,6 +421,14 @@ Cypress.Commands.add('getElementTitle', (childSelector = '') => {
   if (childSelector) selectors.push(childSelector);
 
   return cy.get(selectors.join(' '));
+});
+
+Cypress.Commands.add('openPathPreview', (timeout = 40000) => {
+  cy.get('#topbar-path-preview').click();
+  cy.get('#preview-paths', { timeout }).should('not.have.attr', 'aria-disabled', 'true').click();
+  cy.get('#path-preview-panel', { timeout }).should('exist');
+  cy.get('#progress-bar input.slider', { timeout }).should('exist');
+  cy.get('#path-preview-side-panel', { timeout }).should('not.contain', 'NaN');
 });
 
 Cypress.Commands.add('getTopBar', (childSelector = '') => {
