@@ -66,6 +66,7 @@ export const projects: Project[] = [
     fields: [
       { initial: 31, key: 'tile', label: ['Tile size', '拼片邊長'], max: 60, min: 22 },
       { initial: 0.2, key: 'gap', label: ['Clearance per side', '單側間隙'], max: 1, min: 0 },
+      { initial: 3, key: 'stock', label: ['Sheet thickness', '板材厚度'], max: 8, min: 1, step: 0.05 },
     ],
     id: 'G05',
     keywords: 'alphabet blocks board game spelling letters 字母 拼字 積木 教具 玩具',

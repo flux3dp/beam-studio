@@ -7,6 +7,8 @@ import {
   isSoundGeometry,
   roundedRect,
 } from '../../../dialogs/RecipeGenerator/builders/geometry';
+import { SCENE_PER_MM } from '../../../dialogs/RecipeGenerator/constants';
+import { part } from '../parts';
 import type { Builder, Plan, ProjectId } from '../types';
 
 import { joined } from './joined';
@@ -103,7 +105,7 @@ const address: Builder = ({ lines: [number, street], outline, values: { height, 
   return finish(cut, art);
 };
 
-const puzzle: Builder = ({ lines: [word], outline, values: { gap, tile } }) => {
+const puzzle: Builder = ({ lines: [word], outline, values: { gap, stock, tile } }) => {
   if (!word) return null;
 
   const letters = Array.from(
@@ -118,22 +120,44 @@ const puzzle: Builder = ({ lines: [word], outline, values: { gap, tile } }) => {
   const pitch = opening + 50;
   const width = pitch * letters.length + 110;
   const height = opening + 200;
+  const socketTop = 120;
   const cut: paper.PathItem[] = [];
   const art = [];
+  const tiles = [];
 
   for (const [i, letter] of letters.entries()) {
     const x = 80 + i * pitch;
     const cx = x + opening / 2;
-    const socket = roundedRect({ height: opening, width: opening, x, y: 120 }, 40 + gap * 10);
+    const socket = roundedRect({ height: opening, width: opening, x, y: socketTop }, 40 + gap * 10);
     const y = 2 * (height + 40);
 
-    cut.push(socket.unite(circle(cx, 120, 60), { insert: false }));
+    cut.push(socket.unite(circle(cx, socketTop, 60), { insert: false }));
+
+    // Center on the square opening. Including its finger notch would shift the tile up by 3 mm.
+    const centerX = (cx - width / 2) / SCENE_PER_MM;
+    const centerY = (height / 2 - socketTop - opening / 2) / SCENE_PER_MM;
+
+    tiles.push({ ...part(`Tile ${i + 1}`, [cut.length], stock, [centerX, centerY, stock * 1.5]), color: '#f3d7aa' });
     cut.push(roundedRect({ height: size, width: size, x: cx - size / 2, y }, 40));
     art.push(label(outline(letter), cx, y + size / 2, size * 0.68, size * 0.6));
   }
+
+  const frame = cut.length;
+
   for (const y of [0, height + 40]) cut.push(roundedRect({ height, width, x: 0, y }, 65));
 
-  return finish(cut, art);
+  const plan = finish(cut, art);
+
+  if (!plan) return null;
+
+  return {
+    ...plan,
+    parts: [
+      part('Back', [frame + 1], stock, [0, 0, stock / 2]),
+      part('Frame', [...letters.map((_, i) => 2 * i), frame], stock, [0, 0, stock * 1.5]),
+      ...tiles,
+    ],
+  };
 };
 
 // Three pointed leaves form a small crown above each guest.

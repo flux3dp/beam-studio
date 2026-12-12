@@ -5,12 +5,17 @@ import type { Font } from 'fontkit';
 import { create } from 'fontkit';
 import paper from 'paper';
 
+import { detectCollisions } from '../../../beambox/PathPreview/AssemblyLab/collision';
+import { collisionInput } from '../../../beambox/PathPreview/AssemblyLab/kinematics';
 import { compound, withPaperProject } from '../../../dialogs/RecipeGenerator/builders/geometry';
 import { outlineText } from '../../../dialogs/RecipeGenerator/builders/text';
+import { previewParts } from '../assemblyPreview';
 import type { ProjectId } from '../types';
 
 import { builders } from './builders';
 import { projects } from './catalog';
+
+jest.mock('../../../beambox/PathPreview/AssemblyLab/view', () => ({ createView: jest.fn() }));
 
 const font = create(
   readFileSync(resolve(__dirname, '../../../../../assets/assets/fonts/Montserrat-Medium.ttf')),
@@ -118,6 +123,32 @@ test('the tray fits a tile with clearance on both sides plus a finger notch', ()
   expect(frame.size.equals(backing.size)).toBe(true);
   expect(backing.top).toBeGreaterThan(frame.bottom);
   expect(tile.top).toBeGreaterThan(backing.bottom);
+});
+
+test('each grapheme sits inside its own opening on top of the backing, clear of the finger notch', () => {
+  const puzzle = build('G05', 'e\u0301 A A', { gap: 0.5, stock: 3.5, tile: 30 })!;
+  const [back, frame, ...tiles] = puzzle.parts!;
+
+  expect(back).toMatchObject({ cuts: [7], position: [0, 0, 1.75] });
+  expect(frame).toMatchObject({ cuts: [0, 2, 4, 6], position: [0, 0, 5.25] });
+  expect(tiles.map((tile) => tile.cuts)).toEqual([[1], [3], [5]]);
+  expect(tiles.map((tile) => tile.position)).toEqual([
+    [-36, -2, 5.25],
+    [0, -2, 5.25],
+    [36, -2, 5.25],
+  ]);
+  expect(puzzle.parts!.every(({ thickness }) => thickness === 3.5)).toBe(true);
+  expect(puzzle.cut).toEqual(build('G05', 'e\u0301 A A', { gap: 0.5, stock: 5, tile: 30 })!.cut);
+});
+
+test.each(['A', 'OLIVE', 'ABCDEFGHIJKLMN'])('fits the loose tiles of %s into the assembled tray', (text) => {
+  const parts = previewParts(build('G05', text)!);
+  const library = new Map(parts.map((p) => [p.id, p]));
+  const instances = parts.map((p) => ({ ...p.kit!.pose, anchors: [], id: p.id, partId: p.id }));
+
+  expect(parts).toHaveLength(text.length + 2);
+  expect(parts[1].sheets[0].contours).toHaveLength(text.length + 1);
+  expect(detectCollisions(collisionInput({ id: 'G05', instances, joints: [], name: text }, library))).toEqual([]);
 });
 
 test('the topper and pick share one continuous edge of the specified height', () => {
