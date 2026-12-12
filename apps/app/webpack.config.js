@@ -129,6 +129,8 @@ module.exports = [
     output: {
       filename: '[name].bundle.js',
       path: path.resolve(__dirname, 'public/js/dist'),
+      // Split worker chunks run without Node's global, even in an Electron renderer.
+      globalObject: 'globalThis',
       uniqueName: 'app-renderer',
     },
     plugins: [

@@ -1,5 +1,6 @@
 import React from 'react';
 
+import { revision, wasmVersion } from '@core/helpers/svg-preprocessing/revision';
 import { getArchDisplayName } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 
@@ -19,6 +20,9 @@ const AboutInfo = (): React.JSX.Element => {
       <div className={styles.info}>
         <div className={styles.title}>{lang.topbar.menu.about_beam_studio}</div>
         <div className={styles.version}>{`${lang.topmenu.version} ${versionDisplay}`}</div>
+        <div className={styles.version} title={revision}>
+          {`Swiftray WASM ${wasmVersion}`}
+        </div>
       </div>
     </div>
   );

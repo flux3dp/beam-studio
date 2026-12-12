@@ -47,6 +47,9 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: "pnpm"
 
+      - name: Verify packaged Swiftray WASM assets
+        run: node tools/svg-preprocessing/sync.mjs --check
+
       - name: Install Python dependencies
         run: |
           python3 -m pip install --upgrade pip
