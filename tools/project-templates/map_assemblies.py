@@ -127,7 +127,7 @@ def layout(parts, source, target, scraps):
     return order, rotations
 
 
-def inset_pairs(paths, cuts, insets):
+def stroke_pairs(paths, cuts, edges):
     # Some outlines were exported as both edges of a narrow stroke. Check each
     # reference pair before mapping the two together on every packed sheet.
     def bounds(index):
@@ -136,14 +136,18 @@ def inset_pairs(paths, cuts, insets):
         ys = [p.imag for p in points]
         return sheet, (min(xs), min(ys), -max(xs), -max(ys))
 
+    def nested(a, b):
+        return all(0 < x - y <= 6 for x, y in zip(a, b))
+
     borders = {index: bounds(index) for index in cuts}
     pairs = {}
-    for index in insets:
-        sheet, inner = bounds(index)
-        matches = [i for i, (page, outer) in borders.items()
-                   if sheet == page and all(0 < a - b <= 6 for a, b in zip(inner, outer))]
+    for index in edges:
+        sheet, dropped = bounds(index)
+        # On the box perimeter we keep the inner edge, on apertures the outer.
+        matches = [i for i, (page, kept) in borders.items()
+                   if sheet == page and (nested(dropped, kept) or nested(kept, dropped))]
         if len(matches) != 1 or matches[0] in pairs:
-            raise ValueError(f'Review ambiguous stroke inset {index}')
+            raise ValueError(f'Review ambiguous stroke edge {index}')
         pairs[matches[0]] = index
     return pairs
 
@@ -162,13 +166,13 @@ def main():
             if any(abs(point - points[0]) > 5 for point in points):
                 raise ValueError('Review nontrivial fragment for ' + key)
         cuts = [cut for part in kit['parts'] for cut in part['cuts']]
-        insets = kit.get('strokeInsets', [])
+        edges = kit.get('strokeEdges', [])
         # Match the two edges in one rigid transformation, including all holes.
         parts = kit['parts']
-        if insets:
-            pairs = inset_pairs(paths, cuts, insets)
+        if edges:
+            pairs = stroke_pairs(paths, cuts, edges)
             parts = [dict(cuts=p['cuts'] + [pairs[i] for i in p['cuts'] if i in pairs]) for p in parts]
-        if sorted(cuts + scraps + insets) != list(range(len(paths))):
+        if sorted(cuts + scraps + edges) != list(range(len(paths))):
             raise ValueError('Incomplete partition for ' + key)
         versions = []
         for file in sorted(folder.glob('*.bvg.gz')):

@@ -32,7 +32,7 @@ export function withAssembly(scene: string, id: string, checksum: string, title:
   const kit = kits[id as KitId];
   // Duplicate stroke edges would turn the storage panels into thin outlines
   // under even-odd fill. Keep their original editable paths on the sheet.
-  const ignored = [...('scraps' in kit ? kit.scraps : []), ...('strokeInsets' in kit ? kit.strokeInsets : [])];
+  const ignored = [...('scraps' in kit ? kit.scraps : []), ...('strokeEdges' in kit ? kit.strokeEdges : [])];
   const scraps = new Set(ignored.map((i) => order[i]));
   const cut: string[] = [];
   const indicesByPath: number[] = [];

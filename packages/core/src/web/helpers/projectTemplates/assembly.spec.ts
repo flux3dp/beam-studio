@@ -60,7 +60,7 @@ it.each(ids)('keeps a complete partition and a supported reference drawing for %
   const kit = kits[id];
 
   if ('scraps' in kit) cuts.push(...kit.scraps);
-  if ('strokeInsets' in kit) cuts.push(...kit.strokeInsets);
+  if ('strokeEdges' in kit) cuts.push(...kit.strokeEdges);
 
   const sequence = cuts.map((_, i) => i);
 
