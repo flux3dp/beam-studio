@@ -64,6 +64,7 @@ export function withAssembly(scene: string, id: string, checksum: string, title:
       bend: 'bend' in part ? (part.bend as RecipePart['bend']) : undefined,
       cuts: part.cuts.map((index) => indicesByPath[order[index]]),
       packingAngle: turns[i] ? (turns[i] * Math.PI) / 2 : undefined,
+      panels: 'panels' in part ? (part.panels as RecipePart['panels']) : undefined,
       position: [part.position[0], part.position[1], part.position[2]],
       rotation: [part.rotation[0], part.rotation[1], part.rotation[2], part.rotation[3]],
     }),

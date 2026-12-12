@@ -88,6 +88,7 @@ const newTemplates = new Map([
   ['animal-door-hangers', 16],
   ['baroque-mantel-clock', 13],
   ['carved-storage-boxes', 46],
+  ['christmas-tree-card-box', 13],
   ['fiddle-leaf-fig-plant', 33],
   ['jungle-coin-bank', 16],
   ['layered-toy-car', 26],
@@ -97,12 +98,15 @@ const newTemplates = new Map([
   ['winter-wonderland-village', 47],
 ]);
 
+const partCount = (id: keyof typeof kits) =>
+  kits[id].parts.reduce((n, part) => n + ('panels' in part ? part.panels.length : 1), 0);
+
 it('maps every supported machine for the new assemblies', () => {
   for (const [id, count] of newTemplates) {
     const template = fluxPicks.find((entry) => entry.id === id)!;
 
     expect(variants.filter((v) => v.id === id)).toHaveLength(template.variants.length);
-    expect(kits[id as keyof typeof kits].parts).toHaveLength(count);
+    expect(partCount(id as keyof typeof kits)).toBe(count);
   }
 });
 
@@ -140,7 +144,7 @@ it.each(cases)(
 
     expect(project.assemblies).toHaveLength(1);
     expect(assembly.name).toBe(id);
-    expect(assembly.instances).toHaveLength(kits[id].parts.length);
+    expect(assembly.instances).toHaveLength(partCount(id));
     expect(parts).toHaveLength(assembly.instances.length);
     expect(decode(encode(project))).toEqual(project);
     expect(new Set(parts.map((part) => part.canvasId))).toEqual(new Set(canvasIds));
@@ -184,6 +188,11 @@ it.each(cases)(
       }
     }
 
+    if (id === 'christmas-tree-card-box') {
+      expect(parts.filter(({ name }) => name.startsWith('Box '))).toHaveLength(10);
+      expect(parts.filter(({ name }) => name.endsWith('card'))).toHaveLength(3);
+    }
+
     if (id === 'mandala-wall-clock') {
       expect(parts[0].sheets[0].art?.paths).toHaveLength(20);
       expect(parts[0].sheets[0].uv?.length).toBe((parts[0].sheets[0].positions.length / 3) * 2);
@@ -201,7 +210,10 @@ it.each(cases)(
 
     if (process.env.BEAM_ASSEMBLY_REPORT === '1') console.info('REPORT', id, variant, parts.length, collisions.length);
 
-    if (id === 'layered-toy-car' || id === 'enchanted-forest-lampshade' || samples.includes(id + '/' + variant)) {
+    if (
+      ['animal-door-hangers', 'christmas-tree-card-box', 'enchanted-forest-lampshade', 'layered-toy-car'].includes(id) ||
+      samples.includes(id + '/' + variant)
+    ) {
       expect(collisions).toEqual([]);
     }
 
