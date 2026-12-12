@@ -1,16 +1,14 @@
-import getUtilWS from '@core/helpers/api/utils-ws';
+import { convertPdfToSvg } from '@core/helpers/api/pdfToSvg';
 import i18n from '@core/helpers/i18n';
 import type { PdfHelper } from '@core/interfaces/IPdfHelper';
 
-const pdfToSvgBlob = async (file: File) => {
-  const utilWS = getUtilWS();
-
+const pdfToSvgBlob: PdfHelper['pdfToSvgBlob'] = async (file) => {
   try {
-    const blob = await utilWS.pdfToSvgBlob(file);
-
-    return { blob };
+    return { blob: await convertPdfToSvg(file) };
   } catch (error) {
-    return { errorMessage: `${i18n.lang.beambox.popup.pdf2svg.error_when_converting_pdf}\n${error}` };
+    const reason = error instanceof Error ? error.message : 'FLUXGhost: pdf2svg';
+
+    return { errorMessage: `${i18n.lang.beambox.popup.pdf2svg.error_when_converting_pdf}\n${reason}` };
   }
 };
 

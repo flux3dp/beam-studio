@@ -87,27 +87,6 @@ class UtilsWebSocket extends EventEmitter {
     });
   }
 
-  async pdfToSvgBlob(file: File): Promise<Blob> {
-    const data = await arrayBuffer(file);
-
-    return new Promise((resolve, reject) => {
-      this.removeCommandListeners();
-      this.setDefaultErrorResponse(reject);
-      this.setDefaultFatalResponse(reject);
-      this.on('message', async (response) => {
-        if (response.status === 'continue') {
-          this.ws.send(data);
-        }
-
-        if (response instanceof Blob) {
-          this.removeCommandListeners();
-          resolve(response);
-        }
-      });
-      this.ws.send(`pdf2svg ${data.byteLength}`);
-    });
-  }
-
   async checkExist(path: string): Promise<boolean> {
     return new Promise<boolean>((resolve, reject) => {
       this.removeCommandListeners();
