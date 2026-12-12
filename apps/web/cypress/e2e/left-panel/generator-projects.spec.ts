@@ -4,6 +4,35 @@ describe('Generator projects', () => {
     cy.clickToolBtn('Generator', false);
   });
 
+  it('loads a distinct illustration for every project in the packaged gallery', () => {
+    const seen = new Set<string>();
+
+    cy.contains('.ant-segmented-item', 'By project').click();
+    cy.get('[data-family]')
+      .should('have.length', 10)
+      .then(($buttons) => {
+        const categories = $buttons.toArray().map((button) => button.dataset.family);
+
+        for (const id of categories) {
+          cy.get(`[data-family="${id}"]`).click();
+          cy.get('[data-project]').each(($button) => {
+            const project = $button.attr('data-project')!;
+
+            cy.wrap($button)
+              .find('img')
+              .scrollIntoView()
+              .should(($image) => {
+                expect($image).to.have.attr('src', `core-img/generators/samples/${project}.webp`);
+                expect($image[0].naturalWidth).to.be.greaterThan(0);
+              });
+            seen.add(project);
+          });
+          cy.get('button[aria-label="All categories"]').click();
+        }
+      });
+    cy.then(() => expect(seen.size).to.equal(52));
+  });
+
   it('narrows broad searches inside a category and keeps the query on return', () => {
     const search = 'input[aria-label="Search tools or projects"]';
 

@@ -23,7 +23,7 @@ import { loadLayerTool } from './openLayerTool';
 import type { Plan, Project } from './types';
 import useProjectLabels from './useProjectLabels';
 
-function Sample({ project }: { project: Project }) {
+function DrawingFallback({ project }: { project: Project }) {
   const [plan, setPlan] = useState<null | Plan | undefined>();
 
   useEffect(() => {
@@ -52,6 +52,23 @@ function Sample({ project }: { project: Project }) {
   if (plan === undefined) return <Spin delay={200} size="small" />;
 
   return plan ? <Drawing plan={plan} /> : <AppstoreOutlined />;
+}
+
+function Sample({ project }: { project: Project }) {
+  const [failed, setFailed] = useState(false);
+
+  if (failed) return <DrawingFallback project={project} />;
+
+  return (
+    <img
+      alt=""
+      decoding="async"
+      draggable={false}
+      loading="lazy"
+      onError={() => setFailed(true)}
+      src={`core-img/generators/samples/${project.id}.webp`}
+    />
+  );
 }
 
 interface BrowserProps {

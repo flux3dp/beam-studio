@@ -6,6 +6,8 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { DrawerExit } from '@core/app/widgets/drawerExit';
 
 import Browser from './Browser';
+import { families, inFamily } from './catalog';
+import { loadSamples } from './lazy';
 
 const mockOpen = jest.fn();
 
@@ -15,7 +17,7 @@ jest.mock('./openLayerTool', () => ({
 
 jest.mock('./lazy', () => ({
   loadDialog: async () => ({ showProject: (...args: unknown[]) => mockOpen(...args) }),
-  loadSamples: async () => ({ getSample: async () => ({ error: 'fit' }) }),
+  loadSamples: jest.fn(async () => ({ getSample: async () => ({ error: 'fit' }) })),
 }));
 
 const close = jest.fn();
@@ -55,6 +57,40 @@ test('shows the project totals, uses matching layered artwork and keeps keyboard
   expect(screen.getByRole('button', { name: /Desk & stationery/ })).toHaveFocus();
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'G3' } });
   expect(screen.getByRole('heading', { name: /Project library.*10/ })).toBeInTheDocument();
+});
+
+test('all 52 thumbnails follow their project ID without building geometry until an image fails', async () => {
+  const { container } = renderList();
+
+  fireEvent.click(screen.getByText('By project'));
+
+  const urls = new Set<string>();
+
+  for (const family of families) {
+    fireEvent.click(container.querySelector(`[data-family="${family.id}"]`)!);
+    for (const project of inFamily(family)) {
+      const image = container.querySelector(`[data-project="${project.id}"] img`)!;
+      const url = `core-img/generators/samples/${project.id}.webp`;
+
+      expect(image).toHaveAttribute('src', url);
+      expect(image).toHaveAttribute('alt', '');
+      urls.add(url);
+    }
+    fireEvent.click(screen.getByLabelText('All categories'));
+  }
+
+  expect(urls.size).toBe(52);
+  expect(loadSamples).not.toHaveBeenCalled();
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'G51' } });
+
+  const ruler = container.querySelector('[data-project="G51"] img')!;
+
+  expect(ruler).toHaveAttribute('src', 'core-img/generators/samples/G51.webp');
+  await act(async () => {
+    fireEvent.error(ruler);
+  });
+  expect(loadSamples).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('button', { name: /Ruler/ })).toBeEnabled();
 });
 
 test('moves focus into a family and back without flattening the project list', async () => {
