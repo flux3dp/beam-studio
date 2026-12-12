@@ -5,6 +5,7 @@ import { sprintf } from 'sprintf-js';
 
 import fontFuncs from '@core/app/actions/beambox/font-funcs';
 import Select from '@core/app/widgets/AntdSelect';
+import { getBundledFonts } from '@core/helpers/fonts/bundledFonts';
 import { fontFamilySelectFilterOption, getFontFamilyOptions } from '@core/helpers/fonts/renderTextOptions';
 import useI18n from '@core/helpers/useI18n';
 import type { GeneralFont } from '@core/interfaces/IFont';
@@ -22,6 +23,7 @@ const pickRegularFace = (faces: GeneralFont[]): GeneralFont | undefined =>
 
 interface FontFieldProps {
   id: string;
+  includeBundled?: boolean;
   issue?: FieldIssue;
   onChange: (font: FontRef | null) => void;
   /** Builds again with the same face, for a font that failed to download */
@@ -33,18 +35,22 @@ interface FontFieldProps {
  * The face of the lettering: the editor's default font (shown with its family name) or any family the
  * app lists. Picking a family uses its regular face.
  */
-const FontField = ({ id, issue, onChange, onRetry, value }: FontFieldProps): React.JSX.Element => {
+const FontField = ({ id, includeBundled, issue, onChange, onRetry, value }: FontFieldProps): React.JSX.Element => {
   const t = useI18n().recipe_generator;
   const defaultFamily = useMemo(() => getDefaultFontRef().family, []);
+  const bundled = useMemo(() => (includeBundled ? getBundledFonts() : []), [includeBundled]);
   const options = useMemo(
     () => [
       {
         label: sprintf(t.font_default, fontFuncs.fontNameMap.get(defaultFamily) ?? defaultFamily),
         value: DEFAULT_VALUE,
       },
-      ...getFontFamilyOptions(fontFuncs.requestAvailableFontFamilies()),
+      ...bundled.map(({ family }) => ({ label: family, value: family })),
+      ...getFontFamilyOptions(fontFuncs.requestAvailableFontFamilies()).filter(
+        (option) => !bundled.some((f) => f.family.toLowerCase() === option.value.toLowerCase()),
+      ),
     ],
-    [defaultFamily, t.font_default],
+    [bundled, defaultFamily, t.font_default],
   );
 
   const handleChange = (family: string) => {
@@ -54,7 +60,8 @@ const FontField = ({ id, issue, onChange, onRetry, value }: FontFieldProps): Rea
       return;
     }
 
-    const face = pickRegularFace(fontFuncs.requestFontsOfTheFontFamily(family));
+    const face =
+      bundled.find((font) => font.family === family) ?? pickRegularFace(fontFuncs.requestFontsOfTheFontFamily(family));
 
     if (face) onChange({ family, postscriptName: face.postscriptName });
   };

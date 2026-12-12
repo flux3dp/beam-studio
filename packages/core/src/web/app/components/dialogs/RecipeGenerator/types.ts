@@ -73,6 +73,22 @@ export type IssueMap = Partial<Record<IssueField, FieldIssue>>;
 
 export type ParseResult<V> = { issues: IssueMap; ok: false } | { ok: true; values: V };
 
+/** Nominal assembled pose. The part origin is its local bounds centre, with +Y up and +Z out. */
+export interface RecipePart {
+  color?: string;
+  /** Indices into cut, including the holes of this part. */
+  cuts: number[];
+  name: string;
+  opacity?: number;
+  /** Clockwise rotation applied when packing a featured drawing, in radians. */
+  packingAngle?: number;
+  /** XYZ in mm. */
+  position: [number, number, number];
+  /** Unit quaternion XYZW. */
+  rotation: [number, number, number, number];
+  thickness: number;
+}
+
 /**
  * One resolved build: the same result drives the preview and the import. Path data is in scene units
  * (10 per mm), with the design's top-left corner at the origin.
@@ -82,9 +98,17 @@ export interface RecipeBuild {
   cut: string[];
   /** Filled outlines to engrave (motif, lettering) */
   engrave: string[];
+  /** Explicitly place engraving on page one of a multi-sheet design. */
+  engraveOnFirstPage?: boolean;
+  /** Alternative to engraveOnFirstPage. One exhaustive list of engraving indices per cut sheet. */
+  engravePages?: number[][];
   /** The face the lettering was outlined with; null when there is no text */
   font: FontRef | null;
   heightMm: number;
+  /** One cut-index list per sheet. Paths are page-local. */
+  pages?: number[][];
+  /** Optional partition of the cuts into pieces for Assembly Lab. */
+  parts?: RecipePart[];
   widthMm: number;
 }
 

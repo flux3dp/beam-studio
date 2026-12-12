@@ -8,6 +8,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
 import { exportPathsToSvgCanvas } from '@core/helpers/generator/exportPaths';
+import { recipeSheets, recordRecipeKit } from '@core/helpers/generator/recipeKit';
 import i18n from '@core/helpers/i18n';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -74,41 +75,86 @@ const captureSelection = () => {
 let isImporting = false;
 
 /**
- * Adds a build to the canvas as one undo step: an engrave layer (when there is something to engrave)
- * and then a cut layer, each with a unique name, placed in view as one piece and selected together. On
+ * Adds a build to the canvas as one undo step with numbered engraving and cut layers.
+ * Place all pages together and select visible art. On
  * any failure the partial import is rolled back, the previous selection and current layer come back,
  * and the error is rethrown. Returns false without doing anything while another import is running.
  */
-const importRecipeBuildUnlocked = async (recipe: RecipeId, build: RecipeBuild): Promise<boolean> => {
+const importRecipeBuildUnlocked = async (
+  recipe: RecipeId | { title: string },
+  build: RecipeBuild,
+): Promise<boolean> => {
   if (isImporting) return false;
 
   isImporting = true;
 
   try {
-    const { layers: tLayers } = i18n.lang.recipe_generator[recipe];
-    const batchCmd = new history.BatchCommand(`Import ${recipe}`);
+    const t = i18n.lang.recipe_generator;
+    const tLayers =
+      typeof recipe === 'string'
+        ? t[recipe].layers
+        : {
+            cut: `${recipe.title} - ${t.cut}`,
+            engrave: `${recipe.title} - ${t.engrave}`,
+          };
+    const sheets = recipeSheets(build);
+    const title = typeof recipe === 'string' ? recipe : recipe.title;
+    const batchCmd = new history.BatchCommand(`Import ${title}`);
     const restoreSelection = captureSelection();
     const created: SVGPathElement[] = [];
-    let cutLayer: CutLayer;
+    const cuts: Array<{ created: SVGPathElement[]; indices: number[]; layer: CutLayer }> = [];
 
     try {
-      if (build.engrave.length > 0) {
-        const engrave = build.engrave.map((d) => toPathElement(d, true));
+      const hidden: Array<{ created: SVGPathElement[]; layer: CutLayer }> = [];
+      const engravings = build.engravePages ?? [build.engrave.map((_, i) => i)];
+      const addEngraving = async (i: number) => {
+        const indices = engravings[i];
 
-        created.push(...(await addLayer(tLayers.engrave, LAYER_COLORS.engrave, engrave, batchCmd)).created);
+        if (!indices?.length) return;
+
+        const name = sheets.length === 1 ? tLayers.engrave : `${tLayers.engrave} ${i + 1}/${sheets.length}`;
+        const marks = indices.map((index) => toPathElement(build.engrave[index], true));
+        const layer = await addLayer(name, LAYER_COLORS.engrave, marks, batchCmd);
+
+        if (i === 0) created.push(...layer.created);
+        else hidden.push(layer);
+      };
+
+      // Preserve the original stacking of a frame caption beneath all its cut sheets.
+      if (!build.engravePages) await addEngraving(0);
+
+      // Keep page 1 current, with the same stacking order as Box Generator.
+      for (let i = sheets.length - 1; i >= 0; i--) {
+        if (build.engravePages) await addEngraving(i);
+
+        const indices = sheets[i];
+        const cut = await addLayer(
+          sheets.length === 1 ? tLayers.cut : `${tLayers.cut} ${i + 1}/${sheets.length}`,
+          LAYER_COLORS.cut,
+          indices.map((index) => toPathElement(build.cut[index], false)),
+          batchCmd,
+        );
+
+        cuts.unshift({ ...cut, indices });
       }
 
-      const cut = await addLayer(
-        tLayers.cut,
-        LAYER_COLORS.cut,
-        build.cut.map((d) => toPathElement(d, false)),
-        batchCmd,
-      );
+      created.push(...cuts[0].created);
 
-      created.push(...cut.created);
-      cutLayer = cut.layer;
-      // every part moves by one offset, so the engraving stays inside its outline
-      placeNewContent(created, batchCmd);
+      hidden.push(...cuts.slice(1));
+
+      placeNewContent([...created, ...hidden.flatMap((sheet) => sheet.created)], batchCmd);
+
+      if (build.parts) recordRecipeKit(title, build.parts, cuts);
+
+      for (const { layer } of hidden) {
+        const page = layerManager.getLayerByName(layer.name);
+
+        if (!page) throw new Error('Missing cut layer');
+
+        page.setVisible(false, { addToHistory: false });
+      }
+
+      if (hidden.length) layerManager.resync();
     } catch (error) {
       batchCmd.unapply();
       layerManager.resync();
@@ -119,7 +165,7 @@ const importRecipeBuildUnlocked = async (recipe: RecipeId, build: RecipeBuild): 
     undoManager.addCommandToHistory(batchCmd);
     selectionManager.selectOnly(created, true);
     selectionManager.tempGroupSelectedElements();
-    showCutSettingsNotice([cutLayer]);
+    showCutSettingsNotice(cuts.map(({ layer }) => layer));
 
     return true;
   } finally {

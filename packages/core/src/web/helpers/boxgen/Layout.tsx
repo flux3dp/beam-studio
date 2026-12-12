@@ -5,9 +5,12 @@ import Shape from '@doodle3d/clipper-js';
 import { getFrontBackShape, getLeftRightShape, getTopBottomShape } from '@core/app/components/boxgen/Shape';
 import { DEFAULT_LABEL_COLOR, DEFAULT_STROKE_COLOR } from '@core/app/constants/boxgen-constants';
 import type { IController, IExportOptions } from '@core/interfaces/IBoxgen';
+
+import type { BoxRole } from './boxKitData';
+
 interface ShapeDisplayObject {
   shape: THREE.Shape;
-  text: string;
+  text: BoxRole;
   x: number;
   y: number;
 }
@@ -15,7 +18,7 @@ interface ShapeDisplayObject {
 interface ShapeRaw {
   height: number;
   shape: THREE.Shape;
-  text: string;
+  text: BoxRole;
   width: number;
 }
 
@@ -74,28 +77,45 @@ export class OutputPage {
   }
 }
 
-export const getLayouts = (
-  canvasWidth: number,
-  canvasHeight: number,
-  data: IController,
-  options: IExportOptions,
-): { pages: Array<{ label: React.JSX.Element[]; shape: React.JSX.Element[] }> } => {
-  const color = DEFAULT_STROKE_COLOR;
-  const textColor = DEFAULT_LABEL_COLOR;
+export const getPanelShapes = (data: IController): ShapeRaw[] => {
   const { depth, height, width } = data;
 
   const topBottomShape = getTopBottomShape({ ...data, height: depth, width });
   const frontBackShape = getFrontBackShape({ ...data, height, width: depth });
   const leftRightShape = getLeftRightShape({ ...data, height, width });
 
-  const shapes = [
-    data.cover && { ...topBottomShape, text: 'Top' },
-    { ...topBottomShape, text: 'Bottom' },
-    { ...frontBackShape, text: 'Front' },
-    { ...frontBackShape, text: 'Back' },
-    { ...leftRightShape, text: 'Left' },
-    { ...leftRightShape, text: 'Right' },
-  ].filter(Boolean);
+  return (
+    [
+      data.cover && { ...topBottomShape, text: 'Top' },
+      { ...topBottomShape, text: 'Bottom' },
+      { ...frontBackShape, text: 'Front' },
+      { ...frontBackShape, text: 'Back' },
+      { ...leftRightShape, text: 'Left' },
+      { ...leftRightShape, text: 'Right' },
+    ] as const
+  ).filter(Boolean);
+};
+
+export function panelPath(shape: THREE.Shape, radius: number, x = 0, y = 0): string {
+  const path = [shape.getPoints().map((p) => ({ X: p.x * scale, Y: p.y * scale }))];
+  const sh = new Shape(path, true, false).offset(radius * scale, {
+    endType: 'etClosedPolygon',
+    jointType: 'jtSquare',
+    miterLimit: 2.0,
+  });
+
+  return shapeToPath(sh, x, y);
+}
+
+export const getLayouts = (
+  canvasWidth: number,
+  canvasHeight: number,
+  data: IController,
+  options: IExportOptions,
+): { pages: Array<{ label: React.JSX.Element[]; roles: BoxRole[]; shape: React.JSX.Element[] }> } => {
+  const color = DEFAULT_STROKE_COLOR;
+  const textColor = DEFAULT_LABEL_COLOR;
+  const shapes = getPanelShapes(data);
 
   const outputs: OutputPage[] = [new OutputPage(canvasWidth, canvasHeight, options)];
 
@@ -125,23 +145,15 @@ export const getLayouts = (
           </text>
         ))
       : [],
-    shape: output.shapes.map((obj: ShapeDisplayObject, index) => {
-      const path = [obj.shape.getPoints().map((p) => ({ X: p.x * scale, Y: p.y * scale }))];
-      const sh = new Shape(path, true, false).offset(options.compRadius * scale, {
-        endType: 'etClosedPolygon',
-        jointType: 'jtSquare',
-        miterLimit: 2.0,
-      });
-
-      return (
-        <path
-          d={shapeToPath(sh, obj.x, obj.y)}
-          fill="none"
-          key={index}
-          stroke={`rgb(${color.r}, ${color.g}, ${color.b})`}
-        />
-      );
-    }),
+    roles: output.shapes.map((obj) => obj.text),
+    shape: output.shapes.map((obj: ShapeDisplayObject, index) => (
+      <path
+        d={panelPath(obj.shape, options.compRadius, obj.x, obj.y)}
+        fill="none"
+        key={index}
+        stroke={`rgb(${color.r}, ${color.g}, ${color.b})`}
+      />
+    )),
   }));
 
   return { pages };

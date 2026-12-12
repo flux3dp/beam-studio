@@ -246,6 +246,7 @@
       // (docs/prd/multi-canvas.md)
       'data-canvas-id',
       'data-layer-verbal-name',
+      'data-recipe-kit',
       // inner engraving
       'data-stl-cap-interval',
       'data-stl-fill-caps',
@@ -411,6 +412,7 @@
     mask: ['class', 'height', 'id', 'maskContentUnits', 'maskUnits', 'width', 'x', 'y'],
     metadata: ['class', 'id'],
     path: [
+      'data-recipe-cut',
       'data-vertex-corners',
       'data-ratiofixed',
       'data-nodeTypes',

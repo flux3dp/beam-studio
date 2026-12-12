@@ -7,6 +7,7 @@ const mockUnapply = jest.fn();
 const mockShowCutSettingsNotice = jest.fn();
 const mockLayerManager = {
   getCurrentLayerName: jest.fn(),
+  getLayerByName: jest.fn(),
   getSelectedLayers: jest.fn(),
   hasLayer: jest.fn(),
   resync: jest.fn(),
@@ -123,6 +124,114 @@ describe('importRecipeBuild', () => {
     expect(mockShowCutSettingsNotice).toHaveBeenCalledWith([{ element: expect.anything(), name: 'Coaster - Cut 1' }]);
     expect(mockShowCutSettingsNotice.mock.calls[0][0][0].element.getAttribute('data-name')).toBe('Coaster - Cut 1');
     expect(mockUnapply).not.toHaveBeenCalled();
+  });
+
+  test('a custom project retains the operation order and one undo step', async () => {
+    await importRecipeBuild({ title: 'Paw tag' }, coaster);
+    expect(mockCreateLayer.mock.calls.map(([name]) => name)).toEqual(['Paw tag - Engrave', 'Paw tag - Cut']);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  const layers: RecipeBuild = {
+    ...coaster,
+    cut: ['M0 0L900 0L900 900Z', 'M0 0H100V100H0Z'],
+    engrave: [],
+    pages: [[1], [0]],
+    parts: [0, 1].map((i) => ({
+      cuts: [i],
+      name: 'Slice ' + i,
+      position: [0, 0, i * 3],
+      rotation: [0, 0, 0, 1],
+      thickness: 3,
+    })),
+  };
+
+  test('places all cut sheets together, selects only page one and preserves each part in the same undo batch', async () => {
+    const setVisible = jest.fn();
+
+    mockLayerManager.getLayerByName.mockReturnValue({ setVisible });
+    await importRecipeBuild({ title: 'Stack' }, layers);
+    expect(mockCreateLayer.mock.calls.map(([name]) => name)).toEqual(['Stack - Cut 2/2', 'Stack - Cut 1/2']);
+    expect(mockLayerManager.getLayerByName).toHaveBeenCalledWith('Stack - Cut 2/2 1');
+    expect(setVisible).toHaveBeenCalledWith(false, { addToHistory: false });
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    expect(mockPlaceNewContent.mock.calls[0][0]).toHaveLength(2);
+
+    const selected = mockSelection.selectOnly.mock.calls[0][0];
+
+    expect(selected).toHaveLength(1);
+    expect(selected[0].getAttribute('d')).toBe(layers.cut[1]);
+    expect(selected[0].getAttribute('data-recipe-cut')).toBe('c1');
+
+    const sheets = mockShowCutSettingsNotice.mock.calls[0][0] as Array<{ element: SVGGElement }>;
+    const records = sheets.map(({ element }) => JSON.parse(element.getAttribute('data-recipe-kit')!));
+
+    expect(records.map((row) => row.page)).toEqual([0, 1]);
+    expect(records[0].parts[0].cuts).toEqual([1]);
+    expect(records[1].id).toEqual(records[0].id);
+    expect(records[1].parts[0].cuts).toEqual([0]);
+  });
+
+  test('rolls back all pages if one of the hidden layers is unavailable', async () => {
+    mockLayerManager.getLayerByName.mockReturnValueOnce(null);
+    await expect(importRecipeBuild({ title: 'Stack' }, layers)).rejects.toThrow('Missing cut layer');
+    expect(mockUnapply).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(mockShowCutSettingsNotice).not.toHaveBeenCalled();
+    expect(mockSelection.selectOnly).toHaveBeenCalledWith(previous, true);
+  });
+
+  test('keeps the frame caption on its first sheet and rejects ambiguous engraving', async () => {
+    const withCaption = { ...layers, engrave: coaster.engrave };
+
+    await expect(importRecipeBuild({ title: 'Frame' }, withCaption)).rejects.toThrow();
+    expect(mockCreateLayer).not.toHaveBeenCalled();
+    mockLayerManager.getLayerByName.mockReturnValue({ setVisible: jest.fn() });
+    await importRecipeBuild({ title: 'Frame' }, { ...withCaption, engraveOnFirstPage: true });
+    expect(mockCreateLayer.mock.calls.map(([name]) => name)).toEqual([
+      'Frame - Engrave 1/2',
+      'Frame - Cut 2/2',
+      'Frame - Cut 1/2',
+    ]);
+    expect(mockSelection.selectOnly.mock.calls[0][0]).toHaveLength(3);
+    expect(mockPlaceNewContent.mock.calls[0][0]).toHaveLength(4);
+  });
+
+  test('pairs each batch engraving with its cut sheet and selects only sheet one', async () => {
+    const setVisible = jest.fn();
+
+    mockLayerManager.getLayerByName.mockReturnValue({ setVisible });
+
+    const batch = { ...layers, engrave: coaster.engrave, engravePages: [[1], [0]] };
+
+    await importRecipeBuild({ title: 'Tags' }, batch);
+    expect(mockCreateLayer.mock.calls.map(([name]) => name)).toEqual([
+      'Tags - Engrave 2/2',
+      'Tags - Cut 2/2',
+      'Tags - Engrave 1/2',
+      'Tags - Cut 1/2',
+    ]);
+    expect(setVisible).toHaveBeenCalledTimes(2);
+    expect(mockSelection.selectOnly.mock.calls[0][0].map((p: SVGPathElement) => p.getAttribute('d'))).toEqual([
+      batch.engrave[1],
+      batch.cut[1],
+    ]);
+    expect(mockPlaceNewContent.mock.calls[0][0]).toHaveLength(4);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    expect(mockShowCutSettingsNotice.mock.calls[0][0]).toHaveLength(2);
+  });
+
+  test('rejects invalid engraving assignments before touching the canvas', async () => {
+    const batch = { ...layers, engrave: coaster.engrave };
+    const insert = (engravePages: number[][], engraveOnFirstPage = false) =>
+      importRecipeBuild({ title: 'Tags' }, { ...batch, engraveOnFirstPage, engravePages });
+
+    await expect(insert([[0], [0]])).rejects.toThrow();
+    await expect(insert([[0], []])).rejects.toThrow();
+    await expect(insert([[1, 0]])).rejects.toThrow();
+    await expect(insert([[0], [2]])).rejects.toThrow();
+    await expect(insert([[0], [1]], true)).rejects.toThrow();
+    expect(mockCreateLayer).not.toHaveBeenCalled();
   });
 
   test('nothing to engrave: only the cut layer', async () => {
