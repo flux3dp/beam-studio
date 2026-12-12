@@ -13,6 +13,12 @@ keep changes to those files minimal; new logic goes in sibling TS files.
 For the fcode binary format, `parseFcode.ts`, and `sliceFcode.ts` internals, see the
 `fcode` skill. This skill covers how the component consumes them.
 
+## Assembly Lab and cut outlines
+
+- `AssemblyLab/useParts.ts` checks every canvas when Preview opens. `catalog.ts` retains both eligible and ineligible results until artwork, definitions or canvas identity change. Use `sources.ts` for the SVG snapshot and `buildParts.ts` in the worker for real cut solids. Engraving fallback stock must never count.
+- `AssemblyLab/kinematics.ts` works in millimetres with Z up. The view and the interference worker share sheet geometry. A pending or failed check must stay distinct from a clear assembly. `fileScene.ts` supplies editing metadata only.
+- Keep nominal geometry in 3D and assembly. Both task serialization and vector estimates apply layer kerf in a detached scene before dash expansion. See `docs/prd/assembly-lab.md`, `assembly-box-kit.md` and `layer-kerf.md`.
+
 ## Record pipeline
 
 Task code → parser → stride-9 records → `GcodePreview.setParsedGcode` → interleaved
@@ -46,7 +52,7 @@ Record contract (`ParsedGcode`, a chunked array dodging V8 length limits):
   with `s` = pixel power 0-255 so PWM engraving previews as grayscale; vector records
   keep `t = 0`.
 
-Two parsers produce this: `tmpParseGcode.ts` (gcode text; Promark wobble, `$H`,
+Two machine parsers produce this: `tmpParseGcode.ts` (gcode text; Promark wobble, `$H`,
 `G1S0/V0`) and `parseFcode.ts` (fcode binary; also returns the slicing extras).
 
 **Promark inner engraving dots** (`;CONFIG INNER_ENGRAVING=1` in the gcode header, written by
@@ -59,7 +65,33 @@ spacing, which the gcode does not carry: it is taken as the smallest gap between
 seen so far (within 0.005–0.1 mm), starting from the 0.03 mm default. 2D Promark gcode (no flag) is
 parsed as before: a laser-on move with `T` set is a line whose dots are costed along it.
 
+**Paths** is a single action. On web with SVG preprocessing enabled, `localPathOptions.ts`
+resolves planar job settings without contacting a device. `localVectors.ts` expands kerf
+and dashes on a detached active-canvas copy. Swiftray's `_planLayer` calls the very same
+`PathUtils` C++ implementation as desktop for flattening, clipping, containment, ordering,
+loop compensation, direction and vector speed. Filled vectors and embedded PNGs use
+the shared Qt `RasterUtils` fill, threshold, dither, partition and scanline functions.
+Preserve the uncapped engraving feed, tag raster runs with 6 and dim internal travel
+with 12. Keep the algorithms in Swiftray. Check mixed artwork, holes, one-way and
+reversed rows, inactive padding and both distance labels after changing this code. The
+worker adapts millimetres to stride-nine records, including a final travel home. See
+`docs/analysis/wasm-path-parity.md` for scope, tolerances and offline replays.
+
+`prepareTask.ts` consumes local records without producing a sendable job or restart
+source. Discovery enables **Prepare job file** without interrupting playback. A request
+for that file, or an unsupported connected job, remounts normal task playback for the
+entire canvas. Offline failures return to 3D. Never retry cancellation or a kerf error
+through the native pipeline. A fresh canvas selects its own route. Desktop uses native
+Paths, and inner engraving bypasses the local route entirely.
+
 ## Task code routing (`updateTaskCode`)
+
+The Preview shell keys the model and task views by canvas ID. `switchPreviewCanvas`
+allows navigation in flat Preview only, respects the canvas lock and leaves the
+chosen canvas active in Design. Only appearance settings survive a canvas change.
+Machine preparation holds the canvas lock through cleanup. Start Here holds it
+through upload. The detached vector estimate and 3D build can be cancelled on a
+switch. Do not reuse playback records or a camera mesh from a different canvas.
 
 - **Promark** (`promarkModels`) → `updateGcodeText`: Swiftray gcode text, variable-text
   tasks merged by string concat (VT is Promark-only, see `isVariableTextSupported`).
