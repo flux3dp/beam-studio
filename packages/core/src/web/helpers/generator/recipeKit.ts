@@ -32,12 +32,7 @@ const vector = (value: unknown, dimensions: number) =>
   value.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 100000);
 
 function validPose({ name, position, rotation }: Pick<RecipePart, 'name' | 'position' | 'rotation'>) {
-  return (
-    validName(name) &&
-    vector(position, 3) &&
-    vector(rotation, 4) &&
-    Math.abs(Math.hypot(...rotation) - 1) < 1e-5
-  );
+  return validName(name) && vector(position, 3) && vector(rotation, 4) && Math.abs(Math.hypot(...rotation) - 1) < 1e-5;
 }
 
 export function validPart(part: RecipePart): boolean {

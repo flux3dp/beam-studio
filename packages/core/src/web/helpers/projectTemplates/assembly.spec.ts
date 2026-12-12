@@ -60,6 +60,7 @@ it.each(ids)('keeps a complete partition and a supported reference drawing for %
   const kit = kits[id];
 
   if ('scraps' in kit) cuts.push(...kit.scraps);
+
   if ('strokeEdges' in kit) cuts.push(...kit.strokeEdges);
 
   const sequence = cuts.map((_, i) => i);
@@ -191,6 +192,7 @@ it.each(cases)(
 
     if (id === 'christmas-tree-card-box') {
       expect(parts.filter(({ name }) => name.startsWith('Box '))).toHaveLength(10);
+
       const cards = parts.filter(({ name }) => name.endsWith('card'));
 
       expect(cards).toHaveLength(3);

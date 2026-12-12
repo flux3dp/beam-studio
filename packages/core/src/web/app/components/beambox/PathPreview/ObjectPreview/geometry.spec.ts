@@ -149,6 +149,7 @@ test('bounds the optional template join distance in millimetres without changing
   expect(closedContours(edges, undefined, true)).toEqual([]);
   expect(closedContours(edges, undefined, false, 0.31)).toEqual([]);
   expect(closedContours(edges, undefined, true, 0.31)).toHaveLength(1);
+
   const hanger = [edges[0], outline('M100 50 H0 V5.3')];
 
   expect(closedContours(hanger, undefined, false, 0.54)).toEqual([]);
