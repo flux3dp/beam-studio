@@ -1,5 +1,7 @@
 // Pixels marked 1 are material. Everything outside the sample is a solid rim.
 export interface Raster {
+  /** Imported artwork has unknown grey levels. Authored samples use a fixed palette. */
+  adaptive?: boolean;
   height: number;
   pixels: Uint8Array;
   width: number;
@@ -153,7 +155,7 @@ export function soften({ height, pixels, width }: Raster, radius: number): Uint8
 
 // March between pixel centres on a half-pixel grid. At a saddle, separate the
 // two diagonally touching material cells so a corner alone is never a joint.
-export function trace(mask: Raster, unit: number, offset: number): null | string[] {
+export function trace(mask: Raster, unit: number, offset: number, field?: Uint8Array): null | string[] {
   const { height: h, pixels, width: w } = mask;
   const pitch = 2 * w + 1;
   const graph = new Map<number, number[]>();
@@ -197,9 +199,26 @@ export function trace(mask: Raster, unit: number, offset: number): null | string
   }
 
   const loops: string[] = [];
-  const coord = (q: number) => Number((offset + (unit * q) / 2).toFixed(3));
-  const point = (p: number, q = p) =>
-    `${coord(((p % pitch) + (q % pitch)) / 2)} ${coord((Math.floor(p / pitch) + Math.floor(q / pitch)) / 2)}`;
+  const coord = (value: number) => Number((offset + unit * value).toFixed(3));
+  const vertex = (p: number) => {
+    const x = (p % pitch) / 2;
+    const y = Math.floor(p / pitch) / 2;
+
+    if (!field || !x || x === w || !y || y === h) return { x, y };
+
+    // Interpolate along the crossed edge only. Keep the rim and repaired
+    // pixels exact, and reserve at least half a pixel across a narrow neck.
+    const horizontal = Number.isInteger(x);
+    const b = Math.floor(y) * w + Math.floor(x);
+    const a = b - (horizontal ? 1 : w);
+
+    if (field[a] < 128 !== !!pixels[a] || field[b] < 128 !== !!pixels[b]) return { x, y };
+
+    const delta = Math.max(-0.25, Math.min(0.25, (127.5 - field[a]) / (field[b] - field[a]) - 0.5));
+
+    return horizontal ? { x: x + delta, y } : { x, y: y + delta };
+  };
+  const point = (p: ReturnType<typeof vertex>, q = p) => `${coord((p.x + q.x) / 2)} ${coord((p.y + q.y) / 2)}`;
 
   for (const start of graph.keys()) {
     const cycle: number[] = [];
@@ -221,27 +240,29 @@ export function trace(mask: Raster, unit: number, offset: number): null | string
     } while (current !== start);
 
     const n = cycle.length;
-    const corners = cycle.filter((p, i) => 2 * p !== cycle[(i + 1) % n] + cycle[(i + n - 1) % n]);
+    // Interpolate before simplifying. A run that looks straight on the pixel
+    // grid can still be a curved boundary in the continuous coverage field.
+    // Keep both neighbours of each turn to limit rounding to one grid step.
+    const samples = cycle.map(vertex);
+    const turns = samples.map((p, i) => {
+      const before = samples[(i + n - 1) % n];
+      const after = samples[(i + 1) % n];
 
-    // Round only within half an edge and never further than one pixel from a vertex.
-    // Split long straight runs before rounding to retain narrow necks and crisp corners.
-    const points: number[] = [];
+      return Math.abs(2 * p.x - before.x - after.x) + Math.abs(2 * p.y - before.y - after.y) > 1e-6;
+    });
+    const vertices = samples.filter((_, i) => turns[i] || turns[(i + n - 1) % n] || turns[(i + 1) % n]);
+    const commands = vertices.map((p, i) => {
+      const before = vertices[(i + vertices.length - 1) % vertices.length];
+      const after = vertices[(i + 1) % vertices.length];
+      const end = point(p, after);
+      // A redundant collinear Bézier can be classified as a tiny loop when
+      // converted to cubic coordinates by the SVG importer.
+      const straight = (p.x - before.x) * (after.y - p.y) === (p.y - before.y) * (after.x - p.x);
 
-    for (const [i, p] of corners.entries()) {
-      const q = corners[(i + 1) % corners.length];
-      const len = Math.max(
-        Math.abs((p % pitch) - (q % pitch)),
-        Math.abs(Math.floor(p / pitch) - Math.floor(q / pitch)),
-      );
+      return straight ? `L${end}` : `Q${point(p)} ${end}`;
+    });
 
-      points.push(p);
-
-      if (len > 4) points.push(p + (2 * (q - p)) / len, q - (2 * (q - p)) / len);
-    }
-
-    const commands = points.map((p, i) => `Q${point(p)} ${point(p, points[(i + 1) % points.length])}`);
-
-    loops.push(`M${point(points[points.length - 1], points[0])}${commands.join('')}Z`);
+    loops.push(`M${point(vertices[vertices.length - 1], vertices[0])}${commands.join('')}Z`);
 
     if (loops.length > 240) return null;
   }

@@ -1,8 +1,9 @@
 import { SCENE_PER_MM } from '../../dialogs/RecipeGenerator/constants';
 import type { RecipeBuild, RecipePart } from '../../dialogs/RecipeGenerator/types';
 
-import { connect, soften, trace } from './contours';
+import { connect, trace } from './contours';
 import type { Raster } from './contours';
+import { cutPlanes } from './tones';
 
 export const palettes = [
   ['#fae6b7', '#f3b669', '#d97b50', '#aa5543', '#644159', '#322d48'],
@@ -96,12 +97,11 @@ export function buildStack(
   let previous: Uint8Array | undefined;
   let nodes = 0;
 
-  const tones = soften(raster, Math.min(Math.floor(Math.min(w, h) / 16), [0, 2, 4][smoothing]));
+  const radius = Math.min(Math.floor(Math.min(w, h) / 16), [0, 2, 4][smoothing]);
   const minimum = Math.max(4, Math.ceil([0.5, 6, 16][smoothing] / (scale * scale)));
 
-  for (let layer = 1; layer < layers; layer++) {
-    const threshold = 255 * (1 - layer / layers) + shift;
-    const mask = { height: h, pixels: tones.map((v) => Number((invert ? 255 - v : v) < threshold)), width: w };
+  for (const plane of cutPlanes(raster, layers, invert, shift, radius)) {
+    const mask = { height: h, pixels: plane.pixels, width: w };
     const tabs = connect(mask, discard ? 0 : Math.ceil(bridge / scale), minimum);
 
     if (!mask.pixels.includes(1) || !mask.pixels.includes(0)) continue;
@@ -110,11 +110,11 @@ export function buildStack(
 
     if (!discard && tabs > 80) return 'complex';
 
-    const loops = trace(mask, scale * unit, rim * unit);
+    const loops = trace(mask, scale * unit, rim * unit, plane.field);
 
     if (!loops) return 'complex';
 
-    nodes += loops.reduce((total, d) => total + d.split('Q').length, 0);
+    nodes += loops.reduce((total, d) => total + d.split(/[QL]/).length, 0);
 
     if (nodes > 18000) return 'complex';
 

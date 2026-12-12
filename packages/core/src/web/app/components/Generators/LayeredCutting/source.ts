@@ -75,7 +75,7 @@ export async function decode(blob: Blob): Promise<Raster> {
       pixels[i] = Math.round(0.299 * data[i * 4] + 0.587 * data[i * 4 + 1] + 0.114 * data[i * 4 + 2]);
     }
 
-    return { height, pixels, width };
+    return { adaptive: true, height, pixels, width };
   } finally {
     image.close();
   }
