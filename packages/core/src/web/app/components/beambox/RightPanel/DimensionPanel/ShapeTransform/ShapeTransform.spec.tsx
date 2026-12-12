@@ -124,6 +124,62 @@ test('Escape discards the draft', async () => {
   expect(commit).not.toHaveBeenCalled();
 });
 
+test.each(['Enter after clicking a zoom button', 'pressing the layer panel'])('%s applies the draft', async (how) => {
+  renderEditor();
+
+  const panel = document.body.appendChild(document.createElement('div'));
+  const button = panel.appendChild(document.createElement('button'));
+
+  try {
+    fireEvent.click(screen.getByRole('button', { name: t.title }));
+    fireEvent.click(await screen.findByRole('button', { name: t.warp }));
+    fireEvent.keyDown((await screen.findAllByRole('button', { name: /Control point/ }))[0], { key: 'ArrowDown' });
+    expect(commit).not.toHaveBeenCalled();
+
+    if (how.startsWith('Enter')) {
+      // reached with Tab, the button keeps its own Enter
+      expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true);
+      expect(commit).not.toHaveBeenCalled();
+      fireEvent.pointerDown(button);
+      fireEvent.keyDown(button, { key: 'Enter' });
+    } else {
+      panel.id = 'layerpanel';
+      fireEvent.pointerDown(button);
+    }
+
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('warp-overlay')).toBeNull();
+  } finally {
+    panel.remove();
+    act(() => void cancelWarp());
+  }
+});
+
+test('typing in another field neither applies nor discards the draft', async () => {
+  renderEditor();
+
+  const field = document.body.appendChild(document.createElement('input'));
+
+  try {
+    fireEvent.click(screen.getByRole('button', { name: t.title }));
+    fireEvent.click(await screen.findByRole('button', { name: t.warp }));
+
+    const point = (await screen.findAllByRole('button', { name: /Control point/ }))[0];
+
+    fireEvent.keyDown(point, { key: 'ArrowDown' });
+
+    for (const key of ['a', 'Backspace', 'Enter']) {
+      // fireEvent returns false when the key was prevented
+      expect(fireEvent.keyDown(field, { key })).toBe(true);
+    }
+    expect(commit).not.toHaveBeenCalled();
+    expect(document.getElementById('warp-overlay')).not.toBeNull();
+  } finally {
+    field.remove();
+    act(() => void cancelWarp());
+  }
+});
+
 test('bitmap drag hides the source until release, newer edits cancel the old request and Apply reuses the result', async () => {
   const box = { height: 60, width: 100, x: 0, y: 0 };
   const leaf = {

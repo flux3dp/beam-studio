@@ -53,7 +53,7 @@ import { dashArray, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import elementIntersectsRect from '@core/app/svgedit/utils/elementIntersectsRect';
 import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
-import { cancelWarp } from '@core/app/svgedit/warp/draft';
+import { cancelWarp, finishWarp } from '@core/app/svgedit/warp/draft';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
 import { MATERIAL_ATTRIBUTE, serializeMaterial } from '@core/helpers/addOn/innerEngravingMaterial';
 import updateElementColor from '@core/helpers/color/updateElementColor';
@@ -420,6 +420,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       if (eventType === EventTypes.BEFORE_UNAPPLY || eventType === EventTypes.BEFORE_APPLY) {
         onBefore();
+        // not finished: that would add a command while another one is being applied
+        cancelWarp();
         selectionManager.clearSelection();
       } else if (eventType === EventTypes.AFTER_APPLY || eventType === EventTypes.AFTER_UNAPPLY) {
         try {
@@ -1789,7 +1791,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // The current drawing as raw SVG XML text.
   this.getSvgString = function (opts: SvgStringOptions & { prepareJobScene?: PrepareJobScene } = {}) {
     if (!opts.keepEditing) {
-      cancelWarp();
+      finishWarp();
 
       if (selectionManager.isMultiSelecting) {
         selectionManager.ungroupTempGroup();
@@ -2045,6 +2047,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.clear = function () {
     pathActions.clear();
 
+    // the artwork goes away with the document
+    cancelWarp();
     selectionManager.clearSelection();
 
     svgedit.utilities.clearDefs();

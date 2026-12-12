@@ -9,7 +9,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { commit } from '@core/app/svgedit/warp/commit';
 import type { Draft } from '@core/app/svgedit/warp/draft';
-import { cancelWarp, useWarpDraft } from '@core/app/svgedit/warp/draft';
+import { cancelWarp, finishWarp, setWarpEditor, useWarpDraft } from '@core/app/svgedit/warp/draft';
 import { bake, prepareScene } from '@core/app/svgedit/warp/scene';
 import type { Scene } from '@core/app/svgedit/warp/scene';
 import { createField, grid, shearGrid } from '@core/app/svgedit/warp/utils/field';
@@ -118,19 +118,29 @@ function Editor({ draft }: { draft: Draft }) {
     };
   }, [elem, t.unsupported]);
 
-  const apply = useCallback(() => {
-    if (useWarpDraft.getState().draft !== draft || !scene || !ready || !geometry.field || applied.current) return;
+  const apply = useCallback((): boolean => {
+    if (useWarpDraft.getState().draft !== draft || !scene || !ready || !geometry.field || applied.current) return false;
 
     applied.current = true;
     try {
       bake(scene, geometry.field, preview?.images ?? new Map());
       commit(scene, revision.current, draft.grip);
       cancelWarp();
+
+      return true;
     } catch {
       setError(t.failed);
       applied.current = false;
+
+      return false;
     }
   }, [draft, scene, ready, geometry.field, preview?.images, t.failed]);
+
+  useLayoutEffect(() => {
+    setWarpEditor({ apply, changed });
+
+    return () => setWarpEditor(null);
+  }, [apply, changed]);
 
   useEffect(() => {
     if ((draft.angles || (draft.grip && released)) && ready) apply();
@@ -152,24 +162,37 @@ function Editor({ draft }: { draft: Draft }) {
     };
 
     window.addEventListener('pagehide', leave);
-    window.addEventListener('beforeunload', leave);
 
     return () => {
       off();
       window.removeEventListener('pagehide', leave);
-      window.removeEventListener('beforeunload', leave);
 
       if (useWarpDraft.getState().draft === draft) cancelWarp();
     };
   }, [draft, inner]);
 
   useEffect(() => {
+    // A clicked button (zoom, say) keeps the focus, and there Enter still means Apply. One reached with Tab
+    // keeps its Enter. :focus-visible cannot tell them apart: the key press itself turns it on.
+    let clicked: Element | null = null;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Element;
+
+      clicked = target.closest?.('button') ?? null;
+
+      // Picking another layer or object there clears the selection, and with it the draft. Settled on the press,
+      // before the panel reads which elements it is about to work on.
+      if (target.closest?.('#layerpanel, #layer-color-bar, [role="tree"]')) finishWarp();
+    };
     const onKey = (event: KeyboardEvent) => {
       if (useWarpDraft.getState().draft !== draft || event.isComposing) return;
 
       const key = event.key.toLowerCase();
       const command = event.metaKey || event.ctrlKey;
       const target = event.target as Element;
+
+      // typing somewhere else (a layer name, a parameter, the assistant) is not about the mesh
+      if (target.closest?.('input:not([type="radio"]), textarea, [contenteditable="true"]')) return;
 
       if (key.startsWith('arrow') && target.closest?.('#warp-overlay [role="button"]')) return;
 
@@ -179,7 +202,11 @@ function Editor({ draft }: { draft: Draft }) {
         return;
       }
 
-      if (key === 'enter' && target.closest?.('button')) return;
+      if (key === 'tab') clicked = null;
+
+      const button = target.closest?.('button');
+
+      if (key === 'enter' && button && button !== clicked) return;
 
       if (key === 'escape' || (command && ['y', 'z'].includes(key))) {
         cancelWarp();
@@ -194,7 +221,7 @@ function Editor({ draft }: { draft: Draft }) {
           (command && ['a', 'c', 'v', 'x'].includes(key))
         )
       ) {
-        if (key.length === 1) cancelWarp();
+        if (key.length === 1) finishWarp();
 
         return;
       }
@@ -203,9 +230,13 @@ function Editor({ draft }: { draft: Draft }) {
       event.stopImmediatePropagation();
     };
 
+    window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('keydown', onKey, true);
 
-    return () => window.removeEventListener('keydown', onKey, true);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKey, true);
+    };
   }, [apply, draft]);
 
   useLayoutEffect(() => {
@@ -228,7 +259,7 @@ function Editor({ draft }: { draft: Draft }) {
   const panel = (
     <section
       aria-label={t.title}
-      className={floating ? styles.mobile : styles.body}
+      className={floating ? styles.mobile : styles.panel}
       id={floating ? 'warp-mobile-controls' : undefined}
     >
       {mode !== 'shear' && (

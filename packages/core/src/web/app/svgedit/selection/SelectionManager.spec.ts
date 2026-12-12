@@ -29,6 +29,7 @@ jest.mock('../history/history', () => ({}));
 jest.mock('../layer/layerManager', () => ({}));
 
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
+import { beginWarp, cancelWarp, setWarpEditor, useWarpDraft } from '@core/app/svgedit/warp/draft';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { SelectionManager } from './SelectionManager';
@@ -101,5 +102,50 @@ describe('SelectionManager multi-selection in inner engraving', () => {
 
     expect(manager.getSelectedElements()).toHaveLength(2);
     expect(manager.getSelectedElements()).toEqual(expect.arrayContaining([first, second]));
+  });
+});
+
+describe('a shape transform still open', () => {
+  const manager = new SelectionManager();
+  const original = createElement('original');
+  let apply: jest.Mock<boolean, []>;
+
+  beforeEach(() => {
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    manager.init({ call: jest.fn() } as unknown as ISVGCanvas, {} as ISVGEditor);
+    manager.setSelectedElements([original]);
+    // what committing it does: the original gives way to a selected replacement
+    apply = jest.fn(() => {
+      manager.clearSelection(true);
+      manager.selectOnly([createElement('replacement')]);
+
+      return true;
+    });
+    beginWarp({ element: original, mode: 'warp' });
+    setWarpEditor({ apply, changed: true });
+  });
+
+  afterEach(() => {
+    cancelWarp();
+    setWarpEditor(null);
+    manager.setSelectedElements([]);
+  });
+
+  it('is applied once when the selection is cleared, and nothing stays selected', () => {
+    manager.clearSelection();
+
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(useWarpDraft.getState().draft).toBeNull();
+    expect(manager.getSelectedElements()).toEqual([]);
+  });
+
+  it('is dropped when other elements are selected, so that none of them is replaced meanwhile', () => {
+    const other = createElement('other');
+
+    manager.selectOnly([other]);
+
+    expect(apply).not.toHaveBeenCalled();
+    expect(useWarpDraft.getState().draft).toBeNull();
+    expect(manager.getSelectedElements()).toEqual([other]);
   });
 });

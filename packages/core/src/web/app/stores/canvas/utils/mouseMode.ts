@@ -4,7 +4,7 @@ import previewRegionIndicator from '@core/app/actions/canvas/preview-region-indi
 import curveSelectUrl from '@core/app/icons/left-panel/curve-select.svg?url';
 import { clear as clearPathActions, finishPath } from '@core/app/svgedit/operations/pathActions';
 import textActions from '@core/app/svgedit/text/textactions';
-import { cancelWarp } from '@core/app/svgedit/warp/draft';
+import { finishWarp } from '@core/app/svgedit/warp/draft';
 
 import type { CanvasMouseMode } from '../canvasStore';
 import { useCanvasStore } from '../canvasStore';
@@ -19,7 +19,7 @@ export const setMouseMode = (mode: CanvasMouseMode) => {
 
   if (currentMode === mode) return;
 
-  cancelWarp();
+  finishWarp();
 
   if (currentMode === 'path') {
     finishPath();
@@ -76,11 +76,10 @@ export const setCursorAccordingToMouseMode = (mode?: CanvasMouseMode) => {
 
 useCanvasStore.subscribe(
   (state) => state.mouseMode,
-  (mouseMode, previous) => {
+  (mouseMode) => {
     // The warp overlay owns its cursor. Writing cursors onto scene groups here would leak into a checkpoint.
-    if (!['shear', 'warp'].includes(mouseMode) && !(mouseMode === 'select' && ['shear', 'warp'].includes(previous))) {
-      setCursorAccordingToMouseMode(mouseMode);
-    }
+    // Leaving it does write them: with continuous drawing it was entered from a drawing tool's crosshair.
+    if (!['shear', 'warp'].includes(mouseMode)) setCursorAccordingToMouseMode(mouseMode);
 
     if (mouseMode !== 'preview' && mouseMode !== 'pre_preview') previewRegionIndicator.hide();
   },

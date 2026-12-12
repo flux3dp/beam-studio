@@ -4,6 +4,7 @@ import { renderInnerEngravingThumbnail } from '@core/app/components/beambox/Inne
 import { getFirstCanvasId, pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import { getDepthSources, getPointCloudSources, getStlSources } from '@core/app/svgedit/stl/sources';
 import findDefs from '@core/app/svgedit/utils/findDef';
+import { finishWarp } from '@core/app/svgedit/warp/draft';
 import workareaManager from '@core/app/svgedit/workarea';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import beamFileHelper from '@core/helpers/beam-file-helper';
@@ -93,13 +94,16 @@ const generateBeamThumbnail = async (): Promise<ArrayBuffer | null> => {
 /**
  * @param options.thumbnail false leaves the preview block out (the web draft checkpoints, which run
  * every few seconds of editing and are never listed with a preview); the file is otherwise the same
- * @param options.keepEditing true leaves the pen and path node editing as they are (a background capture)
+ * @param options.keepEditing true leaves the pen, path node editing and a shape transform as they are (a background capture)
  */
 export const generateBeamBuffer = async ({
   keepEditing = false,
   thumbnail = true,
-}: { keepEditing?: boolean; thumbnail?: boolean } = {}): Promise<Buffer> =>
-  pipe(
+}: { keepEditing?: boolean; thumbnail?: boolean } = {}): Promise<Buffer> => {
+  // before the images are collected: a warped photo kept here brings new pixels
+  if (!keepEditing) finishWarp();
+
+  return pipe(
     {
       depthSource: getDepthSources(),
       imageSource: await svgCanvas.getImageSource(),
@@ -114,3 +118,4 @@ export const generateBeamBuffer = async ({
     ({ depthSource, imageSource, pointCloudSource, stlSource, svgString, thumbnail }) =>
       beamFileHelper.generateBeamBuffer(svgString, imageSource, thumbnail, stlSource, pointCloudSource, depthSource),
   );
+};

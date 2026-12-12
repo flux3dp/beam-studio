@@ -19,6 +19,7 @@ const mockClearSelection = jest.fn();
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: () => mockClearSelection() }));
 
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
+import { beginWarp, cancelWarp } from '@core/app/svgedit/warp/draft';
 
 import { useCanvasStore } from '../canvasStore';
 
@@ -89,6 +90,22 @@ describe('mouseMode', () => {
     expect(mockFinishPath).toHaveBeenCalledTimes(1);
     expect(mockClearPathActions).toHaveBeenCalledTimes(1);
     expect(getMouseMode()).toBe('select');
+  });
+
+  test('leaving a shape transform entered with continuous drawing drops the drawing crosshair', () => {
+    const workarea = document.body.appendChild(document.createElement('div'));
+
+    workarea.id = 'workarea';
+    try {
+      setMouseMode('rect');
+      expect(workarea.style.cursor).toBe('crosshair');
+      beginWarp({ element: document.createElementNS('http://www.w3.org/2000/svg', 'rect'), mode: 'warp' });
+      cancelWarp();
+      expect(getMouseMode()).toBe('select');
+      expect(workarea.style.cursor).toBe('auto');
+    } finally {
+      workarea.remove();
+    }
   });
 
   test("V's clickSelect(false) from node editing ends in select with the path kept selected", () => {

@@ -19,7 +19,7 @@ import { getMouseMode, setCursor, setMouseMode } from '@core/app/stores/canvas/u
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
-import { cancelWarp, useWarpDraft } from '@core/app/svgedit/warp/draft';
+import { leaveWarpAt, useWarpDraft } from '@core/app/svgedit/warp/draft';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { setupPreviewMode } from '@core/helpers/device/camera/previewMode';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -120,7 +120,7 @@ const mouseDown = async (evt: MouseEvent) => {
     // The touch dispatcher decides between a tap and a two-finger pan after touchstart.
     if (evt.type.startsWith('touch')) return;
 
-    cancelWarp();
+    if (!leaveWarpAt(evt)) return;
   }
 
   // Check if the element in the clipboard can be pasted

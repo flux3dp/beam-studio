@@ -1,6 +1,6 @@
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import NS from '@core/app/constants/namespaces';
-import { cancelWarp } from '@core/app/svgedit/warp/draft';
+import { cancelWarp, finishWarp } from '@core/app/svgedit/warp/draft';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import * as LayerHelper from '@core/helpers/layer/layer-helper';
@@ -53,7 +53,10 @@ export class SelectionManager {
   // --- Selection operations ---
 
   clearSelection = (noCall = false): void => {
-    cancelWarp();
+    // Tools, saving, exporting and jobs clear the selection on their way: a changed shape transform is kept.
+    // selectOnly and multiSelect (noCall) were handed elements, which applying it here would replace.
+    if (noCall) cancelWarp();
+    else finishWarp();
 
     if (this.selectedElements[0]) {
       if (this.tempGroup) this.ungroupTempGroup();

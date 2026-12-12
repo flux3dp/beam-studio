@@ -3,7 +3,7 @@ import Hammer from 'hammerjs';
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
 import workareaManager from '@core/app/svgedit/workarea';
 
-import { cancelWarp, useWarpDraft } from './warp/draft';
+import { leaveWarpAt, useWarpDraft } from './warp/draft';
 
 type Point = { x: number; y: number };
 type TouchEventWithScale = TouchEvent & { scale?: number };
@@ -159,8 +159,7 @@ const setupCanvasTouchEvents = (
     if (warpTap && e.touches.length === 0 && useWarpDraft.getState().draft) {
       const touch = e.changedTouches[0];
 
-      if (touch && Math.hypot(touch.clientX - warpTap.x, touch.clientY - warpTap.y) < 5) {
-        cancelWarp();
+      if (touch && Math.hypot(touch.clientX - warpTap.x, touch.clientY - warpTap.y) < 5 && leaveWarpAt(touch)) {
         clearTimeout(touchStartTimeout);
         firstTouchID = null;
         onMouseDown(e);
