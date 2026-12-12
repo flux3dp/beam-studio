@@ -1,7 +1,5 @@
 # SVG 前處理引擎實測
 
-> 以下保留初期研究與當時的測試條件。最新的建置與驗證結果見 [WASM 2.3.0 範本與列印驗證](wasm-template-verification.md)。
-
 ## 2026-12-13 更新 · Swiftray WASM 2.2.0
 
 2.2.0 新增[雕刻與切割混合預覽](wasm-path-parity.md)。同一台 Mac 的 Chrome 159 載入最終套件 `1dad2953d3dfcd617696`，離線重跑下方 244 組。每組前處理輸入、輸出名稱、順序、位圖偏移與每份 SVG、PNG 的 SHA-256 均和 2.1.0 記錄相符。沒有開啟 WebSocket。下方 Ghost 比對為先前向已安裝服務擷取的基準。
@@ -93,7 +91,7 @@
 | [手寫 SVG](../../tools/svg-preprocessing/corpus.mjs) | 47 | 基本形狀、複合曲線、孔洞、反射、矩陣、CSS、圖層命名、use、symbol、單位、虛線、文字、透明度、裁切、遮罩、特效、圖樣、漸層、PNG、100／1,000 路徑 |
 | [印章原始檔](../../packages/core/src/web/app/components/dialogs/StampGenerator/templates) | 64 | 邊框、圖示及範本。兩個 catalog SVG 只含註解，另列為空白案例 |
 | [Cypress 資料](../../apps/web/cypress/fixtures) | 3 | svg.svg、gradient.svg、bitmap.svg，含 Beam Studio 自身文件和全幅點陣 |
-| [匯出檔與轉檔樣本](../../tools/svg-preprocessing/README.md#archived-exports) | 8 | Illustrator、Illustrator 再經 Inkscape、Affinity、兩份 CorelDRAW、SVG.NET，及 PDF 和 AI 各一份轉出的 SVG |
+| [匯出檔與轉檔樣本](import-compatibility-results.md) | 8 | Illustrator、Illustrator 再經 Inkscape、Affinity、兩份 CorelDRAW、SVG.NET，及 PDF 和 AI 各一份轉出的 SVG |
 
 共 122 份不同 SHA-256 的輸入，160 至 236,987 bytes，合計 244 組檔案與模式。印章素材佔一半以上，結果只能描述這一批樣本。
 

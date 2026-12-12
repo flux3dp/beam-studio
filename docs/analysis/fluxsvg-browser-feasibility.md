@@ -1,7 +1,5 @@
 # Beam Studio 的 SVG 匯入能否移到瀏覽器？
 
-> 以下保留初期研究與當時的測試條件。最新的建置與驗證結果見 [WASM 2.3.0 範本與列印驗證](wasm-template-verification.md)。
-
 2026-12-12 · 技術評估 · 範圍涵蓋 Web 與 Electron 的外部 SVG 匯入，含 3D 內雕。本文沒有實作替代引擎。
 
 ## 決策摘要
@@ -114,7 +112,7 @@ FluxSVG 是從 CairoSVG 修改的 **Python 套件**。[setup.py:32–47](https:/
 
 ### 同步開發中的相容性處理
 
-下列是檢查當下的**未提交工作區**，與上面安裝包原生行為分開看。本分支的範圍見 [SVG 前處理規格](../prd/svg-preprocessing-v2.md)。
+下列是檢查當下的**未提交工作區**，與上面安裝包原生行為分開看。相關設計見 [向量匯入相容性 PRD](../prd/vector-import-compatibility.md)。
 
 - `I/vectorImport/prepareSvg.ts:13–75` 負責編碼、命名空間、根節點與部分實體宣告檢查。`svgViewport.ts:3–72` 檢查 viewBox、由已知實體邊推算缺邊。`svgReferences.ts:11–110` 處理本地 href、晚出現的 defs 與保留大小寫的漸層別名。
 - `I/vectorImport/layerTransforms.ts:3–69` 只對符合條件的純外層群組搬移變形，`I/importSvg/index.tsx:186–190,271–273` 按模式挑選上傳副本。對 CSS transform、遮罩與引用交錯的情境仍需另外驗證。
