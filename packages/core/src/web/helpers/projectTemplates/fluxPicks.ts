@@ -6189,12 +6189,12 @@ export const fluxPicks: AuthoredTemplate[] = [
     titleKey: 'layered_toy_car',
     variants: [
       {
-        checksum: 'd916412ba9c2640a9db1900070bf4f924bb1a921a1172f7684ff4a1bc1f953b0',
+        checksum: '1ef2398dab792642e5e11c7f1191000efce7d230c4c65754fba6142ffab3e63f',
         id: 'beamo',
         layers: [
-          { name: 'Engrave 2', operation: 'engrave' },
-          { name: 'Score 2', operation: 'score' },
-          { name: 'Cut 2', operation: 'cut' },
+          { name: 'Engrave', operation: 'engrave' },
+          { name: 'Score', operation: 'score' },
+          { name: 'Cut', operation: 'cut' },
           { name: 'Engrave', operation: 'engrave' },
           { name: 'Score', operation: 'score' },
           { name: 'Cut', operation: 'cut' },

@@ -713,6 +713,38 @@
       {"cuts": [4], "name": "Forehead and muzzle", "position": [-0.08, 25.9, 10.5], "rotation": [0, 0, 0.0, 1.0], "thickness": 3, "color": "#efcb97"}
     ]
   },
+  "layered-toy-car": {
+    "variant": "hexa",
+    "checksum": "7d8bcc479805b7c4d4250196c7ee3a2488faa021d671859a4ec613dd0e91844d",
+    "parts": [
+      {"name": "Body 1", "cuts": [7], "position": [4.32, -17.585, 21.0], "rotation": [0.0, -0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#c68d55"},
+      {"name": "Body 2", "cuts": [1], "position": [4.454, -13.18875, 20.911], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#c68d55"},
+      {"name": "Body 3", "cuts": [2], "position": [4.452, -8.7925, 20.913], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#c68d55"},
+      {"name": "Body 4", "cuts": [4], "position": [4.46, -4.39625, 20.916], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#c68d55"},
+      {"name": "Body 5", "cuts": [0], "position": [4.4925, 0.0, 20.8795], "rotation": [0.0, -0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#c68d55"},
+      {"name": "Body 6", "cuts": [5], "position": [4.458, 4.39625, 20.9125], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#c68d55"},
+      {"name": "Body 7", "cuts": [6], "position": [4.4535, 8.7925, 20.9325], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#c68d55"},
+      {"name": "Body 8", "cuts": [3], "position": [4.449, 13.18875, 20.915], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#c68d55"},
+      {"name": "Body 9", "cuts": [8], "position": [4.32, 17.585, 21.001], "rotation": [0.0, -0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#c68d55"},
+      {"name": "Left door", "cuts": [9], "position": [4.899, -21.98125, 21.41], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#d09c62"},
+      {"name": "Wheel 22", "cuts": [22], "position": [-40.151, -21.98125, 9.523], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#a76a3c"},
+      {"name": "Wheel 23", "cuts": [23], "position": [40.144, -21.98125, 9.389], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#a76a3c"},
+      {"name": "Right door", "cuts": [10], "position": [4.869, 21.98125, 21.42], "rotation": [0.0, 0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#d09c62"},
+      {"name": "Wheel 17", "cuts": [17], "position": [-40.141, 21.98125, 9.518], "rotation": [0.0, 0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#a76a3c"},
+      {"name": "Wheel 16", "cuts": [16], "position": [40.144, 21.98125, 9.384], "rotation": [0.0, 0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#a76a3c"},
+      {"name": "Right fender", "cuts": [11], "position": [6.153, 26.3775, 16.751], "rotation": [0.0, -0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#d09c62"},
+      {"name": "Wheel 20", "cuts": [20], "position": [-40.147, 26.3775, 9.494], "rotation": [0.0, -0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#70412b"},
+      {"name": "Hub 20", "cuts": [21], "position": [-40.125, 26.3775, 9.487], "rotation": [0.0, -0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#d6ae73"},
+      {"name": "Wheel 24", "cuts": [24], "position": [40.138, 26.3775, 9.39], "rotation": [0.0, -0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#70412b"},
+      {"name": "Hub 24", "cuts": [25], "position": [40.125, 26.3775, 9.313], "rotation": [0.0, -0.70710678, 0.70710678, 0.0], "thickness": 4.39625, "color": "#d6ae73"},
+      {"name": "Left fender", "cuts": [12], "position": [6.202, -26.3775, 16.741], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#d09c62"},
+      {"name": "Wheel 26", "cuts": [26], "position": [-40.108, -26.3775, 9.56], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#70412b"},
+      {"name": "Hub 26", "cuts": [27], "position": [-40.125, -26.3775, 9.487], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#d6ae73"},
+      {"name": "Wheel 18", "cuts": [18], "position": [40.152, -26.3775, 9.346], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#70412b"},
+      {"name": "Hub 18", "cuts": [19], "position": [40.125, -26.3775, 9.313], "rotation": [0.70710678, -0.0, -0.0, 0.70710678], "thickness": 4.39625, "color": "#d6ae73"},
+      {"name": "Spoiler", "cuts": [13, 14, 15], "position": [60.42582, -0.085, 30.082544], "rotation": [0.06959664, 0.06959664, 0.70367344, 0.70367344], "thickness": 4.39625, "color": "#663c25"}
+    ]
+  },
   "layered-world-map": {
     "variant": "hexa",
     "checksum": "eca3c205b7a90cae9086e335650d919c293fe8c9570ad49ad866d3b5a9f5765f",
