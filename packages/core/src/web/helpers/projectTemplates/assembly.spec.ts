@@ -90,6 +90,7 @@ const newTemplates = new Map([
   ['carved-storage-boxes', 46],
   ['christmas-tree-card-box', 13],
   ['fiddle-leaf-fig-plant', 33],
+  ['fraction-pizza-set', 14],
   ['jungle-coin-bank', 16],
   ['layered-toy-car', 26],
   ['mandala-wall-clock', 1],
@@ -193,6 +194,15 @@ it.each(cases)(
       expect(parts.filter(({ name }) => name.endsWith('card'))).toHaveLength(3);
     }
 
+    if (id === 'fraction-pizza-set') {
+      const toppings = parts.filter(({ name }) => name.startsWith('Topping '));
+
+      expect(parts.filter(({ name }) => name.startsWith('Crust '))).toHaveLength(6);
+      expect(toppings).toHaveLength(6);
+      expect(toppings.every((part) => part.sheets[0].contours.length === 4)).toBe(true);
+      expect(new Set(parts.map((part) => part.id)).size).toBe(14);
+    }
+
     if (id === 'mandala-wall-clock') {
       expect(parts[0].sheets[0].art?.paths).toHaveLength(20);
       expect(parts[0].sheets[0].uv?.length).toBe((parts[0].sheets[0].positions.length / 3) * 2);
@@ -211,7 +221,13 @@ it.each(cases)(
     if (process.env.BEAM_ASSEMBLY_REPORT === '1') console.info('REPORT', id, variant, parts.length, collisions.length);
 
     if (
-      ['animal-door-hangers', 'christmas-tree-card-box', 'enchanted-forest-lampshade', 'layered-toy-car'].includes(id) ||
+      [
+        'animal-door-hangers',
+        'christmas-tree-card-box',
+        'enchanted-forest-lampshade',
+        'fraction-pizza-set',
+        'layered-toy-car',
+      ].includes(id) ||
       samples.includes(id + '/' + variant)
     ) {
       expect(collisions).toEqual([]);
