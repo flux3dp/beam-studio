@@ -9,7 +9,15 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './index.module.scss';
 import type { DxfDrawingSize, DxfUnitChoice } from './utils';
-import { DXF_UNIT_FACTORS, getDecimalSeparator, INSUNITS_TO_UNIT, isMeasurable, parseScale, UNIT_ORDER } from './utils';
+import {
+  DXF_UNIT_FACTORS,
+  getDecimalSeparator,
+  INSUNITS_CUSTOM_MM,
+  INSUNITS_TO_UNIT,
+  isMeasurable,
+  parseScale,
+  UNIT_ORDER,
+} from './utils';
 
 export type { DxfDrawingSize } from './utils';
 
@@ -36,9 +44,10 @@ const DxfUnitDialog = ({ bbox, insunits, onCancel, onOk }: DxfUnitDialogProps): 
     }
   }, [locale]);
   const headerUnit = insunits === undefined ? undefined : INSUNITS_TO_UNIT[insunits];
-  const [unit, setUnit] = useState<DxfUnitChoice>(headerUnit ?? 'mm');
+  const headerScale = insunits === undefined ? undefined : INSUNITS_CUSTOM_MM[insunits];
+  const [unit, setUnit] = useState<DxfUnitChoice>(headerUnit ?? (headerScale ? 'custom' : 'mm'));
   const [hasPickedUnit, setHasPickedUnit] = useState(false);
-  const [customText, setCustomText] = useState<null | string>(null);
+  const [customText, setCustomText] = useState<null | string>(headerScale?.replace('.', decimalSeparator) ?? null);
   const isSettledRef = useRef(false);
   const selectRef = useRef<RefSelectProps>(null);
   const idPrefix = useId();
@@ -51,7 +60,7 @@ const DxfUnitDialog = ({ bbox, insunits, onCancel, onOk }: DxfUnitDialogProps): 
   const isMeasured = isMeasurable(bbox);
   const size = factor !== null && isMeasured ? { height: bbox.height * factor, width: bbox.width * factor } : null;
   const isValid = factor !== null && (!size || (Number.isFinite(size.width) && Number.isFinite(size.height)));
-  const showHint = !headerUnit && !hasPickedUnit;
+  const showHint = !headerUnit && !headerScale && !hasPickedUnit;
 
   // After the Modal has opened (and moved focus into itself), start on the unit picker
   useEffect(() => {

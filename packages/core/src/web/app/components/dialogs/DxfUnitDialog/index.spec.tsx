@@ -39,6 +39,32 @@ describe('test DxfUnitDialog', () => {
     expect(queryByText(t.check_unit)).not.toBeInTheDocument();
   });
 
+  it.each([
+    [8, '0.0000254'],
+    [9, '0.0254'],
+    [10, '914.4'],
+    [11, '0.0000001'],
+    [12, '0.000001'],
+    [13, '0.001'],
+    [14, '100'],
+  ])('offers an editable millimetre conversion for $INSUNITS %s', (insunits, scale) => {
+    const { getByLabelText, okButton, onOk, queryByText } = renderDialog(insunits);
+
+    expect(getByLabelText(t.custom_scale)).toHaveValue(scale);
+    expect(queryByText(t.check_unit)).not.toBeInTheDocument();
+    fireEvent.click(okButton());
+    expect(onOk).toHaveBeenCalledWith(Number(scale));
+  });
+
+  it('shows 1000 mils as 25.4 mm while allowing a different scale', () => {
+    const { getByLabelText, getByText, okButton, onOk } = renderDialog(9, { height: 500, width: 1000 });
+
+    expect(getByText('Size after import (width × height): 25.4 × 12.7 mm')).toBeInTheDocument();
+    fireEvent.change(getByLabelText(t.custom_scale), { target: { value: '0.5' } });
+    fireEvent.click(okButton());
+    expect(onOk).toHaveBeenCalledWith(0.5);
+  });
+
   it.each([undefined, 0, 3])('starts on millimetres with the unit check hint for $INSUNITS %s', (insunits) => {
     const { chooseUnit, getByRole, getByText, queryByText } = renderDialog(insunits);
     const select = getByRole('combobox', { name: t.drawing_unit });

@@ -30,7 +30,9 @@ export const getImportFileType = (file: File, path?: string): ImportFileType => 
 
   if (name.endsWith('.bvg')) return 'bvg';
 
-  if (name.endsWith('.dxf')) return 'dxf';
+  if (name.endsWith('.dxf') || path?.toLowerCase().endsWith('.dxf')) return 'dxf';
+
+  if (name.endsWith('.svg') || path?.toLowerCase().endsWith('.svg')) return 'svg';
 
   if (name.endsWith('.stl')) return 'stl';
 

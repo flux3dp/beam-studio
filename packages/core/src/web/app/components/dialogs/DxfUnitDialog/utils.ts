@@ -7,6 +7,17 @@ export type DxfUnitChoice = 'custom' | DxfUnit;
 /** DXF header $INSUNITS codes the picker can name */
 export const INSUNITS_TO_UNIT: Record<number, DxfUnit> = { 1: 'in', 2: 'ft', 4: 'mm', 5: 'cm', 6: 'm' };
 
+/** Exact custom scales for smaller drawing units. Decimal text also covers angstroms without exponents. */
+export const INSUNITS_CUSTOM_MM: Partial<Record<number, string>> = {
+  8: '0.0000254', // microinch
+  9: '0.0254', // mil
+  10: '914.4', // yard
+  11: '0.0000001', // angstrom
+  12: '0.000001', // nanometre
+  13: '0.001', // micrometre
+  14: '100', // decimetre
+};
+
 /** The order the picker lists the units in */
 export const UNIT_ORDER: DxfUnitChoice[] = ['mm', 'cm', 'm', 'in', 'ft', 'custom'];
 

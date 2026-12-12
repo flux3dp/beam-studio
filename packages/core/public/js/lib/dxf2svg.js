@@ -104,55 +104,66 @@
 
   var cloneDeep = require('lodash.clonedeep');
 
-  var logger = require('./util/logger');
+  // Both the size preview and final paths must expand the same block instances.
+  module.exports = function (parseResult, skipped = new Set()) {
+    const blocks = new Map(parseResult.blocks.map(block => [block.name?.toUpperCase(), block]));
+    const active = new Set();
+    const result = [];
+    let instances = 0;
 
-  module.exports = function (parseResult) {
-    var blocksByName = parseResult.blocks.reduce(function (acc, b) {
-      acc[b.name] = b;
-      return acc;
-    }, {});
-
-    var gatherEntities = function gatherEntities(entities, transforms) {
-      var current = [];
-      entities.forEach(function (e) {
-        if (e.type === 'INSERT') {
-          var insert = e;
-          var block = blocksByName[insert.block];
-          if (!block) {
-            logger.error('no block found for insert. block:', insert.block);
-            return;
-          }
-          var t = {
-            x: insert.x + block.x,
-            y: insert.y + block.y,
-            xScale: insert.xscale,
-            yScale: insert.yscale,
-            rotation: insert.rotation
-            // Add the insert transform and recursively add entities
-          };var transforms2 = transforms.slice(0);
-          transforms2.push(t);
-
-          // Use the insert layer
-          var blockEntities = block.entities.map(function (be) {
-            var be2 = cloneDeep(be);
-            be2.layer = insert.layer;
-            return be2;
-          });
-          current = current.concat(gatherEntities(blockEntities, transforms2));
-        } else {
-          // Top-level entity. Clone and add the transforms
-          // The transforms are reversed so they occur in
-          // order of application - i.e. the transform of the
-          // top-level insert is applied last
-          var e2 = cloneDeep(e);
-          e2.transforms = transforms.slice().reverse();
-          current.push(e2);
+    function gather(entities, transforms, parentLayer) {
+      for (const type of entities.skipped || []) skipped.add(type);
+      for (const entity of entities) {
+        const layer = parentLayer ?? entity.layer ?? '0';
+        if (entity.type !== 'INSERT') {
+          if (transforms.length && result.length >= 100000) throw new Error('DXF block expansion too large');
+          const copy = cloneDeep(entity);
+          copy.layer = layer;
+          copy.transforms = transforms;
+          result.push(copy);
+          continue;
         }
-      });
-      return current;
-    };
 
-    return gatherEntities(parseResult.entities, []);
+        const block = blocks.get(entity.block?.toUpperCase());
+        if (!block?.entities) {
+          skipped.add('INSERT');
+          continue;
+        }
+        if (active.has(block) || active.size >= 64) throw new Error('Invalid nested DXF block');
+        const columns = entity.columnCount ?? 1;
+        const rows = entity.rowCount ?? 1;
+        instances += columns * rows;
+        if (!Number.isSafeInteger(instances) || columns < 1 || rows < 1 || instances > 100000) {
+          throw new Error('Invalid DXF array dimensions');
+        }
+
+        const xScale = entity.xscale ?? 1;
+        const yScale = entity.yscale ?? 1;
+        const rotation = entity.rotation ?? 0;
+        const angle = rotation * Math.PI / 180;
+        const cos = Math.cos(angle);
+        const sin = Math.sin(angle);
+        // OCS with a reversed normal reflects the X axis after rotation and translation.
+        const sign = entity.zExtrusion === -1 ? -1 : 1;
+        active.add(block);
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < columns; col++) {
+            // Grid spacing rotates with the block but is already in drawing units.
+            const dx = col * (entity.columnSpacing ?? 0) - (block.x ?? 0) * xScale;
+            const dy = row * (entity.rowSpacing ?? 0) - (block.y ?? 0) * yScale;
+            const transform = {
+              x: sign * ((entity.x ?? 0) + dx * cos - dy * sin),
+              y: (entity.y ?? 0) + dx * sin + dy * cos,
+              xScale: sign * xScale, yScale, rotation: sign * rotation
+            };
+            gather(block.entities, [transform, ...transforms], layer);
+          }
+        }
+        active.delete(block);
+      }
+    }
+    gather(parseResult.entities, []);
+    return result;
   };
   },{"./util/logger":27,"lodash.clonedeep":37}],4:[function(require,module,exports){
   'use strict';
@@ -191,10 +202,14 @@
 
     // Start point
     var points = [];
-    let r = Math.sqrt(rx * ry);
-    var dTheta = Math.PI * 2 / (72 * Math.max(r, 1));
-    var EPS = 1e-6;
-    for (var theta = start; theta < end - EPS; theta += dTheta) {
+    // These points only measure bounds. Output uses cubic Béziers regardless of radius.
+    const steps = Math.min(4096, 4 * Math.ceil(18 * Math.max(Math.sqrt(rx * ry), 1)));
+    const dTheta = Math.PI * 2 / steps;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || Math.abs(end - start) > Math.PI * 2 + 1e-6) {
+      throw new Error('Invalid DXF arc');
+    }
+    for (let index = 0; index < steps && start + index * dTheta < end - 1e-6; index++) {
+      const theta = start + index * dTheta;
       points.push([Math.cos(theta) * rx, Math.sin(theta) * ry]);
     }
     points.push([Math.cos(end) * rx, Math.sin(end) * ry]);
@@ -386,12 +401,12 @@
       var type = tuple[0];
       var value = tuple[1];
 
-      if (value === 'BLOCK') {
+      if (type === 0 && value === 'BLOCK') {
         state = 'block';
         block = {};
         entitiesTuples = [];
         blocks.push(block);
-      } else if (value === 'ENDBLK') {
+      } else if (type === 0 && value === 'ENDBLK') {
         if (state === 'entities') {
           block.entities = (0, _entities2.default)(entitiesTuples);
         } else {
@@ -515,7 +530,13 @@
       var entityType = tuples[0][1];
       var contentTuples = tuples.slice(1);
 
-      if (handlers.hasOwnProperty(entityType)) {
+      if (entityType === 'SEQEND') {
+        currentPolyline = undefined;
+      } else if (['POINT', 'MTEXT', 'SOLID'].includes(entityType) || !handlers.hasOwnProperty(entityType)) {
+        // Report skipped types only for entities in model space or a referenced block.
+        if (!entities.skipped) entities.skipped = new Set();
+        entities.skipped.add(entityType);
+      } else {
         var e = handlers[entityType].process(contentTuples);
         // "POLYLINE" cannot be parsed in isolation, it is followed by
         // N "VERTEX" entities and ended with a "SEQEND" entity.
@@ -530,14 +551,10 @@
           } else {
             _logger2.default.error('ignoring invalid VERTEX entity');
           }
-        } else if (entityType === 'SEQEND') {
-          currentPolyline = undefined;
         } else {
           // All other entities
           entities.push(e);
         }
-      } else {
-        _logger2.default.warn('unsupported type in ENTITIES section:', entityType);
       }
     });
 
@@ -750,7 +767,7 @@
       }
       return entity;
     }, {
-      type: TYPE
+      type: TYPE, startAngle: 0, endAngle: Math.PI * 2
     });
   };
 
@@ -1492,12 +1509,11 @@
     var tableGroups = [];
     var tableTuples = void 0;
     tuples.forEach(function (tuple) {
-      // const type = tuple[0];
       var value = tuple[1];
-      if (value === 'TABLE') {
+      if (tuple[0] === 0 && value === 'TABLE') {
         tableTuples = [];
         tableGroups.push(tableTuples);
-      } else if (value === 'ENDTAB') {
+      } else if (tuple[0] === 0 && value === 'ENDTAB') {
         tableGroups.push(tableTuples);
       } else {
         tableTuples.push(tuple);
@@ -1882,7 +1898,6 @@
           });
         }
       } else if (type === 'ELLIPSE') {
-        console.log(entity);
         const {x, y, startAngle, endAngle, axisRatio, majorX, majorY, extrusionZ, transforms} = entity;
         const rx = Math.sqrt(majorX * majorX + majorY * majorY);
         const ry = axisRatio * rx;
@@ -2017,7 +2032,8 @@
     if (scale == null) {
       scale = 1;
     }
-    var entities = (0, _denormalise2.default)(parsed);
+    const skipped = new Set();
+    var entities = (0, _denormalise2.default)(parsed, skipped);
     var polylines = entities.map(function (e) {
       return (0, _entityToPolyline2.default)(e);
     });
@@ -2030,7 +2046,7 @@
     });
     let pathSegs = entitiesToPathSegs(entities, polylines);
     pathSegs = pathSegs.map(pathSeg => reducePathSeg(pathSeg));
-    var outputLayers = {};
+    var outputLayers = Object.create(null);
     function getLayerColor(entity) {
       try {
           var layerTable = parsed.tables.layers[entity.layer];
@@ -2086,7 +2102,7 @@
     svgString += ' preserveAspectRatio="xMinYMin meet"';
     svgString += ' viewBox="' + -1 + ' ' + -1 + ' ' + (bbox.width + 1) + ' ' + (bbox.height + 1) + '"';
     svgString += ' width="' + (bbox.width + 2) + '" height="' + (bbox.height + 2) + '">' + groupContents.join('') + '</svg>';
-    return {svg: _prettyData.pd.xml(svgString), outputLayers, bbox};
+    return {svg: _prettyData.pd.xml(svgString), outputLayers, bbox, skipped: Array.from(skipped)};
   };
   },{"./BoundingBox":1,"./denormalise":3,"./entityToPolyline":4,"./util/colors":25,"./util/logger":27,"pretty-data":41}],25:[function(require,module,exports){
   "use strict";

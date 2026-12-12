@@ -22,6 +22,24 @@ import undoManager from '../../history/undoManager';
 import { getBBox } from '../../utils/getBBox';
 import { setHref } from '../../utils/href';
 
+import { readDxf } from './vectorImport/readDxf';
+
+interface DxfDrawing {
+  entities: unknown[] & { skipped?: Set<string> };
+  header?: { insunits?: number };
+}
+
+interface DxfOutput {
+  bbox: DxfDrawingSize;
+  outputLayers: Record<string, { paths: string[]; rgbCode: string }>;
+  skipped?: string[];
+}
+
+interface DxfConverter {
+  parseString: (text: string) => DxfDrawing | null;
+  toSVG: (parsed: DxfDrawing, scale: number) => DxfOutput;
+}
+
 let svgCanvas: ISVGCanvas;
 
 getSVGAsync((globalSVG) => {
@@ -39,65 +57,50 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
     alert: tAlert,
     beambox: { popup: t },
   } = i18n.lang;
-  const Dxf2Svg = await requirejsHelper('dxf2svg');
-  const parsed = await new Promise<any>((resolve) => {
-    const reader = new FileReader();
+  const fail = (message: string): 'failed' => {
+    alertCaller.popById('skip_dxf_version_warning');
+    progressCaller.popById('loading_image');
 
-    reader.onloadend = (evt) => {
-      if (!alertConfig.read('skip_dxf_version_warning')) {
-        const autoCadVersionMatch = (evt.target?.result as string).match(/AC\d+/);
+    if (!silent) alertCaller.popUpError({ message });
 
-        if (autoCadVersionMatch) {
-          const autoCadVersion = autoCadVersionMatch[0].substring(2, autoCadVersionMatch[0].length);
+    return 'failed';
+  };
+  const unsupported = (types: Iterable<string>) =>
+    [t.not_support_object_type, Array.from(types).sort().join(', ')].join('\n');
 
-          if (autoCadVersion !== '1027') {
-            alertCaller.popUp({
-              checkbox: {
-                callbacks: () => alertConfig.write('skip_dxf_version_warning', true),
-                text: tAlert.dont_show_again,
-              },
-              id: 'skip_dxf_version_warning',
-              message: t.dxf_version_waring,
-              type: alertConstants.SHOW_POPUP_WARNING,
-            });
-          }
-        }
-      }
+  const Dxf2Svg: DxfConverter = await requirejsHelper('dxf2svg');
+  let parsed: DxfDrawing | null;
+  let version: string | undefined;
 
-      let parsed: any = null;
+  try {
+    const drawing = await readDxf(file);
 
-      try {
-        parsed = Dxf2Svg.parseString(evt.target?.result);
-      } catch (error) {
-        // a broken file must end in the parse error, not leave the import waiting forever
-        console.error('Failed to parse DXF:', error);
-      }
+    version = drawing.version;
+    parsed = Dxf2Svg.parseString(drawing.text);
+  } catch (error) {
+    console.error('Failed to read DXF:', error);
 
-      resolve(parsed);
-    };
-    reader.readAsText(file);
-  });
+    return fail(t.import_dxf.parse_error);
+  }
+
+  if (!parsed) return fail(t.import_dxf.parse_error);
+
+  if (!parsed.entities?.length) {
+    return fail(parsed.entities?.skipped?.size ? unsupported(parsed.entities.skipped) : t.import_dxf.empty);
+  }
 
   progressCaller.popById('loading_image');
 
-  if (!parsed) {
-    alertCaller.popById('skip_dxf_version_warning');
-
-    if (!silent) {
-      alertCaller.popUpError({ message: t.import_dxf.parse_error });
-    }
-
-    return 'failed';
-  }
-
-  if (!parsed.entities || !parsed.entities.length) {
-    alertCaller.popById('skip_dxf_version_warning');
-
-    if (!silent) {
-      alertCaller.popUpError({ message: t.import_dxf.empty });
-    }
-
-    return 'failed';
+  if (version && version !== 'AC1027' && !alertConfig.read('skip_dxf_version_warning')) {
+    alertCaller.popUp({
+      checkbox: {
+        callbacks: () => alertConfig.write('skip_dxf_version_warning', true),
+        text: tAlert.dont_show_again,
+      },
+      id: 'skip_dxf_version_warning',
+      message: t.dxf_version_waring,
+      type: alertConstants.SHOW_POPUP_WARNING,
+    });
   }
 
   const insunits = parsed.header?.insunits;
@@ -127,7 +130,36 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
     id: 'loading_image',
   });
 
-  const { bbox, outputLayers } = Dxf2Svg.toSVG(parsed, unitLength * 10);
+  let converted: DxfOutput;
+
+  try {
+    converted = Dxf2Svg.toSVG(parsed, unitLength * 10);
+  } catch (error) {
+    console.error('Failed to convert DXF:', error);
+
+    return fail(t.import_dxf.parse_error);
+  }
+
+  const { bbox, outputLayers, skipped = [] } = converted;
+  const layerNames = Object.keys(outputLayers);
+
+  if (!layerNames.length) return fail(skipped.length ? unsupported(skipped) : t.import_dxf.empty);
+
+  if (
+    !Number.isFinite(bbox.width) ||
+    !Number.isFinite(bbox.height) ||
+    (bbox.width <= 0 && bbox.height <= 0) ||
+    Object.values(outputLayers).some(
+      ({ paths }) => !paths.length || paths.some((path) => /NaN|Infinity|undefined|d=""/.test(path)),
+    )
+  ) {
+    return fail(t.import_dxf.parse_error);
+  }
+
+  if (skipped.length) {
+    alertCaller.popUp({ message: unsupported(skipped), type: alertConstants.SHOW_POPUP_WARNING });
+  }
+
   const { height, width } = workareaManager;
 
   if (!alertConfig.read('skip_dxf_oversize_warning') && (bbox.width > width || bbox.height > height)) {
@@ -145,7 +177,6 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
   }
 
   const batchCmd = HistoryCommandFactory.createBatchCommand('Import DXF');
-  const layerNames = Object.keys(outputLayers);
   // the layers that took the parts, by key, for the selection
   const importedLayers: string[] = [];
   const promises = [];

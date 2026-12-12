@@ -8,8 +8,8 @@ describe('upload tools', () => {
     cy.uploadFile('flux.png', 'image/png');
     cy.get('#svg_1').should('exist');
     cy.showPanel('objects');
-    cy.get('#w_size').should('have.value', '300');
-    cy.get('#h_size').should('have.value', '210');
+    cy.get('#w_size').should(($input) => expect(Number($input.val())).to.equal(300));
+    cy.get('#h_size').should(($input) => expect(Number($input.val())).to.equal(210));
   });
 
   it('upload jpg', () => {
@@ -17,8 +17,8 @@ describe('upload tools', () => {
     cy.uploadFile('map.jpg', 'image/jpg');
     cy.get('#svg_1').should('exist');
     cy.showPanel('objects');
-    cy.get('#w_size').should('have.value', '553');
-    cy.get('#h_size').should('have.value', '387.9');
+    cy.get('#w_size').should(($input) => expect(Number($input.val())).to.equal(553));
+    cy.get('#h_size').should(($input) => expect(Number($input.val())).to.equal(387.9));
   });
 
   it('upload dxf', () => {
@@ -28,11 +28,13 @@ describe('upload tools', () => {
       .contains('OK')
       .should('be.exist')
       .click();
-    cy.contains('.ant-modal-content', 'Please enter the Unit of your file (in mm)')
+    cy.contains('.ant-modal-content', 'Drawing unit')
       .contains('OK')
       .should('be.exist')
       .click();
     cy.contains('.ant-modal-content', 'Drawing size is out of the work area.').contains('OK').should('be.exist').click();
+    // The basket includes CAD dimensions alongside the usable outline.
+    cy.contains('.ant-modal-content', 'DIMENSION').contains('OK').click();
     cy.get('#svg_1').should('exist');
     cy.get('svg#svgcontent').trigger('mousedown', 200, 200, { force: true });
     cy.get('svg#svgcontent').trigger('mousemove', 400, 400, { force: true });
@@ -55,17 +57,17 @@ describe('upload tools', () => {
     cy.landingEditor();
     cy.changeWorkarea('Ador');
     cy.get(`div[class*="${moduleBlockPrefix}select"]`).as('module');
-    cy.get('@module').should('have.text', '20W Diode Laser');
+    cy.get('@module').find('.ant-select-selection-item').should('have.text', '20W Diode Laser');
     cy.get(`div[class*="${moduleBlockPrefix}select"] > .ant-select-selector`).click();
     cy.get('.ant-select-item-option-content').contains('Printing').click();
     cy.get('.ant-modal-title').contains('Switch to Printing?').should('exist');
     cy.get('button.ant-btn').contains('Confirm').should('exist').click();
-    cy.get('@module').should('have.text', 'Printing');
+    cy.get('@module').find('.ant-select-selection-item').should('have.text', 'Printing');
     cy.uploadFile('laser.beam');
     // the module change is an unsaved edit, so opening a scene asks first
     cy.contains('button span', "Don't Save").click();
     cy.get(`div[class*="${layerListPrefix}row"]`).should('have.attr', 'data-layer', '預設圖層');
-    cy.get('@module').should('have.text', '20W Diode Laser');
+    cy.get('@module').find('.ant-select-selection-item').should('have.text', '20W Diode Laser');
   });
 
   it('upload printing beam to beamseries', () => {

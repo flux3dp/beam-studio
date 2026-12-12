@@ -17,6 +17,8 @@ describe('test getImportFileType', () => {
     ['drawing.dxf', '', 'dxf'],
     ['model.stl', '', 'stl'],
     ['logo.svg', 'image/svg+xml', 'svg'],
+    ['drawing.SVG', '', 'svg'],
+    ['art.svg', 'application/octet-stream', 'svg'],
     ['drawing', 'image/vnd.dxf', 'dxf'],
     ['photo.jpg', 'image/jpeg', 'bitmap'],
     ['presets.json', 'application/json', 'json'],
@@ -28,6 +30,8 @@ describe('test getImportFileType', () => {
   });
 
   test('uses the path where the name has no extension', () => {
+    expect(getImportFileType(file('vector'), '/Users/me/Artwork.SvG')).toBe('svg');
+    expect(getImportFileType(file('vector'), '/Users/me/Artwork.DXF')).toBe('dxf');
     expect(getImportFileType(file('artwork'), '/Users/me/Artwork.AI')).toBe('ai');
     expect(getImportFileType(file('manual'), '/Users/me/manual.pdf')).toBe('pdf');
   });

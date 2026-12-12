@@ -1,0 +1,133 @@
+# Vector file import compatibility
+
+| Field | Value |
+| --- | --- |
+| Status | Implemented locally, 252 targeted Jest tests passed on 2026-12-12 |
+| Author | Codex |
+| Created | 2026-12-12 |
+| Target product | Beam Studio desktop and web |
+| Owner area | Editor file import |
+| Related code | `packages/core/src/web/app/svgedit/operations/import/`, `packages/core/src/web/app/svgedit/operations/parseSvg.ts`, `packages/core/public/js/lib/dxf2svg.js` |
+| External repos | FLUXGhost provides SVG division. Its API is unchanged. |
+
+## Summary
+
+Preserve vector geometry, units, layer identity and internal references when importing files from different drawing and CAD applications. Fail visibly when an input cannot supply artwork.
+
+## Background and current state
+
+Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unless otherwise specified.
+
+- `import/getImportFileType.ts` relies on the SVG MIME type. The file picker can supply a filename with an empty type.
+- `import/importSvg/index.tsx` checks XML and complexity, then sends the original bytes to `import/importSvg/utils/uploadAndDivideSvg.ts`. The web and desktop client in `packages/core/src/web/helpers/api/svg-laser-parser.ts` checks linked images before upload. FLUXGhost divides by layer or by strokes and fills. `import/importSvg/utils/processOutputData.ts` prepares parts before `import/importSvgString.ts` calls the editor sanitizer and `parseSvg.ts`. The latter splits viewBox on single spaces and copies referenced shapes without their instance transforms in color mode.
+- Real examples include [Illustrator namespace entities and a switch](https://sources.debian.org/src/openclipart2/2.0%2Bdfsg-1/clipart/fattymattybrewing/fattymattybrewing_Hop_Cone_Color_Illustration_by_Fatty_Matty_Brewing.svg) and [Affinity percentage viewports and Serif attributes](https://github.com/perpetual-education/affinity-svg-export-notes). The [SVG viewport transform](https://www.w3.org/TR/SVG2/coords.html#ComputingAViewportsTransform) and [local use references](https://www.w3.org/TR/SVG2/struct.html#UseElement) define the geometry.
+- `import/importDxf.ts` reads all drawings as UTF-8 and looks for AC digits anywhere. [Older DXF versions use code pages](https://ezdxf.readthedocs.io/en/stable/dxfinternals/fileencoding.html). The shared converter in `packages/core/public/js/lib/dxf2svg.js` matches untrimmed group values, adds a block base to its insertion point and ignores row and column counts. [DXF INSERT](https://ezdxf.readthedocs.io/en/stable/blocks/insert.html) places the base point at the insertion point and can request a grid. The importer also records success when conversion produces no layers.
+
+## Goals and non-goals
+
+- Normalize recoverable SVG syntax before division, preserve existing layer choices and avoid altering already valid physical scales.
+- Make 2D DXF import predictable across padded ASCII exports, legacy encodings, nested blocks and arrays. Report skipped entity types and prevent empty imports.
+- Keep the existing raster, PDF conversion, native scene, task generation and undo contracts. Binary DXF, general 3D CAD projection, new CAD text outlines and a complete CSS implementation are outside this change.
+
+## Scenarios
+
+1. Drag an SVG saved by Illustrator, Affinity, CorelDRAW or Inkscape into the editor.
+2. Import a file with multiple local references in different positions and a shared style or clipping definition.
+3. Import or paste DXF drawing text with non-ASCII layers or an atypical header.
+4. Open CAD drawings that use repeated blocks, unusual dimensions or unsupported objects.
+
+## Acceptance criteria
+
+1. Drop a file named `art.SVG` with an empty MIME type. Accept a leading BOM or whitespace before the XML declaration, a missing default SVG namespace, an undeclared common link prefix, and a comma or whitespace separated viewBox. Preserve a physical width and derive an omitted proportional height from the viewBox. Keep the source guide and the large-input prompt. Reject incomplete XML, non-SVG roots and invalid viewBox dimensions before upload.
+2. Select each layering mode on artwork containing CSS in CDATA, a shared definition and SVG 2 href instances. Both instances retain their coordinates, presentation and transforms. Drawing definitions must never become extra visible paths. Preserve local gradient, clip and mask references. An unsupported external use must never become a local link. A classic Illustrator switch must retain the SVG fallback. Import a full-page 20 × 10 mm gradient rectangle and verify 20 × 10 mm, even when the divider represents it with a 24 × 12 mm overscan rectangle. A user-defined oversize rectangle, transformed shape or path remains unchanged. With a 72 × 36 viewport, import a path starting at x=1 in named group A inside an anonymous translate(5 0) group and a sibling reference path starting at x=40. The separation must be 34 drawing units in By source layer and By color, including after the editor moves the selection to the origin. Keep relative image resolution and cancellation working.
+3. Select Import on an R12 or R2004 code-page drawing or a modern UTF-8 drawing. Verify the original layer name and the preview in selected units. For [INSUNITS codes 8 through 14](https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-DXF/files/GUID-A85E8E67-27CD-4C59-BE61-4DC9FADBE74A.htm), verify that Custom is prefilled in millimetres per unit and can be overridden. For instance, 1000 mils must preview at 25.4 mm. Whitespace or case differences in section markers and header keys must leave the preview intact. An AC number in an ordinary name must not trigger a version warning. Cancel leaves history untouched. Repeat with DXF clipboard text.
+4. Import a block with a nonzero base, rotation, scales and a repeated row or column. Measure both the size and the distance between copies. Confirm that layers with valid paths still load alongside a reported unsupported entity. A binary, unreadable, circular or wholly unsupported drawing should report failure and add no history or layer. Measuring an ordinary drawing still allows the user to override scale.
+
+## Must not change
+
+- `import/getImportFileType.ts` — `import/handleImportFile.ts` retains file type dispatch and developer-only script restrictions.
+- `import/importSvg/index.tsx` — `import/handleImportFile.ts` keeps SVG selection, cancellation and PDF/AI single or color import. The same source guides, warning thresholds and existing error dialogs remain available.
+- `import/importSvg/index.tsx` — `packages/core/src/web/helpers/api/ai-extension.ts` can still choose by-layer without a new dialog.
+- `import/importSvg/index.tsx` — `import/importStl/importSvgFile.ts` retains the preflight result and uses the same source normalization as 2D.
+- `import/importStl/importSvgFile.ts` — `import/handleImportFile.ts` keeps 3D eligibility, centering, mesh thickness and photo handling.
+- `parseSvg.ts` — `import/importSvgString.ts` keeps prepared document ownership, symbol factories, undo batches, the divider's canvas units, and image tracing.
+- `parseSvg.ts` — `import/importStl/importSvgFile.ts` retains the scale of divided parts used to generate a 3D extrusion.
+- `import/importDxf.ts` — `import/handleImportFile.ts` receives the existing imported, failed or cancelled result and owns final progress dismissal.
+- `import/importDxf.ts` — `import/importDxfFromClipboard.ts` retains single-paste handling, cancellation and the existing quiet failure contract.
+- `packages/core/public/js/lib/dxf2svg.js` — `import/importDxf.ts` receives the same parsed object, dimensions, layer colors and path arrays at the chosen scale in both runtimes.
+- `import/importSvg/utils/uploadAndDivideSvg.ts` — `import/importSvg/index.tsx` sends the original file for consent-based reporting and receives the existing record of blobs.
+- `import/importSvg/utils/uploadAndDivideSvg.ts` — `import/importStl/importSvgFile.ts` keeps single-layer division.
+- `packages/core/src/web/helpers/api/svg-laser-parser.ts` uploadPlainSVG — `import/importSvg/utils/uploadAndDivideSvg.ts` keeps linked-file checks relative to the original desktop file, warning preferences, command names and byte lengths. A rejected upload must resolve as a failure.
+- `packages/core/src/web/helpers/api/svg-laser-parser.ts` divideSVG — `import/importSvg/utils/uploadAndDivideSvg.ts` keeps layer division and bitmap offsets. A dropped connection must dismiss progress.
+- `packages/core/src/web/helpers/api/svg-laser-parser.ts` divideSVG — `packages/core/src/web/app/actions/beambox/font-funcs.ts` keeps the text outline scale, timeout and error result.
+- `import/importSvg/utils/processOutputData.ts` — `import/importSvg/index.tsx` retains dash normalization, layer names and a single history batch. Validate all XML parts before insertion.
+- `import/importSvg/utils/processOutputData.ts` — `import/importStl/importSvgFile.ts` keeps the existing bitmap separation and drawing scale.
+- `packages/core/src/web/app/components/dialogs/DxfUnitDialog/index.tsx` — `packages/core/src/web/app/actions/dialog-caller.tsx` retains the named unit choices, preview, custom input validation and single confirmation or cancellation.
+- `packages/core/src/web/app/components/dialogs/DxfUnitDialog/utils.ts` — `DxfUnitDialog/index.tsx` keeps the named scale map and locale decimal handling. Ambiguous drawings still show the unit check hint.
+- `apps/web/cypress/e2e/right-panel/svg-pdf-ai.spec.ts` — the Cypress right-panel suite keeps the three existing scenarios for printing layer color changes, laser color grouping and full-color module selection.
+
+- `apps/web/cypress/e2e/canvas/upload.spec.ts` — retain the exact expected physical sizes regardless of trailing zeroes. Use the current DXF unit dialog and retain the three project-opening checks.
+- `apps/web/cypress/support/commands.ts` changeWorkarea opens the current accessible Document Settings button. The following specs under `apps/web/cypress/e2e/` retain the same picker and optional save contract.
+  - `canvas/example-ador.spec.ts` — select the requested work area and honor the save flag.
+  - `canvas/upload-with-machine.spec.ts` — select the requested work area and honor the save flag.
+  - `canvas/upload.spec.ts` — select the requested work area and honor the save flag.
+  - `right-panel/ador-layer.spec.ts` — select the requested work area and honor the save flag.
+  - `right-panel/config-panel-warnings.spec.ts` — select the requested work area and honor the save flag.
+  - `right-panel/laser-panel.spec.ts` — select the requested work area and honor the save flag.
+  - `right-panel/printing-layer-color.spec.ts` — select the requested work area and honor the save flag.
+  - `right-panel/printing-toggles.spec.ts` — select the requested work area and honor the save flag.
+  - `right-panel/speed-limit-warning.spec.ts` — select the requested work area and honor the save flag.
+  - `right-panel/svg-laser-layering.spec.ts` — select the requested work area and honor the save flag.
+  - `right-panel/svg-pdf-ai.spec.ts` — select the requested work area and honor the save flag.
+  - `top-bar/boxgen.spec.ts` — select the requested work area and honor the save flag.
+  - `top-bar/document-modules.spec.ts` — select the requested work area and honor the save flag.
+  - `top-bar/document-workarea.spec.ts` — select the requested work area and honor the save flag.
+  - `top-bar/material-test-generator.spec.ts` — select the requested work area and honor the save flag.
+  - `top-bar/workarea-modules.spec.ts` — select the requested work area and honor the save flag.
+
+## Design
+
+A measurement with the local divider and a [CorelDRAW X8 export](https://gist.github.com/gagadagatika/ca8f64c9d2da30c373a36aaf53d17372) showed a 500 × 100 mm page becoming a 600 × 120 mm background. Correct only direct untransformed rectangles with the divider's fill syntax and exact four-sided 10% margin. Use the paired stroke viewport for precision if the fill surface was truncated to integer dimensions.
+
+The [Illustrator gradient fixture](https://gist.github.com/dirkschulze/cf6be96f3ef54f3cffbef8efca789f3c) produced zero fill paths on the local divider. Changing only the case of the referenced paint IDs brought back all three. Use lowercase paint aliases linked to the original gradients so CSS selectors and ID case remain intact.
+
+On the local FLUXGhost divider, extracting A from the example above discarded its ancestor transform. Its x coordinate changed from 21.167969 to 3.527344 canvas units. When dividing by layer, push transforms through otherwise empty anonymous wrappers onto their named children in outermost-first order. Leave the other modes, mixed-content wrappers, named ancestors, styles affecting transforms and independently reused layer groups untouched.
+
+Run compatibility checks at the native import boundary. Use the parsed document for source detection and complexity checks. Keep ordinary files unchanged and make a UTF-8 upload copy only when normalization is required. Prefer local href values, preserve referenced definitions and leave the editor sanitizer in place. Compute finite scale factors for divider output without changing the editor's canvas-unit convention.
+
+Read DXF bytes before converting to text. Normalize structural group pairs and decode escaped names before calling the bundled converter. Handle repeated insert transforms at the common geometry expansion point used for preview and import. Bound recursion and repeated expansion. Validate the final conversion before committing any layer or history.
+
+## Data contracts
+
+SVG preflight retains proceed, source and complexity counts and may provide a normalized upload file. No new saved attributes. DXF preserves the layer name, millimetres per drawing unit and conversion to 10 canvas units per millimetre. WebSocket commands and responses are unchanged.
+
+## Performance and packaging
+
+Reuse browser XML and decoding APIs. Keep local DXF conversion and the shared web and Electron library. Do not load external SVG resources for preflight. Use small, authored regression cases so automated tests run offline.
+
+## Rollout
+
+1. Land input handling, guarded geometry conversion and regression tests together.
+2. Verify representative real exports on web and desktop before release.
+
+## Open decisions
+
+1. ~~Replace the DXF library?~~ Keep its shared interface and make bounded fixes in place (2026-12-12).
+2. ~~Choose an SVG DPI based on the exporter?~~ Preserve the existing 72 dpi divider behavior for ambiguous files and use explicit physical units where available (2026-12-12).
+
+## Risks and follow-ups
+
+FLUXGhost owns rendering of styles, fonts and raster effects. Unimplemented CAD object classes still need conversion to outlines for full fidelity. Recheck any future replacement of the bundled converter against block transforms, Unicode names and the layer size preview.
+
+## Test plan
+
+1. Jest classification, preflight and XML normalization tests plus ordinary SVG and source-guide tests.
+2. Jest local reuse, geometry and style cases. Exercise layering and relative placement through the running app. Run `apps/web/cypress/e2e/right-panel/svg-pdf-ai.spec.ts` with a live divider for uppercase gradient IDs, physical dimensions and grouped styles and layers alongside the three existing scenarios.
+3. Jest real converter and dialog integration using old code pages, Unicode, padded groups, unit overrides and cancellation, plus clipboard regressions.
+4. Jest real block, array and invalid-geometry cases. Recheck existing SVG/3D and file routing tests in band.
+
+### Local verification on 2026-12-12
+
+- The 14 targeted Jest suites passed all 252 tests with `--runInBand`.
+- With the installed FLUXGhost divider, the Illustrator fixture returned all three gradients in both layering modes. The anonymous group and reference path had a separation of 119.941406 canvas units in both modes, from x=21.167969 to x=141.109375.
+- The [ezdxf array fixture](https://github.com/mozman/ezdxf/blob/0889ff120cc1dabb0a5d9ad2e2eec08d64da8854/examples_dxf/multi_insert_with_attribs.dxf) produced 50 paths on FLAGS, up from two. The existing `apps/web/cypress/fixtures/basket.dxf` retained its 522.17 × 465.52 drawing-unit bounds.
