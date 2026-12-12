@@ -114,8 +114,8 @@ const twBanner: IBanner = {
 };
 
 const naBanner: IBanner = {
-  image_desktop: 'core-img/welcome-page/banner_na_desktop.png',
-  image_mobile: 'core-img/welcome-page/banner_na_mobile.png',
+  image_desktop: 'core-img/welcome-page/banner_na_desktop.jpg',
+  image_mobile: 'core-img/welcome-page/banner_na_mobile.jpg',
   url: 'https://shop.flux3dp.com/',
 };
 

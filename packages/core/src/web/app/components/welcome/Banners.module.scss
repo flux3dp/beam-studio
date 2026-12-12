@@ -1,13 +1,13 @@
 @use '@core/styles/variables' as variables;
 
 .container {
+  position: relative;
   flex: none;
 }
 
 .viewport {
   overflow: clip;
   border-radius: 12px;
-  // the picture floats a little above the page, as it did before the arrows moved under it
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.06),
     0 6px 20px rgba(0, 0, 0, 0.1);
@@ -65,23 +65,28 @@
 }
 
 .controls {
-  margin-top: 8px;
+  position: absolute;
+  inset: 0 8px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
+  justify-content: space-between;
+  pointer-events: none;
 
-  // quiet round buttons: the theme gives them the blue edge and the faint blue wash under the pointer
   .prev,
   .next {
+    pointer-events: auto;
     width: 32px;
     height: 32px;
-    color: #595959;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    color: variables.$primary-gray;
+    background: rgba(white, 0.9);
+    border-color: transparent;
+    box-shadow: 0 2px 8px rgba(black, 0.16);
+
     &:focus-visible {
       outline: 2px solid variables.$focus-edge-color;
       outline-offset: 2px;
     }
+
     @media (max-width: 600px) {
       width: 44px;
       height: 44px;
@@ -90,22 +95,29 @@
 }
 
 .dots {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
   display: flex;
+  align-items: center;
   gap: 8px;
-  pointer-events: none;
+  padding: 4px 8px;
+  background: rgba(black, 0.42);
+  border-radius: 12px;
 
   .dot {
     width: 8px;
     height: 8px;
     border-radius: 4px;
-    background: #d9d9d9;
+    background: rgba(white, 0.55);
     transition:
       width 0.2s,
       background-color 0.2s;
 
     &.active {
       width: 20px;
-      background: #1677ff;
+      background: white;
     }
 
     @media (prefers-reduced-motion: reduce) {

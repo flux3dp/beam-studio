@@ -6,6 +6,7 @@ $header-height: 60px;
 
 .container {
   @include mixins.viewport-size;
+  --active-tab-surface: #484848;
   width: 100vw;
 
   .top-bar {
@@ -39,7 +40,7 @@ $header-height: 60px;
     height: $header-height;
     display: flex;
     align-items: center;
-    background-color: #484848;
+    background-color: var(--active-tab-surface);
     gap: 12px;
     padding: 0 32px;
     @media screen and (max-width: 600px) {
