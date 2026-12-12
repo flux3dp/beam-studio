@@ -1,0 +1,160 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+
+import { buildParts } from '@core/app/components/beambox/PathPreview/AssemblyLab/buildParts';
+import { detectCollisions } from '@core/app/components/beambox/PathPreview/AssemblyLab/collision';
+import { collisionInput } from '@core/app/components/beambox/PathPreview/AssemblyLab/kinematics';
+import { decode, encode, projectFor } from '@core/app/components/beambox/PathPreview/AssemblyLab/project';
+import { collectSources } from '@core/app/components/beambox/PathPreview/AssemblyLab/sources';
+
+import kits from './assemblies.json';
+import { withAssembly } from './assembly';
+import layouts from './assemblyLayouts.json';
+import { fluxPicks } from './fluxPicks';
+
+jest.mock('uuid', () => ({ v4: () => jest.requireActual<{ randomUUID: () => string }>('node:crypto').randomUUID() }));
+
+const read = (scene: string) => new DOMParser().parseFromString(scene, 'image/svg+xml').documentElement;
+const ids = Object.keys(kits) as Array<keyof typeof kits>;
+const variants = ids.flatMap((id) => {
+  const template = fluxPicks.find((item) => item.id === id)!;
+
+  return layouts[id].flatMap(({ checksums }) =>
+    checksums.map((checksum) => {
+      const { id: variant, scene } = template.variants.find((v) => v.checksum === checksum)!;
+
+      return { checksum, id, scene, variant };
+    }),
+  );
+});
+
+it('leaves unrecognized templates and changed drawings untouched', () => {
+  for (const id of ['other', 'layered-floral-rabbit']) {
+    expect(withAssembly('<svg/>', id, 'changed', 'Test')).toBe('<svg/>');
+  }
+});
+
+it('marks only template score layers, including other canvases and templates without assemblies', async () => {
+  const layers = ['Score', 'Score@@c-second', 'Scoreboard', 'Cut'].map(
+    (name, i) => `<g class="layer" data-configName="wood_3mm_cutting"><title>${name}</title>
+      <path id="p${i}" fill="none" stroke="#000" d="M0 0H100V60H0Z"/></g>`,
+  );
+  const scene = '<svg xmlns="http://www.w3.org/2000/svg">' + layers.join('') + '</svg>';
+  const root = read(withAssembly(scene, 'other', 'verified', 'Test'));
+  const groups = root.querySelectorAll('g.layer');
+
+  expect(Array.from(groups, (layer) => layer.getAttribute('data-template-score'))).toEqual(['1', '1', null, null]);
+
+  const sources = () => collectSources(root, ['c0'], new AbortController().signal);
+
+  expect(await sources()).toHaveLength(2);
+  groups[0].removeAttribute('data-template-score');
+  expect(await sources()).toHaveLength(3);
+});
+
+it.each(ids)('keeps a complete partition and a supported reference drawing for %s', (id) => {
+  const { checksum, parts, variant } = kits[id];
+  const cuts = parts.flatMap((part) => part.cuts);
+  const kit = kits[id];
+
+  if ('scraps' in kit) cuts.push(...kit.scraps);
+
+  const sequence = cuts.map((_, i) => i);
+
+  expect(variants).toContainEqual(expect.objectContaining({ checksum, id, variant }));
+  expect(cuts.sort((a, b) => a - b)).toEqual(sequence);
+  for (const { order, turns } of layouts[id]) {
+    expect([...order].sort((a, b) => a - b)).toEqual(sequence);
+    expect(turns).toHaveLength(parts.length);
+    expect(turns.every((n) => Number.isFinite(n) && n >= 0 && n < 4)).toBe(true);
+  }
+});
+
+// Keep the large city map and the full machine matrix out of the everyday unit test run.
+const samples = [
+  'layered-floral-rabbit/beamo',
+  'cow-coaster-holder/ador',
+  'basketball-flame-sign/beamo',
+  'ribbed-pumpkin-lantern/beamo',
+  'mothers-day-paper-card/beamo',
+  'halloween-countdown-sign/beambox',
+  'enchanted-forest-lampshade/beamo',
+];
+const cases = variants.filter(
+  ({ id, variant }) =>
+    process.env.BEAM_TEST_ALL_ASSEMBLIES === '1' ||
+    (id === 'lattice-bamboo-night-light' && variant === 'hexa') ||
+    samples.includes(id + '/' + variant),
+);
+
+it.each(cases)(
+  'loads $id / $variant from verified cut paths',
+  async ({ checksum, id, scene, variant }) => {
+    const raw = gunzipSync(readFileSync(join(__dirname, '../../assets', scene)));
+
+    expect(createHash('sha256').update(raw).digest('hex')).toBe(checksum);
+
+    const root = read(withAssembly(raw.toString(), id, checksum, id));
+    const canvases = Array.from(root.querySelectorAll('g.layer'), (el) => el.getAttribute('data-canvas-id') || 'c0');
+    const canvasIds = [...new Set(canvases)];
+    const sources = await collectSources(root, canvasIds, new AbortController().signal);
+    const parts = buildParts(sources, canvasIds);
+    const project = projectFor(parts, '', 'Assembly');
+    const assembly = project.assemblies[0];
+
+    expect(project.assemblies).toHaveLength(1);
+    expect(assembly.name).toBe(id);
+    expect(assembly.instances).toHaveLength(kits[id].parts.length);
+    expect(parts).toHaveLength(assembly.instances.length);
+    expect(decode(encode(project))).toEqual(project);
+    expect(new Set(parts.map((part) => part.canvasId))).toEqual(new Set(canvasIds));
+
+    // Centering the pumpkin rib before undoing the diagonal packing or using
+    // radians for SVG arc angles shifts the bounds in the smaller variants.
+    if (id === 'ribbed-pumpkin-lantern') {
+      const rib = parts.find((part) => part.name === 'Rib 21')!;
+
+      expect(rib.width).toBeCloseTo(226.63, 1);
+      expect(rib.height).toBeCloseTo(204.71, 1);
+    }
+
+    if (id === 'halloween-countdown-sign') {
+      const letters = parts.find((part) => part.name === 'Halloween WE')!;
+
+      expect(letters.width).toBeCloseTo(52.68, 1);
+      expect(letters.height).toBeCloseTo(42.42, 1);
+    }
+
+    if (id === 'lattice-bamboo-night-light') {
+      expect(root.querySelectorAll('g.layer[data-template-score="1"]')).toHaveLength(1);
+      expect(parts).toHaveLength(7);
+      expect(sources.filter((source) => source.layers[0].outlines.length === 209)).toHaveLength(5);
+      expect(parts.find((part) => part.name === 'Cord base')!.sheets[0].contours).toHaveLength(2);
+    }
+
+    if (id === 'enchanted-forest-lampshade') {
+      expect(canvasIds).toHaveLength(variant.startsWith('beamo') ? 2 : 1);
+      expect(parts).toHaveLength(6);
+
+      const cuts = Array.from(root.querySelectorAll('path[data-recipe-cut]'));
+
+      expect(cuts).toHaveLength(6);
+      expect(cuts.reduce((n, path) => n + (path.getAttribute('d')!.match(/Z/g)?.length ?? 0), 0)).toBe(147);
+    }
+
+    const collisions = detectCollisions(collisionInput(assembly, new Map(parts.map((part) => [part.id, part]))));
+
+    if (process.env.BEAM_ASSEMBLY_REPORT === '1') console.info('REPORT', id, variant, parts.length, collisions.length);
+
+    if (id === 'enchanted-forest-lampshade' || samples.includes(id + '/' + variant)) expect(collisions).toEqual([]);
+
+    root.querySelector('path[data-recipe-cut^="c"]')!.setAttribute('d', 'M0 0H100V20H0Z');
+
+    const edited = await collectSources(root, canvasIds, new AbortController().signal);
+
+    expect(edited.some(({ kit }) => kit)).toBe(false);
+  },
+  90000,
+);

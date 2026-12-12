@@ -44,6 +44,8 @@ const mockResolveLaunchRequest = jest.fn();
 
 jest.mock('./catalog', () => ({ resolveLaunchRequest: (...args: unknown[]) => mockResolveLaunchRequest(...args) }));
 
+jest.mock('./loadAssembly', () => ({ loadAssembly: async () => jest.requireActual('./assembly') }));
+
 const mockGunzip = jest.fn();
 const mockReadBundledAsset = jest.fn();
 const mockSha256Hex = jest.fn();
@@ -143,6 +145,17 @@ describe('openTemplateInCurrentTab', () => {
     expect(currentFileManager.getName()).toBe('gift_tag');
     expect(currentFileManager.getPath()).toBeNull();
     expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+  });
+
+  test('enables Score Only when opening a template with no assembly', async () => {
+    mockResolveLaunchRequest.mockReturnValue(templateEntry);
+
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"><g class="layer"><title>Score</title></g></svg>';
+
+    mockReadBundledAsset.mockResolvedValue(new TextEncoder().encode(svg).buffer);
+    await openTemplateInCurrentTab(templateRequest);
+
+    expect(mockImportBvgString).toHaveBeenCalledWith(expect.stringContaining('data-template-score="1"'));
   });
 
   test('bytes that are not the signed-off ones are not opened', async () => {

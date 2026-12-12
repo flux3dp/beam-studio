@@ -12,6 +12,7 @@ import { loadExampleFile } from '@core/helpers/menubar/exampleFiles';
 
 import { gunzip, isGzip, readBundledAsset, sha256Hex } from './assets';
 import { resolveLaunchRequest } from './catalog';
+import { loadAssembly } from './loadAssembly';
 import { getTemplateTitle } from './text';
 import type { AuthoredTemplate, TemplateLaunchRequest, TemplateVariant } from './types';
 
@@ -66,7 +67,17 @@ const readAuthoredVariant = async (item: AuthoredTemplate, variant: TemplateVari
   if (variant.scene.endsWith('.beam')) {
     await beamFileHelper.readBeam(new File([scene], variant.scene.split('/').pop()!));
   } else {
-    await importBvgString(Buffer.from(scene).toString());
+    let drawing = Buffer.from(scene).toString();
+
+    try {
+      const { withAssembly } = await loadAssembly();
+
+      drawing = withAssembly(drawing, item.id, variant.checksum, getTemplateTitle(item));
+    } catch (error) {
+      console.warn('Template assembly unavailable', error);
+    }
+
+    await importBvgString(drawing);
   }
 
   // a fresh, named local copy: no path, no cloud file, nothing to save until it is edited
