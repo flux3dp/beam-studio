@@ -53,7 +53,9 @@ const usePreviewModal = ({
   selectionMode = 'none',
 }: UsePreviewModalOptions): UsePreviewModalReturn => {
   const batchCmd = useRef<BatchCommand | null>(null);
-  const selectionRef = useRef<SVGElement[]>([...selectionManager.getSelectedElements(true)]);
+  // Unwrapping a temporary group changes the selection. Only do that on open, otherwise
+  // a rerender after confirmation takes the newly selected array apart again.
+  const [initialSelection] = useState(() => [...selectionManager.getSelectedElements(true)]);
   const processing = useRef(false);
   const queueNext = useRef(false);
   const focusedInputRef = useRef<HTMLElement | null>(null);
@@ -75,10 +77,10 @@ const usePreviewModal = ({
   );
 
   const restoreSelection = useCallback(() => {
-    if (selectionRef.current.length > 0) {
-      selectionManager.selectOnly(selectionRef.current, true);
+    if (initialSelection.length > 0) {
+      selectionManager.selectOnly(initialSelection, true);
     }
-  }, []);
+  }, [initialSelection]);
 
   const handlePreview = useCallback(async () => {
     // If preview is disabled, just unapply any existing preview
@@ -156,10 +158,10 @@ const usePreviewModal = ({
       batchCmd.current = null;
     }
 
-    if (selectionRef.current.length > 0) {
-      selectionManager.multiSelect(selectionRef.current);
+    if (initialSelection.length > 0) {
+      selectionManager.multiSelect(initialSelection);
     }
-  }, []);
+  }, [initialSelection]);
 
   /**
    * Commit the preview to history. If preview is disabled, generates the result first.
@@ -192,8 +194,7 @@ const usePreviewModal = ({
     // Select elements based on selectionMode
     if (cmd && selectionMode !== 'none') {
       const insertedElements = cmd.elements((c) => c.type() === InsertElementCommand.type()) as SVGElement[];
-      const elementsToSelect =
-        selectionMode === 'all' ? [...selectionRef.current, ...insertedElements] : insertedElements;
+      const elementsToSelect = selectionMode === 'all' ? [...initialSelection, ...insertedElements] : insertedElements;
 
       if (elementsToSelect.length > 0) {
         selectionManager.multiSelect(elementsToSelect);
@@ -201,7 +202,7 @@ const usePreviewModal = ({
     }
 
     return cmd;
-  }, [previewEnabled, generatePreview, selectionMode]);
+  }, [previewEnabled, generatePreview, selectionMode, initialSelection]);
 
   return {
     batchCmd,
