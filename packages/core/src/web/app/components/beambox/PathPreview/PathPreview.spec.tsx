@@ -1,3 +1,11 @@
+const mockGetFcode = jest.fn();
+const mockRunTask = jest.fn();
+const mockSimulate = jest.fn();
+
+jest.mock('./localPathOptions', () => ({ prepareLocalPaths: (...args: unknown[]) => mockSimulate(...args) }));
+
+jest.mock('./runTask', () => ({ runTask: (...args: unknown[]) => mockRunTask(...args) }));
+
 const mockGetDevice = jest.fn();
 const mockUploadFcode = jest.fn();
 const mockCheckBlockedSerial = jest.fn();
@@ -20,6 +28,7 @@ jest.mock('@core/helpers/device/checkBlockedSerial', () => ({
   checkBlockedSerial: (...args: unknown[]) => mockCheckBlockedSerial(...args),
 }));
 jest.mock('@core/app/actions/beambox/export-funcs', () => ({
+  getFcode: () => mockGetFcode(),
   uploadFcode: (...args: unknown[]) => mockUploadFcode(...args),
 }));
 jest.mock('@core/app/actions/beambox/export-funcs-swiftray', () => ({ dpiTextMap: {} }));
@@ -56,6 +65,12 @@ const mockMeetRequirement = jest.fn();
 
 jest.mock('@core/helpers/version-checker', () => () => ({ meetRequirement: mockMeetRequirement }));
 jest.mock('@core/implementations/dialog', () => ({}));
+
+import { waitFor } from '@testing-library/react';
+
+import alertCaller from '@core/app/actions/alert-caller';
+import progressCaller from '@core/app/actions/progress-caller';
+import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
 
 import PathPreview from './PathPreview';
 import { PlayState } from './playState';
@@ -117,6 +132,20 @@ describe('PathPreview send to machine', () => {
     expect(mockUploadFcode).toHaveBeenCalledWith({ model: 'fbb2', serial: 'S', version: '9.9.9' });
   });
 
+  it('holds the source canvas until a pending whole-job upload settles', async () => {
+    let finishUpload: () => void = () => {};
+
+    mockUploadFcode.mockReturnValueOnce(new Promise<void>((resolve) => (finishUpload = resolve)));
+
+    const sending = createPreview(0).handleStartHere();
+
+    await waitFor(() => expect(mockUploadFcode).toHaveBeenCalled());
+    expect(isCanvasSwitchLocked()).toBe(true);
+    finishUpload();
+    await sending;
+    expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
   it('ignores a second activation while sending', async () => {
     let resolveDevice: (value: unknown) => void = () => {};
 
@@ -157,6 +186,145 @@ describe('PathPreview send to machine', () => {
     await createPreview(0).handleStartHere();
 
     expect(mockShowFirmwareTooOldAlert).toHaveBeenCalledWith('fatal-occurred');
+    expect(mockUploadFcode).not.toHaveBeenCalled();
+  });
+});
+
+describe('PathPreview preparation lifetime', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetFcode.mockResolvedValue({ fcodeBlob: new Blob(['task']), fileTimeCost: 60 });
+  });
+
+  it('does not exit a newer view when an old export finishes without a blob', async () => {
+    mockGetFcode.mockResolvedValueOnce({ fileTimeCost: 0 });
+
+    const preview = new PathPreview({});
+    const job = preview.updateTaskCode();
+
+    expect(isCanvasSwitchLocked()).toBe(true);
+    preview.componentWillUnmount();
+    await job;
+
+    expect(isCanvasSwitchLocked()).toBe(false);
+    expect(mockGetFcode).toHaveBeenCalled();
+    expect(mockRunTask).not.toHaveBeenCalled();
+    expect(mockTogglePathPreview).not.toHaveBeenCalled();
+  });
+
+  it('aborts superseded parsing without blocking navigation', async () => {
+    const preview = new PathPreview({});
+    const signals: AbortSignal[] = [];
+
+    mockRunTask.mockImplementation(
+      (_input, signal: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          signals.push(signal);
+          signal.addEventListener('abort', () => reject(signal.reason));
+        }),
+    );
+
+    const first = preview.updateTaskCode();
+
+    await Promise.resolve();
+
+    const second = preview.updateTaskCode();
+
+    await first;
+
+    expect(signals).toHaveLength(2);
+    expect(signals[0].aborted).toBe(true);
+    expect(signals[1].aborted).toBe(false);
+    expect(progressCaller.openNonstopProgress).not.toHaveBeenCalled();
+
+    preview.componentWillUnmount();
+    await second;
+
+    expect(signals[1].aborted).toBe(true);
+    expect(progressCaller.popById).not.toHaveBeenCalled();
+    expect(mockTogglePathPreview).not.toHaveBeenCalled();
+  });
+
+  it.each([new DOMException('Mixed artwork', 'NotSupportedError'), new Error('download')])(
+    'falls back once to the connected job for %s and never sends a local result',
+    async (error) => {
+      const onPrepareTask = jest.fn();
+      const onLocalError = jest.fn();
+      const preview = new PathPreview({ localOnly: true, onLocalError, onPrepareTask });
+
+      mockSimulate.mockRejectedValueOnce(error);
+      await preview.updateTaskCode();
+      await (preview as unknown as Internals).handleStartHere();
+      expect(onPrepareTask).toHaveBeenCalledTimes(1);
+      expect(onLocalError).not.toHaveBeenCalled();
+      expect(mockGetFcode).not.toHaveBeenCalled();
+      expect(mockUploadFcode).not.toHaveBeenCalled();
+      expect(alertCaller.popUpError).not.toHaveBeenCalled();
+      expect(isCanvasSwitchLocked()).toBe(false);
+    },
+  );
+
+  it('does not start a machine job when local work rejects after leaving Paths', async () => {
+    const onPrepareTask = jest.fn();
+    const preview = new PathPreview({ localOnly: true, onPrepareTask });
+    const pending = Promise.withResolvers<Blob>();
+
+    mockSimulate.mockReturnValueOnce(pending.promise);
+
+    const done = preview.updateTaskCode();
+
+    await waitFor(() => expect(mockSimulate).toHaveBeenCalled());
+    preview.componentWillUnmount();
+    pending.reject(new Error('Cancelled'));
+    await done;
+    expect(onPrepareTask).not.toHaveBeenCalled();
+    expect(alertCaller.popUpError).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [true, 100.200003, 60.185002, '100.2 x 60.185 mm'],
+    [true, 100, 60, '100 x 60 mm'],
+    [false, 100.2, 60.185, '101 x 61 mm'],
+  ] as const)(
+    'reports local simulation dimensions without rounding to whole mm (%s, %d, %d)',
+    (localOnly, maxX, maxY, label) => {
+      const preview = new PathPreview({ localOnly }) as unknown as {
+        gcodePreview: object;
+        renderSize: () => string;
+      };
+
+      Object.assign(preview.gcodePreview, { maxX, maxY, minX: 0, minY: 0 });
+      expect(preview.renderSize()).toBe(label);
+    },
+  );
+
+  it('dismisses preparation and explains a worker failure once', async () => {
+    const preview = new PathPreview({});
+
+    mockRunTask.mockRejectedValueOnce(new Error('Worker unavailable'));
+    await preview.updateTaskCode();
+
+    expect(mockRunTask).toHaveBeenCalledTimes(1);
+    expect(progressCaller.openNonstopProgress).not.toHaveBeenCalled();
+    expect(mockTogglePathPreview).toHaveBeenCalledTimes(1);
+    expect(alertCaller.popUpError).toHaveBeenCalledTimes(1);
+    expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
+  it('ignores a late machine choice after leaving Paths', async () => {
+    const preview = new PathPreview({});
+
+    Object.assign(preview, { isTaskLoaded: true, simTimeMax: 10.5 });
+    preview.state = { ...preview.state, workspace: { ...preview.state.workspace, simTime: 0 } };
+    mockGetDevice.mockResolvedValueOnce({ device: { model: 'fbb2', serial: 'S', version: '9.9.9' } });
+
+    const send = (preview as unknown as Internals).handleStartHere();
+
+    preview.componentWillUnmount();
+    await send;
+
+    expect(mockGetDevice).toHaveBeenCalledTimes(1);
+    expect(mockCheckBlockedSerial).not.toHaveBeenCalled();
     expect(mockUploadFcode).not.toHaveBeenCalled();
   });
 });

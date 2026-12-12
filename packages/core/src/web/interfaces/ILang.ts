@@ -748,6 +748,17 @@ export interface ILang {
       traced_svg_text?: string;
       vectorize_shading_image: string;
     };
+    preview_modes?: {
+      engrave_distance: string;
+      engrave_time: string;
+      laser_on_time: string;
+      local_paths: string;
+      local_paths_hint: string;
+      local_paths_offline: string;
+      local_paths_unsupported: string;
+      path_error: string;
+      prepare_job: string;
+    };
     rating_panel: {
       description: string;
       thank_you: string;

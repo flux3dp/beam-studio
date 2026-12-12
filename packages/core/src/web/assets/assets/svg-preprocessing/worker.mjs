@@ -37,6 +37,7 @@ function invoke(module, method, data, flag, ...settings) {
   }
 }
 
+const maxRecords = 1800000; // 9 doubles per move, less than 128 MiB per job
 function simulate(module, layers, ga) {
   // The desktop and WebAssembly builds share contour planning and scanline
   // geometry. This adapter only expands their results into playback records.
@@ -62,7 +63,7 @@ function simulate(module, layers, ga) {
     }
     if (!size) continue;
     count += size * repeat;
-    if (!Number.isSafeInteger(count) || count > 500000) return { ok: false, reason: 'preview-limit' };
+    if (!Number.isSafeInteger(count) || count > maxRecords) return { ok: false, reason: 'preview-limit' };
     prepared.push({ moves, sweeps, speed: result.speed, feed: speed, travel, repeat });
   }
   if (count < 3) return { ok: false, reason: 'empty' };
@@ -70,7 +71,7 @@ function simulate(module, layers, ga) {
   const last = prepared.at(-1);
   const lastRow = last.sweeps.at(-1);
   const returnHome = lastRow ? lastRow[2] !== 0 || lastRow[0] !== 0 : last.moves.at(-2) !== 0 || last.moves.at(-1) !== 0;
-  if (returnHome && ++count > 500000) return { ok: false, reason: 'preview-limit' };
+  if (returnHome && ++count > maxRecords) return { ok: false, reason: 'preview-limit' };
   const records = new Float64Array(count * 9);
   let at = 9;
   const add = (active, x, y, speed, power, tag = 0) => {

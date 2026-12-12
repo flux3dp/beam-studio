@@ -1,4 +1,4 @@
-import { withTempGroupsUngrouped } from './tempGroupFreeScene';
+import { copyForBackgroundSave, withTempGroupsUngrouped } from './tempGroupFreeScene';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -17,6 +17,23 @@ const layer = (scene: Element, name: string): Element | undefined =>
   Array.from(scene.children).find(
     (g) => g.matches('g.layer') && g.querySelector(':scope > title')?.textContent === name,
   );
+
+test('background cleanup leaves the edited nodes, their attributes and the live defs in place', () => {
+  const scene = buildScene('<g class="layer"><title>A</title><path id="p" fill-opacity="1"/><text>draft</text></g>');
+  const holder = buildScene('<defs><symbol id="s"/></defs>');
+  const defs = holder.firstElementChild!;
+  const path = scene.querySelector('#p');
+  const before = scene.outerHTML;
+  const copy = copyForBackgroundSave(scene, 'A', defs);
+
+  expect(copy.querySelector('defs #s')).toBeTruthy();
+  copy.querySelector('#p')!.removeAttribute('fill-opacity');
+  copy.querySelector('text')!.remove();
+  copy.querySelector('defs')!.remove();
+  expect(scene.outerHTML).toBe(before);
+  expect(scene.querySelector('#p')).toBe(path);
+  expect(holder.firstElementChild).toBe(defs);
+});
 
 describe('withTempGroupsUngrouped', () => {
   it('returns the scene itself when nothing is multi-selected', () => {

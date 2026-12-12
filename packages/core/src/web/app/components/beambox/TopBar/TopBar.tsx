@@ -20,6 +20,8 @@ import useI18n from '@core/helpers/useI18n';
 import communicator from '@core/implementations/communicator';
 import storage from '@core/implementations/storage';
 
+import { usePreviewMachine } from '../PathPreview/previewMachine';
+
 import AutoFocusButton from './AutoFocusButton';
 import CommonTools from './CommonTools';
 import DocumentButton from './DocumentButton';
@@ -56,7 +58,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
 
   const mode = useCanvasStore((state) => state.mode);
   const { currentUser, hasUnsavedChange, setSelectedDevice } = use(CanvasContext);
-  const [hasDiscoveredMachine, setHasDiscoveredMachine] = useState(false);
+  const hasDiscoveredMachine = usePreviewMachine();
   const defaultDeviceUUID = useRef<null | string>(storage.get('selected-device') ?? null);
   const [isFullScreen, setIsFullScreen] = useState(false);
 
@@ -71,8 +73,11 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
   }, []);
 
   useEffect(() => {
+    let mounted = true;
     const unregister = discoverManager.register('top-bar', (deviceList) => {
-      setHasDiscoveredMachine(deviceList.some(({ serial }) => serial !== 'XXXXXXXXXX'));
+      if (!mounted) return;
+
+      usePreviewMachine.setState(deviceList.some(({ serial }) => serial !== 'XXXXXXXXXX'));
       setSelectedDevice((previous) => {
         if (previous || !defaultDeviceUUID.current) return previous;
 
@@ -85,7 +90,11 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
       });
     });
 
-    return unregister;
+    return () => {
+      mounted = false;
+      unregister();
+      usePreviewMachine.setState(false);
+    };
   }, [setSelectedDevice]);
 
   return (

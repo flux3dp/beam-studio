@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`side panel test path legend renders after the buttons once loaded, as a list named by its heading 1`] = `
+exports[`side panel test path legend renders before the buttons once loaded, as a list named by its heading 1`] = `
 <div
   class="legend"
 >
@@ -62,112 +62,176 @@ exports[`side panel test should hide start here for Promark 1`] = `
     >
       Preview Information
     </div>
-    <div
+    <dl
+      class="estimate"
+    >
+      <div
+        class="data-block"
+      >
+        <dt
+          class="item"
+        >
+          Total Time Estimated
+        </dt>
+        <dd
+          class="value"
+        >
+          60 s
+        </dd>
+      </div>
+    </dl>
+    <dl
       class="datas"
     >
       <div
         class="data-block"
       >
-        <div
-          class="item"
-        >
-          Size
-        </div>
-        <div
-          class="value"
-        >
-          100 x 100 mm
-        </div>
-      </div>
-      <div
-        class="data-block"
-      >
-        <div
-          class="item"
-        >
-          Total Time Estimated
-        </div>
-        <div
-          class="value"
-        >
-          60 s
-        </div>
-      </div>
-      <div
-        class="data-block"
-      >
-        <div
+        <dt
           class="item"
         >
           Cut Time
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           30 s
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
           class="item"
         >
           Travel Time
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           10 s
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
           class="item"
         >
           Cut Distance
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           50 mm
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
           class="item"
         >
           Travel Distance
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           30 mm
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
+          class="item"
+        >
+          Size
+        </dt>
+        <dd
+          class="value"
+        >
+          100 x 100 mm
+        </dd>
+      </div>
+      <div
+        class="data-block"
+      >
+        <dt
           class="item"
         >
           Current Position
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           50, 50 mm
-        </div>
+        </dd>
       </div>
-    </div>
+    </dl>
     <div
       class="remark"
     >
       * All values are estimates for reference only.
+    </div>
+    <div
+      class="display"
+    >
+      <div>
+        <label
+          for="show_traversal"
+        >
+          Travel Path
+        </label>
+        <button
+          aria-checked="true"
+          class="ant-switch ant-switch-small css-dev-only-do-not-override-hash ant-switch-checked"
+          id="show_traversal"
+          role="switch"
+          type="button"
+        >
+          <div
+            class="ant-switch-handle"
+          />
+          <span
+            class="ant-switch-inner"
+          >
+            <span
+              class="ant-switch-inner-checked"
+            />
+            <span
+              class="ant-switch-inner-unchecked"
+            />
+          </span>
+        </button>
+      </div>
+      <div>
+        <label
+          for="invert_color"
+        >
+          Invert
+        </label>
+        <button
+          aria-checked="false"
+          class="ant-switch ant-switch-small css-dev-only-do-not-override-hash"
+          id="invert_color"
+          role="switch"
+          type="button"
+        >
+          <div
+            class="ant-switch-handle"
+          />
+          <span
+            class="ant-switch-inner"
+          >
+            <span
+              class="ant-switch-inner-checked"
+            />
+            <span
+              class="ant-switch-inner-unchecked"
+            />
+          </span>
+        </button>
+      </div>
     </div>
     <div
       class="buttons"
@@ -196,112 +260,176 @@ exports[`side panel test should render correctly when disabled 1`] = `
     >
       Preview Information
     </div>
-    <div
+    <dl
+      class="estimate"
+    >
+      <div
+        class="data-block"
+      >
+        <dt
+          class="item"
+        >
+          Total Time Estimated
+        </dt>
+        <dd
+          class="value"
+        >
+          60 s
+        </dd>
+      </div>
+    </dl>
+    <dl
       class="datas"
     >
       <div
         class="data-block"
       >
-        <div
-          class="item"
-        >
-          Size
-        </div>
-        <div
-          class="value"
-        >
-          100 x 100 mm
-        </div>
-      </div>
-      <div
-        class="data-block"
-      >
-        <div
-          class="item"
-        >
-          Total Time Estimated
-        </div>
-        <div
-          class="value"
-        >
-          60 s
-        </div>
-      </div>
-      <div
-        class="data-block"
-      >
-        <div
+        <dt
           class="item"
         >
           Cut Time
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           30 s
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
           class="item"
         >
           Travel Time
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           10 s
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
           class="item"
         >
           Cut Distance
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           50 mm
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
           class="item"
         >
           Travel Distance
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           30 mm
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
+          class="item"
+        >
+          Size
+        </dt>
+        <dd
+          class="value"
+        >
+          100 x 100 mm
+        </dd>
+      </div>
+      <div
+        class="data-block"
+      >
+        <dt
           class="item"
         >
           Current Position
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           50, 50 mm
-        </div>
+        </dd>
       </div>
-    </div>
+    </dl>
     <div
       class="remark"
     >
       * All values are estimates for reference only.
+    </div>
+    <div
+      class="display"
+    >
+      <div>
+        <label
+          for="show_traversal"
+        >
+          Travel Path
+        </label>
+        <button
+          aria-checked="true"
+          class="ant-switch ant-switch-small css-dev-only-do-not-override-hash ant-switch-checked"
+          id="show_traversal"
+          role="switch"
+          type="button"
+        >
+          <div
+            class="ant-switch-handle"
+          />
+          <span
+            class="ant-switch-inner"
+          >
+            <span
+              class="ant-switch-inner-checked"
+            />
+            <span
+              class="ant-switch-inner-unchecked"
+            />
+          </span>
+        </button>
+      </div>
+      <div>
+        <label
+          for="invert_color"
+        >
+          Invert
+        </label>
+        <button
+          aria-checked="false"
+          class="ant-switch ant-switch-small css-dev-only-do-not-override-hash"
+          id="invert_color"
+          role="switch"
+          type="button"
+        >
+          <div
+            class="ant-switch-handle"
+          />
+          <span
+            class="ant-switch-inner"
+          >
+            <span
+              class="ant-switch-inner-checked"
+            />
+            <span
+              class="ant-switch-inner-unchecked"
+            />
+          </span>
+        </button>
+      </div>
     </div>
     <div
       class="buttons"
@@ -350,112 +478,176 @@ exports[`side panel test should render correctly when enabled 1`] = `
     >
       Preview Information
     </div>
-    <div
+    <dl
+      class="estimate"
+    >
+      <div
+        class="data-block"
+      >
+        <dt
+          class="item"
+        >
+          Total Time Estimated
+        </dt>
+        <dd
+          class="value"
+        >
+          60 s
+        </dd>
+      </div>
+    </dl>
+    <dl
       class="datas"
     >
       <div
         class="data-block"
       >
-        <div
-          class="item"
-        >
-          Size
-        </div>
-        <div
-          class="value"
-        >
-          100 x 100 mm
-        </div>
-      </div>
-      <div
-        class="data-block"
-      >
-        <div
-          class="item"
-        >
-          Total Time Estimated
-        </div>
-        <div
-          class="value"
-        >
-          60 s
-        </div>
-      </div>
-      <div
-        class="data-block"
-      >
-        <div
+        <dt
           class="item"
         >
           Cut Time
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           30 s
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
           class="item"
         >
           Travel Time
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           10 s
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
           class="item"
         >
           Cut Distance
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           50 mm
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
           class="item"
         >
           Travel Distance
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           30 mm
-        </div>
+        </dd>
       </div>
       <div
         class="data-block"
       >
-        <div
+        <dt
+          class="item"
+        >
+          Size
+        </dt>
+        <dd
+          class="value"
+        >
+          100 x 100 mm
+        </dd>
+      </div>
+      <div
+        class="data-block"
+      >
+        <dt
           class="item"
         >
           Current Position
-        </div>
-        <div
+        </dt>
+        <dd
           class="value"
         >
           50, 50 mm
-        </div>
+        </dd>
       </div>
-    </div>
+    </dl>
     <div
       class="remark"
     >
       * All values are estimates for reference only.
+    </div>
+    <div
+      class="display"
+    >
+      <div>
+        <label
+          for="show_traversal"
+        >
+          Travel Path
+        </label>
+        <button
+          aria-checked="true"
+          class="ant-switch ant-switch-small css-dev-only-do-not-override-hash ant-switch-checked"
+          id="show_traversal"
+          role="switch"
+          type="button"
+        >
+          <div
+            class="ant-switch-handle"
+          />
+          <span
+            class="ant-switch-inner"
+          >
+            <span
+              class="ant-switch-inner-checked"
+            />
+            <span
+              class="ant-switch-inner-unchecked"
+            />
+          </span>
+        </button>
+      </div>
+      <div>
+        <label
+          for="invert_color"
+        >
+          Invert
+        </label>
+        <button
+          aria-checked="false"
+          class="ant-switch ant-switch-small css-dev-only-do-not-override-hash"
+          id="invert_color"
+          role="switch"
+          type="button"
+        >
+          <div
+            class="ant-switch-handle"
+          />
+          <span
+            class="ant-switch-inner"
+          >
+            <span
+              class="ant-switch-inner-checked"
+            />
+            <span
+              class="ant-switch-inner-unchecked"
+            />
+          </span>
+        </button>
+      </div>
     </div>
     <div
       class="buttons"

@@ -16,6 +16,8 @@ import isWeb from '@core/helpers/is-web';
 import { isCanvasEmpty } from '@core/helpers/layer/checkContent';
 import useI18n from '@core/helpers/useI18n';
 
+import { useLocalPreview } from '../PathPreview/useLocalPreview';
+
 import DisabledReasonTooltip from './DisabledReasonTooltip';
 import styles from './PathPreviewButton.module.scss';
 
@@ -26,13 +28,14 @@ interface Props {
 function PathPreviewButton({ isDeviceConnected }: Props): ReactNode {
   const lang = useI18n().topbar;
   const isMobile = useIsMobile();
+  const canPreviewLocally = useLocalPreview();
   const { mode, togglePathPreview } = useCanvasStore(useShallow((state) => pick(state, ['mode', 'togglePathPreview'])));
 
   if (isMobile || !checkWebGL()) {
     return null;
   }
 
-  const isDisabled = !isDeviceConnected && isWeb();
+  const isDisabled = !isDeviceConnected && isWeb() && !canPreviewLocally;
 
   const changeToPathPreviewMode = (event: React.MouseEvent<HTMLButtonElement>): void => {
     if (isDisabled) {

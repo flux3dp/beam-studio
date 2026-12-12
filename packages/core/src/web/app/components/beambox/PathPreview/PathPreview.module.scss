@@ -1,4 +1,5 @@
 @use '@core/styles/variables' as variables;
+
 .container {
   flex: 1 1 auto;
   display: flex;
@@ -9,120 +10,157 @@
   flex: 1 1 auto;
   position: relative;
   overflow: hidden;
+  container-type: inline-size;
 
-  // the preview drawing is a keyboard stop: its ring is drawn inside the edge
   .surface:focus-visible {
     outline-offset: -2px;
   }
 
-  .tools-panel {
-    height: 100px;
-    padding: 36px 20px 0;
-    border-width: 1px 0 0 0;
-    background-color: #f8f8f8;
-    font-size: 13px;
-    .options {
-      display: flex;
-      align-items: center;
-      flex-direction: row;
-      justify-content: space-between;
-      .play-control {
-        display: flex;
-        width: auto;
-        gap: 4px;
-        margin: 0 8px;
-        button {
-          display: inline-grid;
-          place-items: center;
-          width: 32px;
-          height: 32px;
-          padding: 0;
-          border-radius: 4px;
-          transition: background-color 0.12s ease-out;
-          &:not(:disabled):hover {
-            background: rgba(0, 0, 0, 0.05);
-          }
-          &:not(:disabled):active {
-            background: rgba(0, 0, 0, 0.1);
-          }
-          &:focus-visible {
-            outline: 2px solid variables.$focus-edge-color;
-            outline-offset: 2px;
-          }
-          border: none;
-          background: none;
-          line-height: 0;
-          &:not(:disabled) {
-            cursor: pointer;
-          }
-        }
-        img {
-          width: 24px;
-          height: 24px;
-          &:not(.disabled) {
-            cursor: pointer;
-          }
-        }
-      }
-      .speed-control {
-        display: flex;
-        align-items: center;
-        font-size: 13px;
-        line-height: 20px;
-
-        input[type='range'] {
-          width: 75px;
-          height: 10px;
-          margin: 0 10px;
-          background: none;
-
-          &::-webkit-slider-runnable-track {
-            height: 1px;
-          }
-
-          &::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            margin-top: -5px;
-            width: 10px;
-            height: 10px;
-            background-color: #ffffff;
-            border-radius: 5px;
-            border: 1px solid #8c8c8c;
-            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-          }
-        }
-      }
-      .current-time {
-        min-width: 60px;
-        font-size: 13px;
-        line-height: 20px;
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-        text-align: right;
-      }
-    }
-  }
-
-  .switch-control {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 32px;
-
-    .label {
-      line-height: 20px;
-    }
-  }
-
-  .control {
-    .label {
-      line-height: 16px;
-      width: 160px;
-    }
-  }
-
   .zoom-block {
-    bottom: 65px;
+    bottom: 116px;
+    left: 16px;
+    padding: 4px 8px;
+    height: 32px;
+    background: #fff;
+    border: 1px solid variables.$panelBorderColor;
+    border-radius: variables.$default-button-border-radius;
+  }
+}
+
+.tools-panel {
+  // This height is reserved by TOOLS_PANEL_HEIGHT when sizing the WebGL viewport.
+  box-sizing: border-box;
+  height: 100px;
+  padding: 12px 20px;
+  border-top: 1px solid variables.$panelBorderColor;
+  background-color: #f8f8f8;
+  font-size: 13px;
+  color: variables.$primary-gray;
+}
+
+.preparing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+}
+
+.options {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+  gap: 16px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.play-control {
+  display: flex;
+  gap: 4px;
+
+  button {
+    display: inline-grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: variables.$default-button-border-radius;
+    background: none;
+    transition: background-color 0.12s ease-out;
+
+    &:first-child {
+      background: #fff;
+      border: 1px solid variables.$panelBorderColor;
+    }
+
+    &:not(:disabled) {
+      cursor: pointer;
+
+      &:hover {
+        background: rgba(variables.$primary-blue, 0.1);
+      }
+
+      &:active {
+        background: rgba(variables.$primary-blue, 0.2);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: 2px;
+    }
+  }
+
+  img {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.current-time {
+  white-space: nowrap;
+}
+
+.speed-control {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  .label {
+    color: variables.$tertiary-gray;
+  }
+
+  span {
+    min-width: 36px;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  input[type='range'] {
+    width: 100px;
+    height: 24px;
+    margin: 0;
+    background: none;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 2px;
+      background: variables.$panelBorderColor;
+    }
+
+    &::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      margin-top: -4px;
+      width: 12px;
+      height: 12px;
+      background-color: #fff;
+      border-radius: 50%;
+      border: 2px solid variables.$primary-blue;
+    }
+  }
+}
+
+@container (max-width: 560px) {
+  .tools-panel {
+    padding-inline: 12px;
+  }
+
+  .options,
+  .speed-control {
+    gap: 8px;
+  }
+
+  .speed-control {
+    .label {
+      display: none;
+    }
+
+    input[type='range'] {
+      width: clamp(40px, 20cqw, 80px);
+    }
   }
 }

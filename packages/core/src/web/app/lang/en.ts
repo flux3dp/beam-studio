@@ -746,6 +746,17 @@ const lang: ILang = {
       traced_svg_text: 'Some text was traced using fonts on this device. Check the letter shapes and spacing.',
       vectorize_shading_image: 'Gradient images takes more time to trace and are prone to noise. Please turn off the image gradient before executing.',
     },
+    preview_modes: {
+      engrave_distance: 'Engrave Distance',
+      engrave_time: 'Engrave Time',
+      laser_on_time: 'Laser On Time',
+      local_paths: 'Path preview',
+      local_paths_hint: 'Times are estimated locally. Prepare the job file to check machine settings and choose a starting point.',
+      local_paths_offline: 'Times are estimated locally. Connect a machine to prepare the job file.',
+      local_paths_unsupported: 'This artwork or setup needs a machine connection. Connect a machine and reopen Path Preview to see all operations.',
+      path_error: 'Couldn’t prepare the paths. Reopen Path Preview and try again.',
+      prepare_job: 'Prepare job file…',
+    },
     rating_panel: {
       description: 'If you like Beam Studio, we would greatly appreciate it if you could rate us.',
       thank_you: 'Thank You!',

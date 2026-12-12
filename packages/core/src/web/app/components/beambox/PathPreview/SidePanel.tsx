@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-import { Button } from 'antd';
+import { Button, Switch } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
@@ -16,6 +16,7 @@ import type { PathLegendContent } from './pathLegend';
 import type { SendState } from './sendState';
 import { isSendEnabled } from './sendState';
 import styles from './SidePanel.module.scss';
+import { usePreviewLabels } from './usePreviewLabels';
 
 const PLACEHOLDER = '—';
 
@@ -37,6 +38,10 @@ interface Props {
   /** Path legend entries the task needs; the legend shows once the task is loaded. */
   legend?: PathLegendContent;
   lightTime: string;
+  localOnly?: boolean;
+  onPrepareTask?: () => void;
+  onToggleInvert: () => void;
+  onToggleTraversal: () => void;
   rapidDist: string;
   rapidTime: string;
   /** Timeline clock (m:ss) the job would be sent from, for the `from` hint. */
@@ -44,6 +49,7 @@ interface Props {
   /** While sending: whether the job was sent whole or from `sendElapsed`. */
   sendingAs?: 'from' | 'whole';
   sendState: SendState;
+  showTraversal: boolean;
   size: string;
 }
 
@@ -56,22 +62,33 @@ function SidePanel({
   isLoaded = true,
   legend,
   lightTime,
+  localOnly,
+  onPrepareTask,
+  onToggleInvert,
+  onToggleTraversal,
   rapidDist,
   rapidTime,
   sendElapsed,
   sendingAs = 'whole',
   sendState,
+  showTraversal,
   size,
 }: Props): React.JSX.Element {
   const togglePathPreview = useCanvasStore((state) => state.togglePathPreview);
   const lang = useI18n();
+  const labels = usePreviewLabels();
   const LANG = lang.beambox.path_preview;
+  const scan = legend?.engraving;
+  const printOnly = legend?.hasPrint && !legend.hasLaser;
+  const activeTimeLabel = scan ? (scan.cutMm ? labels.laser_on_time : labels.engrave_time) : LANG.cut_time;
+  const distanceLabel = (mm: number) => String(mm < 1 ? Number(mm.toFixed(3)) : Math.round(mm)) + ' mm';
+  const localHint = onPrepareTask ? labels.local_paths_hint : labels.local_paths_offline;
   const renderDataBlock = (label: string, value: string, showValue: boolean): React.JSX.Element => (
     <div className={styles['data-block']}>
-      <div className={styles.item}>{label}</div>
-      <div className={classNames(styles.value, { [styles.placeholder]: !showValue })}>
+      <dt className={styles.item}>{label}</dt>
+      <dd className={classNames(styles.value, { [styles.placeholder]: !showValue })}>
         {showValue ? keepUnitsTogether(value) : PLACEHOLDER}
-      </div>
+      </dd>
     </div>
   );
 
@@ -106,19 +123,51 @@ function SidePanel({
 
   return (
     <div className={sideClass} id="path-preview-side-panel">
-      <div className={styles.title}>{LANG.preview_info}</div>
-      <div className={styles.datas}>
-        {renderDataBlock(LANG.size, size, isLoaded)}
-        {renderDataBlock(LANG.estimated_time, estTime, isLoaded)}
-        {renderDataBlock(LANG.cut_time, lightTime, isLoaded)}
+      <div className={styles.title}>{localOnly ? labels.local_paths : LANG.preview_info}</div>
+      <dl className={styles.estimate}>{renderDataBlock(LANG.estimated_time, estTime, isLoaded)}</dl>
+      <dl className={styles.datas}>
+        {!printOnly && renderDataBlock(activeTimeLabel, lightTime, isLoaded)}
         {renderDataBlock(LANG.rapid_time, rapidTime, isLoaded)}
-        {renderDataBlock(LANG.cut_distance, cutDist, isLoaded)}
+        {scan && renderDataBlock(labels.engrave_distance, distanceLabel(scan.engravedMm), isLoaded)}
+        {!printOnly &&
+          (!scan || scan.cutMm > 0) &&
+          renderDataBlock(LANG.cut_distance, scan ? distanceLabel(scan.cutMm) : cutDist, isLoaded)}
         {renderDataBlock(LANG.rapid_distance, rapidDist, isLoaded)}
+        {renderDataBlock(LANG.size, size, isLoaded)}
         {renderDataBlock(LANG.current_position, currentPosition, true)}
+      </dl>
+      <div className={styles.remark}>{localOnly ? localHint : LANG.remark}</div>
+      <div className={styles.display}>
+        <div>
+          <label htmlFor="show_traversal">{LANG.travel_path}</label>
+          <Switch checked={showTraversal} id="show_traversal" onChange={onToggleTraversal} size="small" />
+        </div>
+        <div>
+          <label htmlFor="invert_color">{LANG.invert}</label>
+          <Switch checked={isInverting} id="invert_color" onChange={onToggleInvert} size="small" />
+        </div>
       </div>
-      <div className={styles.remark}>{LANG.remark}</div>
+      {isLoaded && legend && (
+        <div className={styles.legend}>
+          <div className={styles['legend-title']} id="path-preview-legend-title">
+            {LANG.legend_title}
+          </div>
+          <ul aria-labelledby="path-preview-legend-title" className={styles['legend-list']}>
+            {legend.hasLaser &&
+              renderLegendEntry(classNames(styles.laser, { [styles.inverted]: isInverting }), LANG.legend_laser)}
+            {legend.hasPrint && renderLegendEntry(styles.printing, lang.layer_module.printing)}
+            {renderLegendEntry(styles.travel, LANG.legend_travel)}
+            {renderLegendEntry(styles.head, LANG.legend_head)}
+          </ul>
+        </div>
+      )}
       <div className={styles.buttons}>
-        {isStartHereHidden || (
+        {localOnly && onPrepareTask && (
+          <Button className={styles.btn} disabled={!isLoaded} onClick={onPrepareTask} type="primary">
+            {labels.prepare_job}
+          </Button>
+        )}
+        {localOnly || isStartHereHidden || (
           <div className={styles.send}>
             <Button
               aria-describedby="path-preview-send-hint"
@@ -140,20 +189,6 @@ function SidePanel({
           {LANG.end_preview}
         </Button>
       </div>
-      {isLoaded && legend && (
-        <div className={styles.legend}>
-          <div className={styles['legend-title']} id="path-preview-legend-title">
-            {LANG.legend_title}
-          </div>
-          <ul aria-labelledby="path-preview-legend-title" className={styles['legend-list']}>
-            {legend.hasLaser &&
-              renderLegendEntry(classNames(styles.laser, { [styles.inverted]: isInverting }), LANG.legend_laser)}
-            {legend.hasPrint && renderLegendEntry(styles.printing, lang.layer_module.printing)}
-            {renderLegendEntry(styles.travel, LANG.legend_travel)}
-            {renderLegendEntry(styles.head, LANG.legend_head)}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

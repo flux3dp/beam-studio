@@ -746,6 +746,17 @@ const lang: ILang = {
       traced_svg_text: '部分文字已依本機字型描成輪廓，請確認字形和間距。',
       vectorize_shading_image: '漸層影像在向量化時將花費較多時間，且容易有雜點，請將影像漸層關閉後再執行。',
     },
+    preview_modes: {
+      engrave_distance: '雕刻距離',
+      engrave_time: '雕刻時間',
+      laser_on_time: '出光時間',
+      local_paths: '路徑預覽',
+      local_paths_hint: '時間為本機預估。準備加工檔後，可確認機器設定並選擇續切位置。',
+      local_paths_offline: '時間由本機預估。連接機器後即可準備加工檔。',
+      local_paths_unsupported: '這份圖稿或加工設定需要機器支援。請連接機器後重新開啟「路徑預覽」，查看完整加工內容。',
+      path_error: '無法產生路徑。請重新開啟路徑預覽並重試。',
+      prepare_job: '準備加工檔…',
+    },
     rating_panel: {
       description: '如果您喜歡 Beam Studio，請給我們評分，我們將不勝感激。',
       thank_you: '謝謝您的回饋',

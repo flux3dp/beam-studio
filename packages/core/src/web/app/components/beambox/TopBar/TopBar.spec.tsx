@@ -1,13 +1,17 @@
 import React from 'react';
 
-import { render, within } from '@testing-library/react';
+import { act, render, within } from '@testing-library/react';
 
 import CanvasTabBar from '@core/app/components/mobile/CanvasTabBar';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 
-jest.mock('@core/helpers/api/discover', () => ({ discoverManager: { register: () => jest.fn() } }));
+const mockRegister = jest.fn();
+
+jest.mock('@core/helpers/api/discover', () => ({
+  discoverManager: { register: (...args: unknown[]) => mockRegister(...args) },
+}));
 jest.mock('@core/helpers/check-software', () => jest.fn());
 jest.mock('@core/helpers/getOS', () => ({ getOS: () => 'MacOS' }));
 jest.mock('@core/helpers/is-web', () => () => true);
@@ -50,6 +54,8 @@ jest.mock('@core/app/svgedit/workarea', () => ({ zoom: jest.fn() }));
 jest.mock('@core/helpers/device/camera/previewMode', () => ({ handlePreviewClick: jest.fn() }));
 jest.mock('@core/app/components/settings/modal/SettingsModal', () => ({ showSettingsModal: jest.fn() }));
 
+import { usePreviewMachine } from '../PathPreview/previewMachine';
+
 import TopBar from './TopBar';
 
 const renderEditorBars = () =>
@@ -62,8 +68,25 @@ const renderEditorBars = () =>
 
 describe('TopBar on phones', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
+    mockRegister.mockReturnValue(jest.fn());
     useHistoryStore.setState({ canRedo: true, canUndo: true });
     useScreenStore.setState({ isMobile: false });
+  });
+
+  test('shares real discovery results with the active preview and ignores callbacks after unmount', () => {
+    const { unmount } = renderEditorBars();
+    const onDevices = mockRegister.mock.calls.find(([id]) => id === 'top-bar')![1];
+
+    act(() => onDevices([{ serial: 'XXXXXXXXXX' }]));
+    expect(usePreviewMachine.getState()).toBe(false);
+    act(() => onDevices([{ serial: '1234567890' }]));
+    expect(usePreviewMachine.getState()).toBe(true);
+    act(() => onDevices([]));
+    expect(usePreviewMachine.getState()).toBe(false);
+    unmount();
+    act(() => onDevices([{ serial: '1234567890' }]));
+    expect(usePreviewMachine.getState()).toBe(false);
   });
 
   test('Undo, Redo and Document Settings move from the top bar to the bottom tab bar', () => {

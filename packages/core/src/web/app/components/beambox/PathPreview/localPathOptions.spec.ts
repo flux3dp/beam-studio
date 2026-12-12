@@ -1,0 +1,50 @@
+import { localPathOptions } from './localPathOptions';
+
+const mockDocument = jest.fn();
+const mockPrefs = jest.fn();
+
+jest.mock('@core/app/actions/beambox/constant', () => ({ promarkModels: new Set(['fpm1']) }));
+jest.mock('@core/app/constants/addOn', () => ({
+  getAddOnInfo: () => ({ autoFeeder: true, jobOrigin: true, rotary: true }),
+}));
+jest.mock('@core/app/constants/workarea-constants', () => ({
+  getWorkarea: () => ({ minSpeed: 0.5, vectorSpeedLimit: 20 }),
+}));
+jest.mock('@core/app/stores/documentStore', () => ({ useDocumentStore: { getState: () => mockDocument() } }));
+jest.mock('@core/app/stores/globalPreferenceStore', () => ({
+  useGlobalPreferenceStore: { getState: () => mockPrefs() },
+}));
+jest.mock('@core/helpers/is-dev', () => () => false);
+jest.mock('@core/implementations/storage', () => ({ get: () => '0.2' }));
+
+beforeEach(() => {
+  mockDocument.mockReturnValue({});
+  mockPrefs.mockReturnValue({ engrave_dpi: 'high', vector_speed_constraint: true });
+});
+
+it('uses the same model limit, resolution, travel rate and loop compensation for a flat job', () => {
+  expect(localPathOptions('fbb1b')).toEqual({
+    customBacklash: false,
+    defaultDpi: 'high',
+    loopMm: 0.2,
+    minSpeed: 0.5,
+    model: 'fbb1b',
+    shrink: false,
+    speedLimit: 20,
+    travel: 125,
+  });
+  mockPrefs.mockReturnValue({ vector_speed_constraint: false });
+  expect(localPathOptions('fbb1b').speedLimit).toBeUndefined();
+});
+
+it.each(['rotary_mode', 'auto-feeder', 'enable-job-origin', 'borderless', 'enable-diode'])(
+  'defers a %s setup to the full job',
+  (flag) => {
+    mockDocument.mockReturnValue({ [flag]: true });
+    expect(() => localPathOptions('fbm1')).toThrow('Requires machine coordinates');
+  },
+);
+
+it('defers Promark to G-code', () => {
+  expect(() => localPathOptions('fpm1')).toThrow('Requires machine coordinates');
+});
