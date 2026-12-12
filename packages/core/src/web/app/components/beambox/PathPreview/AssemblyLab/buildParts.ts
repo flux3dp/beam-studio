@@ -3,6 +3,7 @@ import { Box3, ExtrudeGeometry, type Shape, type Vector2 } from 'three';
 import { closedContours, makeShapes } from '../ObjectPreview/geometry';
 import type { Point } from '../ObjectPreview/types';
 
+import { bendSheet } from './bend';
 import type { CutLayer, Part, Sheet, Source } from './types';
 
 const precision = 1000;
@@ -64,10 +65,13 @@ function centerPanel(rings: ReturnType<typeof closedContours>) {
       point.Y -= y;
     }
   }
+
+  return { x: x / precision, y: y / precision };
 }
 
 interface Level {
   layer: CutLayer;
+  origin?: { x: number; y: number };
   shapes: Shape[];
 }
 
@@ -84,17 +88,17 @@ export function buildParts(sources: Source[], canvasIds: string[]): Part[] {
     const template = source.kit?.id.startsWith('template/');
 
     for (const layer of source.layers) {
-      const rings = closedContours(layer.outlines, undefined, template);
+      const rings = closedContours(layer.outlines, undefined, template, source.kit?.stitchMm);
 
       vertices += rings.reduce((n, ring) => n + ring.length, 0);
 
       if (vertices > 120000) throw new RangeError('Part outline budget exceeded');
 
-      if (template && source.layers.length === 1 && rings.length) centerPanel(rings);
+      const origin = template && source.layers.length === 1 && rings.length ? centerPanel(rings) : undefined;
 
       const shapes = makeShapes(rings);
 
-      if (shapes.length) levels.push({ layer, shapes });
+      if (shapes.length) levels.push({ layer, origin, shapes });
     }
 
     if (!levels.length) continue;
@@ -103,7 +107,7 @@ export function buildParts(sources: Source[], canvasIds: string[]): Part[] {
       const depth = stack.reduce((sum, level) => sum + level.layer.thickness, 0);
       const box = new Box3();
       let z = -depth / 2;
-      const sheets = stack.map(({ layer, shapes }) => {
+      const sheets = stack.map(({ layer, origin, shapes }) => {
         const mesh = new ExtrudeGeometry(shapes, { bevelEnabled: false, depth: 1, steps: 1 });
         const positions = mesh.getAttribute('position').array as Float32Array;
         const normals = mesh.getAttribute('normal').array as Float32Array;
@@ -117,6 +121,26 @@ export function buildParts(sources: Source[], canvasIds: string[]): Part[] {
 
         const { color, material, opacity, thickness } = layer;
         const sheet: Sheet = { color, contours, material, normals, opacity, positions, thickness, z };
+
+        if (layer.art && origin) {
+          const [a, b, c, d, e, f] = layer.outlines[0].matrix;
+          const determinant = a * d - b * c;
+
+          if (Math.abs(determinant) > 1e-10) {
+            const uv = new Float32Array((positions.length / 3) * 2);
+
+            for (let i = 0, j = 0; i < positions.length; i += 3) {
+              const x = positions[i] + origin.x - e;
+              const y = -positions[i + 1] + origin.y - f;
+
+              uv[j++] = (d * x - c * y) / determinant / layer.art.width;
+              uv[j++] = 1 - (a * y - b * x) / determinant / layer.art.height;
+            }
+            sheet.art = layer.art;
+            sheet.uv = uv;
+            bytes += uv.byteLength;
+          }
+        }
 
         z += thickness;
 
@@ -155,7 +179,22 @@ export function buildParts(sources: Source[], canvasIds: string[]): Part[] {
 
       const id = base + '/' + index;
 
-      parts.push({ canvasId, depth, group, height, id, kit, name, parentId, sheets, width });
+      const part = { canvasId, depth, group, height, id, kit, name, parentId, sheets, width };
+
+      if (template && kit?.bend && sheets.length === 1) {
+        const sheet = sheets[0];
+        const bounds = bendSheet(sheet, kit.bend);
+
+        bytes += sheet.positions.byteLength + sheet.normals.byteLength + (sheet.uv?.byteLength ?? 0);
+
+        if (bytes > 64000000) throw new RangeError('Curved part mesh budget exceeded');
+
+        part.width = bounds.max.x - bounds.min.x;
+        part.height = bounds.max.y - bounds.min.y;
+        part.depth = bounds.max.z - bounds.min.z;
+      }
+
+      parts.push(part);
       eligible.add(canvasId);
 
       return id;

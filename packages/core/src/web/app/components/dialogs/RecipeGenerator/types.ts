@@ -74,7 +74,16 @@ export type IssueMap = Partial<Record<IssueField, FieldIssue>>;
 export type ParseResult<V> = { issues: IssueMap; ok: false } | { ok: true; values: V };
 
 /** Nominal assembled pose. The part origin is its local bounds centre, with +Y up and +Z out. */
+export interface SheetBend {
+  angle: number;
+  axis: 'x' | 'y';
+  end: number;
+  radius: number;
+  start: number;
+}
+
 export interface RecipePart {
+  bend?: SheetBend;
   color?: string;
   /** Indices into cut, including the holes of this part. */
   cuts: number[];
@@ -86,6 +95,7 @@ export interface RecipePart {
   position: [number, number, number];
   /** Unit quaternion XYZW. */
   rotation: [number, number, number, number];
+  stitchMm?: number;
   thickness: number;
 }
 

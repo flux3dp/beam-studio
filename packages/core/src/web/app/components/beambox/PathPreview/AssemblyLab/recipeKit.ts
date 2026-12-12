@@ -14,7 +14,7 @@ import {
 import { finishes } from '../ObjectPreview/materials';
 import type { Outline } from '../ObjectPreview/types';
 
-import type { Source } from './types';
+import type { Source, SurfaceArt } from './types';
 
 interface Page {
   canvasId: string;
@@ -77,6 +77,47 @@ function sheetPaths(layer: SVGGElement) {
   return paths;
 }
 
+// Retain only vector marks in the same original bed coordinates as the cuts.
+// Instances on a sheet share this object and one GPU texture.
+function surfaceArt(layer: SVGGElement, canvasId: string, first: string): SurfaceArt | undefined {
+  const root = layer.parentElement;
+  const view = root?.getAttribute('viewBox')?.trim().split(/[ ,]+/).map(Number);
+  const width = view?.[2] || Number(root?.getAttribute('width'));
+  const height = view?.[3] || Number(root?.getAttribute('height'));
+
+  if (!root || !(width > 0 && height > 0 && Number.isFinite(width + height))) return;
+
+  const paths: SurfaceArt['paths'] = [];
+  let bytes = 0;
+
+  for (const sibling of root.children) {
+    if (
+      (sibling.getAttribute('data-canvas-id') || first) !== canvasId ||
+      sibling.matches('[transform],[display="none"],[data-repeat="0"]')
+    ) {
+      continue;
+    }
+
+    const title = sibling.querySelector('title')?.textContent?.split('@@')[0].trim();
+
+    if (title !== 'Engrave' && title !== 'Score') continue;
+
+    for (const path of sibling.querySelectorAll(':scope > path:not([transform])')) {
+      const d = path.getAttribute('d');
+
+      if (!d) continue;
+
+      bytes += d.length;
+
+      if (bytes > 4000000 || paths.length >= 4096) return;
+
+      paths.push({ d, fill: title === 'Engrave' && path.getAttribute('fill') !== 'none' });
+    }
+  }
+
+  return paths.length ? { height, paths, width } : undefined;
+}
+
 async function assemble(pages: Page[], read: ReadPath): Promise<Kit | null> {
   pages.sort((a, b) => a.data.page - b.data.page);
 
@@ -95,6 +136,7 @@ async function assemble(pages: Page[], read: ReadPath): Promise<Kit | null> {
 
   for (const { canvasId, data, layer } of pages) {
     const paths = new Map<string, Element>();
+    const art = data.canvasId ? surfaceArt(layer, canvasId, pages[0].canvasId) : undefined;
 
     for (const path of sheetPaths(layer)) {
       const ref = path.getAttribute(cutAttribute);
@@ -104,6 +146,19 @@ async function assemble(pages: Page[], read: ReadPath): Promise<Kit | null> {
       if (!ref || path.localName !== 'path' || paths.has(ref) || paths.size >= maxCuts) return null;
 
       paths.set(ref, path);
+    }
+
+    if (art) {
+      // Open cuts across a living hinge are slits rather than detached pieces.
+      for (const part of data.parts) {
+        if (!part.bend) continue;
+
+        for (const index of part.cuts) {
+          const d = paths.get('c' + index)?.getAttribute('d');
+
+          if (d) art.paths.push({ d, fill: false });
+        }
+      }
     }
 
     for (const part of data.parts) {
@@ -159,13 +214,14 @@ async function assemble(pages: Page[], read: ReadPath): Promise<Kit | null> {
         group: false,
         id: key + '/' + part.cuts[0],
         kit: {
+          ...(data.canvasId ? { bend: part.bend, stitchMm: part.stitchMm } : {}),
           id: key,
           layerKey: key + '/' + data.page,
           name,
           pathIds,
           pose: { position: part.position, rotation: part.rotation },
         },
-        layers: [{ color, material: opacity === undefined ? 'wood' : 'acrylic', opacity, outlines, thickness }],
+        layers: [{ art, color, material: opacity === undefined ? 'wood' : 'acrylic', opacity, outlines, thickness }],
         name: part.name,
       });
     }

@@ -2,7 +2,9 @@ import {
   Box3,
   BufferAttribute,
   BufferGeometry,
+  CanvasTexture,
   DirectionalLight,
+  EdgesGeometry,
   GridHelper,
   Group,
   HemisphereLight,
@@ -19,6 +21,7 @@ import {
   Scene,
   ShadowMaterial,
   SphereGeometry,
+  SRGBColorSpace,
   Vector2,
   Vector3,
   WebGLRenderer,
@@ -29,16 +32,53 @@ import { prepareSnap } from './faceSnap';
 import { reposition, turn } from './kinematics';
 import { snapFace } from './snap';
 import { createHandles, type Handle, measureHandle } from './transformHandles';
-import type { Assembly, Instance, Sheet, Vec3 } from './types';
+import type { Assembly, Instance, Sheet, SurfaceArt, Vec3 } from './types';
 import type { LabView, Pick, ViewInput } from './viewTypes';
+
+function paintSurface({ height, paths, width }: SurfaceArt) {
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1, 2048 / Math.max(width, height));
+
+  canvas.width = Math.max(1, Math.round(width * scale));
+  canvas.height = Math.max(1, Math.round(height * scale));
+
+  const context = canvas.getContext('2d');
+
+  if (!context) return null;
+
+  context.scale(canvas.width / width, canvas.height / height);
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, width, height);
+  context.fillStyle = '#4d392d';
+  context.strokeStyle = '#70513b';
+  context.lineWidth = 3;
+  for (const { d, fill } of paths) {
+    const path = new Path2D(d);
+
+    if (fill) context.fill(path, 'evenodd');
+    else context.stroke(path);
+  }
+
+  const texture = new CanvasTexture(canvas);
+
+  texture.colorSpace = SRGBColorSpace;
+
+  return texture;
+}
 
 function createSheet(sheet: Sheet) {
   const solid = new BufferGeometry();
-  const outline = new BufferGeometry();
   const lines: number[] = [];
 
   solid.setAttribute('position', new BufferAttribute(sheet.positions, 3));
   solid.setAttribute('normal', new BufferAttribute(sheet.normals, 3));
+
+  if (sheet.uv) solid.setAttribute('uv', new BufferAttribute(sheet.uv, 2));
+
+  if (sheet.bent) return { outline: new EdgesGeometry(solid, 12), solid };
+
+  const outline = new BufferGeometry();
+
   for (const ring of sheet.contours) {
     for (let i = 0; i < ring.length; i++) {
       const [x, y] = ring[i],
@@ -78,6 +118,7 @@ export function createView(canvas: HTMLCanvasElement): LabView {
     (color) => new MeshBasicMaterial({ color, depthTest: false, depthWrite: false, transparent: true }),
   );
   const ghost = new Mesh(markerShape, markerColors[3]);
+  const textures = new Map<SurfaceArt, CanvasTexture | null>();
   const meshes = new Map<Sheet, ReturnType<typeof createSheet>>();
   const solids = new Map<Mesh, { id: string; sheet: Sheet }>();
   const markers = new Map<Mesh, Pick>();
@@ -94,9 +135,9 @@ export function createView(canvas: HTMLCanvasElement): LabView {
     item: Instance;
     measure?: ReturnType<typeof measureHandle>;
     next?: Assembly;
-    snap?: ReturnType<typeof prepareSnap>;
     origin: Vector3;
     pointer: number;
+    snap?: ReturnType<typeof prepareSnap>;
   } = null;
 
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
@@ -212,6 +253,8 @@ export function createView(canvas: HTMLCanvasElement): LabView {
       outline.dispose();
     });
     meshes.clear();
+    textures.forEach((texture) => texture?.dispose());
+    textures.clear();
   };
   const rebuild = () => {
     clear();
@@ -235,8 +278,11 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
         meshes.set(sheet, geometry);
 
+        if (sheet.art && !textures.has(sheet.art)) textures.set(sheet.art, paintSurface(sheet.art));
+
         const material = new MeshStandardMaterial({
           color: sheet.color,
+          map: sheet.art ? (textures.get(sheet.art) ?? null) : null,
           metalness: sheet.material === 'metal' ? 0.42 : 0,
           opacity: sheet.opacity ?? 1,
           roughness: sheet.material === 'acrylic' ? 0.16 : 0.72,
@@ -246,8 +292,12 @@ export function createView(canvas: HTMLCanvasElement): LabView {
         const outline = new LineSegments(geometry.outline, edges);
 
         materials.add(material);
-        mesh.position.z = sheet.z;
-        mesh.scale.z = sheet.thickness;
+
+        if (!sheet.bent) {
+          mesh.position.z = sheet.z;
+          mesh.scale.z = sheet.thickness;
+        }
+
         mesh.castShadow = true;
         mesh.receiveShadow = true;
         mesh.add(outline);
@@ -315,7 +365,9 @@ export function createView(canvas: HTMLCanvasElement): LabView {
       mesh.renderOrder = active ? 5 : 4;
       mesh.visible = state.tool !== 'move' || active || state.selected === pick.id;
     }
+
     if (!drag) ghost.visible = false;
+
     canvas.style.cursor = drag ? 'grabbing' : state.tool === 'move' ? 'grab' : 'crosshair';
 
     if (reset) fit();
@@ -352,12 +404,20 @@ export function createView(canvas: HTMLCanvasElement): LabView {
     const group = groups.get(id)!;
     const local = group.worldToLocal(hit.point.clone()).toArray() as Vec3;
     const normal = hit.face.normal.clone().normalize().toArray() as Vec3;
-    const position = state.snap && !e.altKey ? snapFace(sheet, local, normal) : local;
+    const position = state.snap && !e.altKey && !sheet.bent ? snapFace(sheet, local, normal) : local;
 
     return { group, hit, id, normal, position };
   };
   const begin = (e: PointerEvent, item: Instance, origin: Vector3, handle?: Handle) => {
-    const measure = handle && measureHandle(handle, origin, raycaster.ray, handles.root.scale.x);
+    const measure =
+      handle &&
+      measureHandle(
+        handle,
+        origin,
+        raycaster.ray,
+        handles.root.scale.x,
+        new Vector3(0, 1, 0).applyQuaternion(camera.quaternion),
+      );
 
     drag = { assembly: state.assembly, handle, item, measure, origin, pointer: e.pointerId };
     handles.highlight(handle);
@@ -428,6 +488,7 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
       if (handle && measure) {
         ray(e.clientX, e.clientY);
+
         const amount = measure(raycaster.ray);
 
         if (handle.rotate) {
@@ -436,6 +497,7 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
           return;
         }
+
         offset.copy(handle.axis).multiplyScalar(amount);
       } else {
         const now = floorAt(e.clientX, e.clientY, origin.z);
@@ -446,8 +508,10 @@ export function createView(canvas: HTMLCanvasElement): LabView {
       }
 
       ghost.visible = false;
+
       if (state.snap && !e.altKey) {
         drag.snap ??= prepareSnap(assembly, state.library, item.id);
+
         const match = drag.snap(offset, handle?.axis);
 
         if (match) {
@@ -456,6 +520,7 @@ export function createView(canvas: HTMLCanvasElement): LabView {
           ghost.visible = true;
         }
       }
+
       const p = new Vector3(...item.position).add(offset);
 
       drag.next = reposition(assembly, item.id, p.toArray() as Vec3);
@@ -466,6 +531,7 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
     if (state.tool === 'move' && !drag && !e.buttons && handles.root.visible) {
       ray(e.clientX, e.clientY);
+
       const handle = e.shiftKey ? undefined : handles.pick(raycaster.ray);
 
       handles.highlight(handle);
@@ -495,8 +561,10 @@ export function createView(canvas: HTMLCanvasElement): LabView {
     canvas.style.cursor = 'grab';
 
     if (canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
+
     if (next && commit) state.onCommit(next);
     else pose(state.assembly);
+
     draw();
   };
   const finish = (event: PointerEvent) => {

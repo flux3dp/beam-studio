@@ -5,7 +5,12 @@ self.onmessage = ({ data }: MessageEvent<{ canvasIds: string[]; sources: Source[
   try {
     const parts = buildParts(data.sources, data.canvasIds);
     const transfer = parts.flatMap((part) =>
-      part.sheets.flatMap((sheet) => [sheet.positions.buffer, sheet.normals.buffer]),
+      part.sheets.flatMap((sheet) => [
+        sheet.positions.buffer,
+        sheet.normals.buffer,
+        ...(sheet.bent?.map(({ positions }) => positions.buffer) ?? []),
+        ...(sheet.uv ? [sheet.uv.buffer] : []),
+      ]),
     );
 
     self.postMessage(parts, { transfer });

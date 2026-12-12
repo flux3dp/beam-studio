@@ -16,6 +16,7 @@ const key = (x: number, y: number, z: number) => [x, y, z].join('/');
 // In an extrusion each straight side consists of two triangles. Read one per side, using the
 // actual outward normals (including hole walls) instead of assuming a particular winding.
 function squareFaces(sheet: Sheet, item: Instance, add: (face: Face) => void) {
+  if (sheet.bent) return;
 
   const { contours, normals, positions, thickness, z } = sheet;
   const rotation = new Quaternion(...item.rotation);

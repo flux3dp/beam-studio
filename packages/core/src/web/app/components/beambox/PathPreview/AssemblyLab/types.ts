@@ -1,3 +1,5 @@
+import type { SheetBend } from '@core/app/components/dialogs/RecipeGenerator/types';
+
 import type { Finish } from '../ObjectPreview/materials';
 import type { Outline, Point } from '../ObjectPreview/types';
 
@@ -27,7 +29,14 @@ export interface Stock {
   thickness: number;
 }
 
+export interface SurfaceArt {
+  height: number;
+  paths: Array<{ d: string; fill: boolean }>;
+  width: number;
+}
+
 export interface CutLayer extends Stock {
+  art?: SurfaceArt;
   outlines: Outline[];
 }
 
@@ -40,15 +49,26 @@ export interface Source {
   canvasId: string;
   group: boolean;
   id: string;
-  kit?: { id: string; layerKey?: string; name: string; pathIds?: string[]; pose: Pose };
+  kit?: {
+    bend?: SheetBend;
+    id: string;
+    layerKey?: string;
+    name: string;
+    pathIds?: string[];
+    pose: Pose;
+    stitchMm?: number;
+  };
   layers: CutLayer[];
   name: string;
 }
 
 export interface Sheet extends Stock {
+  art?: SurfaceArt;
+  bent?: Array<{ matrix: number[]; positions: Float32Array }>;
   contours: Point[][];
   normals: Float32Array;
   positions: Float32Array;
+  uv?: Float32Array;
   z: number;
 }
 

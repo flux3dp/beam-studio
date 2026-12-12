@@ -126,3 +126,29 @@ test('only a verified template can join rounded contours, a retraced edge and re
   expect(closedContours([twice], undefined, true)).toHaveLength(1);
   expect(closedContours([outline('M0 0H100V30H0L0 2.1')], undefined, true)).toHaveLength(0);
 });
+
+test('joins only complete, unambiguous cycles of unordered template paths, including reversed edges', () => {
+  const fragments = [outline('M100 0 H0'), outline('M0 50 H100 M100 50 V1'), outline('M0 50 V0')];
+  const hole = outline('M10 10 H20 V20 H10 Z');
+  const branch = outline('M100 0 L150 50');
+
+  expect(closedContours(fragments)).toEqual([]);
+  expect(closedContours(fragments.slice(0, 2), undefined, true)).toEqual([]);
+  expect(closedContours([...fragments, branch], undefined, true)).toEqual([]);
+  expect(closedContours([...fragments, branch, hole], undefined, true)).toEqual(closedContours([hole]));
+
+  const shapes = makeShapes(closedContours([...fragments, hole], undefined, true));
+
+  expect(shapes).toHaveLength(1);
+  expect(shapes[0].holes).toHaveLength(1);
+});
+
+test('bounds the optional template join distance in millimetres without changing general preview', () => {
+  const edges = [outline('M0 0 H100 V50'), outline('M100 50 H0 V3.1')];
+
+  expect(closedContours(edges, undefined, true)).toEqual([]);
+  expect(closedContours(edges, undefined, false, 0.31)).toEqual([]);
+  expect(closedContours(edges, undefined, true, 0.31)).toHaveLength(1);
+  expect(closedContours(edges, undefined, true, 0.32)).toEqual([]);
+  expect(closedContours([edges[0], outline('M100 50 H0 V3.2')], undefined, true, 0.31)).toEqual([]);
+});

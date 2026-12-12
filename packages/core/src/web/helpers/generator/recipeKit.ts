@@ -34,6 +34,15 @@ export function validPart(part: RecipePart): boolean {
   return (
     !!part &&
     validName(part.name) &&
+    (part.stitchMm === undefined || (Number.isFinite(part.stitchMm) && part.stitchMm > 0 && part.stitchMm <= 0.31)) &&
+    (part.bend === undefined ||
+      (!!part.bend &&
+        (part.bend.axis === 'x' || part.bend.axis === 'y') &&
+        vector([part.bend.start, part.bend.end, part.bend.radius, part.bend.angle], 4) &&
+        part.bend.start < part.bend.end &&
+        part.bend.radius > part.thickness / 2 &&
+        part.bend.angle > 0 &&
+        part.bend.angle <= 2 * Math.PI)) &&
     Array.isArray(part.cuts) &&
     part.cuts.length > 0 &&
     part.cuts.length <= maxCuts &&
@@ -221,7 +230,18 @@ export function recordRecipeKit(
   const owner = new Map<number, RecipePage>();
 
   sheets.forEach(({ indices }, i) => indices.forEach((index) => owner.set(index, records[i])));
-  for (const { color, cuts, name: label, opacity, packingAngle, position, rotation, thickness } of parts) {
+  for (const {
+    bend,
+    color,
+    cuts,
+    name: label,
+    opacity,
+    packingAngle,
+    position,
+    rotation,
+    stitchMm,
+    thickness,
+  } of parts) {
     const signature = partSignature(
       cuts.map((index) => ({
         d: byCut.get(index)!.getAttribute('d') ?? '',
@@ -230,9 +250,18 @@ export function recordRecipeKit(
       template,
     );
 
-    owner
-      .get(cuts[0])!
-      .parts.push({ color, cuts, name: label, opacity, packingAngle, position, rotation, signature, thickness });
+    owner.get(cuts[0])!.parts.push({
+      ...(template ? { bend, stitchMm } : {}),
+      color,
+      cuts,
+      name: label,
+      opacity,
+      packingAngle,
+      position,
+      rotation,
+      signature,
+      thickness,
+    });
   }
   records.forEach((record, i) => {
     const encoded = JSON.stringify(record);

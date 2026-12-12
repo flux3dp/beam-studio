@@ -25,6 +25,21 @@ export function collisionInput(assembly: Assembly, library: Map<string, Part>): 
 
     for (const [index, sheet] of part.sheets.entries()) {
       const id = part.id + '#' + index;
+
+      if (sheet.bent) {
+        for (const [i, slice] of sheet.bent.entries()) {
+          const partId = id + '/' + i;
+
+          parts.set(partId, slice.positions);
+          instances.push({
+            id: instance.id,
+            matrix: world(instance).multiply(new Matrix4().fromArray(slice.matrix)).elements,
+            partId,
+          });
+        }
+        continue;
+      }
+
       const matrix = world(instance)
         .multiply(new Matrix4().makeTranslation(0, 0, sheet.z))
         .scale(new Vector3(1, 1, sheet.thickness));

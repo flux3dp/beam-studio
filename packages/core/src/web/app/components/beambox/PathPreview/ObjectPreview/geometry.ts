@@ -31,9 +31,66 @@ const maxPoints = 60000;
 const vertex = (x: number, y: number) => ({ X: Math.round(x * precision), Y: Math.round(y * precision) });
 const vectors = (node: Node) => node.Contour().map(({ X, Y }) => new Vector2(X / precision, -Y / precision));
 
+// Some verified parts (e.g. the village fence) are one perimeter split into
+// unordered, sometimes reversed paths. Only accept a cycle of mutually unique
+// endpoint matches within this part. A branch or missing edge invalidates it.
+function stitchContours(fragments: Vertex[][], tolerance: number): Vertex[][] {
+  // Bound the pairwise search independently of the vertex budget.
+  if (fragments.length < 2 || fragments.length > 512 || !(tolerance > 0 && tolerance <= 0.31)) return [];
+
+  const ends = fragments.flatMap((path) => [path[0], path.at(-1)!]);
+  const mates = ends.map((point, i) => {
+    let match = -1;
+
+    for (const [j, other] of ends.entries()) {
+      if (i === j || Math.hypot(other.X - point.X, other.Y - point.Y) > tolerance * precision) continue;
+
+      if (match !== -1) return -1;
+
+      match = j;
+    }
+
+    return match;
+  });
+  const visited = new Set<number>();
+  const rings: Vertex[][] = [];
+
+  for (let start = 0; start < ends.length; start += 2) {
+    let entry = start;
+    const ring: Vertex[] = [];
+
+    while (!visited.has(entry >> 1)) {
+      const index = entry >> 1;
+      const path = fragments[index];
+      const exit = entry ^ 1;
+      const next = mates[exit];
+
+      visited.add(index);
+
+      if (next === -1 || mates[next] !== exit) break;
+
+      for (const point of entry % 2 ? path.reverse() : path) {
+        if (point.X !== ring.at(-1)?.X || point.Y !== ring.at(-1)?.Y) ring.push(point);
+      }
+
+      if (next === start && ring.length >= 3) rings.push(ring);
+
+      entry = next;
+    }
+  }
+
+  return rings;
+}
+
 /** Approximate transformed curves to 0.04 mm. Never close an open score just because it has three points. */
-export function closedContours(outlines: Outline[], owners?: Map<string, Owner>, template = false): Vertex[][] {
+export function closedContours(
+  outlines: Outline[],
+  owners?: Map<string, Owner>,
+  template = false,
+  stitchMm = 0.1,
+): Vertex[][] {
   const result: Vertex[][] = [];
+  const fragments: Vertex[][] = [];
   const seen = template ? new Set<string>() : undefined;
   const same = (a: Vertex, b: Vertex) => a.X === b.X && a.Y === b.Y;
   let budget = maxPoints;
@@ -89,7 +146,11 @@ export function closedContours(outlines: Outline[], owners?: Map<string, Owner>,
               owners.set(key, mergeOwners(previous, { layer, sourceId }));
             }
           }
+        } else if (template) {
+          fragments.push(ring);
         }
+      } else if (template && !closed && ring.length === 2 && !same(ring[0], ring[1])) {
+        fragments.push(ring);
       }
 
       ring = [];
@@ -168,7 +229,7 @@ export function closedContours(outlines: Outline[], owners?: Map<string, Owner>,
     finish(false);
   }
 
-  return result;
+  return fragments.length ? result.concat(stitchContours(fragments, stitchMm)) : result;
 }
 
 // Even-odd nesting works across independent SVG elements regardless of their winding.

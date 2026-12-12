@@ -12,7 +12,22 @@ import { dragKey, mm, size } from './partLabels';
 import type { Part } from './types';
 
 export const Thumbnail = memo(function Thumbnail({ color, part }: { color?: string; part: Part }) {
-  const { height: h, width: w } = part;
+  // A living hinge keeps its flat outline in the parts list.
+  const { height: h, width: w } = useMemo(() => {
+    if (!part.sheets[0]?.bent) return part;
+
+    let width = 0;
+    let height = 0;
+
+    for (const contour of part.sheets[0].contours) {
+      for (const [x, y] of contour) {
+        width = Math.max(width, Math.abs(x) * 2);
+        height = Math.max(height, Math.abs(y) * 2);
+      }
+    }
+
+    return { height, width };
+  }, [part]);
   const margin = Math.max(w, h) * 0.1;
   const count = part.sheets.length;
 
