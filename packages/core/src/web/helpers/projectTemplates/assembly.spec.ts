@@ -82,9 +82,37 @@ const samples = [
   'halloween-countdown-sign/beambox',
   'enchanted-forest-lampshade/beamo',
 ];
+const newTemplates = new Map([
+  ['advent-calendar-drawers', 210],
+  ['jungle-coin-bank', 16],
+  ['layered-toy-car', 26],
+  ['mandala-wall-clock', 1],
+  ['sedan-and-van-models', 123],
+  ['snowflake-christmas-tree', 191],
+  ['winter-wonderland-village', 47],
+]);
+
+it('maps every supported machine for the new assemblies', () => {
+  for (const [id, count] of newTemplates) {
+    const template = fluxPicks.find((entry) => entry.id === id)!;
+
+    expect(variants.filter((v) => v.id === id)).toHaveLength(template.variants.length);
+    expect(kits[id as keyof typeof kits].parts).toHaveLength(count);
+  }
+});
+
+it('keeps only the breakfast entry for the duplicate magnets and retires the patterned yo-yo', () => {
+  const catalog = fluxPicks.map(({ id }) => id);
+
+  expect(catalog).toContain('breakfast-fridge-magnets');
+  expect(catalog).not.toContain('dessert-fridge-magnets');
+  expect(catalog).not.toContain('patterned-yo-yo-faces');
+});
+
 const cases = variants.filter(
   ({ id, variant }) =>
     process.env.BEAM_TEST_ALL_ASSEMBLIES === '1' ||
+    (newTemplates.has(id) && variant === 'hexa') ||
     (id === 'lattice-bamboo-night-light' && variant === 'hexa') ||
     samples.includes(id + '/' + variant),
 );
@@ -144,11 +172,26 @@ it.each(cases)(
       expect(cuts.reduce((n, path) => n + (path.getAttribute('d')!.match(/Z/g)?.length ?? 0), 0)).toBe(147);
     }
 
+    if (id === 'mandala-wall-clock') {
+      expect(parts[0].sheets[0].art?.paths).toHaveLength(20);
+      expect(parts[0].sheets[0].uv?.length).toBe((parts[0].sheets[0].positions.length / 3) * 2);
+    }
+
+    if (id === 'jungle-coin-bank') {
+      const cover = parts.find((part) => part.sheets[0].bent)!;
+
+      expect(cover.depth).toBeCloseTo(75, 1);
+      expect(cover.width).toBeCloseTo(120.5, 0);
+      expect(cover.sheets[0].contours).toHaveLength(2);
+    }
+
     const collisions = detectCollisions(collisionInput(assembly, new Map(parts.map((part) => [part.id, part]))));
 
     if (process.env.BEAM_ASSEMBLY_REPORT === '1') console.info('REPORT', id, variant, parts.length, collisions.length);
 
-    if (id === 'enchanted-forest-lampshade' || samples.includes(id + '/' + variant)) expect(collisions).toEqual([]);
+    if (id === 'layered-toy-car' || id === 'enchanted-forest-lampshade' || samples.includes(id + '/' + variant)) {
+      expect(collisions).toEqual([]);
+    }
 
     root.querySelector('path[data-recipe-cut^="c"]')!.setAttribute('d', 'M0 0H100V20H0Z');
 
