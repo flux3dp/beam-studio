@@ -1,0 +1,161 @@
+@use '@core/styles/variables' as v;
+@use '../generator';
+
+.preview {
+  @include generator.preview;
+  background: linear-gradient(155deg, #f9f7f3, #efeeeb);
+}
+
+.bar {
+  padding: 12px;
+
+  :global(.ant-segmented-item-label) {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}
+
+.artwork {
+  @include generator.artwork(24px);
+  text-align: center;
+  color: v.$secondary-gray;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  canvas {
+    max-height: 100%;
+    max-width: 100%;
+    object-fit: contain;
+  }
+}
+
+.panel {
+  filter: drop-shadow(0 6px 9px #24181745);
+  stroke: #48322d55;
+  stroke-width: 0.6;
+}
+
+.path {
+  stroke: #bb3732;
+  stroke-width: 1.25;
+}
+
+.metrics {
+  text-align: center;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 12px;
+  justify-content: center;
+
+  button {
+    background: #fff;
+    color: v.$primary-gray;
+    border: 1px solid v.$panelBorderColor;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    min-height: 32px;
+    padding: 4px 8px;
+
+    &:hover,
+    &[aria-pressed='true'] {
+      border-color: v.$primary-blue;
+      color: v.$primary-blue;
+    }
+
+    span {
+      display: block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+  }
+}
+
+.note,
+.hint,
+.error {
+  font-size: 12px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  color: v.$secondary-gray;
+}
+
+.note {
+  padding: 0 16px 12px;
+  text-align: center;
+}
+
+.error {
+  color: #b3322a;
+}
+
+.fields,
+.themes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.themes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.fields input {
+  font-variant-numeric: tabular-nums;
+}
+
+.settings {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+
+  summary {
+    cursor: pointer;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+}
+
+@media (max-width: 600px) {
+  .bar {
+    padding: 4px;
+  }
+  .strip {
+    padding: 4px;
+
+    button {
+      min-height: 44px;
+      padding-inline: 6px;
+    }
+  }
+  .settings {
+    :global(.ant-btn),
+    :global(.ant-input-affix-wrapper),
+    summary {
+      min-height: 44px;
+    }
+    :global(.ant-segmented-item-label) {
+      line-height: 44px;
+    }
+  }
+}
+
+.slider {
+  width: 100%;
+  accent-color: v.$primary-blue;
+}

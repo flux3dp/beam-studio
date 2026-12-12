@@ -9,6 +9,11 @@ module.exports = () => {
   return merge(config, {
     devServer: {
       compress: true,
+      setupMiddlewares(middlewares) {
+        middlewares.unshift({ name: 'ai-artwork', path: '/__beam-artwork', middleware: require('./ai-artwork.dev') });
+
+        return middlewares;
+      },
       static: path.resolve(__dirname, 'dist'),
     },
     watchOptions: {
