@@ -199,7 +199,7 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
       .otherwise(() => [colorOrInfill()]);
 
     if (!is3d && ['path', 'polygon', 'polyline'].includes(tagName)) {
-      matchedOptions.unshift(<VertexCornerOptions elem={elem} key="vertex-corners" />);
+      matchedOptions.unshift(<VertexCornerOptions className={styles.corners} elem={elem} key="vertex-corners" />);
     }
 
     return matchedOptions;

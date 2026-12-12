@@ -127,8 +127,8 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
       {disabled && <span className={styles.hint}>{t.disabled}</span>}
       {active && !disabled && !mixed && (
         <div className={styles.fields}>
-          <label className={styles.field}>
-            {t.pattern}
+          <div className={styles.field}>
+            <span aria-hidden>{t.pattern}</span>
             <Select
               aria-label={t.pattern}
               onChange={(value) => apply(() => ({ [dashArray]: (value === 'dotted' ? dotted : dashed).join(' ') }))}
@@ -141,7 +141,7 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
               size="small"
               value={same(presets) ? presets[0] : undefined}
             />
-          </label>
+          </div>
           {entries > 4 && (
             <Pagination
               current={currentPage}

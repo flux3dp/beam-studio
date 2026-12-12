@@ -4,9 +4,34 @@
 .block {
   @include mixins.panel-text;
   min-width: 0;
-}
-.toggles {
-  min-width: max-content;
+
+  .toggles {
+    display: grid;
+    gap: 8px;
+  }
+
+  .fields {
+    margin-top: 8px;
+    padding: 8px 0 0;
+    border-top: 1px solid variables.$panelBorderColor;
+    gap: 8px;
+  }
+
+  .field {
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    > :last-child {
+      flex: 0 0 104px;
+      min-width: 0;
+    }
+  }
+
+  .hint {
+    display: block;
+    margin: 4px 0 0 28px;
+    line-height: 16px;
+  }
 }
 .row,
 .field {
@@ -26,13 +51,11 @@
   }
 }
 .hint {
-  color: variables.$secondary-gray;
+  color: variables.$tertiary-gray;
   font-size: 12px;
 }
 .fields {
   display: grid;
-  gap: 4px;
-  padding: 4px 0 0 28px; // under the label text, past the 24px icon and its 4px gap
 }
 
 .mobile {
