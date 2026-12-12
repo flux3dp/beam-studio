@@ -245,7 +245,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         touchTarget: true,
       })}
       {renderToolButton({
-        icon: <LeftPanelIcons.Draw className={styles.pen} />,
+        icon: <LeftPanelIcons.Draw />,
         id: 'Pen',
         isToggle: true,
         label: `${t.label.pen} (P)`,
@@ -255,7 +255,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
       {!isInnerEngravingMode && <div aria-hidden="true" className={styles.groupDivider} />}
       {renderToolButton({
         expanded: drawerMode === 'ai-generate',
-        icon: <LeftPanelIcons.AiGenerate className={styles.aiIcon} />,
+        icon: <LeftPanelIcons.AiGenerate />,
         id: 'AiGenerate',
         label: lang.beambox.ai_generate.header.title,
         onClick: () => toggleDrawerMode('ai-generate'),

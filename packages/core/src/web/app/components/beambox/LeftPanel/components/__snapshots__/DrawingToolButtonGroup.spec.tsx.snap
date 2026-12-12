@@ -144,9 +144,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
-          <svgr-url
-            class="pen"
-          />
+          <svgr-url />
         </span>
       </button>
       <div
@@ -163,9 +161,7 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
-          <svgr-url
-            class="aiIcon"
-          />
+          <svgr-url />
         </span>
       </button>
       <button
@@ -377,9 +373,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
-          <svgr-url
-            class="pen"
-          />
+          <svgr-url />
         </span>
       </button>
       <div
@@ -396,9 +390,7 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
         <span
           class="ant-badge badge css-dev-only-do-not-override-hash"
         >
-          <svgr-url
-            class="aiIcon"
-          />
+          <svgr-url />
         </span>
       </button>
       <button
