@@ -1,0 +1,3 @@
+# Asset revisions hash the shipped bytes, including on Windows checkouts.
+packages/core/src/web/assets/assets/svg-preprocessing/*.mjs text eol=lf
+packages/core/src/web/assets/assets/svg-preprocessing/*.wasm binary
