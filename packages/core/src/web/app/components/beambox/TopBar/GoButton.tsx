@@ -48,7 +48,7 @@ const GoButton = ({ hasDiscoverdMachine }: Props): React.JSX.Element => {
   const modeNames: Record<Exclude<CanvasMode, CanvasMode.Draw>, string> = {
     [CanvasMode.AutoFocus]: lang.beambox.banner.autofocus1,
     [CanvasMode.CurveEngraving]: lang.beambox.banner.curve_engraving,
-    [CanvasMode.PathPreview]: lang.topbar.task_preview,
+    [CanvasMode.PathPreview]: lang.beambox.preview_modes?.preview ?? lang.topbar.task_preview,
   };
   let disabledReason: null | string = null;
 

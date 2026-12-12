@@ -229,11 +229,11 @@ describe('test GoButton', () => {
   });
 
   test.each([
-    [CanvasMode.PathPreview, true, 'Exit Path Preview to prepare the job file.'],
+    [CanvasMode.PathPreview, true, 'Exit Preview to prepare the job file.'],
     [CanvasMode.CurveEngraving, true, 'Exit Curve Engraving Mode to prepare the job file.'],
     [CanvasMode.AutoFocus, true, 'Exit Autofocus Mode to prepare the job file.'],
     // the mode is the reason when there is also no machine
-    [CanvasMode.PathPreview, false, 'Exit Path Preview to prepare the job file.'],
+    [CanvasMode.PathPreview, false, 'Exit Preview to prepare the job file.'],
   ])('unavailable in mode %s (machine found: %s)', (mode, hasMachine, reason) => {
     const mockExport = jest.fn();
     const onTopBarClick = jest.fn();
