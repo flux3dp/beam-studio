@@ -129,6 +129,16 @@ test.each(['data-np="1"', 'data-stl="x"', 'data-lock="true"', 'clip-path="url(#c
   },
 );
 
+test.each(['data-stl-depth', 'data-stl-point-cloud'])(
+  'protects the generated photo source marked %s',
+  async (marker) => {
+    const root = load(`<image id="object" origImage="source" width="10" height="10" ${marker}="1"/>`);
+
+    await expect(prepareScene(root)).rejects.toThrow('Unsupported selection');
+    expect(undoManager.getUndoStackSize()).toBe(0);
+  },
+);
+
 test('one field spans two restored layers, a text outline and two instances with different offsets', async () => {
   document.body.innerHTML =
     '<svg id="svgcontent"><defs><symbol id="symbol"><path id="shared" d="M0 0L10 10"/></symbol></defs><g id="first" class="layer"/><g id="second" class="layer"/><g data-tempgroup="true" id="temp"><use id="u1"/><use id="u2" x="30"/><text font-postscript="A" id="label"><tspan>Hi</tspan></text><rect data-imageborder="true"/></g></svg>';

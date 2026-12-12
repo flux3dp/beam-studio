@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 
 import { Button, InputNumber, Popover } from 'antd';
 
+import { CanvasMode } from '@core/app/constants/canvasMode';
 import ShapeIcon from '@core/app/icons/dimension-panel/shape-transform.svg';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { beginWarp } from '@core/app/svgedit/warp/draft';
 import type { Mode } from '@core/app/svgedit/warp/utils/field';
@@ -17,10 +19,16 @@ export default function ShapeTransform({ elem }: { elem: null | SVGElement }) {
   const [horizontal, setHorizontal] = useState(0);
   const [vertical, setVertical] = useState(0);
   const mobile = useIsMobile();
+  const onDrawingBed = useCanvasStore(
+    ({ mode, mouseMode }) =>
+      mode === CanvasMode.Draw &&
+      ['ellipse', 'fit-text', 'line', 'polygon', 'rect', 'select', 'text'].includes(mouseMode),
+  );
+  const disabled = !elem || !onDrawingBed;
   const lang = useI18n();
   const t = lang.beambox.right_panel.object_panel.shape_transform;
   const start = (mode: Mode) => {
-    if (!elem) return;
+    if (!elem || disabled) return;
 
     setOpen(false);
     beginWarp({ angles: mode === 'shear' ? [horizontal, vertical] : undefined, element: elem, mode });
@@ -56,13 +64,19 @@ export default function ShapeTransform({ elem }: { elem: null | SVGElement }) {
   );
 
   return (
-    <Popover content={menu} onOpenChange={setOpen} open={open} placement={mobile ? 'top' : 'left'} trigger="click">
+    <Popover
+      content={menu}
+      onOpenChange={(next) => setOpen(next && !disabled)}
+      open={open && !disabled}
+      placement={mobile ? 'top' : 'left'}
+      trigger="click"
+    >
       <span>
         {mobile ? (
           <ObjectPanelItem.Item
             ariaLabel={t.title}
             content={<ShapeIcon />}
-            disabled={!elem}
+            disabled={disabled}
             id="shape-transform"
             label={t.title}
             onClick={() => setOpen(true)}
@@ -70,7 +84,7 @@ export default function ShapeTransform({ elem }: { elem: null | SVGElement }) {
         ) : (
           <Button
             aria-label={t.title}
-            disabled={!elem}
+            disabled={disabled}
             icon={<ShapeIcon aria-hidden />}
             id="shape-transform"
             title={t.title}

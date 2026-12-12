@@ -17,7 +17,7 @@ import { mapPath, preparePath } from './utils/path';
 import { MAX_PIXELS } from './utils/raster';
 
 const protectedSelector =
-  '[data-code],[data-props],[data-clipRect],[data-stl],[data-stl-photo],[data-stl-kind],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],:not(image)[filter],[data-pnc-hidden],[data-pnc-cut],[data-pass-through],[data-textpath],[data-tabs],[data-stl-source]';
+  '[data-code],[data-props],[data-clipRect],[data-stl],[data-stl-photo],[data-stl-depth],[data-stl-point-cloud],[data-stl-kind],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],:not(image)[filter],[data-pnc-hidden],[data-pnc-cut],[data-pass-through],[data-textpath],[data-tabs],[data-stl-source]';
 const retained = [
   'id',
   'fill',

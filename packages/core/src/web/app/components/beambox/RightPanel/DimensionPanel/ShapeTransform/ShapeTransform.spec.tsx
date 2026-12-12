@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { cancelWarp, setWarpPanelHost, useWarpDraft } from '@core/app/svgedit/warp/draft';
 import CanvasWarpEditor from './CanvasWarpEditor';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import english from '@core/app/lang/en';
 import { commit } from '@core/app/svgedit/warp/commit';
@@ -89,6 +90,20 @@ test.each([
   await waitFor(() => expect(commit).toHaveBeenCalledTimes(1));
   expect(bake).toHaveBeenCalledTimes(1);
 });
+
+test.each(['path', 'pathedit', 'textedit', 'pre_preview', 'preview', 'preview_color'] as const)(
+  'keeps the %s operation in control of its canvas',
+  (mouseMode) => {
+    useCanvasStore.setState({ mouseMode });
+    try {
+      renderEditor();
+      expect(screen.getByRole('button', { name: t.title })).toBeDisabled();
+      expect(useCanvasStore.getState().mouseMode).toBe(mouseMode);
+    } finally {
+      act(() => useCanvasStore.setState({ mouseMode: 'select' }));
+    }
+  },
+);
 
 test('Escape discards the draft', async () => {
   renderEditor();
