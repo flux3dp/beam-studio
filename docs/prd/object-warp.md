@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Review round 1 fixes implemented on simon-warp. Web checked with editor-created objects and both desktop and phone-sized layouts. Packaged Electron, physical tablet input and cross-engine job previews await release verification. |
+| Status | Round 2 on-canvas interaction in development from 0bb1e8b6a. |
 | Author | Codex |
 | Created | 2026-12-12 |
 | Target product | Beam Studio web and Electron, 2D object panel |
@@ -12,7 +12,7 @@
 
 ## Summary
 
-A control immediately before Flip opens a selection editor. Shear takes angles, Warp takes four corners, and Deform takes sixteen Bézier control points. Apply replaces the selected artwork in a single history transaction.
+A control immediately before Flip opens Warp, Deform and numeric shear in the object panel. Shear takes angles, Warp takes four corners, and Deform takes sixteen Bézier control points. Apply replaces the selected artwork in a single history transaction.
 
 ## Background and current state
 
@@ -38,11 +38,12 @@ The operator can skew a selected object numerically, taper a sign while preservi
 
 ## Acceptance criteria
 
-1. Select a rectangular outline. Open the shape icon beside Flip and enter 20° horizontal shear. Apply produces a parallelogram about the selection center. Vertical shear operates on the other axis. Zero displacement creates no history entry. Undo restores the original rectangle and Redo restores the path.
-2. Choose Warp on a compound path with holes. Drag a corner on a tablet or desktop. Straight segments remain straight, holes stay closed and the preview follows the pointer. Tab to a control, move it with an arrow, then press Enter. Esc or Cancel instead leaves the original geometry and undo depth intact. A crossed quadrilateral disables Apply.
-3. On a regular 4 × 4 grid, each interior handle accepts a move of 0.9 cell in any direction and each edge handle accepts a full cell outward. An invalid draft keeps the last valid artwork visible and disables Apply. Select a group or objects from two layers and choose Deform. Pull an interior handle. Interior strokes bend while unmoved boundaries keep their positions. Every member uses the same field. Undo once restores fonts, corner metadata and members to their own layers. Saving/reopening and job serialization produce normal path leaves without an envelope transform.
-4. Draw a rectangle, ellipse, polygon, line and pen path, type static text and insert the Elements circle on the default layer. Each enters the editor and produces an outline on Apply. Import a basic SVG as a wireframe and toggle Use layer colour. Each baked stroke follows its displayed colour. Import a bitmap and convert a drawn object to an image on the default coloured layer. Both open in the editor and preserve their layer tint after Apply. Repeat on a printing layer with a split-ink image. A custom SVG filter, clip or mask still blocks editing. Select a rotated shaded photograph, drag a handle, then release. Only the control mesh and outline represent the photo during the drag. The preview returns after background computation. Rapid re-drags and Cancel discard outdated pixels. Apply, then edit threshold and shading or switch to a full-colour layer. These operations must use the resampled colour source. Undo restores source, display, transform and bounds together.
-5. Try each protected case, a font that cannot be outlined, a zero-size point and a mesh outside the supported invertibility range. Show a reason and preserve the document. A horizontal or vertical line gets a symmetric virtual thickness of 20% of its length (minimum 1 mm) to separate coincident handles. Its center stays fixed. Open on mobile from the same position in the horizontal object strip. Cancel, Apply, the radios and angle inputs use the application dialog theme on both layouts. Labels fit within their controls. Inspect a baked path with fractional coordinates. Each coordinate has at most three decimal places.
+1. Select a rectangle and choose Warp beside Flip. Four corners appear on the bed. Drag one to align with neighbouring artwork. The preview follows each frame. Enter applies and one Undo restores the rectangle. Esc or Cancel leaves the original and history depth intact.
+2. Select static text and a path grouped across two layers, choose Deform and drag an interior handle. Both bend within the same sixteen-point mesh. Apply selects the group. Save, reopen and serialize a job. Each layer contains its own plain path, with group membership and remembered group angles intact.
+3. Warp a rotated photo on a coloured layer. During drag the photo disappears and its outline remains. Release shows progress followed by resampled pixels in place. Re-edit threshold and shading from the resampled colour source. Refuse licensed, generated, clipped, masked or unsupported content. Preserve the last valid preview during a fold and disable Apply.
+4. Click an already selected rectangle again, then drag a midpoint. The opposite edge stays still while the artwork skews. Release bakes one undoable change. Corners rotate and the top grip continues to rotate. Another single click restores resize. Moving the object or double-clicking text, paths and groups keeps its existing meaning. Numeric angles remain available in the icon menu.
+5. Zoom by wheel, pinch or buttons and pan with space-drag during editing. Handles remain on their points at constant screen size. A background checkpoint contains the untouched objects and leaves the live mode alone. Toolbar or shortcut Undo/Redo cancels the current draft first. Tool, file, canvas, selection and job changes cancel it. Arrows move a focused point. Ignore delete, copy, cut, paste and select-all while editing.
+6. On phones and tablets choose either mode from the object strip. The bottom bar exposes Apply/Cancel and mode switching. Touch hit areas are larger than visible grips. The bed, camera reference and surrounding artwork remain visible.
 
 ## Must not change
 
@@ -64,11 +65,25 @@ Shared integration points, relative to `packages/core/src/web/`. The test and it
 | `app/lang/zh-tw.ts` | `app/lang/index.ts` — retain Traditional Chinese labels and language resolution. |
 | `interfaces/ILang.ts` | All language packs and typed consumers — optional additive object-panel key. The new control supplies the English fallback for the other 21 locales. |
 
-Use selection, history, font, image and shape helper APIs without changing their existing callers. Save/load, job serialization, mouse dispatch and recalculate have no feature-specific branches.
+| `app/stores/canvas/canvasStore.ts`, `utils/mouseMode.ts` | Drawing toolbar and tool shortcuts — switching to another tool cancels the field and retains the requested tool. Camera preview, text and node editing keep their cursor and exit behavior. |
+| `app/svgedit/interaction/mouse/index.ts` | SVG mouse and synthesized touch dispatch — outside clicks select normally, space/middle/pinch pan and zoom keep their existing routing. |
+| Same dispatcher | Select, resize, rotate, rubber band, drawing and double click — retain their existing behavior outside an active handle gesture. |
+| `app/svgedit/selector.ts` | Mouse selection and zoom — preserve resize and top rotation grips on first select, selection bounds and touch hit testing. |
+| `app/svgedit/selection/SelectionManager.ts` | Selection changes, file and canvas swaps — clear transient editing before moving original members between layers. |
+| `app/svgedit/svgcanvas.ts` | File save and both job exporters — cancel before serializing originals. Background checkpoints with keepEditing preserve the session and ungroup only in the serializable copy. |
+| `app/svgedit/history/utils/index.ts` | Toolbar, Edit menu and shortcuts — consume the first undo/redo during a draft, retain normal command and canvas switching outside it. |
+| `TopBar/StandardToolbar/useToolbarState.ts` | Toolbar availability — Undo/Redo can dismiss a draft even with empty history. |
+| `RightPanel/ObjectPanel.tsx` | Object properties dock and mobile object strip — show the shape controls during a draft, preserve ordinary properties on exit. |
+| `RightPanel/RightPanel.tsx` | Canvas layout — one live bed overlay, independent of the dock. Keep layer and path panels, preview and 3D behavior. |
+| `RightPanel/OptionsBlocks/VertexCornerOptions.tsx`, `app/lang/*.ts`, `interfaces/ILang.ts` | Right panel and locale loader — preserve vertex controls, translated meanings, and sprintf argument order. |
 
 ## Design
 
-Open the isolated SVG editing surface through `app/actions/dialog-controller.ts` in the application dialog host. The dimension panel’s icon button tokens apply only to the launcher. The selection takes up the available space including a margin for handles. Modal focus owns arrows (Shift for larger steps), Enter and Escape. Pointer capture supports touch. Editor zoom/pan and resize/rotate grips stay behind the modal. The preview has independent wheel zoom and background drag-to-pan. Tab focuses each control. An arrow moves it by 0.1 mm, Shift+arrow by 1 mm. Zoom and pan on the bed resume on exit. The opaque modal mask covers the original artwork while the draft is open. This avoids a new persistent mouse mode in `app/stores/canvas/utils/mouseMode.ts`, `app/svgedit/interaction/mouse/` and `selector.ts`. Keep local editing state in React. Use the existing selection manager for the committed selection.
+The launcher opens a popover. A canvas operation owns the draft and the object panel hosts its controls. The preview SVG is a sibling of the selector outside svgcontent and uses the artwork viewport coordinates. A document stylesheet hides only the original selection and ordinary grips while the preview is drawn. All pointers are converted with the overlay screen CTM. Use the bed’s native pan/zoom controls. Keep draft state separate from document history. Switching tools, canvas, file or selection, starting output, and leaving the tab cancel. Background serialization keeps editing. No preview attribute is written to an artwork element.
+
+The second-click grip state belongs to the selector. A drag or double click retains the existing move, node and text editing paths. Edge gestures shear parallel to the chosen edge about its opposite edge. During a grip drag, use an affine preview; on release bake vectors and resample bitmaps. An exact-angle operation uses the selection center.
+
+Mouse-mode consumers in `registerCanvasShortcuts`, the drawing tool group, clickSelect, preview setup, text/path/polygon tools and insertKeyboardShape retain their existing entry conditions. Workarea scrolling, pinch, space and zoom stay available. The operation takes Enter, Escape, arrow and editing shortcuts before document actions. Layer and object-list selections cancel it. Path-specific panels and hints still target pathedit alone. Print and Cut marks, inner engraving, device focus, preview and generators keep their own modes.
 
 Validate the bicubic patch for both vectors and bitmaps in `app/svgedit/warp/utils/field.ts`. Evaluate the analytic Jacobian on a 33 × 33 grid, including all four edges. Require a positive determinant above 10⁻¹⁰ times the product of the lengths of the partial derivatives. Approximate each boundary cubic by 32 chords and reject intersections or contact between nonadjacent chords. During an invalid draft the handles continue to follow the pointer. Keep the previous valid paths and outline on screen, show the fold message and disable Apply. After release show the last computed bitmap, or the original if no preview has finished. Raster work resumes once the draft is valid.
 
@@ -77,6 +92,8 @@ Build a read-only snapshot, cache parsed vector segments and map them for previe
 ## Data contracts
 
 Four corners are row-major TL, TR, BL, BR. Patch points are row-major from the top left. Source positions are normalized into [0,1]², destinations are scene units. Numeric shear is horizontal first, then vertical, both around the selection center and limited to ±80°. Sequential composition has determinant one for every allowed angle pair. A second Apply acts on the baked result. PNG source, displayed href and x/y/width/height use existing attributes. No persisted mesh metadata and no additions to the sanitizer whitelist.
+
+The sanitizer audit groups persisted attributes by their owner. Preserve group IDs, group angles, object name, ratio lock and original-layer provenance. Group angles record actual rotations, so a baked shear adds zero to that history. Images retain their processing and source attributes on a clone. Existing layer DOM owns all process, canvas, ink, Print and Cut and STL configuration keys in the sanitizer’s g list. Protect generated and registered artwork. Bake vertex, segment, node and text layout/wrapping/fit/single-line/font positioning state into the outline. Expand simple symbol/import display attributes into paint. Temporary selection, placement and cached bounding boxes have no meaning on a newly baked path. Reopen uses existing sanitizer entries.
 
 ## Performance and packaging
 
@@ -102,10 +119,10 @@ The PRD, geometry, shear, vector editor, bitmap previews and desktop/mobile entr
 
 ## Open decisions
 
-1. Owner: keep both angles in the always-available shape control (default), or dedicate more panel space to permanent fields beside Rotation? The default preserves resize/rotate handles.
+1. ~~Permanent shear controls~~ 2026-12-12 — use second-click rotate/shear grips and numeric angles in the launcher.
 2. ~~Field model~~ 2026-12-12: homography and bicubic Bézier control patch. Refuse ambiguous inverse maps.
 3. ~~Commit representation~~ 2026-12-12: bake plain job-supported leaves; no backend-dependent shear.
-4. Owner: confirm quality limits, modal editing versus grips on the bed, and priorities for supporting more symbol styles and dynamic content.
+4. ~~Modal versus on-bed editing~~ 2026-12-12 — the owner chose direct editing on the bed. Quality limits and support for additional symbol or dynamic-text cases remain open.
 5. ~~WASM for v1~~ 2026-12-12 — JS met the measured targets. Both webpack targets emitted the worker without emcc.
 6. ~~Deform fold policy~~ 2026-12-12 — apply the same sampled Jacobian and boundary checks to vector and bitmap drafts. This accepts ordinary interior drags and keeps detected folds out of Apply.
 7. ~~Baked path precision~~ 2026-12-12 — three decimal places in scene units, including the rounding allowance inside the existing error budget.
