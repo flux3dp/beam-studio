@@ -2,6 +2,7 @@ import paper from 'paper';
 
 import { circle, compound, fitInto } from '../../../dialogs/RecipeGenerator/builders/geometry';
 import { MIN_TEXT_HEIGHT_MM } from '../../../dialogs/RecipeGenerator/constants';
+import { part } from '../parts';
 import type { Builder } from '../types';
 import { contour, gap, plan, rect } from '../Workshop/geometry';
 
@@ -94,7 +95,17 @@ export const ornament: Builder = ({ values: { fit, height, hole, stock, width } 
     }
   }
 
-  return plan(parts, holes);
+  // plan() writes the cord holes and two pairs of apertures before the panels.
+  // Both flat drawings already have their slots opening at opposite ends.
+  const a = Math.SQRT1_2;
+
+  return {
+    ...plan(parts, holes),
+    parts: [
+      part('Cord panel', [0, 1, 2, 3, 6], stock, [0, 0, h], [a, 0, 0, a]),
+      part('Cross panel', [4, 5, 7], stock, [0, 0, h], [0.5, 0.5, 0.5, 0.5]),
+    ],
+  };
 };
 
 export const rack: Builder = ({ values: { fit, height, opening, pitch, stock, tubes } }) => {
@@ -124,7 +135,23 @@ export const rack: Builder = ({ values: { fit, height, opening, pitch, stock, tu
     );
   }
 
-  return plan(parts, holes);
+  const shelf = holes.length;
+  const x = width / 2 - 9;
+  const z = (height + stock) / 2;
+
+  return {
+    ...plan(parts, holes),
+    parts: [
+      part(
+        'Shelf',
+        Array.from({ length: shelf + 1 }, (_, i) => i),
+        stock,
+        [0, 0, height + stock / 2],
+      ),
+      part('Left', [shelf + 1], stock, [-x, 0, z], [0.5, -0.5, -0.5, 0.5]),
+      part('Right', [shelf + 2], stock, [x, 0, z], [0.5, 0.5, 0.5, 0.5]),
+    ],
+  };
 };
 
 export const rosette: Builder = ({ values: { diameter, hub, petals, rim } }) => {

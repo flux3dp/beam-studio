@@ -1,9 +1,14 @@
 import paper from 'paper';
 
+import { detectCollisions } from '../../../beambox/PathPreview/AssemblyLab/collision';
+import { collisionInput } from '../../../beambox/PathPreview/AssemblyLab/kinematics';
+import { previewParts } from '../assemblyPreview';
 import type { ProjectId } from '../types';
 
 import { builders } from './builders';
 import { projects } from './catalog';
+
+jest.mock('../../../beambox/PathPreview/AssemblyLab/view', () => ({ createView: jest.fn() }));
 
 const build = (id: ProjectId, patch: Record<string, number> = {}) => {
   const project = projects.find((p) => p.id === id)!;
@@ -111,6 +116,24 @@ describe('Home and craft geometry', () => {
     }
     expect(parts[0].firstSegment.point.y).toBeCloseTo(920);
     expect(parts[1].firstSegment.point.y).toBeCloseTo(0);
+  });
+
+  test.each(['G23', 'G24'] as const)('%s mates through the slots and still detects an undersized joint', (id) => {
+    const buildAssembly = (fit: number) => {
+      const plan = build(id, { fit, height: 104, stock: 4, tubes: 5 })!;
+      const parts = previewParts(plan);
+      const library = new Map(parts.map((p) => [p.id, p]));
+      const instances = parts.map((p) => ({ ...p.kit!.pose, anchors: [], id: p.id, partId: p.id }));
+
+      expect(parts.map((p) => p.sheets[0].contours.length)).toEqual(id === 'G23' ? [5, 3] : [10, 1, 1]);
+      expect(instances.map((item) => item.position[2])).toEqual(id === 'G23' ? [52, 52] : [106, 54, 54]);
+
+      return detectCollisions(collisionInput({ id, instances, joints: [], name: id }, library));
+    };
+
+    expect(buildAssembly(0)).toEqual([]);
+    expect(buildAssembly(0.15)).toEqual([]);
+    expect(buildAssembly(-0.2)).toHaveLength(id === 'G23' ? 1 : 2);
   });
 
   test('the four mortises line up with both pairs of tabs', () => {
