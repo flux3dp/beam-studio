@@ -42,7 +42,7 @@ $text-secondary: #666666;
 .list {
   display: flex;
   flex-direction: column;
-  padding: 16px;
+  padding: 12px;
   flex: 1;
   overflow-y: auto;
 }
@@ -51,12 +51,12 @@ $text-secondary: #666666;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 10px 16px;
+  padding: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.16s ease;
   color: variables.$primary-gray;
   font-size: 14px;
-  border-radius: 6px;
+  border-radius: 12px;
   margin-bottom: 4px;
 
   &:last-child {
@@ -79,20 +79,7 @@ $text-secondary: #666666;
 }
 
 .icon {
-  font-size: 32px;
-  min-width: 32px;
-  min-height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  // lighter than the name beside it, so the row reads text first
-  color: variables.$secondary-gray;
-
-  svg {
-    width: 32px;
-    height: 32px;
-    overflow: visible;
-  }
+  @include drawer.artwork;
 }
 
 .text {

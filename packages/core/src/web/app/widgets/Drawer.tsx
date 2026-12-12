@@ -1,4 +1,4 @@
-import React, { memo, type ReactNode, useState } from 'react';
+import React, { memo, type ReactNode, useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { LeftOutlined, RightOutlined } from '@ant-design/icons';
 import type { DrawerProps } from 'antd';
@@ -8,6 +8,7 @@ import type { Enable } from 're-resizable';
 import { Resizable } from 're-resizable';
 
 import styles from './Drawer.module.scss';
+import { DrawerExit } from './drawerExit';
 
 export type Props = DrawerProps & {
   children: ReactNode;
@@ -33,6 +34,25 @@ const Drawer = memo(
     title,
   }: Props) => {
     const [width, setWidth] = useState(400);
+    const pending = useRef<((closed: boolean) => void) | null>(null);
+    const finish = useCallback((closed: boolean) => {
+      pending.current?.(closed);
+      pending.current = null;
+    }, []);
+    const waitForExit = useCallback(
+      () =>
+        new Promise<boolean>((resolve) => {
+          finish(false);
+          pending.current = resolve;
+        }),
+      [finish],
+    );
+
+    useLayoutEffect(() => {
+      if (isOpen) finish(false);
+    }, [finish, isOpen]);
+    useLayoutEffect(() => () => finish(false), [finish]);
+
     // default motion duration for the drawer
     // this is used to disable the animation when resizing the drawer
     const [motionDurationSlow, setMotionDurationSlow] = useState('0.3s');
@@ -40,6 +60,11 @@ const Drawer = memo(
     return (
       <ConfigProvider theme={{ token: { motionDurationSlow } }}>
         <AntdDrawer
+          afterOpenChange={(visible) => {
+            // Ant restores focus to the trigger synchronously after this event.
+            // Promise continuations run after that restoration.
+            if (!visible) finish(true);
+          }}
           classNames={propClassNames}
           closable={false}
           closeIcon={closeIcon}
@@ -75,7 +100,9 @@ const Drawer = memo(
             onResizeStop={() => setMotionDurationSlow('0.3s')}
             size={{ height: '100%', width }}
           >
-            <div className={styles['resizable-drawer-content']}>{children}</div>
+            <div className={styles['resizable-drawer-content']}>
+              <DrawerExit value={waitForExit}>{children}</DrawerExit>
+            </div>
           </Resizable>
         </AntdDrawer>
       </ConfigProvider>

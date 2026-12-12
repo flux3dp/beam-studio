@@ -1,3 +1,10 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import React from 'react';
+
+import { fireEvent, render } from '@testing-library/react';
+
 const mockOpenRecipeGenerator = jest.fn();
 
 jest.mock('@core/app/actions/dialog-caller', () => ({ showBoxGen: jest.fn(), showCodeGenerator: jest.fn() }));
@@ -21,6 +28,23 @@ import { getGeneratorMenuId, getGenerators } from './generators.config';
 const ids = (options?: Parameters<typeof getGenerators>[0]) => getGenerators(options).map(({ id }) => id);
 
 describe('getGenerators', () => {
+  test.each(getGenerators())('$id has a local illustration and falls back if it fails to load', ({ icon, id }) => {
+    const { container } = render(<>{icon}</>);
+    const image = container.querySelector('img')!;
+    const filename = `generators/${id}.webp`;
+
+    expect(image).toHaveAttribute('src', `core-img/${filename}`);
+    expect(image).toHaveAttribute('alt', '');
+    expect(image.draggable).toBe(false);
+
+    const asset = readFileSync(resolve(__dirname, '../../../assets/img', filename));
+
+    expect(asset.toString('ascii', 8, 12)).toBe('WEBP');
+    fireEvent.error(image);
+    expect(image).not.toBeInTheDocument();
+    expect(container.firstElementChild).toBeInTheDocument();
+  });
+
   test('lists the coaster and nameplate after Stamp and before Material Test', () => {
     expect(ids()).toEqual(['box', 'code', 'puzzle', 'keychain', 'stamp', 'coaster', 'nameplate', 'material-test']);
     expect(getGenerators().map(({ descriptionKey, titleKey }) => [titleKey, descriptionKey])).toContainEqual([

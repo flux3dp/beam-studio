@@ -2150,6 +2150,21 @@ export interface ILang {
     choose_folder: string;
     processing: string;
   };
+  generator_projects?: {
+    back: string;
+    browse: string;
+    clear: string;
+    empty: string;
+    fit: string;
+    join: string;
+    limit: string;
+    material: string;
+    minimum: string;
+    paths: string;
+    range: string;
+    search: string;
+    tools: string;
+  };
   generators: {
     box_generator: string;
     coaster_generator: string;

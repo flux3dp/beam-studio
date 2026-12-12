@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 
+import { UndoOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
@@ -7,6 +8,7 @@ import useI18n from '@core/helpers/useI18n';
 
 interface ResetToDefaultButtonProps {
   disabled?: boolean;
+  iconOnly?: boolean;
   onReset: () => void;
 }
 
@@ -18,7 +20,11 @@ const FOCUS_AFTER_CLOSE_MS = 350;
  * import. Focus goes back to this button when the question is dismissed, and to the first editable
  * field of the dialog after a reset.
  */
-const ResetToDefaultButton = ({ disabled = false, onReset }: ResetToDefaultButtonProps): React.JSX.Element => {
+const ResetToDefaultButton = ({
+  disabled = false,
+  iconOnly = false,
+  onReset,
+}: ResetToDefaultButtonProps): React.JSX.Element => {
   const { alert: tAlert, generators: tGenerators } = useI18n();
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -53,9 +59,19 @@ const ResetToDefaultButton = ({ disabled = false, onReset }: ResetToDefaultButto
     });
   };
 
+  const label = tGenerators.general.reset_to_default;
+
   return (
-    <Button disabled={disabled} onClick={handleClick} ref={buttonRef} type="text">
-      {tGenerators.general.reset_to_default}
+    <Button
+      aria-label={iconOnly ? label : undefined}
+      disabled={disabled}
+      icon={iconOnly ? <UndoOutlined /> : undefined}
+      onClick={handleClick}
+      ref={buttonRef}
+      title={iconOnly ? label : undefined}
+      type="text"
+    >
+      {iconOnly ? null : label}
     </Button>
   );
 };

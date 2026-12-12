@@ -1,3 +1,5 @@
+@use '@core/styles/variables' as variables;
+
 @mixin toolbar {
   display: flex;
   align-items: center;
@@ -31,5 +33,27 @@
     display: block;
     width: 16px;
     height: 16px;
+  }
+}
+
+@mixin artwork {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  color: variables.$secondary-gray;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  svg {
+    width: 32px;
+    height: 32px;
   }
 }

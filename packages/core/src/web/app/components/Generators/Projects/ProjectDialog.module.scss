@@ -1,0 +1,217 @@
+@use '@core/styles/variables' as v;
+@use '../generator';
+
+.dialog {
+  --control-height: 36px;
+
+  // Only the outer control owns the height. Suffix wrappers add padding to the nested input.
+  :global(.ant-input-affix-wrapper),
+  label + :global(input.ant-input),
+  :global(.ant-select-single) {
+    height: var(--control-height);
+    min-height: var(--control-height);
+    border-radius: 8px;
+  }
+
+  :global(.ant-input-affix-wrapper) > input {
+    min-height: 0;
+    height: 100%;
+    padding-block: 0;
+  }
+
+  :global(.ant-input-affix-wrapper),
+  :global(input.ant-input) {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.ant-select-single .ant-select-selector),
+  :global(textarea.ant-input) {
+    border-radius: 8px;
+  }
+
+  @media (max-width: 600px) {
+    --control-height: 44px;
+
+    :global(.ant-modal-footer) {
+      border-top: 1px solid v.$panelBorderColor;
+      padding-block: 12px;
+
+      // Pin reset, cancel and import in a single row above the virtual keyboard.
+      > div > :global(.ant-btn-icon-only) {
+        width: 44px;
+        padding-inline: 0;
+        font-size: 18px;
+      }
+      > div > div {
+        flex: 1;
+        min-width: 0;
+
+        button {
+          padding-inline: 8px;
+        }
+      }
+    }
+  }
+}
+
+.preview {
+  @include generator.preview;
+  background: linear-gradient(160deg, #fafafa, #f2f2f4);
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 0;
+  gap: 8px;
+  font-size: 12px;
+  color: v.$tertiary-gray;
+  font-variant-numeric: tabular-nums;
+  @media (max-width: 600px) {
+    padding: 8px 12px 0;
+
+    :global(.ant-segmented .ant-segmented-item-label) {
+      min-height: 32px;
+      line-height: 32px;
+      padding-inline: 8px;
+    }
+  }
+}
+.artwork {
+  @include generator.artwork(20px);
+  text-align: center;
+  color: v.$tertiary-gray;
+  overflow: hidden;
+  @media (max-width: 600px) {
+    height: clamp(136px, 22dvh, 180px);
+    padding: 12px;
+
+    // Leave room for a three-line text field and font selector on shorter screens.
+    .dialog:has(textarea) & {
+      height: clamp(120px, 100dvh - 636px, 180px);
+    }
+  }
+  svg {
+    filter: drop-shadow(0 4px 4px rgba(64, 41, 18, 0.09));
+  }
+}
+.field-message {
+  display: grid;
+  gap: 4px;
+  text-wrap: balance;
+
+  strong {
+    font-weight: 600;
+    color: v.$primary-gray;
+  }
+}
+
+.tip {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 16px 16px;
+  font-size: 13px;
+  line-height: 20px;
+  color: v.$tertiary-gray;
+  @media (max-width: 600px) {
+    margin: 0 12px 12px;
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  :global(.anticon) {
+    font-size: 16px;
+    margin-top: 2px;
+  }
+}
+.legend {
+  @include generator.legend;
+  justify-content: center;
+  span {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  span::before {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: #222;
+  }
+  .cut::before {
+    height: 2px;
+    background: #df4343;
+  }
+}
+.sizes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+
+    // Each pair shares label, control and validation rows. Errors stay below both controls.
+    @supports (grid-template-rows: subgrid) {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: 4px;
+    }
+  }
+
+  label {
+    align-self: end;
+  }
+  :global(.ant-input-suffix) {
+    font-size: 12px;
+    color: v.$tertiary-gray;
+  }
+}
+.error {
+  color: v.$status-critical;
+  font-size: 13px;
+}
+.status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.assembly {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  touch-action: none;
+}
+.sheets {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+
+  :global(.ant-select) {
+    min-width: 120px;
+  }
+}
+.notice {
+  font-size: 13px;
+  color: v.$tertiary-gray;
+}
+
+.photo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+
+  small {
+    flex-basis: 100%;
+    color: v.$secondary-gray;
+    line-height: 18px;
+  }
+}

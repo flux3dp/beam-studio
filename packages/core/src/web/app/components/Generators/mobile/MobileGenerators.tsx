@@ -1,12 +1,15 @@
-import React, { memo } from 'react';
+import React, { memo, useCallback, useRef } from 'react';
 
 import layoutConstants from '@core/app/constants/layout-constants';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
+import type { FloatingPanelHandle } from '@core/app/widgets/FloatingPanel';
+import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import useI18n from '@core/helpers/useI18n';
 
 import { getGenerators } from '../generators.config';
+import Browser from '../Projects/Browser';
 
 import styles from './MobileGenerators.module.scss';
 
@@ -14,8 +17,14 @@ const MobileGenerators = memo(() => {
   const t = useI18n().generators;
   const workarea = useWorkarea();
   const { setDrawerMode } = useCanvasStore();
-  const generators = getGenerators({ isMobile: true, workarea });
+  const isInnerEngraving = useInnerEngravingActive();
+  const generators = getGenerators({ isInnerEngraving, isMobile: true, workarea });
   const anchors = [0, window.innerHeight - layoutConstants.menubarHeight];
+  const panel = useRef<FloatingPanelHandle>(null);
+  const onReady = useCallback((handle: FloatingPanelHandle) => {
+    panel.current = handle;
+  }, []);
+  const scrollToTop = useCallback(() => panel.current?.scrollTo({ top: 0 }), []);
 
   const handleItemClick = (onClick: () => void) => {
     setDrawerMode('none');
@@ -27,10 +36,14 @@ const MobileGenerators = memo(() => {
   };
 
   return (
-    <FloatingPanel anchors={anchors} className={styles.panel} onClose={handleClose} title={t.title}>
+    <FloatingPanel anchors={anchors} className={styles.panel} onClose={handleClose} onReady={onReady} title={t.title}>
       <div className={styles.content}>
-        <div className={styles.list}>
-          {generators.map((generator) => (
+        <Browser
+          generators={generators}
+          listClass={styles.list}
+          onClose={() => setDrawerMode('none')}
+          onNavigate={scrollToTop}
+          renderTool={(generator) => (
             <div
               aria-describedby={`mobile-generator-${generator.id}-description`}
               aria-labelledby={`mobile-generator-${generator.id}-title`}
@@ -58,8 +71,9 @@ const MobileGenerators = memo(() => {
                 </span>
               </span>
             </div>
-          ))}
-        </div>
+          )}
+          restricted={isInnerEngraving}
+        />
       </div>
     </FloatingPanel>
   );

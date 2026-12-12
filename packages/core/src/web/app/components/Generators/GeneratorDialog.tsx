@@ -35,7 +35,7 @@ export default function GeneratorDialog({ large, ...props }: GeneratorDialogProp
   }, []);
 
   return (
-    <DraggableModal {...props} className={classNames(styles.dialog, { [styles.large]: large })}>
+    <DraggableModal {...props} className={classNames(styles.dialog, props.className, { [styles.large]: large })}>
       <div className={styles.body} ref={fitMobileDialog}>
         {props.children}
       </div>

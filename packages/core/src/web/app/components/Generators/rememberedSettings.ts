@@ -3,7 +3,17 @@
  * a reload, a restart or a new tab starts from the defaults again. Cancelled or failed imports never
  * write here, so reopening a generator shows what was last imported, whichever entry opened it.
  */
-export type GeneratorKey = 'box-export' | 'coaster' | 'code' | 'keychain' | 'nameplate' | 'puzzle' | 'stamp';
+import type { ProjectId } from './Projects/types';
+
+export type GeneratorKey =
+  | 'box-export'
+  | 'coaster'
+  | 'code'
+  | 'keychain'
+  | 'nameplate'
+  | 'puzzle'
+  | 'stamp'
+  | ProjectId;
 
 const memory = new Map<GeneratorKey, unknown>();
 

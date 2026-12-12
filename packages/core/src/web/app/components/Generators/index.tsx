@@ -10,9 +10,13 @@ import useI18n from '@core/helpers/useI18n';
 
 import { getGenerators } from './generators.config';
 import styles from './Generators.module.scss';
+import Browser from './Projects/Browser';
 
 const Generators = memo(() => {
-  const t = useI18n().generators;
+  const {
+    alert: { close: closeLabel },
+    generators: t,
+  } = useI18n();
   const { setDrawerMode } = useCanvasStore();
   const workarea = useWorkarea();
   const isInnerEngraving = useInnerEngravingActive();
@@ -29,6 +33,7 @@ const Generators = memo(() => {
         <h2 className={styles.title}>{t.title}</h2>
         <div className={styles.actions}>
           <Button
+            aria-label={closeLabel}
             className={styles['icon-button']}
             icon={<CloseOutlined />}
             onClick={() => setDrawerMode('none')}
@@ -37,8 +42,11 @@ const Generators = memo(() => {
           />
         </div>
       </div>
-      <div className={styles.list}>
-        {generators.map((generator) => (
+      <Browser
+        generators={generators}
+        listClass={styles.list}
+        onClose={() => setDrawerMode('none')}
+        renderTool={(generator) => (
           <div
             aria-describedby={`generator-${generator.id}-description`}
             aria-labelledby={`generator-${generator.id}-title`}
@@ -66,8 +74,9 @@ const Generators = memo(() => {
               </span>
             </span>
           </div>
-        ))}
-      </div>
+        )}
+        restricted={isInnerEngraving}
+      />
     </div>
   );
 });

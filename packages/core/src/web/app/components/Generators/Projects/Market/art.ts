@@ -1,0 +1,19 @@
+import { compound, fitInto } from '../../../dialogs/RecipeGenerator/builders/geometry';
+import { MIN_TEXT_HEIGHT_MM } from '../../../dialogs/RecipeGenerator/constants';
+import { contour } from '../Workshop/geometry';
+
+export const lettering = (ink: string, cx: number, cy: number, width: number, height: number) => {
+  const item = compound(ink);
+
+  if (
+    !fitInto(item, { height, width, x: cx - width / 2, y: cy - height / 2 }) ||
+    item.bounds.height < MIN_TEXT_HEIGHT_MM - 1e-6
+  ) {
+    return null;
+  }
+
+  return item;
+};
+
+export const spark = (x: number, y: number, r: number) =>
+  contour(`M${x} ${y - r}q0 ${r} ${r} ${r}q${-r} 0 ${-r} ${r}q0 ${-r} ${-r} ${-r}q${r} 0 ${r} ${-r}`);
