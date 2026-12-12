@@ -6,6 +6,7 @@ import type { Raster } from './contours';
 import { cutPlanes } from './tones';
 
 export const palettes = [
+  ['#fff0c8', '#ffb85d', '#8cd1bf', '#48a5a0', '#216875', '#10394a'],
   ['#fae6b7', '#f3b669', '#d97b50', '#aa5543', '#644159', '#322d48'],
   ['#e6f3e9', '#9ed9c3', '#60b3ad', '#34818e', '#21576c', '#132f45'],
   ['#f2e3c3', '#d9b981', '#c89964', '#a67545', '#7f5031', '#492d27'],

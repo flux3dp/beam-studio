@@ -17,3 +17,23 @@ One polished small 3D product icon for Beam Studio 3D Model Layers, a single ele
 ### Shared direction
 
 Style guide: match the attached Beam Studio toolbar icons in studio lighting, tactile soft 3D product rendering, satin materials, subtle grain, edge highlights, brightness, craftsmanship and viewing angle. Use the references as style only. One single centered isolated object, premium app asset, neutral soft key light from top left, slim uniform clear margin of about 6% on each side, largest dimension occupies 88% of the square. True transparent background. No floor, backdrop, base tile, enclosing UI box, cast shadow outside the object, text, numbers, logos or additional object. Square format.
+
+## AI prompt themes
+
+Use the new Layered Cutting icon as the visual reference. Append the shared direction to each prompt. Package at 160 × 160, WebP quality 92.
+
+### themes/coast.webp
+
+A single original shadowbox depicting a tall cream lighthouse with a terracotta roof on the right atop a navy cliff, with a mustard sun on the left, sweeping curled turquoise and navy waves at front. Make the lighthouse large and dominant.
+
+### themes/garden.webp
+
+A single original fern garden shadowbox with oversized graceful arching cut paper fern fronds on the left and overlapping mint, emerald and teal tropical leaves on the right. A bright yellow winding path through the middle, warm ivory sky.
+
+### themes/village.webp
+
+A single original hillside village shadowbox. A charming cluster of THREE big white and ochre little houses with coral pitched roofs, one tall square bell tower and layered teal hills with cypresses, framed by a cream sky.
+
+### Shared direction
+
+Create ONE product icon on a square transparent canvas, matching the attached layered wood icon family. Front-on view, very slight perspective, square natural birch plywood frame with gently rounded outer corners, right edge slightly visible, 4 layered laser-cut silhouettes, warm light from top left, crisp highlights, clean tiny contact shadows between layers. Compose as a beautifully designed, bold, simple picture identifiable at 50px, subject takes up most of area inside frame. No typography or logos, no drop shadow, no base, no backdrop, no other objects. Leave a thin even transparent margin about 6% on all sides. No cropping, no touching image boundary. No mountains with pines from the reference.

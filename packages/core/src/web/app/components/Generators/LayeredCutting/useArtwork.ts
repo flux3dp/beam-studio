@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
@@ -11,7 +11,9 @@ import { useAiGenerateStore } from '../../AiGenerate/useAiGenerateStore';
 import type { Raster } from './contours';
 import type { Labels } from './labels';
 import { imageRequest } from './prompt';
-import { decode, valley } from './source';
+import { scene } from './scenes';
+import type { Scene } from './scenes';
+import { decode } from './source';
 
 // Only the development server exposes this same-origin route. A production
 // request keeps its original URL, including any signed query parameters.
@@ -36,7 +38,9 @@ export type Source = 'ai' | 'example' | 'image';
 export default function useArtwork(t: Labels) {
   const user = useAiGenerateStore((s) => s.user);
   const [source, setSource] = useState<Source>('example');
-  const [art, setArt] = useState<Partial<Record<Source, Raster>>>(() => ({ example: valley() }));
+  const [example, setExample] = useState<Scene>('alpine');
+  const starter = useMemo(() => scene(example), [example]);
+  const [art, setArt] = useState<Partial<Record<Source, Raster>>>({});
   const [pending, setPending] = useState<'generate' | 'load' | null>(null);
   const [error, setError] = useState('');
   const [filename, setFilename] = useState('');
@@ -155,12 +159,14 @@ export default function useArtwork(t: Labels) {
 
   return {
     error,
+    example,
     filename,
     load,
     pending,
-    raster: error || pending ? undefined : art[source],
+    raster: error || pending ? undefined : source === 'example' ? starter : art[source],
     seconds,
     select,
+    setExample,
     signedIn: !!user,
     source,
   };

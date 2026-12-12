@@ -3,7 +3,7 @@ import paper from 'paper';
 import { buildStack, defaults } from './build';
 import { connect, trace } from './contours';
 import { imageRequest, promptFor } from './prompt';
-import { valley } from './source';
+import { scene } from './scenes';
 
 const mask = (rows: string[]) => ({
   height: rows.length,
@@ -15,7 +15,7 @@ describe('Layered cutting sheets', () => {
   beforeAll(() => paper.setup(document.createElement('canvas')));
 
   test('the starter is a registered stack, with the backing on sheet one and complete local cuts', () => {
-    const stack = buildStack(valley(), defaults, 'Sheet');
+    const stack = buildStack(scene('alpine'), defaults, 'Sheet');
 
     if (typeof stack === 'string') throw new Error(stack);
 
@@ -87,9 +87,19 @@ describe('Layered cutting sheets', () => {
   });
 
   test('invalid dimensions, flat art and pin breakouts cannot be imported', () => {
-    expect(buildStack(valley(), { ...defaults, width: Number.NaN }, '')).toBe('size');
-    expect(buildStack(valley(), { ...defaults, pin: 6 }, '')).toBe('frame');
+    expect(buildStack(scene('alpine'), { ...defaults, width: Number.NaN }, '')).toBe('size');
+    expect(buildStack(scene('alpine'), { ...defaults, pin: 6 }, '')).toBe('frame');
     expect(buildStack(mask(['00', '00']), defaults, '')).toBe('flat');
+  });
+
+  test.each([2, 3, 4, 5, 6])('chooses a distinct tone for each of %i requested sheets', (count) => {
+    const prompt = promptFor(0, count);
+    const colors = prompt.match(/#[a-f0-9]{6}/g)!;
+
+    expect(new Set(colors).size).toBe(count);
+    expect(colors[0]).toBe('#ffffff');
+    expect(colors[count - 1]).toBe('#000000');
+    expect(prompt.length).toBeLessThanOrEqual(2000);
   });
 
   test('sends exactly the edited prompt and one image request, without inherited style or image inputs', () => {

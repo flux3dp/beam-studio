@@ -23,6 +23,41 @@ describe('Layered generators', () => {
     cy.get('#assembly-fit-status', { timeout: 30000 }).should('have.text', 'No interference');
   };
 
+  it('previews distinct scenes, preserves dimensions and keeps a custom prompt when changing the sheet count', () => {
+    cy.contains('.ant-segmented-item', 'By project').click();
+    cy.get('[data-special] img').should(($icons) => {
+      expect($icons).to.have.length(2);
+      for (const icon of $icons.toArray()) expect((icon as HTMLImageElement).naturalWidth).to.be.greaterThan(0);
+    });
+    cy.get('[data-special="layered-cutting"]').click();
+    const preview = '[data-generator-project="layered-cutting"] svg[role="img"] path';
+
+    cy.get('#layered-width').type('{selectall}164');
+    cy.get(preview).should('have.length', 5);
+    cy.get(preview)
+      .last()
+      .invoke('attr', 'd')
+      .then((river) => {
+        cy.contains('button', 'Lighthouse').click();
+        cy.get('#layered-width').should('have.value', '164');
+        cy.get(preview).should('have.length', 5).last().should('not.have.attr', 'd', river);
+      });
+    cy.contains('.ant-segmented-item', 'AI image').click();
+    cy.contains('button', 'Garden').click();
+    cy.get('#layered-prompt').should('be.enabled');
+    cy.get('#layered-prompt').invoke('val').should('contain', 'fern garden');
+    cy.get(submit).should('be.disabled');
+    cy.get('#layered-prompt').clear().type('Silhouette on a hill');
+    cy.get('#layered-count').contains('6').click();
+    cy.get('#layered-prompt').should('have.value', 'Silhouette on a hill');
+    cy.contains('.ant-segmented-item', 'Examples').click();
+    cy.contains('button', 'Lighthouse').should('have.attr', 'aria-pressed', 'true');
+    cy.get(preview).should('have.length', 6);
+    cy.get(submit).should('be.enabled').click();
+    cy.get(kit).should('have.length', 6);
+    inspect(6);
+  });
+
   it('inspects individual cuts, prevents invalid imports and assembles the hidden sheets', () => {
     cy.get(search).type('layered cutting{enter}');
     const group = '[data-generator-project="layered-cutting"]';

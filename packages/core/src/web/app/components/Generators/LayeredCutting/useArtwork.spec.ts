@@ -23,7 +23,6 @@ jest.mock('../../AiGenerate/useAiGenerateStore', () => ({
 }));
 jest.mock('./source', () => ({
   decode: jest.fn(),
-  valley: () => ({ height: 1, pixels: new Uint8Array([128]), width: 1 }),
 }));
 
 const original = global.fetch;
@@ -40,6 +39,22 @@ beforeEach(() => {
 
 afterEach(() => {
   global.fetch = original;
+});
+
+test('selecting examples and switching to AI never submits a job or replaces the chosen scene', () => {
+  const { result } = renderHook(() => useArtwork(labels[0]));
+  const initial = result.current.raster;
+
+  act(() => result.current.setExample('coast'));
+
+  const coast = result.current.raster;
+
+  expect(coast).not.toBe(initial);
+  act(() => result.current.select('ai'));
+  expect(result.current.raster).toBeUndefined();
+  act(() => result.current.select('example'));
+  expect(result.current.raster).toBe(coast);
+  expect(createAiImageTask).not.toHaveBeenCalled();
 });
 
 test('guards the paid action and uses the result as artwork without sending local data', async () => {

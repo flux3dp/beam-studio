@@ -16,7 +16,8 @@ import GeneratorFooter from '../GeneratorFooter';
 import useProjectLabels from '../Projects/useProjectLabels';
 import ResetToDefaultButton from '../ResetToDefaultButton';
 
-import { buildStack, defaults } from './build';
+import ArtworkChoices from './ArtworkChoices';
+import { buildStack, defaults, palettes } from './build';
 import type { Settings } from './build';
 import type { Raster } from './contours';
 import { labels } from './labels';
@@ -112,15 +113,13 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
   const caption = build
     ? `${mm(build.widthMm)} × ${mm(build.heightMm)} × ${mm(build.parts.length * build.parts[0].thickness)} mm · ${build.parts.length} / ${form.layers}`
     : '';
-  const dirty = form !== initial || art.source !== 'example' || prompt !== promptFor(0, initial.layers);
+  const dirty =
+    form !== initial || art.source !== 'example' || art.example !== 'alpine' || prompt !== promptFor(0, initial.layers);
+  const theme = t.themes.findIndex((_, i) => prompt === promptFor(i, form.layers));
   const update = (next: Partial<Form>) => {
     setFailed(false);
 
-    if (next.layers) {
-      const theme = t.themes.findIndex((_, i) => prompt === promptFor(i, form.layers));
-
-      if (theme >= 0) setPrompt(promptFor(theme, next.layers));
-    }
+    if (next.layers && theme >= 0) setPrompt(promptFor(theme, next.layers));
 
     setForm({ ...form, ...next });
   };
@@ -178,6 +177,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
 
   return (
     <GeneratorDialog
+      className={styles.dialog}
       closable={!busy}
       footer={
         <GeneratorFooter
@@ -188,6 +188,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
               onReset={() => {
                 setForm(initial);
                 art.select('example');
+                art.setExample('alpine');
                 setFailed(false);
                 setPrompt(promptFor(0, initial.layers));
               }}
@@ -218,6 +219,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
             raster={art.raster}
             requested={form.layers}
             t={t}
+            theme={art.source === 'ai' && !art.raster ? theme : undefined}
           />
         }
       >
@@ -237,6 +239,19 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
               />
             )}
           </GeneratorField>
+          {art.source === 'example' && (
+            <ArtworkChoices
+              disabled={busy}
+              kind="example"
+              onChange={(id) => {
+                art.setExample(id);
+                setFailed(false);
+              }}
+              palette={form.palette}
+              t={t}
+              value={art.example}
+            />
+          )}
           {art.source === 'image' && (
             <>
               <input
@@ -260,17 +275,13 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
           )}
           {art.source === 'ai' && (
             <>
-              <div className={styles.themes}>
-                {t.themes.map((label, i) => (
-                  <Button
-                    disabled={busy || !!art.pending}
-                    key={label}
-                    onClick={() => setPrompt(promptFor(i, form.layers))}
-                  >
-                    {label}
-                  </Button>
-                ))}
-              </div>
+              <ArtworkChoices
+                disabled={busy || !!art.pending}
+                kind="ai"
+                onChange={(i) => setPrompt(promptFor(i, form.layers))}
+                t={t}
+                value={theme}
+              />
               <GeneratorField id="layered-prompt" label={t.prompt}>
                 {(control) => (
                   <Input.TextArea
@@ -336,7 +347,19 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
                 block
                 disabled={busy}
                 onChange={(palette) => update({ palette })}
-                options={t.colors.map((label, value) => ({ label, value }))}
+                options={t.colors.map((label, value) => ({
+                  label: (
+                    <span className={styles.palette}>
+                      <span aria-hidden>
+                        {palettes[value].map((color) => (
+                          <span key={color} style={{ background: color }} />
+                        ))}
+                      </span>
+                      {label}
+                    </span>
+                  ),
+                  value,
+                }))}
                 value={form.palette}
               />
             )}
