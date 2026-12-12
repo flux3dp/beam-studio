@@ -4,11 +4,16 @@ import { resolve } from 'path';
 import { create } from 'fontkit';
 import paper from 'paper';
 
+import { detectCollisions } from '../../../beambox/PathPreview/AssemblyLab/collision';
+import { collisionInput } from '../../../beambox/PathPreview/AssemblyLab/kinematics';
 import { outlineText } from '../../../dialogs/RecipeGenerator/builders/text';
+import { previewParts } from '../assemblyPreview';
 import type { ProjectId } from '../types';
 
 import { builders } from './builders';
 import { projects } from './catalog';
+
+jest.mock('../../../beambox/PathPreview/AssemblyLab/view', () => ({ createView: jest.fn() }));
 
 const face = create(readFileSync(resolve(__dirname, '../../../../../assets/assets/fonts/Montserrat-Medium.ttf')));
 const build = (id: ProjectId, patch: Record<string, number> = {}, text?: string) => {
@@ -137,8 +142,30 @@ describe('Craft, shop and game plans', () => {
     expect(build('G38', { diameter: 36, ribbon: 30 })).toBeNull();
   });
 
+  test.each([0, 0.25, -0.2])('pairs signs with their own slots, preserving the %s mm fit adjustment', (fit) => {
+    const result = build('G37', { fit, height: 42, stock: 3.5 }, '1\n2\n3\n4')!;
+    const pieces = previewParts(result);
+    const instances = pieces.map((p) => ({ ...p.kit!.pose, anchors: [], id: p.id, partId: p.id }));
+    const input = collisionInput(
+      { id: 'signs', instances, joints: [], name: 'signs' },
+      new Map(pieces.map((p) => [p.id, p])),
+    );
+
+    expect(pieces).toHaveLength(8);
+    for (let i = 0; i < 4; i++) {
+      const base = pieces[2 * i];
+      const sign = pieces[2 * i + 1];
+
+      expect(base.sheets[0].contours).toHaveLength(2);
+      expect(base.depth).toBe(3.5);
+      expect(sign.kit!.pose.position).toEqual([...base.kit!.pose.position.slice(0, 2), 22.75]);
+      expect(sign.kit!.pose.rotation).toEqual([Math.SQRT1_2, 0, 0, Math.SQRT1_2]);
+    }
+    expect(detectCollisions(input)).toHaveLength(fit < 0 ? 4 : 0);
+  });
+
   test('a double-nine set includes each unordered pair exactly once, including blanks', () => {
-    const { cut, engrave } = build('G39', { max: 9 })!;
+    const { cut, engrave, parts } = build('G39', { max: 9 })!;
     const dots = engrave.map(mark).filter((item) => item.bounds.width > 10);
     const pairs = cut.map(path).map((tile) => {
       const halves = [0, 0];
@@ -157,14 +184,23 @@ describe('Craft, shop and game plans', () => {
       for (let b = a; b <= 9; b++) expected.push(`${a}-${b}`);
     }
     expect(pairs).toEqual(expected);
+    expect(parts!.map((tile) => tile.name.replace('–', '-'))).toEqual(expected);
+    expect(parts!.flatMap((tile) => tile.cuts)).toEqual(cut.map((_, i) => i));
     expect(build('G39', { pip: 7, size: 16 })).toBeNull();
   });
 
   test('both players can start and every disc fits its square', () => {
-    const { cut, engrave } = build('G40', { cell: 30, diameter: 26 })!;
+    const { cut, engrave, parts } = build('G40', { cell: 30, diameter: 26 })!;
     const tokens = cut.slice(1).map(path);
     const ink = engrave.map(mark);
 
+    const [board, ...pieces] = parts!;
+    const placed = pieces.filter((p) => p.position[2] > board.position[2]);
+
+    expect(placed).toHaveLength(9);
+    expect(new Set(placed.map((p) => p.position.slice(0, 2).join(','))).size).toBe(9);
+    expect(placed.every((p) => p.position.slice(0, 2).every((v) => [-30, 0, 30].includes(v)))).toBe(true);
+    expect(pieces.at(-1)!.position[0] - 13).toBeGreaterThan(30 * 1.5 + 8);
     expect(tokens).toHaveLength(10);
     expect(tokens.every((token) => token.bounds.width === 260)).toBe(true);
     expect(tokens.filter((token) => ink.some((item) => item.contains(token.bounds.center)))).toHaveLength(5);

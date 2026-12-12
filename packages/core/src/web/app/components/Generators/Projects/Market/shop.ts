@@ -1,6 +1,7 @@
 import paper from 'paper';
 
 import { circle } from '../../../dialogs/RecipeGenerator/builders/geometry';
+import { part } from '../parts';
 import type { Builder } from '../types';
 import { contour, gap, plan, rect } from '../Workshop/geometry';
 
@@ -31,7 +32,25 @@ export const signs: Builder = ({ lines, outline, values: { fit, height, stock, w
     marks.push(text, spark(cx, y + height * 0.17, height * 0.09));
   }
 
-  return plan(parts, holes, marks);
+  // plan emits the slots first, followed by each upright and its matching foot.
+  const rows = Math.ceil(lines.length / columns);
+  const upright = Math.SQRT1_2;
+
+  return {
+    ...plan(parts, holes, marks),
+    parts: lines.flatMap((_, i) => {
+      const row = Math.floor(i / columns);
+      const count = Math.min(columns, lines.length - row * columns);
+      const x = ((i % columns) - (count - 1) / 2) * (width + gap);
+      const y = (row - (rows - 1) / 2) * (height + depth + gap);
+      const face = holes.length + 2 * i;
+
+      return [
+        part('Base ' + (i + 1), [i, face + 1], stock, [x, y, stock / 2]),
+        part('Sign ' + (i + 1), [face], stock, [x, y, (height + stock) / 2], [upright, 0, 0, upright]),
+      ];
+    }),
+  };
 };
 
 export const medallion: Builder = ({ values: { diameter, ribbon, slot } }) => {

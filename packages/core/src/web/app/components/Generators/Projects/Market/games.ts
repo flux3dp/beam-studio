@@ -1,9 +1,13 @@
 import paper from 'paper';
 
 import { circle, compound } from '../../../dialogs/RecipeGenerator/builders/geometry';
+import type { RecipePart } from '../../../dialogs/RecipeGenerator/types';
+import { part } from '../parts';
 import type { Builder } from '../types';
 import { contour, gap, plan, rect } from '../Workshop/geometry';
 
+// Nominal preview stock for the flat game sets. It never changes the cutting paths.
+const stock = 3;
 const faces = ['', '4', '08', '048', '0268', '02468', '023568', '0234568', '01235678', '012345678'];
 
 export const dominoes: Builder = ({ values: { max, pip, size } }) => {
@@ -11,6 +15,7 @@ export const dominoes: Builder = ({ values: { max, pip, size } }) => {
 
   const parts: paper.Path[] = [];
   const marks: paper.PathItem[] = [];
+  const tiles: RecipePart[] = [];
   const total = ((max + 1) * (max + 2)) / 2;
   const columns = Math.ceil(Math.sqrt(total * 0.75));
 
@@ -19,6 +24,7 @@ export const dominoes: Builder = ({ values: { max, pip, size } }) => {
       const x = (parts.length % columns) * (2 * size + gap);
       const y = Math.floor(parts.length / columns) * (size + gap);
 
+      tiles.push(part(a + '–' + b, [parts.length], stock, [x + size, -y - size / 2, stock / 2]));
       parts.push(rect(x, y, 2 * size, size, size * 0.14));
       marks.push(rect(x + size - 0.35, y + size * 0.1, 0.7, size * 0.8, 0.28));
 
@@ -39,7 +45,7 @@ export const dominoes: Builder = ({ values: { max, pip, size } }) => {
     }
   }
 
-  return plan(parts, [], marks);
+  return { ...plan(parts, [], marks), parts: tiles };
 };
 
 export const ticTacToe: Builder = ({ values: { border, cell, diameter } }) => {
@@ -78,5 +84,26 @@ export const ticTacToe: Builder = ({ values: { border, cell, diameter } }) => {
     }
   }
 
-  return plan(parts, [], marks);
+  // A drawn game uses five Xs and four Os. The spare O stays beside the board.
+  const squares = [0, 2, 3, 7, 8, 1, 4, 5, 6];
+
+  return {
+    ...plan(parts, [], marks),
+    parts: [
+      part('Board', [0], stock, [0, 0, stock / 2]),
+      ...parts.slice(1).map((_, i) => {
+        const square = squares[i];
+        const token = part(
+          i < 5 ? 'X' : 'O',
+          [i + 1],
+          stock,
+          square === undefined
+            ? [size / 2 + gap + radius, 0, stock / 2]
+            : [((square % 3) - 1) * cell, (1 - Math.floor(square / 3)) * cell, stock * 1.5],
+        );
+
+        return { ...token, color: i < 5 ? '#dc9269' : '#77b3ae' };
+      }),
+    ],
+  };
 };
