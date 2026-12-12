@@ -47,6 +47,8 @@ describe('Generator projects', () => {
 
   it('aligns count and mm fields even when one has an error', () => {
     cy.get('input[aria-label="Search tools or projects"]').type('G24{enter}');
+    cy.get('.ant-modal-footer .ant-btn-primary').should('be.enabled');
+    cy.contains('[data-generator-project="G24"] .ant-segmented-item', 'Material').click();
     cy.get('[data-plan="G24"] [data-operation="cut"]').should('be.visible');
 
     const checkPair = () =>
@@ -71,6 +73,8 @@ describe('Generator projects', () => {
     cy.get('[data-family="play"]').click();
     cy.get('[data-project]').should('have.length', 6);
     cy.get('[data-project="G40"]').click();
+    cy.get('[data-plan="G40"] canvas').should('be.visible');
+    cy.contains('[data-generator-project="G40"] .ant-segmented-item', 'Material').click();
     const preview = '[data-plan="G40"] [data-operation="cut"]';
     const submit = '.ant-modal-footer .ant-btn-primary';
 

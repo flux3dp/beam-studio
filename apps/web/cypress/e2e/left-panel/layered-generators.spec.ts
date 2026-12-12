@@ -44,6 +44,7 @@ describe('Layered generators', () => {
       });
     cy.contains('.ant-segmented-item', 'AI image').click();
     cy.contains('button', 'Garden').click();
+    cy.contains('summary', 'Full prompt').click();
     cy.get('#layered-prompt').should('be.enabled');
     cy.get('#layered-prompt').invoke('val').should('contain', 'fern garden');
     cy.get(submit).should('be.disabled');
@@ -67,6 +68,7 @@ describe('Layered generators', () => {
     cy.get(group + ' svg[role="img"] path')
       .should('have.length', 1)
       .and('have.attr', 'fill', 'none');
+    cy.contains('.ant-segmented-item', 'Cut setup').click();
     cy.get('#layered-pin').click().type('{selectall}7').should('have.value', '7');
     cy.get(group + ' [role="alert"]').should('contain.text', '1.5 mm');
     cy.get(submit).should('be.disabled');
@@ -77,6 +79,78 @@ describe('Layered generators', () => {
     cy.get('[title^="Undo ("]').click();
     cy.get(kit).should('not.exist');
     cy.get('[title^="Redo ("]').click();
+    inspect(5);
+  });
+
+  it('guides a custom subject using shape and depth without submitting an image request', () => {
+    cy.intercept('POST', '**/api/ai-image/text-to-image', () => {
+      throw new Error('Editing a brief should not start a paid job');
+    });
+    cy.get(search).type('layered cutting{enter}');
+    cy.contains('.ant-segmented-item', 'AI image').click();
+    cy.contains('[data-generator-project="layered-cutting"] button', 'Custom').click();
+    cy.get('#layered-subject').type('山中的一座小屋');
+    cy.contains('#layered-form button', 'Eagle').click();
+    cy.contains('summary', 'Full prompt').click();
+    cy.get('#layered-prompt').invoke('val').should('contain', '山中的一座小屋').and('contain', 'middle third');
+    cy.get('#layered-count').contains('3').click();
+    cy.get('#layered-prompt').invoke('val').should('contain', '3 flat fills');
+    cy.get('#layered-prompt').clear().type('custom silhouette');
+    cy.get('#layered-count').contains('4').click();
+    cy.get('#layered-prompt').should('have.value', 'custom silhouette');
+    cy.contains('button', 'Restore guide').click();
+    cy.get('#layered-prompt').invoke('val').should('contain', '山中的一座小屋').and('contain', '4 flat fills');
+    cy.get(submit).should('be.disabled');
+  });
+
+  it('recolors an animal silhouette without retracing and carries the finish into the kit', () => {
+    cy.get(search).type('layered cutting{enter}');
+    const group = '[data-generator-project="layered-cutting"]';
+    const paths = group + ' svg[role="img"] path';
+
+    cy.contains('#layered-form button', 'Rounded').click();
+    cy.get('#layered-radius').clear().type('15');
+    cy.get(submit).should('be.enabled');
+    cy.contains('#layered-form button', 'Bear').click();
+    cy.get(submit).should('be.enabled');
+    cy.contains('summary', 'Fit artwork').click();
+    cy.get('#layered-panX').focus();
+    cy.press(Cypress.Keyboard.Keys.RIGHT);
+    cy.get('#layered-panX').should('have.value', '1');
+    cy.get('#layered-zoom').focus();
+    cy.press(Cypress.Keyboard.Keys.LEFT);
+    cy.get('#layered-zoom').should('have.value', '99');
+    cy.contains('button', 'Reset position').click();
+    cy.get('#layered-zoom').should('have.value', '100');
+    cy.get('#layered-panX').should('have.value', '0');
+    cy.get(submit).should('be.enabled');
+    cy.get(paths)
+      .should('have.length', 5)
+      .last()
+      .invoke('attr', 'd')
+      .then((cut) => {
+        cy.contains('.ant-segmented-item', 'Colors').click();
+        cy.get('[role="group"][aria-label="Preview colors"] button').should('have.length', 16);
+        cy.contains('button', 'Jade').click();
+        cy.contains('button', 'Reverse').click();
+        cy.get(group + ' button[aria-label="Sheet 5/5"]').click();
+        cy.get(group + ' input[aria-label="Hex color"]')
+          .type('{selectall}#ab38cf')
+          .blur();
+        cy.get(paths).should('have.length', 5).last().should('have.attr', 'd', cut);
+        cy.get(paths).last().invoke('attr', 'fill').should('contain', '#ab38cf');
+      });
+    cy.contains('.ant-segmented-item', 'Cut setup').click();
+    cy.get('#layered-pin').should('not.exist');
+    cy.contains(group, 'Alignment holes are off').should('exist');
+    cy.get(submit).should('be.enabled').click();
+    cy.get(kit)
+      .should('have.length', 5)
+      .should(($sheets) => {
+        const records = $sheets.toArray().map((sheet) => JSON.parse(sheet.getAttribute('data-recipe-kit')!));
+
+        expect(records.find((entry) => entry.page === 4).parts[0].color).to.equal('#ab38cf');
+      });
     inspect(5);
   });
 
@@ -104,6 +178,8 @@ describe('Layered generators', () => {
     choose('layout', 'Photo print');
     choose('back', 'Slide-in');
     choose('separate', 'One per sheet');
+    cy.get(submit).should('be.enabled');
+    cy.contains('[data-generator-project="G15"] .ant-segmented-item', 'Material').click();
     cy.get('[data-generator-project="G15"] input[type="file"]').selectFile('cypress/fixtures/flux.png', {
       force: true,
     });
@@ -131,6 +207,8 @@ describe('Layered generators', () => {
       .type('{selectall}Mia{enter}Joe{enter}Mia')
       .should('have.value', 'Mia\nJoe\nMia');
     cy.get('#project-perSheet').click().type('{selectall}2');
+    cy.get(submit).should('be.enabled');
+    cy.contains('[data-generator-project="G08"] .ant-segmented-item', 'Material').click();
     cy.get('[data-plan="G08"] [data-operation="engrave"]').should('have.length', 6);
     cy.contains('.ant-segmented-item', 'Sheet 2').click();
     cy.get('[data-plan="G08"] [data-operation="engrave"]').should('have.length', 3);
@@ -148,7 +226,7 @@ describe('Layered generators', () => {
     cy.get(search).type('G17{enter}');
     choose('mode', 'Phone · two pieces');
     cy.get(submit).should('be.enabled');
-    cy.contains('.ant-segmented-item', 'Assembly').click();
+    cy.contains('[data-generator-project="G17"] .ant-segmented-item', '3D').click();
     cy.get('[data-plan="G17"] canvas').should('be.visible');
     cy.get('[data-plan="G17"] [role="alert"]').should('not.exist');
     cy.get(submit).click();
@@ -157,6 +235,8 @@ describe('Layered generators', () => {
 
   it('rejects an oversized ruler and imports the dual-scale guide at full size', () => {
     cy.get(search).type('G51{enter}');
+    cy.get(submit).should('be.enabled');
+    cy.contains('[data-generator-project="G51"] .ant-segmented-item', 'Material').click();
     cy.get('[data-plan="G51"] svg').should('be.visible');
     cy.get('#project-length').click().type('{selectall}600').should('have.value', '600');
     cy.get('[data-generator-project="G51"] [role="alert"]').should('be.visible');
@@ -176,6 +256,8 @@ describe('Layered generators', () => {
     cy.get('#project-diameter').should('have.focus');
     choose('marks', 'Roman');
     choose('hardware', 'Measured');
+    cy.get(submit).should('be.enabled');
+    cy.contains('[data-generator-project="G21"] .ant-segmented-item', 'Material').click();
     cy.get('[data-plan="G21"] [data-clock-sweep]').should('exist');
     cy.get('#project-stock').click().type('{selectall}6');
     cy.get('#project-thread').should('have.attr', 'aria-invalid', 'true');
