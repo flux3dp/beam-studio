@@ -211,6 +211,12 @@ describe('importRecipeBuild', () => {
       'Tags - Engrave 1/2',
       'Tags - Cut 1/2',
     ]);
+
+    const [back, , front, first] = mockCreateLayer.mock.results.map(({ value }) => value.layer as SVGGElement);
+    const record = JSON.parse(first.getAttribute('data-recipe-kit')!);
+
+    expect(front.getAttribute('data-recipe-marks')).toBe(record.id + '/0');
+    expect(back.getAttribute('data-recipe-marks')).toBe(record.id + '/1');
     expect(setVisible).toHaveBeenCalledTimes(2);
     expect(mockSelection.selectOnly.mock.calls[0][0].map((p: SVGPathElement) => p.getAttribute('d'))).toEqual([
       batch.engrave[1],

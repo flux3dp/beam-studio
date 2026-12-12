@@ -62,7 +62,11 @@ function useBuild(project: Project, form: Form, { height, width }: ReturnType<ty
     };
   }, [form, height, project, width]);
 
-  return last?.form === form && last.height === height && last.width === width ? last.result : null;
+  // Keep the same WebGL context while a new size is being calculated. Never import a stale plan.
+  return {
+    hasAssembly: !!(last && 'build' in last.result && last.result.build.parts?.length),
+    result: last?.form === form && last.height === height && last.width === width ? last.result : null,
+  };
 }
 
 const mm = (value: number) => Number(value.toFixed(2));
@@ -88,7 +92,7 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
   const [form, setForm] = useState(initial);
   const settings = useRef<HTMLDivElement>(null);
   const [frame] = useState(() => (project.id === 'G17' ? frameStand(getRememberedSettings<Form>('G15')) : undefined));
-  const [view, setView] = useState('material');
+  const [view, setView] = useState('auto');
   const [photo, setPhoto] = useState('');
   const [sheet, setSheet] = useState(0);
   const paths = view === 'paths';
@@ -103,9 +107,9 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
   const visible = project.fields.filter((field) => !field.visible || field.visible(values));
   const fieldError = (field: NumberField) =>
     issue?.key === field.key ? issue.message[locale] : sprintf(t.range, field.min, field.max, stepOf(field));
-  const result = useBuild(project, form, area);
+  const { hasAssembly, result } = useBuild(project, form, area);
   const build = result && 'build' in result ? result.build : null;
-  const assembled = view === 'assembly' && (!!build?.parts || !result);
+  const assembled = (view === 'auto' || view === 'assembly') && hasAssembly;
   const pages = build?.pages;
   const sheetOptions = pages?.map((_, i) => ({ label: locale ? `第 ${i + 1} 板` : `Sheet ${i + 1}`, value: i }));
   const index = pages ? Math.min(sheet, pages.length - 1) : 0;
@@ -278,7 +282,7 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
                 options={[
                   { label: t.material, value: 'material' },
                   { label: t.paths, value: 'paths' },
-                  ...(build?.parts || assembled ? [{ label: locale ? '組裝' : 'Assembly', value: 'assembly' }] : []),
+                  ...(hasAssembly ? [{ label: '3D', value: 'assembly' }] : []),
                 ]}
                 size={isMobile ? 'middle' : 'small'}
                 value={assembled ? 'assembly' : paths ? 'paths' : 'material'}
@@ -333,8 +337,8 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
               <span>
                 {assembled
                   ? locale
-                    ? '拖曳旋轉，捲動縮放。此處僅顯示板件，雕刻請切回平面圖查看。'
-                    : 'Drag to rotate, scroll to zoom. Switch to a flat view for engraving.'
+                    ? '拖曳旋轉，捲動縮放。匯入後可在「預覽」中的「組裝實驗室」調整零件。'
+                    : 'Drag to rotate and scroll to zoom. After import, open Preview → Assembly Lab to adjust the parts.'
                   : feedback
                     ? feedback[locale]
                     : project.tip[locale]}

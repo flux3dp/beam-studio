@@ -202,14 +202,15 @@ export function createView(canvas: HTMLCanvasElement): LabView {
     const center = box.getCenter(new Vector3());
 
     const size = box.getSize(new Vector3());
-    const template = state.assembly.kitId?.startsWith('template/');
-    const card = template && state.readOnly;
-    const flat = template && size.z < Math.min(size.x, size.y) * 0.2;
+    const { kitId } = state.assembly;
+    const card = state.readOnly;
+    const fitted = card || kitId?.startsWith('template/') || kitId?.includes('/recipe/');
+    const flat = fitted && size.z < Math.min(size.x, size.y) * 0.2;
     const angle = flat ? new Vector3(card ? 0.09 : 0.28, -0.68, 1.45) : new Vector3(0.78, -1.38, 1.04);
     const offset = top ? new Vector3(0, -0.00001, 1) : angle;
 
     span = box.isEmpty() ? 200 : Math.max(8, size.length());
-    padding = card ? 0.55 : template ? 0.68 : 0.88;
+    padding = card ? 0.55 : fitted ? 0.68 : 0.88;
     grid.visible = !card;
 
     camera.position.copy(center).addScaledVector(offset.normalize(), span * 3);

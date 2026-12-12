@@ -309,3 +309,21 @@ The 53 supported templates cover 323 verified machine files, including 42 files 
 Snowflake base slots are restored from the intact HEXA sheet. Car sides and detached windows use mirror symmetry and door spacing. Unidentified accessory panels stay next to the vehicles. The village side slots, calendar drawer tabs and vehicle fittings still show interference in the original nominal sizes. Retain the existing collision threshold. The models have not been test cut.
 
 Layer resynchronization in app/svgedit/layer/layer.ts must retain inline paint and typography on canvas switches. Preview navigation and the top bar must retain document settings, machine controls and keyboard order. The popout callers in app/pages/Welcome.tsx and app/components/welcome/MachineTemplates.tsx must keep the invoking list mounted. The editor opens projects in new tabs. Tools under tools/project-templates check the repaired bytes against the manifest before deployment.
+
+## By project generator parity (2026-12-13)
+
+### Scenarios and acceptance
+
+Open each of the 52 projects in Generators. An actual kit opens in 3D and can also show Material and Cut paths. Change a dimension, switch pages, preview again, import, and open Assembly Lab. Every piece has the same outline, thickness, pose, color, transparency and engraving as in the generator. A one-piece project continues to open in Material without an assembly tab. The photo frame is a kit when the selected layout includes its backing. Controls remain usable while the plan is rebuilt or a layout stops being a kit.
+
+- G05, G08, G15, G23 and G24 include fitted letters or stacked pieces, frame layers, interlocking decorations and a tube rack.
+- G09, G10, G16, G17, G20 and G52 include the swivel box, dividers, display stand, phone stands, radius gauges and house. Hinges are shown about real holes without adding hardware.
+- G37, G39–41 and G43–46 include standing signs, games, learning sets, covers and dividers. For display, use the project's stock value when present, 3 mm for otherwise unspecified boards and 0.5 mm for card dividers. Loose sets use a playable or storage arrangement.
+
+### Design and regressions
+
+- Generators/Projects/{ProjectDialog.tsx,Assembly.tsx,assemblyPreview.ts} — all 52 dialogs still support flat views, inputs, fit errors and one-step import. Reuse the assembly renderer and validate page assignments. Keep estimates separate from machine settings.
+- Projects/{Workshop,LearningDesk,Market,DecorCraft,Lettering} builders and catalogs — all IDs stay stable, cut and engraving geometry remains the source of truth. Existing defaults, ranges, stock controls and work area handling stay available.
+- dialogs/RecipeGenerator/exportToCanvas.ts and helpers/generator/recipeKit.ts — recipes, projects, the model slicer and layered cuts preserve their existing path placement, batch undo, selection and sheet visibility. When a project includes a kit, associate each engraving layer with its own kit UUID and page. No duplicated SVG geometry in saved records. Existing files without a mark binding still open.
+- public/js/lib/svgeditor/sanitize.js and AssemblyLab/{recipeKit.ts,buildParts.ts} — preserve the group attribute data-recipe-marks through save. Read artwork only within the kit's canvas. Unrelated layers with matching localized names must not contribute marks. Templates, box kits and ordinary manual parts continue to use their own discovery rules.
+- Test every default build plus alternate frame and stand modes. Compare the generator geometry to an imported and serialized drawing. Exercise actual controls, visible engraving, sheet switching, editing and collision checks. Physical tolerances and hardware are outside this preview.

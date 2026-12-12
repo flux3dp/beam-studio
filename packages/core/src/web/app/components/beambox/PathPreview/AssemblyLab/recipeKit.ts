@@ -2,6 +2,7 @@ import { ORIGINAL_LAYER_ATTR } from '@core/app/svgedit/layer/layerNames';
 import {
   cutAttribute,
   kitAttribute,
+  marksAttribute,
   maxCuts,
   maxParts,
   maxRecordLength,
@@ -79,7 +80,7 @@ function sheetPaths(layer: SVGGElement) {
 
 // Retain only vector marks in the same original bed coordinates as the cuts.
 // Instances on a sheet share this object and one GPU texture.
-function surfaceArt(layer: SVGGElement, canvasId: string, first: string): SurfaceArt | undefined {
+function surfaceArt(layer: SVGGElement, canvasId: string, first: string, binding?: string): SurfaceArt | undefined {
   const root = layer.parentElement;
   const view = root?.getAttribute('viewBox')?.trim().split(/[ ,]+/).map(Number);
   const width = view?.[2] || Number(root?.getAttribute('width'));
@@ -93,14 +94,15 @@ function surfaceArt(layer: SVGGElement, canvasId: string, first: string): Surfac
   for (const sibling of root.children) {
     if (
       (sibling.getAttribute('data-canvas-id') || first) !== canvasId ||
-      sibling.matches('[transform],[display="none"],[data-repeat="0"]')
+      sibling.matches('[transform],[data-repeat="0"]') ||
+      (binding ? sibling.getAttribute(marksAttribute) !== binding : sibling.getAttribute('display') === 'none')
     ) {
       continue;
     }
 
     const title = sibling.querySelector('title')?.textContent?.split('@@')[0].trim();
 
-    if (title !== 'Engrave' && title !== 'Score') continue;
+    if (!binding && title !== 'Engrave' && title !== 'Score') continue;
 
     for (const path of sibling.querySelectorAll(':scope > path:not([transform])')) {
       const d = path.getAttribute('d');
@@ -111,14 +113,14 @@ function surfaceArt(layer: SVGGElement, canvasId: string, first: string): Surfac
 
       if (bytes > 4000000 || paths.length >= 4096) return;
 
-      paths.push({ d, fill: title === 'Engrave' && path.getAttribute('fill') !== 'none' });
+      paths.push({ d, fill: (!!binding || title === 'Engrave') && path.getAttribute('fill') !== 'none' });
     }
   }
 
   return paths.length ? { height, paths, width } : undefined;
 }
 
-async function assemble(pages: Page[], read: ReadPath): Promise<Kit | null> {
+async function assemble(pages: Page[], read: ReadPath, firstCanvasId: string): Promise<Kit | null> {
   pages.sort((a, b) => a.data.page - b.data.page);
 
   const { id, name } = pages[0].data;
@@ -136,7 +138,7 @@ async function assemble(pages: Page[], read: ReadPath): Promise<Kit | null> {
 
   for (const { canvasId, data, layer } of pages) {
     const paths = new Map<string, Element>();
-    const art = data.canvasId ? surfaceArt(layer, canvasId, pages[0].canvasId) : undefined;
+    const art = surfaceArt(layer, canvasId, firstCanvasId, data.canvasId ? undefined : id + '/' + data.page);
 
     for (const path of sheetPaths(layer)) {
       const ref = path.getAttribute(cutAttribute);
@@ -259,7 +261,7 @@ export async function readRecipeKits(layers: SVGGElement[], canvasIds: string[],
   for (const pages of grouped.values()) {
     if (pages.every(({ layer }) => layer.getAttribute('display') === 'none')) continue;
 
-    const kit = await assemble(pages, read);
+    const kit = await assemble(pages, read, canvasIds[0]);
 
     if (kit) kits.push(kit);
   }

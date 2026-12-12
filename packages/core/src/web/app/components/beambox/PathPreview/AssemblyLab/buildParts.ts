@@ -94,7 +94,7 @@ export function buildParts(sources: Source[], canvasIds: string[]): Part[] {
 
       if (vertices > 120000) throw new RangeError('Part outline budget exceeded');
 
-      const origin = template && source.layers.length === 1 && rings.length ? centerPanel(rings) : undefined;
+      const origin = source.kit && source.layers.length === 1 && rings.length ? centerPanel(rings) : undefined;
 
       const shapes = makeShapes(rings);
 

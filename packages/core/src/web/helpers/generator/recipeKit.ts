@@ -5,6 +5,7 @@ import type { Outline } from '@core/app/components/beambox/PathPreview/ObjectPre
 import type { RecipeBuild, RecipePart } from '@core/app/components/dialogs/RecipeGenerator/types';
 import { CANVAS_ID_ATTR, FIRST_CANVAS_ID } from '@core/app/svgedit/canvases/constants';
 
+export const marksAttribute = 'data-recipe-marks';
 export const kitAttribute = 'data-recipe-kit';
 export const cutAttribute = 'data-recipe-cut';
 export const maxCuts = 12000;
@@ -204,6 +205,7 @@ interface ImportedPage {
   created: SVGPathElement[];
   indices: number[];
   layer: { element: SVGGElement };
+  marks?: SVGGElement;
 }
 
 /** Record the editor's final paths after placement. Both the layers and paths belong to the insert batch. */
@@ -217,7 +219,9 @@ export function recordRecipeKit(
 
   const id = uuid();
   const byCut = new Map<number, SVGPathElement>();
-  const records: RecipePage[] = sheets.map(({ created, indices, layer }, page) => {
+  const records: RecipePage[] = sheets.map(({ created, indices, layer, marks }, page) => {
+    marks?.setAttribute(marksAttribute, id + '/' + page);
+
     created.forEach((path, i) => {
       path.setAttribute(cutAttribute, 'c' + indices[i]);
       byCut.set(indices[i], path);

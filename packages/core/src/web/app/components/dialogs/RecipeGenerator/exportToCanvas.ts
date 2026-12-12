@@ -102,7 +102,8 @@ const importRecipeBuildUnlocked = async (
     const batchCmd = new history.BatchCommand(`Import ${title}`);
     const restoreSelection = captureSelection();
     const created: SVGPathElement[] = [];
-    const cuts: Array<{ created: SVGPathElement[]; indices: number[]; layer: CutLayer }> = [];
+    const cuts: Array<{ created: SVGPathElement[]; indices: number[]; layer: CutLayer; marks?: SVGGElement }> = [];
+    const engravingLayers = new Map<number, SVGGElement>();
 
     try {
       const hidden: Array<{ created: SVGPathElement[]; layer: CutLayer }> = [];
@@ -115,6 +116,8 @@ const importRecipeBuildUnlocked = async (
         const name = sheets.length === 1 ? tLayers.engrave : `${tLayers.engrave} ${i + 1}/${sheets.length}`;
         const marks = indices.map((index) => toPathElement(build.engrave[index], true));
         const layer = await addLayer(name, LAYER_COLORS.engrave, marks, batchCmd);
+
+        engravingLayers.set(i, layer.layer.element);
 
         if (i === 0) created.push(...layer.created);
         else hidden.push(layer);
@@ -135,7 +138,7 @@ const importRecipeBuildUnlocked = async (
           batchCmd,
         );
 
-        cuts.unshift({ ...cut, indices });
+        cuts.unshift({ ...cut, indices, marks: engravingLayers.get(i) });
       }
 
       created.push(...cuts[0].created);

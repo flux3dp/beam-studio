@@ -16,6 +16,7 @@ const result = (widthMm: number): Outcome => ({
   build: { cut: ['M0 0H100V100H0Z'], engrave: [], font: null, heightMm: 10, widthMm },
 });
 
+jest.mock('./Assembly', () => ({ label }: { label: string }) => <canvas aria-label={label} data-testid="assembled" />);
 jest.mock('./build', () => ({ buildProject: (...args: unknown[]) => mockBuild(...args) }));
 jest.mock('../../dialogs/RecipeGenerator/exportToCanvas', () => ({
   importRecipeBuild: (...args: unknown[]) => mockImport(...args),
@@ -123,4 +124,26 @@ test('the first sheet alone previews engraving and sheet navigation never change
   mockImport.mockResolvedValueOnce(true);
   fireEvent.click(submit());
   await waitFor(() => expect(mockImport).toHaveBeenCalledWith({ title: frame.name[0] }, kit));
+});
+
+test('starts a kit in 3D and keeps explicit flat views on parameter changes', async () => {
+  const build = {
+    cut: ['M0 0H50V50H0Z', 'M0 0H80V80H0Z'],
+    engrave: [],
+    font: null,
+    heightMm: 8,
+    parts: [{ cuts: [0] }, { cuts: [1] }],
+    widthMm: 8,
+  };
+
+  mockBuild.mockResolvedValue({ build });
+  render(<ProjectDialog onClose={close} project={project} />);
+  expect(await screen.findByTestId('assembled')).toBeInTheDocument();
+  fireEvent.click(screen.getByText('Cut paths'));
+  expect(screen.queryByTestId('assembled')).toBeNull();
+  fireEvent.change(screen.getByRole('textbox', { name: 'Outer width' }), { target: { value: '91' } });
+  await waitFor(() => expect(submit()).toBeEnabled());
+  expect(screen.queryByTestId('assembled')).toBeNull();
+  fireEvent.click(screen.getByText('3D'));
+  expect(screen.getByTestId('assembled')).toBeInTheDocument();
 });

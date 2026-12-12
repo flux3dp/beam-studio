@@ -1,5 +1,7 @@
+import { recipeSheets } from '@core/helpers/generator/recipeKit';
+
 import { buildParts } from '../../beambox/PathPreview/AssemblyLab/buildParts';
-import type { Source } from '../../beambox/PathPreview/AssemblyLab/types';
+import type { Source, SurfaceArt } from '../../beambox/PathPreview/AssemblyLab/types';
 import { createView } from '../../beambox/PathPreview/AssemblyLab/view';
 import { finishes } from '../../beambox/PathPreview/ObjectPreview/materials';
 import { SCENE_PER_MM } from '../../dialogs/RecipeGenerator/constants';
@@ -12,21 +14,41 @@ const noop = () => {};
 
 /** Use exactly the same contours, board thicknesses and poses as Assembly Lab, with no editor side effects. */
 export function previewParts(plan: Plan) {
-  const sources: Source[] = (plan.parts ?? []).map(({ color, cuts, name, position, rotation, thickness }, i) => ({
-    canvasId: id,
-    group: false,
-    id: String(i),
-    kit: { id, name, pose: { position, rotation } },
-    layers: [
-      {
-        color: color ?? finishes.wood.color,
-        material: 'wood',
-        outlines: cuts.map((index) => ({ d: plan.cut[index], matrix: [scale, 0, 0, scale, 0, 0] })),
-        thickness,
-      },
-    ],
-    name,
-  }));
+  const art = new Map<number, SurfaceArt>();
+
+  recipeSheets(plan).forEach((indices, page) => {
+    const marks = plan.engravePages?.[page] ?? (page ? [] : plan.engrave.map((_, index) => index));
+
+    if (!marks.length) return;
+
+    const sheet = {
+      height: plan.heightMm * SCENE_PER_MM,
+      paths: marks.map((index) => ({ d: plan.engrave[index], fill: true })),
+      width: plan.widthMm * SCENE_PER_MM,
+    };
+
+    for (const index of indices) art.set(index, sheet);
+  });
+
+  const sources: Source[] = (plan.parts ?? []).map(
+    ({ color, cuts, name, opacity, position, rotation, thickness }, i) => ({
+      canvasId: id,
+      group: false,
+      id: String(i),
+      kit: { id, name, pose: { position, rotation } },
+      layers: [
+        {
+          art: art.get(cuts[0]),
+          color: color ?? finishes.wood.color,
+          material: opacity === undefined ? 'wood' : 'acrylic',
+          opacity,
+          outlines: cuts.map((index) => ({ d: plan.cut[index], matrix: [scale, 0, 0, scale, 0, 0] })),
+          thickness,
+        },
+      ],
+      name,
+    }),
+  );
   const parts = buildParts(sources, [id]);
 
   if (!parts.length || parts.length !== sources.length) throw new Error('Incomplete assembly preview');
