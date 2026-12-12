@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Otimização de pontos de âncora',
     simplify_clipper_path_description: 'Reduz o número de pontos de âncora nos caminhos de deslocamento gerados.',
     single_object: 'Objeto único',
+    svg_preprocessing: 'Motor de pré-processamento 2.0',
+    svg_preprocessing_description: 'O novo motor pode acelerar a importação de arquivos SVG. Alguns arquivos podem parecer um pouco diferentes após a importação.',
+    svg_preprocessing_invite: 'Ativar agora? Você pode mudar essa configuração mais tarde em %s.',
     tabs: {
       device: 'Máquina',
       general: 'Geral',

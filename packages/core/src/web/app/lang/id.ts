@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Optimasi Titik Jangkar',
     simplify_clipper_path_description: 'Mengurangi jumlah titik jangkar pada jalur ofset yang dihasilkan.',
     single_object: 'Objek Tunggal',
+    svg_preprocessing: 'Mesin Prapemrosesan 2.0',
+    svg_preprocessing_description: 'Mesin baru dapat mempercepat impor SVG. Beberapa berkas mungkin terlihat sedikit berbeda setelah diimpor.',
+    svg_preprocessing_invite: 'Aktifkan sekarang? Anda dapat mengubah pengaturan ini nanti di %s.',
     tabs: {
       device: 'Mesin',
       general: 'Umum',

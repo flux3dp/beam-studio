@@ -1,0 +1,77 @@
+import NS from '@core/app/constants/namespaces';
+
+import { normalizeReferences } from './svgReferences';
+import { normalizeViewport } from './svgViewport';
+
+const knownPrefixes = {
+  inkscape: NS.INKSCAPE,
+  serif: 'http://www.serif.com/',
+  sodipodi: 'http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd',
+  xlink: NS.XLINK,
+};
+
+const readXml = async (file: Blob) => {
+  const text = await file.text();
+  const declared = text.slice(0, 256).match(/^\s*<\?xml\s+[^?]*\bencoding\s*=\s*["']([^"']+)["']/i)?.[1];
+
+  if (text.slice(0, 16).includes('\0') || (declared && !/^utf-?8$/i.test(declared))) {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let encoding = declared;
+
+    if (bytes[0] === 0xfe || bytes[0] === 0) encoding = 'utf-16be';
+
+    if (bytes[0] === 0xff || bytes[1] === 0) encoding = 'utf-16le';
+
+    return { changed: true, text: new TextDecoder(encoding, { fatal: true }).decode(bytes) };
+  }
+
+  return { changed: false, text };
+};
+
+export async function prepareSvg(file: Blob): Promise<{ doc: Document; normalized?: string }> {
+  const input = await readXml(file);
+  const text = input.text.trimStart();
+
+  // Illustrator's DTD can contain literal namespace and style aliases. Never resolve external
+  // entities, parameter entities or nested declarations when preparing an upload.
+  if (/<!ENTITY\s+(?:%|[^\s]+\s+(?:SYSTEM|PUBLIC|["'][^"']*(?:&[\w.-]+;|%[\w.-]+;)))/i.test(text)) {
+    throw new Error('Unsupported XML entity');
+  }
+
+  const parser = new DOMParser();
+  const parse = (xml: string) => parser.parseFromString(xml, 'image/svg+xml');
+  let doc = parse(text);
+  let changed = input.changed || text !== input.text || Boolean(doc.doctype);
+
+  // Only fix missing declarations. Other malformed XML must still fail the strict second parse.
+  if (!doc.documentElement.namespaceURI || doc.querySelector('parsererror')) {
+    const repaired = text.replace(/<svg(?=[\s/>])[^>]*>/, (tag) => {
+      const declarations = [];
+
+      if (!/\sxmlns\s*=/.test(tag)) declarations.push(`xmlns="${NS.SVG}"`);
+
+      for (const [prefix, uri] of Object.entries(knownPrefixes)) {
+        if (text.includes(`${prefix}:`) && !tag.includes(`xmlns:${prefix}`)) {
+          declarations.push(`xmlns:${prefix}="${uri}"`);
+        }
+      }
+
+      return tag.replace('<svg', `<svg ${declarations.join(' ')}`);
+    });
+
+    doc = parse(repaired);
+    changed = true;
+  }
+
+  const root = doc.documentElement;
+
+  if (root.localName !== 'svg' || root.namespaceURI !== NS.SVG || doc.querySelector('parsererror')) {
+    throw new Error('Invalid SVG document');
+  }
+
+  changed = normalizeViewport(root) || changed;
+  changed = normalizeReferences(doc) || changed;
+
+  // Serializing just the root drops the DTD and stale encoding declarations after decoding.
+  return changed ? { doc, normalized: new XMLSerializer().serializeToString(root) } : { doc };
+}

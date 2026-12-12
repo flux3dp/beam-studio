@@ -3,6 +3,7 @@ import { combine, subscribeWithSelector } from 'zustand/middleware';
 
 import { TabEvents } from '@core/app/constants/ipcEvents';
 import isWeb from '@core/helpers/is-web';
+import { isSvgPreprocessingEnabled } from '@core/helpers/svgPreprocessingPreference';
 import communicator from '@core/implementations/communicator';
 import storage from '@core/implementations/storage';
 import type { BeamboxPreference, GlobalPreference, GlobalPreferenceKey } from '@core/interfaces/Preference';
@@ -75,6 +76,7 @@ const getInitStore = (): GlobalPreference => {
     snap_to_object_center: preference.snap_to_object_center,
     standard_toolbar:
       preference.standard_toolbar ?? (isWeb() ? isDesktopOrLandscapeTablet() : isUsEnglishToolbarDefault()),
+    'svg-preprocessing': preference['svg-preprocessing'] === true,
     'use-auto-exposure': preference['use-auto-exposure'],
     'use-real-boundary': preference['use-real-boundary'],
     'use-union-boundary': preference['use-union-boundary'],
@@ -118,6 +120,17 @@ export const useGlobalPreferenceStore = create(
 );
 
 if (isWeb()) {
+  // Other browser windows share localStorage but do not receive desktop IPC events.
+  window.addEventListener('storage', ({ key }) => {
+    if (key !== null && key !== 'beambox-preference') return;
+
+    const enabled = isSvgPreprocessingEnabled();
+
+    if (enabled !== useGlobalPreferenceStore.getState()['svg-preprocessing']) {
+      useGlobalPreferenceStore.setState({ 'svg-preprocessing': enabled });
+    }
+  });
+
   let previousDefault = isDesktopOrLandscapeTablet();
 
   window.addEventListener('resize', () => {

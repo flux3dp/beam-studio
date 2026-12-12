@@ -1,0 +1,104 @@
+import { divide, simulate } from './client';
+
+const original = globalThis.Worker;
+const launch = jest.fn();
+
+class TestWorker {
+  onerror?: (event: Pick<ErrorEvent, 'message' | 'preventDefault'>) => void;
+  onmessage?: (event: { data: unknown }) => void;
+  postMessage = jest.fn();
+  terminate = jest.fn();
+
+  constructor(url: string, options: { type: string }) {
+    launch(url, options, this);
+  }
+}
+
+beforeEach(() => {
+  jest.useFakeTimers();
+  launch.mockClear();
+  globalThis.Worker = TestWorker as unknown as typeof Worker;
+});
+
+afterEach(async () => {
+  await jest.runAllTimersAsync();
+  jest.useRealTimers();
+  globalThis.Worker = original;
+});
+
+it('loads on demand, serializes work, transfers bytes and releases the idle heap', async () => {
+  expect(launch).not.toHaveBeenCalled();
+
+  const first = divide('<svg/>', true);
+  const second = divide('<svg/>', false);
+
+  await jest.advanceTimersByTimeAsync(0);
+  expect(launch).toHaveBeenCalledWith(expect.stringContaining('worker.mjs?v='), { type: 'module' }, expect.anything());
+
+  const worker: TestWorker = launch.mock.calls[0][2];
+
+  expect(worker.postMessage).toHaveBeenCalledTimes(1);
+
+  const [payload, transfer] = worker.postMessage.mock.calls[0];
+
+  expect(transfer[0]).toBe(payload.xml);
+  expect(payload.byLayer).toBe(true);
+  worker.onmessage?.({ data: { ok: false, reason: 'unsupported' } });
+  await first;
+  await jest.advanceTimersByTimeAsync(0);
+  expect(worker.postMessage).toHaveBeenCalledTimes(2);
+  expect(worker.postMessage.mock.calls[1][0].byLayer).toBe(false);
+  worker.onmessage?.({ data: { ok: true } });
+  await second;
+  expect(launch).toHaveBeenCalledTimes(1);
+  await jest.advanceTimersByTimeAsync(60000);
+  expect(worker.terminate).toHaveBeenCalledTimes(1);
+});
+
+it('aborts a running simulation and lets the next import use a clean worker', async () => {
+  const controller = new AbortController();
+  const simulation = simulate([], false, controller.signal);
+
+  await jest.advanceTimersByTimeAsync(0);
+  controller.abort();
+  await expect(simulation).rejects.toMatchObject({ name: 'AbortError' });
+  expect(launch.mock.calls[0][2].terminate).toHaveBeenCalled();
+
+  const next = divide('<svg/>', false);
+
+  await jest.advanceTimersByTimeAsync(0);
+
+  const replacement: TestWorker = launch.mock.calls[1][2];
+
+  replacement.onmessage?.({ data: { fatal: true, ok: false, reason: 'failed load' } });
+  await expect(next).resolves.toMatchObject({ ok: false });
+  expect(replacement.terminate).toHaveBeenCalled();
+});
+
+it('bounds a stalled request and does not start an already cancelled preview', async () => {
+  const timedOut = expect(divide('<svg/>', false)).rejects.toThrow('timeout');
+  const controller = new AbortController();
+
+  controller.abort();
+
+  const aborted = expect(simulate([], false, controller.signal)).rejects.toMatchObject({ name: 'AbortError' });
+
+  await jest.advanceTimersByTimeAsync(30000);
+  await Promise.all([timedOut, aborted]);
+  expect(launch).toHaveBeenCalledTimes(1);
+  expect(launch.mock.calls[0][2].terminate).toHaveBeenCalled();
+});
+
+it('handles worker startup errors locally and discards the failed worker', async () => {
+  const failed = expect(divide('<svg/>', false)).rejects.toThrow('Loading failed');
+  const preventDefault = jest.fn();
+
+  await jest.advanceTimersByTimeAsync(0);
+
+  const worker: TestWorker = launch.mock.calls[0][2];
+
+  worker.onerror?.({ message: 'Loading failed', preventDefault });
+  await failed;
+  expect(preventDefault).toHaveBeenCalledTimes(1);
+  expect(worker.terminate).toHaveBeenCalledTimes(1);
+});

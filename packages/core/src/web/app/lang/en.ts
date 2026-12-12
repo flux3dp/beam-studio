@@ -627,6 +627,7 @@ const lang: ILang = {
       dxf_bounding_box_size_over: 'Drawing size is out of the work area. Please move your drawing closer to origin in your CAD software, or make sure that the unit is set correctly.',
       dxf_paste_failed: 'Failed to paste DXF from the clipboard. Please make sure the copied content is valid DXF.',
       dxf_version_waring: 'The version of this DXF file is not 2013, there might be potential incompatibility problems.',
+      empty_svg: 'This SVG has no artwork to import.',
       facebook_group_invitation: {
         already_joined: 'Already Joined',
         join_now: 'Count Me In',
@@ -742,6 +743,7 @@ const lang: ILang = {
       too_fast_for_path: "Using too high speed in layers containing path objects may result in lower precision when cutting.\nWe don't recommend using speed faster than %(limit)s when cutting.",
       too_fast_for_path_and_constrain: 'Following layers: %(layers)s \ncontain vector path objects, and have speed exceeding %(limit)s.\nThe cutting speed of vector path objects will be constrained to %(limit)s.\nYou can remove this limit in Preferences.',
       touchpad: 'TouchPad',
+      traced_svg_text: 'Some text was traced using fonts on this device. Check the letter shapes and spacing.',
       vectorize_shading_image: 'Gradient images takes more time to trace and are prone to noise. Please turn off the image gradient before executing.',
     },
     rating_panel: {
@@ -4368,6 +4370,9 @@ Machines > ‘Promark Name’ > Promark Settings`,
     simplify_clipper_path: 'Anchor Point Optimization',
     simplify_clipper_path_description: 'Reduces the number of anchor points in generated offset paths.',
     single_object: 'Single Object',
+    svg_preprocessing: 'Preprocessing Engine 2.0',
+    svg_preprocessing_description: 'The new engine can speed up SVG imports. Some SVG files may look slightly different after import.',
+    svg_preprocessing_invite: 'Enable it now? You can change this later in %s.',
     tabs: {
       device: 'Machine',
       general: 'General',

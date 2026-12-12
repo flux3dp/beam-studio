@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'アンカーポイント最適化',
     simplify_clipper_path_description: '生成されるオフセットパスのアンカーポイント数を減らします。',
     single_object: '単一のオブジェクト',
+    svg_preprocessing: '前処理エンジン 2.0',
+    svg_preprocessing_description: '新しいエンジンで SVG の読み込みを高速化できます。一部のファイルでは読み込み結果がわずかに異なる場合があります。',
+    svg_preprocessing_invite: '今すぐ有効にしますか？後から「%s」で変更できます。',
     tabs: {
       device: 'マシン',
       general: '一般',

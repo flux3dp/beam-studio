@@ -122,7 +122,7 @@ describe('importSvgFileAsStl', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    mockPerformSvgPreChecks.mockResolvedValue({ proceed: true });
+    mockPerformSvgPreChecks.mockResolvedValue({ normalized: '<svg/>', proceed: true });
     mockGetEngravableBox.mockReturnValue({
       center: [350, 350, 250],
       depth: 600,
@@ -151,7 +151,7 @@ describe('importSvgFileAsStl', () => {
   test('unites strokes and fills into one extrusion centred on the engravable area', async () => {
     await importSvgFileAsStl(new Blob());
 
-    expect(mockUploadAndDivideSvg).toHaveBeenCalledWith(expect.anything(), 'nolayer', expect.anything());
+    expect(mockUploadAndDivideSvg).toHaveBeenCalledWith(expect.anything(), 'nolayer', expect.anything(), '<svg/>');
     expect(mockParseSvg).toHaveBeenCalledWith(expect.anything(), expect.anything(), 'nolayer');
     // the parsed symbol is only read, never left in the document
     expect(symbol.isConnected).toBe(false);

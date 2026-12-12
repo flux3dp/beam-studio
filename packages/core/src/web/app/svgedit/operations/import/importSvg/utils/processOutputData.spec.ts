@@ -9,6 +9,9 @@ import { processOutputData } from './processOutputData';
 jest.mock('../../importSvgString', () => jest.fn(async () => []));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback) => callback({ Canvas: { svgToString: jest.fn() } }),
+  getSVGEdit: () => ({
+    utilities: { text2xml: (xml: string) => new DOMParser().parseFromString(xml, 'image/svg+xml') },
+  }),
 }));
 jest.mock('@core/implementations/fileSystem', () => ({}));
 
@@ -27,7 +30,6 @@ const options = (type: ImportType) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
-  window.svgedit = { utilities: { text2xml: parse } } as typeof window.svgedit;
   document.body.innerHTML = '<svg id="svgcontent"></svg>';
 });
 
@@ -61,4 +63,83 @@ test('a failed read of a later part leaves earlier layers uninserted', async () 
     processOutputData({ art: svgBlob(stroke), second: broken }, original, options('layer'), 'layer'),
   ).rejects.toThrow('read failed');
   expect(importSvgString).not.toHaveBeenCalled();
+});
+
+test('invalid XML in a later part prevents partial insertion', async () => {
+  const broken = Object.assign(new Blob(), { text: async () => '<svg><path>' });
+
+  await expect(
+    processOutputData({ art: svgBlob('<path d="M0 0h1"/>'), second: broken }, original, options('layer'), 'layer'),
+  ).rejects.toThrow('Invalid divided SVG');
+  expect(importSvgString).not.toHaveBeenCalled();
+});
+
+test('keeps CDATA text as data instead of injecting its content into XML markup', async () => {
+  const body = '<style><![CDATA[/* <path/> & */ .fil0 {fill:red}]]></style><rect class="fil0"/>';
+
+  await processOutputData({ colors: svgBlob(body) }, original, options('color'), 'color');
+
+  const source = jest.mocked(importSvgString).mock.calls[0][0] as Document;
+
+  expect(source.querySelector('style')?.textContent).toContain('<path/> &');
+  expect(source.querySelector('path')).toBeNull();
+});
+
+const surface = (width: number, height: number, body = '') =>
+  Object.assign(new Blob(), {
+    text: async () => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"
+      viewBox="0 0 ${width} ${height}">${body}</svg>`,
+  });
+const rectSize = (doc: Document) => {
+  const rect = doc.querySelector('rect')!;
+
+  return ['x', 'y', 'width', 'height'].map((name) => Number(rect.getAttribute(name)));
+};
+
+test.each([
+  [200, 100, 'url(#linear-pattern-0)'],
+  [5000, 1000, 'url(#linear-pattern-3)'],
+  [254, 127, 'url(#radial-pattern-1)'],
+  [254, 127, 'rgb(100%, 0%, 0%)'],
+])('corrects only the full-page divider background for %s × %s, %s', async (width, height, fill) => {
+  const rect = `<rect x="${-width / 10}" y="${-height / 10}" width="${1.2 * width}" height="${1.2 * height}" fill="${fill}"/>`;
+
+  await processOutputData({ Paint: surface(width, height, rect) }, original, options('layer'), 'layer');
+
+  const doc = jest.mocked(importSvgString).mock.calls[0][0] as Document;
+
+  expect(rectSize(doc)).toEqual([0, 0, width, height]);
+  expect(doc.querySelector('rect')?.getAttribute('fill')).toBe(fill);
+});
+
+test.each(['color', 'nolayer'] as const)(
+  'uses the precise %s viewport when the fill surface was truncated',
+  async (type) => {
+    const colors = surface(
+      253,
+      126,
+      '<rect x="-25.3" y="-12.6" width="303.6" height="151.2" fill="url(#linear-pattern-0)"/>',
+    );
+
+    await processOutputData({ colors, strokes: surface(254, 127) }, original, options(type), type);
+
+    const doc = jest.mocked(importSvgString).mock.calls[1][0] as Document;
+
+    expect(rectSize(doc)).toEqual([0, 0, 254, 127]);
+  },
+);
+
+test.each([
+  '<rect x="-20" y="-10" width="240" height="120" fill="#f00"/>',
+  '<rect x="-20" y="-10" width="240" height="120" fill="url(#linear-pattern-0)" transform="scale(1.1)"/>',
+  '<rect x="-20" y="-10" width="240" height="120" fill="rgb(0%, 0%, 0%)" stroke="blue"/>',
+  '<rect x="-20" y="-10" width="240" height="120" fill="rgb(0%, 0%, 0%)" clip-path="url(#ink)"/>',
+  '<rect x="-20" y="-10" width="241" height="120" fill="url(#linear-pattern-0)"/>',
+  '<g><rect x="-20" y="-10" width="240" height="120" fill="url(#linear-pattern-0)"/></g>',
+])('does not crop a user-defined oversize shape, %s', async (body) => {
+  await processOutputData({ Paint: surface(200, 100, body) }, original, options('layer'), 'layer');
+
+  const doc = jest.mocked(importSvgString).mock.calls[0][0] as Document;
+
+  expect(rectSize(doc)).toEqual(rectSize(parse(`<svg>${body}</svg>`)));
 });

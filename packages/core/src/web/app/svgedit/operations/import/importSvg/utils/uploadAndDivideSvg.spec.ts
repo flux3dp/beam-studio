@@ -1,0 +1,94 @@
+import alertCaller from '@core/app/actions/alert-caller';
+import messageCaller from '@core/app/actions/message-caller';
+import en from '@core/app/lang/en';
+import type { ILang } from '@core/interfaces/ILang';
+
+import { uploadAndDivideSvg } from './uploadAndDivideSvg';
+
+const mockEnabled = jest.fn();
+const mockPreprocess = jest.fn();
+const mockConnect = jest.fn();
+const mockDivide = jest.fn();
+const mockUpload = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn(), popUpError: jest.fn() }));
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: jest.fn() },
+  MessageLevel: { WARNING: 4 },
+}));
+jest.mock('@core/app/actions/progress-caller', () => ({ popById: jest.fn() }));
+jest.mock('@core/helpers/api/svg-laser-parser', () => () => ({
+  divideSVG: (...args: unknown[]) => mockDivide(...args),
+  uploadPlainSVG: (...args: unknown[]) => mockUpload(...args),
+}));
+jest.mock('@core/helpers/error-report/consent', () => ({}));
+jest.mock('@core/helpers/svg-preprocessing/preprocess', () => ({
+  preprocessSvg: (...args: unknown[]) => mockPreprocess(...args),
+}));
+jest.mock('@core/helpers/svgPreprocessingPreference', () => ({
+  isSvgPreprocessingEnabled: () => mockEnabled(),
+}));
+jest.mock('@core/helpers/web-need-connection-helper', () => (run: () => unknown) => mockConnect(run));
+
+const file = new File(['<svg/>'], 'board.svg');
+const xml = '<svg id="normalized"/>';
+const lang = {} as ILang;
+const parts = { Board: new Blob(['<svg/>']) };
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  mockEnabled.mockReturnValue(true);
+  mockConnect.mockImplementation((run) => run());
+  mockUpload.mockResolvedValue('ok');
+  mockDivide.mockResolvedValue({ data: parts, res: true });
+});
+
+it('leaves the original connection and color division flow untouched when disabled', async () => {
+  mockEnabled.mockReturnValue(false);
+  expect(await uploadAndDivideSvg(file, 'color', lang, xml)).toBe(parts);
+  expect(mockPreprocess).not.toHaveBeenCalled();
+  expect(mockConnect).not.toHaveBeenCalled();
+  expect(mockUpload).toHaveBeenCalledWith(file, xml);
+  expect(mockDivide).toHaveBeenCalledWith({ byLayer: false });
+});
+
+it('passes prepared layer transforms to WASM and bypasses the connection requirement', async () => {
+  mockPreprocess.mockResolvedValue({ engine: 'wasm', parts });
+  expect(await uploadAndDivideSvg(file, 'layer', lang, xml)).toBe(parts);
+  expect(mockPreprocess).toHaveBeenCalledWith(xml, true, expect.any(Function));
+  expect(mockConnect).not.toHaveBeenCalled();
+  expect(mockUpload).not.toHaveBeenCalled();
+});
+
+it('preserves the actual File and normalization for connected compatibility mode', async () => {
+  mockPreprocess.mockResolvedValue({ engine: 'fallback', reason: 'text-font' });
+  expect(await uploadAndDivideSvg(file, 'layer', lang, xml)).toBe(parts);
+  expect(mockConnect).toHaveBeenCalledTimes(1);
+  expect(mockUpload).toHaveBeenCalledWith(file, xml);
+  expect(mockDivide).toHaveBeenCalledWith({ byLayer: true });
+});
+
+it('leaves the canvas untouched on a disconnected fallback', async () => {
+  mockPreprocess.mockResolvedValue({ engine: 'fallback', reason: 'timeout' });
+  mockConnect.mockReturnValue(null);
+  expect(await uploadAndDivideSvg(file, 'nolayer', lang, xml)).toBeNull();
+  expect(mockUpload).not.toHaveBeenCalled();
+});
+
+it('stops verified empty imports locally without asking for a connection', async () => {
+  mockPreprocess.mockResolvedValue({ empty: true, engine: 'wasm', parts });
+  expect(await uploadAndDivideSvg(file, 'layer', en, xml)).toBeNull();
+  expect(alertCaller.popUp).toHaveBeenCalledWith({ message: en.beambox.popup.empty_svg, type: 'SHOW_POPUP_INFO' });
+  expect(mockConnect).not.toHaveBeenCalled();
+  expect(mockUpload).not.toHaveBeenCalled();
+});
+
+it('discloses traced text on successful local imports', async () => {
+  mockPreprocess.mockResolvedValue({ engine: 'wasm', parts, tracedText: true });
+  expect(await uploadAndDivideSvg(file, 'color', en, xml)).toBe(parts);
+  expect(messageCaller.openMessage).toHaveBeenCalledWith(
+    expect.objectContaining({ content: en.beambox.popup.traced_svg_text }),
+  );
+  expect(mockConnect).not.toHaveBeenCalled();
+});

@@ -629,6 +629,10 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
           args.push(String(Math.floor(scale * 100) / 100));
         }
 
+        events.onError = () => {
+          Progress.popById('loading_image');
+          resolve({ data: i18n.lang.beambox.popup.failed_to_load_svg, res: false });
+        };
         events.onMessage = (data) => {
           if (data.name) {
             currentName = data.name;
@@ -648,7 +652,7 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
             }
           } else if (data.status === 'ok') {
             resolve({ data: finalBlobs, res: true });
-          } else if (data.status === 'Error') {
+          } else if (data.status === 'Error' || data.status === 'error') {
             Progress.popById('loading_image');
             resolve({ data: data.message, res: false });
           }
@@ -781,7 +785,7 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
     },
     resetWebsocket,
 
-    uploadPlainSVG(file: Blob) {
+    async uploadPlainSVG(file: Blob, normalized?: string) {
       const $deferred = $.Deferred();
       const warningCollection = [];
 
@@ -793,6 +797,10 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
           case 'ok':
             $deferred.resolve('ok');
             break;
+          case 'Error':
+          case 'error':
+            $deferred.resolve('failed');
+            break;
           case 'warning':
             warningCollection.push(data.message);
             break;
@@ -802,6 +810,7 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
       };
       events.onError = (data) => {
         console.error(data);
+        $deferred.resolve('failed');
       };
 
       const getBasename = (p?: string) => {
@@ -809,10 +818,10 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
 
         return p.match(/(.+)[/\\].+/)?.[1] || '';
       };
-      const reader = new FileReader();
 
-      reader.onloadend = (e) => {
-        let svgString = e.target?.result as string;
+      try {
+        // Always resolve linked images against the original desktop file, even after XML normalization.
+        let svgString = normalized ?? (await file.text());
         const matchImages = svgString.match(/<image[^>]+>/g);
         let allImageValid = true;
         let hasPath = false;
@@ -888,8 +897,10 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
 
           ws.send(['upload_plain_svg', 'plain-svg', file.size].join(' '));
         }
-      };
-      reader.readAsText(file);
+      } catch (error) {
+        console.error('Unable to prepare SVG upload:', error);
+        $deferred.resolve('failed');
+      }
 
       return $deferred.promise();
     },

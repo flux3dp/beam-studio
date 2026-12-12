@@ -168,6 +168,7 @@ describe('settings/Editor', () => {
       'anti-aliasing',
       'simplify_clipper_path',
       'use_ga_reorder',
+      'svg-preprocessing',
     ]);
     expect(container).toMatchSnapshot();
 
@@ -330,6 +331,15 @@ describe('settings/Editor', () => {
     fireEvent.click(switchControls[14]);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'path-engine', 'fluxghost');
+    mockSetPreference.mockClear();
+
+    const preprocessing = container.querySelector('#svg-preprocessing');
+
+    expect(preprocessing).not.toBeChecked();
+    expect(preprocessing?.parentElement).toHaveTextContent('Some SVG files may look slightly different after import.');
+    fireEvent.click(preprocessing);
+    expect(mockSetPreference).toHaveBeenCalledTimes(1);
+    expect(mockSetPreference).toHaveBeenCalledWith('svg-preprocessing', true);
     mockSetPreference.mockClear();
 
     // Test XYItem controls (guide axis)

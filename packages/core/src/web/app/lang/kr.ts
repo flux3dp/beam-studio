@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: '앵커 포인트 최적화',
     simplify_clipper_path_description: '생성된 오프셋 경로의 앵커 포인트 수를 줄입니다.',
     single_object: '단일 객체',
+    svg_preprocessing: '전처리 엔진 2.0',
+    svg_preprocessing_description: '새 엔진을 사용하면 SVG 파일을 더 빠르게 가져올 수 있습니다. 일부 파일은 가져온 후 모양이 약간 달라질 수 있습니다.',
+    svg_preprocessing_invite: '지금 활성화하시겠습니까? 나중에 %s에서 설정을 변경할 수 있습니다.',
     tabs: {
       device: '기계',
       general: '일반',

@@ -23,6 +23,7 @@ import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { updateRecentFiles } from '@core/helpers/file/recentFiles';
 import i18n from '@core/helpers/i18n';
 import { importPresets } from '@core/helpers/presets/preset-helper';
+import { isSvgPreprocessingEnabled } from '@core/helpers/svgPreprocessingPreference';
 import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
 import fileSystem from '@core/implementations/fileSystem';
 import { pdfHelper } from '@core/implementations/pdfHelper';
@@ -138,17 +139,18 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
         Progress.popById('loading_image');
       }
       break;
-    case 'svg':
-      isArtworkAdded = Boolean(
-        await webNeedConnectionWrapper(async () => {
-          if (isInnerEngravingActive()) return importSvgFileAsStl(file);
+    case 'svg': {
+      const load = async () => {
+        if (isInnerEngravingActive()) return importSvgFileAsStl(file);
 
-          return Boolean((await importSvg(file))?.length);
-        }),
-      );
-      // remove the loading toast if loaded or no machine connection
+        return Boolean((await importSvg(file))?.length);
+      };
+
+      // With local division the connection gate belongs to the compatibility branch only.
+      isArtworkAdded = Boolean(await (isSvgPreprocessingEnabled() ? load() : webNeedConnectionWrapper(load)));
       Progress.popById('loading_image');
       break;
+    }
     case 'bitmap':
       await importBitmap(file);
       isArtworkAdded = true;

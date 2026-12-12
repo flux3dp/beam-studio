@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Ankerpunkt-Optimierung',
     simplify_clipper_path_description: 'Reduziert die Anzahl der Ankerpunkte in erzeugten Versatzpfaden.',
     single_object: 'Einzelobjekt',
+    svg_preprocessing: 'Vorverarbeitungsmodul 2.0',
+    svg_preprocessing_description: 'Das neue Modul kann den SVG-Import beschleunigen. Einige Dateien können nach dem Import etwas anders aussehen.',
+    svg_preprocessing_invite: 'Jetzt aktivieren? Sie können diese Einstellung später unter %s ändern.',
     tabs: {
       device: 'Maschine',
       general: 'Allgemeines',

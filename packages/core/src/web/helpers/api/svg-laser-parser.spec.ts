@@ -1,0 +1,96 @@
+const mockSend = jest.fn();
+let mockSocket: {
+  onError: (error: unknown) => void;
+  onMessage: (msg: { message?: string; status: string }) => void;
+};
+
+jest.mock('@core/helpers/websocket', () => (socket: typeof mockSocket) => {
+  mockSocket = socket;
+
+  return { send: mockSend };
+});
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
+jest.mock('@core/app/actions/progress-caller', () => ({ popById: jest.fn() }));
+jest.mock('@core/app/actions/beambox/constant', () => ({}));
+jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({}));
+jest.mock('@core/app/actions/canvas/prespray-area', () => ({}));
+jest.mock('@core/app/components/beambox/InnerEngraving/utils/material', () => ({}));
+jest.mock('@core/app/stores/canvas/canvasStore', () => ({}));
+jest.mock('@core/app/svgedit/workarea', () => ({}));
+jest.mock('@core/app/svgedit/canvases/scope', () => ({}));
+jest.mock('@core/helpers/addOn', () => ({}));
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({}));
+jest.mock('@core/helpers/addOn/rotary', () => ({}));
+jest.mock('@core/helpers/api/alert-config', () => ({ read: () => false }));
+jest.mock('@core/helpers/device/moduleOffsets', () => ({}));
+jest.mock('@core/helpers/device-master', () => ({}));
+jest.mock('@core/helpers/job-origin', () => ({}));
+jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({}));
+jest.mock('@core/helpers/regulateEngraveDpi', () => ({}));
+jest.mock('@core/implementations/fileSystem', () => ({
+  exists: (path: string) => path === '/drawing/picture.png',
+  getPathForFile: jest.fn(() => '/drawing/art.svg'),
+  join: (parent: string, child: string) => [parent, child].join('/'),
+}));
+
+import Alert from '@core/app/actions/alert-caller';
+import fileSystem from '@core/implementations/fileSystem';
+
+import svgLaserParser from './svg-laser-parser';
+
+const source = new File(['original'], 'art.svg');
+
+beforeEach(() => {
+  jest.clearAllMocks();
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+it('uses the original path for normalized SVGs and sends the size of the actual UTF-8 payload', async () => {
+  const parser = svgLaserParser({});
+  const svg = '<svg><image xlink:href="picture.png"/><text>圖層</text></svg>';
+  const upload = parser.uploadPlainSVG(source, svg);
+  const expected = new Blob([svg.replace('picture.png', '/drawing/picture.png')]);
+
+  expect(fileSystem.getPathForFile).toHaveBeenCalledWith(source);
+  expect(Alert.popUp).toHaveBeenCalledTimes(1);
+  expect(mockSend).toHaveBeenCalledWith(`upload_plain_svg plain-svg ${expected.size}`);
+  mockSocket.onMessage({ status: 'continue' });
+  expect(mockSend).toHaveBeenLastCalledWith(expect.objectContaining({ size: expected.size }));
+  mockSocket.onMessage({ status: 'ok' });
+  await expect(upload).resolves.toBe('ok');
+});
+
+it('retains the existing invalid path stop before upload', async () => {
+  const parser = svgLaserParser({});
+
+  await expect(parser.uploadPlainSVG(source, '<svg><image xlink:href="missing.png"/></svg>')).resolves.toBe(
+    'invalid_path',
+  );
+  expect(mockSend).not.toHaveBeenCalled();
+});
+
+it('settles failed uploads and division errors without leaving the import waiting', async () => {
+  const parser = svgLaserParser({});
+  const upload = parser.uploadPlainSVG(source, '<svg/>');
+
+  mockSocket.onMessage({ status: 'Error' });
+  await expect(upload).resolves.toBe('failed');
+
+  const divide = parser.divideSVG({ byLayer: true });
+
+  expect(mockSend).toHaveBeenCalledWith('divide_svg_by_layer');
+  mockSocket.onError('offline');
+  await expect(divide).resolves.toMatchObject({ res: false });
+});
+
+it('settles rejected reads before sending the upload command', async () => {
+  const parser = svgLaserParser({});
+  const unreadable = Object.assign(new Blob(), { text: jest.fn().mockRejectedValue(new Error('read error')) });
+
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  await expect(parser.uploadPlainSVG(unreadable)).resolves.toBe('failed');
+  expect(mockSend).not.toHaveBeenCalled();
+});

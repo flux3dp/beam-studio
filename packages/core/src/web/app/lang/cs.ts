@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Optimalizace kotevních bodů',
     simplify_clipper_path_description: 'Snižuje počet kotevních bodů ve vytvořených odsazených cestách.',
     single_object: 'Jeden objekt',
+    svg_preprocessing: 'Modul předzpracování 2.0',
+    svg_preprocessing_description: 'Nový modul může urychlit import souborů SVG. Některé soubory mohou po importu vypadat trochu jinak.',
+    svg_preprocessing_invite: 'Chcete jej nyní zapnout? Nastavení můžete později změnit v části %s.',
     tabs: {
       device: 'Přístroj',
       general: 'Obecné',

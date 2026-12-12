@@ -4368,6 +4368,9 @@ const lang: ILang = {
     simplify_clipper_path: 'Ankerpunt optimalisatie',
     simplify_clipper_path_description: 'Vermindert het aantal ankerpunten in gegenereerde offsetpaden.',
     single_object: 'Enkel object',
+    svg_preprocessing: 'Voorverwerkingsmodule 2.0',
+    svg_preprocessing_description: 'De nieuwe module kan de import van SVG-bestanden versnellen. Sommige bestanden kunnen er na het importeren iets anders uitzien.',
+    svg_preprocessing_invite: 'Nu inschakelen? U kunt deze instelling later wijzigen via %s.',
     tabs: {
       device: 'Machine',
       general: 'Algemeen',
