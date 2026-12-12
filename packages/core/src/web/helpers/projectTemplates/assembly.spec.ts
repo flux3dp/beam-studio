@@ -85,6 +85,7 @@ const samples = [
 const newTemplates = new Map([
   ['advent-calendar-drawers', 210],
   ['animal-door-hangers', 16],
+  ['fiddle-leaf-fig-plant', 33],
   ['jungle-coin-bank', 16],
   ['layered-toy-car', 26],
   ['mandala-wall-clock', 1],
