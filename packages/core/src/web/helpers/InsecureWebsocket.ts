@@ -13,7 +13,10 @@ let fluxTunnelLoaded = false;
 window.addEventListener('FluxTunnelLoaded', () => {
   fluxTunnelLoaded = true;
 
-  if (isWeb() && window.location.protocol === 'http:') {
+  const { hostname, protocol } = window.location;
+  const isLocalhost = ['127.0.0.1', '[::1]', 'localhost'].includes(hostname);
+
+  if (isWeb() && protocol === 'http:' && !isLocalhost) {
     alertCaller.popById('insecure_websocket');
     alertCaller.popUp({
       buttonType: alertConstants.CONFIRM_CANCEL,
