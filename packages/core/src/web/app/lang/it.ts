@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Opzioni',
         },
         shape_transform: {
+          compare: 'Cambia modalità per confrontare. Ogni modalità conserva le modifiche.',
           deform: 'Deforma con griglia (16 punti)',
           failed: 'Impossibile completare la trasformazione. Controlla l’originale o riducine le dimensioni.',
           handle: 'Punto di controllo %d, riga %d, colonna %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Inclinazione orizzontale (°)',
           invalid: 'La griglia si ripiega o supera i limiti. Avvicina il punto alla posizione iniziale.',
           processing: 'Preparazione degli oggetti…',
+          reset_preview: 'Ripristina anteprima',
           shear: 'Inclina',
           title: 'Trasforma forma',
           unsupported: 'Impossibile trasformare la selezione. Controlla gli oggetti bloccati, con licenza, dinamici o 3D, i caratteri e le immagini originali. Scomponi prima i simboli complessi.',

@@ -14,6 +14,7 @@ import useI18n from '@core/helpers/useI18n';
 import ObjectPanelItem from '../../ObjectPanelItem';
 import dimensionStyles from '../DimensionPanel.module.scss';
 
+import ModeGlyph from './ModeGlyph';
 import styles from './ShapeTransform.module.scss';
 
 export default function ShapeTransform({ elem }: { elem: null | SVGElement }) {
@@ -37,8 +38,16 @@ export default function ShapeTransform({ elem }: { elem: null | SVGElement }) {
   };
   const menu = (
     <div className={styles.body}>
-      <Button onClick={() => start('warp')}>{t.warp}</Button>
-      <Button onClick={() => start('deform')}>{t.deform}</Button>
+      <strong>{t.title}</strong>
+      <div className={styles.choices}>
+        <Button aria-label={t.warp} onClick={() => start('warp')}>
+          <ModeGlyph label={t.warp} />
+        </Button>
+        <Button aria-label={t.deform} onClick={() => start('deform')}>
+          <ModeGlyph deform label={t.deform} />
+        </Button>
+      </div>
+      <strong className={styles.divider}>{t.shear}</strong>
       <label>
         {t.horizontal}{' '}
         <InputNumber
@@ -59,7 +68,7 @@ export default function ShapeTransform({ elem }: { elem: null | SVGElement }) {
           value={vertical}
         />
       </label>
-      <Button disabled={!horizontal && !vertical} onClick={() => start('shear')}>
+      <Button disabled={!horizontal && !vertical} onClick={() => start('shear')} type="primary">
         {t.shear}
       </Button>
     </div>

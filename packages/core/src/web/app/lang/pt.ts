@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Opções',
         },
         shape_transform: {
+          compare: 'Alterne os modos para comparar. Cada modo mantém os seus ajustes.',
           deform: 'Deformar com malha (16 pontos)',
           failed: 'Não foi possível concluir a transformação. Verifique o original ou reduza o tamanho.',
           handle: 'Ponto de controlo %d, linha %d, coluna %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Inclinação horizontal (°)',
           invalid: 'A malha dobra-se ou excede os limites. Aproxime o ponto da posição inicial.',
           processing: 'A preparar os objetos…',
+          reset_preview: 'Repor esta pré-visualização',
           shear: 'Inclinar',
           title: 'Transformar forma',
           unsupported: 'Não é possível transformar a seleção. Verifique os objetos bloqueados, licenciados, dinâmicos ou 3D, os tipos de letra e as imagens originais. Desagrupe primeiro os símbolos complexos.',

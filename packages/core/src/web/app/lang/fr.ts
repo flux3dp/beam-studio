@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Options',
         },
         shape_transform: {
+          compare: 'Changez de mode pour comparer. Chaque mode conserve vos réglages.',
           deform: 'Déformer par maillage (16 points)',
           failed: 'La transformation a échoué. Vérifiez le dessin d’origine ou réduisez sa taille.',
           handle: 'Point de contrôle %d, ligne %d, colonne %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Cisaillement horizontal (°)',
           invalid: 'Le maillage se replie ou dépasse les limites. Rapprochez le point de sa position initiale.',
           processing: 'Préparation des objets…',
+          reset_preview: 'Réinitialiser cet aperçu',
           shear: 'Cisailler',
           title: 'Transformer la forme',
           unsupported: 'Cette sélection ne peut pas être transformée. Vérifiez les objets verrouillés, sous licence, dynamiques ou 3D, les polices et les images d’origine. Décomposez d’abord les symboles complexes.',

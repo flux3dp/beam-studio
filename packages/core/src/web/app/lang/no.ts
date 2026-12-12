@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Alternativer',
         },
         shape_transform: {
+          compare: 'Bytt modus for å sammenligne. Hver modus beholder endringene.',
           deform: 'Deformer med rutenett (16 punkter)',
           failed: 'Transformasjonen mislyktes. Kontroller originalen eller reduser størrelsen.',
           handle: 'Kontrollpunkt %d, rad %d, kolonne %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Vannrett skjæring (°)',
           invalid: 'Rutenettet bretter seg eller overskrider grensene. Flytt punktet nærmere startposisjonen.',
           processing: 'Klargjør objekter…',
+          reset_preview: 'Tilbakestill forhåndsvisningen',
           shear: 'Skjær',
           title: 'Transformer form',
           unsupported: 'Utvalget kan ikke transformeres. Kontroller låste, lisensierte, dynamiske og tredimensjonale objekter, skrifter og originalbilder. Del opp komplekse symboler først.',

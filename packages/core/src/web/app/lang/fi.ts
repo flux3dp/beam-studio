@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Asetukset',
         },
         shape_transform: {
+          compare: 'Vaihda tilaa ja vertaa. Kumpikin tila säilyttää omat muutoksensa.',
           deform: 'Muotoile verkolla (16 pistettä)',
           failed: 'Muunnos epäonnistui. Tarkista alkuperäinen kohde tai pienennä sitä.',
           handle: 'Ohjauspiste %d, rivi %d, sarake %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Vaakasuuntainen kallistus (°)',
           invalid: 'Verkko taittuu tai ylittää sallitut rajat. Siirrä pistettä lähemmäs lähtöpaikkaa.',
           processing: 'Valmistellaan kohteita…',
+          reset_preview: 'Nollaa tämä esikatselu',
           shear: 'Kallista',
           title: 'Muodon muunnos',
           unsupported: 'Valintaa ei voi muuntaa. Tarkista lukitut, lisensoidut, dynaamiset ja 3D-kohteet sekä fontit ja alkuperäiset kuvat. Pura monimutkaiset symbolit ensin.',

@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Opties',
         },
         shape_transform: {
+          compare: 'Wissel van modus om te vergelijken. Elke modus behoudt de wijzigingen.',
           deform: 'Vervormen met raster (16 punten)',
           failed: 'De transformatie is mislukt. Controleer het origineel of verklein het.',
           handle: 'Controlepunt %d, rij %d, kolom %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Horizontaal schuintrekken (°)',
           invalid: 'Het raster vouwt om of overschrijdt het bereik. Verplaats het punt richting de beginpositie.',
           processing: 'Objecten voorbereiden…',
+          reset_preview: 'Dit voorbeeld herstellen',
           shear: 'Schuintrekken',
           title: 'Vorm transformeren',
           unsupported: 'Deze selectie kan niet worden getransformeerd. Controleer vergrendelde, gelicentieerde, dynamische en 3D-objecten, lettertypen en originele afbeeldingen. Splits complexe symbolen eerst op.',

@@ -1340,6 +1340,7 @@ export interface ILang {
           options: string;
         };
         shape_transform: {
+          compare: string;
           deform: string;
           failed: string;
           handle: string;
@@ -1347,6 +1348,7 @@ export interface ILang {
           horizontal: string;
           invalid: string;
           processing: string;
+          reset_preview: string;
           shear: string;
           title: string;
           unsupported: string;

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { Button, Progress, Radio, Spin } from 'antd';
+import { UndoOutlined } from '@ant-design/icons';
+import { Button, Progress, Spin } from 'antd';
 import { createPortal } from 'react-dom';
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
@@ -20,6 +21,7 @@ import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import useI18n from '@core/helpers/useI18n';
 
 import Mesh from './Mesh';
+import ModeGlyph from './ModeGlyph';
 import styles from './ShapeTransform.module.scss';
 import type { BitmapResults } from './useBitmapPreview';
 import useBitmapPreview from './useBitmapPreview';
@@ -38,7 +40,14 @@ function Editor({ draft }: { draft: Draft }) {
   const [horizontal, vertical] = draft.angles ?? [0, 0];
   const [dragging, setDragging] = useState(false);
   const [mode, setMode] = useState<Mode>(draft.mode);
-  const [controls, setControls] = useState<Point[]>();
+  // The editor is keyed by draft generation. Keep just coordinates when comparing the two meshes.
+  const [previews, setPreviews] = useState<Partial<Record<Mode, Point[]>>>({});
+  const controls = previews[mode];
+  const resetPreview = () => {
+    setPreviews((current) => ({ ...current, [mode]: undefined }));
+    setLastImages(undefined);
+    setError('');
+  };
   const base = useMemo(() => (scene ? grid(scene.box, mode === 'deform' ? 4 : 2) : []), [scene, mode]);
   const gripPaths = useMemo(() => {
     if (!draft.grip || !scene) return [];
@@ -71,9 +80,11 @@ function Editor({ draft }: { draft: Draft }) {
       return { points };
     }
   }, [scene, controls, base, mode, horizontal, vertical, draft.grip, gripPaths, matrix]);
-  const [lastGeometry, setLastGeometry] = useState<typeof geometry>();
+  // An invalid grid can be revisited after comparing modes. Keep the last valid outline for each.
+  const [lastValid, setLastValid] = useState<Partial<Record<Mode, typeof geometry>>>({});
+  const lastGeometry = lastValid[mode];
 
-  if (geometry.field && geometry !== lastGeometry) setLastGeometry(geometry);
+  if (geometry.field && geometry !== lastGeometry) setLastValid({ ...lastValid, [mode]: geometry });
 
   const visibleGeometry = geometry.field ? geometry : lastGeometry;
   const changed =
@@ -262,23 +273,37 @@ function Editor({ draft }: { draft: Draft }) {
       className={floating ? styles.mobile : styles.panel}
       id={floating ? 'warp-mobile-controls' : undefined}
     >
+      {!mobile && <strong className={styles.title}>{t.title}</strong>}
       {mode !== 'shear' && (
-        <Radio.Group
-          aria-label={t.title}
-          onChange={(e) => {
-            setMode(e.target.value);
-            setControls(undefined);
-            setLastImages(undefined);
-            setError('');
-          }}
-          options={[
-            { label: t.warp, value: 'warp' },
-            { label: t.deform, value: 'deform' },
-          ]}
-          value={mode}
-        />
+        <>
+          <div aria-label={t.title} className={styles.choices} role="radiogroup">
+            {(['warp', 'deform'] as const).map((choice) => (
+              <label className={styles.choice} key={choice}>
+                <input
+                  aria-label={t[choice]}
+                  checked={mode === choice}
+                  disabled={!scene || dragging}
+                  name="shape-transform-mode"
+                  onChange={() => {
+                    setMode(choice);
+                    setLastImages(undefined);
+                    setError('');
+                  }}
+                  type="radio"
+                  value={choice}
+                />
+                <ModeGlyph deform={choice === 'deform'} label={t[choice]} />
+              </label>
+            ))}
+          </div>
+          {scene && !mobile && (
+            <>
+              <span className={styles.compare}>{t.compare}</span>
+              <div className={styles.guide}>{t.hint}</div>
+            </>
+          )}
+        </>
       )}
-      {scene && mode !== 'shear' && <span>{t.hint}</span>}
       {scene && invalid && <span role="alert">{t.invalid}</span>}
       {error && <span role="alert">{error}</span>}
       {!scene && !error && (
@@ -288,14 +313,33 @@ function Editor({ draft }: { draft: Draft }) {
       )}
       {preview?.progress !== undefined && <Progress aria-label={t.processing} percent={Math.round(preview.progress)} />}
       {preview?.failed && <span role="alert">{t.failed}</span>}
+      {scene && mode !== 'shear' && (
+        <Button
+          className={styles.reset}
+          disabled={!changed || dragging}
+          icon={<UndoOutlined aria-hidden />}
+          onClick={resetPreview}
+          type="text"
+        >
+          {t.reset_preview}
+        </Button>
+      )}
       <div className={styles.controls}>
-        <Button onClick={() => cancelWarp()}>{lang.alert.cancel}</Button>
+        <Button aria-keyshortcuts="Escape" onClick={() => cancelWarp()}>
+          {lang.alert.cancel}
+        </Button>
         {mode !== 'shear' && (
-          <Button disabled={!ready} onClick={apply} type="primary">
+          <Button aria-keyshortcuts="Enter" disabled={!ready} onClick={apply} type="primary">
             {lang.global.apply}
           </Button>
         )}
       </div>
+      {!mobile && mode !== 'shear' && (
+        <div aria-hidden className={styles.keys}>
+          <kbd>Esc</kbd>
+          <kbd>Enter ↵</kbd>
+        </div>
+      )}
     </section>
   );
 
@@ -314,7 +358,10 @@ function Editor({ draft }: { draft: Draft }) {
             key={mode}
             onDrag={setDragging}
             onMove={(index, p) => {
-              setControls((previous) => (previous ?? base).map((point, i) => (i === index ? p : point)));
+              setPreviews((previous) => ({
+                ...previous,
+                [mode]: (previous[mode] ?? base).map((point, i) => (i === index ? p : point)),
+              }));
               setError('');
             }}
             paths={visibleGeometry?.paths ?? []}

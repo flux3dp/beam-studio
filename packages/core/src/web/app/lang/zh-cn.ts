@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: '选项',
         },
         shape_transform: {
+          compare: '切换模式可比较效果，两种模式会分别保留调整。',
           deform: '十六点网格变形',
           failed: '无法完成变形。请检查原始对象或缩小尺寸。',
           handle: '控制点 %d，第 %d 行、第 %d 列',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: '水平倾斜 (°)',
           invalid: '网格折叠或超出范围。请将控制点移回靠近起始位置。',
           processing: '正在处理对象…',
+          reset_preview: '重置当前预览',
           shear: '倾斜',
           title: '形状变形',
           unsupported: '无法对选区进行变形。请检查是否包含已锁定、受许可限制、动态或 3D 对象。文本需要原字体，图像需要原图。复杂符号可先拆分。',

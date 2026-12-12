@@ -1338,6 +1338,7 @@ const lang: ILang = {
           options: '選項',
         },
         shape_transform: {
+          compare: '切換模式可比較效果，兩種模式會各自保留調整。',
           deform: '十六點網格變形',
           failed: '無法完成變形。請檢查來源物件或縮小尺寸。',
           handle: '控制點 %d，第 %d 列、第 %d 欄',
@@ -1345,6 +1346,7 @@ const lang: ILang = {
           horizontal: '水平傾斜 (°)',
           invalid: '網格交疊或超出可處理範圍。請將控制點移回靠近起始位置。',
           processing: '正在處理物件…',
+          reset_preview: '重設目前預覽',
           shear: '傾斜',
           title: '形狀變形',
           unsupported: '無法將此選取範圍變形。請檢查是否包含已鎖定、授權、動態或 3D 物件。文字需要原字型，圖片需要原圖。複雜符號可先解散。',

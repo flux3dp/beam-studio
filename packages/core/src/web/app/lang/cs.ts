@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Možnosti',
         },
         shape_transform: {
+          compare: 'Přepnutím režimu porovnáte úpravy. Každý režim si je uchová.',
           deform: 'Deformace sítě (16 bodů)',
           failed: 'Transformaci se nepodařilo dokončit. Zkontrolujte předlohu nebo zmenšete její velikost.',
           handle: 'Řídicí bod %d, řádek %d, sloupec %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Vodorovné zkosení (°)',
           invalid: 'Síť se překlápí nebo přesahuje podporovaný rozsah. Přesuňte bod blíže k výchozí poloze.',
           processing: 'Příprava objektů…',
+          reset_preview: 'Obnovit tento náhled',
           shear: 'Zkosit',
           title: 'Transformace tvaru',
           unsupported: 'Výběr nelze transformovat. Zkontrolujte zamčené, licencované, dynamické a 3D objekty, písma a původní obrázky. Složité symboly nejprve rozložte.',

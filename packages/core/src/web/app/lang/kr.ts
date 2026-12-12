@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: '옵션',
         },
         shape_transform: {
+          compare: '모드를 전환해 비교하세요. 각 모드의 변경 사항이 유지됩니다.',
           deform: '격자 변형(16점)',
           failed: '변형을 완료할 수 없습니다. 원본을 확인하거나 크기를 줄이세요.',
           handle: '제어점 %d, %d행 %d열',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: '가로 기울이기(°)',
           invalid: '격자가 접히거나 허용 범위를 벗어났습니다. 점을 시작 위치에 더 가깝게 옮기세요.',
           processing: '개체 준비 중…',
+          reset_preview: '이 미리보기 초기화',
           shear: '기울이기',
           title: '모양 변형',
           unsupported: '선택 항목을 변형할 수 없습니다. 잠긴 개체, 라이선스 개체, 가변 개체, 3D 개체와 원본 글꼴 및 이미지를 확인하세요. 복잡한 심볼은 먼저 분해하세요.',

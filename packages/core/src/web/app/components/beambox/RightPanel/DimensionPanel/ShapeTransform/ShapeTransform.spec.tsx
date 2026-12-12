@@ -367,3 +367,29 @@ test('drawing the live overlay leaves the serializable selection and its checkpo
   expect(new XMLSerializer().serializeToString(content)).toBe(markup);
   expect(document.querySelector('#warp-original-visibility')).toBeNull();
 });
+
+test('mode comparison retains independent point positions and reset only affects the visible mesh', async () => {
+  renderEditor();
+  fireEvent.click(screen.getByRole('button', { name: t.title }));
+  fireEvent.click(await screen.findByRole('button', { name: t.warp }));
+
+  const first = () => screen.getAllByRole('button', { name: /Control point/ })[0];
+  const point = () => first().querySelector('circle')!;
+  const choose = (name: string) => fireEvent.click(screen.getByRole('radio', { name }));
+
+  await screen.findAllByRole('button', { name: /Control point/ });
+  fireEvent.keyDown(first(), { key: 'ArrowRight', shiftKey: true });
+  choose(t.deform);
+  fireEvent.keyDown(first(), { key: 'ArrowDown' });
+  choose(t.warp);
+  expect(point()).toHaveAttribute('cx', '10');
+  choose(t.deform);
+  expect(point()).toHaveAttribute('cy', '1');
+  fireEvent.click(screen.getByRole('button', { name: t.reset_preview }));
+  expect(point()).toHaveAttribute('cy', '0');
+  expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled();
+  choose(t.warp);
+  expect(point()).toHaveAttribute('cx', '10');
+  fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+  expect(commit).toHaveBeenCalledTimes(1);
+});

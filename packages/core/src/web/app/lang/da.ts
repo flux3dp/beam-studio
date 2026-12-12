@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Indstillinger',
         },
         shape_transform: {
+          compare: 'Skift tilstand for at sammenligne. Hver tilstand husker dine ændringer.',
           deform: 'Deformer med gitter (16 punkter)',
           failed: 'Transformationen kunne ikke gennemføres. Kontrollér originalen, eller gør den mindre.',
           handle: 'Kontrolpunkt %d, række %d, kolonne %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Vandret forskydning (°)',
           invalid: 'Gitteret folder eller overskrider grænsen. Flyt punktet tættere på udgangspunktet.',
           processing: 'Forbereder objekter…',
+          reset_preview: 'Nulstil denne visning',
           shear: 'Forskyd',
           title: 'Transformer form',
           unsupported: 'Markeringen kan ikke transformeres. Kontrollér låste, licenserede, dynamiske og 3D-objekter, skrifttyper og originalbilleder. Opløs komplekse symboler først.',

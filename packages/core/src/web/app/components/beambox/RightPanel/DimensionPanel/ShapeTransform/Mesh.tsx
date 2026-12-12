@@ -236,7 +236,17 @@ export default function Mesh({
 
     const leaf = scene.leaves[node.index];
 
-    if (!leaf.image) return <path d={paths[node.index]} key={key} style={node.paint} />;
+    if (!leaf.image) {
+      return (
+        <path
+          d={paths[node.index]}
+          key={key}
+          strokeDasharray={leaf.element.getAttribute('stroke-dasharray') ?? undefined}
+          strokeDashoffset={leaf.element.getAttribute('stroke-dashoffset') ?? undefined}
+          style={node.paint}
+        />
+      );
+    }
 
     return (
       <g key={key} style={node.paint}>

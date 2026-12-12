@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Pilihan',
         },
         shape_transform: {
+          compare: 'Tukar mod untuk membandingkan. Setiap mod mengekalkan perubahannya.',
           deform: 'Ubah bentuk dengan grid (16 titik)',
           failed: 'Transformasi gagal. Semak objek asal atau kecilkan saiznya.',
           handle: 'Titik kawalan %d, baris %d, lajur %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Kecondongan mendatar (°)',
           invalid: 'Grid terlipat atau melebihi had. Gerakkan titik lebih dekat ke kedudukan asalnya.',
           processing: 'Menyediakan objek…',
+          reset_preview: 'Tetapkan semula pratonton ini',
           shear: 'Condongkan',
           title: 'Transformasi bentuk',
           unsupported: 'Pilihan ini tidak boleh diubah bentuk. Semak objek berkunci, berlesen, dinamik atau 3D, fon dan imej asal. Leraikan simbol kompleks dahulu.',

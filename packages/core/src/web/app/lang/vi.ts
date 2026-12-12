@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Tùy chọn',
         },
         shape_transform: {
+          compare: 'Chuyển chế độ để so sánh. Mỗi chế độ giữ riêng các thay đổi.',
           deform: 'Biến dạng theo lưới (16 điểm)',
           failed: 'Không thể hoàn tất phép biến đổi. Hãy kiểm tra đối tượng gốc hoặc giảm kích thước.',
           handle: 'Điểm điều khiển %d, hàng %d, cột %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Độ nghiêng ngang (°)',
           invalid: 'Lưới bị gập hoặc vượt quá giới hạn. Hãy di chuyển điểm về gần vị trí ban đầu.',
           processing: 'Đang chuẩn bị đối tượng…',
+          reset_preview: 'Đặt lại bản xem trước này',
           shear: 'Làm nghiêng',
           title: 'Biến đổi hình dạng',
           unsupported: 'Không thể biến đổi vùng chọn. Hãy kiểm tra các đối tượng bị khóa, có giấy phép, đối tượng động hoặc 3D, phông chữ và ảnh gốc. Tách các ký hiệu phức tạp trước.',

@@ -1338,6 +1338,7 @@ const lang: ILang = {
           options: 'Options',
         },
         shape_transform: {
+          compare: 'Switch modes to compare. Each keeps its own edits.',
           deform: 'Deform (16 points)',
           failed: 'Could not complete the transform. Check the source artwork or reduce its size.',
           handle: 'Control point %d, row %d, column %d',
@@ -1345,6 +1346,7 @@ const lang: ILang = {
           horizontal: 'Horizontal shear (°)',
           invalid: 'This grid folds or exceeds the supported range. Move the handle closer to its starting position.',
           processing: 'Preparing artwork…',
+          reset_preview: 'Reset this preview',
           shear: 'Shear',
           title: 'Shape transform',
           unsupported: 'This selection cannot be transformed. Check for locked, licensed, dynamic or 3D objects. Text requires its font, and images require their original source. Complex symbols can be disassembled first.',

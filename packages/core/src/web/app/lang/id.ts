@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Opsi',
         },
         shape_transform: {
+          compare: 'Beralih mode untuk membandingkan. Setiap mode menyimpan perubahannya.',
           deform: 'Deformasi kisi (16 titik)',
           failed: 'Transformasi gagal. Periksa objek sumber atau perkecil ukurannya.',
           handle: 'Titik kontrol %d, baris %d, kolom %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Kemiringan horizontal (°)',
           invalid: 'Kisi terlipat atau melebihi batas. Geser titik mendekati posisi awalnya.',
           processing: 'Menyiapkan objek…',
+          reset_preview: 'Atur ulang pratinjau ini',
           shear: 'Miringkan',
           title: 'Transformasi bentuk',
           unsupported: 'Pilihan ini tidak dapat ditransformasi. Periksa objek terkunci, berlisensi, dinamis, atau 3D, serta fon dan gambar asli. Uraikan simbol kompleks terlebih dahulu.',

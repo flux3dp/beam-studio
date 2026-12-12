@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Optionen',
         },
         shape_transform: {
+          compare: 'Zum Vergleichen Modus wechseln. Jeder Modus behält seine Änderungen.',
           deform: 'Verformen (16 Punkte)',
           failed: 'Die Transformation ist fehlgeschlagen. Prüfen Sie das Ausgangsobjekt oder verkleinern Sie es.',
           handle: 'Kontrollpunkt %d, Zeile %d, Spalte %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Horizontale Scherung (°)',
           invalid: 'Das Gitter überlappt sich oder überschreitet den zulässigen Bereich. Bewegen Sie den Punkt näher an seine Ausgangsposition.',
           processing: 'Objekte werden vorbereitet…',
+          reset_preview: 'Vorschau zurücksetzen',
           shear: 'Scheren',
           title: 'Form transformieren',
           unsupported: 'Diese Auswahl lässt sich nicht transformieren. Prüfen Sie gesperrte, lizenzierte, dynamische und 3D-Objekte sowie Schriftarten und Originalbilder. Zerlegen Sie komplexe Symbole zuerst.',

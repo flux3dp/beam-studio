@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Opcje',
         },
         shape_transform: {
+          compare: 'Przełącz tryb, aby porównać. Każdy tryb zachowuje swoje zmiany.',
           deform: 'Deformacja siatką (16 punktów)',
           failed: 'Nie udało się przekształcić obiektu. Sprawdź oryginał lub zmniejsz jego rozmiar.',
           handle: 'Punkt kontrolny %d, wiersz %d, kolumna %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Pochylenie poziome (°)',
           invalid: 'Siatka zawija się lub wykracza poza zakres. Przesuń punkt bliżej pozycji początkowej.',
           processing: 'Przygotowywanie obiektów…',
+          reset_preview: 'Zresetuj ten podgląd',
           shear: 'Pochyl',
           title: 'Przekształć kształt',
           unsupported: 'Nie można przekształcić zaznaczenia. Sprawdź obiekty zablokowane, licencjonowane, dynamiczne lub 3D, a także czcionki i obrazy źródłowe. Najpierw rozłóż złożone symbole.',

@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Alternativ',
         },
         shape_transform: {
+          compare: 'Byt läge för att jämföra. Varje läge behåller sina ändringar.',
           deform: 'Deformera med rutnät (16 punkter)',
           failed: 'Omformningen misslyckades. Kontrollera originalet eller minska storleken.',
           handle: 'Kontrollpunkt %d, rad %d, kolumn %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Vågrät skevning (°)',
           invalid: 'Rutnätet viker sig eller överskrider gränsen. Flytta punkten närmare startläget.',
           processing: 'Förbereder objekt…',
+          reset_preview: 'Återställ förhandsvisningen',
           shear: 'Skeva',
           title: 'Omforma objekt',
           unsupported: 'Markeringen kan inte omformas. Kontrollera låsta, licensierade, dynamiska och tredimensionella objekt samt typsnitt och originalbilder. Dela först upp komplexa symboler.',

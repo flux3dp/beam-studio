@@ -1223,6 +1223,7 @@ const lang: ILang = {
           options: 'Opcions',
         },
         shape_transform: {
+          compare: 'Canvia de mode per comparar. Cada mode conserva els canvis.',
           deform: 'Deformació amb malla (16 punts)',
           failed: 'No s’ha pogut completar la transformació. Comproveu l’original o reduïu-ne la mida.',
           handle: 'Punt de control %d, fila %d, columna %d',
@@ -1230,6 +1231,7 @@ const lang: ILang = {
           horizontal: 'Inclinació horitzontal (°)',
           invalid: 'La malla es plega o supera els límits. Acosteu el punt a la posició inicial.',
           processing: 'S’està preparant el disseny…',
+          reset_preview: 'Restableix aquesta previsualització',
           shear: 'Inclina',
           title: 'Transformació de la forma',
           unsupported: 'No es pot transformar la selecció. Comproveu els objectes bloquejats, amb llicència, dinàmics o 3D, els tipus de lletra i les imatges originals. Desagrupeu els símbols complexos.',
