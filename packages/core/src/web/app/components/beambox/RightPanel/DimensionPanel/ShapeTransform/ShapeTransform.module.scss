@@ -34,9 +34,15 @@
   flex-wrap: wrap;
   gap: 8px;
 }
-.body {
+.body,
+.panel {
   display: grid;
   gap: 12px;
+}
+
+// in the object panel's place, which has no padding of its own
+.panel {
+  padding: 12px;
 }
 
 .mobile {

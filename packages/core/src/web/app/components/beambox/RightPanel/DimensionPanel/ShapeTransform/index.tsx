@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 
-import { Button, InputNumber, Popover } from 'antd';
+import { Button, ConfigProvider, InputNumber, Popover } from 'antd';
 
+import { iconButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import ShapeIcon from '@core/app/icons/dimension-panel/shape-transform.svg';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
@@ -11,6 +12,7 @@ import type { Mode } from '@core/app/svgedit/warp/utils/field';
 import useI18n from '@core/helpers/useI18n';
 
 import ObjectPanelItem from '../../ObjectPanelItem';
+import dimensionStyles from '../DimensionPanel.module.scss';
 
 import styles from './ShapeTransform.module.scss';
 
@@ -71,7 +73,7 @@ export default function ShapeTransform({ elem }: { elem: null | SVGElement }) {
       placement={mobile ? 'top' : 'left'}
       trigger="click"
     >
-      <span>
+      <span className={mobile ? undefined : dimensionStyles['shape-transform']}>
         {mobile ? (
           <ObjectPanelItem.Item
             ariaLabel={t.title}
@@ -82,14 +84,17 @@ export default function ShapeTransform({ elem }: { elem: null | SVGElement }) {
             onClick={() => setOpen(true)}
           />
         ) : (
-          <Button
-            aria-label={t.title}
-            disabled={disabled}
-            icon={<ShapeIcon aria-hidden />}
-            id="shape-transform"
-            title={t.title}
-            type="text"
-          />
+          // only the icon takes the panel's icon-button size, not the buttons inside the menu
+          <ConfigProvider theme={iconButtonTheme}>
+            <Button
+              aria-label={t.title}
+              disabled={disabled}
+              icon={<ShapeIcon aria-hidden />}
+              id="shape-transform"
+              title={t.title}
+              type="text"
+            />
+          </ConfigProvider>
         )}
       </span>
     </Popover>
