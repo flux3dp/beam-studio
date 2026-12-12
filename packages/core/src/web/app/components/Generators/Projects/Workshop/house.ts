@@ -69,6 +69,7 @@ export const house: Builder = ({ values }) => {
   const roofZ = stock + total - (roofLength / 2) * Math.sin(slope) + (stock / 2) * Math.cos(slope);
   const half = Math.sin(slope / 2);
   const cos = Math.cos(slope / 2);
+  const roofColor = '#b75836';
 
   return {
     ...plan(bodies, holes),
@@ -90,8 +91,8 @@ export const house: Builder = ({ values }) => {
         [(width - stock) / 2, 0, stock + height / 2],
         [0.5, 0.5, 0.5, 0.5],
       ),
-      part('Left roof', [first + 4], stock, [-roofX, 0, roofZ], [0, -half, 0, cos]),
-      part('Right roof', [first + 5], stock, [roofX, 0, roofZ], [0, half, 0, cos]),
+      { ...part('Left roof', [first + 4], stock, [-roofX, 0, roofZ], [0, -half, 0, cos]), color: roofColor },
+      { ...part('Right roof', [first + 5], stock, [roofX, 0, roofZ], [0, half, 0, cos]), color: roofColor },
     ],
   };
 };

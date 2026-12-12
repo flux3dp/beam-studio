@@ -4,9 +4,9 @@ import { circle } from '../../../dialogs/RecipeGenerator/builders/geometry';
 import { part } from '../parts';
 import type { Builder } from '../types';
 
-import { contour, gap, plan, rect } from './geometry';
+import { contour, gap, plan, rect, swivel } from './geometry';
 
-export const box: Builder = ({ values: { depth, play, post, rings, wall, width } }) => {
+export const box: Builder = ({ values: { depth, play, post, rings, stock, wall, width } }) => {
   const radius = (post + play) / 2;
   const rail = 2 * (wall + radius);
   const cavity = width - rail - wall;
@@ -29,7 +29,22 @@ export const box: Builder = ({ values: { depth, play, post, rings, wall, width }
     parts.push(rect(x, y, width, depth, wall + 5));
   }
 
-  return plan(parts, holes);
+  // All rings precede the two solid plates in the flat layout. Each ring has
+  // both a pivot and a cavity, each plate only the pivot.
+  const first = holes.length;
+  const base = first + rings;
+  const lid = swivel('Lid', [first - 1, base + 1], stock, rings + 1, [(rail - width) / 2, 0], Math.PI / 6);
+
+  return {
+    ...plan(parts, holes),
+    parts: [
+      part('Base', [first - 2, base], stock, [0, 0, stock / 2]),
+      ...Array.from({ length: rings }, (_, i) =>
+        part(`Ring ${i + 1}`, [2 * i, 2 * i + 1, first + i], stock, [0, 0, (i + 1.5) * stock]),
+      ),
+      { ...lid, color: '#92235e', opacity: 0.8 },
+    ],
+  };
 };
 
 export const dividers: Builder = ({ values: { columns, depth, fit, height, rows, stock, width } }) => {
@@ -55,7 +70,31 @@ export const dividers: Builder = ({ values: { columns, depth, fit, height, rows,
   for (let i = 1; i < rows; i++) strip(width, columns, across);
   for (let i = 1; i < columns; i++) strip(depth, rows, along);
 
-  return plan(strips);
+  // Centre on the same 0.001 mm grid used by the cut mesh. The second set
+  // is turned upside down, so the two half-depth slots meet at mid-height.
+  const offset = (i: number, pitch: number, length: number) =>
+    Math.round(((i + 1) * pitch - stock / 2) * 1000) / 1000 - length / 2;
+  const a = Math.SQRT1_2;
+
+  return {
+    ...plan(strips),
+    parts: [
+      ...Array.from({ length: rows - 1 }, (_, i) =>
+        part(`Row ${i + 1}`, [i], stock, [0, offset(i, along, depth), height / 2], [a, 0, 0, a]),
+      ),
+      ...Array.from({ length: columns - 1 }, (_, i) => ({
+        ...part(
+          `Column ${i + 1}`,
+          [rows - 1 + i],
+          stock,
+          [offset(i, across, width), 0, height / 2],
+          [-0.5, -0.5, 0.5, 0.5],
+        ),
+        color: '#16acac',
+        opacity: 0.85,
+      })),
+    ],
+  };
 };
 
 export const earrings: Builder = ({ values: { fit, hole, pairs, pitch, rows, spacing, stock } }) => {
@@ -87,7 +126,18 @@ export const earrings: Builder = ({ values: { fit, hole, pairs, pitch, rows, spa
     holes.push(rect(x, baseY + (baseDepth - stock - fit) / 2, tab, stock + fit));
   }
 
-  return plan([contour(panel + 'H0'), rect(0, baseY, width, baseDepth, 7)], holes);
+  const first = holes.length;
+  const panelCuts = [...Array.from({ length: first - 2 }, (_, i) => i), first];
+  const a = Math.SQRT1_2;
+  const finish = { color: '#eab3b3', opacity: 0.88 };
+
+  return {
+    ...plan([contour(panel + 'H0'), rect(0, baseY, width, baseDepth, 7)], holes),
+    parts: [
+      { ...part('Base', [first - 2, first - 1, first + 1], stock, [0, 0, stock / 2]), ...finish },
+      { ...part('Display', panelCuts, stock, [0, 0, (height + stock) / 2], [a, 0, 0, a]), ...finish },
+    ],
+  };
 };
 
 export const phoneStand: Builder = ({ values: { fit, height, phone, span, stock } }) => {

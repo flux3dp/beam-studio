@@ -4,12 +4,20 @@ import { resolve } from 'path';
 import type { Font } from 'fontkit';
 import { create } from 'fontkit';
 import paper from 'paper';
+import { Quaternion, Vector3 } from 'three';
 
+import { recipeSheets } from '@core/helpers/generator/recipeKit';
+
+import { detectCollisions } from '../../../beambox/PathPreview/AssemblyLab/collision';
+import { collisionInput } from '../../../beambox/PathPreview/AssemblyLab/kinematics';
 import { outlineText } from '../../../dialogs/RecipeGenerator/builders/text';
+import { previewParts } from '../assemblyPreview';
 import type { ProjectId } from '../types';
 
 import { builders } from './builders';
 import { projects } from './catalog';
+
+jest.mock('../../../beambox/PathPreview/AssemblyLab/view', () => ({ createView: jest.fn() }));
 
 const font = create(
   readFileSync(resolve(__dirname, '../../../../../assets/assets/fonts/Montserrat-Medium.ttf')),
@@ -32,9 +40,10 @@ const build = (id: ProjectId, patch: Record<string, number> = {}) => {
 const path = (pathData: string) => new paper.Path({ insert: false, pathData });
 const cut = (id: ProjectId, patch?: Record<string, number>) => build(id, patch)!.cut.map(path);
 
-describe('Workshop project geometry', () => {
-  beforeAll(() => paper.setup(document.createElement('canvas')));
+beforeAll(() => paper.setup(document.createElement('canvas')));
+beforeEach(() => jest.clearAllMocks());
 
+describe('Workshop project geometry', () => {
   const limits = ['initial', 'min', 'max'] as const;
 
   test.each(projects.flatMap(({ fields, id }) => limits.map((limit) => ({ fields, id, limit }))))(
@@ -161,4 +170,69 @@ describe('Workshop project geometry', () => {
       expect(guide.bounds.width - guide.curves[0].length).toBeCloseTo(35 + 20 * i);
     });
   });
+});
+
+const kits: Array<[ProjectId, Record<string, number>, number]> = [
+  ['G09', {}, 6],
+  ['G09', { rings: 1, stock: 2.8 }, 3],
+  ['G09', { rings: 10, stock: 5 }, 12],
+  ['G10', {}, 4],
+  ['G10', { columns: 4, depth: 89.5, height: 25.5, rows: 3, stock: 3.15 }, 5],
+  ['G10', { columns: 6, fit: 0.2, rows: 2, stock: 4 }, 6],
+  ['G10', { columns: 9, depth: 400, height: 48.5, rows: 5, stock: 3.45, width: 550 }, 12],
+  ['G16', {}, 2],
+  ['G16', { pairs: 1, rows: 1, stock: 2 }, 2],
+  ['G16', { fit: 0.15, pairs: 6, rows: 5, stock: 4.5 }, 2],
+  ['G16', { pairs: 10, pitch: 47.5, rows: 5, stock: 3.15 }, 2],
+  ['G17', { height: 121.4, stock: 2.85 }, 3],
+  ['G17', { angle: 72, height: 100.2, mode: 1, stock: 3.15 }, 2],
+  ['G20', {}, 4],
+  ['G20', { first: 7.5, step: 3.5, stock: 2.25 }, 4],
+  ['G52', { depth: 88.1, mode: 1, rise: 41.3, stock: 3.65, windows: 5 }, 7],
+];
+
+function collisions(id: ProjectId, pieces: ReturnType<typeof previewParts>) {
+  const library = new Map(pieces.map((p) => [p.id, p]));
+  const instances = pieces.map((p) => ({ ...p.kit!.pose, anchors: [], id: p.id, partId: p.id }));
+  const input = collisionInput({ id, instances, joints: [], name: id }, library);
+
+  return detectCollisions(input);
+}
+
+test('undersized lap joints still register a real interference at every crossing', () => {
+  const plan = build('G10', { columns: 4, fit: -0.2, rows: 3 })!;
+
+  expect(collisions('G10', previewParts(plan))).toHaveLength(6);
+});
+
+test.each(kits)('%s assigns every cut and assembles without interference for %o', (id, patch, count) => {
+  const plan = build(id, patch)!;
+  const pieces = previewParts(plan);
+
+  expect(recipeSheets(plan).flat()).toHaveLength(plan.cut.length);
+  expect(pieces).toHaveLength(count);
+
+  expect(collisions(id, pieces)).toEqual([]);
+
+  for (const piece of pieces) expect(piece.depth).toBeCloseTo(patch.stock ?? 3);
+
+  if (id === 'G16') {
+    expect(pieces[0].sheets[0].contours).toHaveLength(3);
+    expect(pieces[1].sheets[0].contours).toHaveLength(1 + 2 * (patch.pairs ?? 4) * (patch.rows ?? 3));
+  }
+
+  if (id === 'G09' || id === 'G20') {
+    const pivots = plan.parts!.map(({ cuts, position, rotation }) => {
+      const hole = path(plan.cut[cuts[0]]).bounds.center;
+      const center = path(plan.cut[cuts.at(-1)!]).bounds.center;
+      const local = new Vector3((hole.x - center.x) / 10, (center.y - hole.y) / 10, 0);
+
+      return local.applyQuaternion(new Quaternion(...rotation)).add(new Vector3(...position));
+    });
+
+    for (const pivot of pivots) {
+      expect(pivot.x).toBeCloseTo(pivots[0].x, 5);
+      expect(pivot.y).toBeCloseTo(pivots[0].y, 5);
+    }
+  }
 });

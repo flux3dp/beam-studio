@@ -3,7 +3,7 @@ import paper from 'paper';
 import { circle } from '../../../dialogs/RecipeGenerator/builders/geometry';
 import type { Builder } from '../types';
 
-import { contour, gap, plan, rect } from './geometry';
+import { contour, gap, plan, rect, swivel } from './geometry';
 
 // Seven independent strokes per digit. The machine-readable dimensions never depend on installed fonts.
 // Segments run clockwise from the top, then across the middle.
@@ -108,14 +108,16 @@ export const blanks: Builder = ({ values: { allowance, columns, diameter, rows, 
   return plan([rect(0, 0, columns * across + 16 - web, rows * down + 16 - web, 6)], holes);
 };
 
-export const radii: Builder = ({ values: { first, hole, step } }) => {
+export const radii: Builder = ({ values: { first, hole, step, stock } }) => {
   const parts: paper.Path[] = [];
   const holes: paper.Path[] = [];
   const marks: paper.PathItem[] = [];
+  const side = Math.max(42, first + 3 * step + 18);
+  const offset = side / 2 - 9;
+  const colors = ['#3787c3', '#efa22a', '#4eb699', '#dc486d'];
 
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < colors.length; i++) {
     const radius = first + i * step;
-    const side = Math.max(42, first + 3 * step + 18);
     const x = (i % 2) * (side + gap);
     const y = Math.floor(i / 2) * (side + gap);
     const arc = `M${x} ${y}h${side - radius}a${radius} ${radius} 0 0 1 ${radius} ${radius}`;
@@ -125,5 +127,17 @@ export const radii: Builder = ({ values: { first, hole, step } }) => {
     marks.push(label(String(Number(radius.toFixed(1))), x + side / 2, y + side / 2, 7));
   }
 
-  return plan(parts, holes, marks);
+  return {
+    ...plan(parts, holes, marks),
+    parts: colors.map((color, i) => {
+      const label = `R${Number((first + i * step).toFixed(1))}`;
+      const angle = ((i - 1.5) * Math.PI) / 12;
+
+      return {
+        ...swivel(label, [i, i + holes.length], stock, 3 - i, [-offset, -offset], angle),
+        color,
+        opacity: 0.85,
+      };
+    }),
+  };
 };
