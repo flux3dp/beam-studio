@@ -1068,6 +1068,8 @@ const lang: ILang = {
         repeat: 'Pass Count',
         repeat_desc: 'How many times the machine processes this layer. A pass count of 2 runs it twice.',
         reverse: 'Reverse',
+        score_only: 'Score Only',
+        score_only_desc: 'Show paths as surface marks in 3D. This does not change laser settings.',
         single_color: 'Single Color',
         single_color_desc: 'Only applicable to full color layer and cannot be used with expanded single color layer.',
         slider: {

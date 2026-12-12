@@ -98,6 +98,7 @@ export const attributeMap: Record<ConfigKey, string> = {
   scAMax: 'data-scAMax',
   scEnable: 'data-scEnable',
   scJerk: 'data-scJerk',
+  scoreOnly: 'data-template-score',
   speed: 'data-speed',
   split: 'data-split',
   // inner engraving: the same names Swiftray reads off the layer
@@ -193,6 +194,7 @@ export const baseConfig: Partial<ConfigKeyTypeMap> = {
   scAMax: 0,
   scEnable: true,
   scJerk: 0,
+  scoreOnly: false,
   speed: 20,
   texture: false,
   textureMode: 1, // 1 for random, 2 for stripe
@@ -266,6 +268,7 @@ export const booleanConfig: ConfigKey[] = [
   'fillInterleave',
   'ceZHighSpeed',
   'scEnable',
+  'scoreOnly',
   'uvCuringAfter',
   'highQuality',
   'backlashOverride',

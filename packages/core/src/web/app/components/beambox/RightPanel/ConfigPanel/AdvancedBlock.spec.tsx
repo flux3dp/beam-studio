@@ -29,6 +29,7 @@ jest.mock('./AmDensityBlock', () => () => <div>Mock AmDensityBlock</div>);
 jest.mock('./AutoFocus', () => () => <div>Mock AutoFocus</div>);
 jest.mock('./Backlash', () => () => <div>Mock Backlash</div>);
 jest.mock('./HighQualityBlock', () => () => <div>Mock HighQualityBlock</div>);
+jest.mock('./ScoreOnlyBlock', () => ({ type }: { type: string }) => <div data-score={type} />);
 jest.mock('./MinPadding', () => () => <div>Mock MinPadding</div>);
 jest.mock('./sideEffects', () => ({
   hasHighQualitySettings: (workarea: string) => workarea === 'fbm2',

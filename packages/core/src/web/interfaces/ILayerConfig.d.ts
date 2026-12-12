@@ -70,6 +70,7 @@ type SCurveConfigs = {
   scAMax: number;
   scEnable: boolean;
   scJerk: number;
+  scoreOnly: boolean;
 };
 
 type PrintingConfig = {

@@ -1070,6 +1070,8 @@ export interface ILang {
         repeat: string;
         repeat_desc: string;
         reverse: string;
+        score_only?: string;
+        score_only_desc?: string;
         single_color: string;
         single_color_desc: string;
         slider: {

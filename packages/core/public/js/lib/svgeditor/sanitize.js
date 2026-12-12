@@ -248,6 +248,7 @@
       'data-layer-verbal-name',
       'data-box-kit',
       'data-recipe-kit',
+      'data-template-score',
       // inner engraving
       'data-stl-cap-interval',
       'data-stl-fill-caps',

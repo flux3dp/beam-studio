@@ -26,6 +26,7 @@ import OneWayEngraving from './LaserDevOptions/OneWayEngraving';
 import LaserFrequencyBlock from './LaserFrequencyBlock';
 import MinPadding from './MinPadding';
 import RefreshIntervalBlock from './RefreshIntervalBlock';
+import ScoreOnlyBlock from './ScoreOnlyBlock';
 import { hasHighQualitySettings } from './sideEffects';
 import SingleColorBlock from './SingleColorBlock';
 import TextureBlock from './TextureBlock';
@@ -82,6 +83,10 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
 
     if (addOnInfo.hybridLaser && isDiodeEnabled) {
       contents.push(<Diode key="diode" type={type} />);
+    }
+
+    if (laserModules.has(module.value) && !module.hasMultiValue && workarea !== 'fuv1') {
+      contents.push(<ScoreOnlyBlock key="score-only" type={type} />);
     }
 
     if (workarea !== 'fuv1') {

@@ -40,7 +40,9 @@ import {
   initLayerConfig,
   innerEngravingConfigKeys,
   postPresetChange,
+  presetRelatedConfigs,
   resolvePresetConfig,
+  timeRelatedConfigs,
   toggleModuleAfterWorkareaChange,
   writeData,
   writeDataLayer,
@@ -147,6 +149,20 @@ describe('test layer-config-helper', () => {
 
     initLayerConfig(layer1);
     expect(getLayerConfig('layer 1')).toEqual({ ...defaultConfigs, ...trueConfigs });
+  });
+
+  test('retains Score Only as a layer flag without affecting job time or preset selection', () => {
+    const group = document.querySelectorAll('g')[1];
+
+    expect(getData(group, 'scoreOnly')).toBe(false);
+    writeDataLayer(group, 'scoreOnly', true);
+    expect(group.getAttribute('data-template-score')).toBe('1');
+    cloneLayerConfig('layer 2', 'layer 1');
+    expect(getLayerConfig('layer 2')?.scoreOnly.value).toBe(true);
+    writeDataLayer(group, 'scoreOnly', false);
+    expect(group.hasAttribute('data-template-score')).toBe(false);
+    expect(timeRelatedConfigs.has('scoreOnly')).toBe(false);
+    expect(presetRelatedConfigs.has('scoreOnly')).toBe(false);
   });
 
   test('initLayerConfig with module', () => {

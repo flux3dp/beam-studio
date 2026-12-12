@@ -1068,6 +1068,8 @@ const lang: ILang = {
         repeat: '執行次數',
         repeat_desc: '此圖層重複加工的次數。設為 2 時，會加工兩次。',
         reverse: '反向',
+        score_only: '僅畫線',
+        score_only_desc: '在 3D 預覽中將路徑顯示為表面線條，保留板材完整。此選項不會變更加工參數。',
         single_color: '單色圖層',
         single_color_desc: '僅適用於彩色圖層，不適用於已展開的單色圖層。',
         slider: {
