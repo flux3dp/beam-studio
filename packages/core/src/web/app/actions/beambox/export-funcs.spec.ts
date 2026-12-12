@@ -1,7 +1,10 @@
 const mockPopUp = jest.fn();
+const mockPopUpError = jest.fn();
+const mockGetSvgString = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({
   popUp: (...args: any[]) => mockPopUp(...args),
+  popUpError: (...args: unknown[]) => mockPopUpError(...args),
 }));
 
 const mockFetchTaskCodeSwiftray = jest.fn();
@@ -65,15 +68,23 @@ jest.mock('@core/helpers/error-report/consent', () => ({
   withErrorReportConsent: (args: any, options: any) => mockWithErrorReportConsent(args, options),
 }));
 
-jest.mock('@core/helpers/image/updateImagesResolution', () => jest.fn());
-jest.mock('@core/helpers/layer/annotatePrintingColor', () => jest.fn());
-jest.mock('@core/helpers/layer/convertShapeToBitmap', () => jest.fn());
-jest.mock('@core/helpers/layer/full-color/splitFullColorLayer', () => ({ tempSplitFullColorLayers: jest.fn() }));
+jest.mock('@core/helpers/image/updateImagesResolution', () => jest.fn(() => jest.fn()));
+jest.mock('@core/helpers/layer/annotatePrintingColor', () => jest.fn(() => jest.fn()));
+jest.mock('@core/helpers/layer/convertShapeToBitmap', () => jest.fn(() => jest.fn()));
+jest.mock('@core/helpers/layer/full-color/splitFullColorLayer', () => ({
+  tempSplitFullColorLayers: jest.fn(() => jest.fn()),
+}));
 jest.mock('@core/helpers/log-memory', () => jest.fn());
-jest.mock('@core/helpers/path/convertToPath', () => ({ convertAllTextToPath: jest.fn() }));
+
+const mockRevertText = jest.fn();
+
+jest.mock('@core/helpers/path/convertToPath', () => ({
+  convertAllTextToPath: () => ({ revert: mockRevertText, success: true }),
+}));
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
-  getSVGAsync: (cb: any) => cb({ Canvas: { getSvgString: () => '<svg />' } }),
+  getSVGAsync: (cb: any) =>
+    cb({ Canvas: { getSvgString: (...args: unknown[]) => mockGetSvgString(...args), removeUnusedDefs: jest.fn() } }),
 }));
 
 jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ switchImageSymbolForAll: jest.fn() }));
@@ -92,14 +103,16 @@ jest.mock('./export/annotateCurveEngravingZSpeed', () => ({
   annotateCurveEngravingZSpeed: jest.fn(),
   removeCurveEngravingZSpeedAnnotation: jest.fn(),
 }));
-jest.mock('./export/annotateLayerBBox', () => ({ annotateLayerBBox: jest.fn() }));
+jest.mock('./export/annotateLayerBBox', () => ({ annotateLayerBBox: jest.fn(() => jest.fn()) }));
 jest.mock('./export/annotateLayerDpmm', () => ({ annotateLayerDpmm: jest.fn() }));
-jest.mock('./export/generate-thumbnail', () => jest.fn());
+jest.mock('./export/generate-thumbnail', () => jest.fn(() => ({ thumbnail: 'thumb', thumbnailBlobURL: 'blob:thumb' })));
 
 import { Mode } from '@core/app/constants/monitor-constants';
 import i18n from '@core/helpers/i18n';
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { KerfError } from '@core/app/svgedit/kerf/error';
 import exportFuncs from './export-funcs';
 
 const taskCodeBlob = new Blob(['task']);
@@ -108,6 +121,7 @@ const metadata = { key: 'value' } as any;
 describe('export-funcs', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockGetSvgString.mockReturnValue('<svg />');
     mockFetchTaskCodeSwiftray.mockResolvedValue({
       fileTimeCost: 12,
       metadata,
@@ -115,6 +129,27 @@ describe('export-funcs', () => {
       thumbnail: 'thumbnail',
       thumbnailBlobURL: 'blob:thumbnail',
     });
+  });
+
+  it('aborts a Ghost job before upload, restores temporary edits and reports a kerf failure once', async () => {
+    const original = useGlobalPreferenceStore.getState()['path-engine'];
+    const error = new KerfError();
+
+    useGlobalPreferenceStore.setState({ 'path-engine': 'fluxghost' });
+    mockGetSvgString.mockImplementationOnce(() => {
+      throw error;
+    });
+    try {
+      await expect(exportFuncs.getFcode()).rejects.toBe(error);
+      expect(mockGetSvgString).toHaveBeenCalledWith(expect.objectContaining({ expandDashes: true }));
+      expect(mockRevertText).toHaveBeenCalledTimes(1);
+      expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+      expect(mockGetTaskCode).not.toHaveBeenCalled();
+      expect(mockPopUpError).toHaveBeenCalledTimes(1);
+      expect(mockPopUpError).toHaveBeenCalledWith({ message: error.message });
+    } finally {
+      useGlobalPreferenceStore.setState({ 'path-engine': original });
+    }
   });
 
   describe('task code errors', () => {

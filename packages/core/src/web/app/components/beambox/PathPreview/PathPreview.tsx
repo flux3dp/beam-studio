@@ -23,6 +23,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { acquireCanvasLock, withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
+import { KerfError } from '@core/app/svgedit/kerf/error';
 import workareaManager from '@core/app/svgedit/workarea';
 import { createPointerFocusGuard } from '@core/helpers/a11y/pointerFocusGuard';
 import { getSpinningAxis } from '@core/helpers/addOn/rotary';
@@ -943,15 +944,25 @@ class PathPreview extends React.Component<Props, State> {
     } catch (error) {
       if (signal.aborted) return;
 
+      if (error instanceof KerfError) {
+        if (this.props.localOnly) this.props.onLocalError?.();
+        else useCanvasStore.getState().togglePathPreview();
+
+        error.reportOnce((message) => alertCaller.popUpError({ message }));
+
+        return;
+      }
+
       if (this.props.localOnly) {
         // Retry the whole canvas once, only when a task source is already available.
+        // A cancelled operation or a failed kerf check must never take this branch.
         if (this.props.onPrepareTask) {
           this.props.onPrepareTask();
 
           return;
         }
 
-        console.warn('Local path simulation unavailable', error);
+        console.warn('Local vector simulation unavailable', error);
         this.props.onLocalError?.();
 
         const labels = i18n.lang.beambox.preview_modes ?? en.beambox.preview_modes;
@@ -1457,7 +1468,7 @@ class PathPreview extends React.Component<Props, State> {
       return '0 x 0 mm';
     }
 
-    // A ceiling can hide sub-millimeter changes in local simulation.
+    // A ceiling can hide sub-millimeter changes from kerf compensation in local simulation.
     const dimension = (mm: number) => (this.props.localOnly ? Number(mm.toFixed(3)) : Math.ceil(mm));
     const { maxX, maxY, minX, minY } = this.gcodePreview;
 

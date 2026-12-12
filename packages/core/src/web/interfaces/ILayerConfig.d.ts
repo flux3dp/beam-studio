@@ -37,6 +37,8 @@ type LaserConfig = {
   focusStep: number;
   height: number;
   highQuality: boolean;
+  /** Full kerf width in mm. The prepared job uses half on each side. */
+  kerf: number;
   /** laser control frequency in kHz, 0 for machine default, fcode v2 CO2 models only */
   laserFrequency: number;
   minPower: number;

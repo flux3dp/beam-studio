@@ -14,6 +14,8 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { BITMAP_USE } from '@core/app/svgedit/bitmapInstances/model';
 import { hasDashedShapes } from '@core/app/svgedit/dashes/pattern';
+import { KerfError } from '@core/app/svgedit/kerf/error';
+import { hasKerfLayers } from '@core/app/svgedit/kerf/jobScene';
 import { preparePhotoPlaneElementsForExport } from '@core/app/svgedit/stl/photoPlane';
 import { alertPhotoTo3dError } from '@core/app/svgedit/stl/photoTo3d';
 import { PhotoTo3dCancelledError } from '@core/app/svgedit/stl/photoTo3d/runPhotoTo3d';
@@ -72,7 +74,7 @@ const needsJobClip = () => {
     roots.some((root) => root?.querySelector('[clip-path*="url"]')) &&
     roots.some(
       (root) =>
-        root && (hasDashedShapes(root) || root.querySelector(BITMAP_USE)),
+        root && (hasDashedShapes(root) || root.querySelector(BITMAP_USE) || hasKerfLayers(root, workareaManager.model)),
     )
   );
 };
@@ -325,32 +327,39 @@ const fetchTaskCodeSwiftray = async (
   const clipJob = needsJobClip();
 
   // Prepare for Printing task & clean up temp modification
-  revertFunctions.push(
-    removeCurveEngravingZSpeedAnnotation,
-    await updateImagesResolution(),
-    await convertShapeToBitmap(),
-    annotatePrintingColor(),
-    await tempSplitFullColorLayers(),
-    ...(clipJob ? [] : [await convertClipPath()]),
-    annotateLayerBBox(),
-  );
+  revertFunctions.push(removeCurveEngravingZSpeedAnnotation);
 
   const cleanUpTempModification = async () => {
     revertFunctions.toReversed().forEach((revert) => revert());
     SymbolMaker.switchImageSymbolForAll(true);
   };
 
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Generating Upload File',
-  });
-
   let uploadFile: IWrappedSwiftrayTaskFile;
 
   try {
+    revertFunctions.push(await updateImagesResolution());
+    revertFunctions.push(await convertShapeToBitmap());
+    revertFunctions.push(annotatePrintingColor());
+    revertFunctions.push(await tempSplitFullColorLayers());
+
+    if (!clipJob) revertFunctions.push(await convertClipPath());
+
+    revertFunctions.push(annotateLayerBBox());
+
+    Progress.update('fetch-task-code', {
+      caption: i18n.lang.beambox.popup.progress.calculating,
+      message: 'Generating Upload File',
+    });
+
     uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { clipJob, pointCloudObjects });
   } catch (error) {
     Progress.popById('fetch-task-code');
+
+    if (error instanceof KerfError) {
+      error.reportOnce((message) => Alert.popUpError({ message }));
+      throw error;
+    }
+
     popupError(error instanceof Error ? error.message : String(error));
 
     return {};

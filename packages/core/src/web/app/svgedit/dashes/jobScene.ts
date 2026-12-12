@@ -85,7 +85,7 @@ function expand(elem: Element, matrix: paper.Matrix) {
 }
 
 /** Preserve internal clips, gradients and scoped CSS when another instance needs different cut positions. */
-function copySymbol(source: Element, suffix: string): Element {
+export function copySymbol(source: Element, suffix: string): Element {
   const clone = source.cloneNode(true) as Element;
   const nodes = [clone, ...clone.querySelectorAll('*')];
   const ids = new Map(nodes.filter((node) => node.id).map((node) => [node.id, node.id + suffix]));
@@ -115,10 +115,10 @@ function copySymbol(source: Element, suffix: string): Element {
 }
 
 /** The no-dash fast path returns the very same root for the ordinary serializer. */
-export function dashedJobScene(source: Element, canvasId?: string): Element {
+export function dashedJobScene(source: Element, canvasId?: string, reuseDetached = false): Element {
   if (!hasDashedShapes(source)) return source;
 
-  const root = source.cloneNode(true) as Element;
+  const root = reuseDetached && !source.isConnected ? source : (source.cloneNode(true) as Element);
 
   if (canvasId !== undefined) pruneToCanvas(root, canvasId);
 

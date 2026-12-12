@@ -71,6 +71,7 @@ import { waitFor } from '@testing-library/react';
 import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
+import { KerfError } from '@core/app/svgedit/kerf/error';
 
 import PathPreview from './PathPreview';
 import { PlayState } from './playState';
@@ -264,6 +265,18 @@ describe('PathPreview preparation lifetime', () => {
     },
   );
 
+  it('does not retry a failed kerf offset through another engine', async () => {
+    const onPrepareTask = jest.fn();
+    const onLocalError = jest.fn();
+    const preview = new PathPreview({ localOnly: true, onLocalError, onPrepareTask });
+
+    mockSimulate.mockRejectedValueOnce(new KerfError());
+    await preview.updateTaskCode();
+    expect(onPrepareTask).not.toHaveBeenCalled();
+    expect(onLocalError).toHaveBeenCalledTimes(1);
+    expect(alertCaller.popUpError).toHaveBeenCalledTimes(1);
+  });
+
   it('does not start a machine job when local work rejects after leaving Paths', async () => {
     const onPrepareTask = jest.fn();
     const preview = new PathPreview({ localOnly: true, onPrepareTask });
@@ -281,12 +294,27 @@ describe('PathPreview preparation lifetime', () => {
     expect(alertCaller.popUpError).not.toHaveBeenCalled();
   });
 
+  it('preserves the specific kerf warning when the job exporter already reported the failure', async () => {
+    const preview = new PathPreview({});
+    const error = new KerfError();
+
+    error.reportOnce((message) => alertCaller.popUpError({ message }));
+    mockGetFcode.mockRejectedValueOnce(error);
+    await preview.updateTaskCode();
+
+    expect(mockRunTask).not.toHaveBeenCalled();
+    expect(mockTogglePathPreview).toHaveBeenCalledTimes(1);
+    expect(alertCaller.popUpError).toHaveBeenCalledTimes(1);
+    expect(alertCaller.popUpError).toHaveBeenCalledWith({ message: error.message });
+    expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
   it.each([
     [true, 100.200003, 60.185002, '100.2 x 60.185 mm'],
     [true, 100, 60, '100 x 60 mm'],
     [false, 100.2, 60.185, '101 x 61 mm'],
   ] as const)(
-    'reports local simulation dimensions without rounding to whole mm (%s, %d, %d)',
+    'reports local simulation dimensions without rounding kerf to whole mm (%s, %d, %d)',
     (localOnly, maxX, maxY, label) => {
       const preview = new PathPreview({ localOnly }) as unknown as {
         gcodePreview: object;

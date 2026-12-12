@@ -6,6 +6,7 @@ import {
   TimeEstimationButtonContext,
   TimeEstimationButtonContextProvider,
 } from '@core/app/contexts/TimeEstimationButtonContext';
+import { KerfError } from '@core/app/svgedit/kerf/error';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 import TimeEstimationButton from './TimeEstimationButton';
@@ -177,6 +178,21 @@ describe('TimeEstimationButton', () => {
     });
     expect(mockPopUpError).not.toHaveBeenCalled();
     expect(screen.getByRole('button')).toHaveTextContent('Estimate time');
+    expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'false');
+  });
+
+  test('a kerf rejection keeps the export warning and restores the idle button', async () => {
+    const error = new KerfError();
+
+    error.reportOnce((message) => mockPopUpError({ message }));
+    mockEstimateTime.mockRejectedValueOnce(error);
+    renderWithProvider();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button'));
+    });
+    expect(mockPopUpError).toHaveBeenCalledTimes(1);
+    expect(mockPopUpError).toHaveBeenCalledWith({ message: error.message });
     expect(screen.getByRole('button')).toHaveAttribute('aria-busy', 'false');
   });
 

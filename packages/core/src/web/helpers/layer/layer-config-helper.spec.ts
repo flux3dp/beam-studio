@@ -165,6 +165,19 @@ describe('test layer-config-helper', () => {
     expect(presetRelatedConfigs.has('scoreOnly')).toBe(false);
   });
 
+  test('reads zero from old layers, persists the full kerf and retains it on duplication', () => {
+    const group = document.querySelectorAll('g')[1];
+
+    expect(getData(group, 'kerf')).toBe(0);
+    writeDataLayer(group, 'kerf', 0.185);
+    expect(group.getAttribute('data-kerf')).toBe('0.185');
+    expect(getLayerConfig('layer 1')?.kerf.value).toBe(0.185);
+    cloneLayerConfig('layer 2', 'layer 1');
+    expect(getLayerConfig('layer 2')?.kerf.value).toBe(0.185);
+    expect(timeRelatedConfigs.has('kerf')).toBe(true);
+    expect(presetRelatedConfigs.has('kerf')).toBe(false);
+  });
+
   test('initLayerConfig with module', () => {
     const layer1 = document.querySelectorAll('g')[1] as SVGGElement;
 

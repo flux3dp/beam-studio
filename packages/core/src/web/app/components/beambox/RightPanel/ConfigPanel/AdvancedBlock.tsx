@@ -7,6 +7,7 @@ import { promarkModels } from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { laserModules, LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
+import en from '@core/app/lang/en';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
@@ -25,6 +26,7 @@ import HighQualityBlock from './HighQualityBlock';
 import OneWayEngraving from './LaserDevOptions/OneWayEngraving';
 import LaserFrequencyBlock from './LaserFrequencyBlock';
 import MinPadding from './MinPadding';
+import NumberBlock from './NumberBlock';
 import RefreshIntervalBlock from './RefreshIntervalBlock';
 import ScoreOnlyBlock from './ScoreOnlyBlock';
 import { hasHighQualitySettings } from './sideEffects';
@@ -86,7 +88,21 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
     }
 
     if (laserModules.has(module.value) && !module.hasMultiValue && workarea !== 'fuv1') {
-      contents.push(<ScoreOnlyBlock key="score-only" type={type} />);
+      contents.push(
+        <NumberBlock
+          configKey="kerf"
+          forceUsePropsUnit
+          key="kerf"
+          min={0}
+          precision={3}
+          step={0.01}
+          title={lang.kerf ?? en.beambox.right_panel.laser_panel.kerf!}
+          tooltip={lang.kerf_desc ?? en.beambox.right_panel.laser_panel.kerf_desc}
+          type={type}
+          unit="mm"
+        />,
+        <ScoreOnlyBlock key="score-only" type={type} />,
+      );
     }
 
     if (workarea !== 'fuv1') {

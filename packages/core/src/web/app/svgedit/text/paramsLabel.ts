@@ -143,6 +143,7 @@ export const configUnitMap: Record<ParamsLabelKey, string> = {
   highQuality: '',
   ink: '',
   interpolation: '',
+  kerf: 'mm',
   kRatio: '%',
   laserFrequency: 'kHz',
   [layerNameKey]: '',
@@ -222,6 +223,8 @@ const getAdvancedBlockKeys = (module: LayerModuleType, workarea: WorkAreaModel, 
   }
 
   const keys: ConfigKey[] = [];
+
+  if (laserModules.has(module) && workarea !== 'fuv1') keys.push('kerf');
 
   // TextureBlock, focus / height keys are already part of laserConfigKeys
   if (workarea !== 'fuv1') keys.push(...textureKeys);

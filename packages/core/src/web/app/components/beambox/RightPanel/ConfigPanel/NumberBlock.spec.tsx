@@ -13,7 +13,7 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   getData: (...args) => mockGetData(...args),
   getMultiSelectData: (...args) => mockGetMultiSelectData(...args),
   presetRelatedConfigs: new Set(['speed']),
-  timeRelatedConfigs: new Set(['speed']),
+  timeRelatedConfigs: new Set(['kerf', 'speed']),
   writeDataLayer: (...args) => mockWriteDataLayer(...args),
 }));
 
@@ -187,6 +187,45 @@ describe('test NumberBlock', () => {
 
     expect(getByText('unit: mm')).toBeInTheDocument();
   });
+
+  it.each(['default', 'panel-item', 'modal'] as const)(
+    'applies kerf with millimeter units and a single history entry in %s',
+    (type) => {
+      setStorage('default-units', 'inches');
+      mockUseConfigPanelStore.mockReturnValue({ change: mockChange, kerf: { hasMultiValue: false, value: 0 } });
+      mockGetLayerByName.mockImplementation((name) => name);
+
+      const { getByText } = render(
+        <ObjectPanelContext value={{ activeKey: 'kerf' } as React.ContextType<typeof ObjectPanelContext>}>
+          <NumberBlock
+            configKey="kerf"
+            forceUsePropsUnit
+            precision={3}
+            step={0.01}
+            title="Kerf"
+            type={type}
+            unit="mm"
+          />
+        </ObjectPanelContext>,
+      );
+
+      // The mobile UnitInput mock only renders its precision, not the unit suffix.
+      expect(getByText(type === 'panel-item' ? 'precision: 3' : 'unit: mm')).toBeInTheDocument();
+      fireEvent.change(document.body.querySelector('input')!, { target: { value: '0.185' } });
+      expect(mockChange).toHaveBeenCalledWith({ kerf: 0.185 });
+      expect(mockEmit).toHaveBeenCalledWith('SET_ESTIMATED_TIME', null);
+
+      if (type === 'modal') {
+        expect(mockWriteDataLayer).not.toHaveBeenCalled();
+        expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+      } else {
+        expect(mockWriteDataLayer).toHaveBeenCalledTimes(2);
+        expect(mockWriteDataLayer).toHaveBeenCalledWith('layer1', 'kerf', 0.185, { batchCmd });
+        expect(mockWriteDataLayer).toHaveBeenCalledWith('layer2', 'kerf', 0.185, { batchCmd });
+        expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      }
+    },
+  );
 
   test('should handle change correctly', () => {
     const { container } = render(

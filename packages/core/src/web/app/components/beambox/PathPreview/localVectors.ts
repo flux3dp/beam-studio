@@ -14,6 +14,7 @@ import { pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashedJobScene } from '@core/app/svgedit/dashes/jobScene';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
+import { kerfJobScene } from '@core/app/svgedit/kerf/jobScene';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { copyForBackgroundSave } from '@core/app/svgedit/selection/tempGroupFreeScene';
 import { simulate, type SimulationLayer } from '@core/helpers/svg-preprocessing/client';
@@ -378,7 +379,7 @@ export async function collectLayers(
   return layers;
 }
 
-export async function vectorSimulation(signal: AbortSignal, model?: WorkAreaModel, options: LayerOptions = {}) {
+export async function vectorSimulation(signal: AbortSignal, workarea?: string, options: LayerOptions = {}) {
   const root = document.getElementById('svgcontent');
 
   if (!root || !isSvgPreprocessingEnabled()) return unsupported();
@@ -393,11 +394,9 @@ export async function vectorSimulation(signal: AbortSignal, model?: WorkAreaMode
   restoreSymbolReferences(copy);
 
   if (copy.querySelector('use[data-bitmap="1"]')) expandBitmapUses(copy, true);
-  if (Array.from(copy.querySelectorAll('[data-kerf]')).some((g) => Number(g.getAttribute('data-kerf')) !== 0)) {
-    unsupported();
-  }
 
-  const layers = await collectLayers(dashedJobScene(copy), signal, { model, ...options });
+  const cuts = kerfJobScene(copy, undefined, workarea);
+  const layers = await collectLayers(dashedJobScene(cuts, undefined, cuts !== copy), signal, options);
   const result = await simulate(layers, useGlobalPreferenceStore.getState().use_ga_reorder, signal);
 
   if (!result.ok) {

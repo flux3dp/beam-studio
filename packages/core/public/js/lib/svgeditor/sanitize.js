@@ -250,6 +250,7 @@
       'data-recipe-kit',
       'data-recipe-marks',
       'data-template-score',
+      'data-kerf',
       // inner engraving
       'data-stl-cap-interval',
       'data-stl-fill-caps',

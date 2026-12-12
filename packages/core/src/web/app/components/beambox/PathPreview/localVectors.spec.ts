@@ -1,4 +1,6 @@
-import { collectLayers, restoreSymbolReferences } from './localVectors';
+import { KerfError } from '@core/app/svgedit/kerf/error';
+
+import { collectLayers, restoreSymbolReferences, vectorSimulation } from './localVectors';
 
 const mockSimulate = jest.fn();
 const mockOutlineText = jest.fn();
@@ -21,6 +23,26 @@ jest.mock('@core/helpers/svg-preprocessing/client', () => ({
 const scene = (body: string) =>
   new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + body + '</svg>', 'image/svg+xml')
     .documentElement;
+
+it('sends compensated paths once and stops before simulation if a hole would collapse', async () => {
+  document.body.innerHTML =
+    '<svg id="svgcontent"><g class="layer" data-kerf="0.2"><rect width="100" height="100"/><rect x="10" y="10" width="40" height="40"/></g></svg>';
+
+  const original = document.body.innerHTML;
+
+  mockSimulate.mockResolvedValueOnce({ ok: true, records: new Float64Array() });
+  await vectorSimulation(new AbortController().signal, 'fbm1');
+
+  const xml = new TextDecoder().decode(mockSimulate.mock.calls[0][0][0].xml);
+
+  expect(xml).toContain('M-1 -1L101 -1L101 101L-1 101Z');
+  expect(xml).toContain('M11 11L49 11L49 49L11 49Z');
+  expect(document.body.innerHTML).toBe(original);
+  document.querySelector('#svgcontent g')!.setAttribute('data-kerf', '5');
+  await expect(vectorSimulation(new AbortController().signal, 'fbm1')).rejects.toThrow(KerfError);
+  expect(mockSimulate).toHaveBeenCalledTimes(1);
+  document.body.innerHTML = '';
+});
 
 it('outlines legacy material chart labels without changing the source spans or their placement', async () => {
   const svg = scene(`

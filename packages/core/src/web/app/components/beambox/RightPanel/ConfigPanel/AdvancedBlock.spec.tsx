@@ -31,6 +31,10 @@ jest.mock('./Backlash', () => () => <div>Mock Backlash</div>);
 jest.mock('./HighQualityBlock', () => () => <div>Mock HighQualityBlock</div>);
 jest.mock('./ScoreOnlyBlock', () => ({ type }: { type: string }) => <div data-score={type} />);
 jest.mock('./MinPadding', () => () => <div>Mock MinPadding</div>);
+
+const mockNumberBlock = jest.fn((_props: unknown) => null);
+
+jest.mock('./NumberBlock', () => (props: unknown) => mockNumberBlock(props));
 jest.mock('./sideEffects', () => ({
   hasHighQualitySettings: (workarea: string) => workarea === 'fbm2',
 }));
@@ -54,6 +58,7 @@ jest.mock('@core/app/stores/configPanel', () => ({
 
 describe('test AdvancedBlock', () => {
   beforeEach(() => {
+    mockNumberBlock.mockClear();
     useDocumentStore.setState({ 'enable-autofocus': true, 'enable-diode': true, workarea: 'fbm1' });
     mockGetAddOnInfo.mockReturnValue({ autoFocus: false, hybridLaser: false, lowerFocus: false });
     mockCurveEngravingState.hasData = false;
@@ -62,6 +67,45 @@ describe('test AdvancedBlock', () => {
       highQuality: { value: false },
       module: { value: LayerModule.LASER_UNIVERSAL },
     });
+  });
+
+  it.each(['default', 'modal', 'panel-item'] as const)('offers full kerf width in mm in %s', (type) => {
+    const { container } = render(<AdvancedBlock type={type} />);
+    const header = container.querySelector('.ant-collapse-header');
+
+    if (header) fireEvent.click(header);
+
+    expect(container.querySelector('[data-score]')).toHaveAttribute('data-score', type);
+
+    expect(mockNumberBlock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        configKey: 'kerf',
+        forceUsePropsUnit: true,
+        min: 0,
+        precision: 3,
+        step: 0.01,
+        type,
+        unit: 'mm',
+      }),
+    );
+  });
+
+  it.each([
+    ['fpm1', LayerModule.LASER_UNIVERSAL, false],
+    ['fuv1', LayerModule.LASER_UNIVERSAL, false],
+    ['ado1', LayerModule.PRINTER, false],
+    ['ado1', LayerModule.LASER_10W_DIODE, true],
+  ])('hides kerf for model %s, module %d, mixed selection %s', (model, value, hasMultiValue) => {
+    mockUseWorkarea.mockReturnValue(model);
+    mockUseConfigPanelStore.mockReturnValue({ highQuality: { value: false }, module: { hasMultiValue, value } });
+
+    const { container } = render(<AdvancedBlock />);
+    const header = container.querySelector('.ant-collapse-header');
+
+    if (header) fireEvent.click(header);
+
+    expect(mockNumberBlock).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-score]')).toBeNull();
   });
 
   it('starts with detailed engraving and its settings for a high quality fbm2 laser layer', () => {

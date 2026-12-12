@@ -57,6 +57,7 @@ import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
 import { dashedJobScene, isSegmentedJobPath } from '@core/app/svgedit/dashes/jobScene';
 import { dashArray, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
+import { isKerfJobPath, kerfJobScene } from '@core/app/svgedit/kerf/jobScene';
 import elementIntersectsRect from '@core/app/svgedit/utils/elementIntersectsRect';
 import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
 import { cancelWarp, finishWarp } from '@core/app/svgedit/warp/draft';
@@ -1446,7 +1447,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     let scene: Element;
 
     try {
-      const prepared = opts.expandDashes ? dashedJobScene(source, canvasId) : source;
+      const cuts = opts.expandDashes ? kerfJobScene(source, canvasId, workarea, workareaManager.minY) : source;
+      const prepared = opts.expandDashes ? dashedJobScene(cuts, canvasId, cuts !== source) : source;
 
       scene = bitmapScene(prepared, canvasId, opts.expandDashes || Boolean(opts.prepareJobScene));
 
@@ -1596,7 +1598,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
               elem.tagName === 'path' &&
               attr.localName === 'd' &&
               !elem.hasAttribute(cornerAttribute) &&
-              !isSegmentedJobPath(elem)
+              !isSegmentedJobPath(elem) &&
+              !isKerfJobPath(elem)
             ) {
               attrVal = pathActions.convertPath(elem, true);
             }

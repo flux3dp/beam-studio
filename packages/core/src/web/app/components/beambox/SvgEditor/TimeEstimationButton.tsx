@@ -7,6 +7,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import ExportFuncs from '@core/app/actions/beambox/export-funcs';
 import { TimeEstimationButtonContext } from '@core/app/contexts/TimeEstimationButtonContext';
 import WorkareaIcons from '@core/app/icons/workarea/WorkareaIcons';
+import { KerfError } from '@core/app/svgedit/kerf/error';
 import FormatDuration from '@core/helpers/duration-formatter';
 import { isCanvasEmpty } from '@core/helpers/layer/checkContent';
 import useI18n from '@core/helpers/useI18n';
@@ -56,7 +57,9 @@ const TimeEstimationButton = (): ReactNode => {
           setEstimatedTime(time);
           setAnnouncement(sprintf(t.estimated_duration, FormatDuration(Math.max(time, 1))));
         } catch (error) {
-          if (!(error instanceof Error && error.message === NO_TASK_CODE_ERROR)) {
+          if (error instanceof KerfError) {
+            error.reportOnce((message) => alertCaller.popUpError({ message }));
+          } else if (!(error instanceof Error && error.message === NO_TASK_CODE_ERROR)) {
             console.error('Failed to estimate time', error);
             alertCaller.popUpError({ message: t.estimate_failed });
           }

@@ -1010,6 +1010,11 @@ export interface ILang {
         high_quality: string;
         high_quality_desc: string;
         ink_saturation: string;
+        kerf?: string;
+        kerf_already_applied?: string;
+        kerf_desc?: string;
+        kerf_error?: string;
+        kerf_unsupported?: string;
         laser_frequency: string;
         laser_frequency_default: string;
         laser_frequency_desc: string;

@@ -17,6 +17,7 @@ import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import { getActiveCanvasLabel } from '@core/app/svgedit/canvases/scope';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { expandGeneratedScene } from '@core/app/svgedit/dashes/jobScene';
+import { KerfError } from '@core/app/svgedit/kerf/error';
 import workareaManager from '@core/app/svgedit/workarea';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import { hasSwiftray, swiftrayClient } from '@core/helpers/api/swiftray-client';
@@ -127,11 +128,19 @@ const generateUploadFile = async (thumbnail: string, thumbnailUrl: string) => {
   Progress.popById('retrieve-image-data');
 
   // the active canvas: it cannot change while a job is being prepared (withCanvasLocked)
-  const svgString = svgCanvas.getSvgString({
-    canvasId: useCanvasesStore.getState().activeCanvasId,
-    expandDashes: true,
-    fixTopExpansion: true,
-  });
+  let svgString: string;
+
+  try {
+    svgString = svgCanvas.getSvgString({
+      canvasId: useCanvasesStore.getState().activeCanvasId,
+      expandDashes: true,
+      fixTopExpansion: true,
+    });
+  } catch (error) {
+    if (error instanceof KerfError) error.reportOnce((message) => Alert.popUpError({ message }));
+
+    throw error;
+  }
 
   console.log('File Size', svgString.length);
   logMemory('export: getSvgString done', svgString.length);
@@ -182,26 +191,25 @@ const prepareCanvasScene = async (device: IDeviceInfo | null): Promise<null | Sc
   annotateLayerDpmm(device);
   annotateCurveEngravingZSpeed(device);
 
-  revertFunctions.push(
-    removeCurveEngravingZSpeedAnnotation,
-    await updateImagesResolution(),
-    await convertShapeToBitmap(),
-    annotatePrintingColor(),
-    await tempSplitFullColorLayers(),
-    annotateLayerBBox(),
-  );
+  revertFunctions.push(removeCurveEngravingZSpeedAnnotation);
 
   const cleanUp = () => {
     revertFunctions.toReversed().forEach((revert) => revert());
     SymbolMaker.switchImageSymbolForAll(true);
   };
 
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Generating Upload File',
-  });
-
   try {
+    revertFunctions.push(await updateImagesResolution());
+    revertFunctions.push(await convertShapeToBitmap());
+    revertFunctions.push(annotatePrintingColor());
+    revertFunctions.push(await tempSplitFullColorLayers());
+    revertFunctions.push(annotateLayerBBox());
+
+    Progress.update('fetch-task-code', {
+      caption: i18n.lang.beambox.popup.progress.calculating,
+      message: 'Generating Upload File',
+    });
+
     const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
 
     return { thumbnail, thumbnailBlobURL, uploadFile };
@@ -727,14 +735,16 @@ export default {
 
     const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
 
-    const revertUpdateImagesResolution = await updateImagesResolution();
+    let revertUpdateImagesResolution: (() => void) | undefined;
 
     try {
+      revertUpdateImagesResolution = await updateImagesResolution();
+
       const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
 
       return { thumbnailBlobURL, uploadFile };
     } finally {
-      revertUpdateImagesResolution();
+      revertUpdateImagesResolution?.();
       revert();
     }
   },
