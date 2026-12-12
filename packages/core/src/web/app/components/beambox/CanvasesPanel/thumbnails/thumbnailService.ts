@@ -214,7 +214,9 @@ export const startCanvasThumbnails = (): void => {
       invalidateCanvasThumbnails([useCanvasesStore.getState().activeCanvasId, ...changed]);
     }),
   );
-  // a renamed or reordered canvas keeps its picture; a new one gets one, a removed one loses it
+  // a renamed or reordered canvas keeps its picture; a new one gets one, a removed one loses it.
+  // Layers that moved are left to the check above: moving them also shows the target canvas, which
+  // comes here first, and taking the new layer lists as known would hide the move from that check
   useCanvasesStore.subscribe((state, previous) => {
     if (state.canvases === previous.canvases) return;
 
@@ -224,7 +226,6 @@ export const startCanvasThumbnails = (): void => {
     Object.keys(useCanvasThumbnailStore.getState().thumbnails)
       .filter((id) => !ids.has(id))
       .forEach((id) => setThumbnail(id, null));
-    lastMembership = getMembership();
     invalidateCanvasThumbnails([...ids].filter((id) => !previousIds.has(id)));
   });
 };

@@ -1,6 +1,7 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import NS from '@core/app/constants/namespaces';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { withTempGroupsUngrouped } from '@core/app/svgedit/selection/tempGroupFreeScene';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
@@ -20,6 +21,29 @@ export interface CanvasThumbnailSource {
 }
 
 /**
+ * The user-shown layer groups of a canvas, bottom to top. Multi-selected objects (a cross-layer group
+ * too) sit outside their layers while they are selected, which only happens on the active canvas: its
+ * groups then come from a copy of the scene that has them back in their layers.
+ */
+const getShownGroups = (canvasId: string): Element[] => {
+  const layers = layerManager.getCanvasLayers(canvasId).filter((layer) => layer.isVisible());
+  const groups = layers.map((layer) => layer.getGroup());
+  const svgcontent = document.getElementById('svgcontent');
+
+  if (!svgcontent || canvasId !== layerManager.getActiveCanvasId()) return groups;
+
+  const scene = withTempGroupsUngrouped(svgcontent, layerManager.getCurrentLayerName());
+
+  if (scene === svgcontent) return groups;
+
+  // the copy keeps the layers in their order, so a layer is found by its place among them
+  const liveLayers = Array.from(svgcontent.querySelectorAll(':scope > g.layer'));
+  const copiedLayers = Array.from(scene.querySelectorAll(':scope > g.layer'));
+
+  return groups.map((group) => copiedLayers[liveLayers.indexOf(group)] ?? group);
+};
+
+/**
  * The SVG text of one canvas as its row picture shows it: the user-shown layers of that canvas only
  * (locked and reference layers included), drawn in the shared bed, without the camera image, grid,
  * guides, selection or any other canvas. Reads the live layer groups without changing them, so a
@@ -30,10 +54,7 @@ export const buildCanvasThumbnailSource = (canvasId: string, size = THUMBNAIL_SI
   const scale = size / Math.max(bedWidth, bedHeight);
   const width = Math.max(1, Math.round(bedWidth * scale));
   const height = Math.max(1, Math.round(bedHeight * scale));
-  const groups = layerManager
-    .getCanvasLayers(canvasId)
-    .filter((layer) => layer.isVisible())
-    .map((layer) => layer.getGroup());
+  const groups = getShownGroups(canvasId);
 
   if (!groups.some((group) => group.querySelector(drawableSelector))) return { height, isEmpty: true, svg: '', width };
 
@@ -42,7 +63,7 @@ export const buildCanvasThumbnailSource = (canvasId: string, size = THUMBNAIL_SI
 
     // imported SVGs show a raster preview symbol whose blob url an isolated picture cannot load:
     // draw their vector symbol instead, as the file cover does
-    const clone = group.cloneNode(true) as SVGGElement;
+    const clone = group.cloneNode(true) as Element;
 
     clone.querySelectorAll('use').forEach((use) => SymbolMaker.switchImageSymbol(use, false));
 

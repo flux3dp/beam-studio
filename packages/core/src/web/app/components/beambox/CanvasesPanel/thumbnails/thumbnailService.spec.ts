@@ -41,6 +41,7 @@ describe('canvas thumbnail service', () => {
   });
 
   afterEach(() => {
+    mockDocumentLayers.length = 0;
     ['c0', 'c-back', 'c-side'].forEach((id) => setCanvasRowVisible(id, false));
     jest.useRealTimers();
   });
@@ -77,6 +78,44 @@ describe('canvas thumbnail service', () => {
     invalidateCanvasThumbnails(['c-side']);
     await jest.advanceTimersByTimeAsync(1000);
     expect(mockRender).not.toHaveBeenCalled();
+  });
+
+  test('a layer moved to another canvas refreshes both canvases, and undoing the move does too', async () => {
+    const groups = ['c-back', 'c-back'].map((canvasId) => {
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      group.setAttribute('data-canvas-id', canvasId);
+
+      return group;
+    });
+
+    mockDocumentLayers.push(
+      ...groups.map((group, i) => ({ getGroup: () => group, getName: () => `Layer ${i + 1}`, isVisible: () => true })),
+    );
+    startCanvasThumbnails();
+    ['c0', 'c-back', 'c-side'].forEach((id) => setCanvasRowVisible(id, true));
+    useHistoryStore.setState({ version: useHistoryStore.getState().version + 1 });
+    await jest.advanceTimersByTimeAsync(1000);
+    mockRender.mockClear();
+
+    // as moveLayersToCanvas and undo do: the history changes, then the resync shows the other canvas
+    const move = (targetCanvasId: string) => {
+      groups[1].setAttribute('data-canvas-id', targetCanvasId);
+      useHistoryStore.setState({ version: useHistoryStore.getState().version + 1 });
+      useCanvasesStore.setState({
+        activeCanvasId: targetCanvasId,
+        canvases: canvases.map((canvas) => ({ ...canvas })),
+      });
+    };
+
+    move('c-side');
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(mockRender.mock.calls.map(([id]) => id)).toEqual(['c-side', 'c-back']);
+
+    mockRender.mockClear();
+    move('c-back');
+    await jest.advanceTimersByTimeAsync(1000);
+    expect(mockRender.mock.calls.map(([id]) => id)).toEqual(['c-back', 'c-side']);
   });
 
   test('a failed picture is reported as failed, never blocking the others', async () => {
