@@ -489,7 +489,7 @@ export const fluxPicks: AuthoredTemplate[] = [
     kind: 'template',
     operations: ['engrave', 'score', 'cut'],
     pitchKey: 'animal_door_hangers',
-    revision: 1,
+    revision: 2,
     sizeOf: 'largest-part',
     stock: 'plywood',
     thicknessMm: 3,
@@ -497,7 +497,7 @@ export const fluxPicks: AuthoredTemplate[] = [
     titleKey: 'animal_door_hangers',
     variants: [
       {
-        checksum: '04fc4d7c950dbe01a9947de06f205a7bd25274d85f8c9778a76cdfb89bf30693',
+        checksum: 'c61064b1db974b64f698ac073d6f451a5de1b576c0c1a3ae63f17bac1768980b',
         id: 'beamo',
         layers: [
           { name: 'Engrave', operation: 'engrave' },
@@ -514,7 +514,7 @@ export const fluxPicks: AuthoredTemplate[] = [
         workarea: 'fbm1',
       },
       {
-        checksum: '32e84d93b22faa6c8941b822b02963883be69b6e7716c538d148308e84b20900',
+        checksum: '917896a7cde4c0dd53829ce0e94c608d3e9ea39b81da93cbe61c75d03d0f0484',
         id: 'beamo-ii',
         layers: [
           { name: 'Engrave', operation: 'engrave' },
