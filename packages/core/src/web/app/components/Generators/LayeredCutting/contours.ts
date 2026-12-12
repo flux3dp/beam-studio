@@ -4,6 +4,8 @@ export interface Raster {
   adaptive?: boolean;
   height: number;
   pixels: Uint8Array;
+  /** Optional independent silhouettes from the far horizon to the foreground. */
+  planes?: Uint8Array[];
   width: number;
 }
 

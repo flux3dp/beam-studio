@@ -23,6 +23,40 @@ function stack(raster: Raster, invert = false, smoothing = 1) {
 describe('Adaptive tone separation', () => {
   beforeAll(() => paper.setup(document.createElement('canvas')));
 
+  test('spends a spare sheet on a substantial anchored foreground instead of a thin tonal fringe', () => {
+    const image = artwork((x, y) => {
+      if (y >= 65 || (x > 94 && y > 12 && y < 50)) return 0;
+
+      if (y === 63 || y === 64) return 42;
+
+      if (y > 38) return 124;
+
+      return y > 20 ? 202 : 255;
+    });
+    const planes = Array.from(cutPlanes(image, 5, false, 0, 0, true));
+    const tower = 30 * image.width + 104;
+    const wave = 70 * image.width + 104;
+
+    expect(planes).toHaveLength(4);
+    expect(planes.slice(-2).map(({ pixels }) => [pixels[tower], pixels[wave]])).toEqual([
+      [1, 0],
+      [0, 1],
+    ]);
+    expect(stack(image).bridges).toBe(0);
+    expect(Array.from(cutPlanes(image, 5, false, 0, 0)).at(-1)?.pixels[tower]).toBe(1);
+  });
+
+  test('does not split a connected subject or turn isolated accents into sheets', () => {
+    const image = artwork((x, y) => {
+      if (y > 60 || (x > 100 && y > 40) || (x > 32 && x < 45 && y > 22 && y < 32)) return 0;
+
+      return y > 20 ? 125 : 255;
+    });
+
+    expect(Array.from(cutPlanes(image, 6, false, 0, 0, true))).toHaveLength(2);
+    expect(buildStack(image, { ...defaults, detail: -1 }, '')).toBe('size');
+  });
+
   test('recovers narrow-range poster colours without altering authored samples', () => {
     const image = artwork((x) => 96 + Math.floor(x / 24) * 10);
     const result = stack(image);

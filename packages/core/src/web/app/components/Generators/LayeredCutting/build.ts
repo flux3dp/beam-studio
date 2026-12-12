@@ -1,6 +1,7 @@
 import { SCENE_PER_MM } from '../../dialogs/RecipeGenerator/constants';
 import type { RecipeBuild, RecipePart } from '../../dialogs/RecipeGenerator/types';
 
+import { cleanup } from './cleanup';
 import { connect, trace } from './contours';
 import type { Raster } from './contours';
 import { cutPlanes } from './tones';
@@ -14,6 +15,7 @@ export const palettes = [
 
 export const defaults = {
   bridge: 2,
+  detail: 1.6,
   discard: false,
   invert: false,
   layers: 5,
@@ -65,6 +67,8 @@ export function buildStack(
       width <= 600 &&
       stock >= 0.5 &&
       stock <= 12 &&
+      settings.detail >= 0 &&
+      settings.detail <= 4 &&
       Math.abs(shift) <= 40 &&
       (discard || (bridge >= 1 && bridge <= 6)) &&
       rim >= 3 &&
@@ -99,10 +103,14 @@ export function buildStack(
   let nodes = 0;
 
   const radius = Math.min(Math.floor(Math.min(w, h) / 16), [0, 2, 4][smoothing]);
-  const minimum = Math.max(4, Math.ceil([0.5, 6, 16][smoothing] / (scale * scale)));
+  const smallArea = raster.adaptive ? 4 * settings.detail ** 2 : 0;
+  const minimum = Math.max(4, Math.ceil(Math.max(smallArea, [0.5, 6, 16][smoothing]) / (scale * scale)));
 
-  for (const plane of cutPlanes(raster, layers, invert, shift, radius)) {
+  for (const plane of cutPlanes(raster, layers, invert, shift, radius, settings.detail > 0)) {
     const mask = { height: h, pixels: plane.pixels, width: w };
+
+    if (raster.adaptive) cleanup(mask, scale, settings.detail);
+
     const tabs = connect(mask, discard ? 0 : Math.ceil(bridge / scale), minimum);
 
     if (!mask.pixels.includes(1) || !mask.pixels.includes(0)) continue;
