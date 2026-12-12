@@ -30,7 +30,10 @@ export function withAssembly(scene: string, id: string, checksum: string, title:
 
   const { order, turns } = layout;
   const kit = kits[id as KitId];
-  const scraps = new Set('scraps' in kit ? kit.scraps.map((i) => order[i]) : []);
+  // Duplicate stroke edges would turn the storage panels into thin outlines
+  // under even-odd fill. Keep their original editable paths on the sheet.
+  const ignored = [...('scraps' in kit ? kit.scraps : []), ...('strokeInsets' in kit ? kit.strokeInsets : [])];
+  const scraps = new Set(ignored.map((i) => order[i]));
   const cut: string[] = [];
   const indicesByPath: number[] = [];
   const sheets = layers

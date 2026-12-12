@@ -60,6 +60,7 @@ it.each(ids)('keeps a complete partition and a supported reference drawing for %
   const kit = kits[id];
 
   if ('scraps' in kit) cuts.push(...kit.scraps);
+  if ('strokeInsets' in kit) cuts.push(...kit.strokeInsets);
 
   const sequence = cuts.map((_, i) => i);
 
@@ -86,6 +87,7 @@ const newTemplates = new Map([
   ['advent-calendar-drawers', 210],
   ['animal-door-hangers', 16],
   ['baroque-mantel-clock', 13],
+  ['carved-storage-boxes', 46],
   ['fiddle-leaf-fig-plant', 33],
   ['jungle-coin-bank', 16],
   ['layered-toy-car', 26],
