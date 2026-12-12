@@ -17,8 +17,6 @@ import styles from './MachineTemplates.module.scss';
 export const MACHINE_TEMPLATE_COUNT = 4;
 
 interface MachineTemplatesProps {
-  /** Shows one project's details in the Templates tab */
-  onOpen: (key: string) => void;
   /** Shows the Templates tab */
   onShowAll: () => void;
 }
@@ -28,7 +26,7 @@ interface MachineTemplatesProps {
  * Templates catalog for the user's machine (the preferred model, set when the machine was added), the in-season
  * ones first, as the catalog orders them. Hidden when the catalog has none for that model.
  */
-const MachineTemplates = ({ onOpen, onShowAll }: MachineTemplatesProps): React.ReactNode => {
+const MachineTemplates = ({ onShowAll }: MachineTemplatesProps): React.ReactNode => {
   const { project_templates: tTemplates, welcome_page: t } = useI18n();
   const model = useGlobalPreferenceStore((state) => state.model);
   const templates = useMemo(
@@ -56,11 +54,12 @@ const MachineTemplates = ({ onOpen, onShowAll }: MachineTemplatesProps): React.R
       <ul className={classNames(projectTemplateStyles['photo-cards'], styles.cards)}>
         {templates.slice(0, MACHINE_TEMPLATE_COUNT).map((entry) => (
           <TemplateCard
+            context="welcome"
             entry={entry}
+            homeModel={model}
             id={`welcome-machine-template-${entry.key.replace(/[^\w-]/g, '-')}`}
             key={entry.key}
             layout="photo"
-            onOpen={() => onOpen(entry.key)}
           />
         ))}
       </ul>

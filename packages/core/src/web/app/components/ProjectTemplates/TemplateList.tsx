@@ -16,6 +16,7 @@ import useI18n from '@core/helpers/useI18n';
 
 import styles from './ProjectTemplates.module.scss';
 import TemplateCard from './TemplateCard';
+import type { TemplateBrowserContext } from './TemplateDetail';
 
 /** A long section shows this many cards and a Show all button */
 export const SECTION_PREVIEW_COUNT = 10;
@@ -24,29 +25,26 @@ export const SECTION_PREVIEW_COUNT = 10;
 const MIN_HIDDEN = 3;
 
 interface TemplateListProps {
+  context: TemplateBrowserContext;
   /** Sections showing all their cards; the others show the first SECTION_PREVIEW_COUNT */
   expandedGroups: ReadonlySet<TemplateGroup>;
-  /** Element id of an entry's card */
-  getCardId: (entry: CatalogEntry) => string;
   /** Kept in the model list even when the build would not offer it */
   homeModel?: WorkAreaModel;
   /** Prefix for the ids in this list, unique per surface */
   idPrefix: string;
   model: undefined | WorkAreaModel;
   onModelChange: (model: WorkAreaModel) => void;
-  onOpen: (entry: CatalogEntry) => void;
   onToggleGroup: (group: TemplateGroup) => void;
   view: CatalogView;
 }
 
 const TemplateList = ({
+  context,
   expandedGroups,
-  getCardId,
   homeModel,
   idPrefix,
   model,
   onModelChange,
-  onOpen,
   onToggleGroup,
   view,
 }: TemplateListProps): React.JSX.Element => {
@@ -84,11 +82,12 @@ const TemplateList = ({
     <ul className={layout === 'photo' ? styles['photo-cards'] : styles.cards} id={listId}>
       {entries.map((entry) => (
         <TemplateCard
+          context={context}
           entry={entry}
-          id={getCardId(entry)}
+          homeModel={homeModel}
+          id={`${idPrefix}-${entry.key.replace(/[^\w-]/g, '-')}`}
           key={entry.key}
           layout={layout}
-          onOpen={() => onOpen(entry)}
         />
       ))}
     </ul>

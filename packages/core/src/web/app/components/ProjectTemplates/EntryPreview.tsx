@@ -14,7 +14,9 @@ import useI18n from '@core/helpers/useI18n';
 import styles from './ProjectTemplates.module.scss';
 
 interface EntryPreviewProps {
+  children?: React.ReactNode;
   entry: CatalogEntry;
+  hideImage?: boolean;
   /**
    * `card`: the small frame of a card, decorative; `photo`: the photo filling a grouped card,
    * decorative; `detail`: the detail's preview, named for the project
@@ -29,7 +31,7 @@ interface EntryPreviewProps {
  * soft sweep over a file icon; when it cannot be drawn, the file icon alone (and in the detail,
  * "Preview unavailable") — never a broken image or an empty box.
  */
-const EntryPreview = ({ entry, size, title }: EntryPreviewProps): React.JSX.Element => {
+const EntryPreview = ({ children, entry, hideImage, size, title }: EntryPreviewProps): React.JSX.Element => {
   const t = useI18n().project_templates;
   const [frame, setFrame] = useState<HTMLElement | null>(null);
   const path = getExampleThumbnailPath(entry);
@@ -97,12 +99,14 @@ const EntryPreview = ({ entry, size, title }: EntryPreviewProps): React.JSX.Elem
       })}
       ref={setFrame}
     >
-      {image || (
-        <>
-          <FileOutlined aria-hidden className={styles.icon} />
-          {isLoading ? t.loading_preview : t.preview_unavailable}
-        </>
-      )}
+      {!hideImage &&
+        (image || (
+          <>
+            <FileOutlined aria-hidden className={styles.icon} />
+            {isLoading ? t.loading_preview : t.preview_unavailable}
+          </>
+        ))}
+      {children}
     </div>
   );
 };

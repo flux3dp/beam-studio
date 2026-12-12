@@ -23,22 +23,15 @@ jest.mock('@core/app/components/browserCopies/RecentFilesPanel', () => 'mock-bro
 jest.mock('@core/app/components/browserCopies/WelcomeNotice', () => ({ isRecentFilesOpen }: any) => (
   <div data-recent-open={String(isRecentFilesOpen)} data-testid="mock-welcome-notice" />
 ));
-jest.mock('@core/app/components/welcome/MachineTemplates', () => ({ onOpen, onShowAll }: any) => (
+jest.mock('@core/app/components/welcome/MachineTemplates', () => ({ onShowAll }: { onShowAll: () => void }) => (
   <div data-testid="mock-machine-templates">
-    <button onClick={() => onOpen('mock-project')} type="button">
-      mock-open-template
-    </button>
     <button onClick={onShowAll} type="button">
       mock-show-all
     </button>
   </div>
 ));
-jest.mock('@core/app/components/ProjectTemplates/WelcomeTemplates', () => ({ initialKey, onLeaveInitial }: any) => (
-  <div data-initial-key={initialKey ?? ''} data-testid="mock-welcome-templates">
-    <button onClick={onLeaveInitial} type="button">
-      mock-leave-template
-    </button>
-  </div>
+jest.mock('@core/app/components/ProjectTemplates/WelcomeTemplates', () => () => (
+  <div data-testid="mock-welcome-templates" />
 ));
 
 const mockUseWelcomeAudience = jest.fn();
@@ -280,33 +273,15 @@ describe('test Welcome', () => {
       },
     );
 
-    it('opens a machine template in the Templates tab, and its Back returns to Recent Files', () => {
+    it('opens the whole catalog from Show all', () => {
       mockUseWelcomeAudience.mockReturnValue({ hasMachine: true, isNewcomer: false });
 
       const { container, getByTestId, getByText } = render(<Welcome />);
 
-      fireEvent.click(getByText('mock-open-template'));
-      expect(getByTestId('mock-welcome-templates')).toHaveAttribute('data-initial-key', 'mock-project');
-      expect(container.querySelector('#welcome-tab-templates')).toHaveClass('active');
-
-      fireEvent.click(getByText('mock-leave-template'));
-      expect(container.querySelector('mock-tab-recent-files')).not.toBeNull();
-      expect(sessionStorage.getItem('welcome-last-tab')).toBe('recent-files');
-    });
-
-    it('opens the whole catalog from Show all, and forgets a picked project on another tab', () => {
-      mockUseWelcomeAudience.mockReturnValue({ hasMachine: true, isNewcomer: false });
-
-      const { getByTestId, getByText } = render(<Welcome />);
-
-      fireEvent.click(getByText('mock-open-template'));
-      fireEvent.click(getByText('Help Center'));
-      fireEvent.click(getByText('Templates'));
-      expect(getByTestId('mock-welcome-templates')).toHaveAttribute('data-initial-key', '');
-
-      fireEvent.click(getByText('Recent Files'));
       fireEvent.click(getByText('mock-show-all'));
-      expect(getByTestId('mock-welcome-templates')).toHaveAttribute('data-initial-key', '');
+      expect(getByTestId('mock-welcome-templates')).toBeInTheDocument();
+      expect(container.querySelector('#welcome-tab-templates')).toHaveClass('active');
+      expect(sessionStorage.getItem('welcome-last-tab')).toBe('templates');
     });
   });
 

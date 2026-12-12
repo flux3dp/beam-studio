@@ -9,6 +9,10 @@ jest.mock('@core/helpers/menubar/exampleFiles', () => ({
   getStarterExampleKey: (...args: unknown[]) => mockGetStarterExampleKey(...args),
 }));
 
+jest.mock('@core/helpers/projectTemplates/loadAssembly', () => ({
+  loadAssembly: async () => ({ assemblyLayout: () => undefined }),
+}));
+
 const mockLaunchTemplate = jest.fn();
 
 jest.mock('@core/helpers/projectTemplates/launch', () => ({
@@ -98,7 +102,7 @@ describe('TemplateBrowser', () => {
     expect(card).toHaveAccessibleDescription('Machine example · beamo');
   });
 
-  test('a card opens its details in place, and Open example hands the starter to the editor', () => {
+  test('a card opens a named dialog over the list, and Open example hands the starter to the editor', () => {
     const { getByRole, queryByRole } = render(<TemplateBrowser context="welcome" homeModel="fbm1" />);
 
     fireEvent.click(getByRole('button', { name: 'Example of beamo' }));
@@ -106,7 +110,9 @@ describe('TemplateBrowser', () => {
     const title = getByRole('heading', { name: 'Example of beamo' });
 
     expect(title).toHaveFocus();
-    expect(queryByRole('combobox')).toBeNull();
+    expect(getByRole('dialog', { name: 'Example of beamo' })).toHaveAttribute('aria-modal', 'true');
+    expect(getByRole('combobox')).toBeInTheDocument();
+    expect(mockLaunchTemplate).not.toHaveBeenCalled();
     expect(getByRole('definition')).toHaveTextContent('beamo');
     expect(getByRole('button', { name: 'Open example' })).toBeInTheDocument();
     expect(queryByRole('button', { name: 'Open in new tab' })).toBeNull();
@@ -132,54 +138,28 @@ describe('TemplateBrowser', () => {
     expect(getByRole('button', { name: 'Example of beamo' })).toHaveFocus();
 
     fireEvent.click(getByRole('button', { name: 'Example of beamo' }));
-    fireEvent.keyDown(getByRole('heading', { name: 'Example of beamo' }), { key: 'Escape' });
+    fireEvent.keyDown(getByRole('heading', { name: 'Example of beamo' }), { key: 'Escape', keyCode: 27 });
     expect(getByRole('button', { name: 'Example of beamo' })).toHaveFocus();
     expect(onParentKeyDown).not.toHaveBeenCalled();
   });
 
-  test('a project picked outside opens in detail at the top, and its Back leaves the browser', () => {
-    const onLeaveInitial = jest.fn();
-    // the page it was picked on had been scrolled down
-    const renderIn = (initialKey?: string) => (
+  test('Close leaves the same list and scroll position in place and refocuses the card', () => {
+    const { getByRole, getByTestId, queryByRole } = render(
       <div data-testid="scroller" style={{ overflowY: 'auto' }}>
-        <TemplateBrowser
-          context="welcome"
-          homeModel="fbm1"
-          initialKey={initialKey}
-          key={initialKey ?? ''}
-          onLeaveInitial={onLeaveInitial}
-        />
-      </div>
+        <TemplateBrowser context="welcome" homeModel="fbm1" />
+      </div>,
     );
-    const { getByRole, getByTestId, rerender } = render(renderIn());
+    const card = getByRole('button', { name: 'Example of beamo' });
 
     getByTestId('scroller').scrollTop = 300;
-    rerender(renderIn('example:IMPORT_EXAMPLE:fbm1'));
-
-    expect(getByRole('heading', { name: 'Example of beamo' })).toHaveFocus();
-    expect(getByTestId('scroller').scrollTop).toBe(0);
-
-    fireEvent.click(getByRole('button', { name: 'Back' }));
-    expect(onLeaveInitial).toHaveBeenCalledTimes(1);
-    expect(getByRole('heading', { name: 'Example of beamo' })).toBeInTheDocument();
-  });
-
-  test('once the list was shown, Back from another project returns to the list as usual', () => {
-    const onLeaveInitial = jest.fn();
-    const { getByRole } = render(
-      <TemplateBrowser
-        context="welcome"
-        homeModel="fbm1"
-        initialKey="example:missing:fbm1"
-        onLeaveInitial={onLeaveInitial}
-      />,
-    );
-
-    // an unknown key falls back to the list
-    fireEvent.click(getByRole('button', { name: 'Example of beamo' }));
-    fireEvent.click(getByRole('button', { name: 'Back' }));
-    expect(onLeaveInitial).not.toHaveBeenCalled();
-    expect(getByRole('button', { name: 'Example of beamo' })).toHaveFocus();
+    fireEvent.click(card);
+    expect(card).toBeInTheDocument();
+    expect(getByTestId('scroller')).not.toContainElement(getByRole('dialog'));
+    fireEvent.click(getByRole('button', { name: 'Close' }));
+    expect(queryByRole('dialog')).toBeNull();
+    expect(card).toHaveFocus();
+    expect(getByTestId('scroller').scrollTop).toBe(300);
+    expect(mockLaunchTemplate).not.toHaveBeenCalled();
   });
 
   test('from the editor, a project always opens in a new tab; a refused tab keeps the details with the reason', () => {
@@ -264,12 +244,12 @@ describe('TemplateBrowser', () => {
 
     fireEvent.click(card);
 
-    const facts = getByRole('heading', { name: 'Geometric gift tag' }).closest('section')!.querySelector('dl')!;
+    const facts = getByRole('heading', { name: 'Geometric gift tag' }).closest('[role=dialog]')!.querySelector('dl')!;
 
     expect(facts).toHaveTextContent('Finished size70 × 40 mm');
     expect(facts).toHaveTextContent('Material3 mm plywood');
-    expect(facts).toHaveTextContent('Machine modelBeambox II');
-    // one chip per operation
+    expect(getByRole('dialog')).toHaveTextContent('Project template/Beambox II');
+    // one entry per operation
     expect([...facts.querySelectorAll('li')].map(({ textContent }) => textContent)).toEqual(['Engrave', 'Cut']);
     expect(getByRole('img', { name: 'Geometric gift tag' })).toHaveAttribute(
       'src',
@@ -338,7 +318,7 @@ describe('TemplateBrowser', () => {
 
     fireEvent.click(card);
 
-    const facts = getByRole('heading', { name: 'Desk drawer' }).closest('section')!.querySelector('dl')!;
+    const facts = getByRole('heading', { name: 'Desk drawer' }).closest('[role=dialog]')!.querySelector('dl')!;
 
     expect(facts).toHaveTextContent('Sheets3 sheets, each within 600 × 375 mm');
     expect(facts).toHaveTextContent('Largest piece70 × 40 mm');
@@ -348,7 +328,7 @@ describe('TemplateBrowser', () => {
       'Score',
       'Cut',
     ]);
-    // the action comes before the facts, with what opening does under it; nothing in the detail cautions either
+    // the action explains how multiple sheets open
     expect(getByRole('button', { name: 'Open project' })).toBeInTheDocument();
     expect(getByText('Opens as 3 canvases, one for each sheet.')).toBeInTheDocument();
     expect(queryByText(/test-cut|Check the material/)).toBeNull();

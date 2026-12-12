@@ -145,8 +145,6 @@ const Welcome = (): ReactNode => {
   const [activeKey, setActiveKey] = useState<MenuKey>(
     () => lastTab ?? (isWeb() && useStorageStore.getState()['selected-device'] ? 'my-cloud' : 'recent-files'),
   );
-  // a project picked under Recent Files, shown in the Templates tab until the user goes back or elsewhere
-  const [pendingTemplateKey, setPendingTemplateKey] = useState<null | string>(null);
 
   useBrowserCopiesLanding(() => {
     if (!lastTab) setActiveKey((key) => (key === 'my-cloud' ? 'recent-files' : key));
@@ -155,17 +153,9 @@ const Welcome = (): ReactNode => {
   // Every choice of a tab (the sidebar, the Help menu, the course card) is remembered; the landing above is not
   const selectTab = useCallback((key: MenuKey) => {
     setActiveKey(key);
-    setPendingTemplateKey(null);
     rememberTab(key);
   }, []);
 
-  const openTemplate = useCallback(
-    (key: string) => {
-      selectTab('templates');
-      setPendingTemplateKey(key);
-    },
-    [selectTab],
-  );
   const defaultShopBanner = useMemo(() => {
     if (localeHelper.isTw) return twBanner;
     else if (localeHelper.isNorthAmerica) return naBanner;
@@ -314,9 +304,7 @@ const Welcome = (): ReactNode => {
     'help-center': <TabHelpCenter />,
     'my-cloud': <TabMyCloud user={currentUser} />,
     'recent-files': isWeb() ? <RecentFilesPanel /> : <TabRecentFiles />,
-    templates: (
-      <WelcomeTemplates initialKey={pendingTemplateKey ?? undefined} onLeaveInitial={() => selectTab('recent-files')} />
-    ),
+    templates: <WelcomeTemplates />,
   };
 
   // Without these the browser opens a dropped file itself and leaves the app; open it in the editor like Open does
@@ -484,7 +472,7 @@ const Welcome = (): ReactNode => {
             </div>
           )}
           {activeKey !== 'beamy' && <div className={styles[activeKey]}>{contents[activeKey]}</div>}
-          {showsMachineTemplates && <MachineTemplates onOpen={openTemplate} onShowAll={() => selectTab('templates')} />}
+          {showsMachineTemplates && <MachineTemplates onShowAll={() => selectTab('templates')} />}
           {hasOpenedBeamy && (
             <div className={styles.beamy} hidden={activeKey !== 'beamy'}>
               <Chat />

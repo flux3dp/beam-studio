@@ -1,21 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import Icon, { InfoCircleOutlined, LeftOutlined } from '@ant-design/icons';
-import { Button } from 'antd';
+import { CopyOutlined, InfoCircleOutlined, PlusOutlined } from '@ant-design/icons';
+import { Button, Modal } from 'antd';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
 import MachineModelIcon, { GenericMachineIcon } from '@core/app/components/common/MachineModelIcon';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
-import TabBarIcons from '@core/app/icons/tab-bar/TabBarIcons';
 import { toLaunchRequest } from '@core/helpers/projectTemplates/catalog';
 import { launchTemplate } from '@core/helpers/projectTemplates/launch';
 import { formatSize, formatStock, getEntryTitle, getTemplatePitch } from '@core/helpers/projectTemplates/text';
 import type { CatalogEntry } from '@core/helpers/projectTemplates/types';
 import useI18n from '@core/helpers/useI18n';
 
-import EntryPreview from './EntryPreview';
+import DetailPreview from './DetailPreview';
 import styles from './ProjectTemplates.module.scss';
 
 export type TemplateBrowserContext = 'editor' | 'welcome';
@@ -25,16 +24,11 @@ interface TemplateDetailProps {
   entry: CatalogEntry;
   /** The model of the current project (editor) or the preferred one (welcome) */
   homeModel?: WorkAreaModel;
-  idPrefix: string;
   onBack: () => void;
 }
 
-/**
- * One project's details and its single Open action. Browsing here never touches the open document.
- * Wide (the Welcome page): the photo on the left, the project and its action on the right. Narrow (the
- * Elements drawer): the same in one column, the action right under the title, never over the photo.
- */
-const TemplateDetail = ({ context, entry, homeModel, idPrefix, onBack }: TemplateDetailProps): React.JSX.Element => {
+/** Preview a project over the invoking list. Only the primary action starts a launch. */
+const TemplateDetail = ({ context, entry, homeModel, onBack }: TemplateDetailProps): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.project_templates;
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -42,7 +36,6 @@ const TemplateDetail = ({ context, entry, homeModel, idPrefix, onBack }: Templat
   const title = getEntryTitle(entry, lang);
   const workarea = getWorkarea(entry.workarea);
   const modelLabel = workarea.label;
-  const titleId = `${idPrefix}-detail-title`;
   const sheets = entry.kind === 'template' ? (entry.variant.sheets ?? 1) : 1;
   const pitch = entry.kind === 'template' ? getTemplatePitch(entry.item, lang) : '';
   // each operation once, in the order the layers run (a project of many sheets repeats its layers)
@@ -72,55 +65,37 @@ const TemplateDetail = ({ context, entry, homeModel, idPrefix, onBack }: Templat
   };
 
   return (
-    <section
-      aria-labelledby={titleId}
+    <Modal
+      centered
       className={styles.detail}
-      onKeyDown={(e) => {
-        // Esc goes back to the list before it closes the drawer
-        if (e.key !== 'Escape') return;
-
-        e.stopPropagation();
-        onBack();
-      }}
+      classNames={{ mask: styles['preview-mask'] }}
+      closable={{ 'aria-label': lang.alert.close }}
+      footer={null}
+      onCancel={onBack}
+      open
+      title={
+        <h3 className={styles.title} ref={titleRef} tabIndex={-1}>
+          {title}
+        </h3>
+      }
+      width={760}
     >
-      <Button className={styles.back} icon={<LeftOutlined aria-hidden />} onClick={onBack} type="text">
-        {t.back}
-      </Button>
+      <div className={styles.kind}>
+        {entry.kind === 'machine-example' ? t.kind_machine_example : t.kind_template}
+        <span aria-hidden>/</span>
+        {modelLabel}
+      </div>
       <div className={styles['detail-body']}>
-        <EntryPreview entry={entry} size="detail" title={title} />
+        <DetailPreview entry={entry} key={entry.key} title={title} />
         <div className={styles.info}>
-          <div className={styles.heading}>
-            <div className={styles.kind}>
-              {entry.kind === 'machine-example' ? t.kind_machine_example : t.kind_template}
-            </div>
-            <h3 className={styles.title} id={titleId} ref={titleRef} tabIndex={-1}>
-              {title}
-            </h3>
-            {pitch && <p className={styles.pitch}>{pitch}</p>}
-          </div>
-          <div className={styles.cta}>
-            <Button block className={styles.open} onClick={open} size="large" type="primary">
-              {actionLabel}
-            </Button>
-            {sheets > 1 && (
-              <p className={styles.note}>
-                <Icon aria-hidden className={styles['note-icon']} component={TabBarIcons.Canvases} />
-                {sprintf(t.opens_as_canvases, sheets)}
-              </p>
-            )}
-            {entry.workarea !== homeModel && (
-              <p className={styles.note}>
-                <InfoCircleOutlined aria-hidden className={styles['note-icon']} />
-                {sprintf(t.opens_in_workarea, modelLabel)}
-              </p>
-            )}
-            <div aria-live="polite" className={styles.status} role="status">
-              {status}
-            </div>
-          </div>
+          {pitch && <p className={styles.pitch}>{pitch}</p>}
           <dl className={styles.specs}>
-            {entry.kind === 'template' && (
+            {entry.kind === 'template' ? (
               <>
+                <div className={styles.spec}>
+                  <dt>{t.material}</dt>
+                  <dd>{formatStock(entry.item, lang)}</dd>
+                </div>
                 {entry.item.sizeOf === 'largest-part' && (
                   <div className={styles.spec}>
                     <dt>{t.sheets_label}</dt>
@@ -135,23 +110,20 @@ const TemplateDetail = ({ context, entry, homeModel, idPrefix, onBack }: Templat
                   <dt>{entry.item.sizeOf === 'largest-part' ? t.largest_part : t.finished_size}</dt>
                   <dd>{formatSize(entry.item, lang)}</dd>
                 </div>
-                <div className={styles.spec}>
-                  <dt>{t.material}</dt>
-                  <dd>{formatStock(entry.item, lang)}</dd>
-                </div>
               </>
+            ) : (
+              <div className={styles.spec}>
+                <dt>{t.machine_model}</dt>
+                <dd className={styles.machine}>
+                  <MachineModelIcon
+                    className={styles['machine-icon']}
+                    fallback={<GenericMachineIcon className={styles['machine-icon']} />}
+                    model={entry.workarea}
+                  />
+                  {modelLabel}
+                </dd>
+              </div>
             )}
-            <div className={styles.spec}>
-              <dt>{t.machine_model}</dt>
-              <dd className={styles.machine}>
-                <MachineModelIcon
-                  className={styles['machine-icon']}
-                  fallback={<GenericMachineIcon className={styles['machine-icon']} />}
-                  model={entry.workarea}
-                />
-                {modelLabel}
-              </dd>
-            </div>
             {operations.length > 0 && (
               <div className={styles.spec}>
                 <dt>{t.layers}</dt>
@@ -165,9 +137,39 @@ const TemplateDetail = ({ context, entry, homeModel, idPrefix, onBack }: Templat
               </div>
             )}
           </dl>
+          <div className={styles.cta}>
+            {sheets > 1 && (
+              <p className={styles.note}>
+                <CopyOutlined aria-hidden className={styles['note-icon']} />
+                {sprintf(t.opens_as_canvases, sheets)}
+              </p>
+            )}
+            {entry.workarea !== homeModel && (
+              <p className={styles.note}>
+                <InfoCircleOutlined aria-hidden className={styles['note-icon']} />
+                {sprintf(t.opens_in_workarea, modelLabel)}
+              </p>
+            )}
+            <div aria-live="polite" className={styles.status} role="status">
+              {status}
+            </div>
+            <Button
+              block
+              className={styles.open}
+              icon={<PlusOutlined aria-hidden />}
+              onClick={open}
+              size="large"
+              type="primary"
+            >
+              {actionLabel}
+            </Button>
+          </div>
         </div>
       </div>
-    </section>
+      <Button className={styles.back} onClick={onBack} type="link">
+        {t.back}
+      </Button>
+    </Modal>
   );
 };
 

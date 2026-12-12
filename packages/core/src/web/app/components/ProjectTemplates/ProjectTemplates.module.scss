@@ -232,79 +232,148 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
   }
 }
 
-// One project: the photo beside the project and its action where there is room (the Welcome page), one
-// column in the Elements drawer. The container, not the window, decides: the drawer is narrow on any screen.
-.detail {
-  container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 1080px;
+.preview-mask:global(.ant-modal-mask) {
+  background: rgba(variables.$primary-gray, 0.28);
+}
 
-  // the arrow lines up with the text below it
-  .back {
-    align-self: flex-start;
-    margin-inline-start: -8px;
-    padding-inline: 8px;
+.detail {
+  &:global(.ant-modal) {
+    padding-bottom: 0;
+  }
+
+  :global(.ant-modal-content) {
+    padding: 28px 30px 24px;
+    border-radius: 16px;
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  :global(.ant-modal-close) {
+    top: 24px;
+    inset-inline-end: 20px;
+    color: $text-secondary;
+  }
+
+  .title {
+    margin: 0;
+    padding-inline-end: 40px;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 30px;
+    color: variables.$primary-gray;
+    overflow-wrap: anywhere;
+    outline: none;
+  }
+
+  .kind {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    font-size: 14px;
+    line-height: 20px;
     color: $text-secondary;
   }
 
   .detail-body {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 30px;
     align-items: start;
   }
 
   .info {
     display: flex;
     flex-direction: column;
-    gap: 20px;
     min-width: 0;
-  }
-
-  .heading {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .kind {
-    font-size: 12px;
-    font-weight: 600;
-    line-height: 16px;
-    color: $text-secondary;
-  }
-
-  .title {
-    margin: 0;
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 30px;
-    color: $card-text;
+    min-height: 100%;
     overflow-wrap: anywhere;
-
-    // focused on drill-down for screen readers; the heading itself needs no ring
-    &:focus {
-      outline: none;
-    }
   }
 
   .pitch {
     margin: 0;
-    font-size: 15px;
-    line-height: 22px;
-    color: $pitch-text;
+    padding: 12px 0;
+    line-height: 20px;
+    font-weight: 600;
+    color: variables.$primary-gray;
+  }
+
+  .specs {
+    margin: 0;
+  }
+
+  .spec {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: 1px solid variables.$panelBorderColor;
+    font-size: 13px;
+    line-height: 20px;
+
+    dt {
+      flex-shrink: 0;
+      max-width: 42%;
+      color: $text-secondary;
+    }
+
+    dd {
+      margin: 0;
+      text-align: end;
+      color: variables.$primary-gray;
+      font-weight: 600;
+    }
+  }
+
+  .machine,
+  .operations {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .machine-icon {
+    font-size: 16px;
+    color: variables.$tertiary-gray;
+  }
+
+  .operations {
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li + li::before {
+      content: '·';
+      margin-inline-end: 8px;
+      color: variables.$secondary-gray;
+    }
   }
 
   .cta {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    margin-top: auto;
+    padding-top: 16px;
   }
 
   .open {
+    position: relative;
+    padding-inline: 32px;
+    height: auto;
+    min-height: 40px;
+    white-space: normal;
     font-weight: 600;
+    font-size: 14px;
+
+    :global(.ant-btn-icon) {
+      position: absolute;
+      inset-inline-start: 12px;
+    }
   }
 
   .note {
@@ -323,24 +392,31 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
     font-size: 16px;
   }
 
-  // stays in the layout while empty, so the live region exists before it speaks
   .status {
     font-size: 14px;
-    color: variables.$primary-gray;
+    color: variables.$status-critical;
 
     &:empty {
       display: none;
     }
   }
 
+  .back {
+    margin-top: 20px;
+    padding-inline: 0;
+    font-weight: 500;
+  }
+
   .preview {
     display: flex;
+    position: relative;
     flex-direction: column;
     gap: 8px;
     align-items: center;
     justify-content: center;
-    min-height: 160px;
-    padding: 20px;
+    width: 100%;
+    aspect-ratio: 8 / 7;
+    overflow: hidden;
     border-radius: 12px;
     background-color: variables.$backgroundColor;
     font-size: 14px;
@@ -352,96 +428,100 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
     }
 
     img {
-      max-width: 100%;
-      max-height: 320px;
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      padding: 16px;
       object-fit: contain;
     }
 
-    // a template's 4:3 photo, edge to edge in the frame; in one column it leaves room for the action
-    &.photo-preview {
-      width: 100%;
-      max-height: 300px;
-      padding: 0;
-      overflow: hidden;
-      aspect-ratio: 4 / 3;
+    .model {
+      display: grid;
+      position: absolute;
+      inset: 0;
+      place-items: center;
+      background: variables.$backgroundColor;
 
-      img {
+      canvas {
+        position: absolute;
+        inset: 0;
         width: 100%;
         height: 100%;
-        max-height: none;
-        object-fit: cover;
+        touch-action: none;
       }
     }
-  }
 
-  // label and value on one line, rows set apart by hairlines
-  .specs {
-    margin: 0;
-    border-top: 1px solid $border-color;
-  }
+    .modes {
+      display: flex;
+      position: absolute;
+      top: 12px;
+      inset-inline-start: 12px;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 20px;
+      background: rgba(#fff, 0.94);
+      box-shadow: 0 1px 6px rgba(#000, 0.16);
 
-  .spec {
-    display: grid;
-    grid-template-columns: minmax(96px, 2fr) minmax(0, 5fr);
-    gap: 12px;
-    padding: 10px 0;
-    border-bottom: 1px solid $border-color;
-    font-size: 14px;
-    line-height: 20px;
+      button {
+        min-width: 48px;
+        padding: 6px 12px;
+        border: 0;
+        border-radius: 16px;
+        background: transparent;
+        font-size: 13px;
+        font-weight: 500;
+        color: $card-text;
+        cursor: pointer;
 
-    dt {
-      color: $text-secondary;
+        &:hover {
+          background: variables.$backgroundColor;
+        }
+
+        &[aria-pressed='true'] {
+          background: $card-text;
+          color: white;
+        }
+      }
     }
 
-    dd {
-      margin: 0;
-      min-width: 0;
-      color: $card-text;
-      overflow-wrap: anywhere;
-    }
-  }
-
-  .machine {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-  }
-
-  .machine-icon {
-    font-size: 16px;
-    color: variables.$tertiary-gray;
-  }
-
-  .operations {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-
-    li {
-      padding: 0 10px;
-      border-radius: 999px;
-      background-color: variables.$backgroundColor;
-      font-size: 12px;
-      line-height: 22px;
+    &.photo-preview img {
+      padding: 0;
+      object-fit: cover;
     }
   }
 
-  @container (min-width: 720px) {
+  @media (max-width: 680px) {
+    :global(.ant-modal-content) {
+      padding: 20px;
+    }
+
+    :global(.ant-modal-close) {
+      top: 20px;
+      inset-inline-end: 12px;
+    }
+
+    .kind,
+    .back {
+      margin-block: 0;
+    }
+
     .detail-body {
-      grid-template-columns: minmax(0, 7fr) minmax(280px, 5fr);
-      gap: 32px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+      margin-block: 16px 8px;
     }
 
-    .preview.photo-preview {
-      max-height: none;
+    .preview {
+      justify-self: center;
+      width: min(100%, 40dvh);
+      aspect-ratio: 4 / 3;
     }
 
-    .title {
-      font-size: 26px;
-      line-height: 34px;
+    .cta {
+      position: sticky;
+      bottom: -20px;
+      padding-block: 8px 20px;
+      background: var(--ant-color-bg-elevated, #{$card-surface});
     }
   }
 }
