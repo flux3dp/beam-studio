@@ -1,4 +1,4 @@
-import React, { useEffect, useId, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 
 import { Segmented, Spin } from 'antd';
 
@@ -7,6 +7,7 @@ import { SCENE_PER_MM } from '../../dialogs/RecipeGenerator/constants';
 import { ThemeImage } from './ArtworkChoices';
 import type { Stack } from './build';
 import type { Raster } from './contours';
+import { type Frame, framePath } from './frames';
 import type { Labels } from './labels';
 import styles from './Layered.module.scss';
 
@@ -31,20 +32,40 @@ function Original({ raster }: { raster: Raster }) {
 interface PreviewProps {
   build?: Stack;
   caption: string;
+  coloring: boolean;
+  colors: string[];
   error?: string;
+  frame: Frame;
   loading: boolean;
+  mode: string;
+  onMode: (mode: string) => void;
+  onSelect: (index: number) => void;
   raster?: Raster;
   requested: number;
+  sheet: number;
   t: Labels;
   theme?: number;
 }
 
-export default function Preview({ build, caption, error, loading, raster, requested, t, theme }: PreviewProps) {
+export default function Preview({
+  build,
+  caption,
+  coloring,
+  colors,
+  error,
+  frame,
+  loading,
+  mode,
+  onMode,
+  onSelect,
+  raster,
+  requested,
+  sheet,
+  t,
+  theme,
+}: PreviewProps) {
   const id = useId().replace(/:/g, '');
-  const [mode, setMode] = useState('stack');
-  const [index, setIndex] = useState(0);
   const count = build?.parts.length ?? 0;
-  const sheet = Math.min(count - 1, index);
   const width = (build?.widthMm ?? 0) * SCENE_PER_MM;
   const height = (build?.heightMm ?? 0) * SCENE_PER_MM;
   const spread = mode === 'spread';
@@ -54,12 +75,12 @@ export default function Preview({ build, caption, error, loading, raster, reques
   const depth = Math.min((build?.parts[0].thickness ?? 0) * SCENE_PER_MM, Math.min(width, height) * 0.04);
 
   return (
-    <div className={styles.preview}>
+    <div aria-busy={loading} className={styles.preview} data-coloring={coloring}>
       <div className={styles.bar}>
         <Segmented
           block
           disabled={!raster}
-          onChange={setMode}
+          onChange={onMode}
           options={[
             { label: t.assembled, value: 'stack' },
             { label: t.expanded, value: 'spread' },
@@ -70,7 +91,7 @@ export default function Preview({ build, caption, error, loading, raster, reques
         />
       </div>
       <div className={styles.artwork}>
-        {loading ? (
+        {loading && !build ? (
           <Spin />
         ) : raster && mode === 'source' ? (
           <Original raster={raster} />
@@ -111,11 +132,27 @@ export default function Preview({ build, caption, error, loading, raster, reques
               ),
             )}
           </svg>
-        ) : !error && theme !== undefined && theme >= 0 ? (
+        ) : !error && theme !== undefined ? (
           <div className={styles.concept}>
-            <ThemeImage index={theme} />
-            <strong>{t.themes[theme]}</strong>
-            <span>{t.concept}</span>
+            {theme < 0 ? (
+              <>
+                <svg aria-hidden viewBox="0 0 300 220">
+                  {colors.map((color, i) => (
+                    <path d={framePath(frame)} fill={color} key={i} transform={`translate(${i * 12},${i * 12})`} />
+                  ))}
+                </svg>
+                <strong>
+                  {t[frame]} · {requested}
+                </strong>
+                <span>{t.blank}</span>
+              </>
+            ) : (
+              <>
+                <ThemeImage index={theme} />
+                <strong>{t.themes[theme]}</strong>
+                <span>{t.concept}</span>
+              </>
+            )}
           </div>
         ) : (
           <span>{error || t.pending}</span>
@@ -130,11 +167,12 @@ export default function Preview({ build, caption, error, loading, raster, reques
             {build.parts.map(({ color, name }, i) => (
               <button
                 aria-label={name}
-                aria-pressed={paths && sheet === i}
+                aria-pressed={(paths || coloring) && sheet === i}
                 key={name}
                 onClick={() => {
-                  setIndex(i);
-                  setMode('paths');
+                  onSelect(i);
+
+                  if (!coloring) onMode('paths');
                 }}
                 title={name}
                 type="button"
@@ -153,12 +191,10 @@ export default function Preview({ build, caption, error, loading, raster, reques
                 {build.removed} {t.removed}
               </div>
             )}
-            {build.bridges > 0 && (
-              <div>
-                {build.bridges} {t.bridges}
-              </div>
-            )}
-            {paths ? build.parts[sheet].name : t.select} {t.hint}
+            {build.bridges > 0 && <div>{build.bridges === 1 ? t.tight : `${build.bridges} ${t.bridges}`}</div>}
+            <span>
+              {paths ? build.parts[sheet].name : coloring ? t.focus : t.select} {t.hint}
+            </span>
           </div>
         </>
       )}

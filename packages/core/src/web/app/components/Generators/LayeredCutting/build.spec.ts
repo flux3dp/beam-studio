@@ -92,6 +92,19 @@ describe('Layered cutting sheets', () => {
     expect(buildStack(mask(['00', '00']), defaults, '')).toBe('flat');
   });
 
+  test('a zero radius preserves the rectangular cuts and invalid active sizes are rejected', () => {
+    const art = scene('alpine');
+    const rectangle = buildStack(art, defaults, '');
+
+    expect(buildStack(art, { ...defaults, frame: 'rounded', radius: 0 }, '')).toEqual(rectangle);
+    expect(buildStack(art, { ...defaults, radius: Number.NaN }, '')).toEqual(rectangle);
+    for (const radius of [-1, 301, Number.NaN]) {
+      expect(buildStack(art, { ...defaults, frame: 'rounded', radius }, '')).toBe('size');
+    }
+    expect(buildStack(art, { ...defaults, frame: 'rounded', rim: 20, width: 40 }, '')).toBe('frame');
+    expect(buildStack(art, { ...defaults, frame: 'bear', rim: 40, width: 100 }, '')).toBe('frame');
+  });
+
   test.each([2, 3, 4, 5, 6])('chooses a distinct tone for each of %i requested sheets', (count) => {
     const prompt = promptFor(0, count);
     const colors = prompt.match(/#[a-f0-9]{6}/g)!;
@@ -116,6 +129,22 @@ describe('Layered cutting sheets', () => {
         expect(custom.match(/#[a-f0-9]{6}/g)).toHaveLength(count);
         expect(promptFor(theme, count, 'a'.repeat(500)).length).toBeLessThan(2000);
       }
+    },
+  );
+
+  test.each(['rectangle', 'rounded', 'eagle', 'bear'] as const)(
+    'guides a freeform drawing within a %s outline',
+    (frame) => {
+      const subject = '月光下的小島';
+      const prompt = promptFor(-1, 5, subject, frame);
+
+      expect(prompt).toContain(subject);
+      expect(prompt).toContain('5 flat fills');
+      expect(prompt).not.toMatch(/lighthouse|fern garden|bell tower/);
+
+      if (frame !== 'rectangle') expect(prompt).toContain('separately');
+
+      expect(imageRequest(prompt).prompt_data.inputs.description).toBe(prompt);
     },
   );
 

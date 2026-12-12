@@ -2,6 +2,7 @@ import type { GenerationRequest } from '@core/helpers/api/ai-image';
 
 import { DEFAULT_STYLE } from '../../AiGenerate/constants';
 
+import type { Frame } from './frames';
 import { sceneOrder } from './tones';
 
 const themes = [
@@ -47,7 +48,28 @@ const grays = [
   ['Pale gray', 'Light gray', 'Medium gray', 'Dark gray', 'Black'],
 ];
 
-export function promptFor(theme: number, count: number, subject = ''): string {
+// Beam's customize endpoint accepts one description. Keep production directions
+// separate from the maker's subject until composing that visible description.
+export function compositionGuide(count: number, frame: Frame): string {
+  const framing = {
+    bear: 'Keep the focal shape in the middle of the wide central band. Let simple scenery extend to both sides and below. The bear outline is cut separately. Do not draw it.',
+    eagle:
+      'Center the focal shape in the middle third. Continue the scene horizontally left and right with broad shapes. Keep the corners empty of important details. The winged outline is cut separately. Do not draw it.',
+    rectangle: '',
+    rounded: 'Keep all important details away from the corners. The rounded outer border will be cut separately.',
+  };
+  const depths = [
+    'Make the subject one continuous black silhouette anchored to the bottom on white.',
+    'Use a gray background silhouette and one black focal silhouette with a wide base.',
+    'Use a light gray background, a darker focal silhouette on a broad base and a black sweeping foreground.',
+    'Use a distant silhouette, one middle ground, a bold focal subject and a sweeping black foreground.',
+    'Use a distant silhouette, two overlapping middle grounds, a bold focal subject and a sweeping black foreground.',
+  ];
+
+  return [depths[count - 2], framing[frame]].filter(Boolean).join(' ');
+}
+
+export function promptFor(theme: number, count: number, subject = '', frame: Frame = 'rectangle'): string {
   const tones = Array.from({ length: count }, (_, i) => {
     const channel = Math.round(255 * (1 - i / (count - 1)))
       .toString(16)
@@ -55,13 +77,12 @@ export function promptFor(theme: number, count: number, subject = ''): string {
 
     return '#' + channel.repeat(3);
   });
-  const { name, planes } = themes[theme];
+  const { name, planes } = themes[theme] ?? themes[0];
   const custom = subject.trim();
-  const layout = custom
-    ? count === 2
-      ? 'One continuous black silhouette anchored to the bottom on white.'
-      : 'Use distant hills, a single dominant subject on a broad base and a sweeping foreground curve as space allows. The nearest shapes are black.'
-    : sceneOrder[count].map((i, k) => `${grays[count][k]} ${planes[i]}.`).join(' ');
+  const layout =
+    custom || frame !== 'rectangle'
+      ? compositionGuide(count, frame)
+      : sceneOrder[count].map((i, k) => `${grays[count][k]} ${planes[i]}.`).join(' ');
 
   return [
     `Minimalist vector poster of ${custom || name}. Full bleed square, straight-on.`,

@@ -1,12 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { UploadOutlined } from '@ant-design/icons';
 import { Button, Checkbox, Input, Segmented } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { useIsMobile } from '@core/app/stores/screenStore';
 
-import { AI_COST_PER_IMAGE } from '../../AiGenerate/constants';
 import { BUILD_QUIET_MS, SCENE_PER_MM } from '../../dialogs/RecipeGenerator/constants';
 import { importRecipeBuild } from '../../dialogs/RecipeGenerator/exportToCanvas';
 import useWorkareaSize from '../../dialogs/RecipeGenerator/useWorkareaSize';
@@ -16,38 +14,47 @@ import GeneratorFooter from '../GeneratorFooter';
 import useProjectLabels from '../Projects/useProjectLabels';
 import ResetToDefaultButton from '../ResetToDefaultButton';
 
-import ArtworkChoices from './ArtworkChoices';
-import { buildStack, defaults, palettes } from './build';
+import ArtworkPanel from './ArtworkPanel';
+import type { Brief } from './ArtworkPanel';
+import { buildStack, defaults } from './build';
 import type { Settings } from './build';
+import ColorPanel from './ColorPanel';
+import { original, paintStack, sheetColors } from './colors';
 import type { Raster } from './contours';
+import { animalFrame, framePath } from './frames';
 import { labels } from './labels';
 import styles from './Layered.module.scss';
 import Preview from './Preview';
 import { promptFor } from './prompt';
 import useArtwork from './useArtwork';
-import type { Source } from './useArtwork';
 
+const startBrief: Brief = { drafts: {}, subject: '', theme: 0 };
 const initial = {
   ...defaults,
+  animalRim: '4',
   bridge: String(defaults.bridge),
   pin: String(defaults.pin),
+  radius: String(defaults.radius),
   rim: String(defaults.rim),
   stock: String(defaults.stock),
   width: String(defaults.width),
 };
 
 type Form = typeof initial;
-type Dimension = 'bridge' | 'pin' | 'rim' | 'stock' | 'width';
+type Tab = 'adjust' | 'art' | 'color';
+type Dimension = 'bridge' | 'pin' | 'radius' | 'rim' | 'stock' | 'width';
 
 const bounds: Record<Dimension, [number, number]> = {
   bridge: [1, 6],
   pin: [0, 8],
+  radius: [0, 300],
   rim: [3, 40],
   stock: [0.5, 12],
   width: [40, 600],
 };
 const parse = (form: Form, key: Dimension) => {
-  const text = form[key].trim().replace(',', '.');
+  const value = key === 'rim' && animalFrame(form.frame) ? form.animalRim : form[key];
+  const text = value.trim().replace(',', '.');
   const n = Number(text);
   const [min, max] = bounds[key];
 
@@ -65,7 +72,8 @@ function useBuild(raster: Raster | undefined, form: Form, name: string) {
       const settings: Settings = {
         ...form,
         bridge: parse(form, 'bridge'),
-        pin: parse(form, 'pin'),
+        pin: animalFrame(form.frame) ? 0 : parse(form, 'pin'),
+        radius: form.frame === 'rounded' ? parse(form, 'radius') : 0,
         rim: parse(form, 'rim'),
         stock: parse(form, 'stock'),
         width: parse(form, 'width'),
@@ -77,7 +85,10 @@ function useBuild(raster: Raster | undefined, form: Form, name: string) {
     return () => window.clearTimeout(timer);
   }, [raster, form, name]);
 
-  return result?.form === form && result.raster === raster ? result.value : undefined;
+  const current = raster && result?.raster === raster ? result : undefined;
+  const pending = !!raster && current?.form !== form;
+
+  return { pending, result: pending && typeof current?.value === 'string' ? undefined : current?.value };
 }
 
 interface LayeredCuttingProps {
@@ -91,20 +102,43 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
   const mobile = useIsMobile();
   const area = useWorkareaSize();
   const [form, setForm] = useState(initial);
-  const [prompt, setPrompt] = useState(() => promptFor(0, initial.layers));
+  const [brief, setBrief] = useState(startBrief);
+  const prompt =
+    brief.drafts[brief.theme] ??
+    (brief.theme < 0 && !brief.subject.trim()
+      ? ''
+      : promptFor(brief.theme, form.layers, brief.theme < 0 ? brief.subject : '', form.frame));
+  const [tab, setTab] = useState<Tab>('art');
+  const [mode, setMode] = useState('stack');
+  const [selected, setSelected] = useState(0);
+  const [finish, setFinish] = useState(original);
+  const settings = useRef<HTMLDivElement>(null);
+  const animal = animalFrame(form.frame);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const importing = useRef(false);
-  const file = useRef<HTMLInputElement>(null);
   const art = useArtwork(t);
-  const result = useBuild(art.raster, form, t.layer);
-  const build = typeof result === 'object' ? result : undefined;
+  const { pending, result } = useBuild(art.raster, form, t.layer);
+  const stack = typeof result === 'object' ? result : undefined;
+  const count = stack?.parts.length ?? form.layers;
+  const colors = useMemo(() => sheetColors(finish, count), [finish, count]);
+  const build = useMemo(() => stack && paintStack(stack, colors), [stack, colors]);
+  const sheet = Math.min(selected, count - 1);
+  const changeTab = (value: Tab) => {
+    setTab(value);
+
+    if (value === 'color' && !['spread', 'stack'].includes(mode)) setMode('stack');
+
+    settings.current?.scrollTo({ top: 0 });
+  };
   const tooBig =
     build && (build.widthMm * SCENE_PER_MM > area.width + 1e-6 || build.heightMm * SCENE_PER_MM > area.height + 1e-6);
   const error =
     art.error ||
     (typeof result === 'string'
-      ? t[result]
+      ? result === 'frame' && animal
+        ? t.animalError
+        : t[result]
       : tooBig
         ? `${r.errors.exceeds_work_area} (${mm(area.width / SCENE_PER_MM)} × ${mm(area.height / SCENE_PER_MM)} mm)`
         : failed
@@ -114,12 +148,13 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
     ? `${mm(build.widthMm)} × ${mm(build.heightMm)} × ${mm(build.parts.length * build.parts[0].thickness)} mm · ${build.parts.length} / ${form.layers}`
     : '';
   const dirty =
-    form !== initial || art.source !== 'example' || art.example !== 'alpine' || prompt !== promptFor(0, initial.layers);
-  const theme = t.themes.findIndex((_, i) => prompt === promptFor(i, form.layers));
+    form !== initial ||
+    art.source !== 'example' ||
+    art.example !== 'alpine' ||
+    brief !== startBrief ||
+    finish !== original;
   const update = (next: Partial<Form>) => {
     setFailed(false);
-
-    if (next.layers && theme >= 0) setPrompt(promptFor(theme, next.layers));
 
     setForm({ ...form, ...next });
   };
@@ -137,7 +172,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
     });
   };
   const insert = async () => {
-    if (!build || tooBig || importing.current) return;
+    if (pending || !build || tooBig || importing.current) return;
 
     importing.current = true;
     setBusy(true);
@@ -167,9 +202,9 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
           {...control}
           disabled={busy}
           inputMode="decimal"
-          onChange={(e) => update({ [key]: e.target.value })}
+          onChange={(e) => update({ [key === 'rim' && animal ? 'animalRim' : key]: e.target.value })}
           suffix="mm"
-          value={form[key]}
+          value={key === 'rim' && animal ? form.animalRim : form[key]}
         />
       )}
     </GeneratorField>
@@ -190,7 +225,11 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
                 art.select('example');
                 art.setExample('alpine');
                 setFailed(false);
-                setPrompt(promptFor(0, initial.layers));
+                setBrief(startBrief);
+                setFinish(original);
+                setSelected(0);
+                setMode('stack');
+                changeTab('art');
               }}
             />
           }
@@ -198,7 +237,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
           <Button disabled={busy} onClick={() => close()}>
             {lang.global.cancel}
           </Button>
-          <Button disabled={!build || tooBig || busy} loading={busy} onClick={insert} type="primary">
+          <Button disabled={pending || !build || tooBig || busy} loading={busy} onClick={insert} type="primary">
             {lang.generators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>
@@ -214,177 +253,193 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
           <Preview
             build={build}
             caption={caption}
+            coloring={tab === 'color'}
+            colors={colors}
             error={error}
-            loading={!!art.pending || (!!art.raster && !result)}
+            frame={form.frame}
+            loading={!!art.pending || pending}
+            mode={mode}
+            onMode={setMode}
+            onSelect={setSelected}
             raster={art.raster}
             requested={form.layers}
+            sheet={sheet}
             t={t}
-            theme={art.source === 'ai' && !art.raster ? theme : undefined}
+            theme={
+              art.source === 'ai' && !art.raster
+                ? brief.drafts[brief.theme] === undefined
+                  ? brief.theme
+                  : -1
+                : undefined
+            }
           />
         }
+        settingsRef={settings}
       >
+        <div className={styles.nav}>
+          <Segmented<Tab>
+            aria-label={t.tabTitle}
+            block
+            disabled={busy}
+            onChange={changeTab}
+            options={(['art', 'color', 'adjust'] as const).map((value) => ({ label: t[value], value }))}
+            value={tab}
+          />
+        </div>
         <div className={styles.settings}>
-          <GeneratorField group id="layered-source" label={t.source}>
-            {(control) => (
-              <Segmented<Source>
-                {...control}
-                block
-                disabled={busy}
-                onChange={(source) => {
-                  art.select(source);
-                  setFailed(false);
-                }}
-                options={(['example', 'image', 'ai'] as const).map((value) => ({ label: t[value], value }))}
-                value={art.source}
-              />
-            )}
-          </GeneratorField>
-          {art.source === 'example' && (
-            <ArtworkChoices
-              disabled={busy}
-              kind="example"
-              onChange={(id) => {
-                art.setExample(id);
-                setFailed(false);
-              }}
-              palette={form.palette}
-              t={t}
-              value={art.example}
-            />
-          )}
-          {art.source === 'image' && (
-            <>
-              <input
-                accept="image/png,image/jpeg,image/webp"
-                hidden
-                onChange={(event) => {
-                  const selected = event.target.files?.[0];
-
-                  if (selected) void art.load(selected);
-
-                  event.target.value = '';
-                }}
-                ref={file}
-                type="file"
-              />
-              <Button disabled={busy || !!art.pending} icon={<UploadOutlined />} onClick={() => file.current?.click()}>
-                {t.choose}
-              </Button>
-              <div className={styles.hint}>{art.filename && !art.error ? art.filename : t.fileHint}</div>
-            </>
-          )}
-          {art.source === 'ai' && (
-            <>
-              <ArtworkChoices
-                disabled={busy || !!art.pending}
-                kind="ai"
-                onChange={(i) => setPrompt(promptFor(i, form.layers))}
-                t={t}
-                value={theme}
-              />
-              <GeneratorField id="layered-prompt" label={t.prompt}>
-                {(control) => (
-                  <Input.TextArea
-                    {...control}
-                    autoSize={{ maxRows: 5, minRows: 3 }}
-                    disabled={busy || !!art.pending}
-                    maxLength={2000}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    value={prompt}
-                  />
-                )}
-              </GeneratorField>
-              <Button
-                disabled={!prompt.trim() || !!art.pending || busy}
-                loading={art.pending === 'generate'}
-                onClick={() => void art.load(undefined, prompt)}
-              >
-                {art.pending === 'generate'
-                  ? `${t.waiting} · ${art.seconds} s`
-                  : art.signedIn
-                    ? `${t.generate} · ${AI_COST_PER_IMAGE} ${t.credits}`
-                    : t.login}
-              </Button>
-              {art.pending === 'generate' ? (
-                <span className={styles.hint}>{t.history}</span>
-              ) : (
-                art.signedIn && (
-                  <Button disabled={busy || !!art.pending} onClick={() => void art.load()} type="link">
-                    {t.reuse}
-                  </Button>
-                )
-              )}
-            </>
-          )}
           {error && (
             <span className={styles.error} role="alert">
               {error}
             </span>
           )}
-          <GeneratorField group id="layered-count" label={t.sheets}>
-            {(control) => (
-              <Segmented
-                {...control}
-                block
+          {tab === 'art' && (
+            <>
+              <ArtworkPanel
+                art={art}
+                brief={brief}
+                colors={colors}
                 disabled={busy}
-                onChange={(layers) => update({ layers })}
-                options={[2, 3, 4, 5, 6]}
-                value={form.layers}
+                onBrief={setBrief}
+                onChange={() => {
+                  setFailed(false);
+                  setMode('stack');
+                }}
+                prompt={prompt}
+                t={t}
               />
-            )}
-          </GeneratorField>
-          <div className={styles.fields}>
-            {field('width')}
-            {field('stock')}
-            {field('rim')}
-            {field('pin')}
-          </div>
-          <span className={styles.hint}>{t.holeHint}</span>
-          <GeneratorField group id="layered-palette" label={t.palette}>
-            {(control) => (
-              <Segmented
-                {...control}
-                block
-                disabled={busy}
-                onChange={(palette) => update({ palette })}
-                options={t.colors.map((label, value) => ({
-                  label: (
-                    <span className={styles.palette}>
-                      <span aria-hidden>
-                        {palettes[value].map((color) => (
-                          <span key={color} style={{ background: color }} />
-                        ))}
-                      </span>
-                      {label}
-                    </span>
-                  ),
-                  value,
-                }))}
-                value={form.palette}
-              />
-            )}
-          </GeneratorField>
-          <GeneratorField group id="layered-smoothing" label={t.smoothing}>
-            {(control) => (
-              <Segmented
-                {...control}
-                block
-                disabled={busy}
-                onChange={(smoothing) => update({ smoothing })}
-                options={t.levels.map((label, value) => ({ label, value }))}
-                value={form.smoothing}
-              />
-            )}
-          </GeneratorField>
-          <Checkbox checked={form.discard} disabled={busy} onChange={(e) => update({ discard: e.target.checked })}>
-            {t.discard}
-          </Checkbox>
-          <details>
-            <summary>{t.more}</summary>
-            <div className={styles.settings}>
-              <Checkbox checked={form.invert} disabled={busy} onChange={(e) => update({ invert: e.target.checked })}>
-                {t.invert}
-              </Checkbox>
+              <GeneratorField group id="layered-form" label={t.form}>
+                {(control) => (
+                  <div {...control} className={styles.frames} role="group">
+                    {(['rectangle', 'rounded', 'eagle', 'bear'] as const).map((frame) => (
+                      <button
+                        aria-pressed={frame === form.frame}
+                        disabled={busy || art.pending === 'generate'}
+                        key={frame}
+                        onClick={() => {
+                          update({ frame });
+
+                          if (mode === 'source') setMode('stack');
+                        }}
+                        type="button"
+                      >
+                        <svg aria-hidden viewBox="0 0 240 160">
+                          <path d={framePath(frame)} fill={colors.at(-1)} />
+                        </svg>
+                        {t[frame]}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </GeneratorField>
+              {animal && art.raster && (
+                <details>
+                  <summary>{t.position}</summary>
+                  {(['zoom', 'panX', 'panY'] as const).map((axis) => (
+                    <label className={styles.position} key={axis}>
+                      {t[axis]}
+                      <input
+                        aria-label={t[axis]}
+                        className={styles.slider}
+                        disabled={busy}
+                        id={`layered-${axis}`}
+                        max={axis === 'zoom' ? 140 : 20}
+                        min={axis === 'zoom' ? 70 : -20}
+                        onChange={(e) => {
+                          update({ [axis]: Number(e.target.value) });
+
+                          if (mode === 'source') setMode('stack');
+                        }}
+                        type="range"
+                        value={form[axis]}
+                      />
+                      <span>{form[axis]}%</span>
+                    </label>
+                  ))}
+                  <Button
+                    disabled={busy || (form.zoom === defaults.zoom && !form.panX && !form.panY)}
+                    onClick={() => update({ panX: 0, panY: 0, zoom: defaults.zoom })}
+                    size="small"
+                    type="link"
+                  >
+                    {t.center}
+                  </Button>
+                </details>
+              )}
+              {form.frame === 'rounded' && (
+                <div className={styles.fields}>
+                  {field('radius')}
+                  <div className={styles.hint}>{t.radiusHint}</div>
+                </div>
+              )}
+              <GeneratorField group id="layered-count" label={t.sheets}>
+                {(control) => (
+                  <Segmented
+                    {...control}
+                    block
+                    disabled={busy || art.pending === 'generate'}
+                    onChange={(layers) => update({ layers })}
+                    options={[2, 3, 4, 5, 6]}
+                    value={form.layers}
+                  />
+                )}
+              </GeneratorField>
+              <div className={styles.fields}>
+                {field('width')}
+                {field('stock')}
+              </div>
+            </>
+          )}
+          {tab === 'color' && (
+            <ColorPanel
+              colors={colors}
+              disabled={busy}
+              finish={finish}
+              onChange={setFinish}
+              onSelect={(i) => {
+                setSelected(i);
+
+                if (mode !== 'spread') setMode('stack');
+              }}
+              sheet={sheet}
+              t={t}
+            />
+          )}
+          {tab === 'adjust' && (
+            <>
+              <div className={styles.fields}>
+                {field('rim')}
+                {!animal && field('pin')}
+              </div>
+              <span className={styles.hint}>{animal ? t.holesOff : t.holeHint}</span>
+              <GeneratorField group id="layered-smoothing" label={t.smoothing}>
+                {(control) => (
+                  <Segmented
+                    {...control}
+                    block
+                    disabled={busy}
+                    onChange={(smoothing) => update({ smoothing })}
+                    options={t.levels.map((label, value) => ({ label, value }))}
+                    value={form.smoothing}
+                  />
+                )}
+              </GeneratorField>
+              {art.source !== 'example' && (
+                <GeneratorField hint={t.cleanHint} id="layered-detail" label={`${t.clean} · ${form.detail} mm`}>
+                  {(control) => (
+                    <input
+                      {...control}
+                      className={styles.slider}
+                      disabled={busy}
+                      max={4}
+                      min={0}
+                      onChange={(e) => update({ detail: Number(e.target.value) })}
+                      step={0.2}
+                      type="range"
+                      value={form.detail}
+                    />
+                  )}
+                </GeneratorField>
+              )}
               <GeneratorField id="layered-shift" label={`${t.shift} · ${form.shift}`}>
                 {(control) => (
                   <input
@@ -399,9 +454,15 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
                   />
                 )}
               </GeneratorField>
+              <Checkbox checked={form.invert} disabled={busy} onChange={(e) => update({ invert: e.target.checked })}>
+                {t.invert}
+              </Checkbox>
+              <Checkbox checked={form.discard} disabled={busy} onChange={(e) => update({ discard: e.target.checked })}>
+                {t.discard}
+              </Checkbox>
               {!form.discard && field('bridge')}
-            </div>
-          </details>
+            </>
+          )}
         </div>
       </GeneratorWorkspace>
     </GeneratorDialog>

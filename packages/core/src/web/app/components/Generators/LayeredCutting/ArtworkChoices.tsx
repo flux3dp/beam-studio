@@ -1,8 +1,10 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo } from 'react';
+
+import { EditOutlined } from '@ant-design/icons';
 
 import { SCENE_PER_MM } from '../../dialogs/RecipeGenerator/constants';
 
-import { buildStack, defaults, palettes } from './build';
+import { buildStack, defaults } from './build';
 import type { Labels } from './labels';
 import styles from './Layered.module.scss';
 import { scene } from './scenes';
@@ -15,14 +17,14 @@ export function ThemeImage({ index }: { index: number }) {
   return <img alt="" draggable={false} src={`core-img/generators/themes/${themes[index]}.webp`} />;
 }
 
-// The small previews use the same five physical sheets as the default build.
-// Changing the palette only repaints them, without tracing the contours again.
-const Example = memo(function Example({ id, palette }: { id: Scene; palette: number }) {
-  const stack = useMemo(() => buildStack(scene(id), defaults, ''), [id]);
+// Keep just three immutable sets of paths across settings tabs and dialog opens.
+const examples = new Map<Scene, ReturnType<typeof buildStack>>();
+const Example = memo(function Example({ colors, id }: { colors: string[]; id: Scene }) {
+  const stack = examples.get(id) ?? buildStack(scene(id), defaults, '');
 
   if (typeof stack === 'string') return null;
 
-  const colors = palettes[palette];
+  examples.set(id, stack);
 
   return (
     <svg aria-hidden viewBox={`0 0 ${stack.widthMm * SCENE_PER_MM} ${stack.heightMm * SCENE_PER_MM}`}>
@@ -45,8 +47,8 @@ interface ArtworkChoicesProps {
 
 type Choices = ArtworkChoicesProps &
   (
+    | { colors: string[]; kind: 'example'; onChange: (id: Scene) => void; value: Scene }
     | { kind: 'ai'; onChange: (index: number) => void; value: number }
-    | { kind: 'example'; onChange: (id: Scene) => void; palette: number; value: Scene }
   );
 
 export default function ArtworkChoices(props: Choices) {
@@ -63,10 +65,16 @@ export default function ArtworkChoices(props: Choices) {
           onClick={() => (ai ? props.onChange(i) : props.onChange(scenes[i]))}
           type="button"
         >
-          {ai ? <ThemeImage index={i} /> : <Example id={scenes[i]} palette={props.palette} />}
+          {ai ? <ThemeImage index={i} /> : <Example colors={props.colors} id={scenes[i]} />}
           {name}
         </button>
       ))}
+      {ai && (
+        <button aria-pressed={props.value === -1} disabled={disabled} onClick={() => props.onChange(-1)} type="button">
+          <EditOutlined />
+          {t.custom}
+        </button>
+      )}
     </div>
   );
 }
