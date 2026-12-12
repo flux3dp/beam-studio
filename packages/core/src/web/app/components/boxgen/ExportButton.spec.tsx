@@ -1,8 +1,12 @@
 import React from 'react';
 
 import { fireEvent, render, waitFor } from '@testing-library/react';
+import { SVGPathData } from 'svg-pathdata';
 
-const mockData = {};
+import { DEFAULT_CONTROLLER_MM } from '@core/app/constants/boxgen-constants';
+import type * as Layout from '@core/helpers/boxgen/Layout';
+
+const mockData = { ...DEFAULT_CONTROLLER_MM, depth: 150, height: 120, width: 180 };
 
 const mockExportOptions = { compRadius: 0.1, joinOutput: false, textLabel: false };
 const mockSetExportOptions = jest.fn();
@@ -289,6 +293,60 @@ describe('test ExportButton', () => {
     // the shape layers of every page, in page order, without the label layers
     expect(mockShowCutSettingsNotice).toHaveBeenCalledTimes(1);
     expect(mockShowCutSettingsNotice).toHaveBeenCalledWith([{ name: 'Box 3-1' }, { name: 'Box 3-2' }]);
+  });
+
+  test.each([false, true])('marks only completed cut pages with labels enabled (missing page: %s)', async (missing) => {
+    const { getLayouts } = jest.requireActual<typeof Layout>('@core/helpers/boxgen/Layout');
+    const layout = getLayouts(300, 210, mockData, { ...mockExportOptions, textLabel: true });
+    const svg = (tag: 'g' | 'path') => document.createElementNS('http://www.w3.org/2000/svg', tag);
+    const sheets = layout.pages.map(() => ({ cut: svg('g'), label: svg('g') }));
+
+    expect(sheets.length).toBeGreaterThan(1);
+    mockGetLayouts.mockReturnValue(layout);
+    for (const [index, { cut, label }] of Array.from(sheets.entries()).reverse()) {
+      if (missing && index === 0) {
+        mockImportSvgString.mockRejectedValueOnce(new Error('Failed import'));
+      } else {
+        mockImportSvgString.mockResolvedValueOnce(['cut']);
+        mockGetObjectLayer.mockReturnValueOnce({ elem: cut, title: `Box 3-${index + 1}` });
+      }
+
+      mockImportSvgString.mockResolvedValueOnce(['label']);
+      mockGetObjectLayer.mockReturnValueOnce({ elem: label, title: `Box 3-${index + 1} Label` });
+    }
+    mockDisassembleUse.mockImplementationOnce(() => {
+      layout.pages.forEach(({ shape }, index) => {
+        for (const { props } of shape) {
+          const path = svg('path');
+
+          path.setAttribute('d', new SVGPathData(props.d).scale(10).encode());
+          sheets[index].cut.append(path);
+        }
+      });
+    });
+
+    const { baseElement, container } = render(<ExportButton onClose={mockOnClose} />);
+
+    fireEvent.click(container.querySelector('button')!);
+    fireEvent.click(baseElement.querySelector('button#textLabel')!);
+    fireEvent.click(baseElement.querySelector('.ant-modal-footer .ant-btn-primary')!);
+    await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
+
+    sheets.forEach(({ cut, label }, index) => {
+      expect(label.hasAttribute('data-box-kit')).toBe(false);
+
+      if (missing) {
+        expect(cut.hasAttribute('data-box-kit')).toBe(false);
+      } else {
+        expect(JSON.parse(cut.getAttribute('data-box-kit')!)).toMatchObject({
+          page: index,
+          pages: sheets.length,
+          radius: 0.1,
+          roles: layout.pages[index].roles,
+        });
+      }
+    });
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
   test('shows no cut settings notice when the import is cancelled', async () => {

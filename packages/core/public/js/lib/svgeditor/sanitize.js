@@ -246,6 +246,7 @@
       // (docs/prd/multi-canvas.md)
       'data-canvas-id',
       'data-layer-verbal-name',
+      'data-box-kit',
       'data-recipe-kit',
       // inner engraving
       'data-stl-cap-interval',

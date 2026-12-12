@@ -13,6 +13,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import importSvgString from '@core/app/svgedit/operations/import/importSvgString';
 import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
+import { recordBoxKit } from '@core/helpers/boxgen/boxKitPaths';
 import { getLayouts } from '@core/helpers/boxgen/Layout';
 import wrapSVG from '@core/helpers/boxgen/wrapSVG';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
@@ -95,17 +96,31 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
       }
     });
 
-    const elems = (await Promise.allSettled(promises))
+    const imported = await Promise.allSettled(promises);
+    const elems = imported
       .map((p) => (p.status === 'fulfilled' ? p.value : null))
       .filter(Boolean)
       .flat();
-    const newLayers = elems.map((elem) => getObjectLayer(elem)?.title).filter(Boolean);
+    const importedLayers = elems.map((elem) => getObjectLayer(elem));
+    const newLayers = importedLayers.map((layer) => layer?.title).filter(Boolean);
 
     // Place every page and its labels in view by one offset while all pages are still visible and the
     // parts are still one <use> per layer; disassembling keeps their position.
     if (elems.length > 0) placeNewContent(elems, batchCmd);
 
     await disassembleUse(elems, { parentCmd: batchCmd, showProgress: false, skipConfirm: true });
+
+    // Each import owns one use. Pair the cut layers with their original pages, skipping the interleaved labels.
+    if (imported.every((result) => result.status === 'fulfilled' && result.value.length === 1)) {
+      const pages = layouts.pages.map((layout, index) => {
+        const slot = (layouts.pages.length - index - 1) * (options.textLabel ? 2 : 1);
+
+        return { layer: importedLayers[slot]?.elem, layout };
+      });
+
+      recordBoxKit(pages, boxData, options.compRadius);
+    }
+
     newLayers.reverse();
     newLayers.slice(options.textLabel ? 2 : 1).forEach((layerName) => {
       const layerObject = layerManager.getLayerByName(layerName);
