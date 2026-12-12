@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | 2.3.0 built by GitHub Actions and verified in Chrome, 2026-12-13. Packaged apps and physical devices remain untested |
+| Status | 2.3.0 verified in Chrome and in production Web and Electron bundles on 2026-12-13. Signed installers and physical devices remain untested. |
 | Author | Codex |
 | Created | 2026-12-12 |
 | Target product | Beam Studio Web and Electron |
@@ -92,6 +92,19 @@ Resolve `data-origin-symbol` on the detached copy before expanding dashes. Canva
 UTF-8 encoded input, integer byte length and a layer flag. The C++ ABI returns owned JSON with an explicit success flag or a reason. Each part has a unique name and complete SVG. Geometry is in 0.1 mm units, source SVG pixels use 72 dpi. A single transparent PNG can carry a fractional offset. Returned allocations are freed after copying. Local simulation uses arrays of XY pairs, per-layer speeds and repeat counts. Never pool inputs across tabs.
 
 For flat print layers the worker requests one detached raster at a time. A transferred ImageBitmap is read through OffscreenCanvas and released after use. The `_planPrint` ABI consumes RGBA at 10 pixels/mm and produces document-space swaths. Use 300 dpi for Ador and 600 dpi for beamo II. Share the desktop curves, ink adjustment, halftone helpers and slice layout. Display tags 7–11 represent CMYKW. Ink overlays add no laser distance or time. RGB separation and visible dots are approximate. Prespray, servicing, nozzle offsets, color calibration and executable F-code remain native.
+
+## Bundle integrity
+
+Production Webpack rewrote the two copied JavaScript modules after the source revision was calculated. A Web build reduced the 124,645-byte loader to 72,144 bytes and the 8,062-byte worker to 4,151 bytes. Preserve the exact source files in both targets. Keep minification of ordinary bundles, existing copy destinations, Workbox caching and the Electron global object unchanged.
+
+- `apps/{app,web}/webpack.config.js` — development and production asset copying should mark only the prebuilt SVG runtime as already minimized.
+- `tools/svg-preprocessing/sync.mjs` — preserve installation and source checks. When a build directory is supplied with `--check`, compare all three output files byte for byte against the verified inputs.
+- `.github/workflows/web.e2e.yml` — run the additional comparison before uploading the web app without changing the test matrix.
+- `.github/workflows/app.cd.{linux,mac,x64}.yml` — check the renderer's copied files before signing. Preserve native imports, signing and release steps.
+
+Build both production targets and pass their runtime directories to the check. A missing or altered loader, worker or binary must fail, including a build with the correct version string and modified bytes.
+
+On 2026-12-13 the check rejected the previously minified Web loader. After preserving the copied files, Web and Electron production bundles matched all three verified inputs byte for byte. The production Web worker also passed the 12,288-subpath test and recovered after an interrupted download in Chrome. The merged branch passed 807 tests in 81 Jest suites, including the localhost connection guard.
 
 ## Performance and packaging
 

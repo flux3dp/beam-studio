@@ -40,6 +40,9 @@ jobs:
       - name: Build web app (dev mode)
         run: pnpm --filter=web build:dev
 
+      - name: Check emitted Swiftray WASM runtime
+        run: node tools/svg-preprocessing/sync.mjs --check apps/web/dist/assets/svg-preprocessing
+
       - name: Upload build artifact
         uses: actions/upload-artifact@v7
         with:

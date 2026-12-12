@@ -139,7 +139,15 @@ module.exports = [
           { from: path.resolve(coreWeb, 'assets/video'), to: path.resolve(__dirname, 'public/video') },
           { from: path.resolve(coreWeb, 'assets/img'), to: path.resolve(__dirname, 'public/core-img') },
           { from: path.resolve(coreWeb, 'assets/fcode'), to: path.resolve(__dirname, 'public/fcode') },
-          { from: path.resolve(coreWeb, 'assets/assets'), to: path.resolve(__dirname, 'public/assets') },
+          {
+            from: path.resolve(coreWeb, 'assets/assets'),
+            // Preserve the exact bytes used for Swiftray's runtime revision.
+            info: ({ absoluteFilename }) =>
+              path.dirname(absoluteFilename) === path.resolve(coreWeb, 'assets/assets/svg-preprocessing')
+                ? { minimized: true }
+                : {},
+            to: path.resolve(__dirname, 'public/assets'),
+          },
         ],
       }),
       // Limit dayjs locales to only supported languages

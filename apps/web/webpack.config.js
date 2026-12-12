@@ -203,6 +203,11 @@ module.exports = {
         { from: path.resolve(coreWeb, 'assets/video'), to: path.resolve(__dirname, 'dist/video') },
         {
           from: path.resolve(coreWeb, 'assets/assets'),
+          // Preserve the exact bytes used for Swiftray's runtime revision.
+          info: ({ absoluteFilename }) =>
+            path.dirname(absoluteFilename) === path.resolve(coreWeb, 'assets/assets/svg-preprocessing')
+              ? { minimized: true }
+              : {},
           to: path.resolve(__dirname, 'dist/assets'),
         },
         {

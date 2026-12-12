@@ -86,6 +86,7 @@ jobs:
         run: |
           pnpm -r install --filter="." --filter="app" --filter="core"
           pnpm nx run app:build
+          node tools/svg-preprocessing/sync.mjs --check apps/app/public/assets/svg-preprocessing
 
       - name: Sign and Publish
         run: |

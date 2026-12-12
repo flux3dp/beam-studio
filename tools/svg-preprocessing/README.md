@@ -38,6 +38,15 @@ node tools/svg-preprocessing/sync.mjs --check
 
 The Swiftray source version lives in `src/svg_preprocessor/VERSION`. The sync tool loads the compiled module in Node, verifies its exports, reads its semantic version and generates `helpers/svg-preprocessing/revision.ts`. About uses these constants without booting a worker. CI and release workflows use `--check` to reject a stale version or a mismatched loader, binary or worker. Keep LF endings on the two modules.
 
+### Verify the emitted runtime
+
+After the corresponding builds, check both the source revision and the copied files. This catches any later bundling step that rewrites the loader or worker. Run each command from the repository root.
+
+```sh
+node tools/svg-preprocessing/sync.mjs --check apps/web/dist/assets/svg-preprocessing
+node tools/svg-preprocessing/sync.mjs --check apps/app/public/assets/svg-preprocessing
+```
+
 ## Check the shared path planner
 
 Since 2.2.0, the worker accepts flat layers containing a mixture of unfilled paths, filled outlines and embedded PNGs. The 2.3.0 revision also handles JPEGs and flat print layers for Ador and beamo II. Preserve the native order of cuts, fills, then bitmap placements within each pass. The desktop and browser share Swiftray `path-utils.cpp` and `raster-utils.cpp`. The [engraving comparison](../../docs/analysis/wasm-path-parity.md) documents the mixed test, its native reference and scanline conventions. No private sample file is required for the regression tests. Run the PathPreview Jest tests in band and the Swiftray ABI suite above for synthetic coverage.

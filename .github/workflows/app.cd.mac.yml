@@ -122,6 +122,7 @@ jobs:
         run: |
           pnpm -r install --filter="." --filter="app" --filter="core"
           pnpm nx run app:build
+          node tools/svg-preprocessing/sync.mjs --check apps/app/public/assets/svg-preprocessing
 
       # It is said codesign --deep is not a good practice, but it is the only way to sign Swiftray successfully
       # https://developer.apple.com/forums/thread/129980

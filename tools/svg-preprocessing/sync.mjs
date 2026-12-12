@@ -1,4 +1,4 @@
-// Usage: node tools/svg-preprocessing/sync.mjs <Swiftray build output> | --check
+// Usage: node tools/svg-preprocessing/sync.mjs <Swiftray build output> | --check [emitted runtime directory]
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -30,6 +30,13 @@ const metadata = [
 if (check) {
   if ((await readFile(manifest, 'utf8')).replaceAll('\r\n', '\n') !== metadata) {
     throw Error('Stale Swiftray WASM metadata. Run tools/svg-preprocessing/sync.mjs with the matching build.');
+  }
+  const output = process.argv[3];
+  if (output) {
+    for (const [file, expected] of [[files[0], loader], [files[1], binary], ['worker.mjs', worker]]) {
+      const built = await readFile(join(output, file));
+      if (!built.equals(expected)) throw Error('Bundled Swiftray asset differs from the verified source: ' + file);
+    }
   }
 } else {
   await writeFile(new URL(files[0], assets), loader);
