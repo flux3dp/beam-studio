@@ -2,6 +2,7 @@ import paper from 'paper';
 
 import { circle, compound, fitInto } from '../../../dialogs/RecipeGenerator/builders/geometry';
 import { MIN_TEXT_HEIGHT_MM } from '../../../dialogs/RecipeGenerator/constants';
+import { part } from '../parts';
 import type { Builder } from '../types';
 import { contour, gap, plan, rect } from '../Workshop/geometry';
 import { label } from '../Workshop/workshop';
@@ -59,7 +60,17 @@ export const notebook: Builder = ({ values: { height, hole, holes: count, inset,
     marks.push(rect(cx - span / 2, cy + size * (0.06 + 0.046 * i), span, size * 0.014, size * 0.007));
   }
 
-  return plan(parts, holes, marks);
+  const stock = 3;
+  const binding = (side: number) => Array.from({ length: count }, (_, i) => 2 * i + side);
+
+  // Both engraved faces point outward, so the back's right-side holes meet the front's left-side holes.
+  return {
+    ...plan(parts, holes, marks),
+    parts: [
+      part('Front', [...binding(0), holes.length], stock, [0, 0, stock * 1.5]),
+      part('Back', [...binding(1), holes.length + 1], stock, [0, 0, stock / 2], [0, 1, 0, 0]),
+    ],
+  };
 };
 
 export const dividers: Builder = ({ values: { height, reach, tabs, width } }) => {
@@ -84,7 +95,12 @@ export const dividers: Builder = ({ values: { height, reach, tabs, width } }) =>
     marks.push(label(String(i + 1), edge + reach / 2, top + tab / 2, Math.min(7, reach * 0.7)));
   }
 
-  return plan(parts, [], marks);
+  const card = 0.5;
+
+  return {
+    ...plan(parts, [], marks),
+    parts: parts.map((_, i) => part('Divider ' + (i + 1), [i], card, [0, 0, (tabs - i - 0.5) * card])),
+  };
 };
 
 export const pageHolder: Builder = ({ values: { rim, span, thumb } }) => {

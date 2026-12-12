@@ -1,9 +1,13 @@
 import paper from 'paper';
 
 import { circle, fitInto } from '../../../dialogs/RecipeGenerator/builders/geometry';
+import { part } from '../parts';
 import type { Builder } from '../types';
 import { contour, gap, plan, rect } from '../Workshop/geometry';
 import { label } from '../Workshop/workshop';
+
+// Only the assembly view needs a thickness for these flat classroom sets.
+const stock = 3;
 
 export const fractions: Builder = ({ values: { diameter, pieces } }) => {
   const parts: paper.Path[] = [];
@@ -36,7 +40,21 @@ export const fractions: Builder = ({ values: { diameter, pieces } }) => {
 
   for (const item of [...parts, ...marks]) item.translate(shift);
 
-  return plan(parts, [], marks);
+  // Each curved side is flattened to within 0.04 mm. Leave 0.06 mm between
+  // adjacent sectors to absorb the resulting shifts in their bounding-box centers.
+  const clearance = 0.03 / Math.sin(half);
+  const sectors = parts.map((slice, i) => {
+    const angle = (2 * i * Math.PI) / pieces;
+    const center = slice.bounds.center.subtract(slice.firstSegment.point);
+
+    return part('1/' + pieces, [i], stock, [
+      center.x + clearance * Math.sin(angle),
+      -center.y + clearance * Math.cos(angle),
+      stock / 2,
+    ]);
+  });
+
+  return { ...plan(parts, [], marks), parts: sectors };
 };
 
 export const pegboard: Builder = ({ values: { columns, hole, margin, pitch, rows } }) => {
@@ -97,7 +115,19 @@ export const memory: Builder = ({ values: { pairs, radius, side } }) => {
     marks.push(icon);
   }
 
-  return plan(parts, [], marks);
+  // The cut layout repeats the sequence of icons. Pair matching faces on the table.
+  const pitch = side + gap;
+
+  return {
+    ...plan(parts, [], marks),
+    parts: parts.map((_, i) => {
+      const pair = i % pairs;
+      const x = ((2 * pair) % columns) + Math.floor(i / pairs);
+      const y = Math.floor((2 * pair) / columns);
+
+      return part('Pair ' + (pair + 1), [i], stock, [x * pitch, -y * pitch, stock / 2]);
+    }),
+  };
 };
 
 export const rods: Builder = ({ values: { height, rods: count, unit } }) => {
@@ -117,5 +147,8 @@ export const rods: Builder = ({ values: { height, rods: count, unit } }) => {
     }
   }
 
-  return plan(parts, [], marks);
+  return {
+    ...plan(parts, [], marks),
+    parts: parts.map((_, i) => part('Rod ' + (i + 1), [i], stock, [((i + 1) * unit) / 2, -i * height, stock / 2])),
+  };
 };

@@ -5,12 +5,17 @@ import type { Font } from 'fontkit';
 import { create } from 'fontkit';
 import paper from 'paper';
 
+import { detectCollisions } from '../../../beambox/PathPreview/AssemblyLab/collision';
+import { collisionInput } from '../../../beambox/PathPreview/AssemblyLab/kinematics';
 import { compound } from '../../../dialogs/RecipeGenerator/builders/geometry';
 import { outlineText } from '../../../dialogs/RecipeGenerator/builders/text';
+import { previewParts } from '../assemblyPreview';
 import type { ProjectId } from '../types';
 
 import { builders } from './builders';
 import { projects } from './catalog';
+
+jest.mock('../../../beambox/PathPreview/AssemblyLab/view', () => ({ createView: jest.fn() }));
 
 const font = create(
   readFileSync(resolve(__dirname, '../../../../../assets/assets/fonts/Montserrat-Medium.ttf')),
@@ -83,8 +88,23 @@ describe('Learning and desk geometry', () => {
     expect(paper.project.activeLayer.children).toHaveLength(0);
   });
 
-  test.each([2, 3, 5, 7, 10, 11, 12])('the %i sectors reassemble into a whole disc', (pieces) => {
-    const cuts = build('G41', { pieces })!.cut.map(path);
+  test.each([2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])('the %i sectors reassemble into a whole disc', (pieces) => {
+    const result = build('G41', { pieces })!;
+    const cuts = result.cut.map(path);
+    const sectors = previewParts(result);
+    const instances = sectors.map((p) => ({ ...p.kit!.pose, anchors: [], id: p.id, partId: p.id }));
+    const input = collisionInput(
+      { id: 'pie', instances, joints: [], name: 'pie' },
+      new Map(sectors.map((p) => [p.id, p])),
+    );
+
+    expect(detectCollisions(input)).toEqual([]);
+    for (const [i, cut] of cuts.entries()) {
+      const center = cut.bounds.center.subtract(cut.firstSegment.point);
+      const [x, y] = instances[i].position;
+
+      expect(Math.hypot(x - center.x / 10, y + center.y / 10)).toBeLessThan(0.12);
+    }
 
     expect(cuts).toHaveLength(pieces);
     for (const cut of cuts) expect((Math.abs(cut.area) * pieces) / (Math.PI * 600 ** 2)).toBeCloseTo(1, 3);
@@ -112,6 +132,22 @@ describe('Learning and desk geometry', () => {
     expect(build('G43', { radius: 18, side: 25 })).toBeNull();
   });
 
+  test('pairs matching tiles and aligns the left edges of the rods', () => {
+    const memory = build('G43', { pairs: 7 })!;
+    const tiles = previewParts(memory);
+
+    for (let i = 0; i < 7; i++) {
+      const [x, y] = tiles[i].kit!.pose.position;
+      const [otherX, otherY] = tiles[i + 7].kit!.pose.position;
+
+      expect(otherY).toBe(y);
+      expect(otherX - x).toBeGreaterThan(tiles[i].width);
+    }
+    for (const rod of previewParts(build('G44', { rods: 7, unit: 13 })!)) {
+      expect(rod.kit!.pose.position[0]).toBeCloseTo(rod.width / 2);
+    }
+  });
+
   test('the rods increase by exactly one unit each', () => {
     const cuts = build('G44', { rods: 4, unit: 13 })!.cut.map(path);
 
@@ -119,7 +155,14 @@ describe('Learning and desk geometry', () => {
   });
 
   test('the front and back share mirrored hole positions', () => {
-    const cuts = build('G45', { holes: 4 })!.cut.map(path);
+    const result = build('G45', { holes: 4 })!;
+    const [front, back] = previewParts(result);
+    const cuts = result.cut.map(path);
+
+    expect(front.sheets[0].contours).toHaveLength(5);
+    expect(back.sheets[0].contours).toHaveLength(5);
+    expect(back.kit!.pose.rotation).toEqual([0, 1, 0, 0]);
+    expect(front.kit!.pose.position[2] - back.kit!.pose.position[2]).toBe(front.depth);
 
     expect(cuts).toHaveLength(10);
     for (let i = 0; i < 8; i += 2) {
@@ -131,7 +174,10 @@ describe('Learning and desk geometry', () => {
   });
 
   test('divider tabs step down by one interval, even across rows', () => {
-    const cuts = build('G46', { height: 108, tabs: 5 })!.cut.map(path);
+    const result = build('G46', { height: 108, tabs: 5 })!;
+    const cuts = result.cut.map(path);
+
+    expect(previewParts(result).map((p) => p.kit!.pose.position[2])).toEqual([2.25, 1.75, 1.25, 0.75, 0.25]);
 
     cuts.forEach((cut, i) => {
       const tab = cut.segments.find((s) => s.point.x === cut.bounds.right)!;
