@@ -31,10 +31,27 @@ const vector = (value: unknown, dimensions: number) =>
   value.length === dimensions &&
   value.every((n) => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 100000);
 
+function validPose({ name, position, rotation }: Pick<RecipePart, 'name' | 'position' | 'rotation'>) {
+  return (
+    validName(name) &&
+    vector(position, 3) &&
+    vector(rotation, 4) &&
+    Math.abs(Math.hypot(...rotation) - 1) < 1e-5
+  );
+}
+
 export function validPart(part: RecipePart): boolean {
   return (
     !!part &&
-    validName(part.name) &&
+    validPose(part) &&
+    (part.panels === undefined ||
+      (!part.bend &&
+        Array.isArray(part.panels) &&
+        part.panels.length > 0 &&
+        part.panels.length <= maxParts &&
+        part.panels.every(
+          (panel) => panel && validPose(panel) && typeof panel.d === 'string' && /^M.*Z$/i.test(panel.d),
+        ))) &&
     (part.stitchMm === undefined || (Number.isFinite(part.stitchMm) && part.stitchMm > 0 && part.stitchMm <= 0.54)) &&
     (part.bend === undefined ||
       (!!part.bend &&
@@ -48,9 +65,6 @@ export function validPart(part: RecipePart): boolean {
     part.cuts.length > 0 &&
     part.cuts.length <= maxCuts &&
     part.cuts.every((index) => Number.isInteger(index) && index >= 0 && index < maxCuts) &&
-    vector(part.position, 3) &&
-    vector(part.rotation, 4) &&
-    Math.abs(Math.hypot(...part.rotation) - 1) < 1e-5 &&
     Number.isFinite(part.thickness) &&
     part.thickness > 0 &&
     part.thickness <= 1000 &&
@@ -241,6 +255,7 @@ export function recordRecipeKit(
     name: label,
     opacity,
     packingAngle,
+    panels,
     position,
     rotation,
     stitchMm,
@@ -255,7 +270,7 @@ export function recordRecipeKit(
     );
 
     owner.get(cuts[0])!.parts.push({
-      ...(template ? { bend, stitchMm } : {}),
+      ...(template ? { bend, panels, stitchMm } : {}),
       color,
       cuts,
       name: label,

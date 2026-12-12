@@ -176,6 +176,11 @@ it.each([
 
 it.each([
   { thickness: -1 },
+  { stitchMm: 0.55 },
+  { panels: [] },
+  { panels: [{ ...part, d: 'M0 0H10V10' }] },
+  { panels: [{ ...part, d: 'M0 0H10V10Z', rotation: [0, 0, 0, 0] }] },
+  { panels: [{ ...part, d: 'M0 0H10V10Z' }] }, // Valid faces are still forbidden on non-template pages.
   { position: ['0', 1, 2] },
   { rotation: [0, 0, 1, 1] },
   { color: 'red' },

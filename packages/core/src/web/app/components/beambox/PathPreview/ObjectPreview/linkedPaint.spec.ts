@@ -95,6 +95,25 @@ it('links the tiger nose by outline and keeps its layer, the library and extra c
   expect(decode(encode({ ...red, layerColors: { bad: 'red' } }))).toBeNull();
 });
 
+it('paints all original panels sharing one flat outline and leaves a free copy independent', async () => {
+  const { parts } = await tiger('hexa');
+  const first = parts[0];
+  const other = { ...first, id: first.id + '/panel/1' };
+  const project = projectFor([first, other], '', 'Panels');
+  const copy = { ...place(other, [30, 0, 0]), color: '#00ffff' };
+
+  project.assemblies[0].instances.push(copy);
+
+  const piece = { count: 6, layer: 'Cut', sourceId: first.kit!.pathIds![0], start: 0 };
+  const linked = (state: Project) => linkedPaint(local, first.canvasId, [piece], [first, other], state);
+  const blue = saved(linked(project).change(0, '#0000ff'));
+
+  expect(blue.assemblies[0].instances.map(({ color }) => color)).toEqual(['#0000ff', '#0000ff', '#00ffff']);
+  expect(linked(blue).appearance.pieceColors.get(0)).toBe('#0000ff');
+  blue.assemblies[0].instances[0].color = '#00ff00';
+  expect(linked(blue).appearance.pieceColors.has(0)).toBe(false);
+});
+
 it('isolates two Cut layers on separate canvases and leaves unlinked artwork session-local', async () => {
   const { ids, link, parts, project } = await tiger('beamo');
 

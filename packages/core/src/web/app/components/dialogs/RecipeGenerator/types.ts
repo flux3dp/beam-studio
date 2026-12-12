@@ -91,6 +91,8 @@ export interface RecipePart {
   opacity?: number;
   /** Clockwise rotation applied when packing a featured drawing, in radians. */
   packingAngle?: number;
+  /** Preview faces in reference scene units relative to the first cut's initial move. */
+  panels?: Array<Pick<RecipePart, 'name' | 'position' | 'rotation'> & { d: string }>;
   /** XYZ in mm. */
   position: [number, number, number];
   /** Unit quaternion XYZW. */

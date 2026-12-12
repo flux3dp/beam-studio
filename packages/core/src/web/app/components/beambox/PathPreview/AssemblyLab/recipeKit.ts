@@ -1,3 +1,5 @@
+import { SVGPathData as SVG } from 'svg-pathdata';
+
 import { ORIGINAL_LAYER_ATTR } from '@core/app/svgedit/layer/layerNames';
 import {
   cutAttribute,
@@ -127,7 +129,8 @@ async function assemble(pages: Page[], read: ReadPath, firstCanvasId: string): P
 
   if (
     pages.some(({ data }, i) => data.page !== i || data.pages !== pages.length || data.name !== name) ||
-    pages.reduce((total, page) => total + page.data.parts.length, 0) > maxParts
+    pages.reduce((total, page) => total + page.data.parts.reduce((n, part) => n + (part.panels?.length ?? 1), 0), 0) >
+      maxParts
   ) {
     return null;
   }
@@ -211,7 +214,7 @@ async function assemble(pages: Page[], read: ReadPath, firstCanvasId: string): P
         }
       }
 
-      sources.push({
+      const source: Source = {
         canvasId,
         group: false,
         id: key + '/' + part.cuts[0],
@@ -225,7 +228,40 @@ async function assemble(pages: Page[], read: ReadPath, firstCanvasId: string): P
         },
         layers: [{ art, color, material: opacity === undefined ? 'wood' : 'acrylic', opacity, outlines, thickness }],
         name: part.name,
-      });
+      };
+
+      if (!part.panels) {
+        sources.push(source);
+        continue;
+      }
+
+      // A folded net or shared cut is verified once as a whole. Restore each
+      // face to packed coordinates so its UVs still sample the original art.
+      if (!data.canvasId) return null;
+
+      const start = new SVG(outlines[0].d).toAbs().commands[0];
+
+      if (start.type !== SVG.MOVE_TO) return null;
+
+      const cos = Math.cos(part.packingAngle ?? 0);
+      const sin = Math.sin(part.packingAngle ?? 0);
+
+      try {
+        for (const [i, panel] of part.panels.entries()) {
+          const d = new SVG(panel.d).toAbs().matrix(cos, sin, -sin, cos, start.x, start.y).encode();
+          const outline = { ...outlines[0], d };
+
+          sources.push({
+            ...source,
+            id: source.id + '/panel/' + i,
+            kit: { ...source.kit!, pose: { position: panel.position, rotation: panel.rotation } },
+            layers: [{ ...source.layers[0], outlines: [outline] }],
+            name: panel.name,
+          });
+        }
+      } catch {
+        return null;
+      }
     }
 
     if (paths.size) return null;
