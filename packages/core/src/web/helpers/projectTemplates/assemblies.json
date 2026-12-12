@@ -284,18 +284,18 @@
     "scraps": [35],
     "parts": [
       {"cuts": [1, 0, 2], "name": "Carved front frame", "position": [0.023, -13.5, 166.72], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 2.98, "color": "#49352a"},
-      {"cuts": [8, 3, 4, 5, 6, 7, 9], "name": "Rear frame", "position": [-0.03, 13.5, 166.52], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 2.98, "color": "#825934"},
+      {"cuts": [8, 3, 4, 5, 6, 7, 9], "name": "Rear frame", "position": [-0.03, 13.5, 166.518], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 2.98, "color": "#825934"},
       {"cuts": [10, 11], "name": "Clock face support", "position": [0, 0, 147.02], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 2.98, "color": "#49352a"},
       {"cuts": [12], "name": "Dial backing", "position": [0, -2.98, 147.02], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 2.98, "color": "#bf8c3e"},
       {"cuts": [36], "name": "Outer dial ring", "position": [0, -5.96, 147.02], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 2.98, "color": "#ecc16a"},
       {"cuts": [37], "name": "Sun dial", "position": [0, -5.96, 147.02], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 2.98, "color": "#ecc16a"},
-      {"cuts": [23, 22], "name": "Top", "position": [0, 0, 240.16], "rotation": [0.0, 0.0, 0.70710678, 0.70710678], "thickness": 2.98, "color": "#302620"},
-      {"cuts": [34], "name": "Base", "position": [0, 1.5, 53.895], "rotation": [0.0, 0.0, 1.0, 0.0], "thickness": 2.98, "color": "#302620"},
-      {"cuts": [24, 25, 26, 27, 28], "name": "Right wall", "position": [98.5, 0, 147.02], "rotation": [0.5, 0.5, 0.5, 0.5], "thickness": 2.98, "color": "#49352a"},
-      {"cuts": [29, 30, 31, 32, 33], "name": "Left wall", "position": [-98.5, 0, 147.02], "rotation": [0.70710678, 0.0, -0.70710678, 0.0], "thickness": 2.98, "color": "#49352a"},
-      {"cuts": [19, 13, 14, 15, 16, 17, 18], "name": "Crown", "position": [0.28, 6.15, 264.87], "rotation": [0.5, -0.5, 0.5, 0.5], "thickness": 2.98, "color": "#d9a34e"},
-      {"cuts": [20], "name": "Right scroll", "position": [122.445, -7.855, 147.73], "rotation": [0.5, -0.5, 0.5, 0.5], "thickness": 2.98, "color": "#ecc16a"},
-      {"cuts": [21], "name": "Left scroll", "position": [-122.439, -7.86, 148.885], "rotation": [0.5, 0.5, -0.5, 0.5], "thickness": 2.98, "color": "#ecc16a"}
+      {"cuts": [23, 22], "name": "Top", "position": [0, 0, 240.135], "rotation": [0.0, 0.0, 0.70710678, 0.70710678], "thickness": 2.86, "color": "#302620"},
+      {"cuts": [34], "name": "Base", "position": [0.002, 1.5, 53.895], "rotation": [0.0, 0.0, 1.0, 0.0], "thickness": 2.94, "color": "#302620"},
+      {"cuts": [24, 25, 26, 27, 28], "name": "Right wall", "position": [98.5, -0.005, 147.02], "rotation": [0.5, 0.5, 0.5, 0.5], "thickness": 2.94, "color": "#49352a"},
+      {"cuts": [29, 30, 31, 32, 33], "name": "Left wall", "position": [-98.5, 0, 147.02], "rotation": [0.70710678, 0.0, -0.70710678, 0.0], "thickness": 2.94, "color": "#49352a"},
+      {"cuts": [19, 13, 14, 15, 16, 17, 18], "name": "Crown", "position": [0.28, 6.15, 264.895], "rotation": [0.5, -0.5, 0.5, 0.5], "thickness": 2.95, "color": "#d9a34e"},
+      {"cuts": [20], "name": "Right scroll", "position": [122.45, -7.855, 147.7295], "rotation": [0.5, -0.5, 0.5, 0.5], "thickness": 2.93, "color": "#ecc16a"},
+      {"cuts": [21], "name": "Left scroll", "position": [-122.444, -7.86, 148.8855], "rotation": [0.5, 0.5, -0.5, 0.5], "thickness": 2.93, "color": "#ecc16a"}
     ]
   },
   "basketball-flame-sign": {
