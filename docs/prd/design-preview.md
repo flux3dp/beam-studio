@@ -1,0 +1,126 @@
+# Design and Preview
+
+| Field | Value |
+| --- | --- |
+| Status | Implemented locally on simon. Canvas navigation and acrylic checked in Chrome and Cypress Electron on 2026-12-13. Physical validation pending |
+| Author | Codex for Simon |
+| Created | 2026-12-12 |
+| Target product | Beam Studio desktop and web, non-phone editor |
+| Owner area | Editor / Preview |
+| Related code | `packages/core/src/web/app/components/beambox/{TopBar,PathPreview,SvgEditor}`, `packages/core/src/web/helpers/contour/detectContours.ts`, `packages/core/src/web/app/stores/cameraPreview.ts`, `packages/core/src/web/app/svgedit/canvases/{canvasManager,canvasLock}.ts`, `packages/core/src/web/app/svgedit/layer/layer.ts` |
+
+## Summary
+
+Offer a quick look at the finished object and a separate inspection of machine motion from the same document. A design preview should work before a machine is chosen. Show 3D as an approximation with explicit material and thickness. Keep execution exclusively on the existing job path.
+
+## Background & current state
+
+Before this change, `TopBar/TopBar.tsx` grouped a preview icon with framing and `TopBar/PathPreviewButton.tsx` required device discovery on web. Opted-in web sessions use the local planner for supported paths. Discovery enables complete task generation. `SvgEditor/SvgEditor.tsx` retains the design DOM while mounting preview in CanvasMode.PathPreview. `PathPreview/PathPreview.tsx` starts conversion on mount, manages its own camera and assumes fixed playback and sidebar dimensions. `helpers/contour/detectContours.ts` exposes local Swiftray ONNX detection when available.
+
+## Goals & non-goals
+
+Make the edit/inspect boundary visible. Reuse artwork coordinates and provide a quick path to timing, travel and job controls. Protect interactivity when generating a mesh. Do not simulate laser energy, exact kerf, engraving depth, burn chemistry, 3D inner engraving, tool safety, or predict the final color of stock. No machine protocol or document format change.
+
+## Scenarios and acceptance criteria
+
+1. Open a nonempty 2D design. At the right of the top bar find Design / Preview, document settings, machine, framing and start in order. Keep model-specific focus alongside framing and history beside start. Select Preview and return via Design, Escape or the back action. Design zoom, placement, artwork and history survive. An empty canvas stays in Design. Phones and unsupported WebGL retain their existing entry policy.
+2. On web with no discovered machine, open Preview and inspect 3D. Paths uses a compatible local worker, or explains its machine requirement when unavailable. With a supported desktop backend select Paths. Inspect total time, seek, change speed, show travel and invert, then exit. Path export starts only on demand. Switching away during preparation must never cause late navigation, submission or stale output.
+3. Draw a cut silhouette with a nested hole, a separate piece and an offset filled mark. Rotate and zoom. Pieces have sides, negative space stays open, and marks keep their design position. An open stroke alone must not create a solid. An image alone appears on a proportional flat surface, including its aspect ratio. Hidden art stays absent.
+4. Choose a supported preset and inspect the suggested stock. Change the preview finish, thickness or layer-color view, then return to Design. No layer, material setting or output changes.
+5. With a completed aligned camera photo and local recognition available, request the camera stock. A detected contour is positioned in bed coordinates and tinted by its interior mean photo color. No image is persisted, exported, or sent to a remote inference service. Failure, no photo, no usable contour or unsupported backend leaves a usable art-based preview.
+6. Enter and exit repeatedly on a dense design. The interface remains operable during generation. A stale or failed task cannot replace a newer result. Unavailable geometry gives an understandable recovery, and Paths stays reachable.
+7. In 3D inspect a filled mark, text and a grayscale raster inside a cut plaque. Toggle Engraving relief and orbit. The light-facing inner wall brightens, the opposite inner wall darkens and the unmarked field remains flat. Repeat on a bitmap without cuts, then change finish, thickness, layer colors and camera stock. Only the top face carries relief. The same artwork retains its location, the cut holes stay open, and white and transparent pixels do not carve. Cut-only and print-only documents need no relief switch. If mask creation fails, keep the original flat preview. Exiting during setup cancels work.
+
+8. Open a multi-canvas drawing with different names, layer content and a blank canvas. Inside Preview, choose by name or step with the adjacent buttons. Keep the current preview mode, refresh the object or playback for the selected canvas, and cancel obsolete work. A blank canvas shows an empty state with navigation. Design resumes on the selected canvas without an undo step. Single-canvas and inner engraving workspaces keep their existing layout. Respect canvas locks during job preparation and transfer.
+9. Choose Acrylic in 3D. Orbit to see glossy reflections. Select a black or colored sample, then vary transparency from 0 to 100%. At maximum, show untinted clear stock with visible edges, reflections and background transmission. Keep engraving frosted white on every acrylic color with or without relief. Layer colors can temporarily override marks. Preserve the choices per canvas within this preview session. Returning to Design does not modify layer output settings.
+
+## Must not change
+
+Paths below are relative to `packages/core/src/web/app/components/beambox/` unless noted.
+
+- `apps/app/webpack.config.js` renderer output — Electron main editor, auxiliary views, existing worker entries and lazy chunks keep the same filenames, public path and chunk namespace. Resolve the global object in both a renderer and a dedicated worker.
+- `TopBar/TopBar.tsx` and its styles — the editor shell retains desktop tabs, web toolbar fitting, file name, drag regions and device discovery. Document, machine, focus, frame, start and job history keep their handlers and disabled reasons.
+- `TopBar/StandardToolbar/useWebToolbarLayout.ts` — TopBar must continue to allocate space to machine labels independently from the leading mode switch.
+- `TopBar/GoButton.tsx` — TopBar keeps its device, mode and busy checks, F2 behaviour and submission flow. Name the enclosing Preview workspace when disabled.
+- `apps/web/cypress/support/{commands.ts,Icommand.d.ts,taskPath.ts}` — the path preview, DPI and auto-shrink suites keep their original toolpath assertions and wait for Paths to be ready. Existing commands retain their signatures.
+- `TopBar/PathPreviewButton.tsx` and module stylesheet — TopBar retains the existing preview ID, WebGL and phone policy, and clears selection on valid entry only. Web device gating moves to Paths.
+- `PathPreview/index.tsx` — SvgEditor retains the existing CanvasMode lifecycle, shortcut and left rail exit contract. Inner engraving keeps its existing path view.
+- `PathPreview/PathPreview.tsx` and module stylesheet — preview shell preserves path conversion, indexed start placement, camera controls, timeline semantics and submission gating.
+- `PathPreview/SidePanel.tsx` and module stylesheet — PathPreview preserves action IDs, disabled states, display units, estimates and exit.
+- `PathPreview/PathPreview.tsx` task preparation — the viewer and Start Here retain original binary bytes, sparse events and stride-9 data for slicing. Only the execution context for parsing, timing and vertex generation changes.
+- `PathPreview/sliceFcode.ts` FcodeTask type — PathPreview and sliceFcode callers retain record indexing, event order, exact original byte offsets and resume output when using transferred typed arrays.
+- `app/lang/en.ts`, `app/lang/zh-tw.ts` and corresponding language types — existing consumers retain all existing keys and formatting.
+
+- `PathPreview/ObjectPreview/{snapshot.ts,index.tsx,scene.ts,materials.ts,model.worker.ts,runModel.ts,types.ts}` — the 3D inspector keeps its SVG transforms and clipping, geometry worker, camera coordinates, flat color fallback, cancellation and disposal. Paths and job export never consume the relief data.
+- `apps/web/cypress/e2e/top-bar/design-preview.spec.ts` — offline mode continues to exercise the existing Design and Paths controls with no dependency on a local device.
+
+- `app/svgedit/canvases/canvasManager.ts` — the Design chooser, shortcuts, history and generators keep the draw-only switch and document edit guards. Only the Preview chooser can navigate in preview mode. Never switch during an active output lock.
+- `PathPreview/Preview.module.scss` — keep 3D, Paths, Assembly Lab and each inspector reachable on narrow windows and when canvas names are long.
+- `PathPreview/PathPreview.tsx` — the normal task loader and send flow hold the source canvas until asynchronous reads complete. Preserve local cancellation, machine availability checks, send state and variable-text handling.
+- `ObjectPreview/ObjectPreview.module.scss` — regular stock and camera controls keep their layout and scrolling. Acrylic controls only change the local appearance.
+- `ObjectPreview/relief.ts` and its worker — retain the existing normal map for varying coverage and skip relief for constant fields. Keep uniform coverage for flat acrylic engraving, including an entirely white image.
+- `app/svgedit/layer/layer.ts`, `setPointerEventsInheritance` — `LayerManager.buildLayersFromDom` must retain inline typography, paint and visibility when rebuilding a document during canvas creation and resync. Descendants still inherit pointer events.
+- `LayerManager.createLayer` and blank layer creation during load — new layers retain their title, selection behaviour and pointer event inheritance.
+- `app/svgedit/canvases/canvasManager.spec.ts` and `PathPreview/index.spec.tsx` — preserve tests of editing guards, history, availability and workspace mode transitions.
+- `PathPreview/PathPreview.spec.tsx` — the existing asynchronous preparation, stale response and send guard scenarios continue to exercise the class with simulated devices.
+- `.agents/skills/path-preview/SKILL.md` — keep routing and playback details current with the preview shell.
+
+## Design
+
+Use the existing ordered canvas registry and layer manager. Remount task and model work by stable canvas ID. Retain only small appearance values in the preview shell, never a previous canvas's GPU resources, camera result or job. Treat names as display text. Empty or muted canvases do not start an export. Use a separate preview navigation entry point while normal edit commands stay disabled. Fit the path view below the measured navigation height, including wrapped controls. On return to Design, keep the last displayed canvas.
+
+Use physical light transmission for clear acrylic. A softly lit support plane gives the viewer a reference behind the stock. View-dependent highlights, a polished edge and the independent engraving mask keep the shape visible at 100% transparency. Optical settings update on demand, without new geometry or mask workers. Camera stock uses its measured color. Layer colors remain an explicit diagnostic override.
+
+Keep the global mode switch in the dark top bar, and 3D / Paths inside the preview over the viewport. Use one visual hierarchy for the two inspectors. Group time, playback speed and seeking together in Paths. Use explicit view reset and material controls for 3D. Keep a local camera independent of the document transform. Switching views releases inactive work. React Activity retains the finished mesh and inspector values within one preview session. Returning to Design drops that cache. Above 1040 CSS pixels, the switch shows icons and text. Intermediate widths use labels, then icons with accessible names below 768 pixels.
+
+## Data contracts
+
+Read a session-only snapshot of visible SVG art. Keep geometry and texture in the same design units, using ten SVG units per millimeter. Closed unfilled outlines represent potential cuts. The worker normalizes transformed paths, approximates curves, nests rings with even-odd fill and extrudes a unit-depth mesh. Filled art, embedded images, text, dashed and open marks supply the surface. Without cuts, the design bounds provide the stock size. Known preset keys in `app/constants/presetNames.ts` supply the initial finish and thickness, with a 3 mm wood fallback. The inspector offers wood, acrylic, cardboard, leather, metal and slate. Its 0.1–50 mm thickness range only changes the rendered mesh. Convert contours into mesh positions with bed-aligned texture coordinates. Treat photographic stock as optional input via the camera store and the local contour helper. Camera mode uses a local Swiftray model and a completed photo, maps image pixels to the model bed, favors overlapping contours, and averages nontransparent pixels within the selected mask. Camera mode shows the full blank with cut lines overlaid. Turn it off to isolate the cut pieces. The color artwork stays in the renderer. The optional camera photo and engraving mask cross the 3D worker boundary as transferable bitmaps. Geometry and a compact, transferable RGBA relief map return to the renderer. Vector coverage is independent of layer color. Images contribute alpha-weighted darkness. Use filled geometry, text, images and engraving strokes for the mask. Keep candidate cuts and printing flat. Use the same artwork UVs for camera stock and design stock.
+
+Show one Paths action. Use the shared Swiftray vector and engraving planners for compatible web previews under the 2.0 preference. Separate active scan distance from contour distance on mixed jobs. See [measured parity](../analysis/wasm-path-parity.md). Keep the existing FCode/GCode pipeline authoritative for machine tasks. `PathPreview/prepareTask.worker.ts` parses an immutable Blob and computes timing, travel, legend and draw arrays. Transfer original FCode, offsets, double precision records and times, and float draw vertices. Keep sparse events intact for Start Here. The existing backend export and variable-text scene preparation retain their progress dialogs. The local parser uses the playback strip for progress, so the user can exit without waiting. On exit terminate our workers and ignore late backend responses. A running external conversion or ONNX call may still finish in the backend.
+
+## Performance and packaging
+
+Lazy-load 3D, keep mesh construction, contour sampling and large pixel loops off the main thread, yield during DOM extraction, cap texture dimensions and geometry complexity, dispose workers, bitmaps, GPU materials, buffers and listeners on exit. Bound artwork to a 2048 px texture edge, 15,000 elements, 64 million markup characters and 60,000 sampled points. Yield between DOM reads after a 6 ms budget. Time out model workers after 30 seconds. Average the camera mask on an offscreen canvas up to 768 px. Cap rendering at 2× pixel density. Render on change. Keep supporting resources local. No additional backend requirement for art-only 3D.
+
+The mask is capped at 1536 pixels on its long edge. Compute gradients once per model in the dedicated worker. On the GPU, rotate the resulting tangent slopes into view space before material lighting. A constant mask uses a scalar coverage in the range 0–1, without a slope texture or a relief switch. Relief needs no per-frame pixel loops, geometry subdivision or extra render pass. Transmissive acrylic uses Three.js's refraction pass with a procedural background. Opaque materials skip that pass. Update uniforms and redraw on demand. Relief starts enabled when a map is available and simulates appearance without claiming measured depth.
+
+## Rollout
+
+Land the mode shell and visual hierarchy together with the local preview, tests and copy. Verify the web and Electron builds separately. Complete remaining locale translations before PR.
+
+## Open decisions
+
+1. ~~Which view opens first?~~ 2026-12-12. Default to 3D for ordinary 2D artwork so disconnected users can inspect it.
+2. ~~Should camera inference be automatic?~~ 2026-12-12. Use explicit opt-in to avoid unnecessary inference and ambiguous stock when several items are present.
+3. ~~How should shallow engraving read in 3D?~~ 2026-12-12. Bake normal slopes from a height mask. Displacement would require interior vertices on otherwise flat caps. Keep true geometry for cuts. At grazing angles, shading cannot produce physical occlusion or sidewalls.
+4. ~~How should Preview switching affect Design?~~ 2026-12-13. Resume Design on the displayed canvas, with that canvas's own layer selection. Store only appearance settings per canvas until leaving Preview.
+5. ~~What does full transparency mean?~~ 2026-12-13. At 100% use clear untinted acrylic with visible polished surfaces and frosted engraving. Moving the slider back restores the previous tint. Choosing a tint from clear starts opaque. Changing tints at a partial setting preserves the percentage.
+
+## Risks & follow-ups
+
+Complex clipping paths, symbol instances and substituted fonts may differ from the exporter. Independent marks outside every cut outline are clipped to the previewed pieces. Open a real task in Paths to inspect them. Cut intent is inferred. A closed score can look like a cut. Mark this in the inspector. Model coverage and glare affect camera estimates. Retain a design-only fallback and avoid claims of actual cut quality. Evaluate additional stock finishes after physical comparisons.
+
+## Test plan
+
+Scenarios 8–9 use canvas manager and shell tests, material tests, browser interaction tests and rendered WebGL comparisons. Verify black, clear, partial tint, relief off, a contrasting layer color, switching in both directions, empty content and single-canvas regressions.
+
+Map scenarios 1–2 to top bar, mode shell and path panel tests plus a desktop and web smoke run. Map 3–5 to geometry, coordinate, texture, material and contour fixtures. Map 6 to dense input, cancellation and repeated mode changes. Verify screenshots at narrow and desktop widths. Do not start a physical job.
+
+For scenario 7 use a synthetic height step, transparency and gradients in unit tests. Compare on/off captures at matching orbit and zoom in web and Electron. Check cancellation, return to Design and no switch for cut-only artwork.
+
+## Verification on 2026-12-13
+
+- 59 Jest suites passed with 487 tests and 33 snapshots. These include preserving styles and history, isolated canvas switching, output locks, failed preparation, pending uploads, material selection, relief, model geometry, workspace and toolbar behaviour.
+- Five Cypress tests passed in headless Electron using the local web editor. Navigating between 40 mm and 20 mm squares kept Vector estimate open and updated the distance from 160 mm to 80 mm and back to 160 mm. Returning to Design selected the displayed canvas. The empty middle canvas showed navigation without an inspector.
+- Chrome rendered a 135 × 91 mm plaque with a cut contour, two holes, an open stroke, text and filled art, and a separate 75 × 75 mm black acrylic tag. Verified 0%, 1%, 50% and 100% transparency, switching by name and arrows, and preserved typography and artwork on return. Changing tint, transparency and relief on the same canvas created no additional model worker. Verified the compact navigation at 920 × 680 and the full layout at 1380 × 880.
+- A 160 × 100 mm grayscale bitmap was inspected on clear and black stock. White and transparent source pixels retained the stock, with increasing frosting for darker pixels. The uniform filled rectangle preview used flat coverage and no relief control. No physical stock was processed. Machine preparation and upload locks used simulated services.
+
+## Verification on 2026-12-12
+
+- 44 Jest suites covering TopBar and PathPreview passed, with 332 tests and 33 snapshots. They include hole nesting, coordinate transforms, mean color, typed-array transfer, cancellation and byte-identical resume slices.
+- The two scenarios in `apps/web/cypress/e2e/top-bar/design-preview.spec.ts` passed in headless Electron with the web editor offline. Chrome checks included 601, 768 and 1380 px windows, a 120 × 60 mm bitmap, a 135 × 91 mm plaque and a second case with 960 holes. Switching views retained 7 mm thickness and layer colors. Escape restored the unmodified source layer.
+- On web, a simulated discovery event let the editor request real task data from the installed FLUXGhost. Playback, seeking, inversion, travel display and return to the model were exercised. On macOS Electron, local Swiftray 1.5.0 converted the same test art. Estimates differ between engines. No machine received a job.
+- A synthetic 1000 × 937 px photo in Electron exercised local ONNX, contour mapping and mask sampling. An approximately 178 × 122 mm blank returned 176.8 × 121.27 mm and its expected #cb925e color. Real camera accuracy remains unmeasured.
+- Relief on web and macOS Electron was exercised with a cut plaque, a bitmap, layer colors, an ONNX-derived blank and re-entry from Paths. One worker served all toggles and camera orbit changes on the plaque. Chrome skipped relief on cut-only, print-only and white artwork. Simulated bitmap failure retained the flat preview, and rapid cancellation returned to Design.
+- A 200 × 200 mm test bitmap with 625 circles produced a 1536 × 1536 relief map (9 MiB before GPU mipmaps). One Chrome worker round trip took 221 ms including model geometry and the transfer. This excludes SVG capture, browser image decoding, GPU upload and the first draw. It is a single local observation, not a frame time or benchmark target.

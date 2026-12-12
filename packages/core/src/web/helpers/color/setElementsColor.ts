@@ -6,7 +6,24 @@ import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 const endByLayerSymbol = Symbol('end by_layer');
 const endByColorSymbol = Symbol('end by_color');
 
-// TODO: add test
+// On file open a group may supply the only fill declaration on a cut outline.
+// Read the nearest declaration without depending on a mounted, visible SVG.
+function groupPaint(element: Element, key: 'fill' | 'fill-opacity') {
+  let current: Element | null = element;
+
+  while (current) {
+    const value = (current as SVGElement).style?.getPropertyValue(key) || current.getAttribute(key);
+
+    if (value && value !== 'inherit') return value;
+
+    current = current.parentElement;
+
+    if (current?.localName !== 'g' || current.classList.contains('layer')) break;
+  }
+
+  return null;
+}
+
 const setElementsColor = (elements: Element[], color: string, isFullColor = false): Promise<void> => {
   const descendants: Array<Element | typeof endByColorSymbol | typeof endByLayerSymbol> = [...elements];
   let svgByColor = 0;
@@ -21,12 +38,14 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
     } else if (elem === endByLayerSymbol) {
       isWireFrame = false;
     } else {
-      const attrStroke = elem.getAttribute('stroke');
-      const attrFill = elem.getAttribute('fill');
-      const attrFillOpacity = elem.getAttribute('fill-opacity');
+      if (elem.nodeType !== 1) continue;
 
       if (CanvasElements.colorfulElems.includes(elem.tagName)) {
         if (!isFullColor) {
+          const attrStroke = elem.getAttribute('stroke');
+          const attrFill = groupPaint(elem, 'fill');
+          const attrFillOpacity = groupPaint(elem, 'fill-opacity');
+
           // remove stroke for self drawn elements, set stroke color for imported elements
           if (elem.tagName === 'text') {
             elem.setAttribute('stroke-width', '2');
@@ -45,7 +64,7 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
 
           if (
             !['#fff', '#ffffff', 'none'].includes(attrFill?.toLowerCase() ?? '') &&
-            attrFillOpacity !== '0' &&
+            Number.parseFloat(attrFillOpacity ?? '1') !== 0 &&
             !isWireFrame
           ) {
             elem.setAttribute('fill', color);

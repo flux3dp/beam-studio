@@ -1,0 +1,246 @@
+import { fullColorModules, type LayerModuleType, UVModules } from '@core/app/constants/layer-module/layer-modules';
+import { type PresetName, presetNames } from '@core/app/constants/presetNames';
+import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
+import { dashShapes } from '@core/app/svgedit/dashes/pattern';
+import { getLayerGroupDisplayName } from '@core/app/svgedit/layer/layerNames';
+
+import { defaultTint, getFinish } from './materials';
+import type { Bounds, Matrix, Outline } from './types';
+
+const dpmm = 10;
+const textureLimit = 2048;
+const reliefLimit = 1536;
+const svgNS = 'http://www.w3.org/2000/svg';
+const serializer = new XMLSerializer();
+
+function includeBounds(el: SVGGraphicsElement, transform: DOMMatrix, box: Bounds) {
+  const { height, width, x, y } = el.getBBox();
+
+  for (const px of [x, x + width]) {
+    for (const py of [y, y + height]) {
+      const point = transform.transformPoint({ x: px, y: py });
+
+      box.x = Math.min(box.x, point.x);
+      box.y = Math.min(box.y, point.y);
+      box.width = Math.max(box.width, point.x);
+      box.height = Math.max(box.height, point.y);
+    }
+  }
+}
+
+function isHidden(el: SVGGraphicsElement) {
+  // The editor container itself has visibility:hidden while preview is open.
+  for (let node: Element | null = el; node && node.id !== 'svgcontent'; node = node.parentElement) {
+    if (node.matches('defs,clipPath,mask,symbol,pattern,[display="none"],[visibility="hidden"],[opacity="0"]')) {
+      return true;
+    }
+
+    if (node instanceof SVGElement && (node.style.display === 'none' || node.style.visibility === 'hidden')) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function textureElement(
+  source: SVGGraphicsElement,
+  transform: DOMMatrix,
+  color: string,
+  filled: boolean,
+  style: CSSStyleDeclaration,
+) {
+  const copy = source.cloneNode(true) as SVGGraphicsElement;
+
+  // Flatten the transform on a detached element. Do not consolidate live SVG transform lists.
+  copy.setAttribute('transform', transform.toString());
+  copy.removeAttribute('filter');
+  copy.removeAttribute('vector-effect');
+  copy.removeAttribute('style');
+  copy.removeAttribute('class');
+  for (const key of copy.getAttributeNames()) {
+    if (key.startsWith('data-')) copy.removeAttribute(key);
+  }
+
+  if (source.localName === 'text') {
+    copy.style.fontFamily = style.fontFamily;
+    copy.style.fontSize = style.fontSize;
+    copy.style.fontWeight = style.fontWeight;
+    copy.style.letterSpacing = style.letterSpacing;
+    copy.style.textAnchor = style.textAnchor;
+  }
+
+  if (source.localName !== 'image' && source.localName !== 'use') {
+    copy.setAttribute('fill', filled ? color : 'none');
+    copy.setAttribute('stroke', filled ? 'none' : color);
+
+    if (!filled) copy.setAttribute('stroke-width', '2');
+  }
+
+  return serializer.serializeToString(copy);
+}
+
+export async function snapshot(signal: AbortSignal) {
+  const root = document.querySelector<SVGSVGElement>('#svgcontent');
+  const inverse = root?.getCTM()?.inverse();
+
+  if (!root || !inverse) throw new Error('Missing canvas');
+
+  const bounds = { height: -Infinity, width: -Infinity, x: Infinity, y: Infinity };
+  const outlines: Outline[] = [];
+  const art: Array<Blob | string> = [];
+  const marks: Array<Blob | string> = [];
+  const defs = new Map<string, string>();
+  let printing = false;
+  let preset: PresetName | undefined;
+  let presetName = '';
+  let start = performance.now();
+  let bytes = 0;
+
+  for (const layer of root.querySelectorAll(
+    `g.layer${getCanvasLayerSelector()}:not([display="none"]):not([data-repeat="0"])`,
+  )) {
+    const config = presetNames[layer.getAttribute('data-configName') ?? ''];
+    const moduleId = Number(layer.getAttribute('data-module')) as LayerModuleType;
+    const print = config?.preset === 'printing' || fullColorModules.has(moduleId) || UVModules.has(moduleId);
+    const scoreLayer = layer.getAttribute('data-template-score') === '1';
+    const name = getLayerGroupDisplayName(layer, layer.getAttribute('data-canvas-id') || 'c0');
+    const color = layer.getAttribute('data-color') || '#333333';
+    const elements = layer.querySelectorAll<SVGGraphicsElement>(`${dashShapes},image,text,use`);
+
+    for (const item of elements) {
+      if (performance.now() - start >= 6) {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        signal.throwIfAborted();
+        start = performance.now();
+      }
+
+      if (isHidden(item)) continue;
+
+      const matrix = item.getCTM();
+
+      if (!matrix) continue;
+
+      // Chromium returns legacy SVGMatrix objects for getCTM, even with modern DOMMatrix types.
+      const transform = DOMMatrix.fromMatrix(inverse.multiply(matrix));
+      const style = getComputedStyle(item);
+      const filled =
+        style.fill !== 'none' && Number.parseFloat(style.fillOpacity) !== 0 && !/^rgba\(.+, 0\)$/.test(style.fill);
+
+      if (item.matches(dashShapes) && !filled && (style.stroke === 'none' || Number(style.strokeOpacity) === 0)) {
+        continue;
+      }
+
+      const href = item.getAttribute('href') ?? item.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+
+      if (item.localName === 'image' && !href?.startsWith('data:image/')) continue;
+
+      if (item.localName === 'use') {
+        if (!href?.startsWith('#')) continue;
+
+        const ref = document.getElementById(href.slice(1));
+
+        if (!ref) continue;
+
+        if (!defs.has(href)) defs.set(href, serializer.serializeToString(ref));
+      }
+
+      if (!preset || (config?.thicknessMm && !preset.thicknessMm)) {
+        preset = config;
+        presetName = layer.getAttribute('data-configName') ?? '';
+      }
+
+      const outline =
+        !scoreLayer &&
+        item.matches(dashShapes) &&
+        !filled &&
+        style.strokeDasharray === 'none' &&
+        config?.preset !== 'engraving';
+      let score = false;
+
+      if (outline) {
+        const { a, b, c, d, e, f } = transform;
+        const toMm = [a, b, c, d, e, f].map((value) => value / dpmm) as Matrix;
+
+        const path = shapePath(item);
+
+        // An open score is visible on polished stock too. Keep the path for the
+        // worker, which also recognises contours closed by coincident endpoints.
+        score = !/[zZ]/.test(path);
+        outlines.push({ d: path, layer: name, matrix: toMm, sourceId: item.id || undefined });
+      }
+
+      includeBounds(item, transform, bounds);
+
+      const xml = textureElement(item, transform, color, filled, style);
+
+      bytes += xml.length;
+
+      if (art.length >= 15000 || bytes > 64000000) throw new RangeError('Large artwork');
+
+      // Share large embedded data URLs between the two SVG blobs rather than encoding them twice.
+      const part = xml.length > 65536 ? new Blob([xml]) : xml;
+
+      art.push(part);
+
+      if (print) printing = true;
+      else if (!outline || score) marks.push(part);
+    }
+  }
+
+  const { height, width, x, y } = bounds;
+
+  if (!Number.isFinite(x + y + height + width)) throw new Error('Missing artwork');
+
+  const w = Math.max(4, width - x);
+  const h = Math.max(4, height - y);
+  const left = (x + width - w) / 2;
+  const top = (y + height - h) / 2;
+  const makeTexture = (items: Array<Blob | string>, mask = false) => {
+    // Eight samples per mm at normal sizes. The height field describes a soft bevel, not the color detail.
+    const scale = Math.min(mask ? 0.8 : 4, (mask ? reliefLimit : textureLimit) / Math.max(w, h));
+    const markup = [
+      `<svg xmlns="${svgNS}" viewBox="${left} ${top} ${w} ${h}" width="${Math.ceil(w * scale)}" height="${Math.ceil(h * scale)}" preserveAspectRatio="none"><defs>`,
+      ...defs.values(),
+      '</defs>',
+      // Layer colors identify operations. Only bitmap pixels should encode grayscale depth.
+      ...(mask
+        ? ['<style>[fill]:not([fill="none"]){fill:black} [stroke]:not([stroke="none"]){stroke:black}</style>']
+        : []),
+      ...items,
+      '</svg>',
+    ];
+
+    return new Blob(markup, { type: 'image/svg+xml' });
+  };
+
+  return {
+    artwork: { height: h / dpmm, width: w / dpmm, x: left / dpmm, y: top / dpmm },
+    engraving: marks.length ? makeTexture(marks, true) : undefined,
+    material: getFinish(preset?.material),
+    outlines,
+    printing,
+    texture: makeTexture(art),
+    thickness: preset?.thicknessMm ?? 3,
+    tint: defaultTint(presetName),
+  };
+}
+
+export async function decodeArtwork(blob: Blob, signal: AbortSignal) {
+  const image = new Image();
+  const url = URL.createObjectURL(blob);
+  const cancel = () => image.removeAttribute('src');
+
+  signal.addEventListener('abort', cancel, { once: true });
+  try {
+    image.src = url;
+    await image.decode();
+    signal.throwIfAborted();
+
+    return image;
+  } finally {
+    signal.removeEventListener('abort', cancel);
+    URL.revokeObjectURL(url);
+  }
+}

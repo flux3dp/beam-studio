@@ -110,6 +110,18 @@ describe('TopBar main menu keyboard order', () => {
     const banner = getByRole('banner', { name: 'Editor' });
 
     expect(buttonNames(banner)[0]).toBe(trigger);
+
+    const names = buttonNames(banner);
+    const start = names.indexOf('PathPreview');
+
+    expect(names.slice(start, start + 6)).toEqual([
+      'PathPreview',
+      'Document',
+      'SelectMachine',
+      'AutoFocus',
+      'Frame',
+      'Go',
+    ]);
     // the bar itself keeps the same content, the menu container stays outside it
     expect(getByTestId('top-bar-menu').nextElementSibling).toBe(container.querySelector('.top-bar'));
     expect(container.querySelector('.top-bar')).not.toContainElement(getByTestId('top-bar-menu'));

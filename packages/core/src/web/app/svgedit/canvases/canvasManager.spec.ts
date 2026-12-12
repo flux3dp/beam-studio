@@ -74,6 +74,8 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   },
 }));
 
+import { CanvasMode } from '@core/app/constants/canvasMode';
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { redo, undo } from '@core/app/svgedit/history/utils';
@@ -88,6 +90,7 @@ import {
   moveCanvas,
   renameCanvas,
   switchCanvas,
+  switchPreviewCanvas,
   withCanvasLocked,
 } from './canvasManager';
 import { getAppliedCanvasMask } from './mask';
@@ -128,6 +131,43 @@ const BACK_ID = 'c-mock-uuid-v4';
 const metadataText = () => document.querySelector('#svgcontent > metadata.beam-canvases')?.textContent ?? null;
 
 describe('canvasManager', () => {
+  test('preview navigates without enabling edits, modifying artwork, or crossing an output lock', async () => {
+    const svg = setUpDocument(['Cut']);
+    const text = document.createElementNS(NS, 'text');
+
+    text.setAttribute('style', 'letter-spacing: 12px; fill: red; pointer-events: all');
+    svg.querySelector('g')!.appendChild(text);
+
+    const next = addCanvas()!;
+    const history = mockStack.length;
+
+    expect(text.style.letterSpacing).toBe('12px');
+    expect(text.style.fill).toBe('red');
+    expect(text.style.pointerEvents).toBe('inherit');
+    expect(switchPreviewCanvas('c0')).toBe(false);
+
+    const source = svg.innerHTML;
+    const { mode } = useCanvasStore.getState();
+
+    useCanvasStore.setState({ mode: CanvasMode.PathPreview });
+    try {
+      expect(switchCanvas('c0')).toBe(false);
+      expect(addCanvas()).toBeNull();
+      expect(switchPreviewCanvas('missing')).toBe(false);
+      await withCanvasLocked(() => {
+        expect(switchPreviewCanvas('c0')).toBe(false);
+        expect(layerManager.getActiveCanvasId()).toBe(next);
+      });
+      expect(switchPreviewCanvas('c0')).toBe(true);
+      expect(layerNames()).toEqual(['Cut']);
+      expect(switchPreviewCanvas(next)).toBe(true);
+      expect(svg.innerHTML).toBe(source);
+      expect(mockStack).toHaveLength(history);
+    } finally {
+      useCanvasStore.setState({ mode });
+    }
+  });
+
   test('a legacy document is one canvas holding every layer, with no markup and no mask', () => {
     setUpDocument(['Cut', 'Star']);
 

@@ -36,6 +36,11 @@ import grid from '@core/app/actions/canvas/grid';
 import { guideLineDrawer } from '@core/app/actions/canvas/guideLines';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import rotaryAxis from '@core/app/actions/canvas/rotary-axis';
+import {
+  clearAssemblies,
+  detachAssemblies,
+  writeAssemblies,
+} from '@core/app/components/beambox/PathPreview/AssemblyLab/fileScene';
 import * as TutorialController from '@core/app/components/tutorials/tutorialController';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { CanvasElements } from '@core/app/constants/canvasElements';
@@ -167,6 +172,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // This function resets the svgcontent element while keeping it in the DOM.
   var clearSvgContentElement = (canvas.clearSvgContentElement = function () {
     setFileNotes(svgcontent, emptyNotes());
+    clearAssemblies(svgcontent);
     while (svgcontent.firstChild) {
       svgcontent.removeChild(svgcontent.firstChild);
     }
@@ -919,6 +925,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.prepareSvg = function (newDoc) {
     this.sanitizeSvg(newDoc.documentElement);
     detachFileNotes(newDoc.documentElement);
+    detachAssemblies(newDoc.documentElement);
 
     // convert paths into absolute commands
     const paths = newDoc.getElementsByTagNameNS(NS.SVG, 'path');
@@ -1807,7 +1814,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
     const scene = this.svgCanvasToString(opts);
 
-    return serializeFileScene(scene, svgcontent, opts);
+    return serializeFileScene(writeAssemblies(scene, svgcontent, opts), svgcontent, opts);
   };
 
   // Function: randomizeIds

@@ -1004,7 +1004,7 @@
       );
 
       // File notes contain JSON text. Drop any embedded markup before the scene is adopted.
-      if (node.nodeName === 'metadata' && node.classList.contains('beam-notes')) {
+      if (node.nodeName === 'metadata' && (node.classList.contains('beam-notes') || node.classList.contains('beam-assemblies'))) {
         node.replaceChildren(doc.createTextNode(node.textContent));
       }
 

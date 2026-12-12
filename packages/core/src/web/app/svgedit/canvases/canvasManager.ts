@@ -77,6 +77,23 @@ export const switchCanvas = (canvasId: string): boolean => {
 
   if (!canSwitchCanvas()) return false;
 
+  return showCanvas(canvasId);
+};
+
+/** Preview may navigate but must never unlock editing commands or a running export. */
+export const switchPreviewCanvas = (canvasId: string): boolean => {
+  if (useCanvasStore.getState().mode !== CanvasMode.PathPreview || isCanvasSwitchLocked() || isInnerEngravingActive()) {
+    return false;
+  }
+
+  if (canvasId === layerManager.getActiveCanvasId()) return true;
+
+  if (!getCanvases().some(({ id }) => id === canvasId)) return false;
+
+  return showCanvas(canvasId);
+};
+
+const showCanvas = (canvasId: string): boolean => {
   prepareCanvasChange();
 
   const switched = layerManager.setActiveCanvas(canvasId);

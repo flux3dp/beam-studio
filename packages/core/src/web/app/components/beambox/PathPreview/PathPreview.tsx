@@ -1075,14 +1075,19 @@ class PathPreview extends React.Component<Props, State> {
     const { height, width } = this.state;
     const { x: jobOriginX = 0, y: jobOriginY = 0 } = this.jobOrigin || {};
     const { machineHeight, machineWidth } = settings;
-    const scale = Math.min(width / machineWidth, height / machineHeight) * 0.95;
+    // Fit the bed below the floating controls, including when the canvas picker
+    // wraps onto a second row. Inner engraving has no preview navigation.
+    const navigation = document.getElementById('preview-navigation');
+    const inset = navigation ? Math.min(height * 0.35, navigation.offsetTop + navigation.offsetHeight) : 0;
+    const scale = Math.min(width / machineWidth, (height - inset) / machineHeight) * 0.95;
+    const centerY = -machineHeight / 2 + jobOriginY + inset / (2 * scale);
     const cameraHeight = 300;
     let newFovy = 2 * Math.atan(height / (2 * cameraHeight * scale));
 
     newFovy = Math.max(0.1, Math.min(Math.PI - 0.1, newFovy));
     this.setCameraAttrs({
-      center: [machineWidth / 2 - jobOriginX, -machineHeight / 2 + jobOriginY, 0],
-      eye: [machineWidth / 2 - jobOriginX, -machineHeight / 2 + jobOriginY, cameraHeight],
+      center: [machineWidth / 2 - jobOriginX, centerY, 0],
+      eye: [machineWidth / 2 - jobOriginX, centerY, cameraHeight],
       fovy: newFovy,
     });
   };

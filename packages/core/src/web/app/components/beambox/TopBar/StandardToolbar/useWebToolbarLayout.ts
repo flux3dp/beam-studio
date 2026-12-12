@@ -23,9 +23,9 @@ function measureRow(row: HTMLElement, isWeb: boolean, phone: boolean, standard: 
 
   const probe = row.cloneNode(true) as HTMLElement;
   const [left, right] = [probe.firstElementChild, probe.lastElementChild] as HTMLElement[];
-  const machine = right.querySelector('button');
+  const firstAction = right.querySelector('button');
 
-  if (!machine) return previous;
+  if (!firstAction) return previous;
 
   probe.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
   probe.inert = true;
@@ -64,15 +64,17 @@ function measureRow(row: HTMLElement, isWeb: boolean, phone: boolean, standard: 
     probe.dataset.compact = 'false';
     probe.dataset.machineIcon = 'false';
 
-    const machineNameWidth = machine.querySelector('[data-machine-name]')?.getBoundingClientRect().width ?? 0;
-    const machineLeft = () => machine.getBoundingClientRect().left - origin;
+    const machineNameWidth = right.querySelector('[data-machine-name]')?.getBoundingClientRect().width ?? 0;
+    // Reserve the entire action group, including the modes and document settings before the machine.
+    const machineLeft = () => firstAction.getBoundingClientRect().left - origin;
 
     if (!isWeb) {
       // Home, one readable active document, Add and the native safe area have priority over the name.
       const home = left.querySelector('[data-home-tab]')?.getBoundingClientRect().width ?? 0;
       const add = left.querySelector('[data-add-tab]')?.getBoundingClientRect().width ?? 0;
       const reserve = Number(left.querySelector<HTMLElement>('[data-active-tab-min]')?.dataset.activeTabMin ?? 96);
-      const required = left.getBoundingClientRect().left - origin + home + reserve + add + 16;
+      // Two 8 px curved corners, two 4 px tab margins and a 4 px gap before Add.
+      const required = left.getBoundingClientRect().left - origin + home + reserve + add + 28;
 
       return { ...initial, machineWidth: fitMachineName(machineNameWidth, required - machineLeft()) };
     }

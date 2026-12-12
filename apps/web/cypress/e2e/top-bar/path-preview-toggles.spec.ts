@@ -1,3 +1,5 @@
+export {};
+
 const isRunningAtGithub = Cypress.env('envType') === 'github';
 
 const zoomBlockPrefix = '_-_-packages-core-src-web-app-components-common-ZoomBlock-module_';
@@ -41,19 +43,8 @@ const drawRect = () => {
   cy.get('#svg_1').should('exist');
 };
 
-/**
- * Enter Path Preview mode and wait until FLUXGhost has finished the toolpath calculation
- * (side panel drops its placeholder NaN values and the WebGL tools panel is mounted).
- */
 const enterPathPreview = () => {
-  // The top-bar button is only visually disabled without a discovered machine; the click
-  // handler still toggles the canvas mode, so a forced click enters preview with FLUXGhost only.
-  cy.get('[title="Path Preview"]').click({ force: true });
-  cy.get('#path-preview-panel', { timeout: 40000 }).should('exist');
-  cy.get('#path-preview-side-panel', { timeout: 40000 }).should('exist');
-  cy.get('#path-preview-side-panel', { timeout: 40000 }).should('not.contain', 'NaN');
-  cy.get('#show_traversal', { timeout: 40000 }).should('exist');
-  cy.get('#invert_color').should('exist');
+  cy.openPathPreview();
 };
 
 // The Path Preview ZoomBlock is nested inside #path-preview-panel; scope every ZoomBlock query

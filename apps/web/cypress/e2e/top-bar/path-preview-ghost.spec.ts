@@ -1,3 +1,5 @@
+export {};
+
 const isRunningAtGithub = Cypress.env('envType') === 'github';
 
 /**
@@ -33,18 +35,8 @@ const drawRectAt = (x1: number, y1: number, x2: number, y2: number) => {
   cy.get('#svgcontent').trigger('mouseup', { force: true });
 };
 
-/**
- * Enter Path Preview mode and wait until FLUXGhost has finished the toolpath calculation (the
- * side panel drops its placeholder NaN values and the progress-bar slider is mounted). The
- * top-bar button is only visually disabled without a discovered machine; the click handler
- * still toggles the canvas mode, so a forced click enters preview with FLUXGhost only.
- */
 const enterPathPreview = () => {
-  cy.get('[title="Path Preview"]').click({ force: true });
-  cy.get('#path-preview-panel', { timeout: 40000 }).should('exist');
-  cy.get('#path-preview-side-panel', { timeout: 40000 }).should('exist');
-  cy.get('#path-preview-side-panel', { timeout: 40000 }).should('not.contain', 'NaN');
-  cy.get('#progress-bar input.slider', { timeout: 40000 }).should('exist');
+  cy.openPathPreview();
 };
 
 /** Read the side-panel "Current Position" as `[x, y]` mm (NaN-safe). */
@@ -125,12 +117,12 @@ describe('path preview (FLUXGhost)', () => {
     cy.get('#path-preview-send-hint').should('contain', 'onward');
 
     // Disabled while playing; Stop returns to the start, where the whole job can be sent.
-    cy.get('#path-preview-panel img[title="Play"]').click();
-    cy.get('#path-preview-panel img[title="Pause"]', { timeout: 10000 }).should('exist');
+    cy.get('#path-preview-panel button[title="Play"]').click();
+    cy.get('#path-preview-panel button[title="Pause"]', { timeout: 10000 }).should('exist');
     cy.get('@startHere').should('be.disabled');
 
-    cy.get('#path-preview-panel img[title="Stop"]').click();
-    cy.get('#path-preview-panel img[title="Play"]', { timeout: 10000 }).should('exist');
+    cy.get('#path-preview-panel button[title="Stop"]').click();
+    cy.get('#path-preview-panel button[title="Play"]', { timeout: 10000 }).should('exist');
     cy.get('@startHere').should('not.be.disabled');
     cy.get('#path-preview-send-hint').should('contain', 'The whole job');
   });

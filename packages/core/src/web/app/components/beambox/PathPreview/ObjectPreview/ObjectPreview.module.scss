@@ -1,0 +1,219 @@
+@use '@core/styles/variables' as variables;
+
+.stage {
+  position: relative;
+  flex: 1;
+  overflow: hidden;
+  min-width: 0;
+  background: radial-gradient(ellipse at 50% 40%, #fff 0%, #f1f2f4 78%);
+
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+}
+
+.controls,
+.status {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #5f6165;
+}
+
+.controls {
+  left: 16px;
+  bottom: 16px;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    font-size: 16px;
+    color: #333;
+    background: #fff;
+    border: 1px solid variables.$panelBorderColor;
+    border-radius: 8px;
+    cursor: pointer;
+
+    &:hover {
+      background: #eee;
+    }
+  }
+
+  > span {
+    padding: 6px 10px;
+    background: rgba(255, 255, 255, 0.88);
+    line-height: 20px;
+    border-radius: 8px;
+    pointer-events: none;
+  }
+}
+
+.status {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 12px 16px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+
+.panel {
+  width: var(--preview-panel);
+  flex: none;
+  overflow-y: auto;
+  border-left: 1px solid variables.$panelBorderColor;
+  background: #f8f8f8;
+  font-size: 12px;
+  line-height: 16px;
+  color: variables.$primary-gray;
+
+  .title {
+    padding: 12px 16px;
+    background: white;
+    font-weight: 600;
+    border-bottom: 1px solid variables.$panelBorderColor;
+  }
+
+  section {
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+    gap: 12px;
+    border-bottom: 1px solid variables.$panelBorderColor;
+  }
+
+  strong {
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    line-height: 24px;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  p,
+  section > span {
+    color: #62666b;
+    line-height: 18px;
+  }
+
+  p {
+    padding: 16px;
+    margin: 0;
+  }
+
+  :global(.ant-input-number-affix-wrapper) {
+    width: 104px;
+  }
+}
+
+.swatch {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  vertical-align: middle;
+
+  i {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+  }
+}
+
+.acrylic {
+  display: grid;
+  gap: 8px;
+  padding: 4px 0 12px;
+  border-bottom: 1px solid variables.$panelBorderColor;
+
+  .row > span:last-child {
+    color: #62666b;
+  }
+
+  output {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  input[type='range'] {
+    width: 100%;
+    height: 20px;
+    accent-color: variables.$primary-blue;
+    margin: 0;
+    cursor: pointer;
+  }
+}
+
+.tints {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+
+  button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border-radius: 50%;
+    height: 28px;
+    width: 28px;
+    background: transparent;
+    border: 2px solid transparent;
+    cursor: pointer;
+
+    &:hover {
+      border-color: variables.$panelBorderColor;
+    }
+
+    &[aria-pressed='true'] {
+      border-color: variables.$primary-blue;
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$primary-gray;
+      outline-offset: 2px;
+    }
+  }
+
+  i {
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.clear {
+  background-image: conic-gradient(#c6cdd5 25%, white 25% 50%, #c6cdd5 50% 75%, white 75%);
+  background-size: 8px 8px;
+}
+
+.layer,
+.piece {
+  min-width: 0;
+  flex: 1;
+}
+
+.layer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

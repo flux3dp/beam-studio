@@ -141,12 +141,12 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
         </div>
         {isWeb && <FileName fitted={webLayout.fitted} hasUnsavedChange={hasUnsavedChange} />}
         <div className={classNames(styles.controls, styles.right)} ref={webLayout.machines}>
+          <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
+          <DocumentButton />
           <SelectMachineButton />
           <div className={styles.tools}>
-            <DocumentButton />
             <AutoFocusButton />
             <FrameButton />
-            <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
           </div>
           <div className={styles.job}>
             <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />

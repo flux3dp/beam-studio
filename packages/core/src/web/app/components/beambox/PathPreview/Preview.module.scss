@@ -1,0 +1,213 @@
+@use '@core/styles/variables' as variables;
+
+.shell {
+  --preview-panel: #{variables.$sidePanelWidth};
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+
+  &.wide {
+    --preview-panel: #{variables.$winSidePanelWidth};
+  }
+}
+
+.navigation {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  left: 0;
+  width: calc(100% - var(--preview-panel));
+  container-type: inline-size;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.canvases,
+.modes {
+  pointer-events: auto;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 72px;
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: #555;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: #eee;
+    }
+
+    &[aria-pressed='true'] {
+      background: variables.$editor-chrome-bg;
+      color: white;
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$primary-blue;
+    }
+
+    &:disabled,
+    &[aria-disabled='true'] {
+      color: #888;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.canvases {
+  align-items: center;
+  color: variables.$primary-gray;
+
+  button {
+    min-width: 28px;
+    width: 28px;
+    padding: 0;
+    font-size: 12px;
+
+    &:disabled {
+      opacity: 0.5;
+    }
+  }
+}
+
+.chooser {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  height: 28px;
+  border-radius: 8px;
+  padding: 0 8px;
+  font-size: 10px;
+
+  &:hover {
+    background: variables.$backgroundColor;
+  }
+
+  &:focus-within {
+    outline: 2px solid variables.$primary-blue;
+  }
+
+  select {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    width: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+}
+
+.name {
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.count {
+  color: #62666b;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (min-width: 1020px) {
+  .canvases {
+    position: absolute;
+    left: 16px;
+  }
+}
+
+@container (max-width: 660px) {
+  .canvases .count {
+    display: none;
+  }
+
+  .name {
+    max-width: 80px;
+  }
+
+  .modes button {
+    padding: 0 8px;
+    min-width: 56px;
+  }
+}
+
+.empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 14px;
+  color: variables.$primary-gray;
+
+  button {
+    border: 1px solid variables.$panelBorderColor;
+    background: white;
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+}
+
+.loading {
+  margin: auto;
+  font-size: 14px;
+}
+
+.lab {
+  --assembly-panel: clamp(180px, 18vw, 248px);
+  .navigation {
+    left: var(--assembly-panel);
+    width: calc(100% - 2 * var(--assembly-panel));
+  }
+}
+
+@container (max-width: 520px) {
+  .modes button {
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 12px;
+    svg {
+      display: none;
+    }
+  }
+}
+
+@container (max-width: 368px) {
+  .modes {
+    max-width: calc(100% - 8px);
+    overflow-x: auto;
+    scrollbar-width: thin;
+    button {
+      flex: none;
+    }
+  }
+}

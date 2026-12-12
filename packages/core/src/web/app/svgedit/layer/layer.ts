@@ -47,7 +47,9 @@ function setPointerEventsInheritance(elem: SVGGElement): void {
 
   while (node) {
     if (node instanceof SVGElement && node !== elem) {
-      node.setAttribute('style', 'pointer-events:inherit');
+      // A canvas resync reuses these objects. Keep inline SVG paint and typography intact.
+      if (!node.hasAttribute('style')) node.setAttribute('style', 'pointer-events:inherit');
+      else if (node.style.pointerEvents !== 'inherit') node.style.pointerEvents = 'inherit';
     }
 
     node = walker.nextNode();
