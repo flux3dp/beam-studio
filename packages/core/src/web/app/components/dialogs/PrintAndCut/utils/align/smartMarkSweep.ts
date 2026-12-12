@@ -4,7 +4,8 @@ import previewModeController from '@core/app/actions/beambox/preview-mode-contro
 import workareaManager from '@core/app/svgedit/workarea';
 import shortcuts from '@core/helpers/shortcuts';
 
-import { MARK_DIAMETER_MM, markRadiusPx, MAX_SMART_ANGLE_RAD } from '../../constants';
+import type { MarkType } from '../../constants';
+import { getMarkReachPx, MARK_DIAMETER_MM, MAX_SMART_ANGLE_RAD } from '../../constants';
 import type { Point } from '../rigidTransform';
 import {
   applyRigidTransform,
@@ -16,7 +17,8 @@ import {
 
 import { logAlign, pointMm } from './alignLog';
 import { reportAlignProgress } from './alignProgress';
-import { detectMarkBlobs } from './detectMarks';
+import type { DetectedMark } from './detectMarks';
+import { detectMarkPoints, findAlignment, hasRepeatedId } from './detectMarks';
 
 /**
  * Search radius around a translation-only prediction: must tolerate the error a
@@ -99,7 +101,16 @@ let requestStop: () => void = () => {};
  */
 export const stopSmartMarkSweep = (): void => requestStop();
 
-export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSweepResult> => {
+export const runSmartMarkSweep = async (expectedMarks: Point[], markType: MarkType): Promise<SmartSweepResult> => {
+  const markReachPx = getMarkReachPx(markType);
+  // A tag only decodes whole, and on a small tile (beamo: 45 mm) it often straddles two: search each tile
+  // together with a tag's width of what its neighbors already stamped. A dot is found by its part in the tile.
+  const tilePadPx = markType === 'aruco' ? 2 * markReachPx : 0;
+  /** Whether the blob can be the given expected mark: an ArUco tag is only ever the mark it names */
+  const canBe = (blob: DetectedMark, expectedIndex: number): boolean =>
+    blob.id === undefined || blob.id === expectedIndex;
+  /** A tag's id fixes its mark whichever way the sheet is turned; dots assume a near-upright sheet */
+  const isAngleAllowed = (angle: number): boolean => markType === 'aruco' || Math.abs(angle) <= MAX_SMART_ANGLE_RAD;
   const { modelHeight: workareaHeight, width: workareaWidth } = workareaManager;
   const points = previewModeController.getRegionPreviewPoints(0, 0, workareaWidth, workareaHeight, {
     overlapRatio: SWEEP_OVERLAP_RATIO,
@@ -120,7 +131,7 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
   // a prediction may never be satisfied by a neighboring mark
   const confirmRadius = Math.min(CONFIRM_RADIUS_PX, minExpectedDistance / 2);
 
-  const found: Point[] = [];
+  const found: DetectedMark[] = [];
   const refuted = new Set<string>();
   let targetedCount = 0;
   let sweptTiles = 0;
@@ -130,26 +141,30 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
   let lastCapture: Point = { x: 0, y: 0 };
 
   /** Detect blobs in the tile a preview at the requested point stamped, in canvas px */
-  const detectTile = async (requestedX: number, requestedY: number): Promise<null | Point[]> => {
+  const detectTile = async (requestedX: number, requestedY: number): Promise<DetectedMark[] | null> => {
     const tile = previewModeController.getRegionPreviewTile(requestedX, requestedY);
 
     if (!tile) return null;
 
     const crop = await previewModeBackgroundDrawer.getCanvasCrop(
-      tile.centerX - tile.width / 2,
-      tile.centerY - tile.height / 2,
-      tile.width,
-      tile.height,
+      tile.centerX - tile.width / 2 - tilePadPx,
+      tile.centerY - tile.height / 2 - tilePadPx,
+      tile.width + 2 * tilePadPx,
+      tile.height + 2 * tilePadPx,
     );
 
     if (!crop) return null;
 
     try {
-      const blobPoints = await detectMarkBlobs(crop.blob, crop.ratio);
+      const blobPoints = await detectMarkPoints(crop.blob, crop.ratio, markType);
 
       if (blobPoints.length > MAX_BLOBS_PER_TILE) return [];
 
-      return blobPoints.map(([x, y]) => ({ x: crop.x + x / crop.ratio, y: crop.y + y / crop.ratio }));
+      return blobPoints.map((point) => ({
+        ...point,
+        x: crop.x + point.x / crop.ratio,
+        y: crop.y + point.y / crop.ratio,
+      }));
     } catch (error) {
       console.warn('print-and-cut smart sweep: blob detection failed, continuing as a plain sweep', error);
       detectionBroken = true;
@@ -159,8 +174,8 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
   };
 
   /** Merge into `found`, skipping re-detections of the same physical mark; returns the new ones */
-  const mergeNewBlobs = (points: Point[]): Point[] => {
-    const fresh: Point[] = [];
+  const mergeNewBlobs = (points: DetectedMark[]): DetectedMark[] => {
+    const fresh: DetectedMark[] = [];
 
     for (const point of points) {
       if (found.some((existing) => distance(existing, point) < BLOB_DEDUPE_RADIUS_PX)) continue;
@@ -175,10 +190,10 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
   /** Whether a mark at this position can be captured with a tile that contains it */
   const isCapturable = (mark: Point): boolean => {
     if (
-      mark.x < markRadiusPx ||
-      mark.x > workareaWidth - markRadiusPx ||
-      mark.y < markRadiusPx ||
-      mark.y > workareaHeight - markRadiusPx
+      mark.x < markReachPx ||
+      mark.x > workareaWidth - markReachPx ||
+      mark.y < markReachPx ||
+      mark.y > workareaHeight - markReachPx
     ) {
       return false;
     }
@@ -188,8 +203,8 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
     if (!tile) return false;
 
     return (
-      Math.abs(mark.x - tile.centerX) <= tile.width / 2 - markRadiusPx &&
-      Math.abs(mark.y - tile.centerY) <= tile.height / 2 - markRadiusPx
+      Math.abs(mark.x - tile.centerX) <= tile.width / 2 - markReachPx &&
+      Math.abs(mark.y - tile.centerY) <= tile.height / 2 - markReachPx
     );
   };
 
@@ -218,12 +233,14 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
 
             if (refuted.has(key)) continue;
 
+            if (!base.every(([expectedIndex, blobIndex]) => canBe(found[blobIndex], expectedIndex))) continue;
+
             const fit = fitRigidTransform(
               base.map(([expectedIndex]) => expectedMarks[expectedIndex]),
               base.map(([, blobIndex]) => found[blobIndex]),
             );
 
-            if (Math.abs(fit.angle) > MAX_SMART_ANGLE_RAD) continue;
+            if (!isAngleAllowed(fit.angle)) continue;
 
             const assigned = new Set(base.map(([expectedIndex]) => expectedIndex));
             const others = SINGLE_PRIORITY.filter((index) => !assigned.has(index));
@@ -243,6 +260,8 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
         const key = hypothesisKey(base);
 
         if (refuted.has(key)) continue;
+
+        if (!canBe(found[blobIndex], expectedIndex)) continue;
 
         const shift = {
           x: found[blobIndex].x - expectedMarks[expectedIndex].x,
@@ -314,14 +333,14 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
       }
 
       const used = new Set(confirmed.values());
-      const findNear = (prediction: Point) =>
-        found.find((blob) => !used.has(blob) && distance(blob, prediction) <= radius);
+      const findNear = (index: number, prediction: Point) =>
+        found.find((blob) => !used.has(blob) && canBe(blob, index) && distance(blob, prediction) <= radius);
 
       // marks already discovered during the sweep confirm without a capture
       let confirmedFree = false;
 
       for (const index of unconfirmed) {
-        const near = findNear(predict(index));
+        const near = findNear(index, predict(index));
 
         if (near) {
           confirmed.set(index, near);
@@ -349,7 +368,7 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
 
       if (points) mergeNewBlobs(points);
 
-      const near = findNear(nearest.prediction);
+      const near = findNear(nearest.index, nearest.prediction);
 
       if (!near) {
         refuted.add(hypothesis.key);
@@ -365,7 +384,7 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
       SINGLE_PRIORITY.map((index) => confirmed.get(index)!),
     );
 
-    if (exceedsTolerance(fit, getMatchTolerance(expectedMarks)) || Math.abs(fit.angle) > MAX_SMART_ANGLE_RAD) {
+    if (exceedsTolerance(fit, getMatchTolerance(expectedMarks)) || !isAngleAllowed(fit.angle)) {
       refuted.add(hypothesis.key);
 
       return null;
@@ -413,7 +432,16 @@ export const runSmartMarkSweep = async (expectedMarks: Point[]): Promise<SmartSw
       while (hypothesis && hypothesisEnabled && !stopped) {
         const marks = await confirmHypothesis(hypothesis);
 
-        if (marks) return { detectedMarks: marks, failed: false, stopped: false };
+        if (marks) {
+          // a second copy of one of the ids was seen: the hypothesis locked onto one of them, and the fit over
+          // everything seen says whether that was the only choice. If not, the search of what was captured
+          // turns the alignment down
+          if (hasRepeatedId(found) && !findAlignment(expectedMarks, found).transform) {
+            return { detectedMarks: null, failed: false, stopped };
+          }
+
+          return { detectedMarks: marks, failed: false, stopped: false };
+        }
 
         hypothesis = selectHypothesis();
       }

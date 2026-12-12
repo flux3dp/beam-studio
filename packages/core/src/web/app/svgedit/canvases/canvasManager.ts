@@ -11,6 +11,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
+import { remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager, { formatDefaultCanvasName } from '@core/app/svgedit/layer/layerManager';
@@ -365,6 +366,9 @@ export const duplicateCanvas = (canvasId: string): null | string => {
   // copied groups remember the source canvas's layers: point them at the copies (new elements, so the
   // insertions' undo takes this along)
   copies.forEach((copy) => remapOriginalLayers(copy, (oldKey) => copyKeys.get(oldKey)));
+  // In one call for all the layers, as Duplicate Layer does: the copies of a cross-layer group form a
+  // group of their own, apart from the source canvas's
+  remapGroupIds(copies.flatMap((copy) => Array.from(copy.children)));
   layerManager.resync(id);
   setCommandCanvasNavigation(batchCmd, previousId, id);
   undoManager.addCommandToHistory(batchCmd);

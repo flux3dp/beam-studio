@@ -439,6 +439,10 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
 
           if (cmd && !cmd.isEmpty()) {
             batchCmd.addSubCommand(cmd);
+          } else if (!cmd && (child.getAttribute('transform') || '') !== (startTransform || '')) {
+            // A rotated child cannot take a one-axis scale into its attributes: the matrix stays in
+            // its transform and no command comes back, so the change is recorded here.
+            batchCmd.addSubCommand(new ChangeElementCommand(child, { transform: startTransform }));
           }
 
           startTransform = oldStartTransform;

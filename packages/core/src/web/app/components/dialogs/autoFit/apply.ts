@@ -70,51 +70,45 @@ const apply = async (
 
   const elemsToClone = selectionManager.getSelectedElements(true);
   const newElements = [...elemsToClone];
+  const sources = elemsToClone.map((elem) => {
+    const bbox = getBBox(elem as SVGElement);
 
-  for (let i = 0; i < elemsToClone.length; i += 1) {
-    const elemToClone = elemsToClone[i];
-    const bbox = getBBox(elemToClone as SVGElement);
-    const center = [bbox.x + bbox.width / 2, bbox.y + bbox.height / 2];
-    const elemDx = center[0] - mainContour.center[0];
-    const elemDy = center[1] - mainContour.center[1];
-    const elemRotationAngle = getRotationAngle(elemToClone);
+    return {
+      angle: getRotationAngle(elem),
+      dx: bbox.x + bbox.width / 2 - mainContour.center[0],
+      dy: bbox.y + bbox.height / 2 - mainContour.center[1],
+    };
+  });
 
-    for (let j = 0; j < contours.length; j++) {
-      if (j === mainIdx) {
-        continue;
-      }
+  for (let j = 0; j < contours.length; j++) {
+    if (j === mainIdx) continue;
 
-      const contour = contours[j];
-      const dAngle = contour.angle - mainContour.angle;
-      let dx = contour.center[0] - mainContour.center[0];
-      let dy = contour.center[1] - mainContour.center[1];
+    const contour = contours[j];
+    const dAngle = contour.angle - mainContour.angle;
+    const contourDx = contour.center[0] - mainContour.center[0];
+    const contourDy = contour.center[1] - mainContour.center[1];
+    const dxs = sources.map(({ dx, dy }) => contourDx + dx * Math.cos(dAngle) - dy * Math.sin(dAngle) - dx);
+    const dys = sources.map(({ dx, dy }) => contourDy + dx * Math.sin(dAngle) + dy * Math.cos(dAngle) - dy);
 
-      dx += elemDx * Math.cos(dAngle) - elemDy * Math.sin(dAngle) - elemDx;
-      dy += elemDx * Math.sin(dAngle) + elemDy * Math.cos(dAngle) - elemDy;
+    // One clone call per contour: the copies keep their layers and a cross-layer group comes out
+    // as one new group. Cloned one by one, every copy would land in the current layer.
+    const res = await cloneElements(elemsToClone, dxs, dys, {
+      callChangOnMove: false,
+      parentCmd: batchCmd,
+      selectElement: false,
+    });
 
-      const res = await cloneElements([elemToClone], [dx], [dy], {
-        callChangOnMove: false,
-        parentCmd: batchCmd,
-        selectElement: false,
-      });
+    if (!res) continue;
 
-      if (res) {
-        const { elems } = res;
-        const [newElem] = elems;
+    newElements.push(...(res.elems as SVGElement[]));
+    // the copies come back in the order of their sources
+    res.elems.forEach((newElem, i) => {
+      let newAngle = (sources[i].angle + dAngle * (180 / Math.PI)) % 360;
 
-        newElements.push(...(elems as SVGElement[]));
+      if (newAngle > 180) newAngle -= 360;
 
-        let newAngle = elemRotationAngle + dAngle * (180 / Math.PI);
-
-        newAngle %= 360;
-
-        if (newAngle > 180) {
-          newAngle -= 360;
-        }
-
-        setRotationAngle(newElem as SVGElement, newAngle);
-      }
-    }
+      setRotationAngle(newElem as SVGElement, newAngle);
+    });
   }
 
   selectionManager.multiSelect(newElements);

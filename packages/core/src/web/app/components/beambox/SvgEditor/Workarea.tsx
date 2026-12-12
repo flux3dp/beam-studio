@@ -10,6 +10,7 @@ import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { observeDashDisplay } from '@core/app/svgedit/dashes/display';
+import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit/group/group';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { cloneSelectedElements, pasteElements } from '@core/app/svgedit/operations/clipboard';
@@ -199,13 +200,13 @@ const Workarea = memo(({ className, drawingHintId, isActiveSurface = true }: Wor
         disabled: !select || !group,
         ...withShortcut('group'),
         label: t.group,
-        onClick: () => svgCanvas.groupSelectedElements(),
+        onClick: () => groupSelectedElements(),
       },
       {
         disabled: !select || !ungroup,
         ...withShortcut('ungroup'),
         label: t.ungroup,
-        onClick: () => svgCanvas.ungroupSelectedElement(),
+        onClick: () => ungroupSelectedElement(),
       },
       { type: 'divider' as const },
       {

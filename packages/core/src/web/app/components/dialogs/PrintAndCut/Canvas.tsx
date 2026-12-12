@@ -7,6 +7,7 @@ import { PrintAndCutCanvasManager } from './CanvasManager';
 import { usePrintAndCutStore } from './store';
 import { getContourPathElements } from './utils/contourElements';
 import { getGridOffsets, getPaperRect } from './utils/layout';
+import { useMarkBase } from './utils/markBase';
 
 const canvasEvents = eventEmitterFactory.createEventEmitter('canvas');
 
@@ -35,7 +36,9 @@ const Canvas = (): React.JSX.Element => {
   const gridColumns = usePrintAndCutStore((state) => state.gridColumns);
   const gridGapMm = usePrintAndCutStore((state) => state.gridGapMm);
   const gridRows = usePrintAndCutStore((state) => state.gridRows);
+  const markBase = useMarkBase();
   const markPositions = usePrintAndCutStore((state) => state.markPositions);
+  const markType = usePrintAndCutStore((state) => state.markType);
   const orientation = usePrintAndCutStore((state) => state.orientation);
   const paperKey = usePrintAndCutStore((state) => state.paperKey);
   const step = usePrintAndCutStore((state) => state.step);
@@ -45,8 +48,10 @@ const Canvas = (): React.JSX.Element => {
   }, [canvasManager, gridColumns, gridGapMm, gridRows, fullBBox]);
 
   useEffect(() => {
-    canvasManager.setMarks(markPositions);
-  }, [canvasManager, markPositions]);
+    // the base disc shows only where its color is picked: over the camera image
+    // of the align step it would hide the photographed mark
+    canvasManager.setMarks(markPositions, markType, step === 'export' && markBase.enabled ? markBase.color : null);
+  }, [canvasManager, markBase, markPositions, markType, step]);
 
   useEffect(() => {
     canvasManager.setContourPath(contourSource === 'outline' ? contourPathD : null);
@@ -86,13 +91,13 @@ const Canvas = (): React.JSX.Element => {
     // setup previews the 'fit' paper (content + marks + print margin)
     const backgroundRect =
       step === 'setup'
-        ? getPaperRect({ fullBBox, markPositions, orientation: 'portrait', paperKey: 'fit' })
-        : getPaperRect({ fullBBox, markPositions, orientation, paperKey });
+        ? getPaperRect({ fullBBox, markPositions, markType, orientation: 'portrait', paperKey: 'fit' })
+        : getPaperRect({ fullBBox, markPositions, markType, orientation, paperKey });
 
     canvasManager.setBackgroundRect(backgroundRect);
     // zoom to the selected paper, or to the padded content during setup
     canvasManager.resetView();
-  }, [canvasManager, fullBBox, markPositions, orientation, paperKey, step]);
+  }, [canvasManager, fullBBox, markPositions, markType, orientation, paperKey, step]);
 
   useEffect(() => {
     if (step !== 'align') return;

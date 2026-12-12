@@ -1,10 +1,11 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 
 import { Alert, InputNumber, Radio } from 'antd';
 import { sprintf } from 'sprintf-js';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
 import Select from '@core/app/widgets/AntdSelect';
+import { checkOpenCvSupport } from '@core/helpers/api/open-cv';
 import useI18n from '@core/helpers/useI18n';
 
 import type { PaperSelection } from '../constants';
@@ -20,26 +21,35 @@ const StepPaper = (): React.JSX.Element => {
   const gridGapMm = usePrintAndCutStore((state) => state.gridGapMm);
   const gridRows = usePrintAndCutStore((state) => state.gridRows);
   const markPositions = usePrintAndCutStore((state) => state.markPositions);
+  const markType = usePrintAndCutStore((state) => state.markType);
   const orientation = usePrintAndCutStore((state) => state.orientation);
   const paperKey = usePrintAndCutStore((state) => state.paperKey);
   const setGrid = usePrintAndCutStore((state) => state.setGrid);
+  const setMarkType = usePrintAndCutStore((state) => state.setMarkType);
   const setOrientation = usePrintAndCutStore((state) => state.setOrientation);
   const setPaperKey = usePrintAndCutStore((state) => state.setPaperKey);
 
+  // an older backend cannot find ArUco marks: the option stays off until the probe says otherwise
+  const [isArucoSupported, setIsArucoSupported] = useState(false);
+
+  useEffect(() => {
+    checkOpenCvSupport('detectTags').then(setIsArucoSupported);
+  }, []);
+
   const isPaperTooSmall = useMemo(() => {
-    const contentBBox = getContentBBoxFromState({ fullBBox, markPositions });
+    const contentBBox = getContentBBoxFromState({ fullBBox, markPositions, markType });
 
     if (!contentBBox) return false;
 
-    const { heightMm, widthMm } = getPaperDimensionsMm({ fullBBox, markPositions, orientation, paperKey });
+    const { heightMm, widthMm } = getPaperDimensionsMm({ fullBBox, markPositions, markType, orientation, paperKey });
     const margin = 2 * PRINT_MARGIN_MM;
 
     return contentBBox.width / dpmm + margin > widthMm || contentBBox.height / dpmm + margin > heightMm;
-  }, [fullBBox, markPositions, orientation, paperKey]);
+  }, [fullBBox, markPositions, markType, orientation, paperKey]);
 
   const fitDimensions = useMemo(
-    () => getPaperDimensionsMm({ fullBBox, markPositions, orientation, paperKey: 'fit' }),
-    [fullBBox, markPositions, orientation],
+    () => getPaperDimensionsMm({ fullBBox, markPositions, markType, orientation, paperKey: 'fit' }),
+    [fullBBox, markPositions, markType, orientation],
   );
 
   return (
@@ -84,6 +94,23 @@ const StepPaper = (): React.JSX.Element => {
       <div className={styles.row}>
         <span className={styles.label}>{t.grid_spacing}</span>
         <InputNumber max={100} min={0} onChange={(value) => setGrid({ gridGapMm: value ?? 0 })} value={gridGapMm} />
+      </div>
+      <div className={styles.row}>
+        <span className={styles.label}>{t.mark_type}</span>
+        <Radio.Group
+          onChange={(e) => setMarkType(e.target.value)}
+          options={[
+            { label: t.mark_type_dot, value: 'dot' },
+            {
+              disabled: !isArucoSupported && markType !== 'aruco',
+              label: t.mark_type_aruco,
+              title: isArucoSupported ? undefined : t.mark_type_unsupported,
+              value: 'aruco',
+            },
+          ]}
+          optionType="button"
+          value={markType}
+        />
       </div>
     </div>
   );

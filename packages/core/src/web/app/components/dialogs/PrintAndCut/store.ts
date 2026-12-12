@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { combine } from 'zustand/middleware';
 
-import type { PaperSelection, PrintAndCutStep } from './constants';
+import imageContourDetection from '@core/app/svgedit/autoAlign/imageContourDetection';
+
+import type { MarkType, PaperSelection, PrintAndCutStep } from './constants';
 import { printAndCutSteps } from './constants';
 import type { ResumeConfig } from './resumeConfigStore';
 import type { AlignProgress } from './utils/align/alignProgress';
@@ -44,6 +46,11 @@ interface AlignState {
   detectedMarkCenters: null | Point[];
   /** Whether a step's long action (PDF export, capture + align flow) is running; blocks navigation */
   isProcessing: boolean;
+  /**
+   * The marks were located but not found again on their close-up retakes: the transform comes from the
+   * first, less precise pass
+   */
+  isRefineFailed: boolean;
 }
 
 export type ContourSource = 'layer' | 'outline';
@@ -79,6 +86,12 @@ export interface SheetSetupState extends ContourState {
   /** Number of grid copies vertically */
   gridRows: number;
   markPositions: MarkPosition[];
+  /**
+   * What the marks are. Saved with the sheet, unlike the base color: a printed
+   * sheet can only be found by the detector of its own mark type. A config
+   * saved before the field existed resumes as 'dot' (initialState).
+   */
+  markType: MarkType;
   /** Offset distance of the generated contour, in mm */
   offsetDistance: number;
   orientation: 'landscape' | 'portrait';
@@ -128,8 +141,6 @@ interface CanvasState extends SheetSetupState {
   printingContentsElementIds: null | string[];
   /** 'resume' is a virtual entry step outside the linear printAndCutSteps flow */
   step: 'resume' | PrintAndCutStep;
-  /** Whether the exported PDF prints a white base disc under each alignment mark */
-  whiteMarkBase: boolean;
 }
 
 type State = AlignState & CanvasState;
@@ -151,8 +162,10 @@ const initialState: State = {
   gridRows: 1,
   isPrintingContentsChanged: false,
   isProcessing: false,
+  isRefineFailed: false,
   isResume: false,
   markPositions: [],
+  markType: 'dot',
   offsetDistance: 2,
   orientation: 'portrait',
   paperKey: 'fit',
@@ -161,12 +174,19 @@ const initialState: State = {
   printingContentsElementIds: null,
   printingContentsElements: null,
   step: 'setup',
-  whiteMarkBase: true,
 };
+
+/**
+ * The camera of this flow sweeps the bed tile by tile looking for marks; the snap-to-object detection would
+ * run (and show its toast) after every tile. Held from the moment a dialog borrows the store (init) until it
+ * lets go (reset on unmount), for the main dialog and the calibration alike.
+ */
+const holdObjectDetection = (hold: boolean): void => imageContourDetection.setPaused(hold);
 
 export const usePrintAndCutStore = create(
   combine(initialState, (set, get) => ({
     init: (contents: CanvasContents): void => {
+      holdObjectDetection(true);
       set({
         ...initialState,
         // the flow starts in outline mode, where the full box is the contents box
@@ -178,6 +198,7 @@ export const usePrintAndCutStore = create(
     },
     /** Enter the flow on the resume screen from a previously saved configuration */
     initFromConfig: (config: ResumeConfig, designMatch: PrintingContentsMatch): void => {
+      holdObjectDetection(true);
       set({
         ...initialState,
         ...config,
@@ -208,7 +229,10 @@ export const usePrintAndCutStore = create(
 
       if (index > 0) set({ step: printAndCutSteps[index - 1] });
     },
-    reset: (): void => set(initialState),
+    reset: (): void => {
+      holdObjectDetection(false);
+      set(initialState);
+    },
     setAlignmentFit: (alignmentFit: null | RigidTransform): void => set({ alignmentFit }),
     setAlignmentTransform: (alignmentTransform: AlignmentTransform | null): void => set({ alignmentTransform }),
     setAlignProgress: (alignProgress: AlignProgress | null): void =>
@@ -231,6 +255,9 @@ export const usePrintAndCutStore = create(
     setGrid: (grid: Partial<Pick<State, 'gridColumns' | 'gridGapMm' | 'gridRows'>>): void =>
       set((state) => withFullBBox(state, grid)),
     setIsProcessing: (isProcessing: boolean): void => set({ isProcessing }),
+    setIsRefineFailed: (isRefineFailed: boolean): void => set({ isRefineFailed }),
+    // the footprint differs by type, so the marks move
+    setMarkType: (markType: MarkType): void => set((state) => withFullBBox(state, { markType })),
     // the marks do not move with the distance itself: they follow the re-traced
     // path, which arrives through setContourPathD; until then the old path is stale
     // (contourPathOffset no longer matches) and setup cannot be left
@@ -240,7 +267,6 @@ export const usePrintAndCutStore = create(
     setPaperKey: (paperKey: PaperSelection): void => set((state) => withPdfInvalidation(state, { paperKey })),
     setPdfExported: (pdfExported: boolean): void => set({ pdfExported }),
     setStep: (step: 'resume' | PrintAndCutStep): void => set({ step }),
-    setWhiteMarkBase: (whiteMarkBase: boolean): void => set((state) => withPdfInvalidation(state, { whiteMarkBase })),
   })),
 );
 

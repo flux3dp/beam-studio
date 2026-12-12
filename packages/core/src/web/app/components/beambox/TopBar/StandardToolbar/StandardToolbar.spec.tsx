@@ -11,6 +11,8 @@ jest.mock('@core/app/stores/globalPreferenceStore');
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
 jest.mock('@core/app/svgedit/operations/clipboard', () => ({}));
 jest.mock('@core/app/svgedit/operations/flip', () => ({}));
+jest.mock('@core/app/svgedit/group/group', () => ({}));
+jest.mock('@core/app/svgedit/operations/distribute', () => ({}));
 jest.mock('@core/app/svgedit/operations/makeSameSize', () => ({}));
 jest.mock('@core/app/svgedit/history/utils', () => ({}));
 jest.mock('@core/helpers/file/export', () => ({ saveFile: jest.fn() }));

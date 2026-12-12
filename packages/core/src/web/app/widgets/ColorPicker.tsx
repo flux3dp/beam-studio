@@ -13,8 +13,8 @@ import styles from './ColorPicker.module.scss';
 
 interface Props {
   allowClear?: boolean;
-  /** `layer`: the default layer colours, for the colour of a laser layer */
-  colorPresets?: 'cmyk' | 'cmykw' | 'layer' | 'objects';
+  /** a named preset set, or the preset colors themselves; `layer`: the default layer colours, for the colour of a laser layer */
+  colorPresets?: 'cmyk' | 'cmykw' | 'layer' | 'objects' | string[];
   disabled?: boolean;
   initColor: string;
   onChange: (color: string) => void;
@@ -54,11 +54,14 @@ const ColorPicker = ({
   }, [initColor]);
 
   const panelRender = (panel: React.ReactNode) => {
-    const presets = match(colorPresets)
-      .with('cmykw', () => colorConstants.printingLayerColor)
-      .with('cmyk', () => CMYK)
-      .with('layer', () => layerPaletteColors)
-      .otherwise(() => objectsColorPresets);
+    const presets = Array.isArray(colorPresets)
+      ? colorPresets
+      : match(colorPresets)
+          .with('cmykw', () => colorConstants.printingLayerColor)
+          .with('cmyk', () => CMYK)
+          .with('layer', () => layerPaletteColors)
+          .with('objects', () => objectsColorPresets)
+          .exhaustive();
 
     const checkedPreset = colorPresets === 'layer' ? getLayerPaletteColor(color) : color;
 

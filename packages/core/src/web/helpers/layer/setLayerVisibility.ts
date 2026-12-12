@@ -46,7 +46,9 @@ export const setLayerVisibility = (layerName: string, value: boolean, opts?: His
 
   handleHistoryActionOptions(batchCmd, opts);
 
-  if (layerObject === layerManager.getCurrentLayer()) {
+  // A multi-selection holds its elements outside their layers, where the layer's display does not
+  // reach them (a cross-layer group can even hold members of a hidden layer), so it is dropped.
+  if (layerObject === layerManager.getCurrentLayer() || selectionManager.isMultiSelecting) {
     selectionManager.clearSelection();
     svgcanvas.pathActions.clear();
   }

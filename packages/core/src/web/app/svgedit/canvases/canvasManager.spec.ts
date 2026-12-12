@@ -541,6 +541,30 @@ describe('canvasManager', () => {
     expect(svgContent.querySelectorAll('rect')).toHaveLength(2);
   });
 
+  test('duplicate gives the copies of a cross-layer group a group of their own', () => {
+    const svgContent = setUpDocument(['Cut', 'Star']);
+
+    ['Cut', 'Star'].forEach((layer) => {
+      const member = document.createElementNS(NS, 'rect');
+
+      member.setAttribute('data-group-ids', 'xg_source');
+      layerManager.getLayerByName(layer)!.getGroup().appendChild(member);
+    });
+
+    const copy = duplicateCanvas('c0')!;
+    const groupIds = (selector: string) =>
+      Array.from(svgContent.querySelectorAll(`${selector} > [data-group-ids]`), (e) =>
+        e.getAttribute('data-group-ids'),
+      );
+    const copyIds = groupIds(`g.layer[data-canvas-id="${copy}"]`);
+
+    expect(groupIds('g.layer:not([data-canvas-id])')).toEqual(['xg_source', 'xg_source']);
+    // still one group among the copies, but not the source's
+    expect(copyIds).toHaveLength(2);
+    expect(copyIds[0]).toBe(copyIds[1]);
+    expect(copyIds[0]).not.toBe('xg_source');
+  });
+
   test('move to canvas takes whole layers to the top of the destination and back with one undo', () => {
     const svgContent = setUpDocument(['Cut', 'Star']);
     const back = addCanvas()!;

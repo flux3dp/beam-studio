@@ -25,6 +25,7 @@ import AlertConstants from '@core/app/constants/alert-constants';
 import { PanelType } from '@core/app/constants/right-panel-types';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { markFreshDocument } from '@core/app/svgedit/freshDocumentStore';
+import { addSelectedGroupAngle } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import { addPolygonSides, decreasePolygonSides } from '@core/app/svgedit/polygon';
 import selectionManager from '@core/app/svgedit/selection';
@@ -257,7 +258,7 @@ const svgEditor = (window['svgEditor'] = (function () {
 
       if (elem != null) {
         const { tagName } = elem;
-        const angle = getRotationAngle(elem);
+        const angle = addSelectedGroupAngle(elem, getRotationAngle(elem));
 
         ObjectPanelController.updateDimensionValues({ rotation: angle });
 

@@ -3,6 +3,7 @@ import type { ConvertResultType } from '@core/app/actions/beambox/font-funcs';
 import fontFuncs, { ConvertResult } from '@core/app/actions/beambox/font-funcs';
 import alertConstants from '@core/app/constants/alert-constants';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
+import { copyGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import { changeAttribute } from '@core/app/svgedit/history/changeAttribute';
 import { BatchCommand, InsertElementCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -77,6 +78,8 @@ export const convertTextToPath = async (
   if (command) {
     handleHistoryActionOptions(command, historyOptions);
   }
+
+  if (path) copyGroupIds(element, path);
 
   if (path && isToSelect) {
     selectionManager.selectOnly([path]);

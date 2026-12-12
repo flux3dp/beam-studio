@@ -77,14 +77,14 @@ describe('group tools', () => {
     drawingObjInDiffLayer();
     selectAll();
     cy.get('button#group').click();
-    cy.getElementTitle().should('have.text', 'Layer 3 > Group');
+    cy.getElementTitle().should('have.text', 'Group');
   });
 
   it('ungroup other layer', () => {
     drawingObjInDiffLayer();
     selectAll();
     cy.get('button#group').click();
-    cy.getElementTitle().should('have.text', 'Layer 3 > Group');
+    cy.getElementTitle().should('have.text', 'Group');
     cy.get('button#ungroup').click();
     cy.clickToolBtn('Cursor');
     cy.getElementTitle().should('not.exist');
