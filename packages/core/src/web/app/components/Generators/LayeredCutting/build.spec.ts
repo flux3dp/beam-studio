@@ -102,6 +102,23 @@ describe('Layered cutting sheets', () => {
     expect(prompt.length).toBeLessThanOrEqual(2000);
   });
 
+  test.each([0, 1, 2])(
+    'assigns a silhouette per sheet and keeps custom subjects within the prompt limit (%i)',
+    (theme) => {
+      for (const count of [2, 3, 4, 5, 6]) {
+        const prompt = promptFor(theme, count);
+        const custom = promptFor(theme, count, 'An observatory');
+
+        expect(prompt).toContain('bottom edge');
+        expect(prompt).not.toMatch(/undefined|theatre/);
+        expect(custom).toContain('An observatory');
+        expect(custom).not.toMatch(/lighthouse|fern garden|bell tower/);
+        expect(custom.match(/#[a-f0-9]{6}/g)).toHaveLength(count);
+        expect(promptFor(theme, count, 'a'.repeat(500)).length).toBeLessThan(2000);
+      }
+    },
+  );
+
   test('sends exactly the edited prompt and one image request, without inherited style or image inputs', () => {
     const text = promptFor(1, 4);
 
