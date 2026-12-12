@@ -28,10 +28,6 @@ type TableParams = (typeof tableParams)[number];
 /** Params of the fill, which only an engraved (filled) block has. */
 const ENGRAVE_ONLY_PARAMS = new Set(['fillDwellTime', 'fillInterleave', 'fillInterval']);
 
-function camelToSnake(str: string): string {
-  return str.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
-}
-
 export default function TableSettingForm({
   axisHeadings = false,
   blockOption,
@@ -58,18 +54,27 @@ export default function TableSettingForm({
     return index ? tMaterial.rows : tMaterial.columns;
   };
   const { options, settingEntries } = useMemo(() => {
-    // params whose label is not the laser panel key of the same name
-    const labels: Record<string, string> = {
+    // Only the table parameters are valid axes, independent of other laser panel fields.
+    const labels: Record<TableParams, string> = {
+      dottingTime: tLaserPanel.dottingTime,
       fillDwellTime: tLaserPanel.fill_dwell,
+      fillInterleave: tLaserPanel.fill_interleave,
+      fillInterval: tLaserPanel.fill_interval,
+      frequency: tLaserPanel.frequency,
       pointSpacing: tInnerEngraving.point_spacing,
+      pulseWidth: tLaserPanel.pulse_width,
+      qPulseWidth: tLaserPanel.q_pulse_width,
+      repeat: tLaserPanel.repeat,
+      speed: tLaserPanel.speed,
+      strength: tLaserPanel.strength,
     };
-    const getLabel = (key: string): string => labels[key] ?? tLaserPanel[camelToSnake(key)] ?? tLaserPanel[key];
+    const settingEntries = Object.entries(tableSetting) as Array<[TableParams, Detail]>;
 
     return {
-      options: Object.keys(tableSetting)
-        .filter((key) => blockOption === 'engrave' || !ENGRAVE_ONLY_PARAMS.has(key))
-        .map((value) => ({ label: getLabel(value), value })),
-      settingEntries: Object.entries(tableSetting) as Array<[TableParams, Detail]>,
+      options: settingEntries
+        .filter(([key]) => blockOption === 'engrave' || !ENGRAVE_ONLY_PARAMS.has(key))
+        .map(([value]) => ({ label: labels[value], value })),
+      settingEntries,
     };
   }, [blockOption, tInnerEngraving, tLaserPanel, tableSetting]);
 
