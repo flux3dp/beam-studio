@@ -103,9 +103,19 @@ describe('browser copies of local files', () => {
       expect(backend.tables().payloads.size).toBe(0);
       expect(state().askRetention).toBe(true);
 
+      // The remembered file is kept in the background, with nothing to await, and jsdom reads a Blob on
+      // real ticks that the fake timers do not cover: wait until the list shows it.
+      const listed = new Promise<void>((resolve) => {
+        const unsubscribe = useBrowserCopiesStore.subscribe(({ recents }) => {
+          if (recents.length === 0) return;
+
+          unsubscribe();
+          resolve();
+        });
+      });
+
       await chooseRetention('keep');
-      await jest.advanceTimersByTimeAsync(0);
-      await loadBrowserCopies();
+      await listed;
 
       expect(state().recents).toEqual([expect.objectContaining({ name: 'Tags' })]);
     });
