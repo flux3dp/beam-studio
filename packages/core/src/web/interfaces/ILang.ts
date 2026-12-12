@@ -811,6 +811,7 @@ export interface ILang {
         rotate: string;
         search: string;
         snap: string;
+        snap_faces: string;
         top: string;
         unavailable: string;
         undo: string;

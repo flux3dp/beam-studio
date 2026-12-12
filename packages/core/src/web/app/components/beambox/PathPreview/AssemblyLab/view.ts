@@ -25,9 +25,11 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-import { reposition } from './kinematics';
+import { prepareSnap } from './faceSnap';
+import { reposition, turn } from './kinematics';
 import { snapFace } from './snap';
-import type { Assembly, Sheet, Vec3 } from './types';
+import { createHandles, type Handle, measureHandle } from './transformHandles';
+import type { Assembly, Instance, Sheet, Vec3 } from './types';
 import type { LabView, Pick, ViewInput } from './viewTypes';
 
 function createSheet(sheet: Sheet) {
@@ -63,6 +65,10 @@ export function createView(canvas: HTMLCanvasElement): LabView {
   camera.position.set(140, -210, 160);
 
   const controls = new OrbitControls(camera, canvas);
+  const handles = createHandles(canvas.ownerDocument);
+
+  scene.add(handles.root);
+
   const raycaster = new Raycaster();
   const key = new DirectionalLight(0xfff4de, 2.1);
   const grid = new GridHelper(2000, 200, 0x93a4b6, 0xc2ceda);
@@ -84,11 +90,13 @@ export function createView(canvas: HTMLCanvasElement): LabView {
   let frame = 0;
   let drag: null | {
     assembly: Assembly;
-    id: string;
+    handle?: Handle;
+    item: Instance;
+    measure?: ReturnType<typeof measureHandle>;
     next?: Assembly;
+    snap?: ReturnType<typeof prepareSnap>;
     origin: Vector3;
     pointer: number;
-    position: Vec3;
   } = null;
 
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
@@ -112,6 +120,20 @@ export function createView(canvas: HTMLCanvasElement): LabView {
       frame = 0;
 
       const size = (7 * (camera.top - camera.bottom)) / camera.zoom / height;
+
+      const group = state && groups.get(state.selected);
+
+      handles.root.visible =
+        !!group &&
+        !state.readOnly &&
+        state.tool === 'move' &&
+        !state.assembly.joints.some((joint) => joint.child === state.selected);
+
+      if (group && handles.root.visible) {
+        handles.root.position.copy(group.position);
+        handles.orient(camera.getWorldDirection(new Vector3()));
+        handles.root.scale.setScalar(size / 7);
+      }
 
       ghost.scale.setScalar(size);
       for (const mesh of markers.keys()) mesh.scale.setScalar(size);
@@ -260,10 +282,7 @@ export function createView(canvas: HTMLCanvasElement): LabView {
         return item.id !== previous.id || item.partId !== previous.partId || item.anchors !== previous.anchors;
       });
 
-    if (changed && drag) {
-      drag = null;
-      controls.enabled = true;
-    }
+    if (drag && (changed || input.tool !== 'move' || input.selected !== drag.item.id)) end(false);
 
     state = input;
 
@@ -296,8 +315,8 @@ export function createView(canvas: HTMLCanvasElement): LabView {
       mesh.renderOrder = active ? 5 : 4;
       mesh.visible = state.tool !== 'move' || active || state.selected === pick.id;
     }
-    ghost.visible = false;
-    canvas.style.cursor = state.tool === 'move' ? 'grab' : 'crosshair';
+    if (!drag) ghost.visible = false;
+    canvas.style.cursor = drag ? 'grabbing' : state.tool === 'move' ? 'grab' : 'crosshair';
 
     if (reset) fit();
 
@@ -337,10 +356,32 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
     return { group, hit, id, normal, position };
   };
+  const begin = (e: PointerEvent, item: Instance, origin: Vector3, handle?: Handle) => {
+    const measure = handle && measureHandle(handle, origin, raycaster.ray, handles.root.scale.x);
+
+    drag = { assembly: state.assembly, handle, item, measure, origin, pointer: e.pointerId };
+    handles.highlight(handle);
+    canvas.setPointerCapture(e.pointerId);
+    controls.enabled = false;
+    canvas.style.cursor = 'grabbing';
+    draw();
+  };
   const down = (e: PointerEvent) => {
-    if (!state || state.readOnly || e.button !== 0 || !e.isPrimary || e.shiftKey) return;
+    if (drag || !state || state.readOnly || e.button !== 0 || !e.isPrimary || e.shiftKey) return;
 
     ray(e.clientX, e.clientY);
+
+    if (state.tool === 'move') {
+      const handle = handles.pick(raycaster.ray);
+      const item = state.assembly.instances.find((i) => i.id === state.selected);
+
+      if (handle && item && !state.assembly.joints.some((joint) => joint.child === item.id)) {
+        e.stopImmediatePropagation();
+        begin(e, item, new Vector3(...item.position), handle);
+
+        return;
+      }
+    }
 
     const marker = raycaster.intersectObjects(
       [...markers.keys()].filter((m) => m.visible),
@@ -376,25 +417,60 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
     const item = state.assembly.instances.find((i) => i.id === id)!;
 
-    drag = { assembly: state.assembly, id, origin: hit.point.clone(), pointer: e.pointerId, position: item.position };
-    canvas.setPointerCapture(e.pointerId);
-    controls.enabled = false;
-    canvas.style.cursor = 'grabbing';
+    begin(e, item, hit.point.clone());
   };
   const move = (e: PointerEvent) => {
-    if (!state) return;
+    if (!state || state.readOnly) return;
 
     if (drag && drag.pointer === e.pointerId) {
-      const now = floorAt(e.clientX, e.clientY, drag.origin.z);
+      const { assembly, handle, item, measure, origin } = drag;
+      const offset = new Vector3();
 
-      if (!now) return;
+      if (handle && measure) {
+        ray(e.clientX, e.clientY);
+        const amount = measure(raycaster.ray);
 
-      const p = new Vector3(...drag.position).add(new Vector3(...now).sub(drag.origin));
+        if (handle.rotate) {
+          drag.next = turn(assembly, item, handle.axis.toArray() as Vec3, amount);
+          pose(drag.next);
 
-      drag.next = reposition(drag.assembly, drag.id, p.toArray() as Vec3);
+          return;
+        }
+        offset.copy(handle.axis).multiplyScalar(amount);
+      } else {
+        const now = floorAt(e.clientX, e.clientY, origin.z);
+
+        if (!now) return;
+
+        offset.set(...now).sub(origin);
+      }
+
+      ghost.visible = false;
+      if (state.snap && !e.altKey) {
+        drag.snap ??= prepareSnap(assembly, state.library, item.id);
+        const match = drag.snap(offset, handle?.axis);
+
+        if (match) {
+          offset.add(match.correction);
+          ghost.position.copy(match.contact);
+          ghost.visible = true;
+        }
+      }
+      const p = new Vector3(...item.position).add(offset);
+
+      drag.next = reposition(assembly, item.id, p.toArray() as Vec3);
       pose(drag.next);
 
       return;
+    }
+
+    if (state.tool === 'move' && !drag && !e.buttons && handles.root.visible) {
+      ray(e.clientX, e.clientY);
+      const handle = e.shiftKey ? undefined : handles.pick(raycaster.ray);
+
+      handles.highlight(handle);
+      canvas.style.cursor = handle ? 'pointer' : 'grab';
+      draw();
     }
 
     if (state.tool === 'anchor') {
@@ -407,21 +483,34 @@ export function createView(canvas: HTMLCanvasElement): LabView {
       draw();
     }
   };
-  const finish = (e: PointerEvent) => {
-    if (!drag || drag.pointer !== e.pointerId) return;
+  const end = (commit: boolean) => {
+    if (!drag) return;
 
-    const { next } = drag;
+    const { next, pointer } = drag;
 
     drag = null;
     controls.enabled = true;
+    ghost.visible = false;
+    handles.highlight();
     canvas.style.cursor = 'grab';
 
-    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-
-    if (next && e.type === 'pointerup') state.onCommit(next);
+    if (canvas.hasPointerCapture(pointer)) canvas.releasePointerCapture(pointer);
+    if (next && commit) state.onCommit(next);
     else pose(state.assembly);
+    draw();
+  };
+  const finish = (event: PointerEvent) => {
+    if (drag?.pointer === event.pointerId) end(event.type === 'pointerup');
+  };
+  const escape = (event: KeyboardEvent) => {
+    if (drag && event.key === 'Escape') {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      end(false);
+    }
   };
 
+  window.addEventListener('keydown', escape, true);
   controls.minZoom = 0.04;
   controls.maxZoom = 50;
   controls.addEventListener('change', draw);
@@ -437,6 +526,8 @@ export function createView(canvas: HTMLCanvasElement): LabView {
 
   return {
     dispose: () => {
+      window.removeEventListener('keydown', escape, true);
+      handles.dispose();
       observer.disconnect();
       canvas.removeEventListener('pointerdown', down, true);
       canvas.removeEventListener('pointermove', move);

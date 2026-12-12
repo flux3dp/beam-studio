@@ -37,7 +37,7 @@ export function collisionInput(assembly: Assembly, library: Map<string, Part>): 
   return { instances, parts: Array.from(parts, ([id, positions]) => ({ id, positions })) };
 }
 
-function descendants(joints: Joint[], id: string) {
+export function descendants(joints: Joint[], id: string) {
   const visited = new Set([id]);
 
   for (const parent of visited) {

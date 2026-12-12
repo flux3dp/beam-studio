@@ -311,7 +311,7 @@ export default function AssemblyLab({ parts: sources }: AssemblyLabProps) {
             </button>
           ))}
         </div>
-        {tool === 'anchor' && (
+        {(tool === 'anchor' || tool === 'move') && (
           <button
             aria-pressed={snap}
             className={styles.snap}
@@ -320,7 +320,7 @@ export default function AssemblyLab({ parts: sources }: AssemblyLabProps) {
             type="button"
           >
             {snap ? <CheckOutlined /> : <AimOutlined />}
-            {l.snap}
+            {tool === 'move' ? l.snap_faces : l.snap}
           </button>
         )}
         {!instances.length && (
