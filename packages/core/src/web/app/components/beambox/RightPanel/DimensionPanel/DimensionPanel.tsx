@@ -317,7 +317,9 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
         {contents}
         {renderBlock('lock')}
         {renderBlock('rot')}
-        <ShapeTransform elem={elem} />
+      </ConfigProvider>
+      <ShapeTransform elem={elem} />
+      <ConfigProvider theme={iconButtonTheme}>
         <FlipButtons />
       </ConfigProvider>
     </div>

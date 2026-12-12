@@ -6,6 +6,7 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import { isFindInBeamStudioOpen } from '@core/app/components/dialogs/FindInBeamStudio/openState';
 import { isKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardShortcuts/openState';
 import { MenuEvents } from '@core/app/constants/ipcEvents';
+import { cancelWarp, useWarpDraft } from '@core/app/svgedit/warp/draft';
 import DeviceMaster from '@core/helpers/device-master';
 import {
   canStartCurveEngraving,
@@ -64,6 +65,13 @@ export default abstract class AbstractMenu {
 
           // nor does searching: a background accelerator must not edit the document under the palette
           if (isFindInBeamStudioOpen() && actionId !== 'FIND_IN_BEAM_STUDIO') return;
+
+          if (useWarpDraft.getState().draft) {
+            if (['COPY', 'CUT', 'DELETE', 'PASTE', 'PASTE_IN_PLACE', 'SELECT_ALL'].includes(actionId)) return;
+
+            // History consumes the draft itself. Zoom operates on the current editing view.
+            if (!['REDO', 'UNDO'].includes(actionId) && !actionId.startsWith('ZOOM_')) cancelWarp();
+          }
 
           const commonActions: MenuActions = {
             ...menuActions,

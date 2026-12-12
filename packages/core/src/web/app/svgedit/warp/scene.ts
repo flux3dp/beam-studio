@@ -17,7 +17,7 @@ import { mapPath, preparePath } from './utils/path';
 import { MAX_PIXELS } from './utils/raster';
 
 const protectedSelector =
-  '[data-stl],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],:not(image)[filter],[data-pnc-hidden],[data-pnc-cut],[data-pass-through],[data-textpath],[data-tabs],[data-stl-source]';
+  '[data-code],[data-props],[data-clipRect],[data-stl],[data-stl-photo],[data-stl-kind],[data-np="1"],[data-lock="true"],.lock,[data-params-label],[data-textpath-g],[data-vt-type]:not([data-vt-type="0"]),[data-trapezoid],[clip-path],[mask],:not(image)[filter],[data-pnc-hidden],[data-pnc-cut],[data-pass-through],[data-textpath],[data-tabs],[data-stl-source]';
 const retained = [
   'id',
   'fill',
@@ -35,6 +35,9 @@ const retained = [
   'vector-effect',
   'data-ratiofixed',
   'data-object-name',
+  'data-group-ids',
+  'data-group-angles',
+  'data-original-layer',
 ];
 
 interface Leaf {
@@ -225,6 +228,15 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
       const group = node('g');
 
       copyPaint(el, group, laserSymbolStyle);
+      // A group stays a group. Its process and grouping metadata remain meaningful after its transform is baked.
+      for (const attr of Array.from(el.attributes)) {
+        if (
+          attr.name.startsWith('data-') &&
+          !['data-next-sibling', 'data-tempgroup', 'data-wireframe'].includes(attr.name)
+        ) {
+          group.setAttribute(attr.name, attr.value);
+        }
+      }
       for (const child of Array.from(el.children)) {
         if (child.localName === 'title') group.appendChild(child.cloneNode(true));
         else group.appendChild(await build(child as SVGElement, matrix, fullColor, layerColor, laserSymbolStyle));
@@ -321,6 +333,7 @@ export async function prepareScene(selected: SVGElement): Promise<Scene> {
 
     if (
       layer?.matches(protectedSelector) ||
+      layer?.getAttribute('display') === 'none' ||
       layer?.hasAttribute('transform') ||
       hasGroupEffect(temp ? layer : root.parentElement) ||
       root.parentElement?.closest('[transform], [filter]')

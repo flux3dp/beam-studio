@@ -1,15 +1,18 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import { sprintf } from 'sprintf-js';
 
+import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import type { Scene } from '@core/app/svgedit/warp/scene';
 import type { Field, Point } from '@core/app/svgedit/warp/utils/field';
+import type { Matrix } from '@core/app/svgedit/warp/utils/shear';
 
 import BitmapPreview from './BitmapPreview';
 import styles from './ShapeTransform.module.scss';
 import type { BitmapResults } from './useBitmapPreview';
 
 interface MeshProps {
+  affine?: Matrix;
   editable: boolean;
   field?: Field;
   handleLabel: string;
@@ -30,7 +33,56 @@ const directions: Record<string, Point> = {
   ArrowUp: { x: 0, y: -1 },
 };
 
+// Keep the baked group's paint inheritance and compositing in the overlay. IDs and editor metadata
+// belong to the originals. Cache the presentation tree across pointer frames.
+const paintAttributes = [
+  'display',
+  'visibility',
+  'opacity',
+  'fill',
+  'fill-opacity',
+  'fill-rule',
+  'stroke',
+  'stroke-width',
+  'stroke-opacity',
+  'stroke-miterlimit',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'vector-effect',
+] as const;
+
+interface ArtworkNode {
+  children: ArtworkNode[];
+  index?: number;
+  paint: React.CSSProperties;
+}
+
+function previewTree(scene: Scene): ArtworkNode[] {
+  const indices = new Map(scene.leaves.map((leaf, index) => [leaf.element, index]));
+  const visit = (element: SVGElement): ArtworkNode => {
+    const paint = Object.fromEntries(
+      paintAttributes
+        .filter((attr) => element.hasAttribute(attr))
+        .map((attr) => [
+          attr.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()),
+          element.getAttribute(attr),
+        ]),
+    );
+
+    return {
+      children: Array.from(element.children)
+        .filter((child) => child.localName !== 'title')
+        .map((child) => visit(child as SVGElement)),
+      index: indices.get(element),
+      paint,
+    };
+  };
+
+  return scene.templates.map(visit);
+}
+
 export default function Mesh({
+  affine,
   editable,
   field,
   handleLabel,
@@ -43,36 +95,84 @@ export default function Mesh({
   showOriginal,
 }: MeshProps) {
   const { box } = scene;
-  const [view, setView] = useState({ x: 0, y: 0, zoom: 1 });
+  const artwork = useMemo(() => previewTree(scene), [scene]);
+  const [scale, setScale] = useState(1);
   const svg = useRef<SVGSVGElement>(null);
-  const drag = useRef<null | { id: number; index: number; last: Point; offset: Point }>(null);
+  const drag = useRef<null | { id: number; index: number; offset: Point }>(null);
   const frame = useRef<number>(0);
   const pending = useRef<null | Point>(null);
-  const cell = Math.max(box.width / 400, box.height / 240) / view.zoom;
-  const w = cell * 520;
-  const h = cell * 340;
-  const x = box.x + (box.width - w) / 2 + view.x;
-  const y = box.y + (box.height - h) / 2 + view.y;
+
+  useLayoutEffect(() => {
+    const content = document.getElementById('svgcontent');
+    const overlay = svg.current;
+
+    if (!content || !overlay) return;
+
+    const sync = () => {
+      for (const attr of ['x', 'y', 'width', 'height', 'viewBox', 'preserveAspectRatio', 'transform']) {
+        const value = content.getAttribute(attr);
+
+        if (value === null) overlay.removeAttribute(attr);
+        else overlay.setAttribute(attr, value);
+      }
+
+      const m = overlay.getScreenCTM?.();
+
+      if (m) setScale(Math.hypot(m.a, m.b) || 1);
+    };
+
+    sync();
+
+    const observer = new MutationObserver(sync);
+
+    observer.observe(content, {
+      attributeFilter: ['x', 'y', 'width', 'height', 'viewBox', 'transform'],
+      attributes: true,
+    });
+    window.addEventListener('resize', sync);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', sync);
+    };
+  }, []);
+
+  const cell = 1 / scale;
   const side = Math.sqrt(points.length);
   const local = (event: React.PointerEvent) =>
     new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());
 
-  useEffect(() => () => cancelAnimationFrame(frame.current), []);
+  useEffect(() => {
+    const handOffToPinch = (event: TouchEvent) => {
+      if (event.touches.length < 2 || !drag.current) return;
+
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+      pending.current = null;
+      drag.current = null;
+      onDrag(false);
+    };
+
+    window.addEventListener('touchstart', handOffToPinch, { capture: true, passive: true });
+
+    return () => {
+      cancelAnimationFrame(frame.current);
+      window.removeEventListener('touchstart', handOffToPinch, true);
+    };
+  }, [onDrag]);
 
   const down = (e: React.PointerEvent<SVGElement>, index: number) => {
-    if (!e.isPrimary || e.button !== 0 || drag.current) return;
+    if (!e.isPrimary || e.button !== 0 || drag.current || useCanvasStore.getState().spaceKey) return;
 
     const last = local(e);
-    const point = points[index] ?? last;
+    const point = points[index];
 
-    drag.current = { id: e.pointerId, index, last, offset: { x: point.x - last.x, y: point.y - last.y } };
+    drag.current = { id: e.pointerId, index, offset: { x: point.x - last.x, y: point.y - last.y } };
     e.currentTarget.setPointerCapture(e.pointerId);
 
-    if (index >= 0) {
-      e.stopPropagation();
-      e.currentTarget.focus();
-      onDrag(true);
-    }
+    e.stopPropagation();
+    e.currentTarget.focus();
+    onDrag(true);
   };
   const flush = () => {
     frame.current = 0;
@@ -88,18 +188,14 @@ export default function Mesh({
 
     const p = local(e);
 
-    if (active.index === -1) {
-      setView({ ...view, x: view.x + active.last.x - p.x, y: view.y + active.last.y - p.y });
-    } else {
-      pending.current = { x: p.x + active.offset.x, y: p.y + active.offset.y };
+    pending.current = { x: p.x + active.offset.x, y: p.y + active.offset.y };
 
-      if (!frame.current) frame.current = requestAnimationFrame(flush);
-    }
+    if (!frame.current) frame.current = requestAnimationFrame(flush);
   };
   const finish = (e: React.PointerEvent) => {
     if (drag.current?.id !== e.pointerId) return;
 
-    if (e.type === 'pointerup' && drag.current.index >= 0) move(e);
+    if (e.type === 'pointerup') move(e);
 
     cancelAnimationFrame(frame.current);
     flush();
@@ -129,42 +225,43 @@ export default function Mesh({
       )
     : [];
 
+  function drawArtwork(node: ArtworkNode, key: number): React.ReactNode {
+    if (node.index === undefined) {
+      return (
+        <g key={key} style={node.paint}>
+          {node.children.map(drawArtwork)}
+        </g>
+      );
+    }
+
+    const leaf = scene.leaves[node.index];
+
+    if (!leaf.image) return <path d={paths[node.index]} key={key} style={node.paint} />;
+
+    return (
+      <g key={key} style={node.paint}>
+        <BitmapPreview box={box} field={field} image={leaf.image} original={showOriginal} result={images?.get(leaf)} />
+      </g>
+    );
+  }
+
   return (
     <svg
       className={styles.mesh}
+      id="warp-overlay"
+      onContextMenu={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+      }}
       onLostPointerCapture={finish}
       onPointerCancel={finish}
-      onPointerDown={(e) => down(e, -1)}
       onPointerMove={move}
       onPointerUp={finish}
-      onWheel={(e) => setView({ ...view, zoom: Math.max(0.125, Math.min(8, view.zoom * Math.exp(-0.002 * e.deltaY))) })}
+      overflow="visible"
+      pointerEvents="none"
       ref={svg}
-      viewBox={[x, y, w, h].join(' ')}
     >
-      {scene.leaves.map((leaf, i) =>
-        leaf.image ? (
-          <BitmapPreview
-            box={box}
-            field={field}
-            image={leaf.image}
-            key={i}
-            original={showOriginal}
-            result={images?.get(leaf)}
-          />
-        ) : (
-          <path
-            d={paths[i]}
-            fill={leaf.element.closest('[fill]')?.getAttribute('fill') || 'none'}
-            fillOpacity={leaf.element.closest('[fill-opacity]')?.getAttribute('fill-opacity') ?? 1}
-            fillRule={
-              leaf.element.closest('[fill-rule]')?.getAttribute('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero'
-            }
-            key={i}
-            stroke={leaf.element.closest('[stroke]')?.getAttribute('stroke') || 'currentColor'}
-            vectorEffect="non-scaling-stroke"
-          />
-        ),
-      )}
+      <g transform={affine ? `matrix(${affine.join(' ')})` : undefined}>{artwork.map(drawArtwork)}</g>
       {net.map((line, i) => (
         <polyline className={styles.net} key={i} points={list(line)} />
       ))}
@@ -190,6 +287,7 @@ export default function Mesh({
               onMove(i, { x: p.x + step * direction.x, y: p.y + step * direction.y });
             }}
             onPointerDown={(e) => down(e, i)}
+            pointerEvents="all"
             role="button"
             tabIndex={0}
           >
@@ -197,12 +295,11 @@ export default function Mesh({
               cx={p.x}
               cy={p.y}
               fill="transparent"
-              r={cell * 4}
-              stroke="transparent"
-              strokeWidth={24}
+              r={cell * (navigator.maxTouchPoints > 0 ? 22 : 10)}
+              stroke="none"
               vectorEffect="non-scaling-stroke"
             />
-            <circle className={styles.dot} cx={p.x} cy={p.y} r={cell * 4} />
+            <circle className={styles.dot} cx={p.x} cy={p.y} r={cell * (navigator.maxTouchPoints > 0 ? 7 : 4)} />
           </g>
         ))}
     </svg>

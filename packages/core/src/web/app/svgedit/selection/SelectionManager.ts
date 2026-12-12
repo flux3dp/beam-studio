@@ -1,5 +1,6 @@
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import NS from '@core/app/constants/namespaces';
+import { cancelWarp } from '@core/app/svgedit/warp/draft';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import * as LayerHelper from '@core/helpers/layer/layer-helper';
@@ -52,6 +53,8 @@ export class SelectionManager {
   // --- Selection operations ---
 
   clearSelection = (noCall = false): void => {
+    cancelWarp();
+
     if (this.selectedElements[0]) {
       if (this.tempGroup) this.ungroupTempGroup();
 

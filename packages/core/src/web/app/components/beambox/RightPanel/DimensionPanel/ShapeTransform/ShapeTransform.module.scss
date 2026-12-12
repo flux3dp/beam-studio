@@ -1,14 +1,7 @@
 @use '@core/styles/variables' as variables;
 
 .mesh {
-  width: 100%;
-  max-height: 52vh;
-  touch-action: none;
   user-select: none;
-  background: white;
-  border: 1px solid variables.$panelBorderColor;
-  cursor: grab;
-  display: block;
 }
 
 .net,
@@ -24,6 +17,7 @@
 }
 .handle {
   cursor: move;
+  touch-action: none;
   .dot {
     fill: white;
     stroke: #2976aa;
@@ -45,7 +39,16 @@
   gap: 12px;
 }
 
-// Keep original canvas artwork out of the isolated editing surface.
-.mask:global(.ant-modal-mask) {
-  background-color: variables.$backgroundColor;
+.mobile {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 8px;
+  right: 8px;
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  background: variables.$backgroundColor;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
 }

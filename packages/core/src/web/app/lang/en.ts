@@ -1226,7 +1226,7 @@ const lang: ILang = {
           deform: 'Deform (16 points)',
           failed: 'Could not complete the transform. Check the source artwork or reduce its size.',
           handle: 'Control point %d, row %d, column %d',
-          hint: 'Drag a point, or focus it and use the arrow keys. Hold Shift for a larger step. Scroll to zoom or drag the background to pan.',
+          hint: 'Drag a point or move it with the arrow keys. Hold Shift for a larger step. Hold Space and drag to pan.',
           horizontal: 'Horizontal shear (°)',
           invalid: 'This grid folds or exceeds the supported range. Move the handle closer to its starting position.',
           processing: 'Preparing artwork…',

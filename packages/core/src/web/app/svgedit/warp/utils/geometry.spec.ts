@@ -1,3 +1,5 @@
+import type { Point } from './field';
+import { edgeShear, mapAffine } from './shear';
 import { SVGPathData as SVG } from 'svg-pathdata';
 
 import { createField, grid, shearGrid, shearMatrix } from './field';
@@ -226,4 +228,19 @@ test('emits coordinates with at most three decimal places within the endpoint er
   const d = mapPath(preparePath('M10.1234567 20.9876543L100.00000001 73.9999999', box), field);
 
   expect(d).toBe('M10.123 20.988L100 74');
+});
+
+test('edge shear anchors a rotated edge, slides its opposite parallel to it, and preserves area', () => {
+  const anchor = { x: 30, y: 20 };
+  const edge = { x: 60, y: 60 };
+  const tangent = { x: -4, y: 3 };
+  const m = edgeShear(anchor, edge, tangent);
+  const apply = (p: Point) => mapAffine(m, p);
+
+  expect(apply(anchor).x).toBeCloseTo(anchor.x);
+  expect(apply({ x: 26, y: 23 }).y).toBeCloseTo(23);
+  expect(apply(edge).x).toBeCloseTo(56);
+  expect(apply(edge).y).toBeCloseTo(63);
+  expect(m[0] * m[3] - m[1] * m[2]).toBeCloseTo(1);
+  expect(mapAffine(edgeShear(anchor, edge, { x: 3, y: 4 }), edge)).toEqual(edge);
 });

@@ -7,6 +7,7 @@ import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import { hasClipboardData } from '@core/app/svgedit/operations/clipboard';
 import { useClipboardStore } from '@core/app/svgedit/operations/clipboard/useClipboardStore';
+import { useWarpDraft } from '@core/app/svgedit/warp/draft';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 
 import TopBarController from '../contexts/TopBarController';
@@ -21,6 +22,7 @@ const subscribeTitle = (notify: () => void) => {
 const isLinkedCloudFile = () => Boolean(currentFileManager.isCloudFile && currentFileManager.getPath());
 
 export function useToolbarState() {
+  const editingShape = useWarpDraft((s) => Boolean(s.draft));
   const selection = useSelectedElementStore();
   const drawing = useCanvasStore((state) => state.mode === CanvasMode.Draw);
   const pathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');
@@ -53,11 +55,11 @@ export function useToolbarState() {
   return {
     available: getAvailability({
       ...selection,
-      canPaste,
-      canRedo,
-      canUndo,
+      canPaste: canPaste && !editingShape,
+      canRedo: canRedo || editingShape,
+      canUndo: canUndo || editingShape,
       drawing,
-      element: selection.selectedElement,
+      element: editingShape ? null : selection.selectedElement,
       innerEngraving,
       pathEditing,
     }),

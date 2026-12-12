@@ -4,6 +4,7 @@ import previewRegionIndicator from '@core/app/actions/canvas/preview-region-indi
 import curveSelectUrl from '@core/app/icons/left-panel/curve-select.svg?url';
 import { clear as clearPathActions, finishPath } from '@core/app/svgedit/operations/pathActions';
 import textActions from '@core/app/svgedit/text/textactions';
+import { cancelWarp } from '@core/app/svgedit/warp/draft';
 
 import type { CanvasMouseMode } from '../canvasStore';
 import { useCanvasStore } from '../canvasStore';
@@ -17,6 +18,8 @@ export const setMouseMode = (mode: CanvasMouseMode) => {
   const currentMode = getMouseMode();
 
   if (currentMode === mode) return;
+
+  cancelWarp();
 
   if (currentMode === 'path') {
     finishPath();
@@ -65,7 +68,7 @@ export const setCursorAccordingToMouseMode = (mode?: CanvasMouseMode) => {
     .with('auto-focus', () => setCursor('url(img/auto-focus-cursor.svg) 16 12, cell'))
     .with('curve-engraving', () => setCursor(`url(${curveSelectUrl}) 25 7, cell`))
     .with('rotate', () => setCursor('url(core-img/rotate.png) 12 12, auto'))
-    .with('pathedit', 'textedit', () => setCursor('auto'))
+    .with('warp', 'pathedit', 'textedit', () => setCursor('auto'))
     .with('line', 'ellipse', 'rect', 'polygon', 'path', () => setCursor('crosshair'))
     .with('text', 'fit-text', () => setCursor('text'))
     .otherwise(() => setCursor('auto'));
@@ -73,8 +76,11 @@ export const setCursorAccordingToMouseMode = (mode?: CanvasMouseMode) => {
 
 useCanvasStore.subscribe(
   (state) => state.mouseMode,
-  (mouseMode) => {
-    setCursorAccordingToMouseMode(mouseMode);
+  (mouseMode, previous) => {
+    // The warp overlay owns its cursor. Writing cursors onto scene groups here would leak into a checkpoint.
+    if (!['shear', 'warp'].includes(mouseMode) && !(mouseMode === 'select' && ['shear', 'warp'].includes(previous))) {
+      setCursorAccordingToMouseMode(mouseMode);
+    }
 
     if (mouseMode !== 'preview' && mouseMode !== 'pre_preview') previewRegionIndicator.hide();
   },

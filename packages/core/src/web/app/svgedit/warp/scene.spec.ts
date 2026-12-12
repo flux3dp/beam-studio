@@ -136,6 +136,10 @@ test('one field spans two restored layers, a text outline and two instances with
   const temp = document.querySelector<SVGElement>('#temp')!;
   const [u1, u2, label] = Array.from(temp.children);
 
+  for (const el of [u1, u2, label]) {
+    el.setAttribute('data-group-ids', 'outer inner');
+    el.setAttribute('data-group-angles', '20 -5');
+  }
   for (const use of [u1, u2]) use.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#symbol');
   jest.mocked(selectionManager.getSelectedElements).mockReturnValue([temp]);
   jest.mocked(selectionManager.clearSelection).mockImplementationOnce(() => {
@@ -153,6 +157,9 @@ test('one field spans two restored layers, a text outline and two instances with
   points[5].y += 1;
   bake(scene, createField(points), new Map());
   commit(scene, undoManager.getRevision());
+  expect(
+    scene.templates.map((el) => [el.getAttribute('data-group-ids'), el.getAttribute('data-group-angles')]),
+  ).toEqual(Array(3).fill(['outer inner', '20 -5']));
   expect(document.querySelectorAll('.layer path')).toHaveLength(3);
   expect(document.querySelectorAll('#shared')).toHaveLength(1);
 

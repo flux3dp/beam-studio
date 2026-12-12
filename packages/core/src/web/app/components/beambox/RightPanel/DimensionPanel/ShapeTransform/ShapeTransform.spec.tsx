@@ -2,8 +2,8 @@ import React from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import Dialog from '@core/app/components/dialogs/Dialog';
-import { DialogContextProvider } from '@core/app/contexts/DialogContext';
+import { cancelWarp, setWarpPanelHost, useWarpDraft } from '@core/app/svgedit/warp/draft';
+import CanvasWarpEditor from './CanvasWarpEditor';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import english from '@core/app/lang/en';
 import { commit } from '@core/app/svgedit/warp/commit';
@@ -11,6 +11,7 @@ import { bake, prepareScene, renderImages } from '@core/app/svgedit/warp/scene';
 
 import ShapeTransform from '.';
 
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({ useInnerEngravingActive: () => false }));
 jest.mock('@core/helpers/useI18n', () => () => english);
 jest.mock('@core/app/svgedit/history/undoManager', () => ({ getRevision: () => 0 }));
 jest.mock('@core/app/svgedit/warp/commit', () => ({ commit: jest.fn() }));
@@ -23,15 +24,21 @@ jest.mock('@core/app/svgedit/warp/scene', () => ({
 const elem = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 const renderEditor = () =>
   render(
-    <DialogContextProvider>
+    <>
+      <svg id="svgroot">
+        <svg id="svgcontent" />
+      </svg>
+      <div id="warp-properties" ref={setWarpPanelHost} />
       <ShapeTransform elem={elem} />
-      <Dialog />
-    </DialogContextProvider>,
+      <CanvasWarpEditor />
+    </>,
   );
 const t = english.beambox.right_panel.object_panel.shape_transform!;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  elem.id = 'sample';
+  Object.defineProperty(window, 'CSS', { configurable: true, value: { ...window.CSS, escape: (s: string) => s } });
   jest.mocked(prepareScene).mockResolvedValue({
     box: { height: 60, width: 100, x: 0, y: 0 },
     leaves: [
@@ -57,12 +64,14 @@ test.each([
   renderEditor();
   fireEvent.click(screen.getByRole('button', { name: t.title }));
 
+  fireEvent.click(await screen.findByRole('button', { name: label }));
+
   const radio = await screen.findByRole('radio', { name: label });
 
   await waitFor(() => expect(radio).toBeEnabled());
   fireEvent.click(radio);
 
-  const handles = screen.getAllByRole('button', { name: /Control point/ });
+  const handles = await screen.findAllByRole('button', { name: /Control point/ });
 
   expect(handles).toHaveLength(count);
 
@@ -85,16 +94,18 @@ test('Escape discards the draft', async () => {
   renderEditor();
   fireEvent.click(screen.getByRole('button', { name: t.title }));
 
+  fireEvent.click(await screen.findByRole('button', { name: t.warp }));
+
   const radio = await screen.findByRole('radio', { name: t.warp });
 
   await waitFor(() => expect(radio).toBeEnabled());
   fireEvent.click(radio);
 
-  const point = screen.getAllByRole('button', { name: /Control point/ })[0];
+  const point = (await screen.findAllByRole('button', { name: /Control point/ }))[0];
 
   fireEvent.keyDown(point, { key: 'ArrowDown', shiftKey: true });
   fireEvent.keyDown(point, { key: 'Escape' });
-  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(document.getElementById('warp-overlay')).toBeNull();
   expect(commit).not.toHaveBeenCalled();
 });
 
@@ -131,12 +142,14 @@ test('bitmap drag hides the source until release, newer edits cancel the old req
   renderEditor();
   fireEvent.click(screen.getByRole('button', { name: t.title }));
 
+  fireEvent.click(await screen.findByRole('button', { name: t.warp }));
+
   const radio = await screen.findByRole('radio', { name: t.warp });
 
   await waitFor(() => expect(radio).toBeEnabled());
   fireEvent.click(radio);
 
-  const handle = screen.getAllByRole('button', { name: /Control point/ })[0];
+  const handle = (await screen.findAllByRole('button', { name: /Control point/ }))[0];
   const svg = handle.closest('svg')!;
   const pointer = (type: string, x: number) => {
     const event = new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: 0 });
@@ -210,6 +223,7 @@ test('mobile object-panel item opens from the keyboard with its accessible name'
 
     expect(trigger).toHaveAttribute('tabindex', '0');
     fireEvent.keyDown(trigger, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('button', { name: t.warp }));
     await waitFor(() => expect(screen.getByRole('radio', { name: t.warp })).toBeEnabled());
   } finally {
     act(() => useScreenStore.setState({ isMobile: false }));
@@ -225,12 +239,14 @@ test.each([
     renderEditor();
     fireEvent.click(screen.getByRole('button', { name: t.title }));
 
+    fireEvent.click(await screen.findByRole('button', { name: label }));
+
     const radio = await screen.findByRole('radio', { name: label });
 
     await waitFor(() => expect(radio).toBeEnabled());
     fireEvent.click(radio);
 
-    const point = screen.getAllByRole('button', { name: /Control point/ })[0];
+    const point = (await screen.findAllByRole('button', { name: /Control point/ }))[0];
     const artwork = point.closest('svg')!.querySelector('path')!;
     const apply = screen.getByRole('button', { name: 'Apply' });
 
@@ -250,3 +266,33 @@ test.each([
     expect(screen.queryByRole('alert')).toBeNull();
   },
 );
+
+afterEach(() => {
+  act(() => {
+    cancelWarp();
+  });
+});
+
+test('drawing the live overlay leaves the serializable selection and its checkpoint copy untouched', async () => {
+  renderEditor();
+
+  const content = document.querySelector('#svgcontent')!;
+
+  content.append(elem);
+  elem.setAttribute('d', 'M0 0L50 60');
+
+  const markup = new XMLSerializer().serializeToString(content);
+
+  fireEvent.click(screen.getByRole('button', { name: t.title }));
+  fireEvent.click(await screen.findByRole('button', { name: t.warp }));
+
+  const handle = (await screen.findAllByRole('button', { name: /Control point/ }))[0];
+
+  fireEvent.keyDown(handle, { key: 'ArrowDown' });
+  expect(document.querySelector('#warp-overlay')?.parentElement).toBe(content.parentElement);
+  expect(new XMLSerializer().serializeToString(content.cloneNode(true))).toBe(markup);
+  expect(useWarpDraft.getState().draft?.element).toBe(elem);
+  fireEvent.keyDown(handle, { key: 'Escape' });
+  expect(new XMLSerializer().serializeToString(content)).toBe(markup);
+  expect(document.querySelector('#warp-original-visibility')).toBeNull();
+});

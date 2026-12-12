@@ -12,7 +12,7 @@ getSVGAsync(({ Canvas }) => {
   canvas = Canvas;
 });
 
-export function commit(scene: Scene, revision: number) {
+export function commit(scene: Scene, revision: number, keepShearGrips = false) {
   if (
     revision !== undoManager.getRevision() ||
     !scene.selected.isConnected ||
@@ -42,5 +42,12 @@ export function commit(scene: Scene, revision: number) {
   }
   undoManager.addCommandToHistory(batch);
   selectionManager.multiSelect(scene.templates);
+
+  if (keepShearGrips) {
+    const selected = selectionManager.getSelectedElements()[0];
+
+    if (selected) canvas.selectorManager.requestSelector(selected)?.setShearGrips(true);
+  }
+
   canvas.call('changed', scene.templates);
 }

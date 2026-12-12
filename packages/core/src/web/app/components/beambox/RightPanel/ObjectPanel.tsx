@@ -21,6 +21,7 @@ import { cloneSelectedElements } from '@core/app/svgedit/operations/clipboard';
 import { distributeSelectedElements } from '@core/app/svgedit/operations/distribute';
 import { isPhotoPlaneProjection } from '@core/app/svgedit/stl/getters';
 import { getExtrusionSourceTagName } from '@core/app/svgedit/stl/sourceType';
+import { setWarpPanelHost, useWarpDraft } from '@core/app/svgedit/warp/draft';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -55,6 +56,7 @@ interface Props {
 function ObjectPanel({ dockGeometry, hide }: Props): React.JSX.Element {
   const lang = useI18n();
   const tObjectPanel = lang.beambox.right_panel.object_panel;
+  const draft = useWarpDraft((s) => s.draft);
   const isMobile = useIsMobile();
   const { isPathEditing } = use(CanvasContext);
   const elem = useSelectedElementStore((state) => state.selectedElement);
@@ -392,6 +394,8 @@ function ObjectPanel({ dockGeometry, hide }: Props): React.JSX.Element {
   // the tool row is entirely about arranging several objects relative to each other — align,
   // distribute, group, boolean — and none of it applies to STL objects: group and boolean are
   // 2D-only, and they would move projection rects that the 3D objects do not follow
+  if (draft) return <div id="warp-properties" ref={setWarpPanelHost} />;
+
   const contents = isMobile ? (
     <>
       {renderCommonActionPanel()}

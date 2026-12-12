@@ -28,6 +28,8 @@ import { setFindInBeamStudioOpen } from '@core/app/components/dialogs/FindInBeam
 import { setKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardShortcuts/openState';
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 
+import { beginWarp, cancelWarp, useWarpDraft } from '@core/app/svgedit/warp/draft';
+
 import AbstractMenu from './AbstractMenu';
 
 class TestMenu extends AbstractMenu {
@@ -57,6 +59,22 @@ describe('AbstractMenu menu clicks', () => {
     expect(event).toBe(MenuEvents.MenuClick);
     onMenuClick(null, { id: 'DELETE' });
     expect(mockDelete).toHaveBeenCalledTimes(1);
+  });
+
+  test('native editing commands leave the draft intact and another command cancels it before dispatch', () => {
+    const element = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    beginWarp({ element, mode: 'warp' });
+    try {
+      onMenuClick(null, { id: 'DELETE' });
+      expect(mockDelete).not.toHaveBeenCalled();
+      expect(useWarpDraft.getState().draft?.element).toBe(element);
+      onMenuClick(null, { id: 'KEYBOARD_SHORTCUTS' });
+      expect(mockKeyboardShortcuts).toHaveBeenCalledTimes(1);
+      expect(useWarpDraft.getState().draft).toBeNull();
+    } finally {
+      cancelWarp();
+    }
   });
 
   test('run nothing but the reference itself while the keyboard shortcut reference is open', () => {

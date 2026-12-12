@@ -19,6 +19,7 @@ import { getIsVertical, isFitText } from './text/textedit/getters';
 import { getRotationAngle } from './transform/rotation';
 import { getTransformList } from './transform/transformlist';
 import { getBBox, getBBoxFromElements } from './utils/getBBox';
+import { startGripShear } from './warp/gripShear';
 import workareaManager from './workarea';
 
 const { svgedit } = window;
@@ -85,6 +86,9 @@ export class Selector {
 
   private dimensionInfo!: SVGTextElement;
 
+  private shearGrips = false;
+  private gripClick = 0;
+
   private dimension: null | { angle: number; height: number; width: number; x: number; y: number } = null;
 
   private isShowing!: boolean;
@@ -147,6 +151,14 @@ export class Selector {
       grip.setAttribute('pointer-events', 'all');
 
       // jQuery Data for svgCanvas mouse event
+      grip.addEventListener('pointerdown', (e) => {
+        if (!this.shearGrips || !this.elem) return;
+
+        const opposite = { e: 'w', n: 's', s: 'n', w: 'e' } as const;
+        const other = opposite[dir as keyof typeof opposite];
+
+        if (other) startGripShear(e, this.elem as SVGElement, grip, this.resizeGrips[other]!);
+      });
       $.data(grip, 'dir', dir);
       $.data(grip, 'type', 'resize');
 
@@ -211,6 +223,8 @@ export class Selector {
   }
 
   reset(elem: Element, bbox?: BBox) {
+    this.gripClick++;
+    this.shearGrips = false;
     this.inUse = true;
     this.elem = elem;
     this.calculateDimension(bbox);
@@ -389,8 +403,9 @@ export class Selector {
       this.rotateGripConnector.setAttribute('y2', (y - 5 * gripRadius).toString());
       this.rotateGripTop.setAttribute('cx', cx.toString());
       this.rotateGripTop.setAttribute('cy', (y - 5 * gripRadius).toString());
-      this.updateGripCursors();
     }
+
+    this.updateGripCursors();
   }
 
   private updateFitTextGripVisibility() {
@@ -545,6 +560,39 @@ export class Selector {
     return isQuarterTurn ? { rectCx, rectCy: rectCy + shift } : { rectCx: rectCx + shift, rectCy };
   }
 
+  setShearGrips(active: boolean) {
+    this.shearGrips = active;
+    this.applyDimensions();
+  }
+
+  cancelGripClick() {
+    this.gripClick++;
+  }
+
+  async toggleShearGrips() {
+    const click = ++this.gripClick;
+    const elem = this.elem as SVGElement;
+
+    // The browser delivers dblclick after the second release. Keep its existing edit action.
+    await new Promise((resolve) => setTimeout(resolve, 280));
+
+    if (!elem || click !== this.gripClick || this.elem !== elem || getMouseMode() !== 'select') return;
+
+    if (!this.shearGrips) {
+      try {
+        const { prepareScene } = await import('./warp/scene');
+
+        await prepareScene(elem);
+      } catch {
+        return;
+      }
+    }
+
+    if (click !== this.gripClick || this.elem !== elem || !this.inUse || getMouseMode() !== 'select') return;
+
+    this.setShearGrips(!this.shearGrips);
+  }
+
   updateGripCursors() {
     const { angle } = this.dimension!;
     let step = Math.round(angle / 45);
@@ -572,7 +620,29 @@ export class Selector {
     for (const dir of dirs) {
       const cursorDir = cursorMap[((directionMap[dir] + step) % 4) as keyof typeof cursorMap];
 
-      this.resizeGrips[dir]?.setAttribute('style', `cursor:${cursorDir}-resize`);
+      const grip = this.resizeGrips[dir]!;
+      const rotating = this.shearGrips && dir.length === 2;
+      const type = this.shearGrips ? (rotating ? 'rotate' : 'shear') : 'resize';
+
+      $.data(grip, 'type', type);
+      grip.setAttribute('id', `selectorGrip_${type}_${dir}`);
+      grip.setAttribute('fill', this.shearGrips ? SELECTION_COLOR : '#fff');
+
+      if (rotating) {
+        const { height, width } = this.dimension!;
+        const offset =
+          (Math.atan2(dir.startsWith('n') ? height : -height, dir.endsWith('w') ? width : -width) * 180) / Math.PI;
+
+        grip.setAttribute('data-angleOffset', String(offset));
+      }
+
+      const cursor = rotating
+        ? 'url(core-img/rotate.png) 12 12, auto'
+        : this.shearGrips
+          ? `${cursorMap[((directionMap[dir] + step + 2) % 4) as keyof typeof cursorMap]}-resize`
+          : `${cursorDir}-resize`;
+
+      grip.style.cursor = cursor;
     }
   }
 

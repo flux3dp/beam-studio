@@ -31,6 +31,7 @@ jest.mock('@core/app/stores/selectedElementStore', () => ({
     selector({ selectedElement: null }),
 }));
 
+jest.mock('./DimensionPanel/ShapeTransform/CanvasWarpEditor', () => () => null);
 jest.mock('./LayerPanel', () => () => <div>mock-layer-panel</div>);
 jest.mock('./ObjectPanel', () => () => <div>mock-object-panel</div>);
 jest.mock('./ObjectPanelItem');

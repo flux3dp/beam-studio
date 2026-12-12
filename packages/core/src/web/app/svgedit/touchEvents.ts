@@ -3,6 +3,8 @@ import Hammer from 'hammerjs';
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
 import workareaManager from '@core/app/svgedit/workarea';
 
+import { cancelWarp, useWarpDraft } from './warp/draft';
+
 type Point = { x: number; y: number };
 type TouchEventWithScale = TouchEvent & { scale?: number };
 
@@ -46,11 +48,18 @@ const setupCanvasTouchEvents = (
   let pendingTouchMove: null | { center: Point; scale: number } = null;
   let touchMoveAnimationFrame: null | number = null;
   let isDoubleTap = false;
+  let warpTap: null | Point = null;
   const mc = new Hammer.Manager(container as HTMLElement);
 
   container.addEventListener('touchstart', (event) => {
     const e = event as TouchEvent;
 
+    warpTap =
+      useWarpDraft.getState().draft &&
+      e.touches.length === 1 &&
+      !(e.target as Element)?.closest?.('#warp-overlay, #selectorParentGroup')
+        ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+        : null;
     clearTimeout(touchStartTimeout);
 
     if (e.touches.length === 1) {
@@ -146,6 +155,20 @@ const setupCanvasTouchEvents = (
 
   container.addEventListener('touchend', (event) => {
     const e = event as TouchEvent;
+
+    if (warpTap && e.touches.length === 0 && useWarpDraft.getState().draft) {
+      const touch = e.changedTouches[0];
+
+      if (touch && Math.hypot(touch.clientX - warpTap.x, touch.clientY - warpTap.y) < 5) {
+        cancelWarp();
+        clearTimeout(touchStartTimeout);
+        firstTouchID = null;
+        onMouseDown(e);
+        onMouseUp(e);
+      }
+    }
+
+    warpTap = null;
 
     for (let i = 0; i < e.changedTouches.length; i += 1) {
       if (e.changedTouches[i].identifier === firstTouchID) {

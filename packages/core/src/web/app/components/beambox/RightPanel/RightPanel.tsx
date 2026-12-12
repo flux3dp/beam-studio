@@ -17,6 +17,7 @@ import { focusPanel, removePanel, setPanelTransient, showPanel } from '@core/app
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
 
+import CanvasWarpEditor from './DimensionPanel/ShapeTransform/CanvasWarpEditor';
 import LayerPanel from './LayerPanel';
 import ObjectPanel from './ObjectPanel';
 import ObjectPanelItem from './ObjectPanelItem';
@@ -131,7 +132,7 @@ const RightPanel = (): ReactNode => {
   if (mode === CanvasMode.PathPreview) return null;
 
   // Note: keep RightPanel for non-mobile to handle panel type changes without displaying it
-  if (!isMobile) return null;
+  if (!isMobile) return <CanvasWarpEditor />;
 
   const osName = getOS();
   const sideClass = classNames(styles.sidepanels, {
@@ -142,6 +143,7 @@ const RightPanel = (): ReactNode => {
   return (
     <div style={{ flex: 'none' }}>
       <div className={sideClass}>
+        <CanvasWarpEditor />
         <ObjectPanelItem.Mask />
         {panelType === PanelType.PathEdit && <PathEditPanel />}
         <ObjectPanel hide={panelType !== PanelType.Object} />

@@ -10,6 +10,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import historyUtils from '@core/app/svgedit/history/utils';
+import { useWarpDraft } from '@core/app/svgedit/warp/draft';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 
@@ -34,12 +35,13 @@ const withShortcut = (label: string, key: 'redo' | 'undo'): string => {
 function CommonTools({ hide }: Props): React.ReactNode {
   const t = useI18n().topbar.menu;
   const isMobile = useIsMobile();
-  const canUndo = useHistoryStore((state) => state.canUndo);
-  const canRedo = useHistoryStore((state) => state.canRedo);
+  const editingShape = useWarpDraft((state) => Boolean(state.draft));
+  const canUndo = useHistoryStore((state) => state.canUndo) || editingShape;
+  const canRedo = useHistoryStore((state) => state.canRedo) || editingShape;
   const hasSelection = useSelectedElementStore((state) => state.selectedElement !== null);
   // in path edit, Delete removes the selected nodes rather than a selected element
   const isPathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');
-  const canDelete = hasSelection || isPathEditing;
+  const canDelete = !editingShape && (hasSelection || isPathEditing);
 
   // phones get Undo and Redo from the bottom tab bar (CanvasTabBar), so the top bar leaves them out
   if (hide || isMobile) {
