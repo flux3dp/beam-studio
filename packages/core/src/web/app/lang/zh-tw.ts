@@ -1985,12 +1985,18 @@ const lang: ILang = {
   },
   device_selection: {
     cant_find_machine: '找不到您的機器？',
+    card_view: '卡片檢視',
     go_to_settings: '前往設定',
+    list_view: '清單檢視',
+    machine_list: '機器列表',
     macos_15_local_network_permission: '若您使用 macOS 15 或以上版本，請至「系統設定」>「隱私權與安全性」>「區域網路」啟用 Beam Studio 的區域網路權限。',
     no_device: '#801 Beam Studio 在網路上找不到您的機器。請確認機器已開機，且與這台裝置連到同一個網路，或按「新增機器」設定連線。若仍找不到，請參考<a target="_blank" href="https://support.flux3dp.com/hc/zh-tw/articles/360001683556">此指南</a>排除問題。',
     no_device_web: '#801 請檢查機器狀態，或者點選以下「新增機器…」，進行機器設定。',
+    offline: '離線',
+    reconnect: '重新連線',
     searching: '正在搜尋機器…',
     select_usb_device: '選擇 USB 裝置',
+    setup_and_care: '設定與保養',
   },
   editor: {
     adjusting_exposure: '正在調整亮度…',

@@ -10,6 +10,13 @@ import { newUsage, operatingDayOf } from '@core/helpers/maintenance/usageRecord'
 import { useMaintenanceUsageStore } from '@core/helpers/maintenance/usageStore';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
+jest.mock('@core/app/actions/tabController', () => ({
+  isFocused: true,
+  offBlurred: jest.fn(),
+  offFocused: jest.fn(),
+  onBlurred: jest.fn(),
+  onFocused: jest.fn(),
+}));
 jest.mock('@core/app/contexts/MonitorContext', () => ({ MonitorContext: React.createContext(null) }));
 jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({}));
 jest.mock('@core/helpers/locale-helper', () => ({ isNorthAmerica: false }));

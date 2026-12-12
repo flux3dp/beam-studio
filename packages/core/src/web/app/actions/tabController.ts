@@ -122,10 +122,13 @@ class TabController extends EventEmitter {
     if (this.getIsWelcomeTab()) return false;
 
     if (this.isFirstTab === null) {
-      const firstTab = this.getAllTabs().find((t) => !t.isWelcomeTab);
+      const tabs = this.getAllTabs();
+      const firstTab = tabs.find((t) => !t.isWelcomeTab && !t.machines);
 
-      // No tab without welcome tab found means current tab is the first tab (preloading)
-      this.isFirstTab = !firstTab || firstTab.id === this.currentId;
+      // A preloading editor has no entry yet. A utility page already has its own entry.
+      this.isFirstTab = firstTab
+        ? firstTab.id === this.currentId
+        : !tabs.some((tab) => tab.id === this.currentId && tab.machines);
     }
 
     return this.isFirstTab;

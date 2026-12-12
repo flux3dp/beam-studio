@@ -1989,12 +1989,18 @@ export interface ILang {
   };
   device_selection: {
     cant_find_machine: string;
+    card_view: string;
     go_to_settings: string;
+    list_view: string;
+    machine_list: string;
     macos_15_local_network_permission: string;
     no_device: string;
     no_device_web: string;
+    offline: string;
+    reconnect: string;
     searching: string;
     select_usb_device: string;
+    setup_and_care: string;
   };
   editor: {
     adjusting_exposure: string;

@@ -6,7 +6,7 @@ import type { BaseWindow, IpcMainEvent } from 'electron';
 import { ipcMain, shell, WebContentsView } from 'electron';
 
 import type { CanvasMode } from '@core/app/constants/canvasMode';
-import { MenuEvents, MiscEvents, TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
+import { hasRoomForProject, MenuEvents, MiscEvents, TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
 import type { SelectedDeviceRef } from '@core/helpers/menubar/machineMenuOrder';
 import type { Tab as FrontendTab } from '@core/interfaces/Tab';
 
@@ -49,6 +49,30 @@ class TabManager {
 
     ipcMain.on(TabEvents.AddNewTab, () => {
       this.addNewTab();
+    });
+
+    ipcMain.on(TabEvents.OpenMachines, ({ sender }) => {
+      const source = this.tabsMap[sender.id];
+
+      if (!source || source.machines) return;
+
+      const existing = this.tabsList.find((id) => this.tabsMap[id].machines);
+      const tab = existing === undefined ? this.createTab(true) : this.tabsMap[existing];
+      const { id } = tab.view.webContents;
+
+      tab.machines = { selected: source.selectedDevice ?? null };
+
+      if (existing === undefined) this.tabsList.push(id);
+
+      if (tab.isLoading) {
+        // A newly created view is on top. Keep the project visible until React signals readiness.
+        this.focusTab(this.focusedId);
+        this.focusOnReadyId = id;
+      } else {
+        this.focusTab(id);
+      }
+
+      this.notifyTabUpdated();
     });
 
     ipcMain.on(TabEvents.CloseTab, (e, id: number) => {
@@ -186,7 +210,7 @@ class TabManager {
   };
 
   private onTabTitleChanged = (id: number, title: string, isCloud: boolean, hasUnsavedChanges: boolean): void => {
-    if (this.tabsMap[id]) {
+    if (this.tabsMap[id] && !this.tabsMap[id].machines) {
       this.tabsMap[id].title = title;
       this.tabsMap[id].isCloud = isCloud;
       this.tabsMap[id].hasUnsavedChanges = hasUnsavedChanges;
@@ -206,6 +230,7 @@ class TabManager {
         isLoading,
         isPreviewMode,
         isWelcomeTab,
+        machines: this.tabsMap[id].machines,
         mode,
         title,
       };
@@ -215,7 +240,7 @@ class TabManager {
     this.sendToAllViews(TabEvents.TabUpdated, this.serializeTabs());
   };
 
-  private createTab = (): Tab => {
+  private createTab = (machines = false): Tab => {
     const isWelcomeTab = this.tabsList.length < 1;
     const tabView = new WebContentsView({
       webPreferences: {
@@ -244,15 +269,19 @@ class TabManager {
 
       return { action: 'deny' };
     });
-    initStore(webContents, isWelcomeTab);
 
-    webContents.loadURL(pathToFileURL(path.join(__dirname, '../../index.html')).toString());
+    const url = pathToFileURL(path.join(__dirname, '../../index.html'));
+
+    if (machines) url.hash = TabConstants.machinesPath;
+
+    initStore(webContents, isWelcomeTab, machines);
+    webContents.loadURL(url.toString());
 
     if (!process.argv.includes('--test') && (process.defaultApp || this.isDebug)) {
       webContents.openDevTools();
     }
 
-    const title = i18n.lang.topbar.untitled;
+    const title = machines ? i18n.lang.topbar.menu.machines : i18n.lang.topbar.untitled;
     const tab: Tab = {
       isCloud: false,
       isLoading: !isWelcomeTab,
@@ -302,7 +331,7 @@ class TabManager {
   };
 
   private preloadTab = (): void => {
-    if (!this.preloadedTab && (!TabConstants.maxTab || this.tabsList.length < TabConstants.maxTab)) {
+    if (!this.preloadedTab && hasRoomForProject(this.serializeTabs())) {
       this.preloadedTab = this.createTab();
       this.focusTab(this.focusedId);
     }
@@ -313,6 +342,8 @@ class TabManager {
   }
 
   addNewTab = (): void => {
+    if (!hasRoomForProject(this.serializeTabs())) return;
+
     if (this.preloadedTab) this.preloadedTab.view.webContents.send(TabEvents.ReloadSettings);
 
     let newTab = this.preloadedTab ?? this.createTab();

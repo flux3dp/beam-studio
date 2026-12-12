@@ -11,12 +11,14 @@ import MachineModelIcon, { GenericMachineIcon } from '@core/app/components/commo
 import { DEVICE_PICKER_EXITED, type DevicePickerResult } from '@core/app/constants/connection-constants';
 import ConnectionTypeIcons from '@core/app/icons/connection-type/ConnectionTypeIcons';
 import { openMachineSetup } from '@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup';
+import { openMachines } from '@core/app/pages/Machines/openMachines';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { SEND_DEVICES_INTERVAL } from '@core/helpers/api/discover';
 import { getDeviceIdentityParts, getDeviceTransport, getFirmwareLabel } from '@core/helpers/device/deviceIdentity';
 import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
 import i18n from '@core/helpers/i18n';
+import isWeb from '@core/helpers/is-web';
 import toHtmlLang from '@core/helpers/toHtmlLang';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
@@ -237,7 +239,25 @@ const DeviceSelector = ({ onClose, onSelect }: Props): React.JSX.Element => {
         onClose();
       }}
       open
-      title={lang.topbar.select_machine}
+      title={
+        isWeb() ? (
+          lang.topbar.select_machine
+        ) : (
+          <div className={styles.heading}>
+            {lang.topbar.select_machine}
+            <Button
+              onClick={() => {
+                exitPicker();
+                openMachines();
+              }}
+              size="small"
+              type="link"
+            >
+              {lang.device_selection.machine_list}
+            </Button>
+          </div>
+        )
+      }
       width={415}
     >
       <div className={styles['device-list']}>

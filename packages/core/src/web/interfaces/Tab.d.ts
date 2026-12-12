@@ -1,4 +1,5 @@
 import type { CanvasMode } from '@core/app/constants/canvasMode';
+import type { SelectedDeviceRef } from '@core/helpers/menubar/machineMenuOrder';
 
 export interface Tab {
   hasUnsavedChanges?: boolean;
@@ -7,6 +8,8 @@ export interface Tab {
   isLoading: boolean;
   isPreviewMode: boolean;
   isWelcomeTab: boolean;
+  /** Present only on the Machines page. Reflects the document that most recently opened it. */
+  machines?: { selected: SelectedDeviceRef };
   mode?: CanvasMode;
   title: string;
 }

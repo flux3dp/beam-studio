@@ -164,3 +164,20 @@ describe('test TabController', () => {
     expect(mockSend).toHaveBeenCalledWith(TabEvents.SetTabIsPreviewMode, true);
   });
 });
+
+test('only an editor can be the first tab when Machines is already open', () => {
+  const tabs = [
+    { id: 1, isWelcomeTab: true },
+    { id: 2, machines: { selected: null } },
+  ];
+
+  mockSendSync.mockReturnValue(tabs);
+  tabController.currentId = 2;
+  mockCommunicator[TabEvents.TabUpdated]({}, tabs);
+  expect(tabController.getIsFirstTab()).toBe(false);
+
+  // The spare editor is preloaded before it appears in the tab list.
+  tabController.currentId = 3;
+  mockCommunicator[TabEvents.TabUpdated]({}, tabs);
+  expect(tabController.getIsFirstTab()).toBe(true);
+});

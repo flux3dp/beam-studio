@@ -1865,12 +1865,18 @@ const lang: ILang = {
   },
   device_selection: {
     cant_find_machine: 'Vous ne trouvez pas votre machine ?',
+    card_view: 'Vue en cartes',
     go_to_settings: 'Aller Aux Paramètres',
+    list_view: 'Vue en liste',
+    machine_list: 'Liste des machines',
     macos_15_local_network_permission: 'Sur macOS 15 ou version ultérieure, veuillez autoriser l’accès de Beam Studio au réseau local dans Réglages système > Confidentialité et sécurité > Réseau local.',
     no_device: '#801 Beam Studio ne trouve pas votre machine sur le réseau. Vérifiez que la machine est allumée et connectée au même réseau que cet appareil, ou cliquez sur « Ajouter une machine » pour configurer la connexion. Si elle n\'apparaît toujours pas, suivez <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">ce guide</a>.',
     no_device_web: "#801 Vérifiez l'état de votre machine, ou cliquez sur 'Ajouter une machine…' ci-dessous pour configurer la machine.",
+    offline: 'Hors ligne',
+    reconnect: 'Reconnecter',
     searching: 'Recherche de machines...',
     select_usb_device: 'Sélectionner un périphérique USB',
+    setup_and_care: 'Configuration et entretien',
   },
   editor: {
     adjusting_exposure: 'Réglage de la luminosité…',

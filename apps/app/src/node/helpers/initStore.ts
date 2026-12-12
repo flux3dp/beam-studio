@@ -1,10 +1,14 @@
 import type { WebContents } from 'electron';
 import ElectronStore from 'electron-store';
 
-const initStore = (webContents: WebContents, isWelcomeTab = false): void => {
+import { TabConstants } from '@core/app/constants/ipcEvents';
+
+const initStore = (webContents: WebContents, isWelcomeTab = false, machines = false): void => {
   const store = new ElectronStore();
 
-  if (isWelcomeTab) {
+  if (machines) {
+    webContents.executeJavaScript(`window.homePage = '#${TabConstants.machinesPath}';`);
+  } else if (isWelcomeTab) {
     webContents.executeJavaScript("window.homePage = '#/studio/welcome';");
   } else {
     webContents.executeJavaScript("window.homePage = '#/studio/beambox';");

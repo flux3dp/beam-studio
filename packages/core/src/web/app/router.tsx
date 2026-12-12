@@ -30,6 +30,7 @@ import { HashRouter, Route, Routes } from 'react-router';
 
 import AlertsAndProgress from '@core/app/components/dialogs/AlertAndProgress';
 import Dialog from '@core/app/components/dialogs/Dialog';
+import { TabConstants } from '@core/app/constants/ipcEvents';
 import { AlertProgressContextProvider } from '@core/app/contexts/AlertProgressContext';
 import { DialogContextProvider } from '@core/app/contexts/DialogContext';
 import Beambox from '@core/app/pages/Beambox';
@@ -48,6 +49,7 @@ import PromarkSettings from '@core/app/pages/InitializeMachine/Promark/PromarkSe
 import SelectPromarkLaserSource from '@core/app/pages/InitializeMachine/Promark/SelectPromarkLaserSource';
 import SelectConnectionType from '@core/app/pages/InitializeMachine/SelectConnectionType';
 import SelectMachineModel from '@core/app/pages/InitializeMachine/SelectMachineModel';
+import Machines from '@core/app/pages/Machines';
 import Welcome from '@core/app/pages/Welcome';
 import { useAppearanceStore } from '@core/app/stores/appearanceStore';
 import { initScreenStore } from '@core/app/stores/screenStore';
@@ -55,6 +57,7 @@ import { useStorageStore } from '@core/app/stores/storageStore';
 import { getRootAntdTheme } from '@core/helpers/appearance/antdTheme';
 import initAppearance from '@core/helpers/appearance/initAppearance';
 import { getActiveLang } from '@core/helpers/i18n';
+import isWeb from '@core/helpers/is-web';
 import Logger from '@core/helpers/logger';
 import { queryClient } from '@core/helpers/query';
 import toHtmlLang from '@core/helpers/toHtmlLang';
@@ -164,6 +167,7 @@ const App = (): React.JSX.Element => {
                     <Route element={<PromarkSettings />} path="/initialize/connect/promark-settings" />
                     <Route element={<InitCameraCalibration />} path="/initialize/connect/promark/camera-calibration" />
                     <Route element={<Beambox />} path="/studio/beambox" />
+                    {!isWeb() && <Route element={<Machines />} path={TabConstants.machinesPath} />}
                     <Route element={<Welcome />} path="/studio/welcome" />
                     <Route element={<Error />} path="/error/*" />
                     <Route element={<Home />} path="*" />

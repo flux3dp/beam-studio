@@ -1,5 +1,5 @@
 import tabController from '@core/app/actions/tabController';
-import { TabConstants } from '@core/app/constants/ipcEvents';
+import { hasRoomForProject } from '@core/app/constants/ipcEvents';
 import type { FileData } from '@core/helpers/fileImportHelper';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { hashMap } from '@core/helpers/hashHelper';
@@ -102,7 +102,7 @@ export const launchTemplate = (request: TemplateLaunchRequest, { newTab }: { new
     }
   } else {
     // the same limit setFileInAnotherTab checks, without its alert: the detail view says it instead
-    if (tabController.getAllTabs().length >= TabConstants.maxTab) return 'tab-limit';
+    if (!hasRoomForProject(tabController.getAllTabs())) return 'tab-limit';
 
     void setFileInAnotherTab(importingFile);
   }

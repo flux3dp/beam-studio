@@ -292,4 +292,43 @@ describe('test Tabs', () => {
       expect(mockFocusTab).toHaveBeenCalledTimes(1);
     });
   });
+
+  test('machines use a localized title and cannot be renamed, while modified projects keep their indicator', () => {
+    mockGetAllTabs.mockReturnValue([
+      mockTabs[0],
+      { ...mockTabs[1], machines: { selected: null } },
+      { ...mockTabs[4], hasUnsavedChanges: true },
+    ]);
+    mockGetCurrentId.mockReturnValue(1);
+
+    const { getByRole, getByText } = render(<Tabs />);
+    const title = getByText('Machines');
+
+    expect(title.closest('.tab')).toHaveAttribute('aria-current', 'page');
+    fireEvent.doubleClick(title);
+    expect(mockGetPromptValue).not.toHaveBeenCalled();
+    expect(getByRole('img', { name: 'Not saved' }).closest('.tab')).toHaveTextContent('Cloud File');
+  });
+
+  test.each([
+    { left: 88, scroll: 12, width: 180 },
+    { left: 4, scroll: -4, width: 180 },
+    { left: 4, scroll: 0, width: 100 },
+  ])('reveals the tab corners when space permits ($left in $width px)', ({ left, scroll, width }) => {
+    mockGetAllTabs.mockReturnValue(mockTabs);
+    mockGetCurrentId.mockReturnValue(1);
+
+    const { container } = render(<Tabs />);
+    const rect = (x: number, w: number) => ({ left: x, right: x + w, width: w }) as DOMRect;
+    const active = container.querySelector<HTMLElement>('[aria-current="page"]')!;
+    const strip = active.parentElement!;
+
+    strip.style.paddingLeft = '8px';
+    strip.scrollLeft = 20;
+    jest.spyOn(strip, 'getBoundingClientRect').mockReturnValue(rect(0, width));
+    jest.spyOn(active, 'getBoundingClientRect').mockReturnValue(rect(left, 96));
+    mockGetAllTabs.mockReturnValue([...mockTabs]);
+    act(() => mockOnTabsUpdated.mock.calls[0][0]());
+    expect(strip.scrollLeft).toBe(20 + scroll);
+  });
 });

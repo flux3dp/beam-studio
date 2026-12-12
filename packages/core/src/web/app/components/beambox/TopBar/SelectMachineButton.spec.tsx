@@ -483,6 +483,7 @@ describe('test SelectMachineButton', () => {
           'Machine Info',
           'Maintenance Checklist',
           'Machine Checklist',
+          'Machine list',
           'Select a machine',
         ]);
         expect(document.body.querySelector('[data-testid="maintenance-overdue"]')).not.toBeInTheDocument();
@@ -497,6 +498,7 @@ describe('test SelectMachineButton', () => {
           'machine-info',
           'maintenance-checklist',
           'machine-checklist',
+          'machine-list',
           'select-machine',
         ]);
         icons.forEach((icon) => {

@@ -3,8 +3,13 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import * as sizing from '@core/app/components/monitor/observeSizes';
+import { TabEvents } from '@core/app/constants/ipcEvents';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useScreenStore } from '@core/app/stores/screenStore';
+import isWeb from '@core/helpers/is-web';
+import communicator from '@core/implementations/communicator';
+
+jest.mock('@core/helpers/is-web', () => jest.fn(() => false));
 
 const mockOpenJobHistory = jest.fn();
 const mockOpenResendLastJob = jest.fn();
@@ -159,7 +164,17 @@ describe('job history entry points', () => {
     }
   });
 
-  test('the Dashboard header offers Resend last job… only: its history is the History tab', () => {
+  test('the desktop Dashboard opens Machines independently of resend and history', () => {
+    render(<DashboardJobActions device={benchB} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Machine list' }));
+    expect(communicator.send).toHaveBeenCalledWith(TabEvents.OpenMachines);
+    expect(mockOpenResendLastJob).not.toHaveBeenCalled();
+    expect(mockOpenJobHistory).not.toHaveBeenCalled();
+  });
+
+  test('the web Dashboard still offers only resend in the header', () => {
+    jest.mocked(isWeb).mockReturnValue(true);
     render(<DashboardJobActions device={benchB} />);
 
     expect(screen.getAllByRole('button')).toHaveLength(1);

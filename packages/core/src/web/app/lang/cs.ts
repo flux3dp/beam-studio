@@ -1865,12 +1865,18 @@ const lang: ILang = {
   },
   device_selection: {
     cant_find_machine: 'Nemůžete najít svůj přístroj?',
+    card_view: 'Zobrazení karet',
     go_to_settings: 'Přejít Do Nastavení',
+    list_view: 'Zobrazení seznamu',
+    machine_list: 'Seznam strojů',
     macos_15_local_network_permission: 'V macOS 15 nebo novějším prosím povolte přístup Beam Studio k místní síti v Nastavení systému > Soukromí a zabezpečení > Místní síť.',
     no_device: '#801 Beam Studio nemůže najít váš přístroj v síti. Zkontrolujte, že je přístroj zapnutý a připojený ke stejné síti jako toto zařízení, nebo klikněte na „Přidat přístroj“ a nastavte připojení. Pokud se stále nezobrazí, postupujte podle <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">tohoto návodu</a>.',
     no_device_web: '#801 Zkontrolujte prosím stav vašeho přístroje nebo klikněte v dolní části na „Přidat přístroj…“ k řádnému nastavení přístroje.',
+    offline: 'Offline',
+    reconnect: 'Znovu připojit',
     searching: 'Hledání přístrojů…',
     select_usb_device: 'Vyberte zařízení USB',
+    setup_and_care: 'Nastavení a údržba',
   },
   editor: {
     adjusting_exposure: 'Úprava jasu…',

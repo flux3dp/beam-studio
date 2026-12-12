@@ -1,5 +1,12 @@
 @use '@core/styles/variables' as variables;
 
+.heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
 .device-list {
   cursor: pointer;
   list-style: none;

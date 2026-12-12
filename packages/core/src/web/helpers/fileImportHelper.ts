@@ -6,7 +6,7 @@ import { match } from 'ts-pattern';
 import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import tabController from '@core/app/actions/tabController';
-import { TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
+import { hasRoomForProject, TabEvents } from '@core/app/constants/ipcEvents';
 import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import cloudFile from '@core/helpers/api/cloudFile';
 import type { BrowserCopyRequest } from '@core/helpers/browserCopies/openCopy';
@@ -52,7 +52,7 @@ export const checkTabCount = (): boolean => {
   } else {
     const tabs = tabController.getAllTabs();
 
-    if (tabs.length < TabConstants.maxTab) {
+    if (hasRoomForProject(tabs)) {
       return true;
     }
 

@@ -65,7 +65,19 @@ exports[`should render correctly no devices 1`] = `
                   class="ant-modal-title"
                   id="test-id"
                 >
-                  Select a machine
+                  <div
+                    class="heading"
+                  >
+                    Select a machine
+                    <button
+                      class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link ant-btn-sm"
+                      type="button"
+                    >
+                      <span>
+                        Machine list
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div
@@ -216,7 +228,19 @@ exports[`should render correctly no devices 2`] = `
                   class="ant-modal-title"
                   id="test-id"
                 >
-                  Select a machine
+                  <div
+                    class="heading"
+                  >
+                    Select a machine
+                    <button
+                      class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link ant-btn-sm"
+                      type="button"
+                    >
+                      <span>
+                        Machine list
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div
@@ -372,7 +396,19 @@ exports[`should render correctly second line: model, address, serial, firmware n
                   class="ant-modal-title"
                   id="test-id"
                 >
-                  Select a machine
+                  <div
+                    class="heading"
+                  >
+                    Select a machine
+                    <button
+                      class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link ant-btn-sm"
+                      type="button"
+                    >
+                      <span>
+                        Machine list
+                      </span>
+                    </button>
+                  </div>
                 </div>
               </div>
               <div

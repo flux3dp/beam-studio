@@ -14,6 +14,7 @@ import { showMaintenanceChecklist } from '@core/app/components/dialogs/Maintenan
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
+import { openMachines } from '@core/app/pages/Machines/openMachines';
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
@@ -22,6 +23,7 @@ import { getDeviceIdentityParts } from '@core/helpers/device/deviceIdentity';
 import getDevice from '@core/helpers/device/get-device';
 import { getMachineStatusColor, getMachineStatusText } from '@core/helpers/device/machineStatus';
 import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
+import isWeb from '@core/helpers/is-web';
 import { machineKeyOf } from '@core/helpers/maintenance/records';
 import { useHasOverdueEssential } from '@core/helpers/maintenance/useHasOverdueEssential';
 import useI18n from '@core/helpers/useI18n';
@@ -269,6 +271,7 @@ function SelectMachineButton(): React.JSX.Element {
       // the same actions the Machines menu runs for this machine
       await match(key as MachineMenuKey)
         .with('dashboard', () => menuDeviceActions.DASHBOARD(device))
+        .with('machine-list', openMachines)
         .with('machine-info', () => menuDeviceActions.MACHINE_INFO(device))
         .with('maintenance-checklist', () => showMaintenanceChecklist(machineKeyOf(device)))
         .with('machine-checklist', () => showMachineChecklistForDevice(device))
@@ -296,6 +299,9 @@ function SelectMachineButton(): React.JSX.Element {
     },
     { icon: itemIcon('machine-checklist'), key: 'machine-checklist', label: i18n.machine_checklist.title },
     { type: 'divider' },
+    ...(!isWeb()
+      ? [{ icon: itemIcon('machine-list'), key: 'machine-list', label: i18n.device_selection.machine_list }]
+      : []),
     { icon: itemIcon('select-machine'), key: 'select-machine', label: i18n.topbar.select_machine },
   ];
 
@@ -367,7 +373,7 @@ function SelectMachineButton(): React.JSX.Element {
       menu={{ items: menuItems, onClick: handleMenuClick }}
       onOpenChange={handleOpenChange}
       open={isMenuOpen}
-      placement="bottomRight"
+      placement={isMobile ? 'bottom' : 'bottomRight'}
       trigger={['click']}
     >
       {button}

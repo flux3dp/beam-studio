@@ -5,6 +5,7 @@ import { Tabs } from 'antd';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import tabController from '@core/app/actions/tabController';
 import DashboardHistoryTab from '@core/app/components/JobHistory/DashboardHistoryTab';
 import DashboardJobActions from '@core/app/components/JobHistory/DashboardJobActions';
 import { setOpenDashboard } from '@core/app/components/JobHistory/open';
@@ -58,6 +59,22 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
   const monitorMode = [Mode.FILE_PREVIEW, Mode.PREVIEW, Mode.WORKING].includes(mode) ? taskMode : mode;
   const [isUploadCompleted, setIsUploadCompleted] = React.useState(true);
 
+  // A dashboard can stay open behind the Machines tab. Release its stream until this view returns.
+  const [focused, setFocused] = React.useState(tabController.isFocused);
+
+  useEffect(() => {
+    const pause = () => setFocused(false);
+    const resume = () => setFocused(true);
+
+    tabController.onBlurred(pause);
+    tabController.onFocused(resume);
+
+    return () => {
+      tabController.offBlurred(pause);
+      tabController.offFocused(resume);
+    };
+  }, []);
+
   // job history finds this Dashboard: a resend started from it shows on the Job tab, its history on History
   useEffect(
     () =>
@@ -103,7 +120,7 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
       : {
           // render only while active: antd keeps visited panes mounted, which would keep the camera streaming
           children:
-            monitorMode === Mode.CAMERA ? (
+            focused && monitorMode === Mode.CAMERA ? (
               <div className={styles.cameraPane}>
                 <MonitorCamera device={device} />
               </div>

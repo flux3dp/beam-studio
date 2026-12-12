@@ -1,6 +1,8 @@
 @use '@core/styles/variables' as variables;
 @use '../mixins';
 
+$tab-foot: 8px;
+
 .container,
 .tabs {
   display: flex;
@@ -23,6 +25,7 @@
 .tabs {
   overflow-x: auto;
   scrollbar-width: none;
+  padding-inline: $tab-foot;
 }
 
 .tab {
@@ -31,33 +34,43 @@
   flex: 0 1 200px;
   width: 200px;
   min-width: 96px;
-  height: 100%;
+  height: 32px;
   display: inline-flex;
   align-items: center;
   overflow: hidden;
+  margin-inline-end: 4px;
   padding: 0 8px;
-  background: variables.$editor-chrome-bg;
-  color: #c2c2c2;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: mixins.$chrome-ink;
   font: inherit;
-  font-size: 14px;
-  font-weight: 400;
+  font-size: 13px;
+  font-weight: 500;
   line-height: 20px;
-  letter-spacing: 0;
   cursor: pointer;
 
-  &::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    width: 1px;
-    height: 24px;
-    background: #525252;
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      background-color 0.12s ease-out,
+      color 0.12s ease-out;
+  }
+
+  @media (hover: hover) {
+    &:not(.focused):hover {
+      color: white;
+      background: mixins.$chrome-hover;
+    }
+  }
+
+  &.machines {
+    flex-basis: 168px;
+    width: 168px;
   }
 
   &.small {
-    border: 0;
-    flex: 0 0 52px;
-    min-width: 52px;
+    flex: 0 0 44px;
+    min-width: 44px;
     padding: 0;
     justify-content: center;
     > svg {
@@ -66,17 +79,41 @@
   }
 
   &.focused {
-    background: variables.$backgroundColor;
-    color: variables.$editor-chrome-bg;
+    --tab-fill: var(--active-tab-surface, #{variables.$backgroundColor});
+    --tab-ink: var(--active-tab-ink, #{variables.$editor-chrome-bg});
     --close-hover: rgba(0, 0, 0, 0.06);
     --close-active: rgba(0, 0, 0, 0.12);
-    --close-ink: #{variables.$editor-chrome-bg};
+    --close-ink: var(--tab-ink);
+    align-self: flex-end;
+    height: calc(100% - 4px);
+    padding-bottom: 4px;
+    overflow: visible;
+    border-radius: 10px 10px 0 0;
+    background: var(--tab-fill);
+    color: var(--tab-ink);
+    transition: none;
+
+    // Extend the page into the strip without growing the tab's click target over its neighbours.
+    &::before,
     &::after {
-      content: none;
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 100%;
+      width: $tab-foot;
+      height: $tab-foot;
+      pointer-events: none;
+      background: radial-gradient(circle at top left, transparent ($tab-foot - 1px), var(--tab-fill) $tab-foot);
     }
+    &::after {
+      right: auto;
+      left: 100%;
+      transform: scaleX(-1);
+    }
+
     &:focus-visible,
     .close:focus-visible {
-      outline-color: variables.$editor-chrome-bg;
+      outline-color: var(--tab-ink);
     }
   }
 }
@@ -87,6 +124,9 @@
   height: 24px;
   margin-inline-end: 4px;
   font-size: 24px;
+  > svg {
+    display: block;
+  }
   &.loading {
     display: grid;
     place-content: center;
@@ -103,7 +143,24 @@
 
 .asterisk {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 12px;
   margin-inline-start: 2px;
+  font-size: 0;
+
+  &::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: variables.$primary-blue-hover;
+  }
+
+  .focused &::before {
+    background: variables.$primary-blue;
+  }
 }
 
 .close {
@@ -111,7 +168,7 @@
   place-content: center;
   flex: none;
   width: 24px;
-  height: 32px;
+  height: 24px;
   margin-inline-start: auto;
   padding: 0;
   border: 0;
@@ -119,6 +176,7 @@
   background: transparent;
   color: inherit;
   font-size: 12px;
+  opacity: 0.8;
   cursor: pointer;
   transition:
     background-color 0.12s ease-out,
@@ -127,6 +185,7 @@
   // the same faint wash as the buttons of the bar (TopBar/_mixins.scss)
   @media (hover: hover) {
     &:hover {
+      opacity: 1;
       background: var(--close-hover, #{mixins.$chrome-hover});
       color: var(--close-ink, white);
     }
@@ -137,7 +196,7 @@
   }
 }
 
-// The label and star stay together while the close key sits at the trailing edge.
+// The label and unsaved dot stay together while the close key sits at the trailing edge.
 .tab .name:has(+ .close),
 .asterisk {
   margin-inline-end: 4px;
@@ -154,7 +213,7 @@
     flex: none;
     width: 28px;
     height: 28px;
-    margin-inline-start: 8px;
+    margin-inline-start: 4px;
     border-radius: 50%;
     font-size: 16px;
     cursor: pointer;
@@ -162,13 +221,7 @@
 }
 
 .inverse .tab.focused {
-  background: #484848;
-  color: #d9d9d9;
-  --close-hover: #484848;
-  --close-active: #525252;
-  --close-ink: white;
-  &:focus-visible,
-  .close:focus-visible {
-    outline-color: white;
-  }
+  --tab-ink: white;
+  --close-hover: rgba(255, 255, 255, 0.12);
+  --close-active: rgba(255, 255, 255, 0.18);
 }

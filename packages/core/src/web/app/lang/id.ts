@@ -1865,12 +1865,18 @@ const lang: ILang = {
   },
   device_selection: {
     cant_find_machine: 'Tidak menemukan mesin Anda?',
+    card_view: 'Tampilan kartu',
     go_to_settings: 'Masuk Ke Pengaturan',
+    list_view: 'Tampilan daftar',
+    machine_list: 'Daftar mesin',
     macos_15_local_network_permission: 'Di macOS 15 atau yang lebih baru, aktifkan akses Beam Studio ke jaringan lokal di Pengaturan Sistem > Privasi & Keamanan > Jaringan Lokal.',
     no_device: '#801 Beam Studio tidak dapat menemukan mesin Anda di jaringan. Pastikan mesin menyala dan terhubung ke jaringan yang sama dengan perangkat ini, atau klik "Tambah Mesin" untuk mengatur koneksi. Jika mesin masih tidak muncul, ikuti <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">panduan ini</a>.',
     no_device_web: "#801 Periksa status mesin Anda, atau klik 'Tambah Mesin…' di bawah untuk mengatur mesin.",
+    offline: 'Luring',
+    reconnect: 'Hubungkan kembali',
     searching: 'Mencari mesin…',
     select_usb_device: 'Pilih Perangkat USB',
+    setup_and_care: 'Pengaturan dan perawatan',
   },
   editor: {
     adjusting_exposure: 'Menyesuaikan kecerahan...',

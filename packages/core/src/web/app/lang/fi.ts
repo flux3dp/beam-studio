@@ -1865,12 +1865,18 @@ const lang: ILang = {
   },
   device_selection: {
     cant_find_machine: 'Etkö löydä konettasi?',
+    card_view: 'Korttinäkymä',
     go_to_settings: 'Siirry Asetuksiin',
+    list_view: 'Luettelonäkymä',
+    machine_list: 'Laiteluettelo',
     macos_15_local_network_permission: 'macOS 15:ssa tai uudemmassa salli Beam Studion pääsy paikallisverkkoon kohdassa Järjestelmäasetukset > Tietosuoja ja turvallisuus > Paikallisverkko.',
     no_device: '#801 Beam Studio ei löydä konettasi verkosta. Varmista, että kone on päällä ja samassa verkossa kuin tämä laite, tai muodosta yhteys valitsemalla ”Lisää kone”. Jos kone ei vieläkään näy, noudata <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">tätä ohjetta</a>.',
     no_device_web: "#801 Tarkista koneesi tila tai napsauta alla olevaa 'Lisää kone…' asettaaksesi koneen.",
+    offline: 'Ei yhteyttä',
+    reconnect: 'Yhdistä uudelleen',
     searching: 'Etsitään koneita…',
     select_usb_device: 'Valitse USB-laite',
+    setup_and_care: 'Asetukset ja huolto',
   },
   editor: {
     adjusting_exposure: 'Säädetään kirkkautta…',

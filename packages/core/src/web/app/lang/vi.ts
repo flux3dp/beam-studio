@@ -1865,12 +1865,18 @@ const lang: ILang = {
   },
   device_selection: {
     cant_find_machine: 'Không tìm thấy máy của bạn?',
+    card_view: 'Dạng thẻ',
     go_to_settings: 'Đi Đến Cài Đặt',
+    list_view: 'Dạng danh sách',
+    machine_list: 'Danh sách máy',
     macos_15_local_network_permission: 'Trên macOS 15 trở lên, vui lòng bật quyền truy cập mạng cục bộ của Beam Studio trong Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Mạng cục bộ.',
     no_device: '#801 Beam Studio không tìm thấy máy của bạn trên mạng. Hãy đảm bảo máy đã bật và kết nối cùng mạng với thiết bị này, hoặc nhấn "Thêm máy" để thiết lập kết nối. Nếu máy vẫn không xuất hiện, hãy làm theo <a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">hướng dẫn này</a>.',
     no_device_web: "#801 Vui lòng kiểm tra tình trạng của máy bạn, hoặc nhấn vào 'Thêm máy…' bên dưới để cài đặt máy.",
+    offline: 'Ngoại tuyến',
+    reconnect: 'Kết nối lại',
     searching: 'Đang tìm kiếm máy…',
     select_usb_device: 'Chọn thiết bị USB',
+    setup_and_care: 'Thiết lập và bảo trì',
   },
   editor: {
     adjusting_exposure: 'Đang điều chỉnh độ sáng...',

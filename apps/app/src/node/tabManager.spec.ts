@@ -264,6 +264,47 @@ describe('TabManager', () => {
     });
   });
 
+  test('Machines is a single routed view, independent of the spare editor and the document limit', async () => {
+    const [home, project] = addTabs(manager, 2);
+    const state = getPrivate(manager);
+    const spare = state.preloadedTab;
+
+    emitIpc(MiscEvents.FrontendReady, { id: project });
+    emitIpc(MenuEvents.UpdateSelectedDevice, { id: project }, { uuid: 'a' });
+    emitIpc(TabEvents.OpenMachines, { id: project });
+
+    const id = state.tabsList.at(-1);
+    const view = state.tabsMap[id].view;
+
+    expect(view.webContents.loadURL).toHaveBeenCalledWith(expect.stringMatching(/index.html#\/studio\/machines$/));
+    expect(state.preloadedTab).toBe(spare);
+    expect(state.focusedId).toBe(project);
+    emitIpc(TabEvents.OpenMachines, { id: project });
+    expect(state.tabsList).toEqual([home, project, id]);
+    emitIpc(MiscEvents.FrontendReady, { id });
+    expect(state.focusedId).toBe(id);
+    expect(state.tabsMap[id].machines.selected).toEqual({ uuid: 'a' });
+    expect(manager.getFocusedSelectedDevice()).toBeNull();
+
+    const [next] = addTabs(manager, TabConstants.maxTab - 2);
+
+    expect(next).toBe(spare.view.webContents.id);
+    manager.addNewTab();
+    expect(state.tabsList).toHaveLength(TabConstants.maxTab + 1);
+    expect(state.preloadedTab).toBeNull();
+    emitIpc(TabEvents.OpenMachines, { id: next });
+    expect(state.tabsMap[id].machines.selected).toBeNull();
+    expect(state.focusedId).toBe(id);
+
+    const closing = manager.closeTab(id);
+
+    approveClose(manager, id);
+    expect(await closing).toBe(true);
+    expect(state.tabsList).not.toContain(id);
+    emitIpc(TabEvents.OpenMachines, { id: project });
+    expect(state.tabsList.at(-1)).not.toBe(id);
+  });
+
   describe('tab limit (TabConstants.maxTab)', () => {
     test('does not preload beyond maxTab tabs', () => {
       const ids = addTabs(manager, TabConstants.maxTab);

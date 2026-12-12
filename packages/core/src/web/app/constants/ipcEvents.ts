@@ -22,6 +22,7 @@ export const TabEvents = {
   GlobalPreferenceChanged: 'global-preference-changed',
   ImportFileInTab: 'import-file-in-tab',
   MoveTab: 'move-tab',
+  OpenMachines: 'open-machines',
   PokeIP: 'poke-ip',
   ReloadSettings: 'reload-settings',
   SetTabIsPreviewMode: 'set-tab-is-preview-mode',
@@ -148,5 +149,10 @@ export type IpcEventType = (typeof IpcEvents)[keyof typeof IpcEvents];
 // Tab constants (non-event configuration)
 export const TabConstants = {
   // zero or undefined means no limit
+  machinesPath: '/studio/machines',
   maxTab: 7,
 } as const;
+
+/** The limit counts Home and editor documents. Machines is a singleton utility page. */
+export const hasRoomForProject = (tabs: ReadonlyArray<{ machines?: unknown }>): boolean =>
+  !TabConstants.maxTab || tabs.filter((tab) => !tab.machines).length < TabConstants.maxTab;

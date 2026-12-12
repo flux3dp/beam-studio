@@ -8,7 +8,7 @@ import classNames from 'classnames';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import tabController from '@core/app/actions/tabController';
 import { CanvasMode } from '@core/app/constants/canvasMode';
-import { TabConstants } from '@core/app/constants/ipcEvents';
+import { hasRoomForProject } from '@core/app/constants/ipcEvents';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import cloudFile from '@core/helpers/api/cloudFile';
@@ -18,6 +18,7 @@ import type Tab from '@core/interfaces/Tab';
 import TopBarController from '../contexts/TopBarController';
 import { activeTabMinimum, graphemes } from '../StandardToolbar/allocateToolbar';
 
+import MachinesIcon from './machines.svg';
 import styles from './Tabs.module.scss';
 
 interface Props {
@@ -25,7 +26,7 @@ interface Props {
 }
 
 const Tabs = ({ inverse }: Props): React.JSX.Element => {
-  const t = useI18n().topbar;
+  const { machine_checklist: checklist, topbar: t } = useI18n();
   const currentId = useMemo(() => tabController.getCurrentId(), []);
   const [tabs, setTabs] = useState(tabController.getAllTabs());
   const [currentTabInfo, setCurrentTabInfo] = useState({ isCloud: false, title: '' });
@@ -61,12 +62,14 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
 
     if (!viewport || !active) return;
 
+    const padding = Number.parseFloat(getComputedStyle(viewport).paddingLeft) || 0;
     const reveal = () => {
       const bounds = viewport.getBoundingClientRect();
       const tab = active.getBoundingClientRect();
+      const inset = bounds.width >= tab.width + padding * 2 ? padding : 0;
 
-      if (tab.left < bounds.left) viewport.scrollLeft += tab.left - bounds.left;
-      else if (tab.right > bounds.right) viewport.scrollLeft += tab.right - bounds.right;
+      if (tab.left < bounds.left + inset) viewport.scrollLeft += tab.left - bounds.left - inset;
+      else if (tab.right > bounds.right - inset) viewport.scrollLeft += tab.right - bounds.right + inset;
     };
     let mounted = true;
     const measure = () => {
@@ -134,13 +137,21 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
     tabController.moveTab(srcIdx, dstIdx);
   };
 
-  const renderIcon = useCallback(({ isCloud, isLoading, isPreviewMode, isWelcomeTab, mode }: Tab) => {
+  const renderIcon = useCallback(({ isCloud, isLoading, isPreviewMode, isWelcomeTab, machines, mode }: Tab) => {
     if (isWelcomeTab) {
       return <TopBarIcons.Home />;
     }
 
     if (isLoading) {
       return <LoadingOutlined className={classNames(styles.icon, styles.loading)} />;
+    }
+
+    if (machines) {
+      return (
+        <span aria-hidden className={styles.icon}>
+          <MachinesIcon />
+        </span>
+      );
     }
 
     if (isPreviewMode) {
@@ -218,7 +229,9 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
                   );
                 }
 
-                if (isCurrent) {
+                if (tab.machines) {
+                  title = t.menu.machines;
+                } else if (isCurrent) {
                   title = title || t.untitled;
                 }
 
@@ -229,10 +242,13 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
                         {...draggableProvided.draggableProps}
                         {...draggableProvided.dragHandleProps}
                         aria-current={isCurrent ? 'page' : undefined}
-                        className={classNames(styles.tab, { [styles.focused]: currentId === id })}
+                        className={classNames(styles.tab, {
+                          [styles.focused]: isCurrent,
+                          [styles.machines]: tab.machines,
+                        })}
                         onClick={() => tabController.focusTab(id)}
                         onDoubleClick={() => {
-                          if (id !== currentId) {
+                          if (id !== currentId || tab.machines) {
                             return;
                           }
 
@@ -248,7 +264,16 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
                       >
                         {renderIcon(tab)}
                         <span className={styles.name}>{title}</span>
-                        {hasUnsavedChanges && <span className={styles.asterisk}>*</span>}
+                        {hasUnsavedChanges && (
+                          <span
+                            aria-label={checklist.not_saved}
+                            className={styles.asterisk}
+                            role="img"
+                            title={checklist.not_saved}
+                          >
+                            *
+                          </span>
+                        )}
                         <button
                           aria-label={t.close_tab}
                           className={styles.close}
@@ -272,7 +297,7 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
           )}
         </Droppable>
       </DragDropContext>
-      {(!TabConstants.maxTab || tabs.length < TabConstants.maxTab) && (
+      {hasRoomForProject(tabs) && (
         <button
           aria-label={t.new_tab}
           className={styles.add}

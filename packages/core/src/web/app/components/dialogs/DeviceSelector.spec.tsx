@@ -3,7 +3,10 @@ import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 
 import { DEVICE_PICKER_EXITED } from '@core/app/constants/connection-constants';
+import { TabEvents } from '@core/app/constants/ipcEvents';
 import i18n from '@core/helpers/i18n';
+
+import communicator from '@core/implementations/communicator';
 
 import DeviceSelector from './DeviceSelector';
 
@@ -262,6 +265,17 @@ describe('should render correctly', () => {
       expect(getByRole('status')).toHaveTextContent('Searching for machines…');
       expect(getByRole('button', { name: "Can't find your machine?" })).toBeInTheDocument();
       expect(getByRole('button', { name: 'Add Machine…' })).toBeInTheDocument();
+    });
+
+    test('opening the desktop list leaves the picker without selecting a device', () => {
+      const onSelect = jest.fn();
+      const onClose = jest.fn();
+      const { getByRole } = render(<DeviceSelector onClose={onClose} onSelect={onSelect} />);
+
+      fireEvent.click(getByRole('button', { name: 'Machine list' }));
+      expect(onSelect).toHaveBeenCalledWith(DEVICE_PICKER_EXITED);
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(communicator.send).toHaveBeenCalledWith(TabEvents.OpenMachines);
     });
 
     test('the first machine replaces the searching caption', () => {

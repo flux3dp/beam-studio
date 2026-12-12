@@ -1,9 +1,12 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 
-import { RedoOutlined, SendOutlined } from '@ant-design/icons';
+import { RedoOutlined, SendOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { Button } from 'antd';
 
 import observeSizes from '@core/app/components/monitor/observeSizes';
+import { TabConstants } from '@core/app/constants/ipcEvents';
+import { openMachines } from '@core/app/pages/Machines/openMachines';
+import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -19,7 +22,8 @@ interface DashboardJobActionsProps {
  * machine name needs the room. The machine's job history is the Dashboard's History tab.
  */
 const DashboardJobActions = ({ device }: DashboardJobActionsProps): React.JSX.Element => {
-  const { job_history: t } = useI18n();
+  const { device_selection: picker, job_history: t } = useI18n();
+  const showMachines = !isWeb() && window.location.hash !== '#' + TabConstants.machinesPath;
   const probe = useRef<HTMLDivElement>(null);
   const actions = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
@@ -78,9 +82,19 @@ const DashboardJobActions = ({ device }: DashboardJobActionsProps): React.JSX.El
       ref={actions}
     >
       {resendButton(compact)}
+      {showMachines && (
+        <Button
+          aria-label={picker.machine_list}
+          icon={<UnorderedListOutlined aria-hidden />}
+          onClick={openMachines}
+          title={picker.machine_list}
+          type="text"
+        />
+      )}
       <div aria-hidden className={styles.measureBox} inert>
         <div className={styles.probe} ref={probe}>
           {resendButton(false, true)}
+          {showMachines && <Button icon={<UnorderedListOutlined />} tabIndex={-1} type="text" />}
         </div>
       </div>
     </div>

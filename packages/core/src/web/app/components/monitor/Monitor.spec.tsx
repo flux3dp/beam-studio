@@ -2,12 +2,20 @@ import React from 'react';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import tabController from '@core/app/actions/tabController';
 import { getOpenDashboard, getOpenDashboardMachine } from '@core/app/components/JobHistory/open';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 
 import Monitor from './Monitor';
 
+jest.mock('@core/app/actions/tabController', () => ({
+  isFocused: true,
+  offBlurred: jest.fn(),
+  offFocused: jest.fn(),
+  onBlurred: jest.fn(),
+  onFocused: jest.fn(),
+}));
 jest.mock('@core/app/contexts/MonitorContext', () => ({
   MonitorContext: React.createContext(null),
 }));
@@ -225,6 +233,10 @@ describe('test Monitor', () => {
       </MonitorContext>,
     );
 
+    expect(queryByText('Dummy MonitorCamera device')).toBeInTheDocument();
+    act(() => jest.mocked(tabController.onBlurred).mock.calls.at(-1)![0]());
+    expect(queryByText('Dummy MonitorCamera device')).not.toBeInTheDocument();
+    act(() => jest.mocked(tabController.onFocused).mock.calls.at(-1)![0]());
     expect(queryByText('Dummy MonitorCamera device')).toBeInTheDocument();
 
     rerender(

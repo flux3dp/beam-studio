@@ -1865,12 +1865,18 @@ const lang: ILang = {
   },
   device_selection: {
     cant_find_machine: 'マシンが見つかりませんか？',
+    card_view: 'カード表示',
     go_to_settings: '設定に移動',
+    list_view: 'リスト表示',
+    machine_list: 'マシン一覧',
     macos_15_local_network_permission: 'macOS 15以降では、システム設定 > プライバシーとセキュリティ > ローカルネットワーク でBeam Studioのローカルネットワークへのアクセスを有効にしてください。',
     no_device: '#801 Beam Studio がネットワーク上でマシンを見つけられません。マシンの電源が入っていて、このデバイスと同じネットワークに接続されていることを確認するか、「マシンを追加」をクリックして接続を設定してください。それでも表示されない場合は、<a target="_blank" href="https://support.flux3dp.com/hc/en-us/articles/360001683556">こちらのガイド</a>を参照してください。',
     no_device_web: '#801 マシンのステータスを確認するか、下の「マシンを追加…」をクリックしてマシンを設定してください。',
+    offline: 'オフライン',
+    reconnect: '再接続',
     searching: 'マシンを検索しています…',
     select_usb_device: 'USBデバイスを選択',
+    setup_and_care: '設定とメンテナンス',
   },
   editor: {
     adjusting_exposure: '明るさを調整中…',
