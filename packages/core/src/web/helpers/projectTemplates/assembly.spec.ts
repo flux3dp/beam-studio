@@ -101,12 +101,13 @@ it('maps every supported machine for the new assemblies', () => {
   }
 });
 
-it('keeps only the breakfast entry for the duplicate magnets and retires the patterned yo-yo', () => {
+it('keeps the breakfast magnets and omits retired templates', () => {
   const catalog = fluxPicks.map(({ id }) => id);
 
   expect(catalog).toContain('breakfast-fridge-magnets');
   expect(catalog).not.toContain('dessert-fridge-magnets');
   expect(catalog).not.toContain('patterned-yo-yo-faces');
+  expect(catalog).not.toContain('mask-ear-savers');
 });
 
 const cases = variants.filter(
