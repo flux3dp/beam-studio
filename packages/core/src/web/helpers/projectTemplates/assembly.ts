@@ -57,6 +57,8 @@ export function withAssembly(scene: string, id: string, checksum: string, title:
   const parts = kit.parts.map(
     (part, i): RecipePart => ({
       ...part,
+      // JSON imports widen the axis literal. recipeSheets validates the whole record below.
+      bend: 'bend' in part ? (part.bend as RecipePart['bend']) : undefined,
       cuts: part.cuts.map((index) => indicesByPath[order[index]]),
       packingAngle: turns[i] ? (turns[i] * Math.PI) / 2 : undefined,
       position: [part.position[0], part.position[1], part.position[2]],

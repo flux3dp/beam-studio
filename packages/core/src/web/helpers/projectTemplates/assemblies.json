@@ -593,6 +593,28 @@
       {"cuts": [209, 210, 211, 212, 213], "name": "Witch lid", "position": [0, 0, 197.5], "rotation": [0.0, 0.0, 0.0, 1.0], "thickness": 5, "color": "#cb8042"}
     ]
   },
+  "jungle-coin-bank": {
+    "variant": "hexa",
+    "checksum": "a598462235d56fe8cca1b602330ab4356eb1bd695a5639ede46e11f98a4f0890",
+    "parts": [
+      {"cuts": [0, 1], "name": "Arched coin slot", "position": [0, 0, 60.25], "rotation": [-0.5, -0.5, -0.5, 0.5], "thickness": 3, "color": "#157981", "bend": {"axis": "x", "start": -61.62, "end": 61.62, "angle": 3.141592653589793, "radius": 36}},
+      {"cuts": [7], "name": "Base", "position": [0, 0, 1.5], "rotation": [0.0, 0.0, 0.70710678, 0.70710678], "thickness": 3, "color": "#216765"},
+      {"cuts": [12], "name": "Right end", "position": [76.49, 0, 58.72], "rotation": [0.5, -0.5, 0.5, -0.5], "thickness": 3, "color": "#236c66"},
+      {"cuts": [13], "name": "Left end", "position": [-76.48, -0.02, 58.72], "rotation": [-0.5, -0.5, 0.5, 0.5], "thickness": 3, "color": "#236c66"},
+      {"cuts": [2, 3], "name": "Front canopy", "position": [-14, -39, 111.68], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 3, "color": "#107c7d"},
+      {"cuts": [5], "name": "Front palm", "position": [29, -42, 100], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 3, "color": "#1f998e"},
+      {"cuts": [8], "name": "Front broad leaves", "position": [26, -45, 52.3], "rotation": [0.70710678, 0.0, 0.0, 0.70710678], "thickness": 3, "color": "#24a49e"},
+      {"cuts": [10], "name": "Front curled leaves", "position": [-36, -48, 56.44], "rotation": [0.69148757, 0.14780033, -0.14780033, 0.69148757], "thickness": 3, "color": "#33bda4"},
+      {"cuts": [14], "name": "Front shoots", "position": [39, -48, 36.37], "rotation": [0.59066604, 0.38873336, -0.38873336, 0.59066604], "thickness": 3, "color": "#6fd3ab"},
+      {"cuts": [16], "name": "Front new leaf", "position": [-39, -51, 39], "rotation": [0.60610881, 0.36418692, -0.36418692, 0.60610881], "thickness": 3, "color": "#1f998e"},
+      {"cuts": [4], "name": "Back canopy", "position": [-11, 39, 106.68], "rotation": [0.0, 0.70710678, 0.70710678, 0.0], "thickness": 3, "color": "#107c7d"},
+      {"cuts": [6], "name": "Back palm", "position": [29, 42, 100], "rotation": [0.0, 0.70710678, 0.70710678, 0.0], "thickness": 3, "color": "#1f998e"},
+      {"cuts": [9], "name": "Back broad leaves", "position": [26, 45, 52.315], "rotation": [0.0, 0.70710678, 0.70710678, 0.0], "thickness": 3, "color": "#24a49e"},
+      {"cuts": [11], "name": "Back curled leaves", "position": [-36, 48, 49.13], "rotation": [0.0, 0.70710678, 0.70710678, 0.0], "thickness": 3, "color": "#33bda4"},
+      {"cuts": [15], "name": "Back shoots", "position": [39, 48, 36.867], "rotation": [0.0, 0.70710678, 0.70710678, 0.0], "thickness": 3, "color": "#6fd3ab"},
+      {"cuts": [17], "name": "Back new leaf", "position": [-39, 51, 39], "rotation": [0.3155095, 0.63281416, 0.63281416, -0.3155095], "thickness": 3, "color": "#1f998e"}
+    ]
+  },
   "lattice-bamboo-night-light": {
     "variant": "hexa",
     "checksum": "d196af59c6932e53284baee4ef567c62cc868e173bda6764fc06dcddf818d267",
