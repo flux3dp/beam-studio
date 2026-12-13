@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import i18n from '@core/helpers/i18n';
 import { queryRequired } from '@mocks/queryRequired';
 
 import SidePanel from './SidePanel';
@@ -372,6 +373,33 @@ describe('side panel test', () => {
       expect(container.querySelector('#path-preview-send-hint')).toHaveTextContent(
         'The dashboard will open the job from 0:42 onward.',
       );
+    });
+
+    it('updates the available controls when a workarea change reuses the running panel', () => {
+      const { button, rerender } = renderSend({});
+      const panel = (
+        <SidePanel
+          {...displayProps}
+          currentPosition="0, 0 mm"
+          cutDist="50 mm"
+          estTime="60 s"
+          handleStartHere={jest.fn()}
+          lightTime="30 s"
+          rapidDist="30 mm"
+          rapidTime="10 s"
+          sendElapsed="0:00"
+          sendState="whole"
+          size="100 x 100 mm"
+        />
+      );
+
+      expect(button).toBeVisible();
+      mockModel = 'fpm1';
+      rerender(panel);
+      expect(button).not.toBeInTheDocument();
+      mockModel = 'fbb2';
+      rerender(React.cloneElement(panel));
+      expect(screen.getByRole('button', { name: i18n.lang.beambox.path_preview.start_here })).toBeVisible();
     });
 
     it('hides the button and hint for Promark', () => {

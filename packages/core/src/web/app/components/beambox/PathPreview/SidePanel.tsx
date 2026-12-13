@@ -101,7 +101,7 @@ function SidePanel({
     [],
   );
 
-  const isStartHereHidden = useMemo(() => promarkModels.has(workareaManager.model), []);
+  const isStartHereHidden = promarkModels.has(workareaManager.model);
   const isSendable = isSendEnabled(sendState);
   const wholeOrFromHint = (kind: 'from' | 'whole') =>
     kind === 'whole' ? LANG.send_whole_hint : sprintf(LANG.send_from_hint, sendElapsed);
