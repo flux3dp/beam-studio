@@ -5,10 +5,10 @@ jest.mock('./copy', () => ({
 }));
 
 const mockPasteElements = jest.fn();
-const mockClearCache = jest.fn();
+
+jest.mock('../helpers/destination', () => ({ captureDestination: () => () => true, captureRead: () => () => true }));
 
 jest.mock('./paste', () => ({
-  clearCache: (...args: any[]) => mockClearCache(...args),
   pasteElements: (...args: any[]) => mockPasteElements(...args),
 }));
 
@@ -38,25 +38,14 @@ jest.mock('@core/app/svgedit/utils/getBBox', () => ({
   getBBox: (...args: any[]) => mockGetBBox(...args),
 }));
 
-jest.mock('@core/app/svgedit/history/history', () => ({
-  BatchCommand: class {
-    subCommands: any[] = [];
-
-    addSubCommand(cmd: any) {
-      this.subCommands.push(cmd);
-    }
-
-    isEmpty() {
-      return this.subCommands.length === 0;
-    }
-  },
-}));
-
 const mockAddCommandToHistory = jest.fn();
 
 jest.mock('@core/app/svgedit/history/undoManager', () => ({
   addCommandToHistory: (...args: any[]) => mockAddCommandToHistory(...args),
 }));
+
+import { getSelectedGroupAngle, rotateWholeGroups } from '@core/app/svgedit/group/crossLayerGroup';
+import { BatchCommand, InsertElementCommand } from '@core/app/svgedit/history/history';
 
 import { generateSelectedElementCircularArray } from './circularArray';
 
@@ -79,6 +68,9 @@ const params = {
 describe('generateSelectedElementCircularArray', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    document.body.innerHTML = '';
+    window.svgedit.transformlist = { getTransformList: () => null, removeElementFromListMap: jest.fn() };
+    window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 };
     mockPasteElements.mockImplementation(async () => ({ cmd: { isEmpty: () => false }, elems: [createElem()] }));
     mockMoveElements.mockReturnValue({ isEmpty: () => false });
     // every pasted element sits on the original: a 20 × 10 box centred on (110, 0)
@@ -97,19 +89,76 @@ describe('generateSelectedElementCircularArray', () => {
     expect(mockCopySelectedElements).toHaveBeenCalledTimes(1);
     expect(mockPasteElements).toHaveBeenCalledTimes(3);
     expect(mockPasteElements).toHaveBeenNthCalledWith(1, {
+      cache: { isCurrent: expect.any(Function) },
       isSubCmd: true,
       selectElement: false,
       type: 'inPlace',
-      useCache: false,
     });
-    expect(mockPasteElements).toHaveBeenNthCalledWith(2, expect.objectContaining({ useCache: true }));
+    expect(mockPasteElements.mock.calls[1][0].cache).toBe(mockPasteElements.mock.calls[0][0].cache);
     expect(onProgress.mock.calls).toEqual([
       [1, 3],
       [2, 3],
       [3, 3],
     ]);
-    expect(mockClearCache).toHaveBeenCalledTimes(1);
   });
+
+  test.each([true, false])(
+    'retains the angle of each copied group through undo/redo (rotate %s)',
+    async (rotateCopies) => {
+      document.body.innerHTML = `<svg id="svgcontent">
+      <g class="layer" id="front"><rect data-group-ids="source" data-group-angles="30"/></g>
+      <g class="layer" id="back"><rect data-group-ids="source" data-group-angles="30"/></g>
+      <g data-tempgroup="true" id="selection"/>
+    </svg>`;
+
+      const layers = ['front', 'back'].map((id) => document.getElementById(id)!);
+      const selection = document.getElementById('selection')!;
+      const paste = new BatchCommand();
+      const copies = layers.map((layer) => {
+        const copy = createElem({ 'data-group-angles': '30 -10', 'data-group-ids': 'copy nested' });
+
+        layer.appendChild(copy);
+        paste.addSubCommand(new InsertElementCommand(copy));
+
+        return copy;
+      });
+      const reselect = () => {
+        selection.append(...copies);
+
+        const angle = getSelectedGroupAngle(selection);
+
+        copies.forEach((copy, i) => layers[i].appendChild(copy));
+
+        return angle;
+      };
+
+      mockGetRotationAngle.mockReturnValue(30);
+      mockPasteElements.mockResolvedValueOnce({ cmd: paste, elems: copies });
+      mockMoveElements.mockReturnValueOnce(null);
+
+      const command = await generateSelectedElementCircularArray(
+        { ...params, angles: [90], rotateCopies },
+        { addToHistory: false },
+      );
+      const expected = rotateCopies ? 120 : 30;
+
+      expect(mockSetRotationAngle.mock.calls.map(([, value]) => value)).toEqual(rotateCopies ? [120, 120] : []);
+      expect(reselect()).toBe(expected);
+      expect(copies.map((copy) => copy.getAttribute('data-group-angles'))).toEqual(Array(2).fill(`${expected} -10`));
+      command!.unapply();
+      expect(copies.every((copy) => !copy.isConnected)).toBe(true);
+      command!.apply();
+      expect(reselect()).toBe(expected);
+
+      // Absolute panel input computes a delta from the angle recovered on reselection.
+      const delta = 135 - reselect();
+
+      expect(delta).toBe(rotateCopies ? 15 : 105);
+      rotateWholeGroups(copies, delta);
+      expect(reselect()).toBe(135);
+      layers.forEach((layer) => expect(layer.firstElementChild?.getAttribute('data-group-angles')).toBe('30'));
+    },
+  );
 
   test('rotate copies on: turns each copy through setRotationAngle and moves its centre around', async () => {
     mockGetRotationAngle.mockReturnValue(30);

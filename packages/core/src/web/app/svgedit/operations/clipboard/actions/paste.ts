@@ -14,13 +14,16 @@ import { convertPastedTo3d, get2dCounterpart } from '@core/app/svgedit/stl/paste
 import { syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import type { ClipboardData } from '@core/interfaces/Clipboard';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import undoManager from '../../../history/undoManager';
+import { captureRead } from '../helpers/destination';
 import { handlePastedRef } from '../helpers/paste';
 import { clipboardCore } from '../singleton';
 import { updateSignatureClipboardCommand, useClipboardStore } from '../useClipboardStore';
@@ -32,12 +35,6 @@ let svgCanvas: ISVGCanvas;
 getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
-
-let dataCache: Element[] | null = null;
-
-export const clearCache = () => {
-  dataCache = null;
-};
 
 /** Why elements on the clipboard were not pasted, so the user can be told once per paste. */
 interface SkippedPaste {
@@ -62,38 +59,26 @@ const showSkippedPasteAlert = ({ no2dVersion, notExtrudable, otherTab }: Skipped
   alertCaller.popUp({ id: 'paste-3d-skipped', message: messages.join('\n'), type: alertConstants.SHOW_POPUP_WARNING });
 };
 
-// Native reads yield to the editor. The layer DOM node also distinguishes two documents
-// with the same canvas id and layer name.
-const captureDestination = () => {
-  const canvas = layerManager.getActiveCanvasId();
-  const group = layerManager.getCurrentLayerElement();
-
-  return () =>
-    group !== null && canvas === layerManager.getActiveCanvasId() && group === layerManager.getCurrentLayerElement();
-};
-
 export const pasteElements = async ({
+  cache,
   isSubCmd = false,
   selectElement = true,
   type,
-  useCache = false,
   x,
   y,
 }: {
+  /** Each array owns its cache so unrelated paste operations cannot replace its source. */
+  cache?: { elements?: Element[]; isCurrent: () => boolean };
   isSubCmd?: boolean;
   selectElement?: boolean;
   type: 'coordinate' | 'inPlace' | 'mouse';
-  /**
-   * For array, use cached clipboard data to avoid multiple reads
-   */
-  useCache?: boolean;
   x?: number;
   y?: number;
 }): Promise<null | { cmd: IBatchCommand; elems: Element[] }> => {
-  const destinationIsCurrent = captureDestination();
-  const clipboard = useCache && dataCache ? dataCache : await clipboardCore.getData();
+  const isCurrent = cache?.isCurrent ?? captureRead();
+  const clipboard = cache?.elements ?? (await clipboardCore.getData());
 
-  if (!clipboard?.length || !destinationIsCurrent()) return null;
+  if (!clipboard?.length || !isCurrent()) return null;
 
   const current = layerManager.getCurrentLayer();
 
@@ -127,7 +112,7 @@ export const pasteElements = async ({
     return null;
   }
 
-  if (!useCache || !dataCache) dataCache = clipboard;
+  if (cache) cache.elements = clipboard;
 
   const pasted = Array.of<SVGGElement>();
   // the projection rects among `pasted`, paired with the object they were copied from: their mesh
@@ -176,7 +161,7 @@ export const pasteElements = async ({
 
     targets[index].appendChildren([copy]);
 
-    const promise = handlePastedRef(copy);
+    const promise = handlePastedRef(copy, { parentCmd: batchCmd });
 
     batchCmd.addSubCommand(new history.InsertElementCommand(copy));
     (svgCanvas as any).restoreRefElems(copy);
@@ -209,6 +194,13 @@ export const pasteElements = async ({
       if (is3dProjection(copy)) continue;
 
       const object = await convertPastedTo3d(copy as unknown as SVGElement, batchCmd);
+
+      if (!isCurrent()) {
+        batchCmd.unapply();
+
+        return null;
+      }
+
       const index = pasted.indexOf(copy);
 
       if (!object) {
@@ -309,43 +301,30 @@ export const pasteElements = async ({
   return { cmd: batchCmd, elems: pasted };
 };
 
-/**
- * Pastes elements from the clipboard.
- * - If pasting the same content consecutively, applies an incremental offset.
- * - If pasting new content, resets the offset.
- * - If pasting from another tab, pastes in place without an offset.
- * @param x - The horizontal offset. Defaults to 100.
- * @param y - The vertical offset. Defaults to 100.
- */
-export const pasteWithDefaultPosition = async (
-  x = 100,
-  y = 100,
-): Promise<null | { cmd: IBatchCommand; elems: Element[] }> => {
+let pendingPaste: undefined | { done: Promise<void>; generation: number };
+
+const pasteSnapshot = async (snapshot: ClipboardData, isCurrent: () => boolean, x: number, y: number) => {
+  const elements = await clipboardCore.getData(snapshot);
+
+  if (!elements?.length || !isCurrent()) return null;
+
   const batchCommand = new history.BatchCommand('Paste elements with default position');
-  const destinationIsCurrent = captureDestination();
-  const rawData = await clipboardCore.getRawData();
-
-  if (!rawData || !destinationIsCurrent()) {
-    return null;
-  }
-
-  const dataId = rawData.id;
-
-  if (!dataId) {
-    return null;
-  }
-
-  const updateSignatureCommand = new updateSignatureClipboardCommand(dataId);
-
+  const updateSignatureCommand = new updateSignatureClipboardCommand(snapshot.id);
   const { counter, signature } = useClipboardStore.getState();
-  const consecutivePasteCounter = signature === dataId ? counter + 1 : 0;
+  const consecutivePasteCounter = signature === snapshot.id ? counter + 1 : 0;
   const offsetX = x * consecutivePasteCounter;
   const offsetY = y * consecutivePasteCounter;
-  const pasteCommand = await pasteElements({ isSubCmd: true, type: 'inPlace', x: offsetX, y: offsetY });
+  const pasteCommand = await pasteElements({
+    cache: { elements, isCurrent },
+    isSubCmd: true,
+    type: 'inPlace',
+    x: offsetX,
+    y: offsetY,
+  });
 
   if (!pasteCommand) return null;
 
-  useClipboardStore.getState().updateSignature(dataId);
+  updateSignatureCommand.apply();
   batchCommand.addSubCommand(updateSignatureCommand);
   batchCommand.addSubCommand(pasteCommand.cmd);
 
@@ -353,4 +332,38 @@ export const pasteWithDefaultPosition = async (
   svgCanvas.call('changed', pasteCommand.elems);
 
   return { cmd: batchCommand, elems: pasteCommand.elems };
+};
+
+/**
+ * Start the native read during the user gesture. Decode and commit in request order so
+ * the offset and undo state reflect only earlier successful pastes in this document.
+ */
+export const pasteWithDefaultPosition = (
+  x = 100,
+  y = 100,
+): Promise<null | { cmd: IBatchCommand; elems: Element[] }> => {
+  const isCurrent = captureRead();
+  const generation = getDocumentGeneration();
+  const previous = pendingPaste?.generation === generation ? pendingPaste.done : undefined;
+  const paste = async () => {
+    const [, read] = await Promise.allSettled([previous, clipboardCore.getRawData()]);
+
+    if (read.status === 'rejected') throw read.reason;
+
+    if (!read.value?.id || !isCurrent()) return null;
+
+    return pasteSnapshot(read.value, isCurrent, x, y);
+  };
+  const result = paste();
+
+  // Keep only the completion signal. A rejected read must not block the next paste.
+  pendingPaste = {
+    done: result.then(
+      () => undefined,
+      () => undefined,
+    ),
+    generation,
+  };
+
+  return result;
 };

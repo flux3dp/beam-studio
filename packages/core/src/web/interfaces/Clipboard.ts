@@ -38,9 +38,9 @@ export interface ClipboardCore {
   copyElements(elems: Element[]): Promise<void>;
 
   /**
-   * Get the data from the clipboard.
+   * Decode a previous read when provided so placement and elements use the same payload.
    */
-  getData(): Promise<Element[]>;
+  getData(snapshot?: ClipboardData): Promise<Element[]>;
 
   /**
    * Get the raw data from the clipboard.

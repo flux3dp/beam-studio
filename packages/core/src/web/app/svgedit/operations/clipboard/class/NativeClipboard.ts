@@ -153,8 +153,8 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
     }
   };
 
-  getData = async (): Promise<Element[]> => {
-    const data = await this.getRawData();
+  getData = async (snapshot?: ClipboardData): Promise<Element[]> => {
+    const data = snapshot ?? (await this.getRawData());
 
     if (!data) {
       return [];

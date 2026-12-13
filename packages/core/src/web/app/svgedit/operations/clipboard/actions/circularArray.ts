@@ -1,3 +1,4 @@
+import { GROUP_ANGLES_ATTR, GROUP_IDS_ATTR, rotateWholeGroups } from '@core/app/svgedit/group/crossLayerGroup';
 import type { BatchCommand } from '@core/app/svgedit/history/history';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -6,11 +7,12 @@ import { syncStlTransformsFromRects } from '@core/app/svgedit/stl/clipboard';
 import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 
+import { captureDestination, captureRead } from '../helpers/destination';
 import type { Point } from '../utils/circularArray';
 import { normalizeAngle, rotatePoint } from '../utils/circularArray';
 
 import { copySelectedElements } from './copy';
-import { clearCache, pasteElements } from './paste';
+import { pasteElements } from './paste';
 
 interface CircularArrayParams {
   /** Rotation offset of each copy relative to the original, in degrees (see getCircularArrayAngles) */
@@ -56,23 +58,31 @@ export const generateSelectedElementCircularArray = async (
 ): Promise<BatchCommand | null> => {
   const total = angles.length;
   const batchCmd = new history.BatchCommand('Circular array');
+  const destinationIsCurrent = captureDestination();
 
   await copySelectedElements();
 
-  let isCached = false;
+  if (!destinationIsCurrent()) return null;
+
+  const cache = { isCurrent: captureRead(destinationIsCurrent) };
 
   for (let i = 0; i < total; i++) {
     const angle = angles[i];
     const pasteRes = await pasteElements({
+      cache,
       isSubCmd: true,
       selectElement: false,
       type: 'inPlace',
-      useCache: isCached,
     });
 
-    if (pasteRes) {
-      isCached = true;
+    if (!cache.isCurrent()) {
+      pasteRes?.cmd.unapply(undefined);
+      batchCmd.unapply();
 
+      return null;
+    }
+
+    if (pasteRes) {
       const { cmd: pasteCmd, elems } = pasteRes;
 
       if (pasteCmd && !pasteCmd.isEmpty()) batchCmd.addSubCommand(pasteCmd);
@@ -89,6 +99,14 @@ export const generateSelectedElementCircularArray = async (
           const value = normalizeAngle(getRotationAngle(elem as SVGElement) + angle);
 
           setRotationAngle(elem as SVGElement, value, { parentCmd: batchCmd });
+        });
+
+        // Individual transforms bypass the temporary group's rotation path. Remember the
+        // same turn once per outer group so the next absolute angle uses the right baseline.
+        rotateWholeGroups(elems, angle).forEach(({ elem, oldAngles, oldIds }) => {
+          batchCmd.addSubCommand(
+            new history.ChangeElementCommand(elem, { [GROUP_ANGLES_ATTR]: oldAngles, [GROUP_IDS_ATTR]: oldIds }),
+          );
         });
 
         const targets = pivots.map((pivot) => rotatePoint(pivot, center, angle));
@@ -113,7 +131,11 @@ export const generateSelectedElementCircularArray = async (
     onProgress?.(i + 1, total);
   }
 
-  clearCache();
+  if (!cache.isCurrent()) {
+    batchCmd.unapply();
+
+    return null;
+  }
 
   if (batchCmd.isEmpty()) return null;
 

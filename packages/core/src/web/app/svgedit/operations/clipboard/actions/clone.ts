@@ -5,6 +5,8 @@ import selectionManager from '@core/app/svgedit/selection';
 import { syncStlTransformsFromRects } from '@core/app/svgedit/stl/clipboard';
 import type { HistoryActionOptions, IBatchCommand } from '@core/interfaces/IHistory';
 
+import { captureDestination } from '../helpers/destination';
+
 import { copyElements } from './copy';
 import { pasteElements } from './paste';
 
@@ -24,8 +26,11 @@ export const cloneElements = async (
   }: HistoryActionOptions & { callChangOnMove?: boolean; selectElement?: boolean } = {},
 ): Promise<null | { cmd: IBatchCommand; elems: Element[] }> => {
   const batchCmd = new history.BatchCommand('Clone elements');
+  const destinationIsCurrent = captureDestination();
 
   await copyElements(elements);
+
+  if (!destinationIsCurrent()) return null;
 
   const pasteRes = await pasteElements({ isSubCmd: true, selectElement, type: 'inPlace' });
 
@@ -70,7 +75,7 @@ export const cloneSelectedElements = async (
   const selectedElems = selectionManager.getSelectedElements(true);
   const clonedResult = await cloneElements(selectedElems, dx, dy, options);
 
-  selectionManager.tempGroupSelectedElements();
+  if (clonedResult) selectionManager.tempGroupSelectedElements();
 
   return clonedResult;
 };

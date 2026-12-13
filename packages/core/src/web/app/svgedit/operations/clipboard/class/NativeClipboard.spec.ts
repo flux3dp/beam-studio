@@ -4,6 +4,7 @@ import { BITMAP_SYMBOL, BITMAP_USE, href, originalUrl, setHref } from '@core/app
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import type { ClipboardElement } from '@core/interfaces/Clipboard';
 
+import { MemoryClipboard } from './MemoryClipboard';
 import { NativeClipboard } from './NativeClipboard';
 
 const mockUuid = jest.fn();
@@ -72,6 +73,38 @@ describe('NativeClipboard', () => {
     mockUuid.mockReturnValue('data-of-this-tab');
     Object.keys(mockObjects).forEach((key) => delete mockObjects[key]);
     mockObjects.svg_5 = { id: 'svg_5', kind: 'mesh' };
+  });
+
+  test('decodes the captured payload without rereading a changed native clipboard', async () => {
+    const clipboard = new NativeClipboard();
+
+    await clipboard.copyElements([document.createElementNS(NS.SVG, 'rect')]);
+
+    const snapshot = await clipboard.getRawData();
+
+    clipboardText = '';
+
+    const [element] = await clipboard.getData(snapshot!);
+
+    expect(element.tagName).toBe('rect');
+    expect(navigator.clipboard.readText).toHaveBeenCalledTimes(1);
+    expect(await clipboard.getData()).toEqual([]);
+  });
+
+  test('memory clipboard refuses to substitute new elements under an old signature', async () => {
+    const clipboard = new MemoryClipboard();
+    const original = document.createElementNS(NS.SVG, 'rect');
+    const replacement = document.createElementNS(NS.SVG, 'circle');
+
+    await clipboard.copyElements([original]);
+
+    const snapshot = await clipboard.getRawData();
+
+    expect(await clipboard.getData(snapshot!)).toEqual([original]);
+    mockUuid.mockReturnValue('replacement');
+    await clipboard.copyElements([replacement]);
+    expect(await clipboard.getData(snapshot!)).toEqual([]);
+    expect(await clipboard.getData()).toEqual([replacement]);
   });
 
   test('carries a nested bitmap across tabs once and keeps an independent original after the source disappears', async () => {

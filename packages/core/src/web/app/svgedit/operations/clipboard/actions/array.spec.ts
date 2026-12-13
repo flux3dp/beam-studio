@@ -5,10 +5,10 @@ jest.mock('./copy', () => ({
 }));
 
 const mockPasteElements = jest.fn();
-const mockClearCache = jest.fn();
+
+jest.mock('../helpers/destination', () => ({ captureDestination: () => () => true, captureRead: () => () => true }));
 
 jest.mock('./paste', () => ({
-  clearCache: (...args: any[]) => mockClearCache(...args),
   pasteElements: (...args: any[]) => mockPasteElements(...args),
 }));
 

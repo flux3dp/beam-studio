@@ -26,7 +26,9 @@ export class MemoryClipboard extends Clipboard implements ClipboardCore {
     // only provide id and source for paste check
     this.clipboardData.length ? ({ id: this.id, source: 'web' } as ClipboardData) : null;
 
-  getData = async (): Promise<Element[]> => this.clipboardData;
+  // Memory reads only carry an id. Never substitute a more recent copy for an earlier request.
+  getData = async (snapshot?: ClipboardData): Promise<Element[]> =>
+    snapshot && snapshot.id !== this.id ? [] : this.clipboardData;
 
   hasData = async (): Promise<boolean> => this.clipboardData.length > 0;
 }

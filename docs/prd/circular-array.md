@@ -90,6 +90,10 @@ Entry: select one or more objects, open Edit › Array (or the Array button in t
 - **A4 Rotate Copies.** On: each copy is also turned by its angle about its own centre; selecting one copy
   shows original angle + k × step (normalised to −180..180) in the object panel's angle field. Off: every
   copy keeps the original's angle; the selection's centre is what moves around the circle.
+  - Select a cross-layer group at 30° and create a four-object full circle. Reselect the first
+    copy. Its angle reads 120° with Rotate Copies enabled and 30° with it disabled. With rotation
+    enabled, entering 135° turns that copy by 15°. Undo and Redo restore the corresponding angles
+    without changing the original or the other copies.
 - **A5 Validation.** Count must be a whole number 2–360, otherwise an error under the field and Create is
   disabled. Start = End (range 0) shows an error and disables Create. Angles accept decimals and
   negatives.
@@ -119,7 +123,11 @@ Shared files touched (outside the new files):
 - `packages/core/src/web/app/lang/en.ts`, `zh-tw.ts`, `packages/core/src/web/interfaces/ILang.ts` — new keys
   under `beambox.tool_panels` only; no key renamed or removed.
 
-Not touched: `array.ts` (`generateSelectedElementArray`), the clipboard barrel `actions/index.ts` (the
+- `actions/array.ts`, `actions/copy.ts` and `actions/paste.ts` — ArrayModal keeps the same preview,
+  progress and commit behaviour for both modes. Each array keeps its original clipboard destination.
+  See [multi-canvas A2.5](multi-canvas.md) for cancellation during a clipboard operation.
+
+Not touched: the clipboard barrel `actions/index.ts` (the
 dialog imports the new generator by path), `rotation.ts`, `move.ts`, `getBBox.ts`, `usePreviewModal.ts`,
 `DraggableModal.tsx`, the mouse handlers in `svgedit/interaction/mouse/`. Everything else is new files.
 
@@ -135,7 +143,9 @@ dialog imports the new generator by path), `rotation.ts`, `move.ts`, `getBBox.ts
   - Rotate Copies on: for each pasted element, `setRotationAngle(elem, normalizeAngle(old + θ),
     { parentCmd })` (the object panel's path), then `moveElements` by `rotatePoint(pivot) − pivot`, where
     pivot is the element's rotation centre (centre of `getBBox(elem)` with rotation ignored). This is a
-    rigid rotation of the whole selection about the array centre.
+    rigid rotation of the whole selection about the array centre. Record the same delta once on
+    every whole cross-layer group in the copy using `group/crossLayerGroup.ts`'s `rotateWholeGroups`.
+    Include the old angles and IDs in the array history command for preview undo and redo.
   - Off: `moveElements` every pasted element by `rotatePoint(S) − S`, S = the selection's centre.
   - then `syncStlTransformsFromRects`. One `BatchCommand` holds everything.
 - **Dialog:** `ArrayModal.tsx` keeps its rectangular code; a `mode` state and a `Segmented` switch choose

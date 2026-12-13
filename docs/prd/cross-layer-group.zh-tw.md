@@ -132,7 +132,7 @@
 | `SelectionManager.tempGroupSelectedElements`、`ungroupTempGroup`、`removeFromTempGroup` | 沒有群組 id 且在可見圖層的成員，行為不變。內雕仍跳過暫時群組。對未群組物件 Shift+點擊只移出該物件，各圖層的堆疊順序不變；移出群組時也一樣。 |
 | `mouse/index.ts` mouseDown 選取、框選 | 點選或框選未群組的物件，選到的就是那些物件。鎖定與隱藏圖層仍不可點。Alt+拖曳複製與觸控多選路徑不變。 |
 | `selectedElementStore.ts` `getDerivedData` | 所有暫時群組的 `nodeType` 仍是 `multi_select`，所以 `ActionsPanel`、`DimensionPanel`、`SelLayerBlock` 的顯示不變。`<g>` 的 `canUngroup` 仍為 true。 |
-| `paste.ts` `pasteElements` | 沒有群組 id 的元素貼上行為不變。`data-origin-layer` 的放置、3D 貼上、Array 使用的 `useCache` 路徑都不變。 |
+| `paste.ts` `pasteElements` | 沒有群組 id 的元素貼上行為不變。保留 `data-origin-layer` 的放置方式與 3D 貼上行為。每次建立陣列只讀取一次剪貼簿，各副本都有獨立的群組 ID。 |
 | `sanitize.js` | 只在 attribute 白名單新增項目。 |
 | `svgcanvas.ts` `pushGroupProperties` | `ungroup.ts`、`textPathEdit.ts`、`image-edit.ts`、`rotation.ts`、`SelectionManager`（暫時群組拆除與 `pushTempGroupProperties`）：子物件得到的 transform 不變。新增：被旋轉的暫時群組裡每個完整的跨圖層群組（單獨或和其他物件一起），會在同一個指令內把角度記到成員上。沒有跨圖層群組的多選不會多出任何紀錄。 |
 | `transform/recalculate.ts` `recalculateDimensions` 的群組縮放路徑 | 所有縮放 `<g>` 或暫時群組的呼叫者（`setSvgElemSize`、滑鼠縮放）：幾何結果不變。新增：子物件的 transform 變了卻沒有回傳指令時（已旋轉的矩形、橢圓、圖片、文字受到單軸縮放），現在會補記 transform 的變更，這一步才能復原。是在旋轉過的跨圖層群組上發現的；一般多選原本也有同樣的缺口。 |
