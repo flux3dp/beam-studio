@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented in PR #1085 (2026-12). Kept to one canvas when it met multi-canvas (2026-12-12, §7.9). Rotated selection frame for a cross-layer group not built (§10.1); follow-ups in §11. |
+| **Status** | Implemented in PR #1085 (2026-12). Kept to one canvas when it met multi-canvas (2026-12-12, §7.9). Split-group edits isolated (2026-12-13, §7.9). Rotated selection frame for a cross-layer group not built (§10.1); follow-ups in §11. |
 | **Author** | Product with the software team |
 | **Created** | 2026-12-03 |
 | **Target product** | Beam Studio desktop (Electron) and web. All models. 2D canvas only. |
@@ -164,6 +164,10 @@ layer B, all on Front. Move layer B to Back (Layers panel, Move to Canvas).
   frame, x/y/w/h and every group action cover the members on the shown canvas only.
 - Deselecting puts every object back in its own layer; nothing changes canvas.
 - Undo the move, or move layer B back to Front: clicking any of the four selects all four again.
+- On Back group b1 and b2 with a new object, or rotate them 30°, then move B back. Selecting
+  any member of the edited group selects the same set, excluding a1 and a2. Only the rotated
+  pair shows 30°, in either selection order. Ungrouping a split group leaves any nested group
+  local to its edited part. Undo the edit before returning to restore the original reunion.
 - Edge: only one member is left on a canvas: it behaves as an ungrouped object there.
 - Duplicate a canvas that holds a group: the copies form a group of their own with the same nesting,
   and stay apart from the originals even after a copied layer is moved to the source canvas.
@@ -345,8 +349,11 @@ empty for a single-canvas document, which behaves as before.
 
 Moving a layer to another canvas does not rewrite the ids. Each canvas treats its part as a group,
 and the parts are one group again once their layers share a canvas, by undo or by moving back.
-Giving the moved part new ids was the alternative: it needs its own undo record, and moving the layer
-back would no longer restore the group.
+Group, Ungroup and rotating a whole group commit a split on the edited side only. For each id
+also held by a direct layer child on an inactive canvas, assign one fresh id to all edited members
+that retain it, including nested groups and singletons. Leave angle slots aligned. The same history
+step restores both attributes. This keeps the other canvases unchanged and prevents an object
+from joining two overlapping outer groups when layers return. A pure move still preserves ids.
 
 ## 8. Data contracts
 
@@ -394,7 +401,7 @@ One PR for the whole feature, built as commits in this order:
    either way, so this can be reopened afterwards with real performance numbers.
 7. ~~Groups across canvases.~~ Decided 2026-12-12: no, a group is kept to the canvas being edited.
    Moving a member's layer to another canvas splits the group in effect; the ids stay, so undo or
-   moving the layer back joins it again (§7.9).
+   moving the layer back joins unedited parts again (§7.9).
 
 ## 11. Risks & follow-ups
 
@@ -410,9 +417,8 @@ One PR for the whole feature, built as commits in this order:
   typing 0 afterwards does not give the pre-flip orientation.
 - **Remembered angle of Auto Fit copies.** Each copy is rotated by its contour on its own, while
   its remembered angle is the one copied from the source.
-- **Parts of a group changed on separate canvases.** Each part can be ungrouped or turned on its own.
-  After the layers share a canvas again, a part that was ungrouped stays out, and the angle field
-  shows the remembered angle of the first member, which may differ from the other part's.
+- Files that already contain overlapping groups from earlier releases have no record of which
+  side was edited. This change prevents new conflicts and does not reconstruct old edits.
 - The rotation centre argument against `display="none"` comes from reading the code, not from a
   run in the app.
 
@@ -429,7 +435,7 @@ One PR for the whole feature, built as commits in this order:
   distribute with a rotated member against the real bbox code (both axes), stacking order after
   `removeFromTempGroup`, `wrapGroupsAsUnits` given part of a group.
 - Unit, several canvases: `crossLayerGroup.spec.ts` (members per canvas, a member left alone, the parts
-  joining again) and `canvasManager.spec.ts` (a duplicated canvas gets its own group).
+  joining again, regrouping, ungrouping and rotating a split group) and `canvasManager.spec.ts` (a duplicated canvas gets its own group).
 - Manual for §7.8: rotate by drag, reselect, type 0; type two angles in a row; undo and redo;
   nest and ungroup; copy; save and reopen; a plain multi-selection still goes back to 0.
 - Manual, mapped to S1–S9 in §5, on desktop and web. S8's older-version check uses the last

@@ -8,7 +8,7 @@ import Alert from '@core/app/actions/alert-caller';
 import constant from '@core/app/actions/beambox/constant';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
-import { GROUP_ANGLES_ATTR } from '@core/app/svgedit/group/crossLayerGroup';
+import { GROUP_ANGLES_ATTR, GROUP_IDS_ATTR } from '@core/app/svgedit/group/crossLayerGroup';
 import { wrapGroupsAsUnits } from '@core/app/svgedit/group/groupUnits';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -207,6 +207,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
           // the angles: a group that the nesting turned remembers it (see wrapGroupsAsUnits)
           attrs: {
             [GROUP_ANGLES_ATTR]: elem.getAttribute(GROUP_ANGLES_ATTR),
+            [GROUP_IDS_ATTR]: elem.getAttribute(GROUP_IDS_ATTR),
             transform: elem.getAttribute('transform'),
           } as { [key: string]: null | string },
           element: elem,

@@ -256,7 +256,7 @@ export class Layer {
   public getTitleElement(): null | SVGTitleElement {
     if (!this.group_) return null;
 
-    return this.group_.querySelector('title') as null | SVGTitleElement;
+    return this.group_.querySelector<SVGTitleElement>(':scope > title');
   }
 
   /**

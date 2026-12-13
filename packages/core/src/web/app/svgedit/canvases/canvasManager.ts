@@ -22,6 +22,7 @@ import textActions from '@core/app/svgedit/text/textactions';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import getCopyName from '@core/helpers/getCopyName';
 import i18n from '@core/helpers/i18n';
+import { CopiedReferences } from '@core/helpers/layer/copiedReferences';
 import { cloneLayer, createLayer } from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
@@ -264,6 +265,8 @@ const rebaseFirstCanvas = (oldFirstId: string, newFirstId: string, batchCmd: IBa
  * so does the file cover and the implicit owner of untagged layers. One undo step.
  */
 export const moveCanvas = (canvasId: string, toIndex: number): boolean => {
+  if (!canSwitchCanvas()) return false;
+
   const canvases = getCanvases();
   const from = canvases.findIndex(({ id }) => id === canvasId);
   const to = Math.max(0, Math.min(toIndex, canvases.length - 1));
@@ -288,10 +291,19 @@ export const moveCanvas = (canvasId: string, toIndex: number): boolean => {
 };
 
 /** Whether any layer of the canvas holds something drawn, hidden and locked layers included */
-export const hasCanvasContent = (canvasId: string): boolean =>
-  layerManager
+export const hasCanvasContent = (canvasId: string): boolean => {
+  // Multi-selection temporarily reparents the artwork outside every layer.
+  if (
+    canvasId === layerManager.getActiveCanvasId() &&
+    document.querySelector('#svgcontent > g[data-tempgroup] > :not([data-imageborder])')
+  ) {
+    return true;
+  }
+
+  return layerManager
     .getCanvasLayers(canvasId)
     .some((layer) => Array.from(layer.getGroup().children).some((child) => !NON_DRAWABLE_TAGS.has(child.tagName)));
+};
 
 /**
  * Delete a canvas with all its layers, in one undo step that brings back its name, place, layers
@@ -299,6 +311,8 @@ export const hasCanvasContent = (canvasId: string): boolean =>
  * previous one at the end of the list) is shown.
  */
 export const deleteCanvas = (canvasId: string): boolean => {
+  if (!canSwitchCanvas()) return false;
+
   const canvases = getCanvases();
   const index = canvases.findIndex(({ id }) => id === canvasId);
 
@@ -365,11 +379,18 @@ export const duplicateCanvas = (canvasId: string): null | string => {
 
   const copies: SVGGElement[] = [];
   const copyKeys = new Map<string, string>();
+  const copiedReferences = new CopiedReferences();
 
   sources.forEach((source) => {
-    const title = source.querySelector('title')?.textContent ?? '';
+    const title = source.querySelector(':scope > title')?.textContent ?? '';
     // the same name the source shows: names are unique per canvas
-    const res = cloneLayer(title, { isSub: true, name: toDisplayLayerName(title), parentCmd: batchCmd, source });
+    const res = cloneLayer(title, {
+      copiedReferences,
+      isSub: true,
+      name: toDisplayLayerName(title),
+      parentCmd: batchCmd,
+      source,
+    });
 
     if (!res) return;
 
@@ -382,6 +403,7 @@ export const duplicateCanvas = (canvasId: string): null | string => {
       if (value !== null) res.elem.setAttribute(attribute, value);
     });
   });
+  copiedReferences.resolve();
   // copied groups remember the source canvas's layers: point them at the copies (new elements, so the
   // insertions' undo takes this along)
   copies.forEach((copy) => remapOriginalLayers(copy, (oldKey) => copyKeys.get(oldKey)));

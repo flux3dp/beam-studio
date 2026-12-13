@@ -1,7 +1,7 @@
 // Cross-layer groups: members stay in their own layers and share a group id in an attribute.
 // See docs/prd/cross-layer-group.md.
 
-import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
+import { getCanvasLayerSelector, isLayerOnCanvas } from '@core/app/svgedit/canvases/scope';
 
 export const GROUP_IDS_ATTR = 'data-group-ids';
 export const GROUP_ANGLES_ATTR = 'data-group-angles';
@@ -39,8 +39,49 @@ const setGroupAngles = (elem: Element, angles: number[]): void => {
   else elem.removeAttribute(GROUP_ANGLES_ATTR);
 };
 
+// Random rather than counted: a file imported into an open document brings its own ids along.
+export const newGroupId = (): string => `xg_${Math.random().toString(36).slice(2, 10)}`;
+
+/**
+ * One new id per group also held on another canvas, shared across the entire edit. An edit
+ * can commit a split at any nesting depth, including a singleton that would otherwise rejoin
+ * an incompatible group. Moving layers alone never calls this.
+ */
+export const getSplitGroupReplacements = (seed = newGroupId()): Map<string, string> => {
+  const replacements = new Map<string, string>();
+
+  if (!getCanvasLayerSelector()) return replacements;
+
+  const holders = document.getElementById('svgcontent')?.querySelectorAll(`:scope > g.layer > [${GROUP_IDS_ATTR}]`);
+
+  holders?.forEach((member) => {
+    if (isLayerOnCanvas(member.parentElement!)) return;
+
+    getGroupIds(member).forEach((id) => {
+      if (!replacements.has(id)) replacements.set(id, `${seed}_${replacements.size}`);
+    });
+  });
+
+  return replacements;
+};
+
+const detachSplitGroups = (elem: Element, replacements: Map<string, string>): void => {
+  if (!replacements.size) return;
+
+  const ids = getGroupIds(elem);
+
+  if (ids.some((id) => replacements.has(id))) {
+    setGroupIds(
+      elem,
+      ids.map((id) => replacements.get(id) ?? id),
+    );
+  }
+};
+
 /** Puts the element into a new outermost group. */
-export const enterGroup = (elem: Element, id: string): void => {
+export const enterGroup = (elem: Element, id: string, replacements = getSplitGroupReplacements(id)): void => {
+  detachSplitGroups(elem, replacements);
+
   const angles = getGroupAngles(elem);
 
   setGroupIds(elem, [id, ...getGroupIds(elem)]);
@@ -48,7 +89,7 @@ export const enterGroup = (elem: Element, id: string): void => {
 };
 
 /** Takes the element out of the group. The group one level in takes over its angle, as a <g> inside an ungrouped <g> does. */
-export const leaveGroup = (elem: Element, id: string): void => {
+export const leaveGroup = (elem: Element, id: string, replacements = getSplitGroupReplacements()): void => {
   const ids = getGroupIds(elem);
   const angles = getGroupAngles(elem);
   const index = ids.indexOf(id);
@@ -63,9 +104,15 @@ export const leaveGroup = (elem: Element, id: string): void => {
 
   setGroupIds(elem, ids);
   setGroupAngles(elem, angles);
+  detachSplitGroups(elem, replacements);
 };
 
-export const rotateGroup = (elem: Element, id: string, delta: number): void => {
+export const rotateGroup = (
+  elem: Element,
+  id: string,
+  delta: number,
+  replacements = getSplitGroupReplacements(),
+): void => {
   const angles = getGroupAngles(elem);
   const index = getGroupIds(elem).indexOf(id);
 
@@ -73,10 +120,9 @@ export const rotateGroup = (elem: Element, id: string, delta: number): void => {
 
   angles[index] = normalizeAngle(angles[index] + delta);
   setGroupAngles(elem, angles);
-};
 
-// Random rather than counted: a file imported into an open document brings its own ids along.
-export const newGroupId = (): string => `xg_${Math.random().toString(36).slice(2, 10)}`;
+  if (delta) detachSplitGroups(elem, replacements);
+};
 
 /**
  * Every element holding the id, at any nesting level of its id list. Only direct children of a
@@ -200,20 +246,26 @@ export const splitIntoUnits = <T extends Element>(elems: T[]): T[][] => {
 export const rotateWholeGroups = (
   elems: Element[],
   angle: number,
-): Array<{ elem: Element; oldAngles: null | string }> =>
-  splitIntoUnits(elems).flatMap((unit) => {
+): Array<{ elem: Element; oldAngles: null | string; oldIds: null | string }> => {
+  let replacements: Map<string, string> | undefined;
+
+  return splitIntoUnits(elems).flatMap((unit) => {
     const id = getWholeGroupId(unit);
 
     if (!id) return [];
 
+    replacements ??= getSplitGroupReplacements();
+
     return unit.map((elem) => {
       const oldAngles = elem.getAttribute(GROUP_ANGLES_ATTR);
+      const oldIds = elem.getAttribute(GROUP_IDS_ATTR);
 
-      rotateGroup(elem, id, angle);
+      rotateGroup(elem, id, angle, replacements);
 
-      return { elem, oldAngles };
+      return { elem, oldAngles, oldIds };
     });
   });
+};
 
 /**
  * Gives the elements fresh group ids so that copies do not join the group they were copied from.

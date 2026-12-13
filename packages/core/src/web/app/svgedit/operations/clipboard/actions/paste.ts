@@ -1,8 +1,8 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import type { StlObject } from '@core/app/stores/stlStore';
-import { installBitmaps } from '@core/app/svgedit/bitmapInstances/copy';
-import { remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
+import { hasValidBitmapRefs, installBitmaps } from '@core/app/svgedit/bitmapInstances/copy';
+import { getGroupIds, remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { moveElements } from '@core/app/svgedit/operations/move';
@@ -62,6 +62,16 @@ const showSkippedPasteAlert = ({ no2dVersion, notExtrudable, otherTab }: Skipped
   alertCaller.popUp({ id: 'paste-3d-skipped', message: messages.join('\n'), type: alertConstants.SHOW_POPUP_WARNING });
 };
 
+// Native reads yield to the editor. The layer DOM node also distinguishes two documents
+// with the same canvas id and layer name.
+const captureDestination = () => {
+  const canvas = layerManager.getActiveCanvasId();
+  const group = layerManager.getCurrentLayerElement();
+
+  return () =>
+    group !== null && canvas === layerManager.getActiveCanvasId() && group === layerManager.getCurrentLayerElement();
+};
+
 export const pasteElements = async ({
   isSubCmd = false,
   selectElement = true,
@@ -80,9 +90,40 @@ export const pasteElements = async ({
   x?: number;
   y?: number;
 }): Promise<null | { cmd: IBatchCommand; elems: Element[] }> => {
+  const destinationIsCurrent = captureDestination();
   const clipboard = useCache && dataCache ? dataCache : await clipboardCore.getData();
 
-  if (!clipboard?.length) {
+  if (!clipboard?.length || !destinationIsCurrent()) return null;
+
+  const current = layerManager.getCurrentLayer();
+
+  if (!current) return null;
+
+  // Resolve the entire batch before installing even one bitmap definition. A locked or
+  // hidden member may only follow an editable member of its cross-layer group.
+  const targets = clipboard.map((element) => {
+    const origin = clipboard.length > 1 && element?.getAttribute('data-origin-layer');
+
+    return (origin && layerManager.getLayerByName(origin)) || current;
+  });
+  const editable = targets.map((layer) => layer.isVisible() && layer.getGroup().getAttribute('data-lock') !== 'true');
+
+  if (editable.includes(false)) {
+    const groups = new Set(clipboard.flatMap((elem, i) => (elem && editable[i] ? getGroupIds(elem) : [])));
+
+    if (clipboard.some((elem, i) => elem && !editable[i] && !getGroupIds(elem).some((id) => groups.has(id)))) {
+      return null;
+    }
+  }
+
+  const resolveRef = (id: string) => clipboardCore.getRefFromClipboard(id);
+
+  if (clipboard.some((elem) => elem && !hasValidBitmapRefs(elem, resolveRef))) {
+    alertCaller.popUp({
+      message: i18n.lang.beambox.svg_editor.unable_to_fetch_clipboard_img,
+      type: alertConstants.SHOW_POPUP_WARNING,
+    });
+
     return null;
   }
 
@@ -101,7 +142,7 @@ export const pasteElements = async ({
   const batchCmd = new history.BatchCommand('Paste elements');
   const drawing = svgCanvas.getCurrentDrawing();
 
-  for (const elem of clipboard) {
+  for (const [index, elem] of clipboard.entries()) {
     if (!elem) continue;
 
     const is3d = is3dProjection(elem);
@@ -123,12 +164,7 @@ export const pasteElements = async ({
       continue;
     }
 
-    const copy = installBitmaps(
-      drawing.copyElem(source),
-      batchCmd,
-      (id) => clipboardCore.getRefFromClipboard(id),
-      innerEngraving,
-    ) as SVGGElement;
+    const copy = installBitmaps(drawing.copyElem(source), batchCmd, resolveRef, innerEngraving) as SVGGElement;
 
     if (!svgedit.utilities.getElem(elem.id)) {
       copy.id = elem.id;
@@ -138,15 +174,7 @@ export const pasteElements = async ({
 
     if (stlSource && !to2d) pastedStl.push({ copy: copy as unknown as SVGElement, source: stlSource });
 
-    let targetLayer = layerManager.getCurrentLayer()!;
-
-    if (copy.getAttribute('data-origin-layer') && clipboard.length > 1) {
-      const layer = layerManager.getLayerByName(copy.getAttribute('data-origin-layer')!);
-
-      if (layer) targetLayer = layer;
-    }
-
-    targetLayer.appendChildren([copy]);
+    targets[index].appendChildren([copy]);
 
     const promise = handlePastedRef(copy);
 
@@ -294,9 +322,10 @@ export const pasteWithDefaultPosition = async (
   y = 100,
 ): Promise<null | { cmd: IBatchCommand; elems: Element[] }> => {
   const batchCommand = new history.BatchCommand('Paste elements with default position');
+  const destinationIsCurrent = captureDestination();
   const rawData = await clipboardCore.getRawData();
 
-  if (!rawData) {
+  if (!rawData || !destinationIsCurrent()) {
     return null;
   }
 
@@ -308,18 +337,20 @@ export const pasteWithDefaultPosition = async (
 
   const updateSignatureCommand = new updateSignatureClipboardCommand(dataId);
 
-  useClipboardStore.getState().updateSignature(dataId);
-
-  const consecutivePasteCounter = useClipboardStore.getState().counter;
+  const { counter, signature } = useClipboardStore.getState();
+  const consecutivePasteCounter = signature === dataId ? counter + 1 : 0;
   const offsetX = x * consecutivePasteCounter;
   const offsetY = y * consecutivePasteCounter;
   const pasteCommand = await pasteElements({ isSubCmd: true, type: 'inPlace', x: offsetX, y: offsetY });
 
+  if (!pasteCommand) return null;
+
+  useClipboardStore.getState().updateSignature(dataId);
   batchCommand.addSubCommand(updateSignatureCommand);
-  batchCommand.addSubCommand(pasteCommand?.cmd!);
+  batchCommand.addSubCommand(pasteCommand.cmd);
 
   undoManager.addCommandToHistory(batchCommand);
-  svgCanvas.call('changed', pasteCommand?.elems!);
+  svgCanvas.call('changed', pasteCommand.elems);
 
-  return { cmd: batchCommand, elems: pasteCommand?.elems! };
+  return { cmd: batchCommand, elems: pasteCommand.elems };
 };

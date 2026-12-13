@@ -23,6 +23,7 @@ import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
 import { escapeHtml } from '@core/helpers/device-error-handler';
 import getCopyName from '@core/helpers/getCopyName';
 import i18n from '@core/helpers/i18n';
+import { CopiedReferences } from '@core/helpers/layer/copiedReferences';
 import { cloneLayerConfig, getData, initLayerConfig } from '@core/helpers/layer/layer-config-helper';
 import { moveSelectedToLayer } from '@core/helpers/layer/moveToLayer';
 import { getModulesTranslations } from '@core/helpers/layer-module/layer-module-helper';
@@ -43,7 +44,7 @@ export function getObjectLayer(elem: SVGElement): null | { elem: SVGGElement; ti
   const layer = elem.closest('g.layer');
 
   if (layer) {
-    const title = layer.querySelector('title');
+    const title = layer.querySelector<SVGTitleElement>(':scope > title');
 
     if (title) {
       // textContent, not innerHTML: names containing '&' (e.g. 'Print & Cut')
@@ -80,7 +81,7 @@ export const sortLayerNamesByPosition = (layerNames: string[]): string[] => {
 };
 
 export const getLayerName = (layer: Element): string => {
-  const title = layer.querySelector('title');
+  const title = layer.querySelector<SVGTitleElement>(':scope > title');
 
   if (title) {
     return title.textContent;
@@ -131,12 +132,14 @@ export const cloneLayer = (
   layerName: string,
   {
     configOnly = false,
+    copiedReferences,
     isSub = false,
     name: clonedLayerName,
     parentCmd,
     source,
   }: {
     configOnly?: boolean; // if true, only clone layer config
+    copiedReferences?: CopiedReferences;
     isSub?: boolean; // if true, do not add command to history
     name?: string; // if provided, use this name instead of auto generated name ("<name> copy", see getCopyName)
     parentCmd?: IBatchCommand;
@@ -174,7 +177,7 @@ export const cloneLayer = (
   newLayer.setColor(color);
 
   if (!configOnly) {
-    const children = layer.childNodes;
+    const children = Array.from(layer.children);
 
     for (let i = 0; i < children.length; i += 1) {
       const child = children[i] as Element;
@@ -183,6 +186,7 @@ export const cloneLayer = (
         const refs: Record<string, Element> = {};
         const copiedElem = drawing.copyElem(snapshotBitmaps(child, refs));
 
+        copiedReferences?.collect(child, copiedElem);
         installBitmaps(copiedElem, batchCmd, (id) => refs[id]);
 
         newLayerElem.appendChild(copiedElem);
@@ -216,11 +220,12 @@ export const cloneLayers = (layerNames: string[]): string[] => {
   const clonedLayerNames: string[] = [];
   const copies: Element[] = [];
   const batchCmd = new history.BatchCommand('Clone Layer(s)');
+  const copiedReferences = new CopiedReferences();
 
   selectionManager.clearSelection();
 
   for (let i = 0; i < layerNames.length; i += 1) {
-    const res = cloneLayer(layerNames[i], { isSub: true, parentCmd: batchCmd });
+    const res = cloneLayer(layerNames[i], { copiedReferences, isSub: true, parentCmd: batchCmd });
 
     if (res) {
       const { elem, name } = res;
@@ -232,6 +237,7 @@ export const cloneLayers = (layerNames: string[]): string[] => {
 
   // In one call for all the layers: the copies of a cross-layer group form a group of their own,
   // apart from the originals. A group with one copy left (its other layers were not cloned) is none.
+  copiedReferences.resolve();
   remapGroupIds(copies);
 
   if (!batchCmd.isEmpty()) {
@@ -413,7 +419,7 @@ export const moveLayerToPosition = (layerName: string, newPosition: number): { c
   let currentPosition = -1;
 
   for (let i = 0; i < allLayers.length; i += 1) {
-    const title = allLayers[i].querySelector('title');
+    const title = allLayers[i].querySelector<SVGTitleElement>(':scope > title');
 
     if (title && title.textContent === layerName) {
       currentPosition = i;

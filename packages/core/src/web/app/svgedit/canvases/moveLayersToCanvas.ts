@@ -18,6 +18,7 @@ import selectionManager from '@core/app/svgedit/selection';
 import i18n from '@core/helpers/i18n';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 
+import { isCanvasSwitchLocked } from './canvasLock';
 import { CANVAS_ID_ATTR } from './constants';
 import { setCommandCanvasNavigation } from './historyCanvas';
 
@@ -30,6 +31,8 @@ import { setCommandCanvasNavigation } from './historyCanvas';
  */
 export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string): boolean => {
   const { activeCanvasId: sourceId, canvases } = useCanvasesStore.getState();
+
+  if (isCanvasSwitchLocked()) return false;
 
   if (targetCanvasId === sourceId || !canvases.some(({ id }) => id === targetCanvasId)) return false;
 
@@ -58,7 +61,7 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
     if (targetTag) group.setAttribute(CANVAS_ID_ATTR, targetTag);
     else group.removeAttribute(CANVAS_ID_ATTR);
 
-    const title = group.querySelector('title')!;
+    const title = group.querySelector<SVGTitleElement>(':scope > title')!;
     const previousTitle = title.textContent;
     const previousVerbalName = group.getAttribute(LAYER_VERBAL_NAME_ATTR);
     const displayName = toDisplayLayerName(previousTitle ?? '');

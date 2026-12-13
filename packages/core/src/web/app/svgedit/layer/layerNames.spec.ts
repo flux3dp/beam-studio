@@ -46,6 +46,17 @@ describe('layer names', () => {
     expect(sanitizeDisplayLayerName('plain')).toBe('plain');
   });
 
+  it('repairs a missing layer title without reading or renaming the artwork', () => {
+    const group = document.createElementNS(NS.SVG, 'g');
+    const artwork = createGroup('Original artwork');
+
+    group.append(artwork);
+    expect(getLayerGroupDisplayName(group, OTHER)).toBe('');
+    writeLayerGroupNames(group, 'Cut', OTHER);
+    expect(group.querySelector(':scope > title')?.textContent).toBe(`Cut@@${OTHER}`);
+    expect(artwork.textContent).toBe('Original artwork');
+  });
+
   it('writes both names for the canvas a group belongs to', () => {
     const group = createGroup('Layer 1');
 

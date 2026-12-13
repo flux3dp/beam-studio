@@ -33,6 +33,9 @@ jest.mock('../transform/rotation', () => ({
   getRotationAngle: (...args: any[]) => mockGetRotationAngle(...args),
 }));
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+
+import { getGroupIds } from './crossLayerGroup';
 import { wrapGroupsAsUnits } from './groupUnits';
 
 const el = (id: string) => document.getElementById(id)!;
@@ -86,6 +89,31 @@ describe('wrapGroupsAsUnits', () => {
 
     expect(['a1', 'a3', 'b1'].map((id) => el(id).getAttribute('data-group-angles'))).toEqual(['30', '30', '30']);
     expect(el('a2').hasAttribute('data-group-angles')).toBe(false);
+  });
+
+  test('nesting a rotated part keeps it separate from the untouched canvas', () => {
+    const previous = useCanvasesStore.getState();
+
+    useCanvasesStore.setState({
+      activeCanvasId: 'c0',
+      canvases: [
+        { id: 'c0', name: 'Front' },
+        { id: 'back', name: 'Back' },
+      ],
+    });
+
+    try {
+      el('layerB').setAttribute('data-canvas-id', 'back');
+      mockGetRotationAngle.mockReturnValue(30);
+      wrapGroupsAsUnits([el('a1'), el('a3')]).unwrap();
+      expect(getGroupIds(el('a1'))).toEqual(getGroupIds(el('a3')));
+      expect(getGroupIds(el('a1'))).not.toContain('xg');
+      expect(el('a3').getAttribute('data-group-angles')).toBe('30');
+      expect(getGroupIds(el('b1'))).toEqual(['xg']);
+      expect(el('b1').hasAttribute('data-group-angles')).toBe(false);
+    } finally {
+      useCanvasesStore.setState(previous);
+    }
   });
 
   test('without a cross-layer group nothing is wrapped', () => {

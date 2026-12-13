@@ -428,7 +428,7 @@ const getLayerElementByName = (layerName: string) =>
   pipe(
     //
     Array.from(document.querySelectorAll('g.layer')),
-    (layers) => layers.find((l) => l?.querySelector('title')?.textContent === layerName),
+    (layers) => layers.find((l) => l?.querySelector<SVGTitleElement>(':scope > title')?.textContent === layerName),
   );
 
 /**

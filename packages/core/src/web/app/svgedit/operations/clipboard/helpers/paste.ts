@@ -89,7 +89,7 @@ export const handlePastedRef = async (copy: SVGGElement, opts: { parentCmd?: IBa
     const newTextPath = element.querySelector('textPath');
     const newPath = element.querySelector('path');
 
-    newTextPath?.setAttribute('href', `#${newPath?.id}`);
+    if (newPath?.id) newTextPath?.setAttribute('href', `#${newPath.id}`);
   });
 
   await Promise.allSettled(promises);

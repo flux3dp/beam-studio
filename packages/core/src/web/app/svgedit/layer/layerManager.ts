@@ -406,7 +406,7 @@ export class LayerManager {
    * Find the layer name in a group element
    */
   private findLayerNameInGroup(group: SVGGElement): string {
-    const titleElement = group.querySelector('title');
+    const titleElement = group.querySelector<SVGTitleElement>(':scope > title');
 
     return titleElement?.textContent || '';
   }
@@ -530,7 +530,7 @@ export class LayerManager {
       const group = layer.getGroup();
       const canvasId = getGroupCanvasId(group, firstCanvasId);
       const taken = takenByCanvas.get(canvasId) ?? [];
-      const previousTitle = group.querySelector('title')?.textContent ?? '';
+      const previousTitle = group.querySelector<SVGTitleElement>(':scope > title')?.textContent ?? '';
       let displayName = sanitizeDisplayLayerName(getLayerGroupDisplayName(group, canvasId));
 
       if (!displayName || taken.includes(displayName)) {

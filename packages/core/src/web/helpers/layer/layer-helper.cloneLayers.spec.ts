@@ -24,7 +24,10 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   isLayerNameTaken: (name: string) => Boolean(mockFindLayer(name)),
 }));
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
-jest.mock('@core/app/svgedit/history/history', () => ({ BatchCommand: jest.fn(() => mockBatch()) }));
+jest.mock('@core/app/svgedit/history/history', () => ({
+  ...jest.requireActual('@core/app/svgedit/history/history'),
+  BatchCommand: jest.fn(() => mockBatch()),
+}));
 jest.mock('@core/app/svgedit/history/HistoryCommandFactory', () => ({ createBatchCommand: () => mockBatch() }));
 jest.mock('@core/app/svgedit/history/undoManager', () => ({ addCommandToHistory: jest.fn() }));
 jest.mock('@core/app/svgedit/operations/clipboard', () => ({ handlePastedRef: jest.fn() }));
@@ -71,6 +74,24 @@ describe('cloneLayers with cross-layer groups', () => {
         <g class="layer"><title>B</title><rect id="b" data-group-ids="out in" /></g>
         <g class="layer"><title>C</title><rect id="c" data-group-ids="out" /></g>
       </svg>`;
+  });
+
+  test('remaps references to a later layer and leaves external definitions alone', () => {
+    el('a').setAttribute('clip-path', 'url(#b)');
+    el('a').setAttribute('style', "mask: url('#b'); fill: url(#shared)");
+    el('a').setAttribute('href', '#b');
+    el('a').setAttribute('stroke', '#bbb');
+    cloneLayers(['A', 'B']);
+    el('b').remove();
+
+    const copy = el('a-copy');
+
+    expect(copy.getAttribute('clip-path')).toBe('url(#b-copy)');
+    expect(copy.getAttribute('style')).toBe('mask: url(#b-copy); fill: url(#shared)');
+    expect(copy.getAttribute('stroke')).toBe('#bbb');
+    expect(copy.getAttribute('href')).toBe('#b-copy');
+    expect(el('b-copy')).not.toBeNull();
+    expect(el('a').getAttribute('clip-path')).toBe('url(#b)');
   });
 
   test('the copies of all the layers form their own group, with the nesting kept', () => {

@@ -83,7 +83,13 @@ import type ISVGConfig from '@core/interfaces/ISVGConfig';
 import autoAlign from './autoAlign';
 import canvasBackground from './canvasBackground';
 import currentFileManager from './currentFileManager';
-import { copyGroupIds, GROUP_ANGLES_ATTR, rotateWholeGroups, splitIntoUnits } from './group/crossLayerGroup';
+import {
+  copyGroupIds,
+  GROUP_ANGLES_ATTR,
+  GROUP_IDS_ATTR,
+  rotateWholeGroups,
+  splitIntoUnits,
+} from './group/crossLayerGroup';
 import history from './history/history';
 import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
@@ -2754,8 +2760,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         (child) => !child.hasAttribute('data-imageborder'),
       );
 
-      rotateWholeGroups(selected, gangle).forEach(({ elem: member, oldAngles }) => {
-        batchCmd.addSubCommand(new history.ChangeElementCommand(member, { [GROUP_ANGLES_ATTR]: oldAngles }));
+      rotateWholeGroups(selected, gangle).forEach(({ elem: member, oldAngles, oldIds }) => {
+        batchCmd.addSubCommand(
+          new history.ChangeElementCommand(member, { [GROUP_ANGLES_ATTR]: oldAngles, [GROUP_IDS_ATTR]: oldIds }),
+        );
       });
     }
 

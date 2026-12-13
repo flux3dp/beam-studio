@@ -9,6 +9,7 @@ import {
   getGroupMembers,
   getOutermostGroupId,
   getSelectedGroupAngle,
+  getSplitGroupReplacements,
   getWholeGroupId,
   leaveGroup,
   remapGroupIds,
@@ -184,7 +185,13 @@ describe('crossLayerGroup', () => {
 
       expect(['a1', 'b1', 'b2'].map(angles)).toEqual(['30 0', '30 0', '30']);
       expect(angles('a2')).toBeNull();
-      expect(changed).toEqual(['a1', 'b1', 'b2'].map((id) => ({ elem: el(id), oldAngles: null })));
+      expect(changed).toEqual(
+        ['a1', 'b1', 'b2'].map((id) => ({
+          elem: el(id),
+          oldAngles: null,
+          oldIds: el(id).getAttribute('data-group-ids'),
+        })),
+      );
     });
 
     test('rotateWholeGroups leaves a group alone when only part of it is turned', () => {
@@ -265,6 +272,55 @@ describe('crossLayerGroup on a multi-canvas document', () => {
 
     expect(getOutermostGroupId(el('a1'))).toBeNull();
     expect(ids(expandToGroups([el('a1')]))).toEqual(['a1']);
+  });
+
+  test('regrouping a singleton prevents overlapping selections on return and after reload', () => {
+    setGroupIds(el('a2'), []);
+    el('layerB').setAttribute('data-lock', 'true');
+    [el('a1'), el('a2')].forEach((member) => enterGroup(member, 'new'));
+    el('layerB').removeAttribute('data-canvas-id');
+    document.body.innerHTML = el('svgcontent').outerHTML;
+
+    for (const id of ['a1', 'a2', 'b1', 'b2']) {
+      const selected = expandToGroups([el(id)]);
+
+      expect(ids(selected)).toEqual(id.startsWith('a') ? ['a1', 'a2'] : ['b1', 'b2']);
+      expect(getWholeGroupId(selected)).toBe(id.startsWith('a') ? 'new' : 'g');
+    }
+  });
+
+  test('ungrouping keeps a split nested group local and transfers the parent angle', () => {
+    for (const id of ['a1', 'a2', 'b1', 'b2']) {
+      setGroupIds(el(id), ['g', 'inner']);
+      el(id).setAttribute('data-group-angles', '30 5');
+    }
+
+    const replacements = getSplitGroupReplacements();
+
+    getGroupMembers('g').forEach((member) => leaveGroup(member, 'g', replacements));
+    el('layerB').removeAttribute('data-canvas-id');
+    expect(ids(expandToGroups([el('a1')]))).toEqual(['a1', 'a2']);
+    expect(el('a2').getAttribute('data-group-angles')).toBe('35');
+    expect(getGroupIds(el('b1'))).toEqual(['g', 'inner']);
+  });
+
+  test('rotating the temporary group isolates its angle and records both previous attributes', () => {
+    const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    group.setAttribute('data-tempgroup', 'true');
+    el('svgcontent').append(group);
+    group.append(el('a1'), el('a2'));
+
+    const changes = rotateWholeGroups(Array.from(group.children), 30);
+
+    expect(changes).toEqual(['a1', 'a2'].map((id) => ({ elem: el(id), oldAngles: null, oldIds: 'g' })));
+    el('layerB').removeAttribute('data-canvas-id');
+    expect(ids(getGroupMembers('g'))).toEqual(['b1', 'b2']);
+    expect(getSelectedGroupAngle(group)).toBe(30);
+    group.append(el('a1'));
+    expect(getSelectedGroupAngle(group)).toBe(30);
+    rotateWholeGroups(Array.from(group.children), -30);
+    expect(getSelectedGroupAngle(group)).toBe(0);
   });
 
   test('the parts are one group again once their layers share a canvas', () => {

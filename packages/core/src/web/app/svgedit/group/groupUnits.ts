@@ -5,7 +5,13 @@ import NS from '../../constants/namespaces';
 import { rememberLayerPosition, returnToLayer } from '../selection/originalLayer';
 import { getRotationAngle } from '../transform/rotation';
 
-import { expandToGroups, getOutermostGroupId, rotateGroup, splitIntoUnits } from './crossLayerGroup';
+import {
+  expandToGroups,
+  getOutermostGroupId,
+  getSplitGroupReplacements,
+  rotateGroup,
+  splitIntoUnits,
+} from './crossLayerGroup';
 
 let svgCanvas: ISVGCanvas;
 
@@ -40,12 +46,17 @@ export const wrapGroupsAsUnits = (elems: Element[]): { elems: Element[]; unwrap:
   });
 
   const unwrap = () => {
+    let replacements: Map<string, string> | undefined;
+
     wrappers.forEach(({ groupId, wrapper }) => {
       const angle = getRotationAngle(wrapper);
       const members = Array.from(wrapper.children);
 
       // the group remembers how far the nesting turned it, as when it is turned while selected
-      if (angle) members.forEach((member) => rotateGroup(member, groupId, angle));
+      if (angle) {
+        replacements ??= getSplitGroupReplacements();
+        members.forEach((member) => rotateGroup(member, groupId, angle, replacements));
+      }
 
       svgCanvas.pushGroupProperties(wrapper, false);
       // from the last one, so that a member finds the sibling it has to go in front of

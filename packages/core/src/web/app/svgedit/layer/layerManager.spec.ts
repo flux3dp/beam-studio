@@ -114,7 +114,7 @@ class MockSVGElement {
 
   querySelector(selector: string): MockSVGElement | null {
     for (const child of this.childNodes_) {
-      if (child.tagName.toLowerCase() === selector.toLowerCase()) {
+      if (child.tagName.toLowerCase() === selector.replace(':scope > ', '').toLowerCase()) {
         return child;
       }
     }

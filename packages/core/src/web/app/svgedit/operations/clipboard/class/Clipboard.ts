@@ -56,7 +56,7 @@ export class Clipboard implements ClipboardCore {
     this.stlClipboard = {};
 
     for (const elem of elems) {
-      const layerName = elem.closest('g.layer')?.querySelector('title')?.textContent;
+      const layerName = elem.closest('g.layer')?.querySelector(':scope > title')?.textContent;
 
       const snapshot = snapshotBitmaps(elem, this.refClipboard);
 

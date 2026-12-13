@@ -8,27 +8,6 @@ jest.mock('../selection', () => ({
   selectOnly: (...args: any[]) => mockSelectOnly(...args),
 }));
 
-class MockCommand {
-  subCommands: MockCommand[] = [];
-
-  constructor(...args: any[]) {
-    this.args = args;
-  }
-
-  args: any[];
-
-  addSubCommand = (cmd: MockCommand) => this.subCommands.push(cmd);
-
-  isEmpty = () => this.subCommands.length === 0;
-}
-
-jest.mock('../history/history', () => ({
-  BatchCommand: MockCommand,
-  ChangeElementCommand: MockCommand,
-  InsertElementCommand: MockCommand,
-  MoveElementCommand: MockCommand,
-}));
-
 const mockAddCommandToHistory = jest.fn();
 
 jest.mock('../history/undoManager', () => ({
@@ -79,6 +58,10 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     }),
 }));
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { BatchCommand } from '@core/app/svgedit/history/history';
+
+import { expandToGroups } from './crossLayerGroup';
 import { groupSelectedElements, ungroupSelectedElement } from './group';
 
 const el = (id: string) => document.getElementById(id) as unknown as SVGElement;
@@ -87,6 +70,14 @@ const groupIds = (id: string) => el(id).getAttribute('data-group-ids');
 describe('group', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    window.svgedit.transformlist = {
+      getTransformList: () => ({ numberOfItems: 0 }),
+      removeElementFromListMap: jest.fn(),
+    };
+    window.svgedit.utilities = {
+      ...window.svgedit.utilities,
+      getRotationAngleFromTransformList: () => 0,
+    };
     document.body.innerHTML = `
       <svg id="svgcontent">
         <g class="layer" id="layerA"><rect id="a1" /><rect id="a2" /></g>
@@ -127,7 +118,7 @@ describe('group', () => {
       expect(groupIds('b1')).toBe(groupIds('a1'));
       expect(mockMultiSelect).toHaveBeenCalledWith([el('a1'), el('b1')]);
       expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
-      expect(mockAddCommandToHistory.mock.calls[0][0].subCommands).toHaveLength(2);
+      expect(mockAddCommandToHistory.mock.calls[0][0].elements()).toHaveLength(2);
     });
 
     test('grouping a cross-layer group again nests it, also for members that are not selected', () => {
@@ -143,6 +134,46 @@ describe('group', () => {
 
       expect(groupIds('a1')).toBe(`${outer} inner`);
       expect(groupIds('b1')).toBe(`${outer} inner`);
+    });
+
+    test('undo and redo restore both nesting and angles after grouping one part of a split group', () => {
+      const previous = useCanvasesStore.getState();
+
+      useCanvasesStore.setState({
+        activeCanvasId: 'c0',
+        canvases: [
+          { id: 'c0', name: 'Front' },
+          { id: 'back', name: 'Back' },
+        ],
+      });
+
+      try {
+        el('layerB').setAttribute('data-canvas-id', 'back');
+        for (const id of ['a1', 'b1']) {
+          el(id).setAttribute('data-group-ids', 'split');
+          el(id).setAttribute('data-group-angles', '25');
+        }
+
+        mockGetSelectedElements.mockReturnValue([el('a1'), el('a2')]);
+
+        const { command } = groupSelectedElements()!;
+        const edited = groupIds('a1');
+
+        expect(edited).not.toContain('split');
+        expect(el('a1').getAttribute('data-group-angles')).toBe('0 25');
+        command.unapply(undefined);
+        expect(groupIds('a1')).toBe('split');
+        expect(groupIds('a2')).toBeNull();
+        expect(el('a1').getAttribute('data-group-angles')).toBe('25');
+        command.apply(undefined);
+        expect(groupIds('a1')).toBe(edited);
+        expect(el('a1').getAttribute('data-group-angles')).toBe('0 25');
+        el('layerB').removeAttribute('data-canvas-id');
+        expect(expandToGroups([el('b1')])).toEqual([el('b1')]);
+        expect(expandToGroups([el('a1')])).toEqual([el('a1'), el('a2')]);
+      } finally {
+        useCanvasesStore.setState(previous);
+      }
     });
 
     test('intoOneLayer wraps elements of several layers in a <g>', () => {
@@ -161,16 +192,16 @@ describe('group', () => {
       const res = groupSelectedElements(true);
 
       expect(mockAddCommandToHistory).not.toHaveBeenCalled();
-      expect(res!.command).toBeInstanceOf(MockCommand);
+      expect(res!.command).toBeInstanceOf(BatchCommand);
     });
   });
 
   describe('ungroupSelectedElement', () => {
     test('a <g> goes through ungroupElement', () => {
       const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-      const batchCmd = new MockCommand();
+      const batchCmd = new BatchCommand();
 
-      batchCmd.addSubCommand(new MockCommand());
+      batchCmd.addSubCommand(new BatchCommand());
       mockGetSelectedElements.mockReturnValue([g]);
       mockUngroupElement.mockReturnValue({ batchCmd, children: [el('a1')] });
 

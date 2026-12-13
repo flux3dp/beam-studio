@@ -14,6 +14,7 @@ import {
   enterGroup,
   expandToGroups,
   getGroupMembers,
+  getSplitGroupReplacements,
   getWholeGroupId,
   GROUP_ANGLES_ATTR,
   GROUP_IDS_ATTR,
@@ -72,9 +73,10 @@ export const groupSelectedElements = (
 
   if (!intoOneLayer && (layerTitles.size > 1 || selectedElements.some((elem) => elem.hasAttribute(GROUP_IDS_ATTR)))) {
     const groupId = newGroupId();
+    const replacements = getSplitGroupReplacements(groupId);
     const command = changeGroups(
       expandToGroups(selectedElements),
-      (member) => enterGroup(member, groupId),
+      (member) => enterGroup(member, groupId, replacements),
       'Group Elements',
     );
 
@@ -145,10 +147,12 @@ export const ungroupSelectedElement = (
   const groupId = getWholeGroupId(selectedElements);
 
   if (groupId) {
+    const replacements = getSplitGroupReplacements();
+
     // a cross-layer group: drop its id from every member
     const batchCmd = changeGroups(
       getGroupMembers(groupId),
-      (member) => leaveGroup(member, groupId),
+      (member) => leaveGroup(member, groupId, replacements),
       'Ungroup Elements',
     );
 

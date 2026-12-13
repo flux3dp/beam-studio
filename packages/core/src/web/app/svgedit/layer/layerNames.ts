@@ -61,7 +61,7 @@ export const decodeLayerTitle = (title: string, canvasId: string): string => {
  * behind, which the next identification rewrites.
  */
 export const getLayerGroupDisplayName = (group: Element, canvasId: string): string =>
-  decodeLayerTitle(group.querySelector('title')?.textContent ?? '', canvasId);
+  decodeLayerTitle(group.querySelector<SVGTitleElement>(':scope > title')?.textContent ?? '', canvasId);
 
 /**
  * The display name meant by a name a caller gives for a layer on canvas `canvasId`, the same for creating
@@ -79,7 +79,7 @@ export const normalizeDisplayLayerName = (name: string, canvasId: string): strin
  */
 export const writeLayerGroupNames = (group: Element, displayName: string, canvasId: string): string => {
   const logicalName = toLogicalLayerName(displayName, canvasId);
-  let title = group.querySelector('title');
+  let title = group.querySelector<SVGTitleElement>(':scope > title');
 
   if (!title) {
     title = group.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'title');

@@ -1,3 +1,5 @@
+import { createElement } from 'react';
+
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
@@ -78,7 +80,7 @@ export const renameCanvasWithFeedback = (canvasId: string, name: string): null |
 export const deleteCanvasWithFeedback = async (canvasId: string): Promise<boolean> => {
   const canvas = useCanvasesStore.getState().canvases.find(({ id }) => id === canvasId);
 
-  if (!canvas) return false;
+  if (!canvas || isCanvasSwitchLocked()) return false;
 
   if (hasCanvasContent(canvasId)) {
     const count = layerManager.getCanvasLayers(canvasId).length;
@@ -89,7 +91,7 @@ export const deleteCanvasWithFeedback = async (canvasId: string): Promise<boolea
     const isConfirmed = await new Promise<boolean>((resolve) => {
       alertCaller.popUp({
         buttonType: alertConstants.CONFIRM_CANCEL,
-        message,
+        message: createElement('span', null, message),
         onCancel: () => resolve(false),
         onClose: () => resolve(false),
         onConfirm: () => resolve(true),

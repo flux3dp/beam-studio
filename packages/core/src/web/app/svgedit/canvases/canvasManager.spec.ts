@@ -131,6 +131,31 @@ const BACK_ID = 'c-mock-uuid-v4';
 const metadataText = () => document.querySelector('#svgcontent > metadata.beam-canvases')?.textContent ?? null;
 
 describe('canvasManager', () => {
+  test('a selection moved outside the layers counts only on its own canvas, and a lock prevents deletion', async () => {
+    const svg = setUpDocument(['Cut', 'Score']);
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+
+    const group = document.createElementNS(NS, 'g');
+
+    group.setAttribute('data-tempgroup', 'true');
+    group.append(...svg.querySelectorAll('rect'));
+    svg.append(group);
+    expect(hasCanvasContent('c0')).toBe(true);
+    expect(hasCanvasContent(back)).toBe(false);
+
+    const before = mockStack.length;
+
+    await withCanvasLocked(() => {
+      expect(deleteCanvas('c0')).toBe(false);
+      expect(deleteCanvas(back)).toBe(false);
+    });
+    expect(mockStack).toHaveLength(before);
+    expect(layerManager.getActiveCanvasId()).toBe('c0');
+    expect(group.children).toHaveLength(2);
+  });
+
   test('preview navigates without enabling edits, modifying artwork, or crossing an output lock', async () => {
     const svg = setUpDocument(['Cut']);
     const text = document.createElementNS(NS, 'text');
@@ -688,6 +713,26 @@ describe('canvasManager', () => {
     });
     expect(useCanvasesStore.getState().activeCanvasId).toBe(id);
     expect(switchCanvas('c0')).toBe(true);
+  });
+
+  test('a locked canvas rejects layer moves without touching selection, history or the document', async () => {
+    const svg = setUpDocument(['Cut']);
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+
+    const original = svg.outerHTML;
+    const steps = mockStack.length;
+
+    mockClearSelection.mockClear();
+    await withCanvasLocked(async () => {
+      expect(moveLayersToCanvas(['Cut'], back)).toBe(false);
+      expect(useCanvasesStore.getState().activeCanvasId).toBe('c0');
+      expect(svg.outerHTML).toBe(original);
+      expect(mockStack).toHaveLength(steps);
+      expect(mockClearSelection).not.toHaveBeenCalled();
+    });
+    expect(moveLayersToCanvas(['Cut'], back)).toBe(true);
   });
 
   test('a saved multi-canvas scene reopens with every canvas and the first one active', () => {
