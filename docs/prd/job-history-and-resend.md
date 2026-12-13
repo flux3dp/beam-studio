@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Partly implemented on branch simon, 2026-12-10 — rollouts 1a and 1b built (local history, preview-first resend, retention); J6/J7 (the later queue phases) not built; awaiting product-owner review. 2026-12-11: the Dashboard's job history moved from a header button into a **History** tab (decision 9) |
+| **Status** | Partly implemented on branch simon, 2026-12-10 — rollouts 1a and 1b built (local history, preview-first resend, retention); J6/J7 (the later queue phases) not built; awaiting product-owner review. 2026-12-11: the Dashboard's job history moved from a header button into a **History** tab (decision 9). 2026-12-13 added shared launch locks and connection checks for staged jobs. |
 | **Author** | Product design (Codex, UI/UX designer role) |
 | **Created** | 2026-12-10 |
 | **Target product** | Beam Studio Electron, web and mobile web. Scope is one desktop app profile or one browser profile and origin. |
@@ -66,6 +66,12 @@ The audit's “every repeat requires reconversion” has an exception: Monitor a
 - Prepare a rotary Promark job, switch documents and rerun the cached job. History still blocks replay. A cached job with missing source information also remains unavailable.
 - Upload an empty or unreadable file or reject the transfer. Loading ends with an error. Only a completed directory upload reports success. Leave Camera during connection and return immediately. Late completion cannot release the new stream.
 
+### Dispatch during asynchronous work
+
+- Start Easy API task A and delay the history write while calculating B. The accepted run and upload both contain A. Starting from B's synchronous CALCULATED listener sends B. A replacement selection or control socket before upload cancels the start and discards the private record.
+- During resend, change the selected serial, UUID, model, firmware or lens on connection. Retry with a replacement control or a busy report after digest verification or history staging. The old attempt sends nothing, publishes no receipt and leaves the original record available. A timeout checking status before upload is a cancelled attempt. A lost start reply still leaves Outcome unknown.
+- Start through the Dashboard, Easy API and resend concurrently for the same machine. Only one launch can proceed. A different machine remains available. Change the control during an upload and verify no start follows on either control.
+
 ## 6. Must not change
 
 These are caller boundaries for this slice. The read-only views consume new local storage. Keep tracking at attributable production entry points so calibration, framing and background operations keep their existing contracts.
@@ -100,7 +106,10 @@ History tab, 2026-12-11: shared files touched `monitor/Monitor.tsx`, `monitor/Mo
 | MonitorFilelist and showUploadDialog → MonitorContext.uploadFile | Refresh the file list after a successful transfer. Monitor renders progress independently of the result. |
 | MonitorCamera → DeviceMaster.streamCamera | Each attempt releases its own camera. Other connectCamera callers retain their existing explicit disconnect flow. |
 | menuDeviceActions → export-funcs.getCachedPromarkTask | The original prepared source survives the lens choice. |
-| `apps/app/src/loader.ts` → Easy API | Preserve UPLOADING progress, start boolean/error and DONE/quit ordering even if recording fails. **Touched** `beam-easy-api.ts`: `start()` stages before `go` and accepts/fails after; staging never throws. |
+| `apps/app/src/loader.ts` → Easy API | Preserve UPLOADING progress, start boolean/error and DONE/quit ordering even if recording fails. **Touched** `beam-easy-api.ts` publishes the calculated blob before its event. Each start uses one snapshot for staging, upload and attribution. |
+| Dashboard, Easy API and resend → `helpers/device-master.ts` → `go` | Guarded sends keep upload and start in one control queue entry. Preserve progress, task time, lens, refusal and transport errors. |
+| Calibration, test marks and other internal `DeviceMaster.go` calls | Keep the existing unguarded transport and reconnect behaviour. |
+| Dashboard → `MonitorContext.onPlay` | New launches take the same machine lock as resend and Easy API. Paused jobs still resume separately. Preserve the preview and connection that were current when Start was pressed. |
 | `Monitor.tsx` → `MonitorTask.tsx` | Keep existing Job visibility rules outside the saved preview and leave the stop controls reachable on short screens. **Touched** `Monitor.tsx`: `JobHistory/DashboardJobActions` in the header (Resend last job… only since 2026-12-11) and, since 2026-12-11, a fourth tab item `Mode.HISTORY` (`JobHistory/DashboardHistoryTab`) after Job, File and Camera, present for every model and region; the Job, File and Camera items, their keys and their order are unchanged. The saved preview remains a separate dialog. MonitorCamera owns the lifetime of its stream. |
 | `Monitor.tsx` → `MonitorFilelist.tsx` | Retain selection, keyboard navigation and Promark's file-pane gate. |
 | `Monitor.tsx` → `MonitorCamera.tsx` | Camera streams only in the eligible active pane. Preserve model and region gates. |
@@ -135,6 +144,8 @@ Put the shortcut beside **Prepare Job File**, where operators already go to send
 3. On **Start Job**, acquire exclusive launch for that target. Verify identity, current connection/idle state, block status, compatible firmware/work area, module, calibration, origin/rotary settings, captured warnings and lens as applicable. Use the job's saved requirements. Preserve applicable pre-start warnings and checks. If any required check depends on an unavailable document or setup fact, explain that the original design must be prepared again.
 4. A busy machine offers Retry and Close. An owned job or other controller is never stopped or kicked by resend. For a validated terminal machine result, use the permitted quit-to-idle transition and verify IDLE before sending the saved blob. Avoid Monitor's general restart-current-job path. Guard repeat activation until launch resolves. Cancel before Start closes preview with zero machine writes.
 5. On an accepted resend create a fresh run linked to the chosen one. Machine-file-only rows lack reproducible bytes. For a remaining path, verify its starting context and identify it explicitly. For variable text, use the exact baked output and verified lens. Disable Start when either cannot be established. Never advance today's text counter or rerender today's canvas during replay.
+
+Capture the UUID and serial before requesting the launch locks. Lock both when available so an earlier discovery with only the UUID still conflicts. Connection setup can refresh the discovery object, so verify the selected object and the control's machine information against the snapshot. Read and hash the saved file before checking idle. Check the original control, setup and a fresh idle report again after staging, immediately before dispatch. Discard a private record when these checks fail.
 
 ```text
 Resend job                              Bench B · Beambox II
@@ -260,7 +271,7 @@ Parent §6.4 **Storage & retention preference**, §8 **Local storage & retention
 
 Protect active and future queued items, including through zero-limit transitions. Evict the oldest finished items, with immutable ID as tie-break. Reclaim only unreferenced assets after recovery, including when two resends share bytes. Keep a per-machine pointer to the last attempted/accepted dispatch in order. If its record is removed, mark the shortcut unavailable without retaining its name or payload. Delete that pointer when history is turned off. A failed blob write may still yield a metadata-only receipt. An unavailable store must not imply a durable save.
 
-**As built (2026-12-10).** Both builds use one IndexedDB database, `beam-studio-job-history` (`helpers/job-history/backend.ts`), with stores `records`, `assets` (blobs by SHA-256 digest), `pointers` (machine serial, else UUID → run ID) and `meta` (the 4-character host tag). Every write is one transaction, so a record, its files and its pointer publish together. The desktop app has no main-process writer: its tabs share one renderer session, so they share the database (stored under the Chromium profile in userData), and IndexedDB serializes their transactions. Invalidations cross tabs on the `beam-studio-job-history` BroadcastChannel (no record or job binary is ever posted) and are caught up on window focus. Launch serialization and "who follows this run" use the Web Locks API (`job-history-launch:<serial>`, `job-history-observe:<id>`); without it, one tab still never launches twice and recovery waits 10 minutes before taking a silent run as orphaned. Without IndexedDB nothing claims a save: the list says it couldn't load and the first send says once that it couldn't be saved. Large-raster storage, quota limits per browser and cold-open timing were not measured.
+**As built (2026-12-10).** Both builds use one IndexedDB database, `beam-studio-job-history` (`helpers/job-history/backend.ts`), with stores `records`, `assets` (blobs by SHA-256 digest), `pointers` (machine serial, else UUID → run ID) and `meta` (the 4-character host tag). Every write is one transaction, so a record, its files and its pointer publish together. The desktop app has no main-process writer: its tabs share one renderer session, so they share the database (stored under the Chromium profile in userData), and IndexedDB serializes their transactions. Invalidations cross tabs on the `beam-studio-job-history` BroadcastChannel (no record or job binary is ever posted) and are caught up on window focus. Launch serialization and "who follows this run" use the Web Locks API (`job-history-launch:<uuid>`, `job-history-launch:<serial>`, `job-history-observe:<id>`); without it, one tab still never launches twice and recovery waits 10 minutes before taking a silent run as orphaned. Without IndexedDB nothing claims a save: the list says it couldn't load and the first send says once that it couldn't be saved. Large-raster storage, quota limits per browser and cold-open timing were not measured.
 
 ### 8.4 Handoff to the two queue phases
 
@@ -304,6 +315,8 @@ Recommendations drive the acceptance criteria. Parent §14 **Resolved decisions 
 - Backend queue commands, device capacities, recovery after power loss and bridge framing were checked against the two repository PRDs only. Treat them as external deliverables. Rollover in a bounded machine history can leave the outcome unknown even on a capable machine.
 
 ## 13. Test plan
+
+For concurrent launches, delay history writes, verification and control tasks in `helpers/api/beam-easy-api.spec.ts`, `helpers/job-history/resend.spec.ts`, `app/contexts/MonitorContext.spec.tsx` and `helpers/device-master.spec.ts`. Check the uploaded Blob by identity, the target of run events, the order of control calls and the absence of any private or published run for a cancelled attempt.
 
 For pending Dashboard actions, run `MonitorContext.spec.tsx` with the real File and Job tabs and mocked device transport. Delay history, change the preview, close the dialog, replace a control connection, and exercise empty files, failed reads and rejected uploads. Run `device-master.spec.ts` for cancellation between select and start and socket ownership, and `MonitorCamera.spec.tsx` for unmount and retry. Run `export-funcs.spec.ts` and `helpers/job-history/capture.spec.ts` for the rotary snapshot and unavailable replay when source is missing.
 

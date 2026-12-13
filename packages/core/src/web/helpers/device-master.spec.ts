@@ -442,6 +442,51 @@ describe('deviceMaster.go / restart with the lens of the job', () => {
     ]);
   });
 
+  test.each(['queued', 'upload', 'accepted', 'refused'])(
+    'a guarded start stays on one queue entry (%s)',
+    async (stage) => {
+      const original = deviceMaster.currentDevice;
+      let current = true;
+      const progress = jest.fn();
+      const control = {
+        addTask: jest.fn(async (task: () => Promise<unknown>) => {
+          if (stage === 'queued') current = false;
+
+          return task();
+        }),
+        setProgressListener: jest.fn(),
+        start: jest.fn(async () => ({ error: 'LENS_REJECTED', success: stage !== 'refused' })),
+        upload: jest.fn(async () => {
+          if (stage === 'upload') current = false;
+        }),
+      };
+
+      deviceMaster.currentDevice = { control } as unknown as typeof deviceMaster.currentDevice;
+
+      try {
+        const start = deviceMaster.go(blob, progress, 12, lens, () => current);
+
+        if (stage === 'accepted') await expect(start).resolves.toBeNull();
+        else if (stage === 'refused') await expect(start).rejects.toMatchObject({ error: ['LENS_REJECTED'] });
+        else await expect(start).rejects.toThrow('Job start cancelled');
+
+        expect(control.addTask).toHaveBeenCalledTimes(1);
+
+        if (stage === 'queued') {
+          expect(control.upload).not.toHaveBeenCalled();
+        } else {
+          expect(control.setProgressListener).toHaveBeenCalledWith(progress);
+          expect(control.upload).toHaveBeenCalledWith(blob);
+        }
+
+        if (current) expect(control.start).toHaveBeenCalledWith(12, { ...lens, laserSource: 'UV' });
+        else expect(control.start).not.toHaveBeenCalled();
+      } finally {
+        deviceMaster.currentDevice = original;
+      }
+    },
+  );
+
   test('go without a lens starts as before and does not read the answer', async () => {
     const control = makeControl({ error: 'START_FAILED', success: false });
 

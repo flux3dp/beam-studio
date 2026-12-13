@@ -10,6 +10,8 @@ import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import DeviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { stageDispatch } from '@core/helpers/job-history/capture';
+import { bindDispatchTarget } from '@core/helpers/job-history/dispatchTarget';
+import { tryLaunch } from '@core/helpers/job-history/locks';
 import { beginRun as beginMaintenanceRun } from '@core/helpers/maintenance/runTracker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
@@ -159,10 +161,7 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
       return { success: false, timeCost: 0 };
     }
 
-    const { fileTimeCost, taskCodeBlob } = await new Promise<{
-      fileTimeCost: number;
-      taskCodeBlob: Blob;
-    }>((resolve) => {
+    const fileTimeCost = await new Promise<number>((resolve) => {
       const names = []; // don't know what this is for
       const codeType = 'fcode';
       const { workarea } = useDocumentStore.getState();
@@ -172,14 +171,14 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
         fileMode: '-f',
         model: this.device ? this.device.model : workarea,
         onFinished: (codeBlob, timeCost) => {
-          resolve({ fileTimeCost: timeCost, taskCodeBlob: codeBlob });
+          // CALCULATED listeners can synchronously call start().
+          this.taskCodeBlob = codeBlob;
+          resolve(timeCost);
           this.emit('CALCULATED', { detail: { fileTimeCost: timeCost, taskCodeBlob: codeBlob } });
         },
         onProgressing: () => {},
       });
     });
-
-    this.taskCodeBlob = taskCodeBlob;
 
     return { success: true, timeCost: fileTimeCost };
   }
@@ -201,33 +200,48 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
       return false;
     }
 
-    let isSuc = false;
-    // job history records the start like any other; it never throws into it
-    const dispatch = await stageDispatch({
-      bytes: this.taskCodeBlob,
-      device: this.device,
-      kind: 'job',
-      name: '',
-      origin: 'api',
-    });
+    const device = { ...this.device };
+    const bytes = this.taskCodeBlob;
+    const targetChanged = bindDispatchTarget(device, () => this.device);
+    const isCurrent = () => !targetChanged();
 
     try {
-      await DeviceMaster.go(this.taskCodeBlob, (progress) => {
-        this.emit('UPLOADING', { detail: { progress } });
-      });
-      void dispatch.accept();
-      isSuc = true;
-      this.isWorking = true;
-      deviceEventEmitter.emit(DeviceOperationEvents.JobStarted, this.device);
-      // an accepted Easy start is an attributed run; discovery confirms its end (maintenance usage)
-      beginMaintenanceRun(this.device);
-    } catch (error) {
-      void dispatch.fail(error);
-      this.emit('ERROR', { detail: { error } });
-      isSuc = false;
-    }
+      const { acquired } = await tryLaunch(device, async () => {
+        if (!isCurrent()) throw new Error('Machine selection changed');
 
-    return isSuc;
+        const dispatch = await stageDispatch({ bytes, device, kind: 'job', name: '', origin: 'api' });
+
+        try {
+          if (!isCurrent()) throw new Error('Machine selection changed');
+
+          await DeviceMaster.go(
+            bytes,
+            (progress) => this.emit('UPLOADING', { detail: { progress } }),
+            undefined,
+            undefined,
+            isCurrent,
+          );
+        } catch (error) {
+          await dispatch.fail(error);
+          throw error;
+        }
+
+        void dispatch.accept();
+
+        if (isCurrent()) this.isWorking = true;
+
+        beginMaintenanceRun(device);
+        deviceEventEmitter.emit(DeviceOperationEvents.JobStarted, device);
+      });
+
+      if (!acquired) throw new Error('Machine is busy');
+
+      return true;
+    } catch (error) {
+      this.emit('ERROR', { detail: { error } });
+
+      return false;
+    }
   }
 
   pause() {

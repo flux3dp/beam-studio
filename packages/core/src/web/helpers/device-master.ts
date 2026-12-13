@@ -446,7 +446,7 @@ class DeviceMaster {
             deviceInfo,
           });
 
-          if (waited.cancelled) return { cancelled: true, success: false };
+          if (waited.cancelled === true) return { cancelled: true, success: false };
 
           Object.assign(device.info, waited.value.device_status);
         }
@@ -470,7 +470,7 @@ class DeviceMaster {
         },
       });
 
-      if (waited.cancelled) return { cancelled: true, success: false };
+      if (waited.cancelled === true) return { cancelled: true, success: false };
 
       const controlSocket = waited.value;
 
@@ -558,7 +558,7 @@ class DeviceMaster {
         deviceInfo,
       });
 
-      if (waited.cancelled) return { cancelled: true, success: false };
+      if (waited.cancelled === true) return { cancelled: true, success: false };
 
       const controlSocket = waited.value;
 
@@ -867,11 +867,39 @@ class DeviceMaster {
    * @param lens Promark: the lens the task runs with. Swiftray applies it in the same request as the
    * start, so no lens from another tab can get in between; rejects when it could not start that way.
    */
-  async go(data: Blob, onProgress?: (...args: any[]) => void, taskTime?: number, lens?: JobLens) {
-    const controlSocket = await this.getControl();
+  async go(
+    data: Blob,
+    onProgress?: (...args: any[]) => void,
+    taskTime?: number,
+    lens?: JobLens,
+    isCurrent?: () => boolean,
+  ) {
+    // A staged launch belongs to this exact control. Never reconnect it to another selection.
+    const controlSocket = isCurrent ? this.currentDevice?.control : await this.getControl();
+
+    if (!controlSocket || (isCurrent && !isCurrent())) throw new Error('Job start cancelled');
 
     if (!data || !(data instanceof Blob)) {
       return DeviceConstants.READY;
+    }
+
+    if (isCurrent) {
+      // Another queued upload or file selection must not replace the job before start.
+      return controlSocket.addTask(async () => {
+        if (!isCurrent()) throw new Error('Job start cancelled');
+
+        if (onProgress) controlSocket.setProgressListener(onProgress);
+
+        await controlSocket.upload(data);
+
+        if (!isCurrent()) throw new Error('Job start cancelled');
+
+        const startLens = this.toStartLens(lens);
+
+        assertStarted(await controlSocket.start(taskTime, startLens), startLens);
+
+        return null;
+      });
     }
 
     if (onProgress) {

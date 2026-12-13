@@ -9,6 +9,7 @@ import DeviceConstants from '@core/app/constants/device-constants';
 import { ItemType, Mode } from '@core/app/constants/monitor-constants';
 import { clearJobRunInfo, getJobRunInfo, setJobRunInfo } from '@core/helpers/device/jobRunInfo';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { tryLaunch } from '@core/helpers/job-history/locks';
 
 import { MonitorContextProvider } from './MonitorContext';
 
@@ -76,7 +77,7 @@ jest.mock('@core/helpers/device-master', () => ({
 
 const mockAccept = jest.fn();
 const mockFail = jest.fn();
-const dispatchHandle = async () => ({ accept: mockAccept, fail: mockFail, id: 'HOST-run' });
+const dispatchHandle = async (..._args: unknown[]) => ({ accept: mockAccept, fail: mockFail, id: 'HOST-run' });
 const mockStagePreviewTaskSend = jest.fn(dispatchHandle);
 const mockStageMachineFileStart = jest.fn(dispatchHandle);
 const mockStageRestart = jest.fn(dispatchHandle);
@@ -318,9 +319,22 @@ describe('test MonitorContextProvider onPlay', () => {
     await expect(provider.onPlay()).resolves.toBe(120);
 
     expect(mockGo).toHaveBeenCalledTimes(1);
-    expect(mockGo).toHaveBeenCalledWith(taskBlob, expect.any(Function), 120, undefined);
+    expect(mockGo).toHaveBeenCalledWith(taskBlob, expect.any(Function), 120, undefined, expect.any(Function));
     expect(mockGoFromFile).not.toHaveBeenCalled();
     expect(onMonitorPlay).toHaveBeenCalledTimes(1);
+  });
+
+  it('shares the launch lock with resend and Easy API without blocking resume', async () => {
+    const preview = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
+    const paused = createPlayProvider({ mode: Mode.WORKING, report: { st_id: PAUSED_FROM_RUNNING } });
+
+    await tryLaunch(preview.props.device, async () => {
+      await expect(preview.onPlay()).resolves.toBeNull();
+      expect(mockStagePreviewTaskSend).not.toHaveBeenCalled();
+      expect(mockGo).not.toHaveBeenCalled();
+      await paused.onPlay();
+      expect(mockResume).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('does not emit PLAY when the canvas job fails to start', async () => {

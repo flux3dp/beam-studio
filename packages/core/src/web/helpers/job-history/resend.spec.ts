@@ -1,5 +1,6 @@
 import DeviceConstants from '@core/app/constants/device-constants';
 import { DeviceOperationEvents } from '@core/app/constants/deviceEvents';
+import { defaultField, defaultGalvoParameters } from '@core/app/constants/promark-constants';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
@@ -19,8 +20,12 @@ const mockStop = jest.fn();
 const mockGo = jest.fn();
 const mockSetOriginX = jest.fn();
 const mockSetOriginY = jest.fn();
+let mockConnection: { control: object; info: IDeviceInfo };
 
 jest.mock('@core/helpers/device-master', () => ({
+  get currentDevice() {
+    return mockConnection;
+  },
   getAvailableDevices: () => mockGetAvailableDevices(),
   getReport: () => mockGetReport(),
   go: (...args: unknown[]) => mockGo(...args),
@@ -79,8 +84,9 @@ jest.mock('@core/app/actions/message-caller', () => ({
   MessageLevel: { WARNING: 'WARNING' },
 }));
 
+import { tryLaunch } from './locks';
+import { getPointers, getRecord, listRecords, putRecord, setJobHistoryBackend } from './repository';
 import { findTargetDevice, launchResend, preflightResend } from './resend';
-import { getRecord, listRecords, putRecord, setJobHistoryBackend } from './repository';
 import type { JobRecord } from './types';
 
 const { ABORTED, COMPLETED, IDLE, RUNNING } = DeviceConstants.status;
@@ -121,7 +127,8 @@ describe('resend', () => {
     mockUuid = 0;
     setJobHistoryBackend(createMemoryBackend());
     useGlobalPreferenceStore.setState({ work_manager_max_files: 30 });
-    mockGetAvailableDevices.mockReturnValue([benchB]);
+    mockConnection = { control: {}, info: { ...benchB } };
+    mockGetAvailableDevices.mockReturnValue([{ ...benchB }]);
     mockCheckBlockedSerial.mockResolvedValue(true);
     mockSelect.mockResolvedValue({ success: true });
     mockGetReport.mockResolvedValue({ st_id: IDLE });
@@ -165,7 +172,13 @@ describe('resend', () => {
 
     expect(result).toEqual({ device: benchB, ok: true, runId: expect.stringMatching(/-uuid-1$/) });
     expect(mockGo).toHaveBeenCalledTimes(1);
-    expect(mockGo).toHaveBeenCalledWith(savedBytes, expect.any(Function), record.estimate, undefined);
+    expect(mockGo).toHaveBeenCalledWith(
+      savedBytes,
+      expect.any(Function),
+      record.estimate,
+      undefined,
+      expect.any(Function),
+    );
     mockGo.mock.calls[0][1]({ step: 1, total: 4 });
     expect(onProgress).toHaveBeenCalledWith(25);
 
@@ -214,6 +227,85 @@ describe('resend', () => {
     expect(mockQuit).not.toHaveBeenCalled();
     expect(mockStop).not.toHaveBeenCalled();
     expect(await listRecords()).toHaveLength(1);
+  });
+
+  test('a job that starts during the digest check prevents setup and sending', async () => {
+    const record = await saveJob();
+
+    mockMeetRequirement.mockReturnValue(true);
+    mockVerifyAsset.mockImplementationOnce(async () => {
+      mockGetReport.mockResolvedValue({ st_id: RUNNING });
+
+      return true;
+    });
+
+    await expect(launchResend(record.id)).resolves.toEqual({ block: { kind: 'busy' }, ok: false });
+    expect(mockGo).not.toHaveBeenCalled();
+    expect(mockSetOriginX).not.toHaveBeenCalled();
+    expect(await listRecords()).toEqual([record]);
+  });
+
+  test.each([
+    ['busy', 'busy'],
+    ['timeout', 'offline'],
+    ['connection', 'offline'],
+    ['control', 'offline'],
+    ['serial', 'offline'],
+    ['uuid', 'offline'],
+    ['version', 'setup'],
+    ['model', 'setup'],
+  ])('a late %s change discards the private record before upload', async (change, kind) => {
+    const record = await saveJob();
+
+    mockGetReport.mockResolvedValueOnce({ st_id: IDLE }).mockImplementationOnce(async () => {
+      expect(await listRecords()).toContainEqual(expect.objectContaining({ staged: true }));
+
+      if (change === 'timeout') throw { error: 'TIMEOUT' };
+
+      if (change === 'connection') mockConnection = { ...mockConnection };
+
+      if (change === 'control') mockConnection.control = {};
+
+      if (change === 'serial') mockConnection.info.serial = 'other';
+
+      if (change === 'uuid') mockConnection.info.uuid = 'other';
+
+      if (change === 'version') mockConnection.info.version = '6.1.0';
+
+      if (change === 'model') mockConnection.info.model = 'fbm2';
+
+      return { st_id: change === 'busy' ? RUNNING : IDLE };
+    });
+
+    await expect(launchResend(record.id)).resolves.toEqual({ block: { kind }, ok: false });
+    expect(mockGetReport).toHaveBeenCalledTimes(2);
+    expect(mockGo).not.toHaveBeenCalled();
+    expect(mockBeginMaintenanceRun).not.toHaveBeenCalled();
+    expect(jobStarted).not.toHaveBeenCalled();
+    expect(await listRecords()).toEqual([record]);
+    expect(await getPointers()).toEqual({ [benchB.serial]: record.id });
+  });
+
+  test('a control replacement while setting X cancels Y and upload', async () => {
+    const record = await saveJob();
+
+    mockMeetRequirement.mockReturnValue(true);
+    mockSetOriginX.mockImplementationOnce(async () => {
+      mockConnection.control = {};
+    });
+    await expect(launchResend(record.id)).resolves.toEqual({ block: { kind: 'offline' }, ok: false });
+    expect(mockSetOriginY).not.toHaveBeenCalled();
+    expect(mockGo).not.toHaveBeenCalled();
+  });
+
+  test('resend shares the launch lock with the other entry points even for an old UUID-only receipt', async () => {
+    const record = await saveJob({ machine: { ...benchB, serial: '' } });
+
+    await tryLaunch(benchB, async () => {
+      await expect(launchResend(record.id)).resolves.toEqual({ block: { kind: 'busy' }, ok: false });
+    });
+    expect(mockSelect).not.toHaveBeenCalled();
+    expect(mockGo).not.toHaveBeenCalled();
   });
 
   test('two Starts at once send one copy', async () => {
@@ -301,24 +393,71 @@ describe('resend', () => {
 
   describe('Promark', () => {
     const promark = { ...benchB, model: 'fpm1' } as IDeviceInfo;
-    const lens = { field: { angle: 0 }, galvoParameters: {}, worksize: 110 };
-    const lensKey = { id: 'lens-1', workarea: 110 } as any;
+    const lens = { field: defaultField, galvoParameters: defaultGalvoParameters, worksize: 110 };
+    const lensKey = { innerEngraving: false, workarea: 110 };
 
-    beforeEach(() => mockGetAvailableDevices.mockReturnValue([promark]));
+    beforeEach(() => {
+      mockConnection.info = { ...promark };
+      mockGetAvailableDevices.mockReturnValue([{ ...promark }]);
+    });
+
+    test.each([
+      [{ serial: 'FAKESERIAL99' }, 'offline'],
+      [{ uuid: 'fake-uuid-99' }, 'offline'],
+      [{ version: '6.1.0' }, 'setup'],
+      [{ model: 'fbb2' }, 'setup'],
+    ] as const)('blocks a refresh of %j during selection', async (change, kind) => {
+      const record = await saveJob({ requirements: { firmware: '6.0.0', lens, lensKey, model: 'fpm1' } });
+
+      mockGetJobLens.mockReturnValue(lens);
+      mockSelect.mockImplementationOnce(async (info: IDeviceInfo) => {
+        Object.assign(info, change);
+
+        return { success: true };
+      });
+
+      await expect(launchResend(record.id)).resolves.toEqual({ block: { kind }, ok: false });
+      expect(mockGetReport).not.toHaveBeenCalled();
+      expect(mockApplyLensProfile).not.toHaveBeenCalled();
+      expect(mockGo).not.toHaveBeenCalled();
+      expect(await listRecords()).toEqual([record]);
+    });
+
+    test('a lens change after staging blocks the upload', async () => {
+      const record = await saveJob({ requirements: { firmware: '6.0.0', lens, lensKey, model: 'fpm1' } });
+
+      mockGetJobLens.mockReturnValue(lens);
+      mockApplyLensProfile.mockResolvedValue(true);
+      mockGetReport.mockResolvedValueOnce({ st_id: IDLE }).mockImplementationOnce(async () => {
+        mockGetJobLens.mockReturnValue({ ...lens, worksize: 220 });
+
+        return { st_id: IDLE };
+      });
+
+      await expect(launchResend(record.id)).resolves.toEqual({ block: { kind: 'setup' }, ok: false });
+      expect(mockGo).not.toHaveBeenCalled();
+      expect(await listRecords()).toEqual([record]);
+    });
 
     test('starts with the verified lens it ran with', async () => {
-      const record = await saveJob({ requirements: { firmware: '6.0.0', lens: lens as any, lensKey, model: 'fpm1' } });
+      const record = await saveJob({ requirements: { firmware: '6.0.0', lens, lensKey, model: 'fpm1' } });
 
       mockGetJobLens.mockReturnValue(lens);
       mockApplyLensProfile.mockResolvedValue(true);
 
       expect((await launchResend(record.id)).ok).toBe(true);
       expect(mockApplyLensProfile).toHaveBeenCalledWith(expect.anything(), promark, { key: lensKey });
-      expect(mockGo).toHaveBeenCalledWith(savedBytes, expect.any(Function), record.estimate, lens);
+      expect(mockGo).toHaveBeenCalledWith(
+        savedBytes,
+        expect.any(Function),
+        record.estimate,
+        lens,
+        expect.any(Function),
+      );
     });
 
     test('a lens that changed since blocks Start as a changed setup', async () => {
-      const record = await saveJob({ requirements: { firmware: '6.0.0', lens: lens as any, lensKey, model: 'fpm1' } });
+      const record = await saveJob({ requirements: { firmware: '6.0.0', lens, lensKey, model: 'fpm1' } });
 
       mockGetJobLens.mockReturnValue({ ...lens, worksize: 220 });
 

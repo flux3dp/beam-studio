@@ -116,7 +116,7 @@ const ResendPreview = ({
     try {
       const result = await launchResend(record.id, { onProgress: setProgress });
 
-      if (result.ok) {
+      if (result.ok === true) {
         onStarted(result.device);
 
         return;

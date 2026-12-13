@@ -26,6 +26,7 @@ import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
 import type { DispatchHandle } from '@core/helpers/job-history/capture';
 import { stageMachineFileStart, stagePreviewTaskSend, stageRestart } from '@core/helpers/job-history/dashboardCapture';
+import { tryLaunch } from '@core/helpers/job-history/locks';
 import { observe as observeJobRun } from '@core/helpers/job-history/observer';
 import type { PreparedJobSource } from '@core/helpers/job-history/types';
 import {
@@ -1158,23 +1159,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   onPlay = async (forceResend = false): Promise<null | number> => {
     if (this.isClosed || this.starting) return null;
 
-    this.starting = true;
-
-    try {
-      return await this.startRun(forceResend);
-    } finally {
-      this.starting = false;
-    }
-  };
-
-  private startRun = async (forceResend: boolean): Promise<null | number> => {
     const { device } = this.props;
-    const { mode, report, taskImageURL } = this.state;
-    const filePreviewTarget = this.state.filePreviewTarget && { ...this.state.filePreviewTarget };
-    let { totalTaskTime } = this.state;
-    // a machine file opened in the Job tab wins over the canvas job: Start sends what the tab shows
-    const startsMachineFile = mode === Mode.FILE_PREVIEW || (filePreviewTarget !== null && mode === Mode.PREVIEW);
-
+    const { filePreviewTarget, mode, previewTask, report } = this.state;
     const { serial, uuid } = device;
     const connection = DeviceMaster.currentDevice;
     const control = connection?.control;
@@ -1190,13 +1176,50 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       connection.info.uuid === uuid &&
       connection.info.serial === serial;
 
-    this.clearErrorPopup();
+    this.starting = true;
 
-    if (!isCurrent()) {
-      Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
+    try {
+      const start = async () => {
+        // Even a non-waiting Web Lock is granted asynchronously. Do not start a replacement preview.
+        if (
+          !isCurrent() ||
+          this.state.mode !== mode ||
+          this.state.filePreviewTarget !== filePreviewTarget ||
+          this.state.previewTask !== previewTask ||
+          this.state.report.st_id !== report.st_id
+        ) {
+          if (!this.isClosed) {
+            Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
+          }
 
-      return null;
+          return null;
+        }
+
+        return this.startRun(forceResend, isCurrent);
+      };
+
+      // Resuming a paused run is independent of the lock for new launches.
+      if (!forceResend && report.st_id !== IDLE && !MonitorStatus.isAbortedOrCompleted(report)) return await start();
+
+      const { acquired, result } = await tryLaunch(device, start);
+
+      if (!acquired) Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
+
+      return result ?? null;
+    } finally {
+      this.starting = false;
     }
+  };
+
+  private startRun = async (forceResend: boolean, isCurrent: () => boolean): Promise<null | number> => {
+    const { device } = this.props;
+    const { mode, report, taskImageURL } = this.state;
+    const filePreviewTarget = this.state.filePreviewTarget && { ...this.state.filePreviewTarget };
+    let { totalTaskTime } = this.state;
+    // a machine file opened in the Job tab wins over the canvas job: Start sends what the tab shows
+    const startsMachineFile = mode === Mode.FILE_PREVIEW || (filePreviewTarget !== null && mode === Mode.PREVIEW);
+
+    this.clearErrorPopup();
 
     if (report.st_id === IDLE || forceResend) {
       const vc = VersionChecker(device.version);
@@ -1251,6 +1274,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
             },
             totalTaskTime,
             this.getTaskLens(),
+            isCurrent,
           );
           void dispatch.accept();
 

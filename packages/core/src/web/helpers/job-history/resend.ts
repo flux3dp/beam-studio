@@ -23,7 +23,8 @@ import type { JobLens } from '@core/interfaces/Promark';
 
 import { verifyAsset } from './assets';
 import { stageDispatch } from './capture';
-import { LAUNCH_LOCK_PREFIX, tryWithLock } from './locks';
+import { bindDispatchTarget, targetChange } from './dispatchTarget';
+import { tryLaunch } from './locks';
 import type { ResendBlock } from './replay';
 import { getReplayBlock } from './replay';
 import { getAsset, getRecord } from './repository';
@@ -57,7 +58,7 @@ const getVerifiedLens = (record: JobRecord, device: IDeviceInfo): JobLens | null
 
   if (!savedLens || !isDeepEqual(lens, savedLens)) return null;
 
-  return lens;
+  return savedLens;
 };
 
 /** Checks needing no machine command: the target is discovered and still set up as the job requires */
@@ -90,46 +91,88 @@ export const preflightResend = (record: JobRecord, devices?: IDeviceInfo[]): nul
   return stId === undefined || [ABORTED, COMPLETED, IDLE].includes(stId) ? null : { kind: 'busy' };
 };
 
+class ResendInterruptedError extends Error {
+  constructor(readonly kind: 'busy' | 'missing' | 'offline' | 'setup') {
+    super(kind);
+    this.name = 'ResendInterruptedError';
+  }
+}
+
 const launchLocked = async (
   record: JobRecord,
   device: IDeviceInfo,
+  discovered: IDeviceInfo,
   onProgress?: (percentage: number) => void,
 ): Promise<ResendResult> => {
   if (!(await checkBlockedSerial(device.serial))) return blocked({ kind: 'cancelled' });
-
-  const selected = await DeviceMaster.select(device);
-
-  if (!selected?.success) return blocked(selected?.cancelled ? { kind: 'cancelled' } : { kind: 'offline' });
-
-  // the machine's state under the lock, right before anything is sent
-  let report = await DeviceMaster.getReport();
-
-  // a finished or stopped job: the permitted quit back to idle, then check again
-  if (MonitorStatus.isAbortedOrCompleted(report)) {
-    await DeviceMaster.quit();
-    report = await DeviceMaster.getReport();
-  }
-
-  if (report?.st_id !== DeviceConstants.status.IDLE) return blocked({ kind: 'busy' });
 
   const blob = await getAsset(record.blob!.digest);
 
   if (!(await verifyAsset(blob, record.blob!))) return blocked({ kind: 'unavailable', reason: 'integrity' });
 
-  // another tab may have deleted it while the preview was open
   if (!(await getRecord(record.id))) return blocked({ kind: 'missing' });
 
-  const lens = getVerifiedLens(record, device);
+  const change = targetChange(device, discovered);
 
-  if (lens === null) return blocked({ kind: 'setup' });
+  if (change) return blocked({ kind: change });
 
-  if (lens && !(await applyLensProfile(DeviceMaster, device, { key: record.requirements.lensKey }))) {
-    return blocked({ kind: 'busy' });
+  // Swiftray can refresh the passed object in place. Keep the locked and checked values separate.
+  const selected = await DeviceMaster.select(discovered);
+
+  if (!selected?.success) return blocked(selected?.cancelled ? { kind: 'cancelled' } : { kind: 'offline' });
+
+  const targetChanged = bindDispatchTarget(device, () => discovered);
+  const assertCurrent = () => {
+    const kind = targetChanged();
+
+    if (kind) throw new ResendInterruptedError(kind);
+
+    const lens = getVerifiedLens(record, device);
+
+    if (lens === null) throw new ResendInterruptedError('setup');
+
+    return lens;
+  };
+
+  const lens = assertCurrent();
+  let report = await DeviceMaster.getReport();
+
+  assertCurrent();
+
+  // a finished or stopped job: the permitted quit back to idle, then check again
+  if (MonitorStatus.isAbortedOrCompleted(report)) {
+    await DeviceMaster.quit();
+    assertCurrent();
+    report = await DeviceMaster.getReport();
+    assertCurrent();
+  }
+
+  if (report?.st_id !== IDLE) return blocked({ kind: 'busy' });
+
+  if (lens) {
+    const applied = await applyLensProfile(
+      {
+        setField: (...args) => DeviceMaster.setField(...args),
+        setGalvoParameters: (data) => {
+          assertCurrent();
+
+          return DeviceMaster.setGalvoParameters(data);
+        },
+      },
+      device,
+      { key: record.requirements.lensKey },
+    );
+
+    assertCurrent();
+
+    if (!applied) return blocked({ kind: 'busy' });
   }
 
   if (VersionChecker(device.version).meetRequirement('RELOCATE_ORIGIN')) {
     await DeviceMaster.setOriginX(0);
+    assertCurrent();
     await DeviceMaster.setOriginY(0);
+    assertCurrent();
   }
 
   const dispatch = await stageDispatch({
@@ -147,15 +190,33 @@ const launchLocked = async (
     thumbnail: record.thumbnail,
     variableText: record.requirements.variableText,
   });
+  let sending = false;
 
   try {
+    // Staging can take long enough for a deletion, reconnect or someone else's start.
+    if (!(await getRecord(record.id))) throw new ResendInterruptedError('missing');
+
+    assertCurrent();
+    report = await DeviceMaster.getReport();
+    assertCurrent();
+
+    if (report?.st_id !== IDLE) throw new ResendInterruptedError('busy');
+
+    sending = true;
     await DeviceMaster.go(
       blob!,
       ({ step, total }: { step: number; total: number }) => onProgress?.(Math.floor((step / total) * 100)),
       record.estimate,
       lens,
+      () => !targetChanged() && getVerifiedLens(record, device) !== null,
     );
   } catch (error) {
+    if (!sending) {
+      // A timeout reading status is a known non-start, never an ambiguous dispatch.
+      await dispatch.fail(null);
+      throw error;
+    }
+
     console.error('Failed to resend the job', error);
 
     const outcome = await dispatch.fail(error);
@@ -186,26 +247,22 @@ export const launchResend = async (
 
   if (!record) return blocked({ kind: 'missing' });
 
-  const device = findTargetDevice(record);
-  const block = getReplayBlock(record) ?? checkTarget(record, device);
+  const discovered = findTargetDevice(record);
+  const block = getReplayBlock(record) ?? checkTarget(record, discovered);
 
   if (block) return blocked(block);
 
-  const { acquired, result } = await tryWithLock(
-    `${LAUNCH_LOCK_PREFIX}${record.machine.serial || record.machine.uuid}`,
-    async () => {
-      try {
-        return await launchLocked(record, device!, onProgress);
-      } catch (error) {
-        // the checks before sending could not reach the machine; nothing was sent
-        console.error('Failed to check the machine before resending', error);
+  const device = { ...discovered! };
 
-        return blocked({ kind: 'offline' });
-      }
-    },
-  );
+  try {
+    const { result } = await tryLaunch(device, () => launchLocked(record, device, discovered!, onProgress));
 
-  if (!acquired || !result) return blocked({ kind: 'busy' });
+    return result ?? blocked({ kind: 'busy' });
+  } catch (error) {
+    if (error instanceof ResendInterruptedError) return blocked({ kind: error.kind });
 
-  return result;
+    console.error('Failed to check the machine before resending', error);
+
+    return blocked({ kind: 'offline' });
+  }
 };

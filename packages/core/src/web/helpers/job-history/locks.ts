@@ -1,3 +1,5 @@
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
+
 /**
  * Cross-tab coordination through the Web Locks API (shared by every tab of one origin, and by the
  * desktop tabs of one session). Without it, an in-process set still keeps one tab from launching twice.
@@ -50,6 +52,27 @@ export const tryWithLock = async <T>(
   } finally {
     localLocks.delete(name);
   }
+};
+
+/** A connection may acquire a serial after discovery. Keep the UUID locked even when both are known. */
+export const tryLaunch = async <T>(
+  { serial, uuid }: Pick<IDeviceInfo, 'serial' | 'uuid'>,
+  launch: () => Promise<T>,
+): Promise<{ acquired: boolean; result?: T }> => {
+  if (!serial && !uuid) return { acquired: false };
+
+  const bySerial = () => tryWithLock(`${LAUNCH_LOCK_PREFIX}${serial}`, launch);
+
+  if (!uuid || uuid === serial) return bySerial();
+
+  const name = `${LAUNCH_LOCK_PREFIX}${uuid}`;
+
+  if (!serial) return tryWithLock(name, launch);
+
+  // Both requests use ifAvailable. A conflict on either key releases the other without waiting.
+  const { result } = await tryWithLock(name, bySerial);
+
+  return result ?? { acquired: false };
 };
 
 /** Holds `name` until the returned release is called; marks a run as observed by this tab */
