@@ -1,8 +1,8 @@
 import NS from '@core/app/constants/namespaces';
-import { href, setHref } from '@core/app/svgedit/bitmapInstances/model';
+import { href } from '@core/app/svgedit/bitmapInstances/model';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import EmbeddedCanvasManager from '@core/app/widgets/FullWindowPanel/EmbeddedCanvasManager';
-import { blobUrlToDataUrl } from '@core/helpers/image/originalColors';
+import { embedImageBlobs } from '@core/helpers/image/embedImageBlobs';
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
 
 import styles from './PassThrough.module.scss';
@@ -144,20 +144,7 @@ export class PassThroughCanvasManager extends EmbeddedCanvasManager {
       if (links.has('#' + definition.id)) images.push(...definition.querySelectorAll('image'));
     });
 
-    const embedded = new Map<string, Promise<string>>();
-
-    await Promise.all(
-      images.map(async (image) => {
-        const url = href(image);
-
-        if (!url.startsWith('blob:')) return;
-
-        const data = embedded.get(url) ?? blobUrlToDataUrl(url);
-
-        embedded.set(url, data);
-        setHref(image, await data);
-      }),
-    );
+    await embedImageBlobs(images);
 
     const svgString = `
     <svg

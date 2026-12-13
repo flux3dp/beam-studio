@@ -11,6 +11,7 @@ import previewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import Canvas from '@core/app/widgets/three/Canvas';
 import translateErrorMessage from '@core/helpers/device/curve-measurer/translateError';
+import { loadPreviewImage } from '@core/helpers/image/previewImage';
 import isDev from '@core/helpers/is-dev';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
@@ -23,12 +24,12 @@ interface Props {
   onClose: () => void;
 }
 
-// TODO: Add unit tests
 const CurveEngraving = ({ onClose }: Props): React.JSX.Element => {
   const lang = useI18n();
   const [data, setData] = useState(curveEngravingModeController.data!);
   const [displayData, setDisplayData] = useState(curveEngravingModeController.displayData!);
   const [image, setImage] = useState<string | undefined>();
+  const [imageFailed, setImageFailed] = useState(false);
   const [displayCanvas, setDisplayCanvas] = useState(false);
   const [displayCamera, setDisplayCamera] = useState(false);
   const [selectedIndices, setSelectedIndices] = useState<Set<number>>(new Set());
@@ -37,82 +38,76 @@ const CurveEngraving = ({ onClose }: Props): React.JSX.Element => {
   const isDevMode = useMemo(() => isDev(), []);
 
   useEffect(() => {
-    setTimeout(() => {
-      setIsAntdMotionCompleted(true);
-      // 0.3s according to antd global config motionDurationSlow
-    }, 500);
+    // Wait for the antd modal transition before mounting WebGL.
+    const timer = setTimeout(() => setIsAntdMotionCompleted(true), 500);
+
+    return () => clearTimeout(timer);
   }, []);
 
-  const canvasImagePromise = useMemo(async () => {
-    const { height, minX: x, minY: y, width } = displayData;
-    const { dpmm } = constant;
-    const res = await getCanvasImage(x * dpmm, y * dpmm, width * dpmm, height * dpmm);
+  useEffect(() => {
+    setImage(undefined);
+    setImageFailed(false);
 
-    return res;
-  }, [displayData]);
+    if (!displayCamera && !displayCanvas) return;
 
-  const cameraImagePromise = useMemo(async () => {
-    const { height, minX: x, minY: y, width } = displayData;
-    const { dpmm } = constant;
-    const canvasUrl = await previewModeBackgroundDrawer.getCameraCanvasUrl();
+    let cancelled = false;
 
-    if (!canvasUrl) {
-      return null;
-    }
+    const draw = async () => {
+      const { dpmm } = constant;
+      const { height, minX: x, minY: y, width } = displayData;
+      const outCanvas = document.createElement('canvas');
 
-    const i = new Image();
+      outCanvas.width = Math.round(width * dpmm);
+      outCanvas.height = Math.round(height * dpmm);
 
-    await new Promise((resolve) => {
-      i.onload = resolve;
-      i.src = canvasUrl;
-    });
+      const ctx = outCanvas.getContext('2d');
 
-    const imageBitmap = await createImageBitmap(i, x * dpmm, y * dpmm, width * dpmm, height * dpmm);
+      if (!ctx || !outCanvas.width || !outCanvas.height) throw new Error('Invalid texture size');
 
-    return imageBitmap;
-  }, [displayData]);
-
-  const updateImage = useCallback(async () => {
-    if (!displayCamera && !displayCanvas) {
-      return setImage(undefined);
-    }
-
-    const { dpmm } = constant;
-    const { height, width } = displayData;
-    const outCanvas = document.createElement('canvas');
-
-    outCanvas.width = Math.round(width * dpmm);
-    outCanvas.height = Math.round(height * dpmm);
-
-    const ctx = outCanvas.getContext('2d');
-
-    if (ctx) {
       ctx.fillStyle = 'white';
       ctx.fillRect(0, 0, outCanvas.width, outCanvas.height);
 
       if (displayCamera) {
-        const cameraImage = await cameraImagePromise;
+        const url = await previewModeBackgroundDrawer.getCameraCanvasUrl();
 
-        if (cameraImage) {
-          ctx.drawImage(cameraImage, 0, 0);
-        }
+        if (cancelled) return;
+
+        const source = await loadPreviewImage(url);
+
+        if (cancelled) return;
+
+        ctx.drawImage(source, -x * dpmm, -y * dpmm);
       }
 
       if (displayCanvas) {
-        const canvasImage = await canvasImagePromise;
+        const bitmap = await getCanvasImage(x * dpmm, y * dpmm, width * dpmm, height * dpmm);
 
-        ctx.drawImage(canvasImage, 0, 0);
+        if (!bitmap) throw new Error('Empty artwork crop');
+
+        try {
+          if (cancelled) return;
+
+          ctx.drawImage(bitmap, 0, 0);
+        } finally {
+          bitmap.close();
+        }
       }
-    }
 
-    const base64 = outCanvas.toDataURL('image/jpeg', 1);
+      const result = outCanvas.toDataURL('image/jpeg', 1);
 
-    return setImage(base64);
-  }, [displayData, displayCanvas, displayCamera, canvasImagePromise, cameraImagePromise]);
+      if (result === 'data:,') throw new Error('Failed to encode texture');
 
-  useEffect(() => {
-    updateImage();
-  }, [updateImage, displayCanvas, displayCamera]);
+      setImage(result);
+    };
+
+    void draw().catch(() => {
+      if (!cancelled) setImageFailed(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [displayData, displayCanvas, displayCamera]);
 
   const toggleSelectIdx = (idx: number) => {
     if (selectedIndices.has(idx)) {
@@ -163,6 +158,11 @@ const CurveEngraving = ({ onClose }: Props): React.JSX.Element => {
       width={540}
     >
       <div className={classNames(styles['err-container'], { [styles.gray]: isAntdMotionCompleted })}>
+        {imageFailed && !measureError && (
+          <div className={styles.err} role="alert">
+            {lang.beambox.ai_generate.upload.read_failed}
+          </div>
+        )}
         {measureError && (
           <>
             <div className={styles.err}>{measureError.message}</div>

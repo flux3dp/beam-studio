@@ -1,11 +1,10 @@
-import findDefs from '@core/app/svgedit/utils/findDef';
+import { pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import workareaManager from '@core/app/svgedit/workarea';
+import { prepareArtworkPreview } from '@core/helpers/image/prepareArtworkPreview';
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
 import { buildWebFontFaceCss } from '@core/helpers/image/webFontFaceCss';
-import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 
-// TODO: Add unit tests
-const getCanvasImage = async (x: number, y: number, width: number, height: number): Promise<ImageBitmap> => {
+const getCanvasImage = async (x: number, y: number, width: number, height: number): Promise<ImageBitmap | null> => {
   const svgContent = document.getElementById('svgcontent') as unknown as SVGSVGElement;
   const bbox = { height, width, x, y };
 
@@ -16,11 +15,10 @@ const getCanvasImage = async (x: number, y: number, width: number, height: numbe
   bbox.width = Math.min(bbox.width, workareaManager.width);
   bbox.height = Math.min(bbox.height, workareaManager.height);
 
-  const svgDefs = findDefs();
   const clonedSvgContent = svgContent.cloneNode(true) as SVGSVGElement;
-  const useElements = clonedSvgContent.querySelectorAll('use');
 
-  useElements.forEach((useElement) => symbolMaker.switchImageSymbol(useElement, false));
+  pruneToCanvas(clonedSvgContent);
+  await prepareArtworkPreview(clonedSvgContent);
 
   const fontFaceCss = await buildWebFontFaceCss([clonedSvgContent]);
 
@@ -34,7 +32,6 @@ const getCanvasImage = async (x: number, y: number, width: number, height: numbe
       xmlns:xlink="http://www.w3.org/1999/xlink"
     >
       ${fontFaceCss}
-      ${svgDefs.outerHTML}
       ${clonedSvgContent.innerHTML}
     </svg>`;
   const canvas = await svgStringToCanvas(svgString, bbox.width, bbox.height);

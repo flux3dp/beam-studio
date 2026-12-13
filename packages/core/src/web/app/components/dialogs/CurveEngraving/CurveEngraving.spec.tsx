@@ -216,4 +216,98 @@ describe('CurveEngraving dialog', () => {
 
     expect(getByText('Re-measure').closest('button')).toBeDisabled();
   });
+
+  test('loads only requested overlays and closes a late bitmap after artwork is turned off', async () => {
+    let release!: (value: { close: () => void }) => void;
+    const close = jest.fn();
+
+    mockGetCanvasImage.mockReturnValue(
+      new Promise((resolve) => {
+        release = resolve;
+      }),
+    );
+
+    const { getByTestId, getByText } = render(<CurveEngraving onClose={jest.fn()} />);
+
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(mockGetCanvasImage).not.toHaveBeenCalled();
+    expect(mockGetCameraCanvasUrl).not.toHaveBeenCalled();
+
+    const artwork = getByText('Apply Artwork on Curve');
+
+    fireEvent.click(artwork);
+    expect(mockGetCanvasImage).toHaveBeenCalledWith(0, 0, 300, 300);
+    fireEvent.click(artwork);
+    await act(async () => {
+      release({ close });
+    });
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(getByTestId('plane-texture').textContent).toBe('undefined');
+  });
+
+  test('keeps the measured geometry, shows a read error, and lets the user turn off a failed overlay', async () => {
+    const { getByTestId, getByText, queryByRole } = render(<CurveEngraving onClose={jest.fn()} />);
+
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+    mockGetCanvasImage.mockRejectedValueOnce(new Error('expired'));
+
+    const artwork = getByText('Apply Artwork on Curve');
+
+    await act(async () => {
+      fireEvent.click(artwork);
+    });
+    expect(queryByRole('alert')).toHaveTextContent("Couldn't read the selected image.");
+    expect(getByTestId('plane-lowest')).toHaveTextContent('5');
+    fireEvent.click(artwork);
+    expect(queryByRole('alert')).toBeNull();
+
+    mockGetCameraCanvasUrl.mockRejectedValueOnce(new Error('missing'));
+    await act(async () => {
+      fireEvent.click(getByText('Apply Camera Image on Curve'));
+    });
+    expect(queryByRole('alert')).toHaveTextContent("Couldn't read the selected image.");
+    expect(getByTestId('plane-texture').textContent).toBe('undefined');
+  });
+
+  test('draws a loaded bitmap once, releases it and ignores earlier rejected reads', async () => {
+    let reject!: (error: Error) => void;
+    const close = jest.fn();
+    const source = Object.assign(document.createElement('canvas'), { close });
+
+    mockGetCanvasImage
+      .mockReturnValueOnce(
+        new Promise((_, fail) => {
+          reject = fail;
+        }),
+      )
+      .mockResolvedValueOnce(source);
+
+    const { getByTestId, getByText, queryByRole } = render(<CurveEngraving onClose={jest.fn()} />);
+
+    await act(async () => {
+      jest.advanceTimersByTime(500);
+    });
+
+    const artwork = getByText('Apply Artwork on Curve');
+
+    fireEvent.click(artwork);
+    fireEvent.click(artwork);
+    await act(async () => {
+      fireEvent.click(artwork);
+    });
+    expect(close).toHaveBeenCalledTimes(1);
+
+    const texture = getByTestId('plane-texture').textContent;
+
+    expect(texture).toMatch(/^data:image/);
+    await act(async () => {
+      reject(new Error('expired'));
+    });
+    expect(queryByRole('alert')).toBeNull();
+    expect(getByTestId('plane-texture').textContent).toEqual(texture);
+  });
 });
