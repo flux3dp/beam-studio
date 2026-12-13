@@ -4,6 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 
 import { objectsColorPresets } from '@core/app/constants/color-constants';
 import { layerPaletteColors } from '@core/app/constants/layerColorPalette';
+import { queryRequired } from '@mocks/queryRequired';
 
 import ColorPicker from './ColorPicker';
 
@@ -20,7 +21,7 @@ describe('test ColorPicker', () => {
     );
 
     expect(baseElement).toMatchSnapshot();
-    fireEvent.click(baseElement.querySelector('.trigger'));
+    fireEvent.click(queryRequired(baseElement, '.trigger'));
     expect(baseElement).toMatchSnapshot();
   });
 
@@ -30,7 +31,7 @@ describe('test ColorPicker', () => {
     );
 
     expect(baseElement).toMatchSnapshot();
-    fireEvent.click(baseElement.querySelector('.trigger'));
+    fireEvent.click(queryRequired(baseElement, '.trigger'));
     expect(baseElement).toMatchSnapshot();
   });
 
@@ -40,7 +41,7 @@ describe('test ColorPicker', () => {
     );
 
     expect(baseElement).toMatchSnapshot();
-    fireEvent.click(baseElement.querySelector('.trigger'));
+    fireEvent.click(queryRequired(baseElement, '.trigger'));
     expect(baseElement).toMatchSnapshot();
   });
 
@@ -50,14 +51,14 @@ describe('test ColorPicker', () => {
     );
 
     expect(baseElement).toMatchSnapshot();
-    fireEvent.click(baseElement.querySelector('.trigger'));
+    fireEvent.click(queryRequired(baseElement, '.trigger'));
     expect(baseElement).toMatchSnapshot();
   });
 
   test('the other preset sets keep their single row', () => {
     const { baseElement } = render(<ColorPicker initColor="#ff0000" onChange={mockOnChange} triggerType="fill" />);
 
-    fireEvent.click(baseElement.querySelector('.trigger'));
+    fireEvent.click(queryRequired(baseElement, '.trigger'));
     expect(baseElement.querySelectorAll('.preset-block')).toHaveLength(objectsColorPresets.length);
     expect(baseElement.querySelector('.preset')).not.toHaveClass('two-rows');
   });
@@ -67,8 +68,8 @@ describe('test ColorPicker', () => {
       <ColorPicker allowClear initColor="#ff0000" onChange={mockOnChange} triggerType="fill" />,
     );
 
-    fireEvent.click(baseElement.querySelector('.trigger'));
-    fireEvent.click(baseElement.querySelectorAll('.preset-block')[1]);
+    fireEvent.click(queryRequired(baseElement, '.trigger'));
+    fireEvent.click(queryRequired(baseElement, '.preset-block.color'));
     act(() => {
       fireEvent.click(getByText('ok'));
     });
@@ -82,7 +83,7 @@ describe('test ColorPicker', () => {
       <ColorPicker colorPresets="layer" initColor="#333333" onChange={mockOnChange} triggerType="fill" />,
     );
 
-    fireEvent.click(baseElement.querySelector('.trigger'));
+    fireEvent.click(queryRequired(baseElement, '.trigger'));
 
     const blocks = [...baseElement.querySelectorAll<HTMLElement>('.preset-block')];
 
@@ -109,14 +110,15 @@ describe('test ColorPicker', () => {
       <ColorPicker colorPresets="layer" initColor="#215cb6" onChange={mockOnChange} />,
     );
 
-    fireEvent.click(baseElement.querySelector('.trigger'));
+    fireEvent.click(queryRequired(baseElement, '.trigger'));
 
-    const blue = baseElement.querySelectorAll('.preset-block')[1];
+    const blue = queryRequired(baseElement, '.preset-block.checked');
 
     expect(blue).toHaveClass('checked');
+    expect(blue.querySelector('.inner')).toHaveStyle({ backgroundColor: layerPaletteColors[1] });
     fireEvent.click(getByText('ok'));
     expect(mockOnChange).toHaveBeenLastCalledWith('#215cb6');
-    fireEvent.click(baseElement.querySelector('.trigger'));
+    fireEvent.click(queryRequired(baseElement, '.trigger'));
     fireEvent.click(blue);
     fireEvent.click(getByText('ok'));
     expect(mockOnChange).toHaveBeenLastCalledWith('#3168EB');
@@ -162,9 +164,9 @@ describe('test ColorPicker', () => {
       expect(button).toHaveFocus();
 
       fireEvent.click(button);
-      (getByText('ok') as HTMLElement).focus();
+      getByText('ok').focus();
       act(() => {
-        fireEvent.keyDown(baseElement.querySelector('.preset')!, { key: 'Escape' });
+        fireEvent.keyDown(queryRequired(baseElement, '.preset'), { key: 'Escape' });
       });
       expect(button).toHaveAttribute('aria-expanded', 'false');
       expect(button).toHaveFocus();

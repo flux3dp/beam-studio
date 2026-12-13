@@ -4,10 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useScreenStore } from '@core/app/stores/screenStore';
-
-jest.mock('@core/app/contexts/CanvasContext', () => ({
-  CanvasContext: React.createContext({ isColorPreviewing: false }),
-}));
+import { queryRequired } from '@mocks/queryRequired';
 
 jest.mock('@core/app/widgets/ColorPicker', () => ({ allowClear, initColor, onChange, triggerType }: any) => (
   <div>
@@ -224,7 +221,7 @@ describe('test MultiColorOptions mobile', () => {
       fireEvent.click(getByText('Color'));
     });
     act(() => {
-      fireEvent.click(container.querySelector('div.color.large>div'));
+      fireEvent.click(queryRequired(container, 'div.color.large>div'));
     });
     expect(container).toMatchSnapshot();
   });
@@ -302,7 +299,7 @@ describe('test MultiColorOptions mobile', () => {
     });
     expect(queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
     act(() => {
-      fireEvent.click(container.querySelector('div.color.large>div'));
+      fireEvent.click(queryRequired(container, 'div.color.large>div'));
     });
     act(() => {
       fireEvent.click(getByRole('button', { name: 'Back' }));

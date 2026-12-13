@@ -4,11 +4,26 @@ import { render, screen, within } from '@testing-library/react';
 
 import DeviceConstants from '@core/app/constants/device-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
-import { MonitorContext } from '@core/app/contexts/MonitorContext';
+import type { MonitorContext } from '@core/app/contexts/MonitorContext';
 import { setStorage } from '@core/app/stores/storageStore';
 import { newUsage, operatingDayOf } from '@core/helpers/maintenance/usageRecord';
 import { useMaintenanceUsageStore } from '@core/helpers/maintenance/usageStore';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
+import { queryRequired } from '@mocks/queryRequired';
+
+type MonitorState = React.ContextType<typeof MonitorContext>;
+type DashboardState = Pick<
+  MonitorState,
+  | 'currentPath'
+  | 'fileInfo'
+  | 'isConnectionLost'
+  | 'isNotificationOfferShown'
+  | 'mode'
+  | 'taskImageURL'
+  | 'uploadProgress'
+> & { report: Pick<MonitorState['report'], 'prog' | 'st_id'> };
+
+const MockMonitorContext = React.createContext<DashboardState | null>(null);
 
 jest.mock('@core/app/actions/tabController', () => ({
   isFocused: true,
@@ -17,7 +32,7 @@ jest.mock('@core/app/actions/tabController', () => ({
   onBlurred: jest.fn(),
   onFocused: jest.fn(),
 }));
-jest.mock('@core/app/contexts/MonitorContext', () => ({ MonitorContext: React.createContext(null) }));
+jest.mock('@core/app/contexts/MonitorContext', () => ({ MonitorContext: MockMonitorContext }));
 jest.mock('@core/app/components/dialogs/MaintenanceChecklist/showMaintenanceChecklist', () => ({}));
 jest.mock('@core/helpers/locale-helper', () => ({ isNorthAmerica: false }));
 jest.mock('@core/helpers/shortcuts', () => ({ on: () => () => {} }));
@@ -34,22 +49,20 @@ import Monitor from './Monitor';
 const { COMPLETED, RECONNECTING, RUNNING } = DeviceConstants.status;
 const device = { model: 'fbb2', name: 'Lab B', serial: 'LAB0001', uuid: 'lab' } as IDeviceInfo;
 const dashboard = (stId: number, disconnected = false) => (
-  <MonitorContext
-    value={
-      {
-        currentPath: [],
-        fileInfo: ['sample.fc'],
-        isConnectionLost: disconnected,
-        isNotificationOfferShown: true,
-        mode: Mode.WORKING,
-        report: { prog: 0.42, st_id: stId },
-        taskImageURL: 'preview.png',
-        uploadProgress: null,
-      } as React.ContextType<typeof MonitorContext>
-    }
+  <MockMonitorContext
+    value={{
+      currentPath: [],
+      fileInfo: ['sample.fc'],
+      isConnectionLost: disconnected,
+      isNotificationOfferShown: true,
+      mode: Mode.WORKING,
+      report: { prog: 0.42, st_id: stId },
+      taskImageURL: 'preview.png',
+      uploadProgress: null,
+    }}
   >
     <Monitor device={device} />
-  </MonitorContext>
+  </MockMonitorContext>
 );
 
 describe('Dashboard frame', () => {
@@ -82,18 +95,18 @@ describe('Dashboard frame', () => {
     render(dashboard(COMPLETED));
 
     const dialog = screen.getByRole('dialog');
-    const header = dialog.querySelector('.ant-modal-header')!;
+    const header = queryRequired<HTMLElement>(dialog, '.ant-modal-header');
     const tab = screen.getByRole('tabpanel');
-    const middle = tab.querySelector<HTMLElement>('.content')!;
-    const footer = tab.querySelector('footer')!;
+    const middle = queryRequired<HTMLElement>(tab, '.content');
+    const footer = queryRequired(tab, 'footer');
     const cards = within(middle).getAllByRole('group');
 
     expect(dialog).toHaveClass('frame');
     expect(header).toContainElement(screen.getByRole('button', { name: 'Resend last job…' }));
     // the job history is a tab, not a second header button
-    expect(within(header as HTMLElement).queryByRole('button', { name: 'Job history' })).not.toBeInTheDocument();
+    expect(within(header).queryByRole('button', { name: 'Job history' })).not.toBeInTheDocument();
     expect(screen.getByRole('tablist')).toContainElement(screen.getByRole('tab', { name: 'History' }));
-    expect(middle).not.toContainElement(header as HTMLElement);
+    expect(middle).not.toContainElement(header);
     expect(middle).not.toContainElement(screen.getByRole('button', { name: 'Close' }));
     expect(middle).not.toContainElement(screen.getByRole('tablist'));
     expect(middle.firstElementChild).toHaveTextContent("Couldn't save usage for this job.");

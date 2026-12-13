@@ -54,6 +54,20 @@ jest.mock('@core/app/components/Generators/cutSettingsNotice', () => ({
 import { importRecipeBuild } from './exportToCanvas';
 import type { RecipeBuild } from './types';
 
+const readKit = (layer: Element) => {
+  const json = layer.getAttribute('data-recipe-kit');
+
+  if (!json) throw new Error('Missing recipe kit');
+
+  const record = JSON.parse(json);
+
+  if (!record || typeof record !== 'object' || !('id' in record) || typeof record.id !== 'string' || !record.id) {
+    throw new Error('Expected a recipe kit with an ID');
+  }
+
+  return record;
+};
+
 const coaster: RecipeBuild = {
   cut: ['M0,0L900,0L900,900Z'],
   engrave: ['M1,1L2,2Z', 'M3,3L4,4Z'],
@@ -164,12 +178,12 @@ describe('importRecipeBuild', () => {
     expect(selected[0].getAttribute('data-recipe-cut')).toBe('c1');
 
     const sheets = mockShowCutSettingsNotice.mock.calls[0][0] as Array<{ element: SVGGElement }>;
-    const records = sheets.map(({ element }) => JSON.parse(element.getAttribute('data-recipe-kit')!));
+    const records = sheets.map(({ element }) => readKit(element));
 
-    expect(records.map((row) => row.page)).toEqual([0, 1]);
-    expect(records[0].parts[0].cuts).toEqual([1]);
-    expect(records[1].id).toEqual(records[0].id);
-    expect(records[1].parts[0].cuts).toEqual([0]);
+    expect(records).toMatchObject([
+      { page: 0, parts: [{ cuts: [1] }] },
+      { id: records[0].id, page: 1, parts: [{ cuts: [0] }] },
+    ]);
   });
 
   test('rolls back all pages if one of the hidden layers is unavailable', async () => {
@@ -213,7 +227,7 @@ describe('importRecipeBuild', () => {
     ]);
 
     const [back, , front, first] = mockCreateLayer.mock.results.map(({ value }) => value.layer as SVGGElement);
-    const record = JSON.parse(first.getAttribute('data-recipe-kit')!);
+    const record = readKit(first);
 
     expect(front.getAttribute('data-recipe-marks')).toBe(record.id + '/0');
     expect(back.getAttribute('data-recipe-marks')).toBe(record.id + '/1');

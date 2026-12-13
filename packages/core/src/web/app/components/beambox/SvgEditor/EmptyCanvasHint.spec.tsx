@@ -17,6 +17,7 @@ import { DialogContext } from '@core/app/contexts/DialogContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { markFreshDocument, retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
+import { queryRequired } from '@mocks/queryRequired';
 
 import EmptyCanvasHint from './EmptyCanvasHint';
 import { useKeyboardShapeHintStore } from './keyboardShapeHintStore';
@@ -114,8 +115,8 @@ describe('EmptyCanvasHint', () => {
           <svg id="canvasBackground"><svg id="previewSvg"></svg></svg>
           <svg id="svgcontent"><g class="layer"><title>Layer 1</title><filter id="f"></filter></g></svg>
         </svg>`;
-      layer = document.querySelector('g.layer');
-      previewSvg = document.querySelector('#previewSvg');
+      layer = queryRequired<SVGGElement>(document, 'g.layer');
+      previewSvg = queryRequired<SVGSVGElement>(document, '#previewSvg');
     });
 
     afterEach(() => {

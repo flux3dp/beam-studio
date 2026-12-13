@@ -5,8 +5,7 @@ import { fireEvent, render } from '@testing-library/react';
 import { create } from 'zustand';
 
 import { setStorage } from '@mocks/@core/app/stores/storageStore';
-
-jest.mock('@core/helpers/is-dev', () => () => true);
+import { queryRequired } from '@mocks/queryRequired';
 
 const getFontOfPostscriptName = jest.fn();
 
@@ -172,34 +171,30 @@ describe('settings/Editor', () => {
     ]);
     expect(container).toMatchSnapshot();
 
-    // Test SettingSelect controls - order is now (Workarea -> Text -> Performance):
-    // Workarea: [0] default-units, [1] model
-    // Text: [2] font-family, [3] font-style, [4] font-convert
-    // Performance: [5] image_downsampling
-    const selectControls = container.querySelectorAll('.select-control');
+    const input = (id: string) => queryRequired<HTMLInputElement>(container, '#' + id);
 
     // Default units select
-    fireEvent.change(selectControls[0], { target: { value: 'inches' } });
+    fireEvent.change(input('set-default-units'), { target: { value: 'inches' } });
     expect(mockSetConfig).toHaveBeenCalledTimes(1);
     expect(mockSetConfig).toHaveBeenNthCalledWith(1, 'default-units', 'inches');
     mockSetConfig.mockClear();
 
     // Model select Promark Safe
-    fireEvent.change(selectControls[1], { target: { value: 'fpm1_safe' } });
+    fireEvent.change(input('set-default-model'), { target: { value: 'fpm1_safe' } });
     expect(mockSetPreference).toHaveBeenCalledTimes(2);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'model', 'fpm1');
     expect(mockSetPreference).toHaveBeenNthCalledWith(2, 'model-annotation', { fpm1: { safe: true } });
     mockSetPreference.mockClear();
 
     // Model select
-    fireEvent.change(selectControls[1], { target: { value: 'fbm1' } });
+    fireEvent.change(input('set-default-model'), { target: { value: 'fbm1' } });
     expect(mockSetPreference).toHaveBeenCalledTimes(2);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'model', 'fbm1');
     expect(mockSetPreference).toHaveBeenNthCalledWith(2, 'model-annotation', {});
     mockSetPreference.mockClear();
 
     // Font family select - should use setConfig for deferred update
-    fireEvent.change(selectControls[2], { target: { value: 'Apple LiSung' } });
+    fireEvent.change(input('set-default-font-family'), { target: { value: 'Apple LiSung' } });
     expect(mockSetConfig).toHaveBeenCalledTimes(1);
     expect(mockSetConfig).toHaveBeenNthCalledWith(1, 'default-font', {
       family: 'Apple LiSung',
@@ -209,7 +204,7 @@ describe('settings/Editor', () => {
     expect(container).toMatchSnapshot();
     mockSetConfig.mockClear();
 
-    fireEvent.change(selectControls[2], { target: { value: 'Courier' } });
+    fireEvent.change(input('set-default-font-family'), { target: { value: 'Courier' } });
     expect(mockSetConfig).toHaveBeenCalledTimes(1);
     expect(mockSetConfig).toHaveBeenNthCalledWith(1, 'default-font', {
       family: 'Courier',
@@ -225,7 +220,7 @@ describe('settings/Editor', () => {
       postscriptName: 'Courier-Bold',
       style: 'Bold',
     });
-    fireEvent.change(selectControls[3], { target: { value: 'Courier-Bold' } });
+    fireEvent.change(input('set-default-font-style'), { target: { value: 'Courier-Bold' } });
     expect(mockSetConfig).toHaveBeenCalledTimes(1);
     expect(mockSetConfig).toHaveBeenNthCalledWith(1, 'default-font', {
       family: 'Courier',
@@ -236,119 +231,116 @@ describe('settings/Editor', () => {
     mockSetConfig.mockClear();
 
     // Font convert select
-    fireEvent.change(selectControls[4], { target: { value: '2.0' } });
+    fireEvent.change(input('font-convert'), { target: { value: '2.0' } });
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'font-convert', '2.0');
     mockSetPreference.mockClear();
 
     // Image downsampling select
-    fireEvent.change(selectControls[5], { target: { value: true } });
+    fireEvent.change(input('set-bitmap-quality'), { target: { value: true } });
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'image_downsampling', true);
     mockSetPreference.mockClear();
 
-    const switchControls = container.querySelectorAll('.switch-control');
-    const standardToolbar = container.querySelector('#standard-toolbar');
-
-    expect(container.querySelector('#arrange-buttons')).toBeDisabled();
-    fireEvent.click(standardToolbar);
+    expect(input('arrange-buttons')).toBeDisabled();
+    fireEvent.click(input('standard-toolbar'));
     expect(mockSetPreference).toHaveBeenCalledWith('standard_toolbar', true);
     mockSetPreference.mockClear();
 
     // layer_color_bar: the mocked store answers false, so the switch is off and turns on
-    fireEvent.click(container.querySelector('#layer-color-bar-switch'));
+    fireEvent.click(input('layer-color-bar-switch'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'layer_color_bar', true);
     mockSetPreference.mockClear();
 
     // show_guides (starts as true, toggle to false)
-    fireEvent.click(switchControls[0]);
+    fireEvent.click(input('set-guide'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'show_guides', false);
     mockSetPreference.mockClear();
 
     // auto-switch-tab
-    fireEvent.click(switchControls[4]);
+    fireEvent.click(input('auto-switch-tab'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'auto-switch-tab', true);
     mockSetPreference.mockClear();
 
     // continuous_drawing
-    fireEvent.click(switchControls[5]);
+    fireEvent.click(input('set-continuous-drawing'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'continuous_drawing', true);
     mockSetPreference.mockClear();
 
     // enable-custom-backlash
-    fireEvent.click(switchControls[6]);
+    fireEvent.click(input('set-enable-custom-backlash'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'enable-custom-backlash', true);
     mockSetPreference.mockClear();
 
     // enable-uv-print-file
-    fireEvent.click(switchControls[7]);
+    fireEvent.click(input('set-enable-uv-print-file'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'enable-uv-print-file', true);
     mockSetPreference.mockClear();
 
     // print-advanced-mode
-    fireEvent.click(switchControls[8]);
+    fireEvent.click(input('print-advanced-mode'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'print-advanced-mode', true);
     mockSetPreference.mockClear();
 
     // use-real-boundary
-    fireEvent.click(switchControls[9]);
+    fireEvent.click(input('use-real-boundary'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'use-real-boundary', true);
     mockSetPreference.mockClear();
 
     // crop-task-thumbnail
-    fireEvent.click(switchControls[10]);
+    fireEvent.click(input('crop-task-thumbnail'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'crop-task-thumbnail', true);
     mockSetPreference.mockClear();
 
     // font-substitute
-    fireEvent.click(switchControls[11]);
+    fireEvent.click(input('font-substitue'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'font-substitute', true);
     mockSetPreference.mockClear();
 
     // anti-aliasing
-    fireEvent.click(switchControls[12]);
+    fireEvent.click(input('set-anti-aliasing'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'anti-aliasing', true);
     mockSetPreference.mockClear();
 
     // simplify_clipper_path
-    fireEvent.click(switchControls[13]);
+    fireEvent.click(input('set-simplify-clipper-path'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'simplify_clipper_path', true);
     mockSetPreference.mockClear();
 
     // path-engine (switch, not select - toggles between 'swiftray' and 'fluxghost')
-    fireEvent.click(switchControls[14]);
+    fireEvent.click(input('path-engine'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'path-engine', 'fluxghost');
     mockSetPreference.mockClear();
 
-    const preprocessing = container.querySelector('#svg-preprocessing');
+    const preprocessing = input('svg-preprocessing');
 
     expect(preprocessing).not.toBeChecked();
-    expect(preprocessing?.parentElement).toHaveTextContent('Some SVG files may look slightly different after import.');
+    expect(preprocessing.parentElement).toHaveTextContent('Some SVG files may look slightly different after import.');
     fireEvent.click(preprocessing);
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenCalledWith('svg-preprocessing', true);
     mockSetPreference.mockClear();
 
     // Test XYItem controls (guide axis)
-    fireEvent.change(container.querySelector('#set-guide-axis-x'), { target: { value: 1 } });
+    fireEvent.change(input('set-guide-axis-x'), { target: { value: 1 } });
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'guide_x0', 1);
     mockSetPreference.mockClear();
 
-    fireEvent.change(container.querySelector('#set-guide-axis-y'), { target: { value: 2 } });
+    fireEvent.change(input('set-guide-axis-y'), { target: { value: 2 } });
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'guide_y0', 2);
     mockSetPreference.mockClear();
@@ -362,7 +354,7 @@ describe('settings/Editor', () => {
     mockGetPreference.mockImplementation((key) => (key === 'layer_color_bar' ? undefined : defaults(key)));
 
     const unset = renderEditor();
-    const control = unset.container.querySelector('#layer-color-bar-switch');
+    const control = queryRequired<HTMLInputElement>(unset.container, '#layer-color-bar-switch');
 
     expect(unset.container).toHaveTextContent('id:layer-color-bar-switchlabel:Layer Color Bar');
     expect(control).toBeChecked();
@@ -371,7 +363,7 @@ describe('settings/Editor', () => {
     unset.unmount();
 
     mockGetPreference.mockImplementation((key) => (key === 'layer_color_bar' ? false : defaults(key)));
-    expect(renderEditor().container.querySelector('#layer-color-bar-switch')).not.toBeChecked();
+    expect(queryRequired<HTMLInputElement>(renderEditor().container, '#layer-color-bar-switch')).not.toBeChecked();
   });
 
   test('bitmap quality and text converter options say what they are', () => {

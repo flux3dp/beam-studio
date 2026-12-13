@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, within } from '@testing-library/react';
 
 import { setStorage } from '@core/app/stores/storageStore';
 
@@ -119,11 +119,10 @@ jest.mock('@core/app/actions/dialog-controller', () => ({
 
 import ArrayModal, { resetArraySessionConfig } from './ArrayModal';
 
-const getValue = (container: HTMLElement, key: string) =>
-  (container.querySelector(`[data-testid="${key}"]`) as HTMLInputElement).value;
+const getValue = (container: HTMLElement, key: string) => within(container).getByTestId<HTMLInputElement>(key).value;
 
 const setValue = (container: HTMLElement, key: string, value: string) =>
-  fireEvent.change(container.querySelector(`[data-testid="${key}"]`), { target: { value } });
+  fireEvent.change(within(container).getByTestId(key), { target: { value } });
 
 const getConfirmButton = (getByText: (text: string) => HTMLElement) =>
   getByText('Create').closest('button') as HTMLButtonElement;
@@ -197,8 +196,8 @@ describe('ArrayModal', () => {
     test('keeps values typed earlier in the session, including 0', () => {
       const { container, unmount } = render(<ArrayModal onClose={jest.fn()} />);
 
-      fireEvent.change(container.querySelector('[data-testid="dx"]'), { target: { value: '0' } });
-      fireEvent.change(container.querySelector('[data-testid="dy"]'), { target: { value: '10' } });
+      setValue(container, 'dx', '0');
+      setValue(container, 'dy', '10');
       unmount();
 
       mockGetBBoxFromElements.mockReturnValue({ height: 50, width: 50, x: 0, y: 0 });
@@ -212,7 +211,7 @@ describe('ArrayModal', () => {
     test('derives fresh values when the unit changed since', () => {
       const { container, unmount } = render(<ArrayModal onClose={jest.fn()} />);
 
-      fireEvent.change(container.querySelector('[data-testid="dx"]'), { target: { value: '0' } });
+      setValue(container, 'dx', '0');
       unmount();
       setStorage('default-units', 'inches');
 
@@ -460,7 +459,7 @@ describe('ArrayModal', () => {
       expect(getValue(container, 'center-y')).toBe('105');
       expect(getValue(container, 'start-angle')).toBe('0');
       expect(getValue(container, 'end-angle')).toBe('360');
-      expect((container.querySelector('[data-testid="array-rotate-copies"]') as HTMLInputElement).checked).toBe(true);
+      expect(within(container).getByTestId('array-rotate-copies')).toBeChecked();
     });
 
     test('does not remember the mode between openings', () => {
@@ -480,7 +479,7 @@ describe('ArrayModal', () => {
       switchToCircular(getByText);
       setValue(container, 'count', '5');
       setValue(container, 'end-angle', '180');
-      fireEvent.click(container.querySelector('[data-testid="array-rotate-copies"]')!);
+      fireEvent.click(within(container).getByTestId('array-rotate-copies'));
 
       await act(async () => {
         await getLatestGeneratePreview()();

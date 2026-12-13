@@ -3,6 +3,7 @@ import React from 'react';
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
+import { queryRequired } from '@mocks/queryRequired';
 
 const mockSetState = jest.fn();
 
@@ -67,7 +68,7 @@ const renderCurve = () =>
 
 // click the curve at x = 100; the plot sits at (0, 0) in jsdom, so this adds the point (100, 100) on the diagonal
 const addPointOnDiagonal = (container: HTMLElement) => {
-  const invisiblePath = container.querySelectorAll('path')[1];
+  const invisiblePath = queryRequired(container, 'svg.curve-control-svg path[stroke="transparent"]');
 
   fireEvent.click(invisiblePath, { clientX: 100, clientY: 155 });
 };
@@ -123,8 +124,8 @@ describe('test Curve', () => {
     addPointOnDiagonal(container);
 
     // drag the new middle point up and release: starts a preview that is still pending
-    const svg = container.querySelector('svg.curve-control-svg');
-    const middlePoint = container.querySelectorAll('rect')[1];
+    const svg = queryRequired<SVGSVGElement>(container, 'svg.curve-control-svg');
+    const middlePoint = queryRequired(svg, 'rect[x="97"][y="152"]');
 
     fireEvent.mouseDown(middlePoint, { clientX: 100, clientY: 155 });
     fireEvent.mouseMove(svg, { clientX: 100, clientY: 135 });

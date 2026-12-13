@@ -2,6 +2,9 @@ import React from 'react';
 
 import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
+import i18n from '@core/helpers/i18n';
+import storage from '@core/implementations/storage';
+
 const mockPopUp = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: any[]) => mockPopUp(...args) }));
@@ -10,7 +13,7 @@ jest.mock('@core/app/actions/dialog-controller', () => ({
   isIdExist: jest.fn(),
   popDialogById: jest.fn(),
 }));
-jest.mock('@core/app/lang', () => ({ supportedLangs: { en: 'English' } }));
+jest.mock('@core/app/lang', () => ({ getLang: () => i18n.lang, supportedLangs: { en: 'English' } }));
 
 const mockUseIsMobile = jest.fn();
 
@@ -44,15 +47,18 @@ const mockEraseForReset = jest.fn();
 jest.mock('@core/helpers/browserCopies/service', () => ({ eraseForReset: () => mockEraseForReset() }));
 
 // The wording belongs to the language files; what is checked here is how it is laid out
-const mockLang = {
+const language = jest.replaceProperty(i18n, 'lang', {
+  ...i18n.lang,
   browser_copies: {
+    ...i18n.lang.browser_copies,
     clear_failed: "Couldn't clear copies. Try again.",
     reset_notice: 'Reset will also remove drafts and recent copies kept in this browser.',
     retry: 'Retry',
   },
-  image_edit_panel: { discard: 'Discard', keep_editing: 'Keep editing' },
-  my_assets: { reset_consequence: 'Reset also removes the library.' },
+  image_edit_panel: { ...i18n.lang.image_edit_panel, discard: 'Discard', keep_editing: 'Keep editing' },
+  my_assets: { ...i18n.lang.my_assets, reset_consequence: 'Reset also removes the library.' },
   settings: {
+    ...i18n.lang.settings,
     apply_failed: 'Couldn’t save all settings.',
     cancel: 'Cancel',
     caption: 'Settings',
@@ -60,30 +66,20 @@ const mockLang = {
     confirm_reset: 'Reset Beam Studio?\nThis clears everything.\nThis cannot be undone.',
     discard_unapplied_changes: 'Discard unapplied changes?',
     done: 'Apply',
-    groups: { connection: 'Connection' },
+    groups: { ...i18n.lang.settings.groups, connection: 'Connection' },
     reset_now: 'Reset Beam Studio',
   },
-  topbar: { menu: { preferences: 'Preferences' } },
-};
+  topbar: { ...i18n.lang.topbar, menu: { ...i18n.lang.topbar.menu, preferences: 'Preferences' } },
+});
 
-const mockGetActiveLang = jest.fn(() => 'en');
-const mockSetActiveLang = jest.fn();
+const mockGetActiveLang = jest.spyOn(i18n, 'getActiveLang');
+const mockClearAllExceptIP = jest.spyOn(storage, 'clearAllExceptIP');
 
-jest.mock('@core/helpers/i18n', () => ({
-  getActiveLang: () => mockGetActiveLang(),
-  get lang() {
-    return mockLang;
-  },
-  setActiveLang: (...args: any[]) => mockSetActiveLang(...args),
-}));
-
-jest.mock('@core/helpers/useI18n', () => () => mockLang);
-
-const mockClearAllExceptIP = jest.fn();
-
-jest.mock('@core/implementations/storage', () => ({
-  clearAllExceptIP: (...args: any[]) => mockClearAllExceptIP(...args),
-}));
+afterAll(() => {
+  language.restore();
+  mockGetActiveLang.mockRestore();
+  mockClearAllExceptIP.mockRestore();
+});
 
 const mockHasChanges = jest.fn(() => false);
 const mockResetChanges = jest.fn();
@@ -406,7 +402,7 @@ describe('test SettingsModal close and apply', () => {
     mockResetChanges.mockClear();
     alert.callbacks[0]();
     expect(mockResetChanges).toHaveBeenCalledTimes(1);
-    expect(mockSetActiveLang).toHaveBeenCalledWith('en');
+    expect(i18n.setActiveLang).toHaveBeenCalledWith('en');
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -456,8 +452,8 @@ describe('test SettingsModal close and apply', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
   test('a value corrected by the press on Apply keeps Preferences open once', () => {
-    const { getByText } = render(<SettingsModal onClose={onClose} />);
-    const apply = getByText('Apply').closest('button');
+    const { getByRole } = render(<SettingsModal onClose={onClose} />);
+    const apply = getByRole('button', { name: 'Apply' });
 
     // the press blurs the field being edited, which corrects its value
     fireEvent.pointerDown(apply);
@@ -474,8 +470,8 @@ describe('test SettingsModal close and apply', () => {
   });
 
   test('a correction shown before Apply was pressed does not stop it', () => {
-    const { getByText } = render(<SettingsModal onClose={onClose} />);
-    const apply = getByText('Apply').closest('button');
+    const { getByRole } = render(<SettingsModal onClose={onClose} />);
+    const apply = getByRole('button', { name: 'Apply' });
 
     // Enter or Tab corrected the field earlier; its note is already on screen
     useApplyGuardStore.getState().reportCorrection();

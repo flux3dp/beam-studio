@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
 import i18n from '@core/helpers/i18n';
+import { queryRequired } from '@mocks/queryRequired';
 
 const isElemFillable = jest.fn();
 const calcElemFilledInfo = jest.fn();
@@ -33,13 +34,6 @@ import InFillBlock from './InFillBlock';
 
 const tOption = i18n.lang.beambox.right_panel.object_panel.option_panel;
 
-const hover = async (elem: Element) => {
-  await act(async () => {
-    fireEvent.mouseEnter(elem);
-    await new Promise((resolve) => setTimeout(resolve, 200));
-  });
-};
-
 describe('should render correctly', () => {
   afterEach(() => {
     jest.resetAllMocks();
@@ -53,11 +47,11 @@ describe('should render correctly', () => {
     });
     document.body.innerHTML = '<div id="flux" />';
 
-    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} />);
+    const { container } = render(<InFillBlock elems={[queryRequired(document, '#flux')]} />);
 
     expect(container).toMatchSnapshot();
     expect(isElemFillable).toHaveBeenCalledTimes(1);
-    expect(isElemFillable).toHaveBeenNthCalledWith(1, document.getElementById('flux'));
+    expect(isElemFillable).toHaveBeenNthCalledWith(1, queryRequired(document, '#flux'));
     expect(calcElemFilledInfo).not.toHaveBeenCalled();
   });
 
@@ -69,22 +63,22 @@ describe('should render correctly', () => {
     });
     document.body.innerHTML = '<div id="flux" />';
 
-    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} />);
+    const { container } = render(<InFillBlock elems={[queryRequired(document, '#flux')]} />);
 
     expect(container).toMatchSnapshot();
 
-    const switchBtn = container.querySelector('button');
+    const switchBtn = screen.getByRole('switch');
 
     fireEvent.click(switchBtn);
     expect(container).toMatchSnapshot();
     expect(setElemsUnfill).not.toHaveBeenCalled();
     expect(setElemsFill).toHaveBeenCalledTimes(1);
-    expect(setElemsFill).toHaveBeenNthCalledWith(1, [document.getElementById('flux')]);
+    expect(setElemsFill).toHaveBeenNthCalledWith(1, [queryRequired(document, '#flux')]);
 
     fireEvent.click(switchBtn);
     expect(container).toMatchSnapshot();
     expect(setElemsUnfill).toHaveBeenCalledTimes(1);
-    expect(setElemsUnfill).toHaveBeenNthCalledWith(1, [document.getElementById('flux')]);
+    expect(setElemsUnfill).toHaveBeenNthCalledWith(1, [queryRequired(document, '#flux')]);
     expect(setElemsFill).toHaveBeenCalledTimes(1);
   });
 
@@ -96,8 +90,8 @@ describe('should render correctly', () => {
     }));
     document.body.innerHTML = '<div id="flux1" /><div id="flux2" />';
 
-    const elem1 = document.getElementById('flux1');
-    const elem2 = document.getElementById('flux2');
+    const elem1 = queryRequired(document, '#flux1');
+    const elem2 = queryRequired(document, '#flux2');
     const { container } = render(<InFillBlock elems={[elem1, elem2]} />);
 
     expect(container).toMatchSnapshot();
@@ -114,8 +108,8 @@ describe('should render correctly', () => {
     }));
     document.body.innerHTML = '<div id="flux" /><div id="flux2" />';
 
-    const elem1 = document.getElementById('flux');
-    const elem2 = document.getElementById('flux2');
+    const elem1 = queryRequired(document, '#flux');
+    const elem2 = queryRequired(document, '#flux2');
     const { container } = render(<InFillBlock elems={[elem1, elem2]} />);
 
     expect(container).toMatchSnapshot();
@@ -126,7 +120,7 @@ describe('should render correctly', () => {
     expect(calcElemFilledInfo).toHaveBeenNthCalledWith(1, elem1);
     expect(calcElemFilledInfo).toHaveBeenNthCalledWith(2, elem2);
 
-    const switchBtn = container.querySelector('button');
+    const switchBtn = screen.getByRole('checkbox');
 
     expect(switchBtn).toHaveAttribute('aria-checked', 'mixed');
 
@@ -154,7 +148,7 @@ describe('should render correctly', () => {
     calcElemFilledInfo.mockReturnValue(filledInfo);
     document.body.innerHTML = `<svg><${tagName} id="flux" /></svg>`;
 
-    const { getByRole } = render(<InFillBlock elems={[document.getElementById('flux')]} />);
+    const { getByRole } = render(<InFillBlock elems={[queryRequired(document, '#flux')]} />);
 
     expect(getByRole(expected === 'mixed' ? 'checkbox' : 'switch', { name: tOption.fill })).toHaveAttribute(
       'aria-checked',
@@ -167,13 +161,13 @@ describe('should render correctly', () => {
     calcElemFilledInfo.mockReturnValue({ isAllFilled: false, isAnyFilled: false });
     document.body.innerHTML = '<div id="flux" />';
 
-    render(<InFillBlock elems={[document.getElementById('flux')]} />);
+    render(<InFillBlock elems={[queryRequired(document, '#flux')]} />);
 
     const button = screen.getByRole('switch', { name: tOption.fill });
 
     expect(button).not.toHaveAttribute('title');
     expect(button).toHaveAttribute('aria-description', tOption.fill_desc);
-    await hover(button.parentElement!);
+    fireEvent.mouseEnter(button);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(tOption.fill_desc);
   });
 
@@ -182,11 +176,8 @@ describe('should render correctly', () => {
     calcElemFilledInfo.mockReturnValue({ isAllFilled: true, isAnyFilled: true });
     document.body.innerHTML = '<div id="flux" />';
 
-    render(<InFillBlock elems={[document.getElementById('flux')]} />);
-    await act(async () => {
-      fireEvent.focus(screen.getByRole('switch', { name: tOption.fill }));
-      await new Promise((resolve) => setTimeout(resolve, 200));
-    });
+    render(<InFillBlock elems={[queryRequired(document, '#flux')]} />);
+    fireEvent.focus(screen.getByRole('switch', { name: tOption.fill }));
     expect(await screen.findByRole('tooltip')).toHaveTextContent(tOption.fill_desc);
   });
 
@@ -195,13 +186,13 @@ describe('should render correctly', () => {
     calcElemFilledInfo.mockReturnValue({ isAllFilled: true, isAnyFilled: true });
     document.body.innerHTML = '<div id="flux" />';
 
-    render(<InFillBlock elems={[document.getElementById('flux')]} label={tOption.text_infill} />);
+    render(<InFillBlock elems={[queryRequired(document, '#flux')]} label={tOption.text_infill} />);
 
     const switchBtn = screen.getByRole('switch', { name: tOption.text_infill });
 
     expect(switchBtn).toBeChecked();
     expect(switchBtn).toHaveAttribute('aria-description', tOption.fill_desc);
-    await hover(switchBtn.parentElement!);
+    fireEvent.mouseEnter(switchBtn);
     expect(await screen.findByRole('tooltip')).toHaveTextContent(tOption.fill_desc);
   });
 
@@ -213,22 +204,22 @@ describe('should render correctly', () => {
     });
     document.body.innerHTML = '<div id="flux" />';
 
-    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} label="Infill" />);
+    const { container } = render(<InFillBlock elems={[queryRequired(document, '#flux')]} label="Infill" />);
 
     expect(container).toMatchSnapshot();
 
-    const switchBtn = container.querySelector('button');
+    const switchBtn = screen.getByRole('switch');
 
     fireEvent.click(switchBtn);
     expect(container).toMatchSnapshot();
     expect(setElemsUnfill).not.toHaveBeenCalled();
     expect(setElemsFill).toHaveBeenCalledTimes(1);
-    expect(setElemsFill).toHaveBeenNthCalledWith(1, [document.getElementById('flux')]);
+    expect(setElemsFill).toHaveBeenNthCalledWith(1, [queryRequired(document, '#flux')]);
 
     fireEvent.click(switchBtn);
     expect(container).toMatchSnapshot();
     expect(setElemsUnfill).toHaveBeenCalledTimes(1);
-    expect(setElemsUnfill).toHaveBeenNthCalledWith(1, [document.getElementById('flux')]);
+    expect(setElemsUnfill).toHaveBeenNthCalledWith(1, [queryRequired(document, '#flux')]);
     expect(setElemsFill).toHaveBeenCalledTimes(1);
   });
 });
@@ -248,7 +239,7 @@ describe('text variant', () => {
     calcElemFilledInfo.mockReturnValue(filledInfo);
     document.body.innerHTML = '<div id="flux" />';
 
-    render(<InFillBlock elems={[document.getElementById('flux')]} variant="text" />);
+    render(<InFillBlock elems={[queryRequired(document, '#flux')]} variant="text" />);
 
     const button = screen.getByRole('button', { name: tOption.fill });
 
@@ -267,7 +258,7 @@ describe('text variant', () => {
     document.body.innerHTML = '<div id="flux" />';
 
     const { container } = render(
-      <InFillBlock elems={[document.getElementById('flux')]} label={tOption.path_infill} variant="text" />,
+      <InFillBlock elems={[queryRequired(document, '#flux')]} label={tOption.path_infill} variant="text" />,
     );
 
     expect(screen.getByRole('switch', { name: tOption.path_infill })).toBeChecked();
@@ -280,10 +271,10 @@ describe('text variant', () => {
     calcElemFilledInfo.mockReturnValue({ isAllFilled: false, isAnyFilled: false });
     document.body.innerHTML = '<div id="flux" />';
 
-    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} variant="text" />);
+    const { container } = render(<InFillBlock elems={[queryRequired(document, '#flux')]} variant="text" />);
 
     expect(container.querySelector('#infill')).toHaveTextContent(tOption.fill);
-    fireEvent.click(container.querySelector('#infill')!);
+    fireEvent.click(queryRequired(container, '#infill'));
     expect(setElemsFill).toHaveBeenCalledTimes(1);
   });
 });
@@ -302,7 +293,7 @@ describe('should render correctly in mobile', () => {
     });
     document.body.innerHTML = '<div id="flux" />';
 
-    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} id="mock-infill-id" />);
+    const { container } = render(<InFillBlock elems={[queryRequired(document, '#flux')]} id="mock-infill-id" />);
 
     expect(container).toMatchSnapshot();
   });
@@ -315,11 +306,11 @@ describe('should render correctly in mobile', () => {
     });
     document.body.innerHTML = '<div id="flux" />';
 
-    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} />);
+    const { container } = render(<InFillBlock elems={[queryRequired(document, '#flux')]} />);
 
     expect(container).toMatchSnapshot();
     expect(isElemFillable).toHaveBeenCalledTimes(1);
-    expect(isElemFillable).toHaveBeenNthCalledWith(1, document.getElementById('flux'));
+    expect(isElemFillable).toHaveBeenNthCalledWith(1, queryRequired(document, '#flux'));
     expect(calcElemFilledInfo).not.toHaveBeenCalled();
   });
 
@@ -331,34 +322,40 @@ describe('should render correctly in mobile', () => {
     });
     document.body.innerHTML = '<div id="flux" />';
 
-    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} />);
+    const { container } = render(<InFillBlock elems={[queryRequired(document, '#flux')]} />);
 
     expect(container).toMatchSnapshot();
 
-    const switchBtn = container.querySelector('button');
+    const switchBtn = screen.getByRole('switch');
 
     fireEvent.click(switchBtn);
     expect(container).toMatchSnapshot();
     expect(setElemsUnfill).not.toHaveBeenCalled();
     expect(setElemsFill).toHaveBeenCalledTimes(1);
-    expect(setElemsFill).toHaveBeenNthCalledWith(1, [document.getElementById('flux')]);
+    expect(setElemsFill).toHaveBeenNthCalledWith(1, [queryRequired(document, '#flux')]);
 
     fireEvent.click(switchBtn);
     expect(container).toMatchSnapshot();
     expect(setElemsUnfill).toHaveBeenCalledTimes(1);
-    expect(setElemsUnfill).toHaveBeenNthCalledWith(1, [document.getElementById('flux')]);
+    expect(setElemsUnfill).toHaveBeenNthCalledWith(1, [queryRequired(document, '#flux')]);
     expect(setElemsFill).toHaveBeenCalledTimes(1);
   });
 
-  test('no tooltip on mobile', async () => {
+  test('no tooltip on mobile', () => {
     isElemFillable.mockReturnValue(true);
     calcElemFilledInfo.mockReturnValue({ isAllFilled: false, isAnyFilled: false });
     document.body.innerHTML = '<div id="flux" />';
 
-    const { container } = render(<InFillBlock elems={[document.getElementById('flux')]} />);
+    const { container } = render(<InFillBlock elems={[queryRequired(document, '#flux')]} />);
 
-    await hover(container.firstElementChild!);
-    expect(screen.queryByRole('tooltip')).toBeNull();
-    expect(screen.queryByText(tOption.fill_desc)).toBeNull();
+    jest.useFakeTimers();
+    try {
+      fireEvent.mouseEnter(queryRequired(container, '.row'));
+      act(() => jest.advanceTimersByTime(200));
+      expect(screen.queryByRole('tooltip')).toBeNull();
+      expect(screen.queryByText(tOption.fill_desc)).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

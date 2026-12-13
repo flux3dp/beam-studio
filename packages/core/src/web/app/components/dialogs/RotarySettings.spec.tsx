@@ -1,9 +1,10 @@
 import React, { act } from 'react';
 
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { RotaryType } from '@core/app/constants/addOn';
 import i18n from '@core/helpers/i18n';
+import { queryRequired } from '@mocks/queryRequired';
 
 import RotarySettings from './RotarySettings';
 
@@ -60,6 +61,8 @@ jest.mock('@core/app/actions/canvas/innerEngravingMode', () => ({
 }));
 
 const mockOnClose = jest.fn();
+const getRotarySwitch = () => screen.getByRole('switch', { name: i18n.lang.beambox.document_panel.rotary_mode });
+const getDiameterInput = () => screen.getByLabelText(i18n.lang.rotary_settings.object_diameter);
 
 describe('test RotarySettings', () => {
   beforeEach(() => {
@@ -78,8 +81,8 @@ describe('test RotarySettings', () => {
     });
 
     const enableRotaryAndSave = (baseElement: Element) => {
-      fireEvent.click(baseElement.querySelector('#rotary_mode')!);
-      fireEvent.click(baseElement.querySelector('.ant-btn-primary')!);
+      fireEvent.click(getRotarySwitch());
+      fireEvent.click(queryRequired(baseElement, '.ant-btn-primary'));
     };
 
     test('asks, switches the mode off, then saves', async () => {
@@ -129,8 +132,8 @@ describe('test RotarySettings', () => {
 
       const { baseElement } = render(<RotarySettings onClose={mockOnClose} />);
 
-      fireEvent.click(baseElement.querySelector('#rotary_mode')!);
-      fireEvent.click(baseElement.querySelector('.ant-btn-primary')!);
+      fireEvent.click(getRotarySwitch());
+      fireEvent.click(queryRequired(baseElement, '.ant-btn-primary'));
       expect(mockAskModeSwitch).not.toHaveBeenCalled();
       expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ rotary_mode: false }));
       expect(mockOnClose).toHaveBeenCalledTimes(1);
@@ -145,12 +148,12 @@ describe('test RotarySettings', () => {
 
   test('disabled and enabled fields', () => {
     const { baseElement, getByText } = render(<RotarySettings onClose={mockOnClose} />);
-    const segControl = baseElement.querySelector('#rotary_type');
-    const chuckDiameter = baseElement.querySelector('#object_diameter');
-    const circumference = baseElement.querySelector('#circumference');
-    const mirrorCheckbox = baseElement.querySelector('#mirror');
-    const extendCheckbox = baseElement.querySelector('#extend');
-    const scaleSelect = baseElement.querySelector('#scale');
+    const segControl = queryRequired(baseElement, '#rotary_type');
+    const chuckDiameter = getDiameterInput();
+    const circumference = queryRequired(baseElement, '#circumference');
+    const mirrorCheckbox = queryRequired(baseElement, '#mirror');
+    const extendCheckbox = queryRequired(baseElement, '#extend');
+    const scaleSelect = queryRequired(baseElement, '#scale');
 
     expect(segControl).toHaveClass('ant-segmented-disabled');
     expect(chuckDiameter).toHaveAttribute('disabled');
@@ -159,7 +162,7 @@ describe('test RotarySettings', () => {
     expect(extendCheckbox.parentNode).toHaveClass('ant-checkbox-disabled');
     expect(scaleSelect).toHaveAttribute('disabled');
 
-    const rotaryMode = baseElement.querySelector('#rotary_mode');
+    const rotaryMode = getRotarySwitch();
 
     fireEvent.click(rotaryMode);
     expect(segControl).not.toHaveClass('ant-segmented-disabled');
@@ -178,20 +181,20 @@ describe('test RotarySettings', () => {
 
   test('save settings', () => {
     const { baseElement, getByText } = render(<RotarySettings onClose={mockOnClose} />);
-    const rotaryMode = baseElement.querySelector('#rotary_mode');
+    const rotaryMode = getRotarySwitch();
     const chuckSegmentSelector = getByText('Chuck');
-    const chuckDiameter = baseElement.querySelector('#object_diameter');
-    const extendCheckbox = baseElement.querySelector('#extend');
-    const scaleSelect = baseElement.querySelector('#scale');
+    const chuckDiameter = getDiameterInput();
+    const extendCheckbox = queryRequired(baseElement, '#extend');
+    const scaleSelect = queryRequired(baseElement, '#scale');
 
     fireEvent.click(rotaryMode);
     fireEvent.click(chuckSegmentSelector);
     fireEvent.change(chuckDiameter, { target: { value: 10 } });
     fireEvent.click(extendCheckbox);
     act(() => fireEvent.mouseDown(scaleSelect));
-    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="2"]'));
+    fireEvent.click(queryRequired(baseElement, '.rc-virtual-list [title="2"]'));
 
-    const saveButton = baseElement.querySelector('.ant-btn-primary');
+    const saveButton = queryRequired(baseElement, '.ant-btn-primary');
 
     fireEvent.click(saveButton);
     expect(mockUpdate).toHaveBeenCalledTimes(1);
@@ -223,14 +226,14 @@ describe('test RotarySettings', () => {
 
     expect(baseElement).toMatchSnapshot();
 
-    const rotaryMode = baseElement.querySelector('#rotary_mode');
+    const rotaryMode = getRotarySwitch();
     const chuckSegmentSelector = getByText('Chuck');
-    const chuckDiameter = baseElement.querySelector('#object_diameter');
-    const splitSize = baseElement.querySelector('#split');
-    const overlapSize = baseElement.querySelector('#overlap');
-    const mirrorCheckbox = baseElement.querySelector('#mirror');
-    const extendCheckbox = baseElement.querySelector('#extend');
-    const scaleSelect = baseElement.querySelector('#scale');
+    const chuckDiameter = getDiameterInput();
+    const splitSize = queryRequired(baseElement, '#split');
+    const overlapSize = queryRequired(baseElement, '#overlap');
+    const mirrorCheckbox = queryRequired(baseElement, '#mirror');
+    const extendCheckbox = queryRequired(baseElement, '#extend');
+    const scaleSelect = queryRequired(baseElement, '#scale');
 
     fireEvent.click(rotaryMode);
     fireEvent.click(chuckSegmentSelector);
@@ -240,9 +243,9 @@ describe('test RotarySettings', () => {
     fireEvent.click(mirrorCheckbox);
     fireEvent.click(extendCheckbox);
     act(() => fireEvent.mouseDown(scaleSelect));
-    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="2"]'));
+    fireEvent.click(queryRequired(baseElement, '.rc-virtual-list [title="2"]'));
 
-    const saveButton = baseElement.querySelector('.ant-btn-primary');
+    const saveButton = queryRequired(baseElement, '.ant-btn-primary');
 
     fireEvent.click(saveButton);
     expect(mockUpdate).toHaveBeenCalledTimes(1);
@@ -289,13 +292,13 @@ describe('test RotarySettings', () => {
     test('rotary on with Roller points to Chuck, and Chuck enables the fields', () => {
       const { baseElement, getByText, queryByText } = render(<RotarySettings onClose={mockOnClose} />);
 
-      fireEvent.click(baseElement.querySelector('#rotary_mode'));
+      fireEvent.click(getRotarySwitch());
       expect(getByText('Select Chuck to enter the object diameter or circumference.')).toBeInTheDocument();
-      expect(baseElement.querySelector('#object_diameter')).toHaveAttribute('disabled');
+      expect(getDiameterInput()).toHaveAttribute('disabled');
 
       fireEvent.click(getByText('Chuck'));
       expect(queryByText('Select Chuck to enter the object diameter or circumference.')).not.toBeInTheDocument();
-      expect(baseElement.querySelector('#object_diameter')).not.toHaveAttribute('disabled');
+      expect(getDiameterInput()).not.toHaveAttribute('disabled');
       expect(baseElement.querySelector('#rotary_type')).not.toHaveAttribute('aria-describedby');
     });
 
@@ -320,16 +323,16 @@ describe('test RotarySettings', () => {
       });
 
       test('the type switch and its hint use the names from the language file', () => {
-        const { baseElement, getByText, queryByText } = render(<RotarySettings onClose={mockOnClose} />);
+        const { getByText, queryByText } = render(<RotarySettings onClose={mockOnClose} />);
 
-        fireEvent.click(baseElement.querySelector('#rotary_mode'));
+        fireEvent.click(getRotarySwitch());
         expect(getByText('滾輪式')).toBeInTheDocument();
         expect(getByText('選取「夾爪式」即可輸入物件直徑或圓周。')).toBeInTheDocument();
         expect(queryByText('Roller')).not.toBeInTheDocument();
         expect(queryByText('Chuck')).not.toBeInTheDocument();
 
         fireEvent.click(getByText('夾爪式'));
-        expect(baseElement.querySelector('#object_diameter')).not.toHaveAttribute('disabled');
+        expect(getDiameterInput()).not.toHaveAttribute('disabled');
       });
 
       test('a roller-only model shows the translated name', () => {
@@ -343,17 +346,17 @@ describe('test RotarySettings', () => {
     });
 
     test('keeps the typed diameter across type and rotary toggles', () => {
-      const { baseElement, getByText } = render(<RotarySettings onClose={mockOnClose} />);
+      const { getByText } = render(<RotarySettings onClose={mockOnClose} />);
 
-      fireEvent.click(baseElement.querySelector('#rotary_mode'));
+      fireEvent.click(getRotarySwitch());
       fireEvent.click(getByText('Chuck'));
-      fireEvent.change(baseElement.querySelector('#object_diameter'), { target: { value: 12 } });
+      fireEvent.change(getDiameterInput(), { target: { value: 12 } });
       fireEvent.click(getByText('Roller'));
-      fireEvent.click(baseElement.querySelector('#rotary_mode'));
-      fireEvent.click(baseElement.querySelector('#rotary_mode'));
+      fireEvent.click(getRotarySwitch());
+      fireEvent.click(getRotarySwitch());
       fireEvent.click(getByText('Chuck'));
 
-      expect(baseElement.querySelector('#object_diameter')).toHaveValue('12');
+      expect(getDiameterInput()).toHaveValue('12');
     });
   });
 });

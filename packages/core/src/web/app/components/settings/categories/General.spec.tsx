@@ -1,6 +1,8 @@
 import React from 'react';
 
 import { fireEvent, render, waitFor } from '@testing-library/react';
+
+import { queryRequired } from '@mocks/queryRequired';
 import { create } from 'zustand';
 
 jest.mock('@core/helpers/svg-preprocessing/revision', () => ({ revision: 'test-revision', wasmVersion: '2.1.2' }));
@@ -97,23 +99,21 @@ describe('should render correctly', () => {
     // the job history limit sits in General, on desktop and web alike
     expect(mockRetentionSetting).toHaveBeenCalled();
 
-    const selectControl = container.querySelector('.select-control');
+    const selectControl = queryRequired<HTMLInputElement>(container, '#select-lang');
 
     fireEvent.change(selectControl, { target: { value: 'de' } });
     expect(changeActiveLang).toHaveBeenCalledTimes(1);
 
-    const switchControls = container.querySelectorAll('.switch-control');
-
-    fireEvent.click(switchControls[0]);
+    fireEvent.click(queryRequired<HTMLInputElement>(container, '#set-auto-update'));
     expect(mockSetConfig).toHaveBeenCalledTimes(1);
     expect(mockSetConfig).toHaveBeenNthCalledWith(1, 'auto_check_update', true);
 
-    fireEvent.click(switchControls[1]);
+    fireEvent.click(queryRequired<HTMLInputElement>(container, '#set-notifications'));
     await waitFor(() => expect(mockSetConfig).toHaveBeenCalledTimes(2));
     expect(mockRequestPermission).toHaveBeenCalledTimes(1);
     expect(mockSetConfig).toHaveBeenNthCalledWith(2, 'notification', true);
 
-    fireEvent.click(switchControls[2]);
+    fireEvent.click(queryRequired<HTMLInputElement>(container, '#set-show-banners'));
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'show_banners', true);
   });
@@ -154,7 +154,7 @@ describe('should render correctly', () => {
 
     const { container } = render(<General changeActiveLang={jest.fn()} supportedLangs={supportedLangs} />);
 
-    fireEvent.click(container.querySelector('#set-notifications'));
+    fireEvent.click(queryRequired<HTMLInputElement>(container, '#set-notifications'));
     await waitFor(() => expect(mockRequestPermission).toHaveBeenCalledTimes(1));
     // a blocked permission leaves the switch off and says why
     await waitFor(() => expect(mockOpenMessage).toHaveBeenCalledTimes(1));
@@ -164,7 +164,7 @@ describe('should render correctly', () => {
     expect(mockSetConfig).not.toHaveBeenCalledWith('notification', true);
 
     mockRequestPermission.mockResolvedValue('granted');
-    fireEvent.click(container.querySelector('#set-notifications'));
+    fireEvent.click(queryRequired<HTMLInputElement>(container, '#set-notifications'));
     await waitFor(() => expect(mockSetConfig).toHaveBeenCalledWith('notification', true));
     expect(mockRequestPermission).toHaveBeenCalledTimes(2);
     expect(mockOpenMessage).toHaveBeenCalledTimes(1);
@@ -176,7 +176,7 @@ describe('should render correctly', () => {
 
     const { container } = render(<General changeActiveLang={jest.fn()} supportedLangs={supportedLangs} />);
 
-    fireEvent.click(container.querySelector('#set-notifications'));
+    fireEvent.click(queryRequired<HTMLInputElement>(container, '#set-notifications'));
     expect(mockSetConfig).toHaveBeenCalledWith('notification', false);
     expect(mockRequestPermission).not.toHaveBeenCalled();
     mockGetConfig.mockReset();
@@ -230,10 +230,10 @@ describe('should render correctly', () => {
       window.localStorage.setItem('appearance-dev', 'true');
 
       const { container } = render(<General changeActiveLang={jest.fn()} supportedLangs={supportedLangs} />);
-      const row = container.querySelector('#appearance-row');
+      const row = queryRequired(container, '#appearance-row');
 
       expect(row).toBeInTheDocument();
-      expect(row!.previousElementSibling).toContainElement(container.querySelector('#select-lang'));
+      expect(row.previousElementSibling).toContainElement(queryRequired<HTMLInputElement>(container, '#select-lang'));
     });
   });
 });

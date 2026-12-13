@@ -2,6 +2,8 @@ import * as React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { queryRequired } from '@mocks/queryRequired';
+
 import InputLightbox from './InputLightbox';
 
 const mockOnSubmit = jest.fn();
@@ -14,7 +16,7 @@ describe('test InputLightbox', () => {
   });
 
   it('should trigger onSubmit when file is selected and input events are triggered', () => {
-    const { baseElement, getByText } = render(
+    const { baseElement, getByRole } = render(
       <InputLightbox
         caption="Firmware upload (*.bin / *.fxfw)"
         confirmText="UPLOAD"
@@ -31,19 +33,14 @@ describe('test InputLightbox', () => {
     expect(baseElement).toMatchSnapshot();
 
     // Select the input element
-    const input = baseElement.querySelector('input') as HTMLInputElement;
+    const input = queryRequired<HTMLInputElement>(baseElement, 'input[type="file"]');
 
-    // Mock the files getter
-    const filesGetter = jest.spyOn(input, 'files', 'get');
     const mockFile = new File(['mock-file'], 'mock-file');
 
-    filesGetter.mockReturnValue([mockFile] as any);
-
-    // Fire a keyup event to simulate user interaction
-    fireEvent.keyUp(input, { code: 'Enter', key: 'Enter' });
+    fireEvent.keyUp(input, { code: 'Enter', key: 'Enter', target: { files: [mockFile] } });
 
     // Ensure that the "UPLOAD" button is enabled after input interaction
-    const uploadButton = getByText('UPLOAD').closest('button');
+    const uploadButton = getByRole('button', { name: 'UPLOAD' });
 
     expect(uploadButton).not.toBeDisabled();
 
@@ -57,7 +54,7 @@ describe('test InputLightbox', () => {
   });
 
   it('should render correctly when type is password', () => {
-    const { baseElement, getByText } = render(
+    const { baseElement, getByRole } = render(
       <InputLightbox
         caption="ABCDE requires a password"
         confirmText="CONNECT"
@@ -71,9 +68,11 @@ describe('test InputLightbox', () => {
     );
 
     expect(baseElement).toMatchSnapshot();
-    fireEvent.change(baseElement.querySelector('input'), { target: { value: 'pAssw0rd' } });
+    fireEvent.change(queryRequired<HTMLInputElement>(baseElement, 'input[type="password"]'), {
+      target: { value: 'pAssw0rd' },
+    });
     expect(mockOnSubmit).not.toHaveBeenCalled();
-    fireEvent.click(getByText('CONNECT'));
+    fireEvent.click(getByRole('button', { name: 'CONNECT' }));
     expect(mockOnSubmit).toHaveBeenCalledTimes(1);
     expect(mockOnSubmit).toHaveBeenLastCalledWith('pAssw0rd');
     expect(mockOnClose).toHaveBeenCalledTimes(1);
@@ -97,20 +96,22 @@ describe('test InputLightbox', () => {
       );
 
     const chooseFile = (input: HTMLInputElement, name: string) => {
-      jest.spyOn(input, 'files', 'get').mockReturnValue([new File(['x'], name)] as any);
-      fireEvent.change(input);
+      fireEvent.change(input, { target: { files: [new File(['x'], name)] } });
     };
 
     it('rejects a file with another extension and keeps Upload disabled', () => {
-      const { baseElement, getByText } = renderFileInput({ accept: '.bin', fileError: 'Choose a .bin firmware file.' });
-      const input = baseElement.querySelector('input') as HTMLInputElement;
+      const { baseElement, getByRole, getByText } = renderFileInput({
+        accept: '.bin',
+        fileError: 'Choose a .bin firmware file.',
+      });
+      const input = queryRequired<HTMLInputElement>(baseElement, 'input[type="file"]');
 
       expect(input).toHaveAttribute('accept', '.bin');
 
       chooseFile(input, 'a.txt');
 
       const error = getByText('Choose a .bin firmware file.');
-      const uploadButton = getByText('UPLOAD').closest('button');
+      const uploadButton = getByRole('button', { name: 'UPLOAD' });
 
       expect(uploadButton).toBeDisabled();
       expect(input.getAttribute('aria-describedby')).toContain(error.id);
@@ -121,17 +122,17 @@ describe('test InputLightbox', () => {
     });
 
     it('accepts the extension in any case', () => {
-      const { baseElement, getByText, queryByText } = renderFileInput({
+      const { baseElement, getByRole, queryByText } = renderFileInput({
         accept: '.bin',
         fileError: 'Choose a .bin firmware file.',
       });
-      const input = baseElement.querySelector('input') as HTMLInputElement;
+      const input = queryRequired<HTMLInputElement>(baseElement, 'input[type="file"]');
 
       chooseFile(input, 'A.BIN');
 
       expect(queryByText('Choose a .bin firmware file.')).not.toBeInTheDocument();
 
-      const uploadButton = getByText('UPLOAD').closest('button');
+      const uploadButton = getByRole('button', { name: 'UPLOAD' });
 
       expect(uploadButton).not.toBeDisabled();
       fireEvent.click(uploadButton);
@@ -140,14 +141,14 @@ describe('test InputLightbox', () => {
     });
 
     it('without accept any file is taken, as before', () => {
-      const { baseElement, getByText } = renderFileInput({});
-      const input = baseElement.querySelector('input') as HTMLInputElement;
+      const { baseElement, getByRole } = renderFileInput({});
+      const input = queryRequired<HTMLInputElement>(baseElement, 'input[type="file"]');
 
       expect(input).not.toHaveAttribute('accept');
       expect(input).not.toHaveAttribute('aria-describedby');
 
       chooseFile(input, 'a.txt');
-      expect(getByText('UPLOAD').closest('button')).not.toBeDisabled();
+      expect(getByRole('button', { name: 'UPLOAD' })).not.toBeDisabled();
     });
   });
 });

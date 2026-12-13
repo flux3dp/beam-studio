@@ -37,16 +37,13 @@ jest.mock('@core/app/icons/layer-panel/LayerPanelIcons', () => {
   const icon = (name: string) => (props: React.SVGProps<SVGSVGElement>) => <svg data-icon={name} {...props} />;
 
   return {
-    __esModule: true,
-    default: {
-      Infrared: icon('infrared'),
-      Laser: icon('laser'),
-      Print: icon('print'),
-      Ref: icon('ref'),
-      UvPrint: icon('uvPrint'),
-      UvVarnish: icon('uvVarnish'),
-      UvWhiteInk: icon('uvWhiteInk'),
-    },
+    Infrared: icon('infrared'),
+    Laser: icon('laser'),
+    Print: icon('print'),
+    Ref: icon('ref'),
+    UvPrint: icon('uvPrint'),
+    UvVarnish: icon('uvVarnish'),
+    UvWhiteInk: icon('uvWhiteInk'),
   };
 });
 
@@ -86,9 +83,9 @@ describe('test ModuleBlock', () => {
     mockGetLayerElementByName.mockReturnValue(mockLayerElem);
     useLayerStore.setState({ selectedLayers: ['layer1'] });
 
-    const { baseElement, getByText } = render(<ModuleBlock />);
+    const { baseElement, getByRole, getByText } = render(<ModuleBlock />);
 
-    fireEvent.mouseDown(baseElement.querySelector('.ant-select-selector'));
+    fireEvent.mouseDown(getByRole('combobox'));
     fireEvent.click(getByText('20W Diode Laser'));
     expect(mockChangeLayersModule).toHaveBeenCalledTimes(1);
     expect(mockChangeLayersModule).toHaveBeenCalledWith(
@@ -113,10 +110,10 @@ describe('test ModuleBlock', () => {
       LayerModule.LASER_1064,
     ]);
 
-    const { baseElement } = render(<ModuleBlock />);
+    const { baseElement, getByRole } = render(<ModuleBlock />);
 
     expect(baseElement.querySelector('.ant-select-selection-item svg')).toHaveAttribute('data-icon', 'print');
-    fireEvent.mouseDown(baseElement.querySelector('.ant-select-selector'));
+    fireEvent.mouseDown(getByRole('combobox'));
 
     const optionIcons = Array.from(baseElement.querySelectorAll('.ant-select-item-option svg'));
 

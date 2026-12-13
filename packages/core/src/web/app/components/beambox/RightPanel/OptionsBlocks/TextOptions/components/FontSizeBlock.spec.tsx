@@ -5,6 +5,7 @@ import { fireEvent, render, waitFor } from '@testing-library/react';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import i18n from '@core/helpers/i18n';
+import { queryRequired } from '@mocks/queryRequired';
 
 const mockGetFontSize = jest.fn();
 const mockSetFontSize = jest.fn();
@@ -47,7 +48,7 @@ const setIsInch = (isInch: boolean) => (useStorageStore as any).getState().updat
 
 const tOptionPanel = i18n.lang.beambox.right_panel.object_panel.option_panel;
 
-const getInput = (container: HTMLElement) => container.querySelector('input#font_size') as HTMLInputElement;
+const getInput = (container: HTMLElement) => queryRequired<HTMLInputElement>(container, 'input#font_size');
 
 const typeAndBlur = (input: HTMLInputElement, value: string) => {
   fireEvent.focus(input);
@@ -89,9 +90,8 @@ describe('FontSizeBlock', () => {
 
     expect(input).toBe(getInput(container));
 
-    const hint = document.getElementById(input.getAttribute('aria-describedby'));
-
-    expect(hint).toHaveTextContent(tOptionPanel.font_size_hint);
+    expect(input).toHaveAttribute('aria-describedby');
+    expect(input).toHaveAccessibleDescription(tOptionPanel.font_size_hint);
   });
 
   test('should write back an inch entry in canvas units', () => {

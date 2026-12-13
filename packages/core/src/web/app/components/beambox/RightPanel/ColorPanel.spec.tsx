@@ -4,6 +4,7 @@ import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
+import { queryRequired } from '@mocks/queryRequired';
 
 const mockSetIsColorPreviewing = jest.fn();
 
@@ -139,7 +140,7 @@ describe('test ColorPanel', () => {
 
   test('set stroke width should work', () => {
     const { container } = render(<ColorPanel elem={mockElem as any} />);
-    const input = container.querySelector('#stroke-width');
+    const input = queryRequired<HTMLInputElement>(container, '#stroke-width');
 
     fireEvent.change(input, { target: { value: '2' } });
     expect(mockChangeSelectedAttribute).toHaveBeenCalledTimes(1);
@@ -219,7 +220,7 @@ describe('test ColorPanel mobile', () => {
     });
     expect(container).toMatchSnapshot();
     act(() => {
-      fireEvent.click(container.querySelector('div.color.large>div'));
+      fireEvent.click(queryRequired(container, 'div.color.large>div'));
     });
     expect(container).toMatchSnapshot();
     act(() => {
@@ -236,7 +237,7 @@ describe('test ColorPanel mobile', () => {
       fireEvent.click(getByText('Stroke'));
     });
 
-    const input = container.querySelector('input');
+    const input = queryRequired(container, 'input');
 
     fireEvent.change(input, { target: { value: '2' } });
     expect(mockChangeSelectedAttribute).toHaveBeenCalledTimes(1);
@@ -253,7 +254,7 @@ describe('test ColorPanel mobile', () => {
       fireEvent.click(getByText('Infill'));
     });
     act(() => {
-      fireEvent.click(container.querySelector('div.color.large>div'));
+      fireEvent.click(queryRequired(container, 'div.color.large>div'));
     });
     expect(mockSetMouseMode).toHaveBeenCalledTimes(1);
     expect(mockSetMouseMode).toHaveBeenNthCalledWith(1, 'preview_color');
@@ -306,7 +307,7 @@ describe('test ColorPanel mobile', () => {
       fireEvent.click(getByText('Stroke'));
     });
     act(() => {
-      fireEvent.click(container.querySelector('div.color.large>div'));
+      fireEvent.click(queryRequired(container, 'div.color.large>div'));
     });
     expect(mockSetMouseMode).toHaveBeenCalledTimes(1);
     expect(mockSetMouseMode).toHaveBeenNthCalledWith(1, 'preview_color');
@@ -343,7 +344,7 @@ describe('test ColorPanel mobile', () => {
     });
     expect(queryByRole('button', { name: 'Back' })).not.toBeInTheDocument();
     act(() => {
-      fireEvent.click(container.querySelector('div.color.large>div'));
+      fireEvent.click(queryRequired(container, 'div.color.large>div'));
     });
     act(() => {
       fireEvent.click(getByRole('button', { name: 'Back' }));

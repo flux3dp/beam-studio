@@ -124,12 +124,12 @@ describe('SvgNestButtons', () => {
   });
 
   test('opens a setup panel with 2 mm spacing and rotation allowed, without arranging', () => {
-    const { container, getByLabelText } = render(<SvgNestButtons onClose={jest.fn()} />);
+    const { getByLabelText } = render(<SvgNestButtons onClose={jest.fn()} />);
 
     expect(mockDraggableModalProps).toHaveBeenLastCalledWith(
       expect.objectContaining({ mask: false, title: 'Smart Nest', wrapClassName: 'pass-through', yRef: 'bottom' }),
     );
-    expect((container.querySelector('[data-testid="spacing"]') as HTMLInputElement).value).toBe('2');
+    expect(getByLabelText('Spacing')).toHaveValue('2');
     expect(getByLabelText('Spacing')).toHaveAttribute('data-testid', 'spacing');
     expect(getByLabelText('Allow rotation')).toBeChecked();
     expect(mockNestElements).not.toHaveBeenCalled();
@@ -148,10 +148,10 @@ describe('SvgNestButtons', () => {
   });
 
   test('passes a single orientation when rotation is off, and allows zero spacing', async () => {
-    const { container, getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+    const { getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
 
     fireEvent.click(getByLabelText('Allow rotation'));
-    fireEvent.change(container.querySelector('[data-testid="spacing"]'), { target: { value: '0' } });
+    fireEvent.change(getByLabelText('Spacing'), { target: { value: '0' } });
     await act(async () => {
       fireEvent.click(getByText('Start'));
     });
@@ -159,9 +159,9 @@ describe('SvgNestButtons', () => {
   });
 
   test('disables Start for an invalid spacing', () => {
-    const { container, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+    const { getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
 
-    fireEvent.change(container.querySelector('[data-testid="spacing"]'), { target: { value: '-1' } });
+    fireEvent.change(getByLabelText('Spacing'), { target: { value: '-1' } });
     expect(getByText('Enter a spacing of 0 or greater.')).toBeInTheDocument();
     expect(getByText('Start').closest('button')).toBeDisabled();
     expect(getByText('Done').closest('button')).not.toBeDisabled();
@@ -169,18 +169,18 @@ describe('SvgNestButtons', () => {
 
   test('locks the settings while running and Stop unlocks them', async () => {
     const onClose = jest.fn();
-    const { container, getByLabelText, getByText } = render(<SvgNestButtons onClose={onClose} />);
+    const { getByLabelText, getByText } = render(<SvgNestButtons onClose={onClose} />);
 
     await act(async () => {
       fireEvent.click(getByText('Start'));
     });
-    expect(container.querySelector('[data-testid="spacing"]')).toBeDisabled();
+    expect(getByLabelText('Spacing')).toBeDisabled();
     expect(getByLabelText('Allow rotation')).toBeDisabled();
 
     fireEvent.click(getByText('Stop'));
     expect(mockStop).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
-    expect(container.querySelector('[data-testid="spacing"]')).not.toBeDisabled();
+    expect(getByLabelText('Spacing')).not.toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
 
     fireEvent.click(getByText('Done'));

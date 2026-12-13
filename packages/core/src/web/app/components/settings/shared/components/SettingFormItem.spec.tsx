@@ -135,8 +135,11 @@ describe('SettingFormItem help', () => {
 
     const link = getByRole('button', { name: 'Visit Help Center' });
 
-    expect(button.getAttribute('aria-controls')).toBeTruthy();
-    expect(document.getElementById(button.getAttribute('aria-controls'))).toContainElement(link);
+    const controlsId = button.getAttribute('aria-controls');
+
+    if (!controlsId) throw new Error('Expected the help button to reference its open popover');
+
+    expect(document.getElementById(controlsId)).toContainElement(link);
     expect(link).toHaveAccessibleDescription('Opens outside Beam Studio');
 
     fireEvent.click(link);

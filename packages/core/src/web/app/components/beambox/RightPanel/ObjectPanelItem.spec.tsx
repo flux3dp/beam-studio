@@ -3,6 +3,8 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
+import { setStorage } from '@core/app/stores/storageStore';
+import { queryRequired } from '@mocks/queryRequired';
 import { ObjectPanelContextProvider } from './contexts/ObjectPanelContext';
 
 const mockOnClick1 = jest.fn();
@@ -35,13 +37,6 @@ const mockActions = [
   { icon: <span>mock icon 1</span>, label: 'mock action 1', onClick: mockOnClick1 },
   { disabled: true, icon: <span>mock icon 2</span>, label: 'mock action 2', onClick: mockOnClick2 },
 ];
-
-const mockUseStorageStore = jest.fn();
-const mockStorage = { isInch: false };
-
-jest.mock('@core/app/stores/storageStore', () => ({
-  useStorageStore: mockUseStorageStore,
-}));
 
 import ObjectPanelItem from './ObjectPanelItem';
 
@@ -113,8 +108,7 @@ describe('should render correctly', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     useScreenStore.setState({ isMobile: true });
-    mockUseStorageStore.mockImplementation((selector?) => (selector ? selector(mockStorage) : mockStorage));
-    mockStorage.isInch = false;
+    setStorage('default-units', 'mm');
   });
 
   test('divider', () => {
@@ -152,9 +146,9 @@ describe('should render correctly', () => {
 
       expect(container).toMatchSnapshot();
       expect(mockOnClick1).toHaveBeenCalledTimes(0);
-      fireEvent.click(container.querySelector('div.object-panel-item'));
+      fireEvent.click(queryRequired(container, 'div.object-panel-item'));
       expect(mockOnClick1).toHaveBeenCalledTimes(1);
-      expect(container.querySelector('div.object-panel-item')).toHaveClass('active');
+      expect(queryRequired(container, 'div.object-panel-item')).toHaveClass('active');
     });
   });
 
@@ -185,7 +179,7 @@ describe('should render correctly', () => {
         </ObjectPanelContextProvider>,
       );
 
-      fireEvent.click(container.querySelector('div.object-panel-item'));
+      fireEvent.click(queryRequired(container, 'div.object-panel-item'));
       expect(baseElement).toMatchSnapshot();
       expect(mockOnClick1).toHaveBeenCalledTimes(0);
       fireEvent.click(getByText('mock action 1'));
@@ -194,7 +188,7 @@ describe('should render correctly', () => {
       await waitFor(() => expect(baseElement.querySelector('div.action')).not.toHaveClass('active'), { timeout: 2000 });
       fireEvent.click(getByText('mock action 2'));
       expect(mockOnClick2).toHaveBeenCalledTimes(0);
-      expect(baseElement.querySelectorAll('div.action')[1]).not.toHaveClass('active');
+      expect(getByText('mock action 2').closest('div.action')).not.toHaveClass('active');
     });
   });
 
@@ -204,9 +198,9 @@ describe('should render correctly', () => {
 
       expect(container).toMatchSnapshot();
 
-      const mask = baseElement.querySelector('div.mask');
-      const objectPanelItem = baseElement.querySelector('div.object-panel-item');
-      const displayBtn = baseElement.querySelector('button.number-item');
+      const mask = queryRequired(baseElement, 'div.mask');
+      const objectPanelItem = queryRequired(baseElement, 'div.object-panel-item');
+      const displayBtn = queryRequired(baseElement, 'button.number-item');
 
       expect(mask).toHaveClass('hide');
       expect(displayBtn).toHaveTextContent('1');
@@ -249,7 +243,7 @@ describe('should render correctly', () => {
       expect(mockUpdateValue).toHaveBeenNthCalledWith(6, 27.53);
       expect(displayBtn).toHaveTextContent('27.53');
 
-      fireEvent.click(baseElement.querySelectorAll('.input-keys button')[11]);
+      fireEvent.click(queryRequired(baseElement, '.input-keys button:has([role="img"])'));
       expect(mockUpdateValue).toHaveBeenCalledTimes(7);
       expect(mockUpdateValue).toHaveBeenNthCalledWith(7, 27.5);
       expect(displayBtn).toHaveTextContent('27.5');
@@ -262,15 +256,15 @@ describe('should render correctly', () => {
     });
 
     test('when unit is inch', async () => {
-      mockStorage.isInch = true;
+      setStorage('default-units', 'inches');
 
       const { baseElement, container, getByText } = render(<MockNumberItem id="mock-number-item-inch" />);
 
       expect(container).toMatchSnapshot();
 
-      const mask = baseElement.querySelector('div.mask');
-      const objectPanelItem = baseElement.querySelector('div.object-panel-item');
-      const displayBtn = baseElement.querySelector('button.number-item');
+      const mask = queryRequired(baseElement, 'div.mask');
+      const objectPanelItem = queryRequired(baseElement, 'div.object-panel-item');
+      const displayBtn = queryRequired(baseElement, 'button.number-item');
 
       expect(mask).toHaveClass('hide');
       expect(displayBtn).toHaveTextContent('0.0394');
@@ -282,7 +276,7 @@ describe('should render correctly', () => {
 
       expect(getByText('.').parentElement).toHaveClass('adm-button-disabled');
       expect(getByText('1').parentElement).toHaveClass('adm-button-disabled');
-      fireEvent.click(baseElement.querySelectorAll('.input-keys button')[11]);
+      fireEvent.click(queryRequired(baseElement, '.input-keys button:has([role="img"])'));
       expect(mockUpdateValue).toHaveBeenCalledTimes(1);
       expect(mockUpdateValue).toHaveBeenNthCalledWith(1, 0.9906);
       expect(displayBtn).toHaveTextContent('0.039');
@@ -308,15 +302,15 @@ describe('should render correctly', () => {
     });
 
     test('when unit is degree', async () => {
-      mockStorage.isInch = true;
+      setStorage('default-units', 'inches');
 
       const { baseElement, container } = render(<MockNumberItem id="mock-number-item-angle" unit="degree" />);
 
       expect(container).toMatchSnapshot();
 
-      const mask = baseElement.querySelector('div.mask');
-      const objectPanelItem = baseElement.querySelector('div.object-panel-item');
-      const displayBtn = baseElement.querySelector('button.number-item');
+      const mask = queryRequired(baseElement, 'div.mask');
+      const objectPanelItem = queryRequired(baseElement, 'div.object-panel-item');
+      const displayBtn = queryRequired(baseElement, 'button.number-item');
 
       expect(mask).toHaveClass('hide');
       expect(displayBtn).toHaveTextContent('1°');
@@ -340,7 +334,7 @@ describe('should render correctly', () => {
 
     test('without opt-in suffix', () => {
       const { baseElement } = render(<MockNumberItem id="mock-number-item-plain" />);
-      const displayBtn = baseElement.querySelector('button.number-item');
+      const displayBtn = queryRequired(baseElement, 'button.number-item');
 
       expect(displayBtn).toHaveTextContent(/^1$/);
       expect(displayBtn).not.toHaveAttribute('aria-label');
@@ -348,22 +342,22 @@ describe('should render correctly', () => {
 
     test('with opt-in suffix', () => {
       const { baseElement, rerender } = render(<MockNumberItem id="mock-number-item-suffix" suffix="em" unit="em" />);
-      const displayBtn = baseElement.querySelector('button.number-item');
+      const displayBtn = queryRequired(baseElement, 'button.number-item');
 
       expect(displayBtn).toHaveTextContent('1em');
       expect(displayBtn.querySelector('[aria-hidden]')).toHaveTextContent('em');
       expect(displayBtn).toHaveAttribute('aria-label', 'mock-label 1 em');
 
       rerender(<MockNumberItem id="mock-number-item-suffix" suffix="×" unit="" valueText={(val) => `${val} times`} />);
-      expect(baseElement.querySelector('button.number-item')).toHaveAttribute('aria-label', 'mock-label 1 times');
+      expect(queryRequired(baseElement, 'button.number-item')).toHaveAttribute('aria-label', 'mock-label 1 times');
     });
 
     test('with opt-in step and hint', () => {
       const { baseElement, getByText, queryByText } = render(
         <MockNumberItem decimal={1} hint="mock-hint" id="mock-number-item-step" step={0.1} />,
       );
-      const objectPanelItem = baseElement.querySelector('div.object-panel-item');
-      const displayBtn = baseElement.querySelector('button.number-item');
+      const objectPanelItem = queryRequired(baseElement, 'div.object-panel-item');
+      const displayBtn = queryRequired(baseElement, 'button.number-item');
 
       expect(queryByText('mock-hint')).toBeNull();
       fireEvent.click(objectPanelItem);
@@ -381,9 +375,9 @@ describe('should render correctly', () => {
 
     test('when decimal is given', async () => {
       const { baseElement, getByText } = render(<MockNumberItem decimal={3} id="mock-number-item-integer" />);
-      const mask = baseElement.querySelector('div.mask');
-      const objectPanelItem = baseElement.querySelector('div.object-panel-item');
-      const displayBtn = baseElement.querySelector('button.number-item');
+      const mask = queryRequired(baseElement, 'div.mask');
+      const objectPanelItem = queryRequired(baseElement, 'div.object-panel-item');
+      const displayBtn = queryRequired(baseElement, 'button.number-item');
 
       expect(mask).toHaveClass('hide');
       expect(displayBtn).toHaveTextContent('1');
@@ -406,9 +400,9 @@ describe('should render correctly', () => {
 
     test('when decimal is 0', async () => {
       const { baseElement, getByText } = render(<MockNumberItem decimal={0} id="mock-number-item-integer" />);
-      const mask = baseElement.querySelector('div.mask');
-      const objectPanelItem = baseElement.querySelector('div.object-panel-item');
-      const displayBtn = baseElement.querySelector('button.number-item');
+      const mask = queryRequired(baseElement, 'div.mask');
+      const objectPanelItem = queryRequired(baseElement, 'div.object-panel-item');
+      const displayBtn = queryRequired(baseElement, 'button.number-item');
 
       expect(mask).toHaveClass('hide');
       expect(displayBtn).toHaveTextContent('1');
@@ -421,9 +415,9 @@ describe('should render correctly', () => {
 
     test('min&max should work', async () => {
       const { baseElement, getByText } = render(<MockNumberItem id="mock-number-item-integer" />);
-      const mask = baseElement.querySelector('div.mask');
-      const objectPanelItem = baseElement.querySelector('div.object-panel-item');
-      const displayBtn = baseElement.querySelector('button.number-item');
+      const mask = queryRequired(baseElement, 'div.mask');
+      const objectPanelItem = queryRequired(baseElement, 'div.object-panel-item');
+      const displayBtn = queryRequired(baseElement, 'button.number-item');
 
       expect(mask).toHaveClass('hide');
       expect(displayBtn).toHaveTextContent('1');
@@ -450,7 +444,7 @@ describe('should render correctly', () => {
         </ObjectPanelContextProvider>,
       );
 
-      fireEvent.click(baseElement.querySelector('div.object-panel-item'));
+      fireEvent.click(queryRequired(baseElement, 'div.object-panel-item'));
       expect(getByText('mock note').closest('.note')).not.toBeNull();
     });
   });
@@ -463,7 +457,7 @@ describe('should render correctly', () => {
     });
 
     test('with multiple options', async () => {
-      mockStorage.isInch = true;
+      setStorage('default-units', 'inches');
 
       const { baseElement, container, getByText } = render(
         <MockSelect
@@ -476,9 +470,9 @@ describe('should render correctly', () => {
 
       expect(container).toMatchSnapshot();
 
-      const mask = baseElement.querySelector('div.mask');
-      const objectPanelItem = baseElement.querySelector('div.object-panel-item');
-      const displayContent = baseElement.querySelector('.selected-content');
+      const mask = queryRequired(baseElement, 'div.mask');
+      const objectPanelItem = queryRequired(baseElement, 'div.object-panel-item');
+      const displayContent = queryRequired(baseElement, '.selected-content');
 
       expect(mask).toHaveClass('hide');
       expect(displayContent).toHaveTextContent('display label 1');
@@ -516,7 +510,7 @@ describe('should render correctly', () => {
         />,
       );
 
-      fireEvent.click(baseElement.querySelector('div.object-panel-item'));
+      fireEvent.click(queryRequired(baseElement, 'div.object-panel-item'));
 
       const description = getByText('mock description');
 
@@ -534,7 +528,7 @@ describe('should render correctly', () => {
         />,
       );
 
-      fireEvent.click(baseElement.querySelector('div.object-panel-item'));
+      fireEvent.click(queryRequired(baseElement, 'div.object-panel-item'));
 
       const option = getByText('option-2').parentElement;
       const reason = getByText('mock reason');

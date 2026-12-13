@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, within } from '@testing-library/react';
 
 import PresetList from './PresetList';
 
@@ -49,8 +49,8 @@ describe('test PresetList', () => {
     const setSelectedPreset = jest.fn();
     const toggleHidePreset = jest.fn();
     const onReorder = jest.fn();
-    const outerRef = { current: null };
-    const { container, getByText } = render(
+    const outerRef = { current: document.createElement('div') };
+    const { container, getByText, getByTitle } = render(
       <PresetList
         displayList={displayList}
         editingValues={editingValues}
@@ -70,8 +70,9 @@ describe('test PresetList', () => {
 
     fireEvent.click(preset1);
     expect(setSelectedPreset).toHaveBeenCalledTimes(1);
-    fireEvent.click(container.querySelectorAll('.eye')[1]);
+    fireEvent.click(within(getByTitle('preset2')).getByRole('button', { name: 'Show/hide in the preset list' }));
     expect(toggleHidePreset).toHaveBeenCalledTimes(1);
+    expect(toggleHidePreset).toHaveBeenCalledWith(presets[1]);
   });
 
   it('should expose the visibility toggle as a keyboard button', () => {
@@ -87,7 +88,7 @@ describe('test PresetList', () => {
         editingValues={{}}
         onReorder={jest.fn()}
         presets={presets}
-        ref={{ current: null }}
+        ref={{ current: document.createElement('div') }}
         selected={presets[0]}
         setSelectedPreset={setSelectedPreset}
         toggleHidePreset={toggleHidePreset}

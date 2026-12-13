@@ -30,7 +30,7 @@ jest.mock('@core/app/actions/progress-caller', () => ({
 }));
 
 const mockOnCancel = jest.fn();
-const mockData = {
+const mockData: IProgressDialog = {
   caption: 'Hello World',
   id: 'progress',
   key: 123,
@@ -41,7 +41,7 @@ const mockData = {
 
 describe('test NonStopProgress', () => {
   it('should render correctly', () => {
-    const { baseElement } = render(<NonStopProgress data={mockData as IProgressDialog} />);
+    const { baseElement } = render(<NonStopProgress data={mockData} />);
 
     expect(baseElement).toMatchSnapshot();
   });
@@ -56,27 +56,27 @@ describe('test NonStopProgress', () => {
     });
 
     it('should show the hint after 10 seconds', () => {
-      const { queryByText } = render(<NonStopProgress data={{ ...mockData, timeout: undefined } as IProgressDialog} />);
+      const { getByText, queryByText } = render(<NonStopProgress data={{ ...mockData, timeout: undefined }} />);
 
       act(() => jest.advanceTimersByTime(9999));
       expect(queryByText('This is taking longer than usual…')).not.toBeInTheDocument();
 
       act(() => jest.advanceTimersByTime(1));
       expect(queryByText('This is taking longer than usual…')).toBeInTheDocument();
-      expect(queryByText('This is taking longer than usual…').parentElement).toHaveAttribute('aria-live', 'polite');
+      expect(getByText('This is taking longer than usual…').parentElement).toHaveAttribute('aria-live', 'polite');
     });
 
     it('shows a given slowHint at once instead of the generic line, also after 10 seconds', () => {
       const hint = 'Check that the USB cable is connected.';
-      const data = { ...mockData, timeout: undefined } as IProgressDialog;
-      const { queryByText, rerender } = render(<NonStopProgress data={data} />);
+      const data = { ...mockData, timeout: undefined };
+      const { getByText, queryByText, rerender } = render(<NonStopProgress data={data} />);
 
       expect(queryByText(hint)).not.toBeInTheDocument();
 
       // set later, as progressCaller.update does
       rerender(<NonStopProgress data={{ ...data, slowHint: hint }} />);
       expect(queryByText(hint)).toBeInTheDocument();
-      expect(queryByText(hint).parentElement).toHaveAttribute('aria-live', 'polite');
+      expect(getByText(hint).parentElement).toHaveAttribute('aria-live', 'polite');
 
       act(() => jest.advanceTimersByTime(10000));
       expect(queryByText(hint)).toBeInTheDocument();
@@ -89,7 +89,7 @@ describe('test NonStopProgress', () => {
     });
 
     it('should clear the timer on unmount', () => {
-      const { unmount } = render(<NonStopProgress data={{ ...mockData, timeout: undefined } as IProgressDialog} />);
+      const { unmount } = render(<NonStopProgress data={{ ...mockData, timeout: undefined }} />);
 
       unmount();
       expect(jest.getTimerCount()).toBe(0);
@@ -98,7 +98,7 @@ describe('test NonStopProgress', () => {
 
   describe('Hide Progress', () => {
     const hint = 'Hiding this window lets the operation continue.';
-    const noCancel = { caption: 'Connecting', id: 'connect', key: 1 } as IProgressDialog;
+    const noCancel = { caption: 'Connecting', id: 'connect', key: 1 };
     const pressEsc = (baseElement: HTMLElement) =>
       fireEvent.keyDown(baseElement.querySelector('.ant-modal-wrap')!, { key: 'Escape', keyCode: 27 });
 

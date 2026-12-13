@@ -25,7 +25,7 @@ describe('test ConfigValueDisplay when type is not panel-item', () => {
 
   test('onChange should work', () => {
     const mockOnChange = jest.fn();
-    const { container } = render(
+    const { getByRole } = render(
       <ConfigValueDisplay
         decimal={2}
         hasMultiValue={false}
@@ -38,7 +38,7 @@ describe('test ConfigValueDisplay when type is not panel-item', () => {
         value={5}
       />,
     );
-    const input = container.querySelector('input');
+    const input = getByRole('textbox');
 
     fireEvent.change(input, { target: { value: '7' } });
     expect(mockOnChange).toHaveBeenCalledTimes(1);
@@ -67,7 +67,7 @@ describe('test ConfigValueDisplay when type is panel-item', () => {
 
   test('onChange should work', () => {
     const mockOnChange = jest.fn();
-    const { container } = render(
+    const { getByRole } = render(
       <ConfigValueDisplay
         decimal={2}
         hasMultiValue={false}
@@ -80,7 +80,7 @@ describe('test ConfigValueDisplay when type is panel-item', () => {
         value={5}
       />,
     );
-    const input = container.querySelector('input');
+    const input = getByRole('textbox');
 
     fireEvent.change(input, { target: { value: '7' } });
     expect(mockOnChange).toHaveBeenCalledTimes(1);
@@ -101,7 +101,7 @@ describe('test ConfigValueDisplay aria-label', () => {
 describe('test ConfigValueDisplay with mixed values', () => {
   test('options: renders a select with no value instead of a dash', () => {
     const mockOnChange = jest.fn();
-    const { container, getByRole } = render(
+    const { container, getByRole, getByTitle } = render(
       <ConfigValueDisplay
         ariaLabel="Speed"
         hasMultiValue
@@ -119,7 +119,7 @@ describe('test ConfigValueDisplay with mixed values', () => {
     expect(container.querySelector('.ant-select-selection-placeholder')).toHaveTextContent('-');
     expect(container.querySelector('.ant-select-selection-item')).toBeNull();
     fireEvent.mouseDown(select);
-    fireEvent.click(document.querySelector('.ant-select-item-option[title="Fast"]'));
+    fireEvent.click(getByTitle('Fast'));
     expect(mockOnChange).toHaveBeenCalledWith(60);
   });
 });

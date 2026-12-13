@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
+import { queryRequired } from '@mocks/queryRequired';
+
 import Prompt from './Prompt';
 
 const mockWrite = jest.fn();
@@ -22,7 +24,7 @@ describe('test Prompt', () => {
   });
 
   test('should render correctly', () => {
-    const { baseElement, getByText } = render(
+    const { baseElement, getByRole, getByText } = render(
       <Prompt caption="New Preset Name" defaultValue="" onCancel={onCancel} onClose={onClose} onYes={onYes} />,
     );
 
@@ -30,7 +32,7 @@ describe('test Prompt', () => {
 
     expect(onYes).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
-    baseElement.querySelector('input').value = 'value';
+    fireEvent.change(getByRole('textbox'), { target: { value: 'value' } });
     fireEvent.click(getByText('OK'));
     expect(onYes).toHaveBeenCalledTimes(1);
     expect(onYes).toHaveBeenLastCalledWith('value');
@@ -43,7 +45,7 @@ describe('test Prompt', () => {
   });
 
   it('should work with confirmValue', () => {
-    const { baseElement, getByText } = render(
+    const { baseElement, getByRole, getByText } = render(
       <Prompt
         caption="New Preset Name"
         confirmValue="value"
@@ -57,13 +59,13 @@ describe('test Prompt', () => {
     expect(baseElement).toMatchSnapshot();
 
     expect(onYes).not.toHaveBeenCalled();
-    baseElement.querySelector('input').value = 'not-value';
+    fireEvent.change(getByRole('textbox'), { target: { value: 'not-value' } });
     fireEvent.click(getByText('OK'));
     expect(onYes).toHaveBeenCalledTimes(1);
     expect(onYes).toHaveBeenLastCalledWith('not-value');
     expect(onClose).not.toHaveBeenCalled();
 
-    baseElement.querySelector('input').value = 'value';
+    fireEvent.change(getByRole('textbox'), { target: { value: 'value' } });
     fireEvent.click(getByText('OK'));
     expect(onYes).toHaveBeenCalledTimes(2);
     expect(onYes).toHaveBeenLastCalledWith('value');
@@ -76,7 +78,7 @@ describe('test Prompt', () => {
   });
 
   it('should work with alertConfigKey', () => {
-    const { baseElement, getByText } = render(
+    const { baseElement, getByRole, getByText } = render(
       <Prompt
         alertConfigKey="skip_svg_version_warning"
         caption="New Preset Name"
@@ -90,16 +92,16 @@ describe('test Prompt', () => {
 
     expect(baseElement).toMatchSnapshot();
 
-    fireEvent.click(baseElement.querySelector('input[type="checkbox"]'));
+    fireEvent.click(getByRole('checkbox'));
     expect(onYes).not.toHaveBeenCalled();
-    baseElement.querySelector('input').value = 'not-value';
+    fireEvent.change(getByRole('textbox'), { target: { value: 'not-value' } });
     fireEvent.click(getByText('OK'));
     expect(onYes).toHaveBeenCalledTimes(1);
     expect(onYes).toHaveBeenLastCalledWith('not-value');
     expect(onClose).not.toHaveBeenCalled();
     expect(mockWrite).not.toHaveBeenCalled();
 
-    baseElement.querySelector('input').value = 'value';
+    fireEvent.change(getByRole('textbox'), { target: { value: 'value' } });
     fireEvent.click(getByText('OK'));
     expect(onYes).toHaveBeenCalledTimes(2);
     expect(onYes).toHaveBeenLastCalledWith('value');
@@ -116,16 +118,16 @@ describe('test Prompt', () => {
   it('should keep the prompt open when onYes returns false', () => {
     onYes.mockReturnValue(false);
 
-    const { baseElement, getByText } = render(
+    const { getByRole, getByText } = render(
       <Prompt caption="Rename" defaultValue="" onCancel={onCancel} onClose={onClose} onYes={onYes} />,
     );
 
-    baseElement.querySelector('input').value = 'taken';
+    fireEvent.change(getByRole('textbox'), { target: { value: 'taken' } });
     fireEvent.click(getByText('OK'));
     expect(onYes).toHaveBeenLastCalledWith('taken');
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.keyDown(baseElement.querySelector('input'), { key: 'Enter' });
+    fireEvent.keyDown(getByRole('textbox'), { key: 'Enter' });
     expect(onYes).toHaveBeenCalledTimes(2);
     expect(onClose).not.toHaveBeenCalled();
 
@@ -138,7 +140,7 @@ describe('test Prompt', () => {
     const { baseElement } = render(
       <Prompt caption="Rename" defaultValue="Layer 1" onClose={onClose} onYes={onYes} selectOnOpen />,
     );
-    const input = baseElement.querySelector('input') as HTMLInputElement;
+    const input = queryRequired<HTMLInputElement>(baseElement, 'input[type="text"]');
 
     await waitFor(() => expect(document.activeElement).toBe(input));
     expect(input.selectionStart).toBe(0);
@@ -147,14 +149,15 @@ describe('test Prompt', () => {
 
   it('should focus the input without selecting by default', async () => {
     const { baseElement } = render(<Prompt caption="Rename" defaultValue="Layer 1" onClose={onClose} onYes={onYes} />);
-    const input = baseElement.querySelector('input') as HTMLInputElement;
+    const input = queryRequired<HTMLInputElement>(baseElement, 'input[type="text"]');
 
     await waitFor(() => expect(document.activeElement).toBe(input));
-    expect(input.selectionEnd - input.selectionStart).toBe(0);
+    expect(input.selectionStart).not.toBeNull();
+    expect(input.selectionEnd).toBe(input.selectionStart);
   });
 
   it('should list rows under a heading only when items are given', () => {
-    const { baseElement, getByRole, queryByRole, rerender } = render(
+    const { getByRole, getByText, queryByRole, rerender } = render(
       <Prompt
         caption="Power Too High"
         listItems={['Cut — 85%', 'Cut — 80%']}
@@ -170,9 +173,7 @@ describe('test Prompt', () => {
     expect(Array.from(list.querySelectorAll('li')).map((li) => li.textContent)).toEqual(['Cut — 85%', 'Cut — 80%']);
     expect(list).toHaveAttribute('tabindex', '0');
     // the list comes before the message
-    expect(list.compareDocumentPosition(baseElement.querySelector('.ant-modal-body p')!)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    expect(list.compareDocumentPosition(getByText('message'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
     rerender(<Prompt caption="Power Too High" listItems={[]} listTitle="title" onClose={onClose} onYes={onYes} />);
     expect(queryByRole('list')).not.toBeInTheDocument();
@@ -180,7 +181,7 @@ describe('test Prompt', () => {
   });
 
   it('should keep the input focused and not save "Don\'t show again" on Cancel', async () => {
-    const { baseElement, getByText } = render(
+    const { getByRole, getByText } = render(
       <Prompt
         alertConfigKey="skip-high-power-confirm"
         caption="Power Too High"
@@ -192,10 +193,10 @@ describe('test Prompt', () => {
         onYes={onYes}
       />,
     );
-    const input = baseElement.querySelector('input.text-input') as HTMLInputElement;
+    const input = getByRole('textbox');
 
     await waitFor(() => expect(document.activeElement).toBe(input));
-    fireEvent.click(baseElement.querySelector('input[type="checkbox"]'));
+    fireEvent.click(getByRole('checkbox'));
     fireEvent.click(getByText('Cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(mockWrite).not.toHaveBeenCalled();

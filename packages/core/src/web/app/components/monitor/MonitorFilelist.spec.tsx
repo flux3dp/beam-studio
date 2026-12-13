@@ -244,7 +244,7 @@ describe('test MonitorFilelist', () => {
       files: ['fa', 'fb', 'fc'],
     });
 
-    const { container } = render(
+    const { getByRole } = render(
       <MonitorContext
         value={
           {
@@ -266,7 +266,7 @@ describe('test MonitorFilelist', () => {
 
     const mockFile1 = new File(['mock-file-1'], 'mock-file.beam');
     const mockFile2 = new File(['mock-file-2'], 'mock-file.fc');
-    const divContainer = container.querySelector('.container');
+    const divContainer = getByRole('listbox');
 
     fireEvent.drop(divContainer, { dataTransfer: { files: [mockFile1] } });
     expect(mockUploadFile).not.toHaveBeenCalled();

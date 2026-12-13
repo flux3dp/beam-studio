@@ -4,6 +4,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 
 import { DEVICE_PICKER_EXITED } from '@core/app/constants/connection-constants';
 import { TabEvents } from '@core/app/constants/ipcEvents';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import i18n from '@core/helpers/i18n';
 
 import communicator from '@core/implementations/communicator';
@@ -44,21 +45,11 @@ jest.mock('@core/app/actions/dialog-controller', () => ({
   showConnectionIssueGuide: (...args) => mockShowConnectionIssueGuide(...args),
 }));
 
-const mockDocumentState = { workarea: 'fbm2' };
-
-jest.mock('@core/app/stores/documentStore', () => {
-  const useDocumentStore = (selector) => selector(mockDocumentState);
-
-  useDocumentStore.getState = () => mockDocumentState;
-
-  return { useDocumentStore };
-});
-
 describe('should render correctly', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     mockRegister.mockReturnValue(mockUnregister);
-    mockDocumentState.workarea = 'fbm2';
+    useDocumentStore.setState({ workarea: 'fbm2' });
   });
 
   test('no devices', () => {
@@ -153,7 +144,7 @@ describe('should render correctly', () => {
   });
 
   describe('second line: model, address, serial, firmware', () => {
-    const renderWith = (devices, selected = null) => {
+    const renderWith = (devices: Array<typeof network>, selected: null | typeof network = null) => {
       mockGetSelectedDevice.mockReturnValue(selected);
 
       const onSelect = jest.fn();
@@ -365,7 +356,7 @@ describe('should render correctly', () => {
     });
 
     test('a Promark document shows only Add Machine…', () => {
-      mockDocumentState.workarea = 'fpm1';
+      useDocumentStore.setState({ workarea: 'fpm1' });
 
       const { getByRole, queryByRole } = render(<DeviceSelector onClose={jest.fn()} onSelect={jest.fn()} />);
 

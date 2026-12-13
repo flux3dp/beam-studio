@@ -24,12 +24,12 @@ import PassThrough from './PassThrough';
 
 describe('PassThrough', () => {
   test('explains the split above the primary button', () => {
-    const { getByTestId, getByText } = render(<PassThrough onClose={jest.fn()} />);
+    const { getByRole, getByTestId, getByText } = render(<PassThrough onClose={jest.fn()} />);
 
     expect(getByText('Passthrough')).toBeInTheDocument();
 
     const hint = getByText('Design layers are split by section on the canvas. Undo restores the original layers.');
-    const button = getByText('Split into Sections').closest('button');
+    const button = getByRole('button', { name: 'Split into Sections' });
 
     expect(getByTestId('footer')).toContainElement(hint);
     expect(button).toHaveAttribute('aria-describedby', hint.id);
