@@ -2,7 +2,23 @@ let mockUuid = 0;
 
 jest.mock('uuid', () => ({ v4: () => `uuid-${(mockUuid += 1)}` }));
 jest.mock('@core/helpers/is-web', () => () => true);
-jest.mock('@core/app/svgedit/currentFileManager', () => ({ getName: () => null, isCloudFile: false }));
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({
+  setHasUnsavedChange: jest.fn(),
+  updateTitle: jest.fn(),
+}));
+jest.mock('@core/helpers/auto-save-helper', () => ({
+  toggleAutoSave: (dirty: boolean) => jest.requireActual('./signals').notifyDirtyChange(dirty),
+}));
+jest.mock('@core/app/actions/alert-caller', () => ({ popUpError: jest.fn() }));
+jest.mock('@core/app/actions/progress-caller', () => ({ openNonstopProgress: jest.fn(), popById: jest.fn() }));
+jest.mock('@core/app/actions/dialog-caller', () => ({ saveToCloud: async () => ({ fileName: 'Uploaded' }) }));
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGAsync: (callback: (globalSVG: unknown) => void) =>
+    callback({
+      Canvas: { getStarted: () => false, pathActions: { hasDrawingPath: () => false }, removeUnusedDefs: jest.fn() },
+    }),
+}));
 
 const mockGenerateBeamBuffer = jest.fn();
 
@@ -17,10 +33,19 @@ jest.mock('@core/helpers/beam-file-helper', () => ({
 }));
 
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { axiosFluxId, getCurrentUser } from '@core/helpers/api/flux-id';
+import { saveToCloud } from '@core/helpers/file/export/handlers/cloud';
 
 import { readBlobBytes } from './bytes';
 import { getWriterSnapshot, initDraftWriter, resetDraftWriterForTesting } from './draftWriter';
-import { captureLocalFile, recordLocalOpen, recordLocalSave, retireAfterCloudSave } from './localFiles';
+import {
+  captureCloudDraft,
+  captureLocalFile,
+  recordLocalOpen,
+  recordLocalSave,
+  retireAfterCloudSave,
+} from './localFiles';
 import { createMemoryBackend } from './memoryBackend';
 import type { MemoryBackend } from './memoryBackend';
 import { chooseRetention, loadBrowserCopies, setBackendForTesting } from './service';
@@ -50,6 +75,7 @@ describe('browser copies of local files', () => {
     backend = createMemoryBackend();
     setBackendForTesting(backend);
     resetDraftWriterForTesting();
+    currentFileManager.clear();
     initDraftWriter();
     await loadBrowserCopies();
   });
@@ -369,11 +395,93 @@ describe('browser copies of local files', () => {
     await writeDraft();
     expect(state().drafts).toHaveLength(1);
 
-    await retireAfterCloudSave();
+    await retireAfterCloudSave(captureCloudDraft());
 
     expect(state().drafts).toEqual([]);
     // earlier local recents stay manageable
     expect(state().recents).toHaveLength(1);
     expect(getWriterSnapshot().draftId).toBeNull();
+  });
+
+  it.each(['unchanged', 'edit', 'replacement'])('delayed first cloud upload with %s', async (mode) => {
+    await chooseRetention('keep');
+    currentFileManager.setFileName('A');
+    currentFileManager.setHasUnsavedChanges(true);
+    await jest.advanceTimersByTimeAsync(2000);
+    await loadBrowserCopies();
+
+    const original = state().drafts[0];
+
+    (getCurrentUser as jest.Mock).mockReturnValue({ email: 'test@example.invalid' });
+
+    let respond!: () => void;
+    const sent = new Promise<void>((started) => {
+      (axiosFluxId.post as jest.Mock).mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            respond = () => resolve({ data: { new_file: 'uuid-A', status: 'ok' }, status: 200 });
+            started();
+          }),
+      );
+    });
+    const upload = saveToCloud();
+
+    await sent;
+    expect(currentFileManager.getName()).toBe('A');
+
+    if (mode === 'replacement') {
+      currentFileManager.clear();
+      currentFileManager.setFileName('B');
+    }
+
+    if (mode !== 'unchanged') {
+      mockGenerateBeamBuffer.mockResolvedValue(Buffer.from(beam(1, 2, 3, 4, 5, 6)));
+      currentFileManager.setHasUnsavedChanges(true);
+      await jest.advanceTimersByTimeAsync(2000);
+      await loadBrowserCopies();
+      expect(state().drafts).toContainEqual(expect.objectContaining({ byteCount: 11 }));
+    }
+
+    const pending = state().drafts;
+
+    respond();
+    await expect(upload).resolves.toBe(mode === 'unchanged');
+    await jest.advanceTimersByTimeAsync(0);
+    await loadBrowserCopies();
+
+    if (mode === 'unchanged') {
+      expect(currentFileManager.getName()).toBe('Uploaded');
+      expect(currentFileManager.getPath()).toBe('uuid-A');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+      expect(state().drafts).toEqual([]);
+
+      return;
+    }
+
+    expect(currentFileManager.getName()).toBe(mode === 'replacement' ? 'B' : 'A');
+    expect(currentFileManager.getPath()).toBeNull();
+    expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+    expect(state().drafts).toEqual(pending);
+
+    if (mode === 'replacement') expect(state().drafts).toContainEqual(original);
+
+    await writeDraft();
+    expect(state().drafts).toContainEqual(
+      expect.objectContaining({ byteCount: 11, revision: mode === 'replacement' ? 2 : 3 }),
+    );
+  });
+
+  it('keeps the active writer when an edit races cloud cleanup after server success', async () => {
+    await chooseRetention('keep');
+    await writeDraft();
+
+    const cleanup = retireAfterCloudSave(captureCloudDraft());
+
+    notifyDirtyChange(true);
+    await cleanup;
+    expect(getWriterSnapshot().draftId).toBe(state().drafts[0].id);
+    await jest.advanceTimersByTimeAsync(2000);
+    await loadBrowserCopies();
+    expect(state().drafts).toEqual([expect.objectContaining({ revision: 2 })]);
   });
 });

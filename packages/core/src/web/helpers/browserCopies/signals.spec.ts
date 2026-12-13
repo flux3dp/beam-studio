@@ -46,6 +46,8 @@ describe('browser copies document signals', () => {
     resume();
     resume();
     expect(isCapturePaused()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith({ type: 'resumed' });
   });
 
   it('nests pauses', () => {
@@ -54,8 +56,11 @@ describe('browser copies document signals', () => {
 
     inner();
     expect(isCapturePaused()).toBe(true);
+    expect(listener).not.toHaveBeenCalled();
     outer();
     expect(isCapturePaused()).toBe(false);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith({ type: 'resumed' });
   });
 
   it('reports a Don’t Save once, on the replacement that completes it', () => {

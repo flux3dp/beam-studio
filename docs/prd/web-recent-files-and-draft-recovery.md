@@ -75,6 +75,10 @@ Code references were checked at `5e5168a7e` on `r5/prd`. Core paths below are re
 1. Work in two tabs, including a duplicate of the first tab. Give each draft different geometry. Reload both after the kept timestamps appear. Neither can overwrite the other's draft. Restoring the same draft twice creates independent working sessions.
 2. Interrupt a large checkpoint or deny the storage transaction. Reopen the prior complete version, see its actual timestamp and keep editing or download the current project. No success timestamp advances on failure.
 3. With the app already available offline, open a complete stored scene with local artwork, edit and recover it. Do the same with IndexedDB blocked, a per-file oversize fixture and an unreadable stored copy. Each produces its specified action below. A fresh offline visit depends on the app itself being available.
+4. Delay the response to Save to Cloud, then edit or undo, or open another document and edit it. Complete the upload. The active title, binding, unsaved indicator and recovery copy stay intact. Repeat for a bound cloud file. A pending close or replacement must stop. Without an intervening change the first upload binds the UUID and retires just the uploaded draft.
+5. After confirming Restore or Open copy, change the current document while the copy is being read or verified. The open cancels and both documents remain available. Retry without editing to complete the open.
+6. Keep a draft, edit again and start a load just before the two-second checkpoint. Let the timer expire while loading, then fail the load. Within two idle seconds after resuming, recovery must hold the second edit without waiting for another change. A successful replacement must never checkpoint the new canvas under the old identity.
+7. Open a valid project A. Try opening B with a truncated image ID, bad image bytes, an unknown block or an invalid embedded 3D payload. A must keep its canvas, file identity, undo history and unsaved state. No recent for B appears. Repeat with a valid numeric image ID and with a legacy header that uses free-form metadata. Both projects should open with their expected artwork.
 
 **D1 — desktop: recover an auto-save backup**
 
@@ -94,6 +98,7 @@ Setup: the desktop app, with Preferences > Auto Save on and **Save Every** set t
    - The notice is left unanswered and the app is quit normally: it is offered again at the next launch, as long as the file still exists (the rotation that keeps the newest five backups can remove it; see open decision 5).
    - Backups already in the folder from a version without this feature are never offered.
    - Beam Studio web shows no such notice; W1–W4 behave as before.
+7. Open `Art.BEAM` or `Art.BVG` through Recent Files, edit and save. The same case-preserved path receives the correct format. Repeat Save and Save As with a delayed write and edit or replace the active document before it finishes. The current path, unsaved indicator and pending backup survive. A save prompt must stay on the current canvas when the write no longer covers it.
 
 ## Must not change
 
@@ -106,26 +111,44 @@ Planned shared touchpoints and direct production callers follow. The new databas
 | `helpers/auto-save-helper.ts`, web dispatch inside `toggleAutoSave` (web: `notifyDirtyChange(start)` instead of returning) | `currentFileManager.setHasUnsavedChanges` — dirty UI and time-estimate invalidation still run. Desktop timers still start once and stop when clean. |
 | Same function | Its `useStorageStore.subscribe` callback — changing the enabled state or interval still restarts the desktop service for dirty documents. |
 | `app/svgedit/operations/import/handleImportFile.ts`, completed local scene open | `app/actions/beambox/svg-editor.ts` (`handleFile`) — retain unsaved-change and mode prompts, native path identity, additive-only rejection, image import, desktop recent update and startup handling. |
-| `helpers/file/export/handlers/save.ts`, local download handoff (`downloadSceneCopy` resolves the Blob; `recordLocalSave` is fire-and-forget with its own catch) | `saveOnWeb` via `saveFile` — repeated Save joins one request and reuses the confirmed name. Cache failure cannot turn a successful handoff into a failed Save. Desktop Save / Save As untouched. |
+| `helpers/file/export/handlers/save.ts`, local download handoff (`downloadSceneCopy` resolves the Blob, `recordLocalSave` handles its own errors) | `saveOnWeb` via `saveFile` — repeated Save joins one request and reuses the confirmed name. Cache failure cannot turn a successful handoff into a failed Save. |
+| Same file, desktop Save and Save As | `app/actions/beambox/menuActions.ts` — keep the native picker, filters, exact path, atomic writes, successful Save As recent and existing BVG handling. |
+| Same desktop handlers | `helpers/file/export/utils/common.ts` — a canceled or stale save may never authorize a pending close or replacement. |
+| `helpers/browserCopies/signals.ts`, outermost capture resume | `app/components/ObjectList/useObjectListModel.ts` — reset the object list cache only on document replacement. |
+| Same resume signal | `helpers/browserCopies/draftWriter.ts` — resume eligible pending checkpoints, respect the existing retry policy for failed or oversized revisions and leave already committed revisions alone. |
 | Same handoff | `helpers/file/export/utils/common.ts` unsaved prompt — continue only when the saved revision still covers the current document. A new edit or replacement during download returns false while preserving the delivered copy. |
 | Same handoff | `saveOnWeb` via `saveAsFile` — ask for a name each time, preserve cloud ownership/dirty state on local download, return false on cancel/failure. |
 | `app/svgedit/operations/import/importBvg.ts`, report whether scene content was applied | `handleImportFile.ts` — preserve the ordinary .bvg Open and cancellation paths. Keep failed loads out of recents. |
 | Same SVG scene reader | `helpers/beam-file-helper.ts` — importing the embedded SVG still belongs to the binary scene's batch with its image/extension blocks. |
 | Same SVG scene reader | `helpers/menubar/exampleFiles.ts` — localized example layers and model-specific settings still load. |
+| Same SVG scene reader | `helpers/projectTemplates/openTemplate.ts` — apply a prepared SVG template before assigning its title. |
+| Same SVG scene reader | `app/components/FirstProjectGuide/utils/loadStarter.ts` — add the starter scene to its parent command. |
 | Same SVG scene reader | `helpers/api/beam-easy-api.ts` loadBVG — existing BVG import and subsequent preparation still run in order. |
 | Same SVG scene reader | `apps/app/src/implementations/recentMenuUpdater.ts` — native .bvg recents retain their file path and existing menu update rules. |
+| `app/svgedit/operations/import/setSvgContent.ts` | `importBvg.ts` — keep SVG sanitization, layer restoration and the undoable replacement of prior content. |
+| Same SVG replacement | `app/svgedit/svgcanvas.ts` — retain the `setSvgString` entry point. |
 | `helpers/beam-file-helper.ts`, forward the applied/failed result from readBeam | `handleImportFile.ts` — wait for the complete scene before marking a local open successful. |
 | Same binary reader | `helpers/api/cloudFile.ts` — cloud opens continue to load server bytes before binding the UUID. |
 | Same binary reader | `helpers/menubar/exampleFiles.ts` — binary examples still load as newly named projects. |
+| Same binary reader | `helpers/projectTemplates/openTemplate.ts` — accept complete native template variants before applying the template title. |
+| Same binary reader | `helpers/browserCopies/openCopy.ts` — only a complete load may replace the local writer and adopt the source draft or recent. |
+| Same binary reader | `helpers/autoSaveRecovery/restoreBackup.ts` — the current file and pending recovery record survive a failed restore. |
 | Same binary reader | `apps/app/src/implementations/recentMenuUpdater.ts` — desktop recents still restore binary artwork, including previously supported extension blocks. |
+| `helpers/image/updateImageDisplay.ts`, optional decode failure propagation | `helpers/beam-file-helper.ts` — decode sources at native size before publishing a scene and report invalid image bytes. |
+| Same image helper | `helpers/color/setElementsColor.ts` — ordinary color conversion keeps existing display updates. |
+| Same image helper | `helpers/image/updateImagesResolution.ts` — preserve both requested and native resolutions. |
+| Same image helper | `helpers/layer/convertShapeToBitmap.ts` — retain the current bitmap conversion flow. |
+| Same image helper | `helpers/layer/full-color/splitFullColorLayer.ts` — keep both split operations and their current display handling. |
+| Same image helper | `app/svgedit/bitmapInstances/display.ts` — render shared variants at native size. |
 | `helpers/file/export/handlers/cloud.ts`, successful save notification | `app/actions/beambox/menuActions.ts` Save to Cloud — the server response determines success. Canceling a name prompt or a denied upload leaves the draft. |
 | Same cloud save | `helpers/file/export/handlers/save.ts` saveFile — preserving the bound cloud UUID and usual error handling takes priority over draft bookkeeping. |
 | `app/svgedit/currentFileManager.ts`, document-generation notification on `clear` and `setCloudFile` (`notifyDocumentReplaced`, no-op without a listener, so desktop is unaffected) | `app/svgedit/svgcanvas.ts` clear — create and select the new empty layer and reset undo before accepting edits for the new project. |
 | Same clear notification | `handleImportFile.ts` — replace the prior identity only for the successfully opened local scene. |
 | Same clear notification | `helpers/menubar/exampleFiles.ts` — an example drops its old binding and acquires its example name. Later manual edits can have a draft. |
 | Same notification on `setCloudFile` | `helpers/api/cloudFile.ts` openFile — the cloud document replaces the previous one; it is never drafted. |
-| `helpers/file/export/utils/beam.ts` `generateBeamBuffer({ keepEditing, thumbnail })` (defaults false / true) | `save.ts`, `cloud.ts`, `auto-save-helper.ts` — every existing call passes nothing: it still writes the preview block and still asks `getSvgString` for `{ includeFileNotes: true }` only. |
-| `app/svgedit/svgcanvas.ts` `svgCanvasToString` / `getSvgString`, new `SvgStringOptions.keepEditing` (skips `pathActions.clear()` and the temporary-group ungroup; writes a copy of the scene from `selection/tempGroupFreeScene.ts` instead) | Every `getSvgString` caller other than the draft writer (Save, Save As, cloud save, export, job preparation, desktop auto-save) — passes no `keepEditing`, so a path being drawn is still thrown away, node editing still ends and a multi-selection is still ungrouped and deselected before the scene is written, as before; with nothing multi-selected the scene is serialized in place, not copied. |
+| `helpers/file/export/utils/beam.ts` `generateBeamBuffer({ keepEditing, thumbnail })` (defaults false / true) | `save.ts`, `cloud.ts` — explicit saves write a preview and ask `getSvgString` for `{ includeFileNotes: true }`. |
+| Same serializer | `auto-save-helper.ts` — desktop backups pass `keepEditing: true` and retain the preview. |
+| `app/svgedit/svgcanvas.ts` `svgCanvasToString` / `getSvgString`, `SvgStringOptions.keepEditing` | Save, Save As, cloud save, export and job preparation retain their ordinary selection and tool behavior. Background draft and desktop backup captures preserve a path in progress, node editing and multi-selection by serializing a copy. |
 | `helpers/file/export/utils/common.ts`, Don't Save marks a discard intent | `toggleUnsavedChangedDialog` callers (`handleImportFile`, `showWelcomePage`, `DeviceSelector`, `svg-editor.ts` clearScene, `menuActions`, `font-funcs`, `web-need-connection-helper`, `exampleFiles`) — same answers (true / false / save result) and same buttons. |
 | `helpers/fileImportHelper.ts`, `FileData` gains `{ type: 'browser-copy' }` and its branch in `importFileInCurrentTab` | `SvgEditor.tsx` pending open, Welcome Open / drop / My Cloud / examples, desktop `TabEvents.ImportFileInTab` — the other types load exactly as before. |
 | `app/components/beambox/SvgEditor/SvgEditor.tsx`, renders `EditorBrowserCopies` (null on desktop) | `app/pages/Beambox.tsx` — init once, explicit pending open before any recovery offer (the child effect reads `window.importingFile` before the editor consumes it). |
@@ -242,6 +265,7 @@ Where the draft left a choice open or the code needed a reading, this is what wa
 - **Clear during background work (2026-12-13).** Skip or a newer clear generation invalidates pending candidates, timers and in-progress conversions, checkpoints and downloads, even if the next observed choice is already Keep. Only a fresh edit or explicit local open/save can start retaining work again.
 - **Download ordering (2026-12-13).** `helpers/browserCopies/localFiles.ts` tracks the originating writer and work area through background processing. For the same destination, a later successful handoff supersedes older pending thumbnails. A renamed Save As gets its own destination. Switching documents after handoff leaves the prior promotion running without touching the new writer. `helpers/file/export/handlers/save.ts` keeps changes made during serialization dirty.
 - **Restore conflicts (2026-12-13).** `helpers/browserCopies/openCopy.ts` restores the base revision captured by `draftWriter.ts`. A legacy draft with no recorded base or a base changed by another tab saves to a separate recent.
+- **Save and restore ordering (2026-12-13).** `helpers/file/export/handlers/cloud.ts` and `save.ts` compare the editor revision before writing and before clearing the unsaved indicator. This includes undo, redo, renames and rebinding. A stale upload can exist on the server, but leaves the editor and its drafts alone. Cloud cleanup in `helpers/browserCopies/localFiles.ts` also checks the original writer and uploaded revision after a pending checkpoint settles. `openCopy.ts` rechecks the revision approved for replacement after storage, verification and progress startup. `signals.ts` notifies the writer when the last capture pause ends so it can reschedule missed checkpoints.
 - **Opt-in after an open.** A local file opened (or saved) while the choice is undecided is held in memory for that document only; choosing Keep copies here keeps it as a recent, Skip forgets it.
 - **Don't Save then Welcome.** Leaving for Welcome after Don't Save is not a document replacement, so the draft is retained, like closing the tab.
 - **Database.** `beam-studio-browser-copies` v1 with stores `settings`, `drafts` and `recents` (metadata only), `payloads` (Blob plus optional preview) and `tombstones`. Every write checks the retention choice and the clear generation inside its transaction.
@@ -298,7 +322,8 @@ Rules: an entry is added or replaced only by its owner, after the file is on dis
 - `TabManager.closeWebContentsView` cancels its fallback timeout when the renderer answers or opens a save prompt. An unresponsive tab still closes after ten seconds.
 
 - Keep the previous backup and its notice through serialization and atomic replacement. A second tick must not overtake a slow write. A rejected write must leave the old files intact and allow the next tick to try again. A document saved or replaced in flight must not regain a pending entry.
-- Before importing any scene, walk the enclosing BEAM header and length-prefixed blocks. An embedded zero inside a truncated payload cannot terminate a file. Require a complete SVG block and the end marker at a block boundary. Retain support for optional extension blocks.
+- `helpers/beam-file-helper.ts` checks the BEAM header, size table, nested binary records, SVG, supported extension types and final marker before application. An embedded zero inside a truncated payload cannot terminate a file. Older files with free-form metadata or no miscellaneous settings remain readable. Resolve image IDs directly in the detached SVG, including numeric IDs, and verify the encoded images before changing the drawing.
+- `app/svgedit/operations/import/importBvg.ts` and the BEAM reader check the confirmed editor revision after file I/O and preparation. Pause draft capture only while applying the prepared scene. On a later failure, unwind the uncommitted load command and keep the original document available for recovery and Save.
 - The desktop timer in `helpers/auto-save-helper.ts` uses `apps/app/src/implementations/fileSystem.ts` writeFile, also used for normal Save. It must preserve existing editing tools. Restore, browser copies, recent files and cloud import all rely on `helpers/beam-file-helper.ts` readBeam to reject an incomplete container before applying the scene.
 
 ### Open failures and refresh ordering (2026-12-13)

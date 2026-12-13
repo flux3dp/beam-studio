@@ -50,8 +50,6 @@ const downloadSceneCopy = async (stem: string, generation: number): Promise<Blob
   const fileName = `${stem}.beam`;
   let blob: Blob;
 
-  selectionManager.clearSelection();
-  svgCanvas.removeUnusedDefs();
   await Progress.openNonstopProgress({ id: WEB_SAVE_ID, message: lang.global.saving });
 
   try {
@@ -94,14 +92,20 @@ const saveOnWeb = async ({ askName, title }: { askName: boolean; title: string }
   let stem = previousStem ?? '';
 
   if (askName || !stem) {
+    const namingRevision = currentFileManager.getRevision();
     const name = await dialogCaller.promptSceneDownloadName(title);
 
-    if (name === null || generation !== getDocumentGeneration()) return false;
+    if (name === null || currentFileManager.getRevision() !== namingRevision) return false;
 
     stem = name;
   }
 
+  // Clearing selection can commit a pending transform. Include it in the revision we are saving.
+  selectionManager.clearSelection();
+  svgCanvas.removeUnusedDefs();
+
   // the revision being handed off; edits made after it keep their draft
+  const revision = currentFileManager.getRevision();
   const handoffRevision = getWriterRevision();
   const source = captureLocalFile();
   const blob = await downloadSceneCopy(stem, generation);
@@ -110,14 +114,15 @@ const saveOnWeb = async ({ askName, title }: { askName: boolean; title: string }
 
   // A local copy of a cloud file leaves the cloud title, link and owed edits as they are
   if (!isCloudDocument) {
-    const sameDocument = generation === getDocumentGeneration();
-    const coversCurrentEdits = sameDocument && getWriterRevision() === handoffRevision;
+    const coversCurrentEdits =
+      generation === getDocumentGeneration() &&
+      currentFileManager.getRevision() === revision &&
+      getWriterRevision() === handoffRevision;
 
-    if (sameDocument) {
+    if (coversCurrentEdits) {
       currentFileManager.setFileName(stem);
       currentFileManager.setHasConfirmedLocalName(true);
-
-      if (coversCurrentEdits) currentFileManager.setHasUnsavedChanges(false, false);
+      currentFileManager.setHasUnsavedChanges(false, false);
     }
 
     // the browser copy of this download; it never decides whether the Save succeeded
@@ -149,24 +154,40 @@ const saveOnWebOnce = (options: { askName: boolean; title: string }): Promise<bo
   return webSaveInFlight;
 };
 
+// The scene may change while serializing it or waiting for the atomic write. Never write a
+// replacement scene to the old path or clear a pending backup for work the write did not cover.
+const writeDesktopScene = async (
+  path: string,
+  data: Buffer | string,
+  revision: number,
+  bindPath = false,
+): Promise<boolean> => {
+  if (currentFileManager.getRevision() !== revision) return false;
+
+  await fs.writeFile(path, data);
+
+  if (currentFileManager.getRevision() !== revision) return false;
+
+  if (bindPath) {
+    currentFileManager.setLocalFile(path);
+    updateRecentFiles(path);
+  }
+
+  currentFileManager.setHasUnsavedChanges(false, false);
+
+  return true;
+};
+
 export const saveAsFile = async (): Promise<boolean> => {
   if (isWeb()) return saveOnWebOnce({ askName: true, title: i18n.lang.topbar.menu.save_as });
 
   selectionManager.clearSelection();
   svgCanvas.removeUnusedDefs();
 
+  const revision = currentFileManager.getRevision();
   const defaultFileName = getDefaultFileName();
   const langFile = i18n.lang.topmenu.file;
-  const getContent = async () =>
-    pipe(
-      await generateBeamBuffer(),
-      (buffer) => Uint8Array.from(buffer),
-      prop('buffer'),
-      (arrayBuffer) => new Blob([arrayBuffer]),
-    );
-
-  const newFilePath = await dialog.writeFileDialog(
-    getContent,
+  const newFilePath = await dialog.showSaveDialog(
     langFile.save_scene,
     getOS() === 'Linux' ? `${defaultFileName}.beam` : defaultFileName,
     [
@@ -175,15 +196,9 @@ export const saveAsFile = async (): Promise<boolean> => {
     ],
   );
 
-  if (newFilePath) {
-    currentFileManager.setLocalFile(newFilePath);
-    updateRecentFiles(newFilePath);
-    currentFileManager.setHasUnsavedChanges(false, false);
+  if (!newFilePath || currentFileManager.getRevision() !== revision) return false;
 
-    return true;
-  }
-
-  return false;
+  return writeDesktopScene(newFilePath, await generateBeamBuffer(), revision, true);
 };
 
 export const saveFile = async (): Promise<boolean> => {
@@ -208,12 +223,16 @@ export const saveFile = async (): Promise<boolean> => {
     return saveToCloud(path);
   }
 
-  if (path.endsWith('.bvg')) {
-    if (!(await checkNounProjectElements())) {
+  const revision = currentFileManager.getRevision();
+  const extension = path.split('.').pop()?.toLowerCase();
+  let output: Buffer | string;
+
+  if (extension === 'bvg') {
+    if (!(await checkNounProjectElements()) || currentFileManager.getRevision() !== revision) {
       return false;
     }
 
-    const output = await removeNPElementsWrapper(() =>
+    output = await removeNPElementsWrapper(() =>
       switchSymbolWrapper(async () => {
         const revert = await convertVariableText();
 
@@ -224,21 +243,11 @@ export const saveFile = async (): Promise<boolean> => {
         }
       }),
     );
-
-    await fs.writeFile(path, output);
-    currentFileManager.setHasUnsavedChanges(false, false);
-
-    return true;
+  } else if (extension === 'beam') {
+    output = await generateBeamBuffer();
+  } else {
+    return false;
   }
 
-  if (path.endsWith('.beam')) {
-    const buffer = await generateBeamBuffer();
-
-    await fs.writeFile(path, buffer);
-    currentFileManager.setHasUnsavedChanges(false, false);
-
-    return true;
-  }
-
-  return false;
+  return writeDesktopScene(path, output, revision);
 };

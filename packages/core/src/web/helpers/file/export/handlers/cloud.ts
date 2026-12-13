@@ -10,7 +10,7 @@ import currentFileManager from '@core/app/svgedit/currentFileManager';
 import selectionManager from '@core/app/svgedit/selection';
 import type { ResponseWithError } from '@core/helpers/api/flux-id';
 import { axiosFluxId, getCurrentUser, getDefaultHeader } from '@core/helpers/api/flux-id';
-import { retireAfterCloudSave } from '@core/helpers/browserCopies/localFiles';
+import { captureCloudDraft, retireAfterCloudSave } from '@core/helpers/browserCopies/localFiles';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -34,28 +34,42 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
     return false;
   }
 
+  // Sign-in can change from another tab while naming, exporting or uploading.
+  const account = user.email;
+  const isCurrent = (revision: number) =>
+    currentFileManager.getRevision() === revision && getCurrentUser()?.email === account;
   let fileName: string | undefined;
 
   // A new cloud file is named before the progress opens, so the progress never sits behind the dialog
   if (!uuid) {
+    const namingRevision = currentFileManager.getRevision();
     const res = await dialogCaller.saveToCloud();
 
-    if (res.isCancelled || !res.fileName) return false;
+    if (res.isCancelled || !res.fileName || !isCurrent(namingRevision)) return false;
 
     fileName = res.fileName;
   }
 
   selectionManager.clearSelection();
   svgCanvas.removeUnusedDefs();
+
+  const revision = currentFileManager.getRevision();
+  const draft = uuid ? null : captureCloudDraft();
+
   await Progress.openNonstopProgress({ id, message: lang.global.saving });
 
   try {
+    if (!isCurrent(revision)) return false;
+
     const blob = pipe(
       await generateBeamBuffer(),
       (val) => Uint8Array.from(val),
       prop('buffer'),
       (arrayBuffer) => new Blob([arrayBuffer]),
     );
+
+    if (!isCurrent(revision)) return false;
+
     const form = new FormData();
 
     form.append('file', blob);
@@ -70,7 +84,6 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
         withCredentials: true,
       });
     } else {
-      currentFileManager.setFileName(fileName!);
       form.append('type', 'file');
       resp = await axiosFluxId.post(`/api/beam-studio/cloud/add/${fileName}`, form, {
         headers: getDefaultHeader(),
@@ -78,6 +91,10 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
         withCredentials: true,
       });
     }
+
+    // Success also authorizes a pending close. A response for an earlier revision
+    // cannot answer that question or retire a draft for the current document.
+    if (!isCurrent(revision)) return false;
 
     const { data, error, status: respStatus } = resp;
 
@@ -114,7 +131,9 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
 
     const { info, new_file: newUuid, status } = data;
 
-    if (status === 'ok') {
+    if (status === 'ok' && (uuid || newUuid)) {
+      if (fileName) currentFileManager.setFileName(fileName);
+
       if (newUuid) {
         currentFileManager.setCloudUUID(newUuid);
       }
@@ -122,7 +141,7 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
       currentFileManager.setHasUnsavedChanges(false, false);
 
       // a local document now lives in My Cloud: its web draft retires only after the server said yes
-      if (!uuid) retireAfterCloudSave().catch((error) => console.warn('Failed to retire the draft', error));
+      if (draft) retireAfterCloudSave(draft).catch((error) => console.warn('Failed to retire the draft', error));
 
       return true;
     }

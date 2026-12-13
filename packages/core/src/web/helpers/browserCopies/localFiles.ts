@@ -10,7 +10,6 @@ import {
   detachDraftAfterCloudSave,
   getDraftToRetire,
   getSaveWriter,
-  getWriterSnapshot,
   setRecentCandidate,
   waitForCheckpoint,
 } from './draftWriter';
@@ -237,22 +236,27 @@ export const recordLocalSave = async ({
   }
 };
 
-/**
- * The open (local) document was uploaded to My Cloud: its draft is retired after the server said
- * yes, and later cloud edits are not drafted. Earlier local recents stay manageable.
- */
-export const retireAfterCloudSave = async (): Promise<void> => {
-  if (!isWeb()) return;
+/** A first checkpoint can assign its id while the upload is pending. Pin the writer and revision now. */
+export const captureCloudDraft = () => {
+  const writer = getSaveWriter();
 
-  const generation = getDocumentGeneration();
+  return { generation: getDocumentGeneration(), revision: writer.revision, writer };
+};
+
+/** Retire the local draft covered by this upload. Earlier local recents stay manageable. */
+export const retireAfterCloudSave = async ({
+  generation,
+  revision,
+  writer,
+}: ReturnType<typeof captureCloudDraft>): Promise<void> => {
+  if (!isWeb()) return;
 
   try {
     await waitForCheckpoint();
 
-    // another document opened meanwhile: its draft is not the one the upload saved
-    if (generation !== getDocumentGeneration()) return;
+    if (generation !== getDocumentGeneration() || writer !== getSaveWriter() || writer.revision !== revision) return;
 
-    const draft = getDraftToRetire(getWriterSnapshot().revision);
+    const draft = getDraftToRetire(revision, writer);
 
     detachDraftAfterCloudSave();
 

@@ -220,13 +220,16 @@ describe('draft writer', () => {
     expect(useBrowserCopiesStore.getState().writeState).toBe('idle');
   });
 
-  it('drops a checkpoint that ran into a scene load', async () => {
+  it.each(['resolve', 'reject'])('retries an interrupted capture after a scene load (%s)', async (outcome) => {
     await optIn();
 
     let release: () => void = () => {};
 
     mockGenerateBeamBuffer.mockImplementationOnce(
-      () => new Promise((resolve) => (release = () => resolve(beamBytes()))),
+      () =>
+        new Promise((resolve, reject) => {
+          release = () => (outcome === 'resolve' ? resolve(beamBytes()) : reject(new Error('interrupted')));
+        }),
     );
     notifyDirtyChange(true);
     await jest.advanceTimersByTimeAsync(2000);
@@ -237,6 +240,42 @@ describe('draft writer', () => {
     await settle();
     resume();
 
+    expect(drafts()).toEqual([]);
+    await settle(2000);
+    expect(drafts()).toEqual([expect.objectContaining({ revision: 1 })]);
+  });
+
+  it('resumes an overdue checkpoint after the outermost load fails without requiring another edit', async () => {
+    await optIn();
+    notifyDirtyChange(true);
+    await settle(2000);
+    notifyDirtyChange(true);
+    await settle(1900);
+
+    const outer = pauseCapture();
+    const inner = pauseCapture();
+
+    await settle(200);
+    inner();
+    await settle(30000);
+    expect(drafts()).toEqual([expect.objectContaining({ revision: 1 })]);
+    outer();
+    await settle(2000);
+    expect(drafts()).toEqual([expect.objectContaining({ revision: 2 })]);
+    expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not publish the replacement under a pending checkpoint identity', async () => {
+    await optIn();
+    notifyDirtyChange(true);
+
+    const resume = pauseCapture();
+
+    await settle(2000);
+    resume();
+    notifyDocumentReplaced();
+    await settle(30000);
+    expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
     expect(drafts()).toEqual([]);
   });
 
@@ -280,6 +319,9 @@ describe('draft writer', () => {
     expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
 
     // no edit: the same oversize scene is not serialized again every 2 s
+    const resume = pauseCapture();
+
+    resume();
     await settle(10000);
     expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
 

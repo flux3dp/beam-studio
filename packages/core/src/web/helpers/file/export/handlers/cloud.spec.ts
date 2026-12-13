@@ -25,8 +25,10 @@ jest.mock('@core/app/actions/progress-caller', () => ({
 const mockSetCloudUUID = jest.fn();
 const mockSetFileName = jest.fn();
 const mockSetHasUnsavedChanges = jest.fn();
+let mockRevision = 0;
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({
+  getRevision: () => mockRevision,
   setCloudUUID: (...args: any[]) => mockSetCloudUUID(...args),
   setFileName: (...args: any[]) => mockSetFileName(...args),
   setHasUnsavedChanges: (...args: any[]) => mockSetHasUnsavedChanges(...args),
@@ -50,9 +52,11 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
 }));
 
 const mockRetireAfterCloudSave = jest.fn().mockResolvedValue(undefined);
+const mockDraft = { generation: 1, revision: 2, writer: {} };
 
 jest.mock('@core/helpers/browserCopies/localFiles', () => ({
-  retireAfterCloudSave: () => mockRetireAfterCloudSave(),
+  captureCloudDraft: () => mockDraft,
+  retireAfterCloudSave: (...args: unknown[]) => mockRetireAfterCloudSave(...args),
 }));
 
 const mockGenerateBeamBuffer = jest.fn();
@@ -84,6 +88,7 @@ const expectedRequestConfig = {
 describe('saveToCloud', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockRevision = 0;
     mockGetCurrentUser.mockReturnValue({ email: 'test@flux3dp.com' });
     mockGetDefaultHeader.mockReturnValue({ 'X-CSRFToken': 'token' });
     mockOpenNonstopProgress.mockResolvedValue(undefined);
@@ -157,9 +162,89 @@ describe('saveToCloud', () => {
     expect(result).toBe(true);
     // the local document's web draft retires only after the server accepted it
     expect(mockRetireAfterCloudSave).toHaveBeenCalledTimes(1);
+    expect(mockRetireAfterCloudSave).toHaveBeenCalledWith(mockDraft);
     expect(mockSetCloudUUID.mock.invocationCallOrder[0]).toBeLessThan(
       mockRetireAfterCloudSave.mock.invocationCallOrder[0],
     );
+  });
+
+  test.each(['POST', 'PUT'])('a late %s response cannot approve replacement of a newer revision', async (method) => {
+    const uuid = method === 'PUT' ? 'original' : undefined;
+    const send = uuid ? mockPut : mockPost;
+
+    if (!uuid) mockSaveToCloudDialog.mockResolvedValueOnce({ fileName: 'uploaded' });
+
+    send.mockImplementationOnce(async () => {
+      mockRevision++;
+
+      return { data: { new_file: 'cloud-id', status: 'ok' }, status: 200 };
+    });
+    await expect(saveToCloud(uuid)).resolves.toBe(false);
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(mockSetFileName).not.toHaveBeenCalled();
+    expect(mockSetCloudUUID).not.toHaveBeenCalled();
+    expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
+    expect(mockRetireAfterCloudSave).not.toHaveBeenCalled();
+    expect(mockPopById).toHaveBeenCalledWith('upload-cloud-file');
+  });
+
+  test('an account change during serialization cannot redirect an upload', async () => {
+    mockGenerateBeamBuffer.mockImplementationOnce(async () => {
+      mockGetCurrentUser.mockReturnValue({ email: 'other@example.invalid' });
+
+      return [1, 2, 3];
+    });
+
+    expect(await saveToCloud('source-id')).toBe(false);
+    expect(mockPut).not.toHaveBeenCalled();
+    expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
+  });
+
+  test('a signed-out editor ignores a completed upload from its previous account', async () => {
+    mockSaveToCloudDialog.mockResolvedValueOnce({ fileName: 'draft' });
+    mockPost.mockImplementationOnce(async () => {
+      mockGetCurrentUser.mockReturnValue(null);
+
+      return { data: { new_file: 'cloud-id', status: 'ok' }, status: 200 };
+    });
+
+    expect(await saveToCloud()).toBe(false);
+    expect(mockSetFileName).not.toHaveBeenCalled();
+    expect(mockSetCloudUUID).not.toHaveBeenCalled();
+    expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
+    expect(mockRetireAfterCloudSave).not.toHaveBeenCalled();
+  });
+
+  test('does not serialize a different document after the naming dialog', async () => {
+    mockSaveToCloudDialog.mockImplementationOnce(async () => {
+      mockRevision++;
+
+      return { fileName: 'previous' };
+    });
+    await expect(saveToCloud()).resolves.toBe(false);
+    expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+    expect(mockPost).not.toHaveBeenCalled();
+  });
+
+  test('does not overwrite a bound cloud file when serialization spans two documents', async () => {
+    mockGenerateBeamBuffer.mockImplementationOnce(async () => {
+      mockRevision++;
+
+      return [1, 2, 3];
+    });
+    await expect(saveToCloud('original')).resolves.toBe(false);
+    expect(mockPut).not.toHaveBeenCalled();
+    expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
+    expect(mockPopById).toHaveBeenCalledWith('upload-cloud-file');
+  });
+
+  test('a POST without a new UUID cannot clean or rename the local file', async () => {
+    mockSaveToCloudDialog.mockResolvedValueOnce({ fileName: 'uploaded' });
+    mockPost.mockResolvedValueOnce({ data: { status: 'ok' }, status: 200 });
+    await expect(saveToCloud()).resolves.toBe(false);
+    expect(mockSetFileName).not.toHaveBeenCalled();
+    expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
+    expect(mockRetireAfterCloudSave).not.toHaveBeenCalled();
   });
 
   test('cancelling the save-as name dialog aborts without a request', async () => {
@@ -205,6 +290,7 @@ describe('saveToCloud', () => {
     const result = await saveToCloud();
 
     expect(mockPopUpError).toHaveBeenCalledWith({ message: langEn.my_cloud.save_file.storage_limit_exceeded });
+    expect(mockSetFileName).not.toHaveBeenCalled();
     expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
     expect(result).toBe(false);
     // a denied upload leaves the draft

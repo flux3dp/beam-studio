@@ -26,10 +26,14 @@ jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () =>
   setHasUnsavedChange: jest.fn(),
   updateTitle: jest.fn(),
 }));
-jest.mock('@core/helpers/auto-save-helper', () => ({ toggleAutoSave: jest.fn() }));
+
+const mockToggleAutoSave = jest.fn();
+
+jest.mock('@core/helpers/auto-save-helper', () => ({ toggleAutoSave: (value: boolean) => mockToggleAutoSave(value) }));
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
-  getSVGAsync: (callback: (globalSVG: unknown) => void) => callback({ Canvas: { removeUnusedDefs: jest.fn() } }),
+  getSVGAsync: (callback: (globalSVG: unknown) => void) =>
+    callback({ Canvas: { getSvgString: () => '<svg/>', removeUnusedDefs: jest.fn() } }),
 }));
 
 const mockUpdateRecentFiles = jest.fn();
@@ -44,8 +48,10 @@ jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
 jest.mock('@core/helpers/variableText', () => ({ convertVariableText: jest.fn() }));
 
 const mockWriteFileDialog = jest.fn();
+const mockShowSaveDialog = jest.fn();
 
 jest.mock('@core/implementations/dialog', () => ({
+  showSaveDialog: (...args: unknown[]) => mockShowSaveDialog(...args),
   writeFileDialog: (...args: unknown[]) => mockWriteFileDialog(...args),
 }));
 
@@ -56,8 +62,14 @@ jest.mock('@core/implementations/fileSystem', () => ({ writeFile: (...args: unkn
 const mockGenerateBeamBuffer = jest.fn();
 
 jest.mock('../utils/beam', () => ({ generateBeamBuffer: () => mockGenerateBeamBuffer() }));
-jest.mock('../utils/common', () => ({ getDefaultFileName: () => 'Untitled', switchSymbolWrapper: jest.fn() }));
-jest.mock('../utils/nounProject', () => ({ checkNounProjectElements: jest.fn(), removeNPElementsWrapper: jest.fn() }));
+jest.mock('../utils/common', () => ({
+  getDefaultFileName: () => 'Untitled',
+  switchSymbolWrapper: (serialize: () => Promise<string>) => serialize(),
+}));
+jest.mock('../utils/nounProject', () => ({
+  checkNounProjectElements: async () => true,
+  removeNPElementsWrapper: (serialize: () => Promise<string>) => serialize(),
+}));
 
 const mockGetWriterRevision = jest.fn();
 
@@ -234,6 +246,19 @@ describe('save handlers', () => {
       expect(mockRecordLocalSave).toHaveBeenCalledWith(expect.objectContaining({ revision: 4 }));
     });
 
+    it('keeps a rename made during download even if the draft revision has not changed', async () => {
+      currentFileManager.setHasUnsavedChanges(true);
+      mockPromptSceneDownloadName.mockResolvedValueOnce('sent');
+      mockWriteFileDialog.mockImplementationOnce(async () => {
+        currentFileManager.setFileName('later');
+      });
+
+      await expect(saveFile()).resolves.toBe(false);
+      expect(currentFileManager.getName()).toBe('later');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+      expect(mockRecordLocalSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'sent' }));
+    });
+
     it('does not rename or mark the replacement clean when a download finishes', async () => {
       mockPromptSceneDownloadName.mockResolvedValueOnce('older');
       mockWriteFileDialog.mockImplementationOnce(async () => {
@@ -290,31 +315,96 @@ describe('save handlers', () => {
     beforeEach(() => mockIsWeb.mockReturnValue(false));
 
     it('keeps the native Save As dialog and binds the document to the chosen path', async () => {
-      mockWriteFileDialog.mockResolvedValue('/designs/coaster.beam');
+      mockShowSaveDialog.mockResolvedValueOnce('/designs/coaster.beam');
 
       await expect(saveAsFile()).resolves.toBe(true);
 
       expect(mockPromptSceneDownloadName).not.toHaveBeenCalled();
+      expect(mockShowSaveDialog).toHaveBeenCalledWith('Save Scene', expect.any(String), [
+        expect.objectContaining({ extensions: ['beam'] }),
+        expect.objectContaining({ extensions: ['*'] }),
+      ]);
+      expect(mockWriteFile).toHaveBeenCalledWith('/designs/coaster.beam', new Uint8Array([1, 2, 3]));
       expect(currentFileManager.getPath()).toBe('/designs/coaster.beam');
       expect(mockUpdateRecentFiles).toHaveBeenCalledWith('/designs/coaster.beam');
       expect(mockOpenMessage).not.toHaveBeenCalled();
     });
 
     it('returns false when the native dialog is cancelled', async () => {
-      mockWriteFileDialog.mockResolvedValue(null);
+      mockShowSaveDialog.mockResolvedValueOnce(null);
 
       await expect(saveAsFile()).resolves.toBe(false);
+      expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+      expect(mockWriteFile).not.toHaveBeenCalled();
     });
 
-    it('writes a .beam file in place', async () => {
-      currentFileManager.setLocalFile('/designs/coaster.beam');
+    it.each([
+      ['coaster.beam', new Uint8Array([1, 2, 3])],
+      ['Art.BEAM', new Uint8Array([1, 2, 3])],
+      ['Art.BvG', '<svg/>'],
+    ] as const)('writes %s to the original case-preserved path', async (name, bytes) => {
+      const path = `/designs/${name}`;
+
+      currentFileManager.setLocalFile(path);
       currentFileManager.setHasUnsavedChanges(true);
 
       await expect(saveFile()).resolves.toBe(true);
 
-      expect(mockWriteFile).toHaveBeenCalledWith('/designs/coaster.beam', expect.anything());
+      expect(mockWriteFile).toHaveBeenCalledWith(path, bytes);
       expect(mockWriteFileDialog).not.toHaveBeenCalled();
+      expect(mockShowSaveDialog).not.toHaveBeenCalled();
       expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+    });
+
+    it.each([
+      ['Save', false, saveFile],
+      ['Save', true, saveFile],
+      ['Save As', false, saveAsFile],
+      ['Save As', true, saveAsFile],
+    ] as const)('preserves edits and backups after a late %s (replacement: %s)', async (_, replace, save) => {
+      currentFileManager.setLocalFile('/a.beam');
+      currentFileManager.setHasUnsavedChanges(true);
+
+      if (save === saveAsFile) mockShowSaveDialog.mockResolvedValueOnce('/copy.beam');
+
+      mockWriteFile.mockImplementationOnce(async () => {
+        if (replace) currentFileManager.setLocalFile('/b.beam');
+
+        currentFileManager.setHasUnsavedChanges(true);
+        mockToggleAutoSave.mockClear();
+      });
+
+      await expect(save()).resolves.toBe(false);
+      expect(mockWriteFile).toHaveBeenCalledWith(save === saveAsFile ? '/copy.beam' : '/a.beam', expect.anything());
+      expect(currentFileManager.getPath()).toBe(replace ? '/b.beam' : '/a.beam');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+      expect(mockToggleAutoSave).not.toHaveBeenCalledWith(false);
+      expect(mockUpdateRecentFiles).not.toHaveBeenCalled();
+    });
+
+    it('does not serialize a replacement document after the native picker closes', async () => {
+      mockShowSaveDialog.mockImplementationOnce(async () => {
+        currentFileManager.setLocalFile('/b.beam');
+
+        return '/a.beam';
+      });
+      await expect(saveAsFile()).resolves.toBe(false);
+      expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+      expect(mockWriteFile).not.toHaveBeenCalled();
+      expect(currentFileManager.getPath()).toBe('/b.beam');
+    });
+
+    it('does not write replacement bytes to the old path when serialization finishes late', async () => {
+      currentFileManager.setLocalFile('/a.beam');
+      mockGenerateBeamBuffer.mockImplementationOnce(async () => {
+        currentFileManager.setLocalFile('/b.beam');
+
+        return Buffer.from('replacement');
+      });
+
+      await expect(saveFile()).resolves.toBe(false);
+      expect(mockWriteFile).not.toHaveBeenCalled();
+      expect(currentFileManager.getPath()).toBe('/b.beam');
     });
   });
 });

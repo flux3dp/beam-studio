@@ -11,7 +11,7 @@ import type { Bytes } from './bytes';
 import { verifyPayload } from './bytes';
 import { adoptRecent, adoptRestoredDraft } from './draftWriter';
 import { announceChange, discardDraft, getRepository, loadBrowserCopies, removeRecent } from './service';
-import { cancelDiscardIntent, pauseCapture } from './signals';
+import { cancelDiscardIntent } from './signals';
 import { useBrowserCopiesStore } from './store';
 import type { CopyKind, DraftMeta, RecentMeta } from './types';
 import { ERROR_CODES, getErrorCode } from './types';
@@ -98,6 +98,7 @@ const openCopyInEditor = async (
 
   if (askUnsaved && !(await toggleUnsavedChangedDialog())) return false;
 
+  const revision = currentFileManager.getRevision();
   const repository = await getRepository();
   let meta: DraftMeta | RecentMeta;
   let bytes: Bytes;
@@ -123,15 +124,21 @@ const openCopyInEditor = async (
 
   await Progress.openNonstopProgress({ caption: lang.beambox.popup.loading_image, id: LOADING_ID });
 
-  const resume = pauseCapture();
   let isLoaded = false;
 
   try {
+    // Only the revision confirmed before storage I/O may be replaced. readBeam pauses capture
+    // during application so user edits while waiting for bytes can still reach the draft writer.
+    if (revision !== currentFileManager.getRevision()) {
+      cancelDiscardIntent();
+
+      return false;
+    }
+
     isLoaded = await beamFileHelper.readBeam(new File([bytes], `${name ?? 'untitled'}.beam`));
   } catch (error) {
     console.error('Browser copies: could not load the copy', error);
   } finally {
-    resume();
     Progress.popById(LOADING_ID);
   }
 

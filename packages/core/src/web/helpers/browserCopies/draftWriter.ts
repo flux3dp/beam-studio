@@ -128,6 +128,13 @@ const schedule = (): void => {
 
 const hasUnkeptRevision = (): boolean => writer.dirty && writer.revision > writer.committedRevision;
 
+const schedulePendingRevision = (): void => {
+  // A failed revision waits for the next change. A missed timer or interrupted capture can retry.
+  if (!inFlight && !idleTimer && hasUnkeptRevision() && isEligible() && writer.failedRevision !== writer.revision) {
+    schedule();
+  }
+};
+
 const settledWriteState = (): Partial<BrowserCopiesState> => ({
   writeState: useBrowserCopiesStore.getState().lastKeptAt ? 'kept' : 'idle',
 });
@@ -158,17 +165,20 @@ const writeCheckpoint = async (): Promise<void> => {
 
   setStore({ writeState: 'writing' });
 
+  const abandonStaleCapture = (): boolean => {
+    if (!isStale()) return false;
+
+    if (docWriter === writer) setStore(settledWriteState());
+
+    return true;
+  };
   let bytes: Bytes;
   let digest: string;
 
   try {
     bytes = await serializeScene();
 
-    if (isStale()) {
-      if (docWriter === writer) setStore(settledWriteState());
-
-      return;
-    }
+    if (abandonStaleCapture()) return;
 
     if (bytes.byteLength > MAX_PAYLOAD_BYTES) {
       docWriter.failedRevision = revision;
@@ -179,6 +189,9 @@ const writeCheckpoint = async (): Promise<void> => {
 
     digest = await computeDigest(bytes);
   } catch (error) {
+    // A scene load can interrupt image reads. The saved document still deserves a fresh attempt.
+    if (abandonStaleCapture()) return;
+
     console.error('Browser copies: could not serialize the draft', error);
 
     docWriter.failedRevision = revision;
@@ -188,11 +201,7 @@ const writeCheckpoint = async (): Promise<void> => {
     return;
   }
 
-  if (isStale()) {
-    if (docWriter === writer) setStore(settledWriteState());
-
-    return;
-  }
+  if (abandonStaleCapture()) return;
 
   // the id only becomes the writer's once something is kept under it: until then a save must still
   // retire the draft this document was restored from (`transfer`), not an id that was never written
@@ -288,10 +297,8 @@ export const flushDraft = async (): Promise<void> => {
     if (isRerunWanted) {
       isRerunWanted = false;
       void flushDraft();
-    } else if (hasUnkeptRevision() && isEligible() && writer.failedRevision !== writer.revision) {
-      // a revision that just failed waits for the next change: retrying it every 2 s would serialize the whole
-      // scene again each time for the same result
-      schedule();
+    } else {
+      schedulePendingRevision();
     }
   });
 
@@ -363,6 +370,7 @@ const onSignal = (signal: DocumentSignal): void => {
   match(signal)
     .with({ type: 'dirty' }, ({ dirty }) => onDirtyChange(dirty))
     .with({ type: 'replaced' }, ({ discarded }) => onDocumentReplaced(discarded))
+    .with({ type: 'resumed' }, schedulePendingRevision)
     .exhaustive();
 };
 

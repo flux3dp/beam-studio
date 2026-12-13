@@ -7,11 +7,15 @@
  *   event can come from a load, so it is never evidence to promote or erase a draft.
  * - `replaced`: another document took the editor's place (File > New, an open, an example, a cloud
  *   file). It bumps the document generation, which async work compares before publishing.
+ * - `resumed`: the outermost scene reader returned. A pending checkpoint may have missed its timer.
  *
  * Capture is paused while a scene reader replaces the canvas: a checkpoint that started or ends
  * during a load would describe half of two documents.
  */
-export type DocumentSignal = { dirty: boolean; type: 'dirty' } | { discarded: boolean; type: 'replaced' };
+export type DocumentSignal =
+  | { dirty: boolean; type: 'dirty' }
+  | { discarded: boolean; type: 'replaced' }
+  | { type: 'resumed' };
 
 type Listener = (signal: DocumentSignal) => void;
 
@@ -84,6 +88,8 @@ export const pauseCapture = (): (() => void) => {
 
     isResumed = true;
     pauseDepth = Math.max(0, pauseDepth - 1);
+
+    if (pauseDepth === 0) emit({ type: 'resumed' });
   };
 };
 

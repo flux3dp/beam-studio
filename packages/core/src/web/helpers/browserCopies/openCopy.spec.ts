@@ -41,7 +41,7 @@ import { createMemoryBackend } from './memoryBackend';
 import type { MemoryBackend } from './memoryBackend';
 import { openBrowserCopy } from './openCopy';
 import { createRepository } from './repository';
-import { chooseRetention, loadBrowserCopies, setBackendForTesting } from './service';
+import { chooseRetention, getRepository, loadBrowserCopies, setBackendForTesting } from './service';
 import { markDiscardIntent, subscribeDocumentSignals } from './signals';
 import { useBrowserCopiesStore } from './store';
 
@@ -86,7 +86,10 @@ describe('openBrowserCopy', () => {
     markFreshDocument();
   });
 
-  afterEach(() => resetDraftWriterForTesting());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    resetDraftWriterForTesting();
+  });
 
   it('restores a draft as a local, dirty document named after it, and keeps the source until it is replaced', async () => {
     await putDraft();
@@ -189,6 +192,47 @@ describe('openBrowserCopy', () => {
 
     expect(mockReadBeam).not.toHaveBeenCalled();
     expect(currentFileManager.getName()).toBe('previous');
+  });
+
+  it.each([true, false])('keeps edits made during the copy read (askUnsaved: %s)', async (askUnsaved) => {
+    await putDraft();
+
+    const repository = await getRepository();
+
+    jest.spyOn(repository!, 'readCopy').mockImplementationOnce(async (kind, id) => {
+      currentFileManager.setHasUnsavedChanges(true);
+
+      return repo.readCopy(kind, id);
+    });
+
+    await expect(openBrowserCopy({ id: 'draft-1', kind: 'draft' }, { askUnsaved })).resolves.toBe(false);
+    expect(mockReadBeam).not.toHaveBeenCalled();
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(currentFileManager.getName()).toBe('previous');
+    expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+    expect(getWriterSnapshot().revision).toBe(2);
+    expect(backend.tables().drafts.has('draft-1')).toBe(true);
+    await expect(openBrowserCopy({ id: 'draft-1', kind: 'draft' })).resolves.toBe(true);
+  });
+
+  it('cancels a stale discard decision if a rename happens while progress opens', async () => {
+    await putDraft();
+    markDiscardIntent();
+    mockOpenNonstopProgress.mockImplementationOnce(async () => {
+      currentFileManager.setFileName('renamed');
+    });
+
+    await expect(openBrowserCopy({ id: 'draft-1', kind: 'draft' })).resolves.toBe(false);
+    expect(mockPopById).toHaveBeenCalledWith('loading_image');
+    expect(mockReadBeam).not.toHaveBeenCalled();
+    expect(currentFileManager.getName()).toBe('renamed');
+
+    const listener = jest.fn();
+    const unsubscribe = subscribeDocumentSignals(listener);
+
+    currentFileManager.clear();
+    unsubscribe();
+    expect(listener).toHaveBeenCalledWith({ discarded: false, type: 'replaced' });
   });
 
   it('reports a copy removed meanwhile without touching the canvas', async () => {
