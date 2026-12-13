@@ -31,7 +31,7 @@ const getSVGGlobal = (): ISVGGlobal => ({
 // every module's callback, so a later editor init (the editor page mounted again) hands them its canvas
 const subscribers: Array<(p: ISVGGlobal) => void> = [];
 let readyWaiters: Array<(p: ISVGGlobal) => void> = [];
-let hasEditorInited = false;
+let initializedCanvas: ISVGCanvas | undefined;
 
 export const getSVGAsync = (callback: (p: ISVGGlobal) => void): void => {
   let isDelivered = false;
@@ -42,7 +42,7 @@ export const getSVGAsync = (callback: (p: ISVGGlobal) => void): void => {
 
   subscribers.push(deliver);
 
-  if (hasEditorInited && peekSVGCanvas() && getSVGEditor()) {
+  if (initializedCanvas && initializedCanvas === peekSVGCanvas() && getSVGEditor()) {
     deliver(getSVGGlobal());
 
     return;
@@ -70,19 +70,18 @@ export const getSVGAsync = (callback: (p: ISVGGlobal) => void): void => {
 
 /** The canvas of the editor on the page has been built (its content is in the document) */
 const isSVGEditorReady = (): boolean =>
-  hasEditorInited && Boolean(getSVGEditor() && peekSVGCanvas()?.getContentElem()?.isConnected);
+  Boolean(
+    initializedCanvas &&
+      initializedCanvas === peekSVGCanvas() &&
+      getSVGEditor() &&
+      initializedCanvas.getContentElem()?.isConnected,
+  );
 
-/**
- * Called by the editor at the end of its init: every module registered through getSVGAsync gets the
- * new canvas now, before anything waiting for the editor runs.
- */
-export const notifySVGEditorInited = (): void => {
-  hasEditorInited = true;
+/** Dockview moves an initialized editor out of the DOM while reloading a preloaded tab's layout. */
+export const notifySVGEditorAttached = (): void => {
+  if (!readyWaiters.length || !isSVGEditorReady()) return;
 
   const globalSVG = getSVGGlobal();
-
-  subscribers.forEach((deliver) => deliver(globalSVG));
-
   const waiters = readyWaiters;
 
   readyWaiters = [];
@@ -90,9 +89,21 @@ export const notifySVGEditorInited = (): void => {
 };
 
 /**
+ * Called by the editor at the end of its init: every module registered through getSVGAsync gets the
+ * new canvas now, before anything waiting for the editor runs.
+ */
+export const notifySVGEditorInited = (): void => {
+  const globalSVG = getSVGGlobal();
+
+  initializedCanvas = globalSVG.Canvas;
+  subscribers.forEach((deliver) => deliver(globalSVG));
+  notifySVGEditorAttached();
+};
+
+/**
  * Resolves once the editor on the page has finished its init and every module holds its canvas;
  * immediately when it already has. A canvas left over from an editor page that was unmounted does
- * not count: the next init resolves it.
+ * not count. A dock reload can reattach the same editor without another init.
  */
 export const waitForSVGEditor = (): Promise<ISVGGlobal> => {
   if (isSVGEditorReady()) return Promise.resolve(getSVGGlobal());

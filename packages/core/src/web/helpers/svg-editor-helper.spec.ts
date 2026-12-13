@@ -76,6 +76,26 @@ describe('svg-editor-helper readiness', () => {
     expect(received).toEqual([first, second]);
   });
 
+  test('a replacement canvas does not inherit readiness from the old editor', async () => {
+    window.svgCanvas = makeCanvas(true) as typeof window.svgCanvas;
+    window.svgEditor = {} as typeof window.svgEditor;
+    helper.notifySVGEditorInited();
+
+    const replacement = makeCanvas(true);
+
+    window.svgCanvas = replacement as typeof window.svgCanvas;
+
+    const ready = jest.fn();
+
+    void helper.waitForSVGEditor().then(ready);
+    await Promise.resolve();
+    expect(ready).not.toHaveBeenCalled();
+
+    helper.notifySVGEditorInited();
+    await Promise.resolve();
+    expect(ready).toHaveBeenCalledWith(expect.objectContaining({ Canvas: replacement }));
+  });
+
   test('getSVGAsync still delivers through its poll when no init is signalled', () => {
     const callback = jest.fn();
 

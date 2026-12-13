@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import React, { memo, useEffect, useRef } from 'react';
 
 import workareaManager from '@core/app/svgedit/workarea';
+import { notifySVGEditorAttached } from '@core/helpers/svg-editor-helper';
 
 import styles from './RealSvgEditor.module.scss';
 
@@ -18,6 +19,7 @@ const moveEditorIn = (real: HTMLDivElement) => {
 
   moveEditor(safe!, real!);
   workareaManager.resetView();
+  notifySVGEditorAttached();
 };
 
 const moveEditorOut = (real: HTMLDivElement) => {
