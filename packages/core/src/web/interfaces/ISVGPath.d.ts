@@ -19,9 +19,11 @@ export interface ISVGPathSeg {
   y2: number;
 }
 
+export type SegmentChanges = Record<number, Partial<ISVGPathSeg>>;
+
 export interface ISegment {
   controlPoints: ISegmentControlPoint[];
-  endPoint: IPathNodePoint;
+  endPoint?: IPathNodePoint;
   getNodePointAndControlPoints: () =>
     | Record<string, never>
     | {
@@ -33,24 +35,24 @@ export interface ISegment {
   next?: ISegment;
   path: ISVGPath;
   prev?: ISegment;
-  ptgrip: boolean;
+  ptgrip?: SVGElement;
   select: (isSelected: boolean) => void;
-  startPoint: IPathNodePoint;
+  startPoint?: IPathNodePoint;
   type: number;
   update: () => void;
 }
 
 export interface ISegmentControlPoint {
   controlPointsLinkType: number;
-  delete: () => any;
-  elem: SVGElement;
+  delete: () => SegmentChanges;
+  elem?: SVGElement;
   hide: () => void;
-  index: number;
+  index: 1 | 2;
   isSelected: boolean;
-  move: (dx: number, dy: number) => any;
-  moveAbs: (x: number, y: number) => any; // Return changes
-  moveLinkedControlPoint: () => any;
-  nodePoint: IPathNodePoint;
+  move: (dx: number, dy: number) => SegmentChanges;
+  moveAbs: (x: number, y: number) => SegmentChanges;
+  moveLinkedControlPoint: () => SegmentChanges;
+  nodePoint?: IPathNodePoint;
   removeFromNodePoint: () => void;
   seg: ISegment;
   setSelected: (isSelected: boolean) => void;
@@ -63,9 +65,9 @@ export interface ISegmentControlPoint {
 export interface IPathNodePoint {
   addControlPoint: (point: ISegmentControlPoint) => void;
   controlPoints: ISegmentControlPoint[];
-  createControlPoints: () => any;
-  delete: () => void;
-  elem: SVGElement;
+  createControlPoints: () => SegmentChanges;
+  delete: () => { segChanges: SegmentChanges; segIndexToRemove: number | undefined };
+  elem?: SVGElement;
   getDisplayPosition: () => { x: number; y: number };
   hide: () => void;
   index: number;
@@ -73,8 +75,8 @@ export interface IPathNodePoint {
   isSelected: boolean;
   isSharp: () => boolean;
   linkType: NodeLinkType;
-  move: (dx: number, dy: number) => any;
-  mSeg: ISegment;
+  move: (dx: number, dy: number) => SegmentChanges;
+  mSeg?: ISegment;
   next: IPathNodePoint | null;
   nextSeg?: ISegment;
   path: ISVGPath;
@@ -82,8 +84,8 @@ export interface IPathNodePoint {
   prevSeg?: ISegment;
   setHighlight: (highlight: boolean) => void;
   setMSeg: (prev: ISegment) => void;
-  setNodeType: (type: NodeLinkType) => void;
-  setPrevSeg: (prev: ISegment) => void;
+  setNodeType: (type: NodeLinkType) => SegmentChanges;
+  setPrevSeg: (prev?: ISegment) => void;
   setSelected: (isSelected: boolean) => void;
   show: () => void;
   update: () => void;
@@ -99,13 +101,13 @@ export interface ISVGPath {
   createControlPointsAtGrip: (index: number) => void;
   disconnectNode: (index: number) => number;
   dragctrl: boolean;
-  dragging: boolean | number[];
+  dragging: [number, number] | false;
   elem: SVGPathElement;
   endChanges: (log: string) => void;
-  first_seg: ISegment;
+  first_seg: ISegment | null;
   geometry: SVGPathElement;
   init: () => ISVGPath;
-  matrix: SVGMatrix;
+  matrix: null | SVGMatrix;
   moveCtrl: (x: number, y: number) => void;
   movePts: (x: number, y: number) => void;
   nodePoints: IPathNodePoint[];
@@ -117,6 +119,6 @@ export interface ISVGPath {
   selectedPointIndex: number;
   show: (display: boolean) => ISVGPath;
   storeD: () => void;
-  stripCurveFromSegment: (index: number) => void;
+  stripCurvesAtNode: (index: number) => void;
   update: () => void;
 }

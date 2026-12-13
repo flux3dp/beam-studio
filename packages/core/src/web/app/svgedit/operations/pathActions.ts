@@ -12,6 +12,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { isMobile } from '@core/app/stores/screenStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
 import history from '@core/app/svgedit/history/history';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import PathNodePoint from '@core/app/svgedit/path/PathNodePoint';
 import SegmentControlPoint from '@core/app/svgedit/path/SegmentControlPoint';
 import selectionManager from '@core/app/svgedit/selection';
@@ -60,14 +61,14 @@ svgedit.path.Path = Path;
 
 // Functions relating to editing path elements
 let subpath = false;
-let currentPath = null;
-let newPoint;
-let firstCtrl;
+let currentPath: Element | null = null;
+let newPoint: [number, number] | null = null;
+let firstCtrl: [number, number] | null = null;
 let previousMode: CanvasMouseMode = 'select';
 let modeOnMouseDown = '';
 let hasMoved = false;
 let hasCreatedPoint = false;
-let drawnPath: null | SVGPathElement = null;
+let drawnPath: ISVGPathElement | null = null;
 // Esc while a path is being drawn finishes it. The handler is taken away through what
 // shortcuts.on() returns: shortcuts.off(['Escape']) compares against the lower-cased key and
 // never matched, so every path drawn used to leave this handler and one more clickSelect behind,
@@ -84,7 +85,7 @@ const wrapPrecision = (data: number[]) => data.map((d) => d.toFixed(5));
 // This function converts a polyline (created by the fh_path tool) into
 // a path element and coverts every three line segments into a single bezier
 // curve in an attempt to smooth out the free-hand
-const smoothPolylineIntoPath = (element) => {
+const smoothPolylineIntoPath = (element: SVGPolylineElement) => {
   let i;
   const { points } = element;
   const N = points.numberOfItems;
@@ -104,7 +105,7 @@ const smoothPolylineIntoPath = (element) => {
     // - http://www.ian-ko.com/ET_GeoWizards/UserGuide/smooth.htm
     // - http://www.cs.mtu.edu/~shene/COURSES/cs3621/NOTES/spline/Bezier/bezier-der.html
     let cursorPosition = points.getItem(0);
-    let prevCtlPt = null;
+    let prevCtlPt: DOMPoint | null = null;
     let d: any = [];
 
     d.push(['M', cursorPosition.x.toFixed(5), ',', cursorPosition.y.toFixed(5), ' C'].join(''));
@@ -221,40 +222,32 @@ export const finishPath = (toEditMode = true) => {
     return;
   }
 
-  const stretchy = document.getElementById('path_stretch_line');
-  const id = svgCanvas.getId();
-
-  firstCtrl = null;
-  svgCanvas.unsafeAccess.setStarted(false);
-  svgedit.path.removePath(id);
-
-  const element = document.getElementById(id) as unknown as SVGElement;
-
-  if (stretchy) stretchy.remove();
-
-  const len = (drawnPath as any).pathSegList.numberOfItems;
+  // Other operations can advance the drawing's id counter, or replace the document altogether.
+  const element = drawnPath;
 
   drawnPath = null;
+  firstCtrl = null;
+  newPoint = null;
+  svgCanvas.unsafeAccess.setStarted(false);
+  svgedit.path.removePath(element.id);
+  document.getElementById('path_stretch_line')?.remove();
+  document.getElementById('pathpointgrip_container')?.remove();
 
-  if (len > 1) {
-    element.setAttribute('opacity', String(svgCanvas.getCurrentShape().opacity));
-    element.setAttribute('style', 'pointer-events:inherit');
-    svgCanvas.cleanupElement(element);
-    svgCanvas.addCommandToHistory(new history.InsertElementCommand(element));
-
-    if (toEditMode) {
-      svgCanvas.pathActions.toEditMode(element);
-      svgCanvas.call('changed', [element]);
-    } else {
-      const pathPointGripContainer = document.getElementById('pathpointgrip_container');
-
-      if (pathPointGripContainer) pathPointGripContainer.remove();
-    }
-  } else {
-    if (element) element.remove();
-
+  if (!element.isConnected || element.pathSegList.numberOfItems < 2) {
+    element.remove();
     setMouseMode(previousMode);
+
+    return;
   }
+
+  element.setAttribute('opacity', String(svgCanvas.getCurrentShape().opacity));
+  element.setAttribute('style', 'pointer-events:inherit');
+  svgCanvas.cleanupElement(element);
+  svgCanvas.addCommandToHistory(new history.InsertElementCommand(element));
+
+  if (toEditMode) svgCanvas.pathActions.toEditMode(element);
+
+  svgCanvas.call('changed', [element]);
 };
 
 const toEditMode = (element: Element): void => {
@@ -269,12 +262,13 @@ const toEditMode = (element: Element): void => {
     return;
   }
 
-  svgedit.path.path = svgedit.path.getPath(element);
-
   const isContinuousDrawing = useGlobalPreferenceStore.getState()['continuous_drawing'];
 
-  previousMode = isContinuousDrawing ? getMouseMode() : 'select';
+  // Changing tools also cleans up the previous pen gesture. Only then install the new grips.
+  if (getMouseMode() !== 'pathedit') previousMode = isContinuousDrawing ? getMouseMode() : 'select';
+
   setMouseMode('pathedit');
+  svgedit.path.path = svgedit.path.getPath(element);
   selectionManager.clearSelection();
   svgedit.path.path.show(true).update();
   svgedit.path.path.oldbbox = getBBox(svgedit.path.path.elem, { ignoreTransform: true });
@@ -282,32 +276,53 @@ const toEditMode = (element: Element): void => {
   subpath = false;
 };
 
-const toSelectMode = (elem?: Element): void => {
-  const selPath = elem === svgedit.path.path.elem;
+const discardNodeEdit = (): void => {
+  const path: null | Path = svgedit.path.path;
 
-  setMouseMode(previousMode);
-
-  const currentMode = getMouseMode();
-
-  if (currentMode === 'select') {
-    $(svgedit.path.path.elem).attr('cursor', ''); // Unset path cursor type
+  if (path) {
+    path.show(false);
+    path.elem.removeAttribute('cursor');
+    svgedit.path.removePath(path.elem.id);
+    svgedit.path.path = null;
   }
 
-  svgedit.path.path.show(false);
-  svgedit.path.path.saveSegmentControlPointInfo();
-  svgedit.path.path.saveNodeTypeInfo();
-  currentPath = false;
+  if (getMouseMode() === 'pathedit') {
+    setMouseMode('select');
+    svgEditor.updateContextPanel();
+    RightPanelController.updatePathEditPanel();
+  }
+};
+
+const toSelectMode = (elem?: EventTarget | null): void => {
+  if (!svgedit.path.path?.elem.isConnected) {
+    discardNodeEdit();
+
+    return;
+  }
+
+  const path: Path = svgedit.path.path;
+  const selPath = elem === path.elem;
+
+  setMouseMode(previousMode);
+  path.elem.removeAttribute('cursor');
+  path.show(false);
+  path.saveSegmentControlPointInfo();
+  path.saveNodeTypeInfo();
+  currentPath = null;
   selectionManager.clearSelection();
 
-  if (svgedit.path.path.matrix && svgedit.path.path.geometry === svgedit.path.path.elem) {
+  if (path.matrix && path.geometry === path.elem && svgedit.utilities.getRotationAngle(path.elem)) {
     // Rotated, so may need to re-calculate the center
     svgedit.path.recalcRotatedPath();
   }
 
   if (selPath) {
-    const elemToSelect = (elem!.parentNode as HTMLElement)?.getAttribute('data-textpath-g') ? elem!.parentNode : elem;
+    const parent = path.elem.parentElement;
 
-    selectionManager.selectOnly([elemToSelect as SVGElement], true);
+    selectionManager.selectOnly(
+      [parent instanceof SVGElement && parent.hasAttribute('data-textpath-g') ? parent : path.elem],
+      true,
+    );
   }
 
   svgedit.path.path = null;
@@ -352,14 +367,13 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
 
     stretchy.setAttribute('display', 'inline');
 
-    let keep = null;
     let index;
 
     // if pts array is empty, create path element with M at current point
     if (!drawnPath) {
       const d = `M${x},${y} `;
 
-      drawnPath = svgCanvas.addSvgElementFromJson({
+      drawnPath = svgCanvas.addSvgElementFromJson<ISVGPathElement>({
         attr: {
           d,
           fill: 'none',
@@ -371,7 +385,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
         element: 'path',
       });
 
-      updateElementColor(drawnPath!);
+      updateElementColor(drawnPath);
       // set stretchy line to first point
       stretchy.setAttribute('d', ['M', ...wrapPrecision([mouseX, mouseY, mouseX, mouseY])].join(' '));
       index = subpath ? svgedit.path.path.segs.length : 0;
@@ -400,12 +414,10 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
       }
 
       // get path element that we are in the process of creating
-      const id = svgCanvas.getId();
+      const newpath = drawnPath;
 
-      // Remove previous path object if previously created
-      svgedit.path.removePath(id);
+      svgedit.path.removePath(newpath.id);
 
-      const newpath = svgedit.utilities.getElem(id);
       let newSegment;
       let sSegment;
       const len = segments.numberOfItems;
@@ -440,9 +452,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
           segments.appendItem(newSegment);
           segments.appendItem(drawnPath.createSVGPathSegClosePath());
         } else if (len < 2) {
-          keep = false;
-
-          return keep;
+          return false;
         }
 
         finishPath(!isContinuousDrawing);
@@ -452,8 +462,8 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
             remapElement(newpath, {}, svgedit.path.path.matrix.inverse());
           }
 
-          const newD = newpath.getAttribute('d');
-          const origD = $(svgedit.path.path.elem).attr('d');
+          const newD = newpath.getAttribute('d') ?? '';
+          const origD = $(svgedit.path.path.elem).attr('d') ?? '';
 
           $(svgedit.path.path.elem).attr('d', origD + newD);
           $(newpath).remove();
@@ -567,7 +577,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
     if (id === selectedPath.elem.id) {
       const hit = getSourceSegmentAt(selectedPath, x, y);
 
-      if (!hit) return null;
+      if (!hit?.segment.startPoint) return null;
 
       const nodeIndex = hit.segment.startPoint.index + 1;
 
@@ -733,11 +743,11 @@ const mouseMove = (mouseX: number, mouseY: number) => {
     }
   } else {
     // select multiple points
-    const selectedPoints = [];
+    const selectedPoints: number[] = [];
     const rbb = svgCanvas.getRubberBox().getBBox();
 
     selectedPath.segs.forEach((seg) => {
-      if (!seg.next && !seg.prev) {
+      if (!seg.endPoint || (!seg.next && !seg.prev)) {
         return;
       }
 
@@ -773,10 +783,8 @@ const mouseUp = (evt: MouseEvent, element?: SVGElement) => {
       svgCanvas.unsafeAccess.setStarted(false);
       firstCtrl = null;
 
-      return {
-        element: svgedit.utilities.getElem(svgCanvas.getId()),
-        keep: true,
-      };
+      // finishPath already inserted the element. The canvas would insert it again on mouseup.
+      return { element: null, keep: true };
     }
 
     return {
@@ -848,7 +856,7 @@ const deletePathNode = () => {
     const segList = svgedit.path.path.geometry.pathSegList;
     let len = segList.numberOfItems;
 
-    const remItems = (pos, count) => {
+    const remItems = (pos: number, count: number) => {
       let it = count;
 
       while (it) {
@@ -919,7 +927,7 @@ const deletePathNode = () => {
   svgedit.path.path.endChanges('Delete path node(s)');
 };
 
-const select = (target): void => {
+const select = (target: Element): void => {
   if (currentPath === target) {
     toEditMode(target);
     setMouseMode('pathedit');
@@ -929,7 +937,7 @@ const select = (target): void => {
   }
 };
 
-const reorient = (selectedElements): void => {
+const reorient = (selectedElements: SVGElement[]): void => {
   const elem = selectedElements[0];
 
   if (!elem) {
@@ -966,29 +974,36 @@ const reorient = (selectedElements): void => {
 
 export const clear = () => {
   currentPath = null;
+  hasMoved = false;
+  hasCreatedPoint = false;
 
   if (drawnPath) {
-    const elem = svgedit.utilities.getElem(svgCanvas.getId());
-
-    $(svgedit.utilities.getElem('path_stretch_line')).remove();
-    $(elem).remove();
-    $(svgedit.utilities.getElem('pathpointgrip_container')).find('*').attr('display', 'none');
+    document.getElementById('path_stretch_line')?.remove();
+    document.getElementById('pathpointgrip_container')?.remove();
+    drawnPath.remove();
     drawnPath = null;
     stopFinishingOnEscape();
     firstCtrl = null;
+    newPoint = null;
     svgCanvas.unsafeAccess.setStarted(false);
-  } else if (getMouseMode() === 'pathedit') {
-    toSelectMode(svgedit.path.path.elem);
   }
 
-  if (svgedit.path.path) {
-    svgedit.path.path.init().show(false);
+  if (getMouseMode() === 'pathedit') {
+    toSelectMode(svgedit.path.path?.elem);
+  } else if (svgedit.path.path && !subpath) {
+    discardNodeEdit();
   }
 
   autoAlign.clearAlignLines();
 };
 
-const resetOrientation = (path) => {
+// Installing a new document can still roll back until history publishes the swap. Keep the old
+// edit intact until then and never hand a detached element back to the selection manager.
+useHistoryStore.subscribe(() => {
+  if ((drawnPath && !drawnPath.isConnected) || (svgedit.path.path && !svgedit.path.path.elem.isConnected)) clear();
+});
+
+const resetOrientation = (path: null | SVGElement) => {
   if (path == null || path.nodeName !== 'path') return;
 
   const tlist = svgedit.transformlist.getTransformList(path);
@@ -1003,7 +1018,7 @@ const resetOrientation = (path) => {
     return;
   }
 
-  const segList = path.pathSegList;
+  const segList = (path as ISVGPathElement).pathSegList;
 
   // Opera/win/non-EN throws an error here.
   // TODO: Find out why!
@@ -1016,18 +1031,18 @@ const resetOrientation = (path) => {
     const type = seg.pathSegType;
 
     if (type !== 1) {
-      const pts = [];
+      const pts: number[] = [];
 
-      $.each(['', 1, 2], (j, n) => {
-        const x = seg[`x${n}`];
-        const y = seg[`y${n}`];
+      for (const suffix of ['', '1', '2'] as const) {
+        const x = seg[`x${suffix}`];
+        const y = seg[`y${suffix}`];
 
         if (x !== undefined && y !== undefined) {
           const pt = svgedit.math.transformPoint(x, y, m);
 
           pts.splice(pts.length, 0, pt.x, pt.y);
         }
-      });
+      }
       svgedit.path.replacePathSeg(type, i, pts, path);
     }
   }
@@ -1089,7 +1104,7 @@ const getNodePoint = () => {
   };
 };
 
-const linkControlPoints = (linkPoints) => {
+const linkControlPoints = (linkPoints: boolean) => {
   svgedit.path.setLinkControlPoints(linkPoints);
 };
 
@@ -1101,7 +1116,7 @@ const clonePathNode = () => {
   const selPts = selectedPath.selected_pts;
 
   let i = selPts.length;
-  const indices = [];
+  const indices: number[] = [];
 
   while (i) {
     i -= 1;
@@ -1118,145 +1133,19 @@ const clonePathNode = () => {
   selectedPath.endChanges('Clone path node(s)');
 };
 
-const opencloseSubPath = () => {
-  const selPts = svgedit.path.path.selected_pts;
-
-  // Only allow one selected node for now
-  if (selPts.length !== 1) {
-    return;
-  }
-
-  const elem = svgedit.path.path.geometry;
-  const list = elem.pathSegList;
-  const index = selPts[0];
-
-  let openPt = null;
-  let startItem = null;
-
-  // Check if subpath is already open
-  svgedit.path.path.eachSeg((i) => {
-    const seg: any = this;
-
-    if (seg.type === 2 && i <= index) {
-      startItem = seg.item;
-    }
-
-    if (i <= index) {
-      return true;
-    }
-
-    if (seg.type === 2) {
-      // Found M first, so open
-      openPt = i;
-
-      return false;
-    }
-
-    if (seg.type === 1) {
-      // Found Z first, so closed
-      openPt = false;
-
-      return false;
-    }
-
-    return false;
-  });
-
-  if (openPt == null) {
-    // Single path, so close last seg
-    openPt = svgedit.path.path.segs.length - 1;
-  }
-
-  if (openPt !== false) {
-    // Close this path
-
-    // Create a line going to the previous "M"
-    const newSegment = elem.createSVGPathSegLinetoAbs(startItem.x, startItem.y);
-
-    const closer = elem.createSVGPathSegClosePath();
-
-    if (openPt === svgedit.path.path.segs.length - 1) {
-      list.appendItem(newSegment);
-      list.appendItem(closer);
-    } else {
-      svgedit.path.insertItemBefore(elem, closer, openPt);
-      svgedit.path.insertItemBefore(elem, newSegment, openPt);
-    }
-
-    svgedit.path.path.init().selectPt(openPt + 1);
-
-    return;
-  }
-
-  // M 1,1 L 2,2 L 3,3 L 1,1 z // open at 2,2
-  // M 2,2 L 3,3 L 1,1
-
-  // M 1,1 L 2,2 L 1,1 z M 4,4 L 5,5 L6,6 L 5,5 z
-  // M 1,1 L 2,2 L 1,1 z [M 4,4] L 5,5 L(M)6,6 L 5,5 z
-
-  const seg = svgedit.path.path.segs[index];
-
-  if (seg.mate) {
-    list.removeItem(index); // Removes last "L"
-    list.removeItem(index); // Removes the "Z"
-    svgedit.path.path.init().selectPt(index - 1);
-
-    return;
-  }
-
-  let i;
-  let lastM;
-  let zSegment;
-
-  // Find this sub-path's closing point and remove
-  for (i = 0; i < list.numberOfItems; i += 1) {
-    const item = list.getItem(i);
-
-    if (item.pathSegType === 2) {
-      // Find the preceding M
-      lastM = i;
-    } else if (i === index) {
-      // Remove it
-      list.removeItem(lastM);
-      // index--;
-    } else if (item.pathSegType === 1 && index < i) {
-      // Remove the closing seg of this subpath
-      zSegment = i - 1;
-      list.removeItem(i);
-      break;
-    }
-  }
-
-  let num = index - lastM - 1;
-
-  while (num) {
-    num -= 1;
-    svgedit.path.insertItemBefore(elem, list.getItem(lastM), zSegment);
-  }
-
-  const pt = list.getItem(lastM);
-
-  // Make this point the new "M"
-  svgedit.path.replacePathSeg(2, lastM, [pt.x, pt.y], elem);
-
-  i = index; // i is local here, so has no effect; what is the reason for this?
-
-  svgedit.path.path.init().selectPt(0);
-};
-
-const addSubPath = (on) => {
+const addSubPath = (on: boolean) => {
   if (on) {
     // Internally we go into "path" mode, but in the UI it will
     // still appear as if in "pathedit" mode.
     setMouseMode('path');
     subpath = true;
   } else {
-    clear(true);
+    clear();
     toEditMode(svgedit.path.path.elem);
   }
 };
 
-const moveNode = (attr, newValue): void => {
+const moveNode = (attr: string, newValue: number): void => {
   const selPts = svgedit.path.path.selected_pts;
 
   if (!selPts.length) {
@@ -1279,9 +1168,10 @@ export const fixEnd = (elem: SVGPathElement): void => {
   // Adds an extra segment if the last seg before a Z doesn't end
   // at its M point
   // M0,0 L0,100 L100,100 z
-  let lastM;
-  const segments = elem.pathSegList;
-  const newList = [];
+  let lastM: ISVGPathSeg | undefined;
+  const path = elem as ISVGPathElement;
+  const segments = path.pathSegList;
+  const newList: ISVGPathSeg[] = [];
 
   for (let i = 0; i < segments.numberOfItems; i += 1) {
     const seg = segments.getItem(i);
@@ -1290,7 +1180,7 @@ export const fixEnd = (elem: SVGPathElement): void => {
       lastM = seg;
     }
 
-    if (seg.pathSegType === 1 && i > 0) {
+    if (seg.pathSegType === 1 && i > 0 && lastM) {
       const prev = segments.getItem(i - 1);
 
       if (prev.x !== lastM.x || prev.y !== lastM.y) {
@@ -1298,7 +1188,7 @@ export const fixEnd = (elem: SVGPathElement): void => {
         // This is a memory-efficient method, but very slow
         // svgedit.path.insertItemBefore(elem, newSegment, i);
         // i++;
-        const newSegment = elem.createSVGPathSegLinetoAbs(lastM.x, lastM.y);
+        const newSegment = path.createSVGPathSegLinetoAbs(lastM.x, lastM.y);
 
         newList.push(newSegment);
       }
@@ -1332,15 +1222,15 @@ const pathDSegment = (letter: string, points: number[][], morePoints?: number[],
 };
 
 // this is how we map paths to our preferred relative segment types
-const pathMap = [0, 'z', 'M', 'm', 'L', 'l', 'C', 'c', 'Q', 'q', 'A', 'a', 'H', 'h', 'V', 'v', 'S', 's', 'T', 't'];
+const pathMap = ['', 'z', 'M', 'm', 'L', 'l', 'C', 'c', 'Q', 'q', 'A', 'a', 'H', 'h', 'V', 'v', 'S', 's', 'T', 't'];
 
-const convertPathSegToDPath = (segList: ISVGPathSeg[], toRel: boolean) => {
+const convertPathSegToDPath = (segList: ISVGPathSeg[], toRel = false) => {
   let i;
   const len = segList.length;
   let curx = 0;
   let cury = 0;
   let d = '';
-  let lastMove = null;
+  let lastMove: [number, number] | null = null;
 
   for (i = 0; i < len; i += 1) {
     const seg = segList[i];
@@ -1484,6 +1374,8 @@ const convertPathSegToDPath = (segList: ISVGPathSeg[], toRel: boolean) => {
           curx = x;
           cury = y;
         }
+
+        if (seg.r1 === undefined || seg.r2 === undefined || seg.angle === undefined) break;
 
         d += pathDSegment(
           letter,
@@ -1659,7 +1551,7 @@ const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
 
   if (eventType === EventTypes.AFTER_APPLY || eventType === EventTypes.AFTER_UNAPPLY) {
     // Only cares for updating nodes in pathedit mode
-    if (svgedit.path.path && getMouseMode() === 'pathedit' && cmd.elem === svgedit.path.path.elem) {
+    if (svgedit.path.path?.elem.isConnected && getMouseMode() === 'pathedit' && cmd.elem === svgedit.path.path.elem) {
       const selectedPath: ISVGPath = svgedit.path.path;
 
       selectedPath.reloadGeometry();
@@ -1689,33 +1581,36 @@ const setSharp = () => {
   const selection = selectedPath.selected_pts;
 
   selection.forEach((nodeIndex) => {
-    selectedPath.stripCurveFromSegment(nodeIndex);
+    selectedPath.stripCurvesAtNode(nodeIndex);
   });
   selectedPath.endChanges('Switch node type');
   selectedPath.init().addPtsToSelection(selection);
   selectedPath.show(true).update();
 };
 
-const connectNodes = () => {
-  const selectedPath: ISVGPath = svgedit.path.path;
-  const selection = selectedPath.selected_pts;
-
+const connectEndpoints = (selectedPath: ISVGPath, pt1: number, pt2: number): void => {
   selectedPath.storeD();
 
-  const [pt1, pt2] = selection.map((i) => {
-    const node = selectedPath.nodePoints[i];
-
-    return (node.mSeg ?? node.prevSeg)!.index;
-  });
   const newSegIndex = selectedPath.connectNodes(pt1, pt2);
 
   selectedPath.endChanges('connect');
   selectedPath.init();
 
-  const newNodeIndex = selectedPath.segs[newSegIndex].endPoint?.index || 0;
+  const newNodeIndex = selectedPath.segs[newSegIndex].endPoint?.index ?? 0;
 
   selectedPath.addPtsToSelection([newNodeIndex]);
   selectedPath.show(true).update();
+};
+
+const connectNodes = () => {
+  const selectedPath: ISVGPath = svgedit.path.path;
+  const [pt1, pt2] = selectedPath.selected_pts.map((i) => {
+    const node = selectedPath.nodePoints[i];
+
+    return (node.mSeg ?? node.prevSeg)?.index;
+  });
+
+  if (pt1 !== undefined && pt2 !== undefined) connectEndpoints(selectedPath, pt1, pt2);
 };
 
 const disconnectNode = () => {
@@ -1725,7 +1620,11 @@ const disconnectNode = () => {
   selectedPath.storeD();
 
   const [selectedIndex] = selection;
-  const newSegIndex = selectedPath.disconnectNode(selectedPath.nodePoints[selectedIndex].prevSeg?.index);
+  const prev = selectedPath.nodePoints[selectedIndex]?.prevSeg;
+
+  if (!prev) return;
+
+  const newSegIndex = selectedPath.disconnectNode(prev.index);
 
   selectedPath.endChanges('Disconnect');
   selectedPath.init();
@@ -1734,6 +1633,22 @@ const disconnectNode = () => {
 
   selectedPath.addPtsToSelection([newNodeIndex]);
   selectedPath.show(true).update();
+};
+
+const opencloseSubPath = () => {
+  const path: Path = svgedit.path.path;
+
+  if (path.selected_pts.length !== 1) return;
+
+  const node = path.nodePoints[path.selected_pts[0]];
+  const segment = node.mSeg ?? node.prevSeg;
+
+  if (!segment || (!node.prevSeg && !node.nextSeg)) return;
+
+  const { closingIndex, startingIndex } = path.findSubpath(segment.index);
+
+  if (path.segs[closingIndex + 1]?.type === 1) disconnectNode();
+  else connectEndpoints(path, startingIndex, closingIndex);
 };
 
 const setVertexCorners = (elem: Element, selected: number[] | undefined, update: Partial<Corner>): void => {

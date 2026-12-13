@@ -2,7 +2,7 @@ import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import type { NodeLinkType } from '@core/app/constants/link-type-constants';
 import { LINKTYPE_CORNER, LINKTYPE_SMOOTH } from '@core/app/constants/link-type-constants';
 import workareaManager from '@core/app/svgedit/workarea';
-import type { IPathNodePoint, ISegmentControlPoint, ISVGPath } from '@core/interfaces/ISVGPath';
+import type { IPathNodePoint, ISegmentControlPoint, ISVGPath, SegmentChanges } from '@core/interfaces/ISVGPath';
 
 import type Segment from './Segment';
 import SegmentControlPoint from './SegmentControlPoint';
@@ -16,7 +16,7 @@ export default class PathNodePoint implements IPathNodePoint {
 
   y: number;
 
-  mSeg: Segment;
+  mSeg?: Segment;
 
   prevSeg?: Segment;
 
@@ -32,17 +32,15 @@ export default class PathNodePoint implements IPathNodePoint {
 
   linkType: NodeLinkType;
 
-  isSelected: boolean;
+  isSelected = false;
 
-  index: number;
+  index = -1;
 
-  elem: SVGElement;
+  elem?: SVGElement;
 
   constructor(x: number, y: number, seg: Segment, path: ISVGPath) {
     this.x = x;
     this.y = y;
-    this.mSeg = null; // M segment
-    this.prevSeg = null;
 
     if (seg.type === 2) {
       this.setMSeg(seg);
@@ -50,7 +48,6 @@ export default class PathNodePoint implements IPathNodePoint {
       this.setPrevSeg(seg);
     }
 
-    this.nextSeg = null;
     this.next = null; // next connecting grip
     this.prev = null; // previous connecting grip
     this.path = path;
@@ -62,7 +59,7 @@ export default class PathNodePoint implements IPathNodePoint {
     this.mSeg = seg;
   }
 
-  setPrevSeg(seg: Segment): void {
+  setPrevSeg(seg?: Segment): void {
     this.prevSeg = seg;
   }
 
@@ -183,7 +180,7 @@ export default class PathNodePoint implements IPathNodePoint {
   }
 
   move(dx: number, dy: number) {
-    const segChanges = {};
+    const segChanges: SegmentChanges = {};
 
     this.x += dx;
     this.y += dy;
@@ -214,16 +211,16 @@ export default class PathNodePoint implements IPathNodePoint {
     return segChanges;
   }
 
-  createControlPoints(): any {
-    const segChanges = {};
-    const newControlPoints = [];
+  createControlPoints(): SegmentChanges {
+    const segChanges: SegmentChanges = {};
+    const newControlPoints: SegmentControlPoint[] = [];
 
     // Segments that end here
-    if (this.prevSeg && [4, 8].includes(this.prevSeg.item.pathSegType)) {
+    if (this.prevSeg?.startPoint && [4, 8].includes(this.prevSeg.item.pathSegType)) {
       const seg = this.prevSeg;
       const segItem = seg.item;
-      const x = this.x + (seg.startPoint.x - this.x) / 3;
-      const y = this.y + (seg.startPoint.y - this.y) / 3;
+      const x = this.x + (this.prevSeg.startPoint.x - this.x) / 3;
+      const y = this.y + (this.prevSeg.startPoint.y - this.y) / 3;
 
       if (segItem.pathSegType === 4) {
         // L
@@ -244,11 +241,11 @@ export default class PathNodePoint implements IPathNodePoint {
       }
     }
 
-    if (this.nextSeg && [4, 8].includes(this.nextSeg.item.pathSegType)) {
+    if (this.nextSeg?.endPoint && [4, 8].includes(this.nextSeg.item.pathSegType)) {
       const seg = this.nextSeg;
       const segItem = seg.item;
-      const x = this.x + (seg.endPoint.x - this.x) / 3;
-      const y = this.y + (seg.endPoint.y - this.y) / 3;
+      const x = this.x + (this.nextSeg.endPoint.x - this.x) / 3;
+      const y = this.y + (this.nextSeg.endPoint.y - this.y) / 3;
 
       if (segItem.pathSegType === 4) {
         segChanges[seg.index] = { pathSegType: 8, x1: x, y1: y };
@@ -285,8 +282,8 @@ export default class PathNodePoint implements IPathNodePoint {
     return segChanges;
   }
 
-  setNodeType(newType: NodeLinkType): any {
-    const segChanges = {};
+  setNodeType(newType: NodeLinkType): SegmentChanges {
+    const segChanges: SegmentChanges = {};
 
     this.linkType = newType;
 
@@ -303,8 +300,8 @@ export default class PathNodePoint implements IPathNodePoint {
     return segChanges;
   }
 
-  delete(): any {
-    const segChanges = {};
+  delete() {
+    const segChanges: SegmentChanges = {};
     let segIndexToRemove;
 
     if (this.mSeg) {
@@ -317,7 +314,7 @@ export default class PathNodePoint implements IPathNodePoint {
 
     if (this.prevSeg && this.nextSeg) {
       // 2 seg connecting: delete next seg, change prev seg
-      const newSegControlPoints = [];
+      const newSegControlPoints: SegmentControlPoint[] = [];
 
       segChanges[this.prevSeg.index] = { x: this.nextSeg.item.x, y: this.nextSeg.item.y };
 
@@ -336,9 +333,9 @@ export default class PathNodePoint implements IPathNodePoint {
       for (let i = 0; i < newSegControlPoints.length; i += 1) {
         const controlPoint = newSegControlPoints[i];
 
-        controlPoint.index = i + 1;
-        segChanges[this.prevSeg.index][`x${i + 1}`] = controlPoint.x;
-        segChanges[this.prevSeg.index][`y${i + 1}`] = controlPoint.y;
+        controlPoint.index = i === 0 ? 1 : 2;
+        segChanges[this.prevSeg.index][`x${controlPoint.index}`] = controlPoint.x;
+        segChanges[this.prevSeg.index][`y${controlPoint.index}`] = controlPoint.y;
         controlPoint.seg = this.prevSeg;
       }
 
@@ -360,14 +357,16 @@ export default class PathNodePoint implements IPathNodePoint {
       segIndexToRemove = this.nextSeg.index;
     } else if (this.prevSeg) {
       // has prevSeg, no nextSeg: last point
-      this.prev.next = null;
+      if (this.prev) this.prev.next = null;
+
       segIndexToRemove = this.prevSeg.index;
     } else if (this.nextSeg) {
       // First point
-      this.next.prev = null;
+      if (this.next) this.next.prev = null;
+
       segIndexToRemove = this.nextSeg.index;
     } else {
-      segIndexToRemove = this.mSeg.index;
+      segIndexToRemove = this.mSeg?.index;
     }
 
     return { segChanges, segIndexToRemove };
@@ -377,13 +376,13 @@ export default class PathNodePoint implements IPathNodePoint {
     const a = this.prevSeg && [4, 8].includes(this.prevSeg.item.pathSegType);
     const b = this.nextSeg && [4, 8].includes(this.nextSeg.item.pathSegType);
 
-    return a || b;
+    return Boolean(a || b);
   }
 
   isRound(): boolean {
     const a = this.prevSeg && [6, 8].includes(this.prevSeg.item.pathSegType);
     const b = this.nextSeg && [6, 8].includes(this.nextSeg.item.pathSegType);
 
-    return a || b;
+    return Boolean(a || b);
   }
 }

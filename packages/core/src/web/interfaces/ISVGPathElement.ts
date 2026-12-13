@@ -1,6 +1,7 @@
 import type { ISVGPathSeg } from './ISVGPath';
 
 export interface ISVGPathSegList {
+  _list: ISVGPathSeg[];
   appendItem: (item: ISVGPathSeg) => void;
   clear: () => void;
   getItem: (index: number) => ISVGPathSeg;
@@ -9,24 +10,54 @@ export interface ISVGPathSegList {
 }
 
 export default interface ISVGPathElement extends SVGPathElement {
-  createSVGPathSegArcAbs: (x, y, r1, r2, angle, largeArcFlag, sweepFlag) => ISVGPathSeg;
-  createSVGPathSegArcRel: (x, y, r1, r2, angle, largeArcFlag, sweepFlag) => ISVGPathSeg;
+  createSVGPathSegArcAbs: (
+    x: number,
+    y: number,
+    r1: number,
+    r2: number,
+    angle: number,
+    largeArcFlag: boolean,
+    sweepFlag: boolean,
+  ) => ISVGPathSeg;
+  createSVGPathSegArcRel: (
+    x: number,
+    y: number,
+    r1: number,
+    r2: number,
+    angle: number,
+    largeArcFlag: boolean,
+    sweepFlag: boolean,
+  ) => ISVGPathSeg;
   createSVGPathSegClosePath: () => ISVGPathSeg;
-  createSVGPathSegCurvetoCubicAbs: (x, y, x1, y1, x2, y2) => ISVGPathSeg;
-  createSVGPathSegCurvetoCubicRel: (x, y, x1, y1, x2, y2) => ISVGPathSeg;
-  createSVGPathSegCurvetoCubicSmoothAbs: (x, y, x2, y2) => ISVGPathSeg;
-  createSVGPathSegCurvetoCubicSmoothRel: (x, y, x2, y2) => ISVGPathSeg;
-  createSVGPathSegCurvetoQuadraticAbs: (x, y, x1, y1) => ISVGPathSeg;
-  createSVGPathSegCurvetoQuadraticRel: (x, y, x1, y1) => ISVGPathSeg;
-  createSVGPathSegCurvetoQuadraticSmoothAbs: (x, y) => ISVGPathSeg;
-  createSVGPathSegCurvetoQuadraticSmoothRel: (x, y) => ISVGPathSeg;
-  createSVGPathSegLinetoAbs: (x, y) => ISVGPathSeg;
-  createSVGPathSegLinetoHorizontalAbs: (x) => ISVGPathSeg;
-  createSVGPathSegLinetoHorizontalRel: (x) => ISVGPathSeg;
-  createSVGPathSegLinetoRel: (x, y) => ISVGPathSeg;
-  createSVGPathSegLinetoVerticalAbs: (y) => ISVGPathSeg;
-  createSVGPathSegLinetoVerticalRel: (y) => ISVGPathSeg;
-  createSVGPathSegMovetoAbs: (x, y) => ISVGPathSeg;
-  createSVGPathSegMovetoRel: (x, y) => ISVGPathSeg;
+  createSVGPathSegCurvetoCubicAbs: (
+    x: number,
+    y: number,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+  ) => ISVGPathSeg;
+  createSVGPathSegCurvetoCubicRel: (
+    x: number,
+    y: number,
+    x1: number,
+    y1: number,
+    x2: number,
+    y2: number,
+  ) => ISVGPathSeg;
+  createSVGPathSegCurvetoCubicSmoothAbs: (x: number, y: number, x2: number, y2: number) => ISVGPathSeg;
+  createSVGPathSegCurvetoCubicSmoothRel: (x: number, y: number, x2: number, y2: number) => ISVGPathSeg;
+  createSVGPathSegCurvetoQuadraticAbs: (x: number, y: number, x1: number, y1: number) => ISVGPathSeg;
+  createSVGPathSegCurvetoQuadraticRel: (x: number, y: number, x1: number, y1: number) => ISVGPathSeg;
+  createSVGPathSegCurvetoQuadraticSmoothAbs: (x: number, y: number) => ISVGPathSeg;
+  createSVGPathSegCurvetoQuadraticSmoothRel: (x: number, y: number) => ISVGPathSeg;
+  createSVGPathSegLinetoAbs: (x: number, y: number) => ISVGPathSeg;
+  createSVGPathSegLinetoHorizontalAbs: (x: number) => ISVGPathSeg;
+  createSVGPathSegLinetoHorizontalRel: (x: number) => ISVGPathSeg;
+  createSVGPathSegLinetoRel: (x: number, y: number) => ISVGPathSeg;
+  createSVGPathSegLinetoVerticalAbs: (y: number) => ISVGPathSeg;
+  createSVGPathSegLinetoVerticalRel: (y: number) => ISVGPathSeg;
+  createSVGPathSegMovetoAbs: (x: number, y: number) => ISVGPathSeg;
+  createSVGPathSegMovetoRel: (x: number, y: number) => ISVGPathSeg;
   pathSegList: ISVGPathSegList;
 }

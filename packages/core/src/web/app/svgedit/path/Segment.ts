@@ -5,9 +5,9 @@ import SegmentControlPoint from './SegmentControlPoint';
 const { svgedit } = window;
 
 export default class Segment implements ISegment {
-  startPoint: IPathNodePoint;
+  startPoint?: IPathNodePoint;
 
-  endPoint: IPathNodePoint;
+  endPoint?: IPathNodePoint;
 
   type: number;
 
@@ -17,7 +17,7 @@ export default class Segment implements ISegment {
 
   controlPoints: SegmentControlPoint[];
 
-  ptgrip: boolean;
+  ptgrip?: SVGElement;
 
   path: ISVGPath;
 
@@ -27,7 +27,8 @@ export default class Segment implements ISegment {
 
   mate?: Segment;
 
-  constructor(index: number, item: ISVGPathSeg) {
+  constructor(index: number, item: ISVGPathSeg, path: ISVGPath) {
+    this.path = path;
     this.index = index;
     this.item = item;
     this.type = item.pathSegType;
@@ -35,7 +36,7 @@ export default class Segment implements ISegment {
   }
 
   select(isSelected: boolean): void {
-    this.endPoint.setSelected(isSelected);
+    this.endPoint?.setSelected(isSelected);
   }
 
   update(): void {
@@ -64,7 +65,7 @@ export default class Segment implements ISegment {
     }
 
     const nodePoint = new svgedit.path.PathNodePoint(pathSeg.x, pathSeg.y, this, this.path);
-    const controlPoints = [];
+    const controlPoints: SegmentControlPoint[] = [];
 
     if (pathSeg.pathSegType === 6) {
       controlPoints.push(new SegmentControlPoint(pathSeg.x1, pathSeg.y1, this, 1));

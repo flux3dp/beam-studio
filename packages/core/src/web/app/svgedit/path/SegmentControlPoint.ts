@@ -1,6 +1,6 @@
 import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { LINKTYPE_CORNER, LINKTYPE_SMOOTH } from '@core/app/constants/link-type-constants';
-import type { IPathNodePoint, ISegment } from '@core/interfaces/ISVGPath';
+import type { IPathNodePoint, ISegment, SegmentChanges } from '@core/interfaces/ISVGPath';
 
 const { svgedit } = window;
 const { NS } = svgedit;
@@ -13,22 +13,21 @@ export default class SegmentControlPoint {
 
   seg: ISegment;
 
-  index: number;
+  index: 1 | 2;
 
-  nodePoint: IPathNodePoint;
+  nodePoint?: IPathNodePoint;
 
   controlPointsLinkType: number;
 
-  isSelected: boolean;
+  isSelected = false;
 
-  elem: SVGElement;
+  elem?: SVGElement;
 
-  constructor(x: number, y: number, seg: ISegment, index: number) {
+  constructor(x: number, y: number, seg: ISegment, index: 1 | 2) {
     this.x = x;
     this.y = y;
     this.seg = seg;
     this.index = index;
-    this.nodePoint = null;
     this.controlPointsLinkType = 0; //
   }
 
@@ -46,8 +45,8 @@ export default class SegmentControlPoint {
     }
   }
 
-  move(dx: number, dy: number): any {
-    const segChanges = {};
+  move(dx: number, dy: number): SegmentChanges {
+    const segChanges: SegmentChanges = {};
 
     this.x += dx;
     this.y += dy;
@@ -60,7 +59,7 @@ export default class SegmentControlPoint {
   }
 
   moveAbs(x: number, y: number) {
-    const segChanges = {};
+    const segChanges: SegmentChanges = {};
 
     this.x = x;
     this.y = y;
@@ -72,17 +71,17 @@ export default class SegmentControlPoint {
     return segChanges;
   }
 
-  moveLinkedControlPoint(): void {
-    const segChanges = {};
+  moveLinkedControlPoint(): SegmentChanges {
+    const segChanges: SegmentChanges = {};
     const { nodePoint } = this;
 
     if (nodePoint) {
       if (nodePoint.controlPoints.length === 2 && nodePoint.linkType !== LINKTYPE_CORNER) {
-        const theOtherControlPoint = this.nodePoint.controlPoints.find((cp) => cp !== this);
+        const theOtherControlPoint = nodePoint.controlPoints.find((cp) => cp !== this);
         const { linkType, x: nodeX, y: nodeY } = nodePoint;
 
         if (!theOtherControlPoint) {
-          return null;
+          return segChanges;
         }
 
         const distancePoint = linkType === LINKTYPE_SMOOTH ? theOtherControlPoint : this;
@@ -201,14 +200,14 @@ export default class SegmentControlPoint {
   removeFromNodePoint(): void {
     const { nodePoint } = this;
 
-    nodePoint.controlPoints = nodePoint.controlPoints.filter((cp) => cp !== this);
+    if (nodePoint) nodePoint.controlPoints = nodePoint.controlPoints.filter((cp) => cp !== this);
   }
 
-  delete(): any {
+  delete(): SegmentChanges {
     const { seg } = this;
     const segItem = seg.item;
     let changes = {};
-    const segChanges = {};
+    const segChanges: SegmentChanges = {};
 
     this.hide();
 
