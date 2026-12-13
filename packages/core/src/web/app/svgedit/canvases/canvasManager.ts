@@ -3,12 +3,10 @@
  * edits of the Canvases pane. Layer and canvas state is still written by layerManager alone; this
  * module edits the SVG through history commands and asks layerManager to resync.
  */
-import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { useResumeConfigStore } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { layerColorPalette } from '@core/app/constants/layerColorPalette';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
-import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
 import { releaseBitmaps } from '@core/app/svgedit/bitmapInstances/changes';
@@ -29,6 +27,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import { isCanvasSwitchLocked } from './canvasLock';
 import type { CanvasRecord } from './constants';
 import { CANVAS_ID_ATTR } from './constants';
+import { finishCanvasPath } from './finishCanvasPath';
 import { setCommandCanvasNavigation } from './historyCanvas';
 import {
   createCanvasMetadataElement,
@@ -57,11 +56,10 @@ export const canAddCanvas = (): boolean => canSwitchCanvas() && !getAddCanvasBlo
  * Leave whatever the editor is in the middle of on the current canvas: a text edit is committed
  * (with its own undo step), node editing ends and nothing stays selected.
  */
-export const prepareCanvasChange = (): void => {
+export const prepareCanvasChange = ({ replayingHistory = false } = {}): void => {
   if (textActions.isEditing) textActions.toSelectMode();
 
-  if (getMouseMode() === 'pathedit') clickSelect(false);
-
+  finishCanvasPath({ replayingHistory });
   selectionManager.clearSelection();
 };
 
@@ -77,7 +75,7 @@ const afterCanvasChange = (): void => {
 export const switchCanvas = (canvasId: string): boolean => {
   if (canvasId === layerManager.getActiveCanvasId()) return true;
 
-  if (!canSwitchCanvas()) return false;
+  if (!canSwitchCanvas() || !getCanvases().some(({ id }) => id === canvasId)) return false;
 
   return showCanvas(canvasId);
 };

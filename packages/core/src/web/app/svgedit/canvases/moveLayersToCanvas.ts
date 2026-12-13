@@ -20,6 +20,7 @@ import { createLayer } from '@core/helpers/layer/layer-helper';
 
 import { isCanvasSwitchLocked } from './canvasLock';
 import { CANVAS_ID_ATTR } from './constants';
+import { finishCanvasPath } from './finishCanvasPath';
 import { setCommandCanvasNavigation } from './historyCanvas';
 
 /**
@@ -49,6 +50,7 @@ export const moveLayersToCanvas = (layerNames: string[], targetCanvasId: string)
   const takenNames = layerManager.getCanvasDisplayNames(targetCanvasId);
   const newKeys = new Map<string, string>();
 
+  finishCanvasPath();
   selectionManager.clearSelection();
   groups.forEach((group) => {
     const { nextSibling, parentNode } = group;

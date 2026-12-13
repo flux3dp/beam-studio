@@ -42,12 +42,20 @@ jest.mock('@core/app/svgedit/history/undoManager', () => {
 });
 
 const mockClearSelection = jest.fn();
+const mockFinishPath = jest.fn();
+const mockClearPath = jest.fn();
+const mockClickSelect = jest.fn();
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGCanvas: () => ({
+    pathActions: { clear: mockClearPath, finishPath: mockFinishPath, hasDrawingPath: () => true },
+  }),
+  getSVGEditor: () => ({ clickSelect: mockClickSelect }),
+}));
 
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: () => mockClearSelection() }));
 jest.mock('@core/app/svgedit/autoAlign', () => ({ collectAlignPoints: jest.fn() }));
 jest.mock('@core/app/svgedit/text/textactions', () => ({ isEditing: false, toSelectMode: jest.fn() }));
-jest.mock('@core/app/actions/canvas/clickSelect', () => ({ clickSelect: jest.fn() }));
-jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ getMouseMode: () => 'select' }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => false }));
 jest.mock('@core/helpers/layer/check-vector', () => () => false);
 jest.mock('@core/app/svgedit/currentFileManager', () => ({ setHasUnsavedChanges: jest.fn() }));
@@ -78,6 +86,8 @@ import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
+import { InsertElementCommand } from '@core/app/svgedit/history/history';
+import undoManager from '@core/app/svgedit/history/undoManager';
 import { redo, undo } from '@core/app/svgedit/history/utils';
 import { layerManager } from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
@@ -133,6 +143,84 @@ const metadataText = () => document.querySelector('#svgcontent > metadata.beam-c
 describe('canvasManager', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test.each(['switch', 'add', 'delete', 'duplicate', 'move'])(
+    '%s settles the pen on the source canvas before changing layers and preserves its undo step',
+    (action) => {
+      setUpDocument(['Cut']);
+
+      const back = addCanvas()!;
+
+      switchCanvas('c0');
+      useCanvasStore.setState({ mouseMode: 'path' });
+
+      const group = layerManager.getCurrentLayerElement()!;
+      const drawing = group.appendChild(document.createElementNS(NS, 'path'));
+
+      mockFinishPath.mockImplementationOnce(() => {
+        expect(layerManager.getActiveCanvasId()).toBe('c0');
+        expect(drawing.isConnected).toBe(true);
+        undoManager.addCommandToHistory(new InsertElementCommand(drawing));
+      });
+
+      expect(switchCanvas('c0')).toBe(true);
+      expect(switchCanvas('missing')).toBe(false);
+      expect(mockFinishPath).not.toHaveBeenCalled();
+
+      if (action === 'switch') switchCanvas(back);
+
+      if (action === 'delete') deleteCanvas('c0');
+
+      if (action === 'add') addCanvas();
+
+      if (action === 'duplicate') duplicateCanvas('c0');
+
+      if (action === 'move') moveLayersToCanvas(['Cut'], back);
+
+      expect(mockFinishPath).toHaveBeenCalledTimes(1);
+      expect(mockFinishPath).toHaveBeenCalledWith(false);
+      expect(mockClearPath).not.toHaveBeenCalled();
+      expect(layerManager.getActiveCanvasId()).not.toBe('c0');
+      useCanvasStore.setState({ mouseMode: 'select' });
+
+      if (action !== 'switch') undo();
+
+      expect(drawing.isConnected).toBe(true);
+      undo();
+      expect(drawing.isConnected).toBe(false);
+      expect(layerManager.getActiveCanvasId()).toBe('c0');
+      redo();
+      expect(drawing.parentNode).toBe(group);
+    },
+  );
+
+  test('undo and redo across canvases cancel the provisional pen without replacing the queued command', () => {
+    setUpDocument(['Cut']);
+
+    const back = addCanvas()!;
+
+    useCanvasStore.setState({ mouseMode: 'path' });
+    undo();
+    expect(mockClearPath).toHaveBeenCalledTimes(1);
+    expect(layerManager.getActiveCanvasId()).toBe('c0');
+    redo();
+    expect(mockClearPath).toHaveBeenCalledTimes(2);
+    expect(mockFinishPath).not.toHaveBeenCalled();
+    expect(layerManager.getActiveCanvasId()).toBe(back);
+    expect(mockStack).toHaveLength(1);
+  });
+
+  test('move layers exits node editing before the destination is shown', () => {
+    setUpDocument(['Cut', 'Score']);
+
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+    useCanvasStore.setState({ mouseMode: 'pathedit' });
+    expect(moveLayersToCanvas(['Cut'], back)).toBe(true);
+    expect(mockClickSelect).toHaveBeenCalledWith(false);
+    expect(layerManager.getActiveCanvasId()).toBe(back);
   });
 
   test.each([true, false])('undo restores an inactive canvas after deselection (empty = %s)', (empty) => {

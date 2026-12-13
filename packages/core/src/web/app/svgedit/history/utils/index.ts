@@ -44,7 +44,7 @@ export const undo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
   // never behind an output that holds its canvas (Path Preview, a frame, a job being prepared)
   if (showsOtherCanvas && !canSwitchCanvas()) return;
 
-  if (showsOtherCanvas) prepareCanvasChange();
+  if (showsOtherCanvas) prepareCanvasChange({ replayingHistory: true });
 
   const res = undoManager.undo();
 
@@ -79,7 +79,7 @@ export const redo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
 
   if (showsOtherCanvas && !canSwitchCanvas()) return;
 
-  if (showsOtherCanvas) prepareCanvasChange();
+  if (showsOtherCanvas) prepareCanvasChange({ replayingHistory: true });
 
   const res = undoManager.redo();
 
