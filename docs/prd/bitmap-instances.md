@@ -21,7 +21,7 @@ Paths below are relative to `packages/core/src/web/` unless prefixed with `packa
 | Area | Existing code and implication |
 | --- | --- |
 | Import | `app/svgedit/operations/import/readBitmapFile.ts` creates an image with a blob URL in `origImage`, plus a processed PNG in the XLink href. The display can arrive asynchronously. `app/actions/beambox/svg-editor.ts` handles pasted image files and replacement. `helpers/convertToImage/createAndFinalizeImage.ts` and puzzle generation also create images. Single-image input should continue to work without a definition. |
-| Entry points | `app/actions/beambox/menuActions.ts`, `app/components/beambox/RightPanel/ObjectPanel.tsx` and `app/svgedit/interaction/mouse/index.ts` (Alt-drag) call `cloneSelectedElements`. `app/components/dialogs/autoFit/apply.ts` calls `cloneElements` per contour. Both reach `app/svgedit/operations/clipboard/actions/{copy,paste}.ts`. Grid and circular arrays there paste cached clipboard data and have preview commands. `helpers/hooks/usePreviewModal.ts` retains the original nodes and selects inserted artwork on confirmation. |
+| Entry points | `app/actions/beambox/menuActions.ts`, `app/components/beambox/RightPanel/ObjectPanel.tsx` and `app/svgedit/interaction/mouse/index.ts` (Alt-drag) call `cloneSelectedElements`. Duplicate uses `app/svgedit/operations/clipboard/actions/{copy,paste}.ts`. `app/components/dialogs/autoFit/apply.ts` takes one local `snapshotElements` and calls `pasteElements` for each additional contour without replacing the system clipboard. Grid and circular arrays there paste cached clipboard data and have preview commands. `helpers/hooks/usePreviewModal.ts` retains the original nodes and selects inserted artwork on confirmation. |
 | Clipboard | `app/svgedit/operations/clipboard/class/Clipboard.ts` collects symbol references and layer names. `MemoryClipboard.ts` retains object references. `NativeClipboard.ts` serializes child nodes and refs, fetches originals of top-level images and remaps IDs through `packages/core/public/js/lib/svgeditor/svgutils.js` (`copyElemData`). A blob URL can expire after the source tab closes. `helpers/paste.ts` in the clipboard folder deep-copies each vector symbol and asks `helpers/symbol-helper/symbolMaker.ts` for an image preview. Applying that path to these bitmaps would defeat sharing. |
 | Layers and groups | `helpers/layer/layer-helper.ts` clones children directly using `drawing.copyElem`. `app/svgedit/canvases/canvasManager.ts` invokes that path with an explicit source from another canvas. `app/svgedit/group/crossLayerGroup.ts` remaps group membership after paste. `app/svgedit/selection/{SelectionManager,originalLayer,tempGroupFreeScene}.ts` moves members out of layers during multi-selection and reconstructs their order for saving. |
 | Geometry | `app/svgedit/transform/{coords,recalculate}.ts`, `app/svgedit/utils/getBBox.ts`, `app/svgedit/operations/{makeSameSize,flip}.ts` and `app/components/beambox/RightPanel/DimensionPanel/DimensionPanel.tsx` distinguish image rectangles from vector symbols. Ordinary uses can retain scales in a transform matrix. Bitmap dimensions must remain usable by crop and raster tools. |
@@ -66,6 +66,7 @@ Use an asymmetric color PNG with transparency and recognizable corners, plus a s
 | A20 | Split a single-canvas passthrough project with two sections, local clips, groups, a shared bitmap and a reference strip. Fail a source read, change the project during reference rendering, and retry. | Each section refers to its own clips and groups. Image placements still share one source. A failure closes progress without removing the original layers or splitting the replacement. A successful split is one undo step. |
 | A21 | Put a referenced image on Back, leave an unrelated image on Front, and request the artwork overlay in Curve Engraving. Turn it off before the image resolves and retry with a failed read. | Only Back is rasterized. A late result cannot replace the current texture. Read errors leave the measured geometry available. |
 | A22 | Open Auto Fit on a rotated group with a nested symbol and punctuation in its ID. Delay rendering, change the target and simulate camera and artwork decode failures. | Only the selected branch and its referenced artwork are shown. Apply is available only with both images ready. Failure keeps Back available. |
+| A23 | Save a file with source ID `0007`, pixel ID `00101` and label `003`. Edit a label while fetching the source, then reopen the file. | The downloaded scene keeps the original identifiers and label. The later edit stays in the editor. Reopened placements resolve to the saved pixels. |
 
 ## 5. Must not change
 
@@ -74,7 +75,7 @@ These are shared integration points. Each line identifies the callers and their 
 | Shared integration | Caller and behavior to preserve |
 | --- | --- |
 | `app/svgedit/operations/clipboard/actions/copy.ts` | `app/actions/beambox/svg-editor.ts` — keep Copy read-only for live artwork and preserve layer routing. |
-| Same | `actions/clone.ts` — honor the same placement after reversible representation changes, including repeated AutoFit copies. |
+| Same | `actions/clone.ts` — honor the same placement after reversible representation changes. |
 | Same | `actions/array.ts` — copy once per preview and preserve the clipboard cache across grid cells. |
 | Same | `actions/circularArray.ts` — keep the source and independently positioned copies. |
 | `app/svgedit/operations/clipboard/class/Clipboard.ts` copy | `actions/copy.ts` — layer routing and the clipboard write signal. |
@@ -106,7 +107,7 @@ These are shared integration points. Each line identifies the callers and their 
 | `helpers/hooks/usePreviewModal.ts` | `app/components/dialogs/ArrayModal.tsx` — snapshot original selection once, leave all original and inserted placements selected after confirmation and rerender. |
 | Same | `app/components/dialogs/OffsetModal.tsx` — confirmation selects inserted geometry only, cancellation reinstates the starting selection. |
 | `app/svgedit/selection/SelectionManager.ts` | `helpers/hooks/usePreviewModal.ts` — restore valid original selection on cancel, select artwork only on commit. |
-| Same | `app/components/dialogs/autoFit/apply.ts` — repeated contours keep the main original and all new copies selectable. |
+| Same | `app/components/dialogs/autoFit/apply.ts` — repeated contours keep the main original and all new copies selectable. A failed paste rolls back the entire operation. Undo restores the original position and group angle. |
 | Same | `helpers/image-edit-panel/handle-finish.ts` — reselect the committed image, including after a node replacement. |
 | `app/svgedit/transform/coords.ts` and `recalculate.ts` | `operations/move.ts`, resize and rotation — preserve vector symbol matrices, text baselines, group transforms and undo. |
 | `app/components/beambox/RightPanel/DimensionPanel/DimensionPanel.tsx` | `ObjectPanel.tsx` — keep local dimensions, aspect-ratio lock, rotation and position behavior on both layouts. |
@@ -120,7 +121,9 @@ These are shared integration points. Each line identifies the callers and their 
 | Same | `app/svgedit/bitmapInstances/changes.ts` — pixel edits only release unused bitmap sources. |
 | Same | `app/svgedit/canvases/canvasManager.ts` — check references after every layer on the deleted canvas is detached. |
 | Same | `helpers/layer/deleteLayer.ts` — restore the original definitions before their artwork on undo. |
-| `app/svgedit/operations/clipboard/helpers/pasteEvent.ts` | `app/actions/beambox/svg-editor.ts` — leave text inputs alone, cancel stale image decodes and stop importing a file list when its canvas changes. | |
+| `app/svgedit/operations/clipboard/helpers/pasteEvent.ts` | `app/actions/beambox/svg-editor.ts` — leave text inputs alone, cancel stale image decodes and stop importing a file list when its canvas changes. |
+| `interfaces/Clipboard.ts` getRawData | `operations/clipboard/actions/paste.ts` — use captured BX event text when available and keep the native read fallback for menu actions. |
+| `app/svgedit/operations/clipboard/class/Clipboard.ts` snapshotElements | `app/components/dialogs/autoFit/apply.ts` — keep original layers, references and grouping across repeated contours. |
 | `app/svgedit/operations/disassembleUse.ts` | `app/svgedit/group/group.ts` and selection actions — imported vectors still disassemble in mixed selections. |
 | `app/stores/selectedElementStore.ts` | `app/components/ObjectList/projection.ts` — retain names, badges and correct artwork type. |
 | Same | `app/components/beambox/RightPanel/ObjectPanel.tsx` — multi-selection, cross-layer group and STL categories are unchanged. |
@@ -147,7 +150,7 @@ These are shared integration points. Each line identifies the callers and their 
 | `helpers/symbol-helper/symbolMaker.ts` | Import, zoom, thumbnail, preview and export callers — vector preview switching remains reversible. |
 | `app/svgedit/layer/layerManager.ts` | Layer selection, gradient toggle, delete — preserve gradient and 3D photo indicators. |
 | `app/svgedit/svgcanvas.ts` getImageSource | `helpers/file/export/utils/beam.ts` — all live plain images and 3D sources still persist, including inactive canvases. |
-| Same, SVG serialization | Save, cloud and background drafts — include file notes, preserve temporary selection and editor state. |
+| Same, SVG serialization | Save, cloud and background drafts — include file notes, preserve literal IDs and labels even when numeric, and retain temporary selection and editor state for background captures. |
 | Same | External SVG, PNG and JPEG exports — keep active-canvas scope, units and top expansion. |
 | Same | Both job exporters — retain dash expansion, optional detached clipping and position metadata. |
 | `packages/core/public/js/lib/svgeditor/sanitize.js` | `setSvgContent.ts` / `prepareSvg` — retain restrictions on links and all existing tag allowlists. |
@@ -161,7 +164,8 @@ These are shared integration points. Each line identifies the callers and their 
 | `app/actions/beambox/export/generate-thumbnail.ts` | `app/actions/beambox/export-funcs.ts` — keep the crop preference and both thumbnail URLs. Reject decode and encoding failures. |
 | Same | `app/actions/beambox/export-funcs-swiftray.ts` — preserve 3D preview and the existing 2D fallback. |
 | `helpers/file/export/utils/getBBox.ts` | `app/actions/beambox/export/generate-thumbnail.ts` — restore original passthrough visibility even when measurement fails. |
-| Same | `helpers/file/export/utils/beam.ts` — measure the first canvas without changing which one is active. |
+| Same | `helpers/file/export/utils/beam.ts` — measure the first canvas without changing which one is active. Retain the full last pixel in the extended area. |
+| `helpers/beam-file-helper.ts` captureProjectExtras | `helpers/file/export/utils/beam.ts` — capture curve, variable text, paper settings and photo mode with the same SVG and binary sources, before awaiting any image bytes. |
 | Same | `helpers/job-origin.ts` — retain active canvas bounds and leave existing temporary symbol state intact. |
 | `helpers/image/svgStringToCanvas.ts` | `helpers/file/export/handlers/export.ts` — preserve PNG and JPEG dimensions and dismiss progress on failure. |
 | Same | `helpers/file/export/utils/getBBox.ts` — measure the passthrough raster at workarea resolution. |
@@ -298,6 +302,7 @@ The source and an array preview can be referenced by earlier undo commands. Repl
 | A20 | Exercise the pass-through panel, canvas manager and section history specs, including a failing raster, expired bitmap, numeric symbol ID, broken bounds, retry, undo and redo. |
 | A21 | Run `CurveEngraving.spec.tsx` and `getCanvasImage.spec.ts` with an inactive canvas, an unavailable definition, a shared blob, an overlay disabled before resolution, a late rejection and a retry. |
 | A22 | Run `AlignModal.spec.tsx` for a delayed first selection, a replacement project with the same ID, a nested use with numeric ID, and independently failing camera and artwork loads. |
+| A23 | Run `modify/bitmap-instances.spec.ts`, `file/export/utils/beam.spec.ts` and `beam-file-helper.spec.ts` for source identity and frozen project blocks. Verify the original bytes after a download and reopen, then delete one copy, undo and redo. |
 
 On 2026-12-12, the targeted core Jest run with `--runInBand` passed all 515 tests in 42 suites, including 66 snapshots. Coverage included the bitmap model and job preparation, clipboard and history commands, layer and canvas operations, selection and array previews, image tools, warp, thumbnails and the legacy exporter.
 
