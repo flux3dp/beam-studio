@@ -1,9 +1,11 @@
-import { signIn, signInWithFBToken, signInWithGoogleCode } from './base';
+import { getCurrentUser, getInfo, signIn, signInWithFBToken, signInWithGoogleCode, updateUser } from './base';
 
+const mockGet = jest.fn();
 const mockPost = jest.fn();
 
 jest.mock('axios', () => ({
   create: () => ({
+    get: (...args: unknown[]) => mockGet(...args),
     interceptors: { response: { use: jest.fn() } },
     post: (...args: any[]) => mockPost(...args),
   }),
@@ -56,5 +58,66 @@ describe('FLUX ID sign-in progress', () => {
     expect(await signInWithGoogleCode({ code: 'google-code', redirect_url: 'https://example.com' })).toBe(false);
     expectProgressAroundRequest();
     expect(mockPopUpError).toHaveBeenCalledWith({ message: 'INVALID' });
+  });
+});
+
+describe('FLUX ID profile response ownership', () => {
+  const first = { email: 'one@example.test' };
+  const second = { email: 'two@example.test' };
+  const local = { sendToOtherTabs: false };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    updateUser(null, local);
+  });
+
+  afterEach(() => updateUser(null, local));
+
+  const readFirstProfile = () => {
+    mockGet.mockResolvedValueOnce({ data: { ...first, credit: 17, status: 'ok' }, status: 200 });
+
+    return getInfo({ ...local, silent: true });
+  };
+
+  it('respects a sign-out in another tab before the initial profile is known', async () => {
+    const pending = readFirstProfile();
+
+    updateUser(null, local);
+    await expect(pending).resolves.toBeNull();
+    expect(getCurrentUser()).toBeNull();
+  });
+
+  it('does not return or publish the previous profile after switching accounts', async () => {
+    updateUser(first, local);
+
+    const pending = readFirstProfile();
+
+    updateUser(second, local);
+    await expect(pending).resolves.toBeNull();
+    expect(getCurrentUser()?.email).toBe(second.email);
+  });
+
+  it('ignores a response that predates signing back into the same account', async () => {
+    updateUser({ ...first }, local);
+
+    const pending = readFirstProfile();
+
+    updateUser(null, local);
+
+    const fresh = { ...first, credit: 42 };
+
+    updateUser(fresh, local);
+    await expect(pending).resolves.toBeNull();
+    expect(getCurrentUser()?.info).toEqual({ ...first, credit: 42 });
+  });
+
+  it('allows startup and same-account profile refreshes', async () => {
+    await expect(readFirstProfile()).resolves.toMatchObject(first);
+
+    const pending = readFirstProfile();
+
+    updateUser({ ...first }, local);
+    await expect(pending).resolves.toMatchObject({ ...first, credit: 17 });
+    expect(getCurrentUser()?.info.credit).toBe(17);
   });
 });

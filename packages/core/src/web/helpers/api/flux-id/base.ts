@@ -50,6 +50,7 @@ const FLUXID_DOMAIN = '.flux3dp.com';
 export const axiosFluxId = axios.create({ baseURL: FLUXID_HOST, timeout: 10000 });
 
 let currentUser: IUser | null = null;
+let accountGeneration = 0;
 
 axiosFluxId.interceptors.response.use(
   (response) => response,
@@ -105,6 +106,9 @@ const broadcastUserChanges = funnel(
 export const updateUser = (info?: IUser | null, { sendToOtherTabs = true }: { sendToOtherTabs?: boolean } = {}) => {
   const emailChanged = currentUser?.email !== info?.email;
   const isSignIn = !currentUser && info?.email;
+
+  // An explicit sign-out in another tab also invalidates a still-anonymous startup lookup.
+  if (emailChanged || !info) accountGeneration += 1;
 
   if (info) {
     if (currentUser && !emailChanged) {
@@ -171,9 +175,13 @@ export const getInfo = async ({
 }: { query?: 'credits' | 'guess-country' | 'ip-country'; sendToOtherTabs?: boolean; silent?: boolean } = {}): Promise<
   (IUser & { status: 'ok' }) | null | { info: string; message: null | string; status: 'error' }
 > => {
+  const generation = accountGeneration;
   const response = (await axiosFluxId.get(`/user/info?query=${query}`, {
     withCredentials: true,
   })) as ResponseWithError;
+
+  // The reply must neither restore a previous user nor disclose it to the caller.
+  if (generation !== accountGeneration) return null;
 
   if (response.error) {
     if (!silent) {
