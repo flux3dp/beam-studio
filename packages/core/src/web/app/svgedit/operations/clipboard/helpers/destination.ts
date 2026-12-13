@@ -23,7 +23,7 @@ export const captureDestination = () => {
 
 // A new copy can also replace the symbol and STL maps used to resolve a pending read.
 export const captureRead = (destinationIsCurrent = captureDestination()) => {
-  const { writeVersion } = useClipboardStore.getState();
+  const { writeRequest } = useClipboardStore.getState();
 
-  return () => destinationIsCurrent() && writeVersion === useClipboardStore.getState().writeVersion;
+  return () => destinationIsCurrent() && writeRequest === useClipboardStore.getState().writeRequest;
 };

@@ -57,3 +57,37 @@ test('restores the original selection when a preview is cancelled', async () => 
   expect(selectionManager.multiSelect).toHaveBeenCalledWith([original]);
   expect(result.current.batchCmd.current).toBeNull();
 });
+
+test.each(['all', 'inserted'] as const)(
+  'keeps pasted definitions in history and out of the %s selection',
+  async (selectionMode) => {
+    const defs = document.createElementNS(NS.SVG, 'defs');
+    const layer = document.createElementNS(NS.SVG, 'g');
+    const preview = new BatchCommand();
+    const references = new BatchCommand();
+    const vector = document.createElementNS(NS.SVG, 'symbol');
+    const raster = document.createElementNS(NS.SVG, 'symbol');
+
+    for (const symbol of [vector, raster]) {
+      defs.appendChild(symbol);
+      references.addSubCommand(new InsertElementCommand(symbol));
+    }
+
+    preview.addSubCommand(references);
+    layer.appendChild(copy);
+    preview.addSubCommand(new InsertElementCommand(copy));
+
+    const { result } = renderHook(() =>
+      usePreviewModal({ generatePreview: async () => preview, key: 'references', selectionMode }),
+    );
+
+    await act(async () => {
+      expect(await result.current.commitPreview()).toBe(preview);
+    });
+    expect(selectionManager.multiSelect).toHaveBeenCalledWith(selectionMode === 'all' ? [original, copy] : [copy]);
+    preview.unapply();
+    expect(defs.childElementCount).toBe(0);
+    preview.apply();
+    expect(Array.from(defs.children)).toEqual([vector, raster]);
+  },
+);

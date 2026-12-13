@@ -22,8 +22,17 @@ export interface ClipboardData {
   source: string;
 }
 
+/** Local artwork captured before a clipboard write. Duplicate and arrays can use it even on write failure. */
+export interface ClipboardCopy {
+  elements: Element[];
+  error: Error | null;
+  isCurrent: () => boolean;
+  refs: Record<string, Element>;
+  stl: Record<string, StlObject>;
+}
+
 export interface ClipboardCore {
-  addRefToClipboard(useElement: SVGUseElement): void;
+  addRefToClipboard(useElement: SVGUseElement, refs?: ClipboardCopy['refs']): void;
 
   /**
    * Remember the STL 3D object behind a copied projection rect.
@@ -35,7 +44,7 @@ export interface ClipboardCore {
    * Copy the given elements to the clipboard.
    * @param elems The elements to copy.
    */
-  copyElements(elems: Element[]): Promise<void>;
+  copyElements(elems: Element[]): Promise<ClipboardCopy | null>;
 
   /**
    * Decode a previous read when provided so placement and elements use the same payload.
@@ -47,14 +56,15 @@ export interface ClipboardCore {
    */
   getRawData(): Promise<ClipboardData | null>;
 
-  getRefFromClipboard(id: string): Element | undefined;
+  /** Pass the result of getData to resolve this read even if another paste has started. */
+  getRefFromClipboard(id: string, elements?: Element[]): Element | undefined;
 
   /**
    * The mesh for an element returned by {@link ClipboardCore.getData}, keyed by **that** element's
    * id. Undefined when the clipboard has no mesh for it — data written by another tab, where only
    * the rect could travel.
    */
-  getStlFromClipboard(id: string): StlObject | undefined;
+  getStlFromClipboard(id: string, elements?: Element[]): StlObject | undefined;
 
   hasData(): Promise<boolean>;
 }

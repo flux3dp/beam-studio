@@ -1,18 +1,25 @@
 import alertCaller from '@core/app/actions/alert-caller';
+import { href, setHref } from '@core/app/svgedit/bitmapInstances/model';
+import { getGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import { BatchCommand } from '@core/app/svgedit/history/history';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { deleteElements } from '@core/app/svgedit/operations/delete';
 import { moveElements } from '@core/app/svgedit/operations/move';
 import selectionManager from '@core/app/svgedit/selection';
 import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
-import type { ClipboardData } from '@core/interfaces/Clipboard';
+import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
+import type { ClipboardCopy, ClipboardData } from '@core/interfaces/Clipboard';
 
+import { MemoryClipboard } from '../class/MemoryClipboard';
+import { NativeClipboard } from '../class/NativeClipboard';
 import { clipboardCore } from '../singleton';
 import { useClipboardStore } from '../useClipboardStore';
 
 import { generateSelectedElementArray } from './array';
 import { generateSelectedElementCircularArray } from './circularArray';
 import { cloneSelectedElements } from './clone';
+import { copySelectedElements } from './copy';
 import { cutSelectedElements } from './cut';
 import { pasteElements, pasteWithDefaultPosition } from './paste';
 
@@ -31,13 +38,20 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getLayerByName: () => null,
 }));
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
+jest.mock('@core/app/actions/tabController', () => ({ currentId: 1 }));
 jest.mock('@core/app/svgedit/currentFileManager', () => ({}));
 jest.mock('@core/app/svgedit/utils/getBBox', () => ({}));
 jest.mock('@core/app/svgedit/history/undoManager', () => ({ addCommandToHistory: jest.fn() }));
 jest.mock('../singleton', () => ({
-  clipboardCore: { copyElements: jest.fn(), getData: jest.fn(), getRawData: jest.fn(), getRefFromClipboard: jest.fn() },
+  clipboardCore: {
+    addRefToClipboard: jest.fn(),
+    copyElements: jest.fn(),
+    getData: jest.fn(),
+    getRawData: jest.fn(),
+    getRefFromClipboard: jest.fn(),
+  },
 }));
-jest.mock('../helpers/paste', () => ({ handlePastedRef: async () => {} }));
+jest.mock('@core/helpers/symbol-helper/symbolMaker', () => jest.requireMock('@core/helpers/symbolMaker'));
 jest.mock('@core/app/svgedit/selection', () => ({
   getSelectedElements: jest.fn(),
   selectOnly: jest.fn(),
@@ -57,7 +71,11 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     callback({
       Canvas: {
         call: jest.fn(),
-        getCurrentDrawing: () => ({ copyElem: (elem: Element) => elem.cloneNode(true) }),
+        getCurrentDrawing: () => ({
+          copyElem: (elem: Element) => elem.cloneNode(true),
+          getNextId: () => 'copied-symbol',
+        }),
+        getNextId: () => 'copied-symbol',
         restoreRefElems: jest.fn(),
       },
     }),
@@ -66,6 +84,13 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
 const ns = 'http://www.w3.org/2000/svg';
 const paste = () => pasteElements({ selectElement: false, type: 'inPlace' });
 const data = (id: string): ClipboardData => ({ elements: [], id, imageData: {}, refs: {}, source: 'test' });
+const prepared = (elements: Element[]): ClipboardCopy => ({
+  elements,
+  error: null,
+  isCurrent: () => true,
+  refs: {},
+  stl: {},
+});
 const offsets = () => jest.mocked(moveElements).mock.calls.map(([x, y]) => [x, y]);
 const duplicate = () => cloneSelectedElements(20, 20);
 const grid = () => generateSelectedElementArray({ dx: 20, dy: 20 }, { column: 3, row: 1 });
@@ -80,15 +105,123 @@ const circle = () =>
 describe('paste destination', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    window.svgedit.utilities = { ...window.svgedit.utilities, getElem: jest.fn() };
+    window.svgedit.utilities = { ...window.svgedit.utilities, getElem: jest.fn(), getHref: href };
     mockCanvas = 'c0';
     mockLayer = document.createElementNS(ns, 'g');
     document.body.replaceChildren(mockLayer);
     mockAppend.mockImplementation((elements: Element[]) => mockLayer.append(...elements));
     jest.mocked(clipboardCore.getRawData).mockResolvedValue(data('same'));
     jest.mocked(clipboardCore.getData).mockResolvedValue([document.createElementNS(ns, 'rect')]);
+    jest.mocked(clipboardCore.copyElements).mockImplementation(async (elements) => prepared(elements));
     jest.mocked(selectionManager.getSelectedElements).mockReturnValue([document.createElementNS(ns, 'rect')]);
     jest.mocked(moveElements).mockReturnValue(new BatchCommand());
+  });
+
+  describe('copy and cut with the native backend', () => {
+    let selected: SVGElement[];
+
+    beforeEach(() => {
+      selected = [document.createElementNS(ns, 'circle'), document.createElementNS(ns, 'path')];
+      mockLayer.append(...selected);
+      jest.mocked(selectionManager.getSelectedElements).mockReturnValue(selected);
+      jest.mocked(clipboardCore.copyElements).mockImplementation(new NativeClipboard().copyElements);
+      Object.assign(navigator, { clipboard: { writeText: jest.fn().mockResolvedValue(undefined) } });
+    });
+
+    afterEach(() => {
+      jest.mocked(clipboardCore.copyElements).mockReset();
+    });
+
+    it('retains the original multi-selection and reports a denied Cut without deletion or history', async () => {
+      jest.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('denied'));
+      await cutSelectedElements();
+      expect(deleteElements).not.toHaveBeenCalled();
+      expect(selectionManager.tempGroupSelectedElements).toHaveBeenCalledTimes(1);
+      expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+      expect(alertCaller.popUp).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([duplicate, grid, circle])(
+      'uses the captured artwork in %p when a denied write leaves stale data',
+      async (action) => {
+        jest.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('denied'));
+        await action();
+        expect(clipboardCore.getData).not.toHaveBeenCalled();
+        expect(mockLayer.querySelectorAll('rect')).toHaveLength(0);
+        expect(mockLayer.querySelectorAll('circle')).toHaveLength(action === duplicate ? 2 : 3);
+        expect(mockLayer.querySelectorAll('path')).toHaveLength(action === duplicate ? 2 : 3);
+        expect(undoManager.addCommandToHistory).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('a newer Copy cancels a delayed Cut of the same selection', async () => {
+      const write = Promise.withResolvers<void>();
+
+      jest.mocked(navigator.clipboard.writeText).mockReturnValueOnce(write.promise);
+
+      const cut = cutSelectedElements();
+
+      await Promise.resolve();
+
+      const copy = copySelectedElements();
+
+      write.resolve();
+      await Promise.all([cut, copy]);
+      expect(deleteElements).not.toHaveBeenCalled();
+      expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+      expect(selectionManager.tempGroupSelectedElements).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not delete a selection that was edited during the write', async () => {
+      const write = Promise.withResolvers<void>();
+
+      jest.mocked(navigator.clipboard.writeText).mockReturnValueOnce(write.promise);
+
+      const cut = cutSelectedElements();
+
+      selected[0].setAttribute('cx', '100');
+      useHistoryStore.setState((state) => ({ version: state.version + 1 }));
+      write.resolve();
+      await cut;
+      expect(deleteElements).not.toHaveBeenCalled();
+      expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    it.each([duplicate, grid, circle, cutSelectedElements, copySelectedElements])(
+      'leaves a replacement selection on the same layer untouched after a delayed %p',
+      async (action) => {
+        const write = Promise.withResolvers<void>();
+
+        jest.mocked(navigator.clipboard.writeText).mockReturnValueOnce(write.promise);
+
+        const pending = action();
+
+        jest.mocked(selectionManager.getSelectedElements).mockReturnValue([selected[1]]);
+        write.resolve();
+        await pending;
+        expect(selectionManager.selectOnly).not.toHaveBeenCalled();
+        expect(selectionManager.tempGroupSelectedElements).not.toHaveBeenCalled();
+        expect(deleteElements).not.toHaveBeenCalled();
+        expect(mockAppend).not.toHaveBeenCalled();
+        expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+      },
+    );
+
+    it('undo and redo of an older paste leave a later copy at its first offset', async () => {
+      const prior = await pasteWithDefaultPosition();
+
+      await copySelectedElements();
+
+      const { signature } = useClipboardStore.getState();
+
+      prior!.cmd.unapply(undefined);
+      expect(useClipboardStore.getState()).toMatchObject({ counter: 0, signature });
+      prior!.cmd.apply(undefined);
+      expect(useClipboardStore.getState()).toMatchObject({ counter: 0, signature });
+      jest.mocked(clipboardCore.getRawData).mockResolvedValueOnce(data(signature!));
+      await pasteWithDefaultPosition();
+      expect(offsets().at(-1)).toEqual([[100], [100]]);
+    });
   });
 
   it('rejects a canvas switch or a new document with the same IDs during a read', async () => {
@@ -144,6 +277,83 @@ describe('paste destination', () => {
     expect(await paste()).not.toBeNull();
     expect(mockAppend).toHaveBeenCalledTimes(1);
     expect(undoManager.addCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps nested groups independent across canvases with matching display names through undo, redo and XML reload', async () => {
+    document.body.innerHTML = `<svg id="svgcontent">
+      <g class="layer"><title>Cut</title><rect data-group-ids="whole pair" data-group-angles="10 15"/></g>
+      <g class="layer" display="none"><title>Score</title><circle data-group-ids="whole pair" data-group-angles="10 15"/>
+        <path data-group-ids="whole" data-group-angles="10"/></g>
+      <g class="layer" data-canvas-id="back" data-layer-verbal-name="Cut"><title>Cut@@back</title></g>
+    </svg>`;
+
+    const originals = Array.from(document.querySelectorAll('[data-group-ids]'));
+    const clipboard = new MemoryClipboard();
+
+    await clipboard.copyElements(originals);
+    mockCanvas = 'back';
+    mockLayer = document.querySelector('g[data-canvas-id="back"]')!;
+    jest.mocked(clipboardCore.getData).mockImplementation(clipboard.getData);
+
+    const first = await paste();
+    const second = await paste();
+    const [whole, pair] = getGroupIds(first!.elems[0]);
+
+    expect(whole).not.toBe('whole');
+    expect(pair).not.toBe('pair');
+    expect(first!.elems.map(getGroupIds)).toEqual([[whole, pair], [whole, pair], [whole]]);
+    expect(getGroupIds(second!.elems[0])[0]).not.toBe(whole);
+    second!.cmd.unapply(undefined);
+    expect(mockLayer.querySelectorAll('[data-group-ids]')).toHaveLength(3);
+    second!.cmd.apply(undefined);
+    expect(mockLayer.querySelectorAll('[data-group-ids]')).toHaveLength(6);
+
+    const xml = new XMLSerializer().serializeToString(document.getElementById('svgcontent')!);
+    const scene = new DOMParser().parseFromString(xml, 'image/svg+xml').documentElement;
+
+    window.svgedit.getReverseNS = () => ({});
+    window.svgedit.browser = { isGecko: () => false };
+    window.svgedit.utilities.getUrlFromAttr = () => null;
+    require('../../../../../../../public/js/lib/svgeditor/sanitize.js');
+    window.svgedit.sanitize.sanitizeSvg(scene);
+
+    const reopened = scene.querySelector('g[data-canvas-id="back"]')!;
+
+    expect(Array.from(reopened.querySelectorAll('[data-group-ids]'), getGroupIds)).toEqual([
+      ...first!.elems.map(getGroupIds),
+      ...second!.elems.map(getGroupIds),
+    ]);
+    expect(reopened.querySelector('rect')?.getAttribute('data-group-angles')).toBe('10 15');
+    expect(originals.map(getGroupIds)).toEqual([['whole', 'pair'], ['whole', 'pair'], ['whole']]);
+  });
+
+  it('undo can remove the vector definition before its asynchronous preview completes', async () => {
+    const svg = document.createElementNS(ns, 'svg');
+    const defs = document.createElementNS(ns, 'defs');
+    const ref = document.createElementNS(ns, 'symbol');
+    const use = document.createElementNS(ns, 'use');
+    const preview = Promise.withResolvers<null>();
+
+    svg.id = 'svg_defs';
+    svg.appendChild(defs);
+    document.body.appendChild(svg);
+    ref.id = 'source';
+    setHref(use, '#source');
+    jest.mocked(symbolMaker.makeImageSymbol).mockReturnValueOnce(preview.promise);
+    jest.mocked(clipboardCore.getData).mockResolvedValueOnce([use]);
+    jest.mocked(clipboardCore.getRefFromClipboard).mockReturnValueOnce(ref);
+
+    const result = await paste();
+
+    expect(defs.childElementCount).toBe(1);
+    expect(href(result!.elems[0])).toBe('#copied-symbol');
+    result!.cmd.unapply(undefined);
+    expect(defs.childElementCount).toBe(0);
+    preview.resolve(null);
+    await preview.promise;
+    result!.cmd.apply(undefined);
+    expect(defs.childElementCount).toBe(1);
+    expect(mockLayer.childElementCount).toBe(1);
   });
 
   it('commits rapid pastes in gesture order and restores each offset on undo and redo', async () => {
@@ -234,7 +444,7 @@ describe('paste destination', () => {
   });
 
   it.each([duplicate, grid, circle, cutSelectedElements])('does not retarget %p during a write', async (action) => {
-    const write = Promise.withResolvers<void>();
+    const write = Promise.withResolvers<ClipboardCopy>();
 
     jest.mocked(clipboardCore.copyElements).mockReturnValueOnce(write.promise);
 
@@ -242,7 +452,7 @@ describe('paste destination', () => {
 
     mockCanvas = 'back';
     mockLayer = document.createElementNS(ns, 'g');
-    write.resolve();
+    write.resolve(prepared([document.createElementNS(ns, 'rect')]));
     await pending;
     expect(clipboardCore.getData).not.toHaveBeenCalled();
     expect(selectionManager.tempGroupSelectedElements).not.toHaveBeenCalled();
@@ -252,16 +462,22 @@ describe('paste destination', () => {
   });
 
   it.each([duplicate, grid, circle, pasteWithDefaultPosition])(
-    'cancels %p if the layer locks during decode',
+    'cancels %p if the layer locks during copy or decode',
     async (action) => {
       const started = Promise.withResolvers<void>();
       const read = Promise.withResolvers<Element[]>();
 
-      jest.mocked(clipboardCore.getData).mockImplementationOnce(() => {
+      const pendingElements = () => {
         started.resolve();
 
         return read.promise;
-      });
+      };
+
+      if (action === pasteWithDefaultPosition) {
+        jest.mocked(clipboardCore.getData).mockImplementationOnce(pendingElements);
+      } else {
+        jest.mocked(clipboardCore.copyElements).mockImplementationOnce(async () => prepared(await pendingElements()));
+      }
 
       const pending = action();
 
@@ -285,9 +501,10 @@ describe('paste destination', () => {
     expect(mockLayer.childElementCount).toBe(0);
   });
 
-  it.each([grid, circle])('reuses one read per array and removes all copies in one undo for %p', async (action) => {
+  it.each([grid, circle])('reuses one snapshot per array and removes all copies in one undo for %p', async (action) => {
     await action();
-    expect(clipboardCore.getData).toHaveBeenCalledTimes(1);
+    expect(clipboardCore.copyElements).toHaveBeenCalledTimes(1);
+    expect(clipboardCore.getData).not.toHaveBeenCalled();
     expect(mockLayer.childElementCount).toBe(2);
     expect(undoManager.addCommandToHistory).toHaveBeenCalledTimes(1);
     jest.mocked(undoManager.addCommandToHistory).mock.calls[0][0].unapply(undefined);

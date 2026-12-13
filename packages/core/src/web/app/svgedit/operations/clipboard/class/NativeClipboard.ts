@@ -5,11 +5,10 @@ import tabController from '@core/app/actions/tabController';
 import type { StlObject } from '@core/app/stores/stlStore';
 import { getSymbolImage } from '@core/app/svgedit/bitmapInstances/model';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
-import type { ClipboardCore, ClipboardData, ClipboardElement } from '@core/interfaces/Clipboard';
+import type { ClipboardCopy, ClipboardCore, ClipboardData, ClipboardElement } from '@core/interfaces/Clipboard';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { updateSymbolStyle } from '../helpers/updateSymbolStyle';
-import { useClipboardStore } from '../useClipboardStore';
 
 import { Clipboard } from './Clipboard';
 
@@ -67,7 +66,10 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
   /** The meshes re-keyed onto the elements the last `getData()` handed back. */
   private pastedStl: Record<string, StlObject> = {};
 
-  protected writeDataToClipboard = async (elems: Element[]): Promise<void> => {
+  // An in-place paste and a normal paste can decode different payloads concurrently.
+  private readonly reads = new WeakMap<Element[], Pick<ClipboardCopy, 'refs' | 'stl'>>();
+
+  protected writeDataToClipboard = async (elems: Element[], refs: ClipboardCopy['refs']): Promise<string> => {
     const serializedData: ClipboardData = {
       elements: [],
       id: uuid(),
@@ -76,22 +78,18 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
       source: String(tabController.currentId),
     };
 
-    this.writtenDataId = serializedData.id;
-    this.bitmapDataId = serializedData.id;
-    useClipboardStore.getState().reset(serializedData.id);
-
     elems.forEach((elem) => {
       serializedData.elements.push(serializeElement(elem));
     });
 
-    const keys = Object.keys(this.refClipboard);
+    const keys = Object.keys(refs);
 
     for (const key of keys) {
-      serializedData.refs[key] = serializeElement(this.refClipboard[key]);
+      serializedData.refs[key] = serializeElement(refs[key]);
     }
 
     // save original image data as base64
-    const images = [...elems, ...Object.values(this.refClipboard)].flatMap((elem) =>
+    const images = [...elems, ...Object.values(refs)].flatMap((elem) =>
       elem.tagName === 'image' ? [elem] : Array.from(elem.querySelectorAll('image')),
     );
     const origImageUrls = [
@@ -130,15 +128,25 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
       console.warn(`Failed to process ${failedImages.length} image(s) for clipboard`);
     }
 
-    try {
-      await navigator.clipboard.writeText(`BX clip:${JSON.stringify(serializedData)}`);
-    } catch (err) {
-      console.error('Failed to write to clipboard:', err);
-    }
+    await navigator.clipboard.writeText(`BX clip:${JSON.stringify(serializedData)}`);
+    this.writtenDataId = serializedData.id;
+    this.bitmapDataId = serializedData.id;
+
+    return serializedData.id;
   };
 
   getRawData = async (): Promise<ClipboardData | null> => {
-    const clipboardData = await navigator.clipboard.readText();
+    if (this.pendingWrite && (await this.pendingWrite)) return null;
+
+    let clipboardData: string;
+
+    try {
+      clipboardData = await navigator.clipboard.readText();
+    } catch (error) {
+      console.warn('Failed to read clipboard:', error);
+
+      return null;
+    }
 
     if (!clipboardData.startsWith('BX clip:')) {
       return null;
@@ -203,6 +211,8 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
       });
     }
 
+    this.reads.set(newElements, { refs: this.refClipboard, stl: this.pastedStl });
+
     // A blob URL in another tab may disappear even after a successful paste. Rebuild its
     // original now so closing the source document cannot break an edit or a later save.
     const restored = new Map<string, Promise<string>>();
@@ -239,7 +249,11 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
     return newElements;
   };
 
-  getStlFromClipboard = (id: string): StlObject | undefined => this.pastedStl[id];
+  getRefFromClipboard = (id: string, elements?: Element[]): Element | undefined =>
+    elements ? this.reads.get(elements)?.refs[id] : this.refClipboard[id];
+
+  getStlFromClipboard = (id: string, elements?: Element[]): StlObject | undefined =>
+    elements ? this.reads.get(elements)?.stl[id] : this.pastedStl[id];
 
   hasData = async (): Promise<boolean> => {
     try {

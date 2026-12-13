@@ -7,11 +7,10 @@ import { syncStlTransformsFromRects } from '@core/app/svgedit/stl/clipboard';
 import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 
-import { captureDestination, captureRead } from '../helpers/destination';
 import type { Point } from '../utils/circularArray';
 import { normalizeAngle, rotatePoint } from '../utils/circularArray';
 
-import { copySelectedElements } from './copy';
+import { prepareSelectedCopy } from './copy';
 import { pasteElements } from './paste';
 
 interface CircularArrayParams {
@@ -58,13 +57,9 @@ export const generateSelectedElementCircularArray = async (
 ): Promise<BatchCommand | null> => {
   const total = angles.length;
   const batchCmd = new history.BatchCommand('Circular array');
-  const destinationIsCurrent = captureDestination();
+  const cache = await prepareSelectedCopy();
 
-  await copySelectedElements();
-
-  if (!destinationIsCurrent()) return null;
-
-  const cache = { isCurrent: captureRead(destinationIsCurrent) };
+  if (!cache?.isCurrent()) return null;
 
   for (let i = 0; i < total; i++) {
     const angle = angles[i];

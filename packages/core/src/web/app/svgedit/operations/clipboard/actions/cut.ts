@@ -3,22 +3,26 @@ import { deleteElements } from '@core/app/svgedit/operations/delete';
 import selectionManager from '@core/app/svgedit/selection';
 
 import undoManager from '../../../history/undoManager';
-import { captureDestination } from '../helpers/destination';
 
-import { copyElements } from './copy';
+import { prepareCopy, reportWriteError } from './copy';
 
 export const cutSelectedElements = async (): Promise<void> => {
-  const destinationIsCurrent = captureDestination();
   const elems = [...selectionManager.getSelectedElements(true)];
   const batchCommand = new history.BatchCommand('Cut Elements');
+  const copy = await prepareCopy(elems);
 
-  await copyElements(elems);
-
-  if (!destinationIsCurrent()) return;
+  if (!copy?.isCurrent()) return;
 
   const selected = selectionManager.getSelectedElements();
 
   if (selected.length !== elems.length || elems.some((elem, i) => elem !== selected[i] || !elem.isConnected)) return;
+
+  if (copy.error) {
+    selectionManager.tempGroupSelectedElements();
+    reportWriteError(copy.error, 'cut');
+
+    return;
+  }
 
   const command = deleteElements(elems, true);
 

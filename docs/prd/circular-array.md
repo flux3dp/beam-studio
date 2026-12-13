@@ -125,10 +125,13 @@ Shared files touched (outside the new files):
 
 - `actions/array.ts`, `actions/copy.ts` and `actions/paste.ts` — ArrayModal keeps the same preview,
   progress and commit behaviour for both modes. Each array keeps its original clipboard destination.
-  See [multi-canvas A2.5](multi-canvas.md) for cancellation during a clipboard operation.
+  Each preview and commit uses one local snapshot of the selection, including its symbol and mesh references.
+  See [multi-canvas A2.5–7](multi-canvas.md) for cancellation and denied clipboard writes.
 
-Not touched: the clipboard barrel `actions/index.ts` (the
-dialog imports the new generator by path), `rotation.ts`, `move.ts`, `getBBox.ts`, `usePreviewModal.ts`,
+- `actions/index.ts` keeps the public Copy and Copy Selection actions available to the editor. The dialog imports the new generator by path.
+- `helpers/hooks/usePreviewModal.ts` — ArrayModal selects the originals and placed copies. OffsetModal selects its newly inserted artwork. Keep symbol definitions in history and out of either selection.
+
+Not touched: `rotation.ts`, `move.ts`, `getBBox.ts`,
 `DraggableModal.tsx`, the mouse handlers in `svgedit/interaction/mouse/`. Everything else is new files.
 
 ## 7. Design

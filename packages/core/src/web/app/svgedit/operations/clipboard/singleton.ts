@@ -11,8 +11,12 @@ export let clipboardCore: ClipboardCore = new MemoryClipboard();
 checkNativeClipboardSupport().then((isNativeClipboardSupported) => {
   console.log('🚀 ~ clipboard/singleton.ts:11 ~ isNativeClipboardSupported:', isNativeClipboardSupported);
 
-  if (isNativeClipboardSupported) {
+  // A Cut may already have stored its only copy in memory while the permission check was open.
+  if (isNativeClipboardSupported && useClipboardStore.getState().writeRequest === 0) {
     clipboardCore = new NativeClipboard();
-    useClipboardStore.setState((state) => ({ writeVersion: state.writeVersion + 1 }));
+    useClipboardStore.setState((state) => ({
+      writeRequest: state.writeRequest + 1,
+      writeVersion: state.writeVersion + 1,
+    }));
   }
 });

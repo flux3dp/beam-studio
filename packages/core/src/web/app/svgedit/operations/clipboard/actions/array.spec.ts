@@ -1,12 +1,8 @@
-const mockCopySelectedElements = jest.fn();
-
 jest.mock('./copy', () => ({
-  copySelectedElements: (...args: any[]) => mockCopySelectedElements(...args),
+  prepareSelectedCopy: async () => ({ isCurrent: () => true }),
 }));
 
 const mockPasteElements = jest.fn();
-
-jest.mock('../helpers/destination', () => ({ captureDestination: () => () => true, captureRead: () => () => true }));
 
 jest.mock('./paste', () => ({
   pasteElements: (...args: any[]) => mockPasteElements(...args),
@@ -16,10 +12,6 @@ const mockMoveElements = jest.fn();
 
 jest.mock('@core/app/svgedit/operations/move', () => ({
   moveElements: (...args: any[]) => mockMoveElements(...args),
-}));
-
-jest.mock('@core/app/svgedit/selection', () => ({
-  getSelectedElements: () => [],
 }));
 
 jest.mock('@core/app/svgedit/stl/clipboard', () => ({

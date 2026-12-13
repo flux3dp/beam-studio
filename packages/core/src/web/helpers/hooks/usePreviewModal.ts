@@ -193,7 +193,11 @@ const usePreviewModal = ({
 
     // Select elements based on selectionMode
     if (cmd && selectionMode !== 'none') {
-      const insertedElements = cmd.elements((c) => c.type() === InsertElementCommand.type()) as SVGElement[];
+      // A copied vector can insert both its artwork and its definitions in the same batch.
+      // Selecting a definition would move it out of <defs> into the temporary group.
+      const insertedElements = cmd
+        .elements((c) => c.type() === InsertElementCommand.type())
+        .filter((element): element is SVGElement => element instanceof SVGElement && !element.closest('defs'));
       const elementsToSelect = selectionMode === 'all' ? [...initialSelection, ...insertedElements] : insertedElements;
 
       if (elementsToSelect.length > 0) {

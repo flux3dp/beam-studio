@@ -18,7 +18,7 @@ import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
-import type { ClipboardData } from '@core/interfaces/Clipboard';
+import type { ClipboardCopy, ClipboardData } from '@core/interfaces/Clipboard';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
@@ -67,8 +67,8 @@ export const pasteElements = async ({
   x,
   y,
 }: {
-  /** Each array owns its cache so unrelated paste operations cannot replace its source. */
-  cache?: { elements?: Element[]; isCurrent: () => boolean };
+  /** Local copies carry their own references as well as their detached artwork. */
+  cache?: Partial<Pick<ClipboardCopy, 'refs' | 'stl'>> & Pick<ClipboardCopy, 'elements' | 'isCurrent'>;
   isSubCmd?: boolean;
   selectElement?: boolean;
   type: 'coordinate' | 'inPlace' | 'mouse';
@@ -101,7 +101,8 @@ export const pasteElements = async ({
     }
   }
 
-  const resolveRef = (id: string) => clipboardCore.getRefFromClipboard(id);
+  const resolveRef = (id: string) => (cache?.refs ? cache.refs[id] : clipboardCore.getRefFromClipboard(id, clipboard));
+  const resolveStl = (id: string) => (cache?.stl ? cache.stl[id] : clipboardCore.getStlFromClipboard(id, clipboard));
 
   if (clipboard.some((elem) => elem && !hasValidBitmapRefs(elem, resolveRef))) {
     alertCaller.popUp({
@@ -111,8 +112,6 @@ export const pasteElements = async ({
 
     return null;
   }
-
-  if (cache) cache.elements = clipboard;
 
   const pasted = Array.of<SVGGElement>();
   // the projection rects among `pasted`, paired with the object they were copied from: their mesh
@@ -131,7 +130,7 @@ export const pasteElements = async ({
     if (!elem) continue;
 
     const is3d = is3dProjection(elem);
-    const stlSource = is3d ? clipboardCore.getStlFromClipboard(elem.id) : undefined;
+    const stlSource = is3d ? resolveStl(elem.id) : undefined;
 
     if (is3d && !stlSource) {
       // no mesh to attach — copied in another tab, which cannot carry one. A rect on its own is a
@@ -161,12 +160,12 @@ export const pasteElements = async ({
 
     targets[index].appendChildren([copy]);
 
-    const promise = handlePastedRef(copy, { parentCmd: batchCmd });
+    const promise = handlePastedRef(copy, { parentCmd: batchCmd, resolveRef });
 
     batchCmd.addSubCommand(new history.InsertElementCommand(copy));
     (svgCanvas as any).restoreRefElems(copy);
     promise.then(() => {
-      updateElementColor(copy);
+      if (copy.isConnected) updateElementColor(copy);
     });
 
     if (to2d) {
@@ -268,7 +267,7 @@ export const pasteElements = async ({
     const dyArr = Array(movable.length).fill(dy);
     const cmd = moveElements(dxArr, dyArr, movable, false, true);
 
-    batchCmd.addSubCommand(cmd);
+    if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
   }
 
   // after the move, so the offset the rects actually received is what gets routed into the 3D

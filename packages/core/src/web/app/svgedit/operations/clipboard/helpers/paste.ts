@@ -1,4 +1,4 @@
-import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
+import { href, isBitmapUse, setHref } from '@core/app/svgedit/bitmapInstances/model';
 import history from '@core/app/svgedit/history/history';
 import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
 import findDefs from '@core/app/svgedit/utils/findDef';
@@ -12,22 +12,21 @@ import { clipboardCore } from '../singleton';
 
 import { updateSymbolStyle } from './updateSymbolStyle';
 
-const { svgedit } = window;
-
 let svgCanvas: ISVGCanvas;
 
 getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
 
-const pasteRef = async (useElement: SVGUseElement, options?: HistoryActionOptions): Promise<void> => {
+const pasteRef = async (
+  useElement: SVGUseElement,
+  refElement: Element,
+  options?: HistoryActionOptions,
+): Promise<void> => {
   const batchCmd = new history.BatchCommand('Paste Ref');
-  const drawing = svgCanvas.getCurrentDrawing();
-  const symbolId = svgedit.utilities.getHref(useElement);
-  const refElement = clipboardCore.getRefFromClipboard(symbolId)!;
   const copiedRef = refElement.cloneNode(true) as SVGSymbolElement;
 
-  copiedRef.id = (drawing as any).getNextId();
+  copiedRef.id = svgCanvas.getNextId();
   copiedRef.setAttribute('data-image-symbol', `${copiedRef.id}_image`);
   updateSymbolStyle(copiedRef, refElement.id);
 
@@ -35,22 +34,29 @@ const pasteRef = async (useElement: SVGUseElement, options?: HistoryActionOption
 
   defs.appendChild(copiedRef);
   batchCmd.addSubCommand(new history.InsertElementCommand(copiedRef));
-  useElement.setAttribute('xlink:href', `#${copiedRef.id}`);
+  setHref(useElement, `#${copiedRef.id}`);
 
-  const imageSymbol = await symbolMaker.makeImageSymbol(copiedRef);
+  // Undo can run before the worker returns. Enlist the vector now and let the preview
+  // register its insertion in this same batch at the moment it enters the DOM.
+  if (options?.parentCmd) options.parentCmd.addSubCommand(batchCmd);
+
+  const imageSymbol = await symbolMaker.makeImageSymbol(copiedRef, { parentCmd: batchCmd });
 
   if (imageSymbol) {
-    batchCmd.addSubCommand(new history.InsertElementCommand(imageSymbol));
-    useElement.setAttribute('xlink:href', `#${imageSymbol.id}`);
+    setHref(useElement, `#${imageSymbol.id}`);
     // Re-render to apply color, scale, etc.
     await symbolMaker.reRenderImageSymbol(useElement);
   }
 
-  handleHistoryActionOptions(batchCmd, options);
-  updateElementColor(useElement);
+  if (!options?.parentCmd) handleHistoryActionOptions(batchCmd, options);
+
+  if (useElement.isConnected) updateElementColor(useElement);
 };
 
-export const handlePastedRef = async (copy: SVGGElement, opts: { parentCmd?: IBatchCommand } = {}): Promise<void> => {
+export const handlePastedRef = async (
+  copy: SVGGElement,
+  opts: { parentCmd?: IBatchCommand; resolveRef?: (id: string) => Element | undefined } = {},
+): Promise<void> => {
   const promises = Array.of<Promise<void>>();
   const uses = Array.from(copy.querySelectorAll('use'));
 
@@ -61,8 +67,14 @@ export const handlePastedRef = async (copy: SVGGElement, opts: { parentCmd?: IBa
   uses.forEach((use: SVGUseElement) => {
     if (isBitmapUse(use)) return;
 
-    clipboardCore.addRefToClipboard(use);
-    promises.push(pasteRef(use, { parentCmd: opts?.parentCmd }));
+    // Layer cloning and pass-through resolve the live document, without modifying the clipboard.
+    const local: Record<string, Element> = {};
+
+    if (!opts.resolveRef) clipboardCore.addRefToClipboard(use, local);
+
+    const ref = opts.resolveRef ? opts.resolveRef(href(use)) : local[href(use)];
+
+    if (ref) promises.push(pasteRef(use, ref, { parentCmd: opts.parentCmd }));
   });
 
   const passThroughObjects = Array.from(copy.querySelectorAll('[data-pass-through]')) as SVGGElement[];

@@ -1,13 +1,11 @@
 import type { BatchCommand } from '@core/app/svgedit/history/history';
 import history from '@core/app/svgedit/history/history';
 import { moveElements } from '@core/app/svgedit/operations/move';
-import selectionManager from '@core/app/svgedit/selection';
 import { syncStlTransformsFromRects } from '@core/app/svgedit/stl/clipboard';
 
 import undoManager from '../../../history/undoManager';
-import { captureDestination, captureRead } from '../helpers/destination';
 
-import { copySelectedElements } from './copy';
+import { prepareSelectedCopy } from './copy';
 import { pasteElements } from './paste';
 
 interface ArrayOptions {
@@ -26,16 +24,9 @@ export const generateSelectedElementArray = async (
   const total = column * row - 1;
   let done = 0;
   const batchCmd = new history.BatchCommand('Grid elements');
-  const destinationIsCurrent = captureDestination();
+  const cache = await prepareSelectedCopy();
 
-  await copySelectedElements();
-
-  if (!destinationIsCurrent()) return null;
-
-  const cache = { isCurrent: captureRead(destinationIsCurrent) };
-
-  // Return the original selection to its layers before creating the copies.
-  selectionManager.getSelectedElements(true);
+  if (!cache?.isCurrent()) return null;
 
   for (let i = 0; i < column; i++) {
     for (let j = 0; j < row; j++) {

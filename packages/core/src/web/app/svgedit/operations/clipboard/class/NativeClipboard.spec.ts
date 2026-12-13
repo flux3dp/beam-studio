@@ -4,6 +4,8 @@ import { BITMAP_SYMBOL, BITMAP_USE, href, originalUrl, setHref } from '@core/app
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import type { ClipboardElement } from '@core/interfaces/Clipboard';
 
+import { useClipboardStore } from '../useClipboardStore';
+
 import { MemoryClipboard } from './MemoryClipboard';
 import { NativeClipboard } from './NativeClipboard';
 
@@ -105,6 +107,138 @@ describe('NativeClipboard', () => {
     await clipboard.copyElements([replacement]);
     expect(await clipboard.getData(snapshot!)).toEqual([]);
     expect(await clipboard.getData()).toEqual([replacement]);
+  });
+
+  test.each([MemoryClipboard, NativeClipboard])(
+    '%p snapshots layer keys and nested groups without editing the original',
+    async (Backend) => {
+      const clipboard = new Backend();
+
+      document.body.innerHTML = `<svg>
+      <g class="layer"><title>Cut@@back</title><rect x="7" data-group-ids="outer inner"/></g>
+      <g class="layer"><title>Score@@back</title><circle data-group-ids="outer inner"/></g>
+    </svg>`;
+
+      const source = document.querySelector('rect')!;
+
+      await clipboard.copyElements([source, document.querySelector('circle')!]);
+      expect(source.hasAttribute('data-origin-layer')).toBe(false);
+      source.setAttribute('x', '99');
+      source.removeAttribute('data-group-ids');
+
+      const [copy, other] = await clipboard.getData();
+
+      expect(copy.getAttribute('x')).toBe('7');
+      expect(copy.getAttribute('data-group-ids')).toBe('outer inner');
+      expect([copy, other].map((elem) => elem.getAttribute('data-origin-layer'))).toEqual(['Cut@@back', 'Score@@back']);
+    },
+  );
+
+  test('a denied native write preserves the last successful offset and mesh', async () => {
+    const clipboard = new NativeClipboard();
+
+    await clipboard.copyElements([createProjectionRect('svg_5')]);
+    useClipboardStore.getState().updateSignature('data-of-this-tab');
+    mockUuid.mockReturnValue('denied');
+    jest.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('denied'));
+    await clipboard.copyElements([document.createElementNS(NS.SVG, 'circle')]);
+    expect(useClipboardStore.getState()).toMatchObject({ counter: 1, signature: 'data-of-this-tab', writeVersion: 1 });
+
+    const [pasted] = await clipboard.getData();
+
+    expect(clipboard.getStlFromClipboard(pasted.id)).toBe(mockObjects.svg_5);
+  });
+
+  test('a later copy wins even if an earlier native write is slow', async () => {
+    const clipboard = new NativeClipboard();
+    const started = Promise.withResolvers<void>();
+    const release = Promise.withResolvers<void>();
+
+    jest.mocked(navigator.clipboard.writeText).mockImplementationOnce(async (text) => {
+      started.resolve();
+      await release.promise;
+      clipboardText = text;
+    });
+
+    const first = clipboard.copyElements([document.createElementNS(NS.SVG, 'rect')]);
+
+    await started.promise;
+    mockUuid.mockReturnValue('later');
+
+    const latest = clipboard.copyElements([document.createElementNS(NS.SVG, 'circle')]);
+
+    await Promise.resolve();
+    release.resolve();
+    await Promise.all([first, latest]);
+    expect((await clipboard.getData())[0].tagName).toBe('circle');
+    expect(useClipboardStore.getState().signature).toBe('later');
+  });
+
+  test.each([MemoryClipboard, NativeClipboard])(
+    '%p reads issued during a new write do not paste the older artwork',
+    async (Backend) => {
+      const clipboard = new Backend();
+
+      await clipboard.copyElements([document.createElementNS(NS.SVG, 'rect')]);
+
+      const release = Promise.withResolvers<void>();
+
+      jest.mocked(navigator.clipboard.writeText).mockImplementationOnce(async (text) => {
+        await release.promise;
+        clipboardText = text;
+      });
+      mockUuid.mockReturnValue('new');
+
+      const copy = clipboard.copyElements([document.createElementNS(NS.SVG, 'circle')]);
+      const paste = clipboard.getData();
+
+      release.resolve();
+      await copy;
+      expect((await paste)[0].tagName).toBe('circle');
+    },
+  );
+
+  test('returns no artwork when the browser denies a native read', async () => {
+    const clipboard = new NativeClipboard();
+
+    await clipboard.copyElements([document.createElementNS(NS.SVG, 'rect')]);
+    jest.mocked(navigator.clipboard.readText).mockRejectedValueOnce(new Error('denied'));
+    expect(await clipboard.getData()).toEqual([]);
+    expect((await clipboard.getData())[0].tagName).toBe('rect');
+  });
+
+  test('pins symbols and meshes to the read that decoded their elements', async () => {
+    const clipboard = new NativeClipboard();
+
+    document.body.innerHTML = '<svg><symbol id="art"><rect width="8"/></symbol><use href="#art"/></svg>';
+    await clipboard.copyElements([document.querySelector('use')!, createProjectionRect('svg_5')]);
+
+    const local = await clipboard.getRawData();
+    const first = await clipboard.getData(local!);
+    const other = { ...local!, id: 'other', refs: {} };
+
+    await clipboard.getData(other);
+    expect(clipboard.getRefFromClipboard('#art', first)?.querySelector('rect')?.getAttribute('width')).toBe('8');
+    expect(clipboard.getStlFromClipboard(first[1].id, first)).toBe(mockObjects.svg_5);
+    expect(clipboard.getStlFromClipboard(first[1].id)).toBeUndefined();
+  });
+
+  test('a vector definition in the memory clipboard is independent of later edits', async () => {
+    const clipboard = new MemoryClipboard();
+
+    document.body.innerHTML = '<svg><symbol id="art"><rect width="8"/></symbol><use href="#art"/></svg>';
+    await clipboard.copyElements([document.querySelector('use')!]);
+    document.querySelector('rect')!.setAttribute('width', '15');
+    expect(clipboard.getRefFromClipboard('#art')?.querySelector('rect')?.getAttribute('width')).toBe('8');
+  });
+
+  test('the memory backend keeps a usable, offset local copy when permission to flush the OS clipboard is denied', async () => {
+    const clipboard = new MemoryClipboard();
+
+    jest.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('denied'));
+    await clipboard.copyElements([document.createElementNS(NS.SVG, 'rect')]);
+    expect(useClipboardStore.getState()).toMatchObject({ counter: 0, signature: 'data-of-this-tab', writeVersion: 1 });
+    expect((await clipboard.getData())[0].tagName).toBe('rect');
   });
 
   test('carries a nested bitmap across tabs once and keeps an independent original after the source disappears', async () => {

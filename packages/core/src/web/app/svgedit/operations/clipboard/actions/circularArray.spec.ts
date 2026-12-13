@@ -1,12 +1,10 @@
-const mockCopySelectedElements = jest.fn();
+const mockPrepareSelectedCopy = jest.fn(async () => ({ isCurrent: () => true }));
 
 jest.mock('./copy', () => ({
-  copySelectedElements: (...args: any[]) => mockCopySelectedElements(...args),
+  prepareSelectedCopy: () => mockPrepareSelectedCopy(),
 }));
 
 const mockPasteElements = jest.fn();
-
-jest.mock('../helpers/destination', () => ({ captureDestination: () => () => true, captureRead: () => () => true }));
 
 jest.mock('./paste', () => ({
   pasteElements: (...args: any[]) => mockPasteElements(...args),
@@ -86,7 +84,7 @@ describe('generateSelectedElementCircularArray', () => {
       { addToHistory: false, onProgress },
     );
 
-    expect(mockCopySelectedElements).toHaveBeenCalledTimes(1);
+    expect(mockPrepareSelectedCopy).toHaveBeenCalledTimes(1);
     expect(mockPasteElements).toHaveBeenCalledTimes(3);
     expect(mockPasteElements).toHaveBeenNthCalledWith(1, {
       cache: { isCurrent: expect.any(Function) },
