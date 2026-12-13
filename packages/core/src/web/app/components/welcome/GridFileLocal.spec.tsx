@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { queryRequired } from '@mocks/queryRequired';
+
 const mockSetFileInAnotherTab = jest.fn();
 
 jest.mock('@core/helpers/fileImportHelper', () => ({
@@ -47,7 +49,7 @@ describe('test GridFileLocal', () => {
 
     expect(container).toMatchSnapshot();
 
-    const file = container.querySelector('.guide-lines');
+    const file = queryRequired(container, '.guide-lines');
 
     fireEvent.click(file);
     expect(mockSetSelectedId).toHaveBeenCalledWith('mock-path');
@@ -59,7 +61,7 @@ describe('test GridFileLocal', () => {
     const { container } = render(
       <GridFileLocal {...handlers} file={mockFile} selectedId={null} setSelectedId={mockSetSelectedId} />,
     );
-    const file = container.querySelector('.guide-lines');
+    const file = queryRequired(container, '.guide-lines');
 
     // what a browser sends for a double click
     fireEvent.click(file, { detail: 1 });

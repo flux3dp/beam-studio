@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { queryRequired } from '@mocks/queryRequired';
+
 import { MyCloudContext } from '@core/app/contexts/MyCloudContext';
 import type { IFile } from '@core/interfaces/IMyCloud';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -61,7 +63,7 @@ describe('test GridFile', () => {
 
     expect(container).toMatchSnapshot();
 
-    const previewImg = container.querySelector('.guide-lines');
+    const previewImg = queryRequired(container, '.guide-lines');
 
     fireEvent.click(previewImg);
     expect(mockSetSelectedId).toHaveBeenCalledTimes(1);
@@ -74,7 +76,7 @@ describe('test GridFile', () => {
 
     expect(dropdown).not.toBeInTheDocument();
 
-    fireEvent.click(container.querySelector('.trigger'));
+    fireEvent.click(queryRequired(container, '.trigger'));
     dropdown = container.querySelector('.ant-dropdown');
     expect(dropdown).toBeInTheDocument();
     expect(dropdown).toHaveClass('overlay');
@@ -97,7 +99,7 @@ describe('test GridFile', () => {
       </MyCloudContext>,
     );
 
-    const input = container.querySelector('.edit');
+    const input = queryRequired(container, '.edit');
 
     expect(input).toBeInTheDocument();
     expect(container).toMatchSnapshot();
@@ -141,14 +143,14 @@ describe('test GridFile', () => {
     expect(container.querySelector('.grid')).toHaveClass('shows-actions');
 
     // opening the menu and picking an action leave the file closed
-    fireEvent.click(container.querySelector('.trigger'));
+    fireEvent.click(queryRequired(container, '.trigger'));
     expect(container.querySelector('.ant-dropdown')).toBeInTheDocument();
     expect(mockSetSelectedId).toHaveBeenCalledWith('mock-uuid');
     fireEvent.click(getByText('Rename'));
     expect(mockSetEditingId).toHaveBeenCalledWith('mock-uuid');
     expect(mockOpen).not.toHaveBeenCalled();
 
-    const previewImg = container.querySelector('.guide-lines');
+    const previewImg = queryRequired(container, '.guide-lines');
 
     // what a browser sends for a double click
     fireEvent.click(previewImg, { detail: 1 });
@@ -169,7 +171,7 @@ describe('test GridFile', () => {
 
     expect(container).toMatchSnapshot();
 
-    const previewImg = container.querySelector('.guide-lines');
+    const previewImg = queryRequired(container, '.guide-lines');
 
     fireEvent.click(previewImg);
     expect(mockSetSelectedId).toHaveBeenCalledTimes(1);

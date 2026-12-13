@@ -2,6 +2,8 @@ import React from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
+import { queryRequired } from '@mocks/queryRequired';
+
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
@@ -292,7 +294,7 @@ describe('test Welcome', () => {
 
     fireEvent.click(getByText('Ask Beamy'));
 
-    const chat = container.querySelector('mock-chat');
+    const chat = queryRequired(container, 'mock-chat');
 
     expect(chat).not.toBeNull();
     expect(chat.parentElement).not.toHaveAttribute('hidden');
@@ -474,7 +476,7 @@ describe('test Welcome', () => {
 
   it('should open a file dropped on the page', () => {
     const { container } = render(<Welcome />);
-    const page = container.firstElementChild;
+    const page = queryRequired(container, ':scope > *');
     const file = new File(['<svg />'], 'a.svg', { type: 'image/svg+xml' });
 
     expect(fireEvent.dragOver(page, { dataTransfer: { types: ['Files'] } })).toBe(false);
@@ -486,7 +488,7 @@ describe('test Welcome', () => {
 
   it('should ignore drags without files', () => {
     const { container } = render(<Welcome />);
-    const page = container.firstElementChild;
+    const page = queryRequired(container, ':scope > *');
 
     expect(fireEvent.dragOver(page, { dataTransfer: { types: ['text/plain'] } })).toBe(true);
     expect(fireEvent.drop(page, { dataTransfer: { files: [], types: ['text/plain'] } })).toBe(true);
