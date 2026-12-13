@@ -112,8 +112,8 @@ export class LayerManager {
   /** Every layer of the document, bottom to top; the store holds the active canvas's slice */
   private documentLayers: Layer[] = [];
 
-  /** The layer last worked on per canvas, restored when the user returns to that canvas */
-  private workingLayers = new Map<string, string>();
+  /** Follow a rename through history without keeping artwork alive after its canvas and history are discarded. */
+  private workingLayers = new Map<string, WeakRef<SVGGElement>>();
 
   /** The root the canvases were last identified on: a different one is a newly opened document */
   private identifiedRoot: null | SVGSVGElement = null;
@@ -523,8 +523,8 @@ export class LayerManager {
    */
   private normalizeLayerNames = (layers: Layer[], firstCanvasId: string): void => {
     const takenByCanvas = new Map<string, string[]>();
-    // per canvas, a changed title's new logical name: a group's members come from layers of its canvas
-    const renamedByCanvas = new Map<string, Map<string, string>>();
+    const keysByCanvas = new Map<string, Map<string, string>>();
+    let hasRenames = false;
 
     layers.forEach((layer) => {
       const group = layer.getGroup();
@@ -544,24 +544,27 @@ export class LayerManager {
 
       layer.syncName(logicalName);
 
-      // the first layer of a canvas to have held a title keeps the references to it
-      if (previousTitle && previousTitle !== logicalName) {
-        const renamed = renamedByCanvas.get(canvasId) ?? new Map<string, string>();
+      // Reserve unchanged titles too. Numbering a later duplicate must not redirect the first layer's references.
+      if (previousTitle) {
+        const keys = keysByCanvas.get(canvasId) ?? new Map<string, string>();
 
-        if (!renamed.has(previousTitle)) renamed.set(previousTitle, logicalName);
+        if (!keys.has(previousTitle)) {
+          keys.set(previousTitle, logicalName);
+          hasRenames ||= previousTitle !== logicalName;
+        }
 
-        renamedByCanvas.set(canvasId, renamed);
+        keysByCanvas.set(canvasId, keys);
       }
     });
 
-    if (renamedByCanvas.size === 0) return;
+    if (!hasRenames) return;
 
     remapOriginalLayers(this.svgContent, (oldKey, element) => {
       let group: Element | null = element;
 
       while (group && group.parentNode !== this.svgContent) group = group.parentElement;
 
-      return group ? renamedByCanvas.get(getGroupCanvasId(group, firstCanvasId))?.get(oldKey) : undefined;
+      return group ? keysByCanvas.get(getGroupCanvasId(group, firstCanvasId))?.get(oldKey) : undefined;
     });
   };
 
@@ -571,10 +574,10 @@ export class LayerManager {
    */
   private pickWorkingLayer = (canvasId: string, layers: Layer[]): null | string => {
     const isEditable = (layer: Layer) => layer.isVisible() && layer.getGroup().getAttribute('data-lock') !== 'true';
-    const remembered = this.workingLayers.get(canvasId);
-    const previous = layers.find((layer) => layer.getName() === remembered);
+    const remembered = this.workingLayers.get(canvasId)?.deref();
+    const previous = layers.find((layer) => layer.getGroup() === remembered);
 
-    if (previous && isEditable(previous)) return remembered!;
+    if (previous && isEditable(previous)) return previous.getName();
 
     return (layers.findLast(isEditable) ?? layers.at(-1))?.getName() ?? null;
   };
@@ -582,9 +585,9 @@ export class LayerManager {
   /** Make another canvas's stack the store's layers and its working layer the current one */
   private showCanvas = (canvases: CanvasRecord[], canvasId: string, documentLayers: Layer[]): void => {
     const { activeCanvasId } = this.getCanvasesState();
-    const { currentLayerName } = this.getState();
+    const currentGroup = this.getCurrentLayerElement();
 
-    if (currentLayerName) this.workingLayers.set(activeCanvasId, currentLayerName);
+    if (currentGroup) this.workingLayers.set(activeCanvasId, new WeakRef(currentGroup));
 
     this.publishCanvases(canvases, canvasId);
 

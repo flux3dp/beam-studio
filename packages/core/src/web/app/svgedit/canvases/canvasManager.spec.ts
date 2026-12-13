@@ -131,6 +131,54 @@ const BACK_ID = 'c-mock-uuid-v4';
 const metadataText = () => document.querySelector('#svgcontent > metadata.beam-canvases')?.textContent ?? null;
 
 describe('canvasManager', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test.each([true, false])('undo restores an inactive canvas after deselection (empty = %s)', (empty) => {
+    const svg = setUpDocument(['Cut', 'Score']);
+    const back = addCanvas()!;
+    const backLayer = layerManager.getCurrentLayerElement()!;
+
+    // A renamed Front keeps the registry. A default Front loses it in the same step as Back.
+    if (empty) renameCanvas('c0', 'Front');
+    else backLayer.append(document.createElementNS(NS, 'circle'));
+
+    switchCanvas('c0');
+
+    const selection = document.createElementNS(NS, 'g');
+    const members = layerManager.getAllLayers().map((layer) => {
+      const group = layer.getGroup();
+      const rect = group.querySelector('rect')!;
+
+      rect.setAttribute('data-group-ids', 'xg_front');
+      selection.append(rect);
+
+      return { group, rect };
+    });
+
+    selection.setAttribute('data-tempgroup', 'true');
+    svg.append(selection);
+    expect(deleteCanvas(back)).toBe(true);
+    expect(layerManager.getActiveCanvasId()).toBe('c0');
+    expect(selection.children).toHaveLength(2);
+    expect(backLayer.isConnected).toBe(false);
+
+    // The editor clears the temporary group before replaying any history command.
+    members.forEach(({ group, rect }) => group.append(rect));
+    selection.remove();
+    for (let cycle = 0; cycle < 2; cycle += 1) {
+      undo();
+      expect(layerManager.getActiveCanvasId()).toBe('c0');
+      expect(layerManager.getCanvasLayers(back)[0].getGroup()).toBe(backLayer);
+      expect(hasCanvasContent(back)).toBe(!empty);
+      expect(svg.querySelectorAll('[data-group-ids="xg_front"]')).toHaveLength(2);
+      redo();
+      expect(backLayer.isConnected).toBe(false);
+      expect(metadataText() === null).toBe(!empty);
+    }
+  });
+
   test('a selection moved outside the layers counts only on its own canvas, and a lock prevents deletion', async () => {
     const svg = setUpDocument(['Cut', 'Score']);
     const back = addCanvas()!;
@@ -361,6 +409,38 @@ describe('canvasManager', () => {
     ]);
   });
 
+  test.each([true, false])('duplicate titles keep the first layer’s references (legacy = %s)', (legacy) => {
+    const svg = setUpDocument(['Cut']);
+    const back = addCanvas()!;
+    const backKey = `Cut@@${back}`;
+
+    layerManager.createLayer('Cut');
+    switchCanvas('c0');
+
+    const groups = ['Cut', backKey].map((key) => {
+      const group = layerManager.getDocumentLayerByName(key)!.getGroup();
+      const member = document.createElementNS(NS, 'path');
+      const title = legacy ? 'Cut' : key;
+
+      group.querySelector(':scope > title')!.textContent = title;
+      svg.append(group.cloneNode(true));
+      member.setAttribute('data-original-layer', title);
+      group.appendChild(document.createElementNS(NS, 'g')).appendChild(member);
+
+      return { group, member };
+    });
+
+    layerManager.reset(svg, true);
+    layerManager.resync();
+    expect(layerManager.getCanvasDisplayNames('c0')).toEqual(['Cut', 'Cut 1']);
+    expect(layerManager.getCanvasDisplayNames(back)).toEqual(['Layer 1', 'Cut', 'Cut 1']);
+    groups.forEach(({ group, member }) => {
+      const key = member.getAttribute('data-original-layer')!;
+
+      expect(layerManager.getDocumentLayerByName(key)?.getGroup()).toBe(group);
+    });
+  });
+
   test('loading keeps an untitled layer on its canvas, a suffix that is no key in the name, and grouped artwork on its layer', () => {
     const svgContent = setUpDocument([]);
     const group = (title: null | string, canvasId?: string) => {
@@ -442,6 +522,25 @@ describe('canvasManager', () => {
     redo();
     expect(layerManager.getCurrentLayerName()).toBe('Bottom');
     expect(member.getAttribute('data-original-layer')).toBe('Bottom');
+  });
+
+  test('undo and redo from another canvas keep the renamed layer selected by group', () => {
+    setUpDocument(['Cut', 'Score']);
+
+    const back = duplicateCanvas('c0')!;
+    const original = layerManager.getLayerByDisplayName('Cut')!.getGroup();
+
+    layerManager.setSelectedLayers([`Cut@@${back}`]);
+    layerManager.setSelectedLayers([layerManager.setCurrentLayerName('Outline')!]);
+    switchCanvas('c0');
+    undo();
+    expect(layerManager.getSelectedLayers()).toEqual([`Cut@@${back}`]);
+    expect(layerManager.getCurrentLayerElement()).toBe(original);
+
+    switchCanvas('c0');
+    redo();
+    expect(layerManager.getSelectedLayers()).toEqual([`Outline@@${back}`]);
+    expect(layerManager.getCurrentLayerElement()).toBe(original);
   });
 
   test('undoing an edit made on another canvas shows that canvas first', () => {

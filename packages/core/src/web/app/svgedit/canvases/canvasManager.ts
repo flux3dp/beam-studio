@@ -107,6 +107,19 @@ const showCanvas = (canvasId: string): boolean => {
 
 const getCanvases = (): CanvasRecord[] => useCanvasesStore.getState().canvases;
 
+/** Undo clears the active selection before restoring the removed layers and registry. */
+const removeCanvasElement = (element: Element, batchCmd: IBatchCommand): void => {
+  const { parentNode } = element;
+  let { nextSibling } = element;
+
+  while (nextSibling instanceof Element && nextSibling.hasAttribute('data-tempgroup')) {
+    nextSibling = nextSibling.nextSibling;
+  }
+
+  element.remove();
+  batchCmd.addSubCommand(new history.RemoveElementCommand(element, nextSibling, parentNode!));
+};
+
 /**
  * Store `records` as the document's registry, as one undoable change inside `batchCmd`. A plain
  * single default canvas has no registry element at all.
@@ -120,12 +133,7 @@ const writeCanvasRecords = (records: CanvasRecord[], batchCmd: IBatchCommand): v
   const shouldStore = needsCanvasMetadata(records, formatDefaultCanvasName(1));
 
   if (!shouldStore) {
-    if (metadata) {
-      const { nextSibling, parentNode } = metadata;
-
-      metadata.remove();
-      batchCmd.addSubCommand(new history.RemoveElementCommand(metadata, nextSibling, parentNode!));
-    }
+    if (metadata) removeCanvasElement(metadata, batchCmd);
 
     return;
   }
@@ -327,10 +335,8 @@ export const deleteCanvas = (canvasId: string): boolean => {
 
   layerManager.getCanvasLayers(canvasId).forEach((layer) => {
     const group = layer.getGroup();
-    const { nextSibling, parentNode } = group;
 
-    group.remove();
-    batchCmd.addSubCommand(new history.RemoveElementCommand(group, nextSibling, parentNode!));
+    removeCanvasElement(group, batchCmd);
     releaseBitmaps([group], batchCmd);
   });
   // deleting the first row makes the next one the owner of untagged layers
