@@ -20,11 +20,11 @@ import { refreshWebFontCatalog } from '@core/helpers/fonts/fontHelper';
 import { initializeAllFonts } from '@core/helpers/fonts/fontInitialization';
 import i18n from '@core/helpers/i18n';
 import { askAndInitSentry, initializeDefaultFont, showUpdatePathEngineDialog } from '@core/helpers/initialization';
-import showSvgPreprocessingDialog from '@core/helpers/initialization/showSvgPreprocessingDialog';
 import isWeb from '@core/helpers/is-web';
 import { markFirstLinkPending } from '@core/helpers/machineChecklist/progress';
 import { registerMaintenanceUsageTracker } from '@core/helpers/maintenance/usageTracker';
 import { prefetchAiConfig } from '@core/helpers/query';
+import { warmUpSvgEngine } from '@core/helpers/svg-preprocessing/client';
 import registerImageSymbolEvents from '@core/helpers/symbol-helper/registerImageSymbolEvents';
 import menu from '@core/implementations/menu';
 import storage from '@core/implementations/storage';
@@ -95,6 +95,8 @@ class BeamboxInit {
    * visit gets no announcement or upgrade question either; later updates keep their change log.
    */
   async showStartUpDialogs(): Promise<void> {
+    if (isWeb() && useGlobalPreferenceStore.getState()['svg-preprocessing']) warmUpSvgEngine();
+
     const isNewUser = Boolean(storage.get('new-user'));
 
     this.isFirstVisit = isNewUser || !storage.get('last-installed-version');
@@ -116,8 +118,6 @@ class BeamboxInit {
 
     // a first visit gets the new-user path engine without the upgrade question
     await showUpdatePathEngineDialog(this.isFirstVisit);
-
-    if (!this.isFirstVisit) await showSvgPreprocessingDialog();
 
     if (isNewUser && globalPreference['use-auto-exposure'] === undefined) {
       globalPreference.set('use-auto-exposure', true);

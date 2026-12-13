@@ -168,10 +168,16 @@ async function simulate(module, layers, ga) {
 self.onmessage = async ({ data }) => {
   try {
     const module = await engine;
+    if (data.kind === 'initialize') {
+      self.postMessage({ ok: true });
+      return;
+    }
     const result =
       data.kind === 'divide'
-        ? invoke(module, module._divide, data.xml, data.byLayer)
+        ? invoke(module, module._divide, data.xml, Number(data.byLayer) | (data.editableText ? 2 : 0))
         : await simulate(module, data.layers, data.ga);
+    // WASM linear memory never shrinks. Reclaim a large decode as soon as its output is copied.
+    if (data.kind === 'divide' && module.HEAPU8.byteLength > 256 * 1024 * 1024) result.releaseWorker = true;
     self.postMessage(result, result.records ? [result.records.buffer] : []);
   } catch (error) {
     self.postMessage({ ok: false, fatal: true, reason: String(error) });

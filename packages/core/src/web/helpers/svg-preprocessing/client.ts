@@ -1,3 +1,4 @@
+import type { TextPlacement } from './editableText';
 import { revision } from './revision';
 
 type Failure = { fatal?: boolean; ok: false; reason: string };
@@ -8,7 +9,7 @@ export type Division =
       bitmap?: { offset: [number, number]; pngBase64: string };
       height: number;
       ok: true;
-      parts: Array<{ name: string; svg: string }>;
+      parts: Array<{ name: string; svg: string; texts?: TextPlacement[] }>;
       shapeCount: number;
       width: number;
     };
@@ -48,11 +49,13 @@ export interface SimulationLayer {
   xml: ArrayBuffer;
 }
 
+type Initialization = Failure | { ok: true };
 type Preview = Failure | { ok: true; records: Float64Array<ArrayBuffer> };
 
 let worker: undefined | Worker;
 let idle: ReturnType<typeof setTimeout> | undefined;
 let tail = Promise.resolve();
+let warmingUp: Promise<boolean> | undefined;
 
 function dispose() {
   clearTimeout(idle);
@@ -86,19 +89,25 @@ async function rasterize(xml: ArrayBuffer, port: MessagePort, signal?: AbortSign
 }
 
 // Process requests serially so cancelling a preview never discards an unrelated import.
-function request<T extends Division | Preview>(data: object, buffers: ArrayBuffer[], signal?: AbortSignal): Promise<T> {
+function request<T extends Division | Initialization | Preview>(
+  data: object,
+  buffers: ArrayBuffer[],
+  signal?: AbortSignal,
+): Promise<T> {
+  type Reply = T & { releaseWorker?: boolean };
+
   const execute = async () => {
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
 
     clearTimeout(idle);
     try {
       const active = (worker ??= new Worker(`assets/svg-preprocessing/worker.mjs?v=${revision}`, { type: 'module' }));
-      const result = await new Promise<T>((resolve, reject) => {
+      const result = await new Promise<Reply>((resolve, reject) => {
         const cancel = () => reject(new DOMException('Cancelled', 'AbortError'));
         const timer = setTimeout(() => reject(new Error('SVG engine timeout')), 30000);
 
         signal?.addEventListener('abort', cancel, { once: true });
-        active.onmessage = async ({ data: response, ports }: MessageEvent<RasterRequest | T>) => {
+        active.onmessage = async ({ data: response, ports }: MessageEvent<RasterRequest | Reply>) => {
           if ('ok' in response) {
             resolve(response);
 
@@ -131,7 +140,7 @@ function request<T extends Division | Preview>(data: object, buffers: ArrayBuffe
         active.postMessage(data, buffers);
       });
 
-      if (result.ok === false && result.fatal) dispose();
+      if (result.releaseWorker || (result.ok === false && result.fatal)) dispose();
       else idle = setTimeout(dispose, 60_000);
 
       return result;
@@ -154,10 +163,26 @@ function request<T extends Division | Preview>(data: object, buffers: ArrayBuffe
   return pending;
 }
 
-export const divide = (source: string, byLayer: boolean) => {
+// Only the web editor preloads. Share the normal queue, timeout and idle cleanup with imports.
+export function warmUpSvgEngine(): void {
+  if (worker || warmingUp || typeof Worker !== 'function' || typeof WebAssembly !== 'object') return;
+
+  warmingUp = request<Initialization>({ kind: 'initialize' }, [])
+    .then(
+      (result) => result.ok,
+      () => false,
+    )
+    .finally(() => {
+      warmingUp = undefined;
+    });
+}
+
+export const pendingSvgInitialization = (): Promise<boolean> | undefined => warmingUp;
+
+export const divide = (source: string, byLayer: boolean, editableText = false) => {
   const xml = new TextEncoder().encode(source).buffer;
 
-  return request<Division>({ byLayer, kind: 'divide', xml }, [xml]);
+  return request<Division>({ byLayer, editableText, kind: 'divide', xml }, [xml]);
 };
 
 export const simulate = (layers: SimulationLayer[], ga: boolean, signal: AbortSignal) =>

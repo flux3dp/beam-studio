@@ -15,8 +15,12 @@ jest.mock('@core/app/components/dialogs/ConnectionIssueGuide/registerConnectionI
   registerConnectionIssueGuide: jest.fn(),
 }));
 
+let mockLocalEnabled = true;
+
 jest.mock('@core/app/stores/globalPreferenceStore', () => ({
-  useGlobalPreferenceStore: { getState: () => ({ set: jest.fn(), 'use-auto-exposure': true }) },
+  useGlobalPreferenceStore: {
+    getState: () => ({ set: jest.fn(), 'svg-preprocessing': mockLocalEnabled, 'use-auto-exposure': true }),
+  },
 }));
 jest.mock('@core/app/stores/storageStore', () => ({ getStorage: jest.fn(), setStorage: jest.fn() }));
 jest.mock('@core/app/svgedit/text/textedit', () => ({ initCurText: jest.fn() }));
@@ -50,9 +54,9 @@ jest.mock('@core/helpers/fonts/fontInitialization', () => ({ initializeAllFonts:
 
 const mockAskAndInitSentry = jest.fn();
 const mockShowUpdatePathEngineDialog = jest.fn();
-const mockShowSvgPreprocessingDialog = jest.fn();
+const mockWarmUp = jest.fn();
 
-jest.mock('@core/helpers/initialization/showSvgPreprocessingDialog', () => () => mockShowSvgPreprocessingDialog());
+jest.mock('@core/helpers/svg-preprocessing/client', () => ({ warmUpSvgEngine: () => mockWarmUp() }));
 
 jest.mock('@core/helpers/initialization', () => ({
   askAndInitSentry: (...args: any[]) => mockAskAndInitSentry(...args),
@@ -102,6 +106,7 @@ describe('test BeamboxInit start-up dialogs', () => {
     mockAskAndInitSentry.mockResolvedValue(undefined);
     mockShowUpdatePathEngineDialog.mockResolvedValue(undefined);
     mockIsWeb.mockReturnValue(false);
+    mockLocalEnabled = true;
     window.FLUX = { version: '1.0.0' } as typeof window.FLUX;
     beamboxInit = new BeamboxInit();
   });
@@ -128,7 +133,7 @@ describe('test BeamboxInit start-up dialogs', () => {
     expect(mockAnnouncementInit).not.toHaveBeenCalled();
     // new-user defaults without the upgrade question
     expect(mockShowUpdatePathEngineDialog).toHaveBeenCalledWith(true);
-    expect(mockShowSvgPreprocessingDialog).not.toHaveBeenCalled();
+    expect(mockWarmUp).not.toHaveBeenCalled();
     expect(mockStorage['new-user']).toBeUndefined();
     expect(mockStorage['last-installed-version']).toBe('1.0.0');
   });
@@ -153,8 +158,21 @@ describe('test BeamboxInit start-up dialogs', () => {
     expect(mockShowChangLog).not.toHaveBeenCalled();
     expect(mockAnnouncementInit).not.toHaveBeenCalled();
     expect(mockShowUpdatePathEngineDialog).toHaveBeenCalledWith(true);
-    expect(mockShowSvgPreprocessingDialog).not.toHaveBeenCalled();
+    expect(mockWarmUp).not.toHaveBeenCalled();
     expect(mockStorage['last-installed-version']).toBe('1.0.0');
+  });
+
+  test.each([true, false])('web editor starts without waiting for WASM when enabled is %s', async (enabled) => {
+    mockIsWeb.mockReturnValue(true);
+    mockLocalEnabled = enabled;
+    mockStorage['last-installed-version'] = '1.0.0';
+    mockWarmUp.mockReturnValueOnce(new Promise(() => {}));
+
+    await beamboxInit.showStartUpDialogs();
+
+    expect(mockWarmUp).toHaveBeenCalledTimes(enabled ? 1 : 0);
+    expect(mockAnnouncementInit).toHaveBeenCalledWith(false);
+    expect(mockShowUpdatePathEngineDialog).toHaveBeenCalledWith(false);
   });
 
   test('an upgrade keeps its change log and announcements, and offers no introduction', async () => {
@@ -165,12 +183,9 @@ describe('test BeamboxInit start-up dialogs', () => {
     expect(mockShowChangLog).toHaveBeenCalledTimes(1);
     expect(mockAnnouncementInit).toHaveBeenCalledWith(false);
     expect(mockShowUpdatePathEngineDialog).toHaveBeenCalledWith(false);
-    expect(mockShowSvgPreprocessingDialog).toHaveBeenCalledTimes(1);
-    expect(mockShowSvgPreprocessingDialog.mock.invocationCallOrder[0]).toBeGreaterThan(
-      mockShowUpdatePathEngineDialog.mock.invocationCallOrder[0],
-    );
+    expect(mockWarmUp).not.toHaveBeenCalled();
     expect(mockAnnouncementInit.mock.invocationCallOrder[0]).toBeGreaterThan(
-      mockShowSvgPreprocessingDialog.mock.invocationCallOrder[0],
+      mockShowUpdatePathEngineDialog.mock.invocationCallOrder[0],
     );
     expect(mockMarkFirstLinkPending).not.toHaveBeenCalled();
     expect(mockShowMediaTutorial).not.toHaveBeenCalled();

@@ -127,7 +127,7 @@ export type GlobalPreference = {
   /** Auto Align also snaps to objects detected in the camera preview */
   snap_to_object_center: boolean;
   standard_toolbar: boolean;
-  /** Missing on upgrades until the one-time invitation. Only an explicit true opts in. */
+  /** Older profiles without a saved choice use local SVG preprocessing by default. */
   'svg-preprocessing'?: boolean;
   /**
    * Auto turn on auto-exposure if possible when previewing

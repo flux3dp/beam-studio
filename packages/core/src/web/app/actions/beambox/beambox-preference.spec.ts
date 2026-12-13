@@ -139,6 +139,7 @@ test('test beambox-preference', () => {
     simplify_clipper_path: false,
     skip_prespray: false,
     snap_to_object_center: true,
+    'svg-preprocessing': true,
     'swap-4c-ink-order': false,
     'use-real-boundary': false,
     'use-union-boundary': true,
@@ -229,6 +230,7 @@ describe('show_rulers default', () => {
 });
 
 describe('profile defaults', () => {
+  const previousVersion = window.FLUX.version;
   const stored: Record<string, unknown> = {};
   const start = () => {
     jest.isolateModules(() => require('./beambox-preference'));
@@ -250,6 +252,7 @@ describe('profile defaults', () => {
 
   afterEach(() => {
     jest.restoreAllMocks();
+    window.FLUX.version = previousVersion;
     for (const key of Object.keys(stored)) delete stored[key];
   });
 
@@ -259,12 +262,16 @@ describe('profile defaults', () => {
     expect(start()['svg-preprocessing']).toBe(true);
   });
 
-  test('existing profiles keep the engine off until asked even when the old preference record is absent', () => {
-    stored['last-installed-version'] = 'old';
-    expect(start()['svg-preprocessing']).toBeUndefined();
-    stored['beambox-preference'] = { show_rulers: true };
-    expect(start()['svg-preprocessing']).toBeUndefined();
-  });
+  test.each(['web', '2.6.9'])(
+    'defaults upgrades to local preprocessing on %s with or without preferences',
+    (version) => {
+      window.FLUX.version = version as typeof window.FLUX.version;
+      stored['last-installed-version'] = 'old';
+      expect(start()['svg-preprocessing']).toBe(true);
+      stored['beambox-preference'] = { show_rulers: true };
+      expect(start()['svg-preprocessing']).toBe(true);
+    },
+  );
 
   test('setup can initialize a partial record as a new user', () => {
     stored['beambox-preference'] = { show_rulers: true };

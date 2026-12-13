@@ -48,38 +48,46 @@ describe('SVG preprocessing preference', () => {
     cy.contains('.ant-modal-title', label).should('not.exist');
   });
 
-  it('dismisses an upgrade safely, asks once, and applies only saved settings', () => {
+  it('enables an upgraded profile without asking and only applies saved changes', () => {
     upgrade();
-    cy.contains('.ant-modal-title', label).should('be.visible');
-    cy.contains('Some SVG files may look slightly different after import.').should('be.visible');
-    cy.contains('Preferences → Editor → Performance').should('be.visible');
-    expectSaved(false);
-    cy.contains('button', 'Keep Current').focus().type('{esc}');
+    expectSaved(true);
     cy.contains('.ant-modal-title', label).should('not.exist');
-    cy.reload();
-    cy.get('#topbar-go').should('exist');
-    expectSaved(false);
     openEditorSettings();
-    cy.get('#svg-preprocessing').should('have.attr', 'aria-checked', 'false').click();
-    expectSaved(false);
+    cy.get('#svg-preprocessing').should('have.attr', 'aria-checked', 'true').click();
+    expectSaved(true);
     cy.contains('.ant-modal-footer button', 'Cancel').click();
     cy.get('#svg-preprocessing').should('not.exist');
     openEditorSettings();
-    cy.get('#svg-preprocessing').should('have.attr', 'aria-checked', 'false').click();
+    cy.get('#svg-preprocessing').should('have.attr', 'aria-checked', 'true').click();
     cy.applySettings();
-    expectSaved(true);
+    expectSaved(false);
   });
 
-  it('enables the upgrade only after an explicit choice and remembers it on reload', () => {
-    upgrade();
-    cy.contains('.ant-modal-title', label).should('be.visible');
+  it('keeps a saved off choice without starting a worker or asking again', () => {
+    const workers: string[] = [];
+
+    cy.landingEditor({
+      onBeforeLoad(win) {
+        win.Worker = new Proxy(win.Worker, {
+          construct(target, args) {
+            if (String(args[0]).includes('svg-preprocessing/worker.mjs')) workers.push(String(args[0]));
+
+            return Reflect.construct(target, args);
+          },
+        });
+      },
+    });
     expectSaved(false);
-    cy.contains('.ant-modal-footer button', 'Enable').click();
+    cy.contains('.ant-modal-title', label).should('not.exist');
+    openEditorSettings();
+    cy.get('#svg-preprocessing').should('have.attr', 'aria-checked', 'false');
+    cy.then(() => expect(workers).to.be.empty);
+    cy.get('#svg-preprocessing').click();
+    cy.applySettings();
     expectSaved(true);
     cy.reload();
     cy.get('#topbar-go').should('exist');
+    expectSaved(true);
     cy.contains('.ant-modal-title', label).should('not.exist');
-    openEditorSettings();
-    cy.get('#svg-preprocessing').should('have.attr', 'aria-checked', 'true');
   });
 });

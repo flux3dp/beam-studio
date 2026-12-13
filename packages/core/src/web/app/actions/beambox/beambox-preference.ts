@@ -96,6 +96,7 @@ const DEFAULT_PREFERENCE: BeamboxPreference = {
   simplify_clipper_path: false,
   skip_prespray: false,
   snap_to_object_center: true,
+  'svg-preprocessing': true,
   'swap-4c-ink-order': false,
   'use-real-boundary': false,
   'use-union-boundary': true,
@@ -136,7 +137,6 @@ export const isUsEnglishToolbarDefault = (): boolean => {
 class BeamboxPreferenceClass {
   constructor() {
     let preference: BeamboxPreference | null = storage.get('beambox-preference');
-    const freshProfile = !preference && !storage.get('last-installed-version');
 
     if (preference) {
       // migrate renamed key
@@ -168,12 +168,6 @@ class BeamboxPreferenceClass {
       };
     }
 
-    // Before the first import, including when setup has already created an initial record.
-    // A default in DEFAULT_PREFERENCE would overwrite the pending invitation on every upgrade.
-    if (preference['svg-preprocessing'] === undefined && (freshProfile || storage.get('new-user') === true)) {
-      preference['svg-preprocessing'] = true;
-    }
-
     // Setup reloads the renderer after the language picker. Capture its final choice once,
     // while new-user is set, and keep the historical off default for upgrades missing the key.
     if (!isWeb() && preference.standard_toolbar == null && storage.get('printer-is-ready')) {
@@ -199,7 +193,7 @@ class BeamboxPreferenceClass {
       preference[key] = value;
       storage.set('beambox-preference', preference);
     } catch (error) {
-      // Failed opt-ins must not be broadcast as active. Preferences can retry the staged change.
+      // Only broadcast changes after they are saved. Preferences can retry the staged change.
       if (key === 'svg-preprocessing') throw error;
 
       console.trace('Error writing beambox preference', preference, key, value, error);

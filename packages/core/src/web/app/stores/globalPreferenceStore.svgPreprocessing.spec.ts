@@ -15,20 +15,20 @@ jest.mock('@core/implementations/storage', () => {
 
 import { useGlobalPreferenceStore } from './globalPreferenceStore';
 
-test('missing on upgrade is off but still pending, and a change reaches desktop siblings', () => {
-  expect(useGlobalPreferenceStore.getState()['svg-preprocessing']).toBe(false);
-  expect(storage.get('beambox-preference')['svg-preprocessing']).toBeUndefined();
-  useGlobalPreferenceStore.getState().update({ 'svg-preprocessing': true });
+test('upgrades default on and a manual opt-out reaches desktop siblings', () => {
+  expect(useGlobalPreferenceStore.getState()['svg-preprocessing']).toBe(true);
   expect(storage.get('beambox-preference')['svg-preprocessing']).toBe(true);
-  expect(communicator.send).toHaveBeenCalledWith(TabEvents.GlobalPreferenceChanged, 'svg-preprocessing', true);
+  useGlobalPreferenceStore.getState().update({ 'svg-preprocessing': false });
+  expect(storage.get('beambox-preference')['svg-preprocessing']).toBe(false);
+  expect(communicator.send).toHaveBeenCalledWith(TabEvents.GlobalPreferenceChanged, 'svg-preprocessing', false);
 
   const receive = jest
     .mocked(communicator.on)
     .mock.calls.find(([event]) => event === TabEvents.GlobalPreferenceChanged)![1];
 
   jest.clearAllMocks();
-  receive(null, 'svg-preprocessing', false);
-  expect(useGlobalPreferenceStore.getState()['svg-preprocessing']).toBe(false);
+  receive(null, 'svg-preprocessing', true);
+  expect(useGlobalPreferenceStore.getState()['svg-preprocessing']).toBe(true);
   expect(storage.set).not.toHaveBeenCalled();
   expect(communicator.send).not.toHaveBeenCalled();
 });

@@ -3,7 +3,7 @@ import { combine, subscribeWithSelector } from 'zustand/middleware';
 
 import { TabEvents } from '@core/app/constants/ipcEvents';
 import isWeb from '@core/helpers/is-web';
-import { isSvgPreprocessingEnabled } from '@core/helpers/svgPreprocessingPreference';
+import { isSvgPreprocessingEnabled, resolveSvgPreprocessing } from '@core/helpers/svgPreprocessingPreference';
 import communicator from '@core/implementations/communicator';
 import storage from '@core/implementations/storage';
 import type { BeamboxPreference, GlobalPreference, GlobalPreferenceKey } from '@core/interfaces/Preference';
@@ -76,7 +76,7 @@ const getInitStore = (): GlobalPreference => {
     snap_to_object_center: preference.snap_to_object_center,
     standard_toolbar:
       preference.standard_toolbar ?? (isWeb() ? isDesktopOrLandscapeTablet() : isUsEnglishToolbarDefault()),
-    'svg-preprocessing': preference['svg-preprocessing'] === true,
+    'svg-preprocessing': resolveSvgPreprocessing(preference['svg-preprocessing']),
     'use-auto-exposure': preference['use-auto-exposure'],
     'use-real-boundary': preference['use-real-boundary'],
     'use-union-boundary': preference['use-union-boundary'],

@@ -1,0 +1,60 @@
+import { prepareEditableText } from './editableText';
+
+const label = (body: string) =>
+  new DOMParser()
+    .parseFromString(
+      `<svg xmlns="http://www.w3.org/2000/svg"><g font-size="10"><text x="7" y="12">${body}</text></g></svg>`,
+      'image/svg+xml',
+    )
+    .querySelector('text')!;
+
+it('converts simple spans to editable text without interpreting escaped XML', () => {
+  const text = label('   A <tspan>&lt;B&gt;</tspan>   C  ');
+
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.textContent).toBe('A <B> C');
+  expect(text.childElementCount).toBe(0);
+});
+
+it.each(['dy="1.2em"', 'dy="12"', 'y="24"'])('retains regular lines with %s', (position) => {
+  const text = label(`<tspan x="7">A</tspan><tspan x="7" ${position}>B</tspan>`);
+
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.textContent).toBe('A\nB');
+  expect(text.getAttribute('data-line-spacing')).toBe('1.2');
+});
+
+it.each([
+  'A<tspan fill="red">B</tspan>',
+  '<textPath href="#path">A</textPath>',
+  '<tspan x="7">A</tspan><tspan x="8" dy="1em">B</tspan>',
+])('leaves complex layout intact for outlining, %s', (body) => {
+  const text = label(body);
+  const original = text.outerHTML;
+
+  expect(prepareEditableText(text)).toBe(false);
+  expect(text.outerHTML).toBe(original);
+});
+
+it('recognizes exported line metadata and an explicit zero offset on the first line', () => {
+  const text = label('<tspan id="line1" x="7" dy="0">One</tspan><tspan class="line" x="7" dy="1.25em">Two</tspan>');
+
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.textContent).toBe('One\nTwo');
+  expect(text.getAttribute('data-line-spacing')).toBe('1.25');
+});
+
+it('retains a local guide and its start offset on an editable label', () => {
+  const text = label('  <textPath href="#guide" startOffset="50%">  A   B </textPath> ');
+  const guide = text.ownerDocument.createElementNS(text.namespaceURI, 'path');
+
+  guide.id = 'guide';
+  guide.setAttribute('d', 'M0 50 Q60 0 120 50');
+  text.before(guide);
+  text.removeAttribute('x');
+  text.removeAttribute('y');
+  expect(prepareEditableText(text)).toBe(true);
+  expect(text.firstElementChild?.getAttribute('startOffset')).toBe('50%');
+  expect(text.firstElementChild?.getAttribute('href')).toBe('#guide');
+  expect(text.textContent).toBe('A B');
+});
