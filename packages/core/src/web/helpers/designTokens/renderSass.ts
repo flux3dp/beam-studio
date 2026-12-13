@@ -18,7 +18,7 @@ export const renderSassPartial = (): string =>
     ...COMPAT_NAMES.flatMap((name) => [`// ${compatColors[name].use}`, `$${name}: ${compatColors[name].value};`]),
     '',
     '// Semantic roles (PRD §7.3). Their colours follow the appearance on <html>, so Sass only sees var(--bs-*).',
-    `$roles: (${ROLE_NAMES.join(', ')});`,
+    `$roles: (\n  ${ROLE_NAMES.join(',\n  ')}\n);`,
     '',
     '// Default stylesheet when appearance switching is disabled. Only publish roles used by the caller.',
     '$light-roles: (',
