@@ -32,6 +32,7 @@ import { getDeepLinkUrl, handleDeepLinkUrl } from './deep-link-helper';
 import fontHelper from './font-helper';
 import checkMacOsBuild from './helpers/checkMacOsBuild';
 import { getMainWindowSize, MAIN_WINDOW_MIN_SIZE } from './helpers/mainWindowSize';
+import { createPendingFileOpens } from './helpers/pendingFileOpens';
 import { setTabManager } from './helpers/tabHelper';
 import MenuManager from './menu-manager';
 import MonitorManager from './monitor-manager';
@@ -48,7 +49,7 @@ let mainWindow: BaseWindow | null;
 let menuManager: MenuManager | null;
 let tabManager: null | TabManager;
 let DEBUG = false;
-let fileToOpenOnLaunch: null | string = null;
+const fileOpens = createPendingFileOpens((filePath) => tabManager?.sendToFocusedView(MiscEvents.OpenFile, filePath));
 
 const globalData: {
   backend: { alive: boolean; failedToStart?: boolean; logFile?: string; port?: number };
@@ -283,6 +284,7 @@ function createMainWindow() {
   });
 
   mainWindow.on('closed', () => {
+    fileOpens.onWindowClosed();
     mainWindow = null;
 
     if (process.platform === 'darwin' && DEBUG) {
@@ -340,16 +342,8 @@ function createMainWindow() {
 }
 
 app.on('open-file', (event, filePath) => {
-  console.log('App opened with file:', filePath, event);
-
   event.preventDefault();
-
-  fileToOpenOnLaunch = filePath;
-
-  if (app.isReady() && tabManager) {
-    // Send the file path to the focused renderer process
-    tabManager.sendToFocusedView(MiscEvents.OpenFile, filePath);
-  }
+  fileOpens.enqueue(filePath);
 });
 
 ipcMain.handle(MiscEvents.AskForPermission, async (_event, key: 'camera' | 'microphone') => {
@@ -411,19 +405,7 @@ ipcMain.on(MiscEvents.SetEditingStandardInput, (_event, arg) => {
 });
 
 ipcMain.on(MiscEvents.FrontendReady, (event) => {
-  const webContents = event.sender;
-  const webContentsId = webContents.id;
-
-  // Check if we have a pending file for the window that just became ready
-  if (webContentsId === tabManager?.welcomeTabId) {
-    console.log(`WelcomeTab Id: ${webContentsId} is ready. Sending file: ${fileToOpenOnLaunch}`);
-
-    // Send the file path
-    webContents.send(MiscEvents.OpenFile, fileToOpenOnLaunch);
-
-    // Clear the global variable
-    fileToOpenOnLaunch = null;
-  }
+  if (event.sender.id === tabManager?.welcomeTabId) fileOpens.onWelcomeReady();
 });
 
 console.log('Running Beam Studio on ', os.arch());
@@ -450,17 +432,12 @@ if (gotTheLock) {
       handleDeepLinkUrl(tabManager?.getAllViews() || [], linkUrl);
     }
 
-    const filePath = getFilePathFromArgv(argv);
-
-    if (filePath && tabManager) {
-      // Send the file path to the focused renderer process
-      tabManager.sendToFocusedView(MiscEvents.OpenFile, filePath);
-    }
+    fileOpens.enqueue(getFilePathFromArgv(argv));
   });
 
   // On non-macOS platforms, the initial file path comes from process arguments.
   if (process.platform !== 'darwin') {
-    fileToOpenOnLaunch = getFilePathFromArgv(process.argv);
+    fileOpens.enqueue(getFilePathFromArgv(process.argv));
   }
 }
 
