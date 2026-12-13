@@ -2,6 +2,7 @@ import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 
+import recorded from './colourLiteralAllowances.json';
 import type { Allowances, CategoryRule } from './colourLiterals';
 import {
   compareWithAllowances,
@@ -126,7 +127,18 @@ describe('colour literal check', () => {
       if (count > 0) counts[file] = count;
     });
 
-    const allowances: Allowances = JSON.parse(fs.readFileSync(allowancePath, 'utf8'));
+    const allowances: Allowances = {
+      ...recorded,
+      categories: recorded.categories.map((rule): CategoryRule => {
+        const { category } = rule;
+
+        if (category !== 'tokens' && category !== 'brand-art' && category !== 'document') {
+          throw new Error(`Unexpected colour category: ${category}`);
+        }
+
+        return { ...rule, category };
+      }),
+    };
 
     if (process.env.UPDATE_COLOUR_ALLOWANCES) {
       allowances.files = recordAllowances(counts, allowances.categories);

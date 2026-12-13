@@ -47,7 +47,13 @@ const compileVariables = (names: string[], module = 'variables'): Record<string,
   const { css } = sass.compileString(source, { loadPaths: [stylesDir] });
 
   return Object.fromEntries(
-    names.map((name) => [name, new RegExp(`--probe-${name}: ([^;]+);`).exec(css)?.[1].trim().toLowerCase()]),
+    names.map((name) => {
+      const match = new RegExp(`--probe-${name}: ([^;]+);`).exec(css);
+
+      if (!match) throw new Error(`Missing compiled Sass variable ${name}`);
+
+      return [name, match[1].trim().toLowerCase()];
+    }),
   );
 };
 
