@@ -54,7 +54,16 @@ export const toggleUnsavedChangedDialog = async (): Promise<boolean> =>
             autoFocus: true,
             className: 'primary',
             label: lang.alert.save,
-            onClick: async () => resolve(await saveFile()),
+            onClick: async () => {
+              try {
+                resolve(await saveFile());
+              } catch (error) {
+                // A rejected write must settle the pending close or replacement too.
+                resolve(false);
+                console.error('Failed to save the current project', error);
+                Alert.popUpError({ message: lang.my_assets.save_failed });
+              }
+            },
           },
           { isDismiss: true, label: lang.alert.cancel, onClick: () => resolve(false) },
         ],

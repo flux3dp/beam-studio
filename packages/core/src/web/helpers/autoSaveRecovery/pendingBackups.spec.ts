@@ -203,6 +203,24 @@ describe('pendingBackups', () => {
       expect(mockSetStorage).not.toHaveBeenCalled();
       expect(stored().backups).toHaveLength(1);
     });
+
+    it('retries a failed cleanup at the next normal close', () => {
+      const tab = openTab(2, 'run-1');
+      const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      try {
+        tab.recordBackup({ name: 'A', path: '/auto-save/a.beam' });
+        mockSetStorage.mockImplementationOnce(() => {
+          throw new Error('index unavailable');
+        });
+        tab.forgetOwnBackup();
+        expect(stored().backups).toHaveLength(1);
+        tab.forgetOwnBackup();
+        expect(stored().backups).toEqual([]);
+      } finally {
+        log.mockRestore();
+      }
+    });
   });
 
   describe('claimRecoveryNotice', () => {

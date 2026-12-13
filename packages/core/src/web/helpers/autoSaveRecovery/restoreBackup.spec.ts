@@ -136,6 +136,21 @@ describe('restoreBackup', () => {
     expect(mockReadBeam).toHaveBeenCalledTimes(1);
   });
 
+  it('does not replace a document edited while the loading dialog is opening', async () => {
+    mockOpenNonstopProgress.mockImplementationOnce(async () => {
+      currentFileManager.setHasUnsavedChanges(true);
+    });
+
+    await expect(restoreBackup(backup)).resolves.toBe(false);
+    expect(mockPopById).toHaveBeenCalledWith('loading_image');
+    expect(mockReadBeam).not.toHaveBeenCalled();
+    expect(mockAdoptBackup).not.toHaveBeenCalled();
+    expect(mockDiscardBackup).not.toHaveBeenCalled();
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(currentFileManager.getPath()).toBe('/projects/previous.beam');
+    expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+  });
+
   it('turns down a backup that was cut short before the canvas is touched, and keeps its entry', async () => {
     mockReadFile.mockReturnValue(completeBeam.subarray(0, 6));
 

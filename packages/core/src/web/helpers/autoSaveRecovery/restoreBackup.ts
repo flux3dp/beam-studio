@@ -91,12 +91,17 @@ const restoreInEditor = async (backup: PendingBackup): Promise<boolean> => {
 
   if (!(await toggleUnsavedChangedDialog())) return false;
 
+  const revision = currentFileManager.getRevision();
+
   await Progress.openNonstopProgress({ caption: lang.beambox.popup.loading_image, id: LOADING_ID });
 
   let isMissing = false;
   let isLoaded = false;
 
   try {
+    // An earlier open can finish while the progress dialog mounts. readBeam guards the read itself.
+    if (currentFileManager.getRevision() !== revision) return false;
+
     isMissing = !fs.exists(backup.path);
 
     const content = isMissing ? null : fs.readFile(backup.path);

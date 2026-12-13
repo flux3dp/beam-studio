@@ -66,10 +66,12 @@ jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () =>
 jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ switchImageSymbolForAll: jest.fn() }));
 
 const mockPopUp = jest.fn();
+const mockPopUpError = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({
   popById: jest.fn(),
   popUp: (...args: unknown[]) => mockPopUp(...args),
+  popUpError: mockPopUpError,
 }));
 
 const mockSaveFile = jest.fn();
@@ -208,7 +210,69 @@ describe('pending backup lifecycle', () => {
     await closing;
 
     expect(pending()).toHaveLength(1);
-    expect(mockSend).not.toHaveBeenCalledWith('close-reply', true);
+    // End this request so the next tab close cannot also approve a cancelled Quit.
+    expect(mockSend).toHaveBeenLastCalledWith('close-reply', false);
+  });
+
+  it('declines the pending close when Save is cancelled and a later close can be answered independently', async () => {
+    await editAndBackUp();
+    mockSaveFile.mockResolvedValueOnce(false);
+
+    const first = handleWindowClose();
+
+    await answer('Save');
+    await first;
+    expect(mockSend).toHaveBeenLastCalledWith('close-reply', false);
+    expect(pending()).toHaveLength(1);
+
+    const second = handleWindowClose();
+
+    await answer("Don't Save");
+    await second;
+    expect(mockSend).toHaveBeenLastCalledWith('close-reply', true);
+    expect(pending()).toEqual([]);
+  });
+
+  it('does not republish a backup that finishes writing after Don’t Save approved a close', async () => {
+    await editAndBackUp();
+
+    let finish!: () => void;
+
+    mockWriteFile.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    await jest.advanceTimersByTimeAsync(TEN_MINUTES);
+    expect(mockWriteFile).toHaveBeenCalledTimes(2);
+
+    const closing = handleWindowClose();
+
+    await answer("Don't Save");
+    await closing;
+    expect(pending()).toEqual([]);
+    finish();
+    await jest.advanceTimersByTimeAsync(0);
+    expect(pending()).toEqual([]);
+    await jest.advanceTimersByTimeAsync(TEN_MINUTES);
+    expect(pending()).toEqual([]);
+    expect(mockWriteFile).toHaveBeenCalledTimes(2);
+  });
+
+  it('declines a close and keeps the backup when the disk write throws', async () => {
+    await editAndBackUp();
+
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      mockSaveFile.mockRejectedValueOnce(new Error('disk full'));
+
+      const closing = handleWindowClose();
+
+      await answer('Save');
+      await closing;
+      expect(mockPopUpError).toHaveBeenCalledWith({ message: "Couldn't save. Try again." });
+      expect(mockSend).toHaveBeenLastCalledWith('close-reply', false);
+      expect(pending()).toHaveLength(1);
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('agrees to close a tab with nothing unsaved without asking', async () => {

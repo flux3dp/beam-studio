@@ -166,19 +166,20 @@ export const recordBackup = ({
 export const forgetOwnBackup = (): void => {
   if (!hasOwnBackup) return;
 
-  hasOwnBackup = false;
-
   const owner = getOwner();
 
   if (!owner) return;
 
-  safely('forget a backup', () =>
+  // A failed write can be retried at the next clean transition or normal close.
+  const forgotten = safely('forget a backup', () =>
     update(({ backups, notice }) => {
       const others = backups.filter((backup) => !isOwnedBy(backup, owner));
 
       return others.length === backups.length ? null : withNotice(others, notice);
     }),
   );
+
+  if (forgotten) hasOwnBackup = false;
 };
 
 /**
