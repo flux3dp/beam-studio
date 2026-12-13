@@ -78,7 +78,6 @@ jest.mock('@core/app/svgedit/stl/sync', () => ({
   syncStlObjectsWithDom: (...args: unknown[]) => mockSyncStlObjectsWithDom(...args),
 }));
 jest.mock('@core/app/svgedit/workarea', () => ({ height: 700, width: 700 }));
-jest.mock('@core/helpers/i18n', () => ({ lang: { beambox: { popup: { loading_image: 'loading' } } } }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback: (globalSvg: unknown) => void) => callback({ Canvas: mockSvgCanvas, Edit: mockSvgedit }),
 }));
@@ -92,6 +91,8 @@ jest.mock('.', () => ({
   askToScaleDown: () => mockAskToScaleDown(),
   create3dObject: (...args: unknown[]) => mockCreate3dObject(...args),
 }));
+
+import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
 
 import importSvgFileAsStl from './importSvgFile';
 
@@ -145,6 +146,27 @@ describe('importSvgFileAsStl', () => {
     await importSvgFileAsStl(new Blob());
 
     expect(mockUploadAndDivideSvg).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('drops an SVG converted for a different document', async () => {
+    mockUploadAndDivideSvg.mockImplementationOnce(async () => {
+      notifyDocumentReplaced();
+
+      return { colors: svgOutput };
+    });
+
+    expect(await importSvgFileAsStl(new Blob())).toBe(false);
+    expect(mockParseSvg).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('stops when a bitmap is superseded while decoding', async () => {
+    mockUploadAndDivideSvg.mockResolvedValue({ bitmap: { size: 3 }, colors: svgOutput });
+    mockReadBitmapFile.mockResolvedValueOnce(null);
+    expect(await importSvgFileAsStl(new Blob())).toBe(false);
+    expect(mockCreate3dObject).not.toHaveBeenCalled();
+    expect(mockInitializePhotoPlane).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 

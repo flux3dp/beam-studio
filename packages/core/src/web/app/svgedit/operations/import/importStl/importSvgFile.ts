@@ -9,6 +9,7 @@ import { performSvgPreChecks } from '@core/app/svgedit/operations/import/importS
 import { preprocessSvgString } from '@core/app/svgedit/operations/import/importSvg/utils/processOutputData';
 import { uploadAndDivideSvg } from '@core/app/svgedit/operations/import/importSvg/utils/uploadAndDivideSvg';
 import readBitmapFile from '@core/app/svgedit/operations/import/readBitmapFile';
+import { captureImportDestination } from '@core/app/svgedit/operations/import/vectorImport/destination';
 import { normalizeDividedBackground } from '@core/app/svgedit/operations/import/vectorImport/svgViewport';
 import parseSvg from '@core/app/svgedit/operations/parseSvg';
 import { buildExtrusion } from '@core/app/svgedit/stl/extrusionSource';
@@ -98,20 +99,23 @@ const getImageRect = (elem: SVGImageElement): Rect => ({
  */
 const importSvgFileAsStl = async (file: Blob): Promise<boolean> => {
   const { lang } = i18n;
+  const { discardDetached, isCurrent } = captureImportDestination();
 
   const preCheck = await performSvgPreChecks(file, lang);
 
-  if (!preCheck.proceed) return false;
+  if (!preCheck.proceed || !isCurrent()) return false;
 
   const outputData = await uploadAndDivideSvg(file, 'nolayer', lang, preCheck.normalized);
 
-  if (!outputData) return false;
+  if (!outputData || !isCurrent()) return false;
 
   const progressId = 'import-svg-3d';
 
   await progressCaller.openNonstopProgress({ caption: lang.beambox.popup.loading_image, id: progressId });
 
   try {
+    if (!isCurrent()) return false;
+
     let markup = '';
 
     // strokes and fills are divided into two files; in 3D both are extruded as filled outlines
@@ -121,6 +125,9 @@ const importSvgFileAsStl = async (file: Blob): Promise<boolean> => {
       if (!outputData[key]) continue;
 
       const xml = preprocessSvgString(await outputData[key].text(), 'nolayer');
+
+      if (!isCurrent()) return false;
+
       const doc = svgedit.utilities.text2xml(xml) as Document;
 
       normalizeDividedBackground(doc.documentElement, strokes);
@@ -142,6 +149,12 @@ const importSvgFileAsStl = async (file: Blob): Promise<boolean> => {
         waitForImage: true,
       });
 
+      if (!elem || !isCurrent()) {
+        discardDetached(cmd);
+
+        return false;
+      }
+
       // read now: placing the photo plane rewrites the image's x / y / size as its projection
       photo = { cmd, elem, rect: getImageRect(elem) };
     }
@@ -161,6 +174,12 @@ const importSvgFileAsStl = async (file: Blob): Promise<boolean> => {
       progressCaller.popById(progressId);
 
       if (await askToScaleDown()) fit = fitScale;
+
+      if (!isCurrent()) {
+        if (photo) discardDetached(photo.cmd);
+
+        return false;
+      }
     }
 
     const target: [number, number, number] = box.isValid

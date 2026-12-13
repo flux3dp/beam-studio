@@ -9,15 +9,16 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import undoManager from '../../history/undoManager';
 import selectionManager from '../../selection';
 
+import { captureImportDestination } from './vectorImport/destination';
+
 let svgCanvas: ISVGCanvas;
 
 getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
 });
 
-// TODO: add unit test
 const imageToPngBlob = async (image: HTMLImageElement) =>
-  new Promise<Blob>((resolve) => {
+  new Promise<Blob>((resolve, reject) => {
     const canvas = document.createElement('canvas');
 
     canvas.width = image.width;
@@ -27,22 +28,35 @@ const imageToPngBlob = async (image: HTMLImageElement) =>
 
     ctx.drawImage(image, 0, 0);
     canvas.toBlob((blob) => {
-      resolve(blob!);
+      if (blob) resolve(blob);
+      else reject(new Error('Failed to convert WebP image'));
     });
   });
 
 const readBitmapFile = async (
   file: Blob | File,
-  opts?: { gray?: boolean; offset?: number[]; parentCmd?: IBatchCommand; scale?: number; waitForImage?: boolean },
-): Promise<SVGImageElement> => {
+  opts?: {
+    beforeInsert?: () => void;
+    gray?: boolean;
+    offset?: number[];
+    parentCmd?: IBatchCommand;
+    scale?: number;
+    waitForImage?: boolean;
+  },
+): Promise<null | SVGImageElement> => {
+  const { isCurrent } = captureImportDestination();
   const { gray = true, offset = [0, 0], parentCmd, waitForImage = false } = opts ?? {};
   const reader = new FileReader();
-  const arrayBuffer = await new Promise<ArrayBuffer>((resolve) => {
+  const arrayBuffer = await new Promise<ArrayBuffer>((resolve, reject) => {
     reader.onloadend = (e) => {
-      resolve(e.target?.result as ArrayBuffer);
+      if (e.target?.result instanceof ArrayBuffer) resolve(e.target.result);
+      else reject(reader.error ?? new Error('Failed to read image'));
     };
     reader.readAsArrayBuffer(file);
   });
+
+  if (!isCurrent()) return null;
+
   // TODO: comment out this until more precise spec is defined
   // const [dpmmX, dpmmY] = await getDpmm(arrayBuffer, file.type);
   const [dpmmX, dpmmY] = [10, 10];
@@ -50,13 +64,36 @@ const readBitmapFile = async (
   const scaleY = 10 / dpmmY;
   const rotationFlag = getExifRotationFlag(arrayBuffer);
   const img = new Image();
-  const blob = new Blob([arrayBuffer]);
+  let source = URL.createObjectURL(new Blob([arrayBuffer]));
 
-  await new Promise<void>((resolve) => {
-    img.onload = () => resolve();
-    img.style.opacity = '0';
-    img.src = URL.createObjectURL(blob);
-  });
+  try {
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Failed to decode image'));
+      img.style.opacity = '0';
+      img.src = source;
+    });
+
+    if (file.type === 'image/webp' && isCurrent()) {
+      const pngBlob = await imageToPngBlob(img);
+      const newSrc = URL.createObjectURL(pngBlob);
+
+      URL.revokeObjectURL(source);
+      source = newSrc;
+    }
+
+    if (!isCurrent()) {
+      URL.revokeObjectURL(source);
+
+      return null;
+    }
+
+    // The bitmap layer and its image must land together, after decoding has succeeded.
+    opts?.beforeInsert?.();
+  } catch (error) {
+    URL.revokeObjectURL(source);
+    throw error;
+  }
 
   const { height, width } = img;
   const newImage = svgCanvas.addSvgElementFromJson({
@@ -66,7 +103,7 @@ const readBitmapFile = async (
       'data-threshold': 254,
       height: (rotationFlag <= 4 ? height : width) * scaleY,
       id: svgCanvas.getNextId(),
-      origImage: img.src,
+      origImage: source,
       preserveAspectRatio: 'none',
       style: 'pointer-events:inherit',
       width: (rotationFlag <= 4 ? width : height) * scaleX,
@@ -75,14 +112,6 @@ const readBitmapFile = async (
     },
     element: 'image',
   });
-
-  if (file.type === 'image/webp') {
-    const pngBlob = await imageToPngBlob(img);
-    const newSrc = URL.createObjectURL(pngBlob);
-
-    URL.revokeObjectURL(img.src);
-    newImage.setAttribute('origImage', newSrc);
-  }
 
   let imageReady = Promise.resolve();
 
@@ -118,7 +147,7 @@ const readBitmapFile = async (
   // for callers that read the processed image right away, e.g. as the texture of a photo plane
   if (waitForImage) await imageReady;
 
-  return newImage as SVGImageElement;
+  return isCurrent() ? (newImage as SVGImageElement) : null;
 };
 
 export default readBitmapFile;
