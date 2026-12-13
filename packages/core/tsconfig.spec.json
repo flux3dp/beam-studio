@@ -2,8 +2,6 @@
   "compilerOptions": {
     "target": "es2022",
     "esModuleInterop": true,
-    "module": "nodenext",
-    "moduleResolution": "nodenext",
     "sourceMap": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
@@ -11,7 +9,7 @@
     "noImplicitAny": false,
     "downlevelIteration": true,
     "isolatedModules": true,
-    "jsx": "react",
+    "jsx": "react-jsx",
     "paths": {
       "@mocks/*": ["packages/core/src/__mocks__/*"],
       "@core/*": ["packages/core/src/web/*"],

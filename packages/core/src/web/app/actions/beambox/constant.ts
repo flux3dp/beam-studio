@@ -11,14 +11,19 @@ export const supportUsbModels = new Set(removeReadonly(supportUsbModelsArray));
 export const legacyBeamSeriesModelsArray = ['fbb1b', 'fbb1p', 'fbm1', 'fhexa1', 'laser-b1', 'laser-b2'] as const;
 export const legacyBeamSeriesModels = new Set<string>(legacyBeamSeriesModelsArray);
 
+// Discovery can report unknown models and legacy aliases. Preserve the literal member
+// types for iteration while allowing a membership check against an arbitrary model ID.
+const modelSet = <T extends string>(ids: ReadonlyArray<T>): ReadonlySet<T> & { has(model: string): boolean } =>
+  new Set(ids);
+
 export const adorModelsArray = ['ado1', 'fad1'] as const;
-export const adorModels = new Set(adorModelsArray);
+export const adorModels = modelSet(adorModelsArray);
 
 export const promarkModelsArray = ['fpm1'] as const;
-export const promarkModels = new Set(promarkModelsArray);
+export const promarkModels = modelSet(promarkModelsArray);
 
 export const modelsWithPrinter4C = ['fbm2', 'fuv1'] as const;
-export const modelsWithModules = new Set([...adorModelsArray, ...modelsWithPrinter4C]);
+export const modelsWithModules = modelSet([...adorModelsArray, ...modelsWithPrinter4C]);
 export const nxModelsArray = ['fbb2', 'fhx2rf', 'fbm2', 'fuv1'] as const;
 export const nxModels = new Set<WorkAreaModel>(nxModelsArray);
 
@@ -26,7 +31,7 @@ export const PreviewSpeedLevel = { FAST: 3, MEDIUM: 2, SLOW: 1 } as const;
 export type PreviewSpeedLevelType = (typeof PreviewSpeedLevel)[keyof typeof PreviewSpeedLevel];
 
 export const fcodeV2ModelsArray = [...adorModelsArray, 'fbb2', 'fhx2rf', 'fbm2', 'fuv1'] as const;
-export const fcodeV2Models = new Set(fcodeV2ModelsArray);
+export const fcodeV2Models = modelSet(fcodeV2ModelsArray);
 
 export const supportAutoFocusModelsArray = ['fhexa1', ...adorModelsArray, 'fbb2', 'fhx2rf'] as const;
 export const supportAutoFocusModels = new Set(supportAutoFocusModelsArray);

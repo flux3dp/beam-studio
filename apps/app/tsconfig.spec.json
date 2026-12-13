@@ -2,7 +2,6 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../../dist/out-tsc",
-    "module": "commonjs",
     "types": [
       "jest",
       "node",
@@ -12,6 +11,8 @@
   },
   "include": [
     "jest.config.ts",
+    "../../packages/core/src/declaration.d.ts",
+    "../../declarations/**/*.d.ts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts",
     "src/**/*.test.tsx",

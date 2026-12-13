@@ -1,5 +1,9 @@
 import { getOpenDashboard, getOpenDashboardMachine, openJobHistory, setOpenDashboard } from './open';
 
+const mockShowJobHistory = jest.fn();
+
+jest.mock('./show', () => ({ showJobHistory: (...args: unknown[]) => mockShowJobHistory(...args) }));
+
 const benchB = { name: 'Bench B', serial: 'FAKESERIAL01', uuid: 'fake-uuid-01' };
 const labBeamo = { name: 'Lab beamo', serial: '', uuid: 'fake-uuid-02' };
 
@@ -18,16 +22,15 @@ describe('job history entry points', () => {
 
     await openJobHistory({ machine: benchB });
     expect(showHistory).toHaveBeenCalledTimes(1);
+    expect(mockShowJobHistory).not.toHaveBeenCalled();
   });
 
   test('all machines, another machine or no Dashboard go on to the Work Manager', async () => {
-    // the Work Manager loads on first use, through a dynamic import that Jest cannot run here
-    const ignoreLoad = () => {};
-
-    await openJobHistory({ machine: benchB }).catch(ignoreLoad);
+    await openJobHistory({ machine: benchB });
     clear = setOpenDashboard({ key: 'FAKESERIAL01', showHistory, showRun });
-    await openJobHistory().catch(ignoreLoad);
-    await openJobHistory({ machine: labBeamo }).catch(ignoreLoad);
+    await openJobHistory();
+    await openJobHistory({ machine: labBeamo });
+    expect(mockShowJobHistory.mock.calls).toEqual([[{ machine: benchB }], [{}], [{ machine: labBeamo }]]);
     expect(showHistory).not.toHaveBeenCalled();
   });
 

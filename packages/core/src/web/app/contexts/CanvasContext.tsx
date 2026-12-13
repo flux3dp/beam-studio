@@ -148,4 +148,4 @@ const CanvasProvider = (props: React.PropsWithChildren<Record<string, unknown>>)
   );
 };
 
-export { CanvasContext, CanvasContextType, CanvasProvider };
+export { CanvasContext, type CanvasContextType, CanvasProvider };

@@ -2,12 +2,18 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "../../dist/out-tsc",
-    "module": "commonjs",
     "noImplicitAny": false,
+    "paths": {
+      "@mocks/*": ["packages/core/src/__mocks__/*"],
+      "@core/*": ["packages/core/src/web/*"],
+      "@core/implementations/*": ["packages/core/src/implementations/*"]
+    },
     "types": ["jest", "node", "@nx/react/typings/cssmodule.d.ts", "@nx/react/typings/image.d.ts"]
   },
   "include": [
     "jest.config.ts",
+    "src/web/setupTests.ts",
+    "../../declarations/**/*.d.ts",
     "src/**/*.test.ts",
     "src/**/*.spec.ts",
     "src/**/*.test.tsx",
