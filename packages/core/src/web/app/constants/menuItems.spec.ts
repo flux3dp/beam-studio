@@ -22,8 +22,8 @@ describe('menuItems redo shortcut', () => {
 
     const { menuItems, redoShortcut } = loadMenuItems();
 
-    expect(menuItems.redo.shortcut).toEqual(['Shift+Fnkey+z', 'Fnkey+y']);
-    expect(menuItems.redo.representation).toBe('Shift+Ctrl+Z');
+    expect(menuItems.redo?.shortcut).toEqual(['Shift+Fnkey+z', 'Fnkey+y']);
+    expect(menuItems.redo?.representation).toBe('Shift+Ctrl+Z');
     expect(redoShortcut).toEqual(['Shift+Fnkey+z', 'Fnkey+y']);
     expect(loadMenuItems().getToolbarShortcut('redo')).toBe('Ctrl+Shift+Z / Ctrl+Y');
   });
@@ -33,8 +33,8 @@ describe('menuItems redo shortcut', () => {
 
     const { menuItems, redoShortcut } = loadMenuItems();
 
-    expect(menuItems.redo.shortcut).toEqual(['Shift+Fnkey+z']);
-    expect(menuItems.redo.representation).toBe('⇧⌘Z');
+    expect(menuItems.redo?.shortcut).toEqual(['Shift+Fnkey+z']);
+    expect(menuItems.redo?.representation).toBe('⇧⌘Z');
     expect(redoShortcut).toEqual(['Shift+Fnkey+z']);
     expect(loadMenuItems().getToolbarShortcut('redo')).toBe('⌘⇧Z');
   });

@@ -55,7 +55,7 @@ describe('test FileName', () => {
     const fileName = container.querySelector('.file-name');
 
     // the ellipsis is applied to .name; a mark inside it would be cut off with the name
-    expect(fileName.querySelector('.name')).toHaveTextContent(/^a very long file name$/);
+    expect(fileName?.querySelector('.name')).toHaveTextContent(/^a very long file name$/);
     expect(fileName).toHaveTextContent(/^a very long file name\*$/);
   });
 

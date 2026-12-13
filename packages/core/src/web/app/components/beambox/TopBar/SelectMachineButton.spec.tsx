@@ -1,6 +1,6 @@
 import React, { act } from 'react';
 
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
@@ -152,13 +152,13 @@ describe('test SelectMachineButton', () => {
   test('when in pre preview mode', async () => {
     mockGetMouseMode.mockReturnValue('pre_preview');
 
-    const { container } = render(
+    render(
       <CanvasContext value={{ selectedDevice: null } as any}>
         <SelectMachineButton />
       </CanvasContext>,
     );
 
-    await act(() => fireEvent.click(container.querySelector('button[class*="button"]')));
+    await act(() => fireEvent.click(screen.getByRole('button', { name: 'Select a machine' })));
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(0);
     expect(mockSetMouseMode).toHaveBeenCalledWith('select');
   });
@@ -173,7 +173,7 @@ describe('test SelectMachineButton', () => {
     );
 
     expect(container).toMatchSnapshot();
-    await act(() => fireEvent.click(container.querySelector('button[class*="button"]')));
+    await act(() => fireEvent.click(screen.getByRole('button', { name: 'Select a machine' })));
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockEndPreviewMode).toHaveBeenCalledTimes(1);
   });
@@ -283,7 +283,7 @@ describe('test SelectMachineButton', () => {
       const progress = getByTestId('machine-progress');
 
       expect(progress.id).toBeTruthy();
-      expect(button.getAttribute('aria-describedby').split(' ')[0]).toBe(progress.id);
+      expect(button.getAttribute('aria-describedby')?.split(' ')[0]).toBe(progress.id);
       expect(button).toHaveAccessibleDescription('42% beamo · 192.0.2.10');
       expect(button).not.toHaveAttribute('aria-description');
     });
@@ -591,7 +591,7 @@ describe('test SelectMachineButton', () => {
           fireEvent.click(getByRole('button', { name: menuButtonName }));
         });
 
-        const summary = document.body.querySelector('[data-testid="machine-menu-summary"]');
+        const summary = screen.getByTestId('machine-menu-summary');
 
         expect(summary).toHaveTextContent('device nameReady');
         expect(summary.querySelector('[data-model]')).toBeNull();
@@ -630,9 +630,7 @@ describe('test SelectMachineButton', () => {
           fireEvent.click(getByRole('button', { name: menuButtonName }));
         });
 
-        const item = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
-          (el) => el.textContent === label,
-        );
+        const item = getByRole('menuitem', { name: label });
 
         await act(async () => {
           fireEvent.click(item);
@@ -652,9 +650,7 @@ describe('test SelectMachineButton', () => {
           fireEvent.click(getByRole('button', { name: menuButtonName }));
         });
 
-        const item = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
-          (el) => el.textContent === 'Maintenance Checklist',
-        );
+        const item = getByRole('menuitem', { name: 'Maintenance Checklist' });
 
         await act(async () => {
           fireEvent.click(item);
@@ -677,9 +673,7 @@ describe('test SelectMachineButton', () => {
             fireEvent.click(getByRole('button', { name: menuButtonName }));
           });
 
-          const item = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
-            (el) => el.textContent === label && el.closest('.ant-dropdown:not(.ant-dropdown-hidden)'),
-          );
+          const item = getByRole('menuitem', { name: label });
 
           await act(async () => {
             fireEvent.click(item);
@@ -705,9 +699,7 @@ describe('test SelectMachineButton', () => {
           fireEvent.click(getByRole('button', { name: menuButtonName }));
         });
 
-        const item = Array.from(document.body.querySelectorAll('[role="menuitem"]')).find(
-          (el) => el.textContent === 'Select a machine',
-        );
+        const item = getByRole('menuitem', { name: 'Select a machine' });
 
         await act(async () => {
           fireEvent.click(item);
@@ -849,7 +841,7 @@ describe('test SelectMachineButton', () => {
           fireEvent.click(getByRole('button', { name: 'device name · Ready' }));
         });
 
-        const mark = document.body.querySelector('[data-testid="maintenance-overdue"]');
+        const mark = screen.getByTestId('maintenance-overdue');
 
         expect(mark).toHaveTextContent('Overdue');
         expect(mark.closest('[role="menuitem"]')).toHaveTextContent(/^Maintenance ChecklistOverdue$/);

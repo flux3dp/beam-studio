@@ -108,6 +108,14 @@ import { isMac } from '@core/helpers/system-helper';
 import Menu from './Menu';
 import { hideExamples } from './useMenuData';
 
+const getMenuRow = (label: HTMLElement) => {
+  const row = label.closest('li');
+
+  if (!row) throw new Error(`Missing menu row for "${label.textContent}"`);
+
+  return row;
+};
+
 describe('should render correctly', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -129,11 +137,11 @@ describe('should render correctly', () => {
   test('open the browser and reach the correct page', () => {
     mockUseGlobalPreferenceStore.mockReturnValue(true);
 
-    const { container, getByText } = render(<Menu email={undefined} />);
+    const { container, getByRole, getByText } = render(<Menu email={undefined} />);
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     expect(container).toMatchSnapshot();
 
     fireEvent.click(getByText('Help'));
@@ -145,9 +153,9 @@ describe('should render correctly', () => {
   });
 
   test('Help opens Contact and community with Bug Report, which sends the BUG_REPORT action', () => {
-    const { container, getByText } = render(<Menu email={undefined} />);
+    const { getByRole, getByText } = render(<Menu email={undefined} />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Help'));
 
     const bugReport = getByText('Bug Report');
@@ -161,9 +169,9 @@ describe('should render correctly', () => {
   });
 
   test('Help > Keyboard Shortcuts opens the in-app reference instead of the browser', () => {
-    const { container, getByText } = render(<Menu email={undefined} />);
+    const { getByRole, getByText } = render(<Menu email={undefined} />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Help'));
     fireEvent.click(getByText('Keyboard shortcuts'));
 
@@ -172,9 +180,9 @@ describe('should render correctly', () => {
   });
 
   test('links that leave the app are marked and described, other items are not', () => {
-    const { container, getByRole, getByText } = render(<Menu email={undefined} />);
+    const { getByRole, getByText } = render(<Menu email={undefined} />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Help'));
 
     const helpCenter = getByRole('menuitem', { name: 'Help Center' });
@@ -198,11 +206,11 @@ describe('should render correctly', () => {
     // as if the editor page had attached the menu, otherwise the items are disabled
     useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
 
-    const { container, getByText, rerender } = render(<Menu />);
+    const { container, getByRole, getByText, rerender } = render(<Menu />);
 
     expect(container).toMatchSnapshot();
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('View'));
     expect(container).toMatchSnapshot();
 
@@ -219,9 +227,9 @@ describe('should render correctly', () => {
   test('zoom actions are plain items, separated from the toggles', () => {
     useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
 
-    const { container, getByText } = render(<Menu />);
+    const { getByRole, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('View'));
 
     ['Zoom In', 'Zoom Out', 'Fit to Window', 'Zoom to Selection'].forEach((label) => {
@@ -231,14 +239,12 @@ describe('should render correctly', () => {
       expect(item).not.toHaveAttribute('aria-checked');
     });
 
-    const autoFit = getByText('Auto-fit on Resize').closest('li');
+    const autoFit = getMenuRow(getByText('Auto-fit on Resize'));
 
     expect(autoFit).toHaveAttribute('role', 'menuitemcheckbox');
     expect(autoFit.previousElementSibling).toHaveAttribute('role', 'separator');
-    expect(getByText('Fit to Window').closest('li').nextElementSibling).toBe(
-      getByText('Zoom to Selection').closest('li'),
-    );
-    expect(getByText('Zoom to Selection').closest('li').nextElementSibling).toBe(autoFit.previousElementSibling);
+    expect(getMenuRow(getByText('Fit to Window')).nextElementSibling).toBe(getMenuRow(getByText('Zoom to Selection')));
+    expect(getMenuRow(getByText('Zoom to Selection')).nextElementSibling).toBe(autoFit.previousElementSibling);
 
     fireEvent.click(getByText('Zoom In'));
     expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'ZOOM_IN' });
@@ -249,14 +255,14 @@ describe('should render correctly', () => {
   test('Edit has Delete right after Duplicate, following the selection status', () => {
     mockUseGlobalPreferenceStore.mockReturnValue(true);
 
-    const { container, getByText } = render(<Menu />);
+    const { getByRole, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Edit'));
 
     const deleteItem = getByText('Delete').closest('[role="menuitem"]');
 
-    expect(getByText('Duplicate').closest('li').nextElementSibling).toBe(deleteItem);
+    expect(getMenuRow(getByText('Duplicate')).nextElementSibling).toBe(deleteItem);
     // disabled until something is selected
     expect(deleteItem).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(getByText('Delete'));
@@ -272,17 +278,17 @@ describe('should render correctly', () => {
   test('Edit has Select All after Delete, with display-only shortcut hints', () => {
     useMenuItemStatusStore.getState().disable(['SELECT_ALL']);
 
-    const { container, getByText } = render(<Menu />);
+    const { getByRole, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Edit'));
 
-    const deleteItem = getByText('Delete').closest('li');
-    const selectAllItem = getByText('Select All').closest('li');
+    const deleteItem = getMenuRow(getByText('Delete'));
+    const selectAllItem = getMenuRow(getByText('Select All'));
 
     expect(deleteItem.nextElementSibling).toBe(selectAllItem);
     expect(selectAllItem.nextElementSibling).toHaveAttribute('role', 'separator');
-    expect(selectAllItem.nextElementSibling.nextElementSibling).toHaveTextContent('Group');
+    expect(selectAllItem.nextElementSibling?.nextElementSibling).toHaveTextContent('Group');
     expect(deleteItem).toHaveTextContent('Delete⌫');
     expect(selectAllItem).toHaveTextContent('Select All⌘A');
 
@@ -294,29 +300,29 @@ describe('should render correctly', () => {
     expect(emit).toHaveBeenCalledWith(MenuEvents.MenuClick, null, { id: 'SELECT_ALL' });
 
     fireEvent.click(getByText('View'));
-    expect(getByText('Fit to Window').closest('li')).toHaveTextContent('Fit to Window⌘0');
+    expect(getMenuRow(getByText('Fit to Window'))).toHaveTextContent('Fit to Window⌘0');
   });
 
   test('shortcut hints use Ctrl and Delete off macOS', () => {
     jest.mocked(isMac).mockReturnValue(false);
 
-    const { container, getByText } = render(<Menu />);
+    const { getByRole, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Edit'));
-    expect(getByText('Select All').closest('li')).toHaveTextContent('Select AllCtrl+A');
-    expect(getByText('Select All').closest('li').previousElementSibling).toHaveTextContent('DeleteDelete');
+    expect(getMenuRow(getByText('Select All'))).toHaveTextContent('Select AllCtrl+A');
+    expect(getMenuRow(getByText('Select All')).previousElementSibling).toHaveTextContent('DeleteDelete');
 
     fireEvent.click(getByText('View'));
-    expect(getByText('Fit to Window').closest('li')).toHaveTextContent('Fit to WindowCtrl+0');
+    expect(getMenuRow(getByText('Fit to Window'))).toHaveTextContent('Fit to WindowCtrl+0');
   });
 
   test('disabled status follows menu item status store', () => {
     mockUseGlobalPreferenceStore.mockReturnValue(true);
 
-    const { container, getByText } = render(<Menu />);
+    const { getByRole, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Edit'));
 
     // DUPLICATE starts disabled, like `enabled: false` in the electron menu template
@@ -336,9 +342,9 @@ describe('should render correctly', () => {
   test('submenu disabled status follows menu item status store', () => {
     mockUseGlobalPreferenceStore.mockReturnValue(true);
 
-    const { container, getByText } = render(<Menu />);
+    const { getByRole, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Edit'));
 
     expect(getByText('Image').closest('[role="menuitem"]')).toHaveAttribute('aria-disabled', 'true');
@@ -351,9 +357,9 @@ describe('should render correctly', () => {
     useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
     useHistoryStore.setState({ canRedo: false, canUndo: false });
 
-    const { container, getByText } = render(<Menu />);
+    const { getByRole, getByText } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Edit'));
 
     const undoItem = () => getByText('Undo').closest('[role="menuitem"]');
@@ -385,7 +391,7 @@ describe('should render correctly', () => {
 
       const result = render(<Menu />);
 
-      fireEvent.click(result.container.querySelector('button[class*="menu-btn-container"]'));
+      fireEvent.click(result.getByRole('button', { name: 'Main menu' }));
       fireEvent.click(result.getByText('File'));
       fireEvent.click(result.getByText('Examples'));
 
@@ -416,10 +422,10 @@ describe('should render correctly', () => {
       act(() => useDocumentStore.setState({ workarea: 'fbb2' }));
       useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
 
-      const { container, getByText, queryByText } = render(<Menu />);
+      const { getByRole, getByText, queryByText } = render(<Menu />);
 
       act(() => useDocumentStore.setState({ workarea: 'ado1' }));
-      fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+      fireEvent.click(getByRole('button', { name: 'Main menu' }));
       fireEvent.click(getByText('File'));
       fireEvent.click(getByText('Examples'));
       fireEvent.click(getByText('Material Test'));
@@ -444,8 +450,8 @@ describe('should render correctly', () => {
       );
 
       expect(nodes[0].visible).toBeUndefined();
-      expect(nodes[0].children[2].visible).toBe(false);
-      expect(nodes[0].children[2].children[0].visible).toBe(false);
+      expect(nodes[0].children?.[2].visible).toBe(false);
+      expect(nodes[0].children?.[2].children?.[0].visible).toBe(false);
       expect(hideExamples(nodes, new Set(['A', 'B']))[0].visible).toBe(false);
     });
 
@@ -463,7 +469,7 @@ describe('should render correctly', () => {
     const openTools = () => {
       const result = render(<Menu />);
 
-      fireEvent.click(result.container.querySelector('button[class*="menu-btn-container"]'));
+      fireEvent.click(result.getByRole('button', { name: 'Main menu' }));
       fireEvent.click(result.getByText('Tools'));
 
       return result;
@@ -478,9 +484,9 @@ describe('should render correctly', () => {
       useMenuItemStatusStore.getState().enable(INITIALLY_DISABLED_MENU_ITEMS);
 
       const { getByRole, getByText } = openTools();
-      const generatorsSubmenu = getByText('Generators').closest('li');
+      const generatorsSubmenu = getMenuRow(getByText('Generators'));
 
-      expect(getByText('Print and Cut').closest('li').nextElementSibling).toBe(generatorsSubmenu);
+      expect(getMenuRow(getByText('Print and Cut')).nextElementSibling).toBe(generatorsSubmenu);
       fireEvent.click(getByText('Generators'));
 
       const labels = Array.from(getByRole('menu', { name: 'Generators' }).querySelectorAll('[role="menuitem"]')).map(
@@ -534,17 +540,17 @@ describe('should render correctly', () => {
   test('already signed in', () => {
     mockUseGlobalPreferenceStore.mockReturnValue(true);
 
-    const { container, getByText } = render(<Menu email="tester@flux3dp.com" />);
+    const { container, getByRole, getByText } = render(<Menu email="tester@flux3dp.com" />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('Account'));
     expect(container).toMatchSnapshot();
   });
 
   test('View > Toolbars carries the layer colour bar switch, checked until the bar is turned off', () => {
-    const { container, getByRole, getByText, rerender } = render(<Menu />);
+    const { getByRole, getByText, rerender } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('View'));
     fireEvent.click(getByText('Toolbars'));
 
@@ -567,9 +573,9 @@ describe('should render correctly', () => {
   });
 
   test('View > Toolbars reflects the preference and Edit exposes both size actions', () => {
-    const { container, getByRole, getByText, rerender } = render(<Menu />);
+    const { getByRole, getByText, rerender } = render(<Menu />);
 
-    fireEvent.click(container.querySelector('button[class*="menu-btn-container"]'));
+    fireEvent.click(getByRole('button', { name: 'Main menu' }));
     fireEvent.click(getByText('View'));
     fireEvent.click(getByText('Toolbars'));
 
