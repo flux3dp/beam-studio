@@ -20,12 +20,12 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 
 import { readBlobBytes } from './bytes';
 import { getWriterSnapshot, initDraftWriter, resetDraftWriterForTesting } from './draftWriter';
-import { recordLocalOpen, recordLocalSave, retireAfterCloudSave } from './localFiles';
+import { captureLocalFile, recordLocalOpen, recordLocalSave, retireAfterCloudSave } from './localFiles';
 import { createMemoryBackend } from './memoryBackend';
 import type { MemoryBackend } from './memoryBackend';
 import { chooseRetention, loadBrowserCopies, setBackendForTesting } from './service';
 import { notifyDirtyChange, notifyDocumentReplaced } from './signals';
-import { useBrowserCopiesStore } from './store';
+import { getInitialBrowserCopiesState, useBrowserCopiesStore } from './store';
 
 const beam = (...rest: number[]) => new Uint8Array([66, 101, 97, 109, 2, ...rest]);
 
@@ -76,6 +76,39 @@ describe('browser copies of local files', () => {
       expect(getWriterSnapshot()).toMatchObject({ recentBaseRevision: 1, recentId: state().recents[0].id });
     });
 
+    it('uses the persisted generation when an explicit open races the first read after a prior clear', async () => {
+      await chooseRetention('skip');
+      await chooseRetention('keep');
+      useBrowserCopiesStore.setState(getInitialBrowserCopiesState());
+
+      const loading = loadBrowserCopies();
+
+      await recordLocalOpen({ file: new File([beam(1)], 'Early.beam'), isBvg: false, name: 'Early' });
+      await loading;
+
+      expect(state().recents).toEqual([expect.objectContaining({ name: 'Early' })]);
+      expect(getWriterSnapshot().recentId).toBe(state().recents[0].id);
+      await recordLocalSave({ blob: new Blob([beam(2)]), isRenamed: false, name: 'Early', revision: 0 });
+      expect(state().recents).toEqual([expect.objectContaining({ name: 'Early', revision: 2 })]);
+    });
+
+    it('does not adopt a later generation when clearing during a cold BVG open', async () => {
+      await chooseRetention('keep');
+      useBrowserCopiesStore.setState(getInitialBrowserCopiesState());
+
+      let release!: (value: Buffer) => void;
+
+      mockGenerateBeamBuffer.mockReturnValueOnce(new Promise<Buffer>((resolve) => (release = resolve)));
+
+      const opening = recordLocalOpen({ file: new File(['<svg/>'], 'Private.bvg'), isBvg: true, name: 'Private' });
+
+      await chooseRetention('skip');
+      await chooseRetention('keep');
+      release(Buffer.from(beam(1)));
+      await opening;
+      expect(state().recents).toEqual([]);
+    });
+
     it('normalizes a .bvg into a complete .beam after the import', async () => {
       await chooseRetention('keep');
       await recordLocalOpen({ file: new File(['<svg/>'], 'Tags.bvg'), isBvg: true, name: 'Tags' });
@@ -121,6 +154,38 @@ describe('browser copies of local files', () => {
       expect(state().recents).toEqual([expect.objectContaining({ name: 'Tags' })]);
     });
 
+    it('forgets a candidate on Skip even if retention is enabled again in the same document', async () => {
+      const file = new File([beam(1)], 'Private.beam');
+      const read = jest.spyOn(FileReader.prototype, 'readAsArrayBuffer');
+
+      try {
+        await recordLocalOpen({ file, isBvg: false, name: 'Private' });
+        await chooseRetention('skip');
+        await chooseRetention('keep');
+
+        expect(read).not.toHaveBeenCalled();
+        expect(state().recents).toEqual([]);
+      } finally {
+        read.mockRestore();
+      }
+    });
+
+    it('drops a BVG conversion that started before clearing and enabling again', async () => {
+      await chooseRetention('keep');
+
+      let release!: (value: Buffer) => void;
+
+      mockGenerateBeamBuffer.mockReturnValueOnce(new Promise<Buffer>((resolve) => (release = resolve)));
+
+      const opening = recordLocalOpen({ file: new File(['<svg/>'], 'Private.bvg'), isBvg: true, name: 'Private' });
+
+      await chooseRetention('skip');
+      await chooseRetention('keep');
+      release(Buffer.from(beam(1)));
+      await opening;
+      expect(state().recents).toEqual([]);
+    });
+
     it('keeps nothing when skipped, when not a native scene, or when another document took over meanwhile', async () => {
       await chooseRetention('skip');
       await recordLocalOpen({ file: new File([beam(1)], 'Tags.beam'), isBvg: false, name: 'Tags' });
@@ -143,6 +208,33 @@ describe('browser copies of local files', () => {
   });
 
   describe('recordLocalSave', () => {
+    it('retains a cold save only when the initial load is still current', async () => {
+      await chooseRetention('skip');
+      await chooseRetention('keep');
+      useBrowserCopiesStore.setState(getInitialBrowserCopiesState());
+
+      const source = captureLocalFile();
+
+      await loadBrowserCopies();
+      await recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'Stale', revision: 0, source });
+      expect(state().recents).toEqual([]);
+      useBrowserCopiesStore.setState(getInitialBrowserCopiesState());
+      await recordLocalSave({ blob: new Blob([beam(2)]), isRenamed: false, name: 'Early', revision: 0 });
+      expect(state().recents).toEqual([expect.objectContaining({ name: 'Early' })]);
+    });
+
+    it('never promotes a download serialized under a prior retention choice', async () => {
+      await chooseRetention('keep');
+
+      const source = captureLocalFile();
+
+      await chooseRetention('skip');
+      await chooseRetention('keep');
+      await recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'Private', revision: 1, source });
+      expect(state().recents).toEqual([]);
+      expect(getWriterSnapshot().recentId).toBeNull();
+    });
+
     it('an untitled first save creates a recent and retires the draft it covers in one step', async () => {
       await chooseRetention('keep');
       await writeDraft();
@@ -175,6 +267,59 @@ describe('browser copies of local files', () => {
       const payload = backend.tables().payloads.get(`recent:${first.id}`) as { blob: Blob };
 
       expect(await readBlobBytes(payload.blob)).toEqual(beam(2, 2));
+    });
+
+    it.each([false, true])(
+      'keeps the latest handoff when thumbnails finish in reverse (renamed: %s)',
+      async (renamed) => {
+        await chooseRetention('keep');
+
+        let release!: () => void;
+        const reading = new Promise<void>((started) => {
+          mockReadBeamFileInfo.mockImplementationOnce(
+            () =>
+              new Promise((resolve) => {
+                release = () => resolve({ thumbnail: null });
+                started();
+              }),
+          );
+        });
+        const older = recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'A', revision: 1 });
+
+        await reading;
+        await recordLocalSave({
+          blob: new Blob([beam(2, 2)]),
+          isRenamed: renamed,
+          name: renamed ? 'B' : 'A',
+          revision: 2,
+        });
+
+        const latest = state().recents[0];
+
+        release();
+        await older;
+        expect(
+          state()
+            .recents.map(({ byteCount }) => byteCount)
+            .sort(),
+        ).toEqual(renamed ? [6, 7] : [7]);
+        expect(getWriterSnapshot().recentId).toBe(latest.id);
+      },
+    );
+
+    it('promotes a completed save for the original writer and work area after Open', async () => {
+      await chooseRetention('keep');
+      await writeDraft();
+      notifyDirtyChange(false);
+
+      const saving = recordLocalSave({ blob: new Blob([beam(1)]), isRenamed: false, name: 'A', revision: 1 });
+
+      notifyDocumentReplaced();
+      useDocumentStore.setState({ workarea: 'fbm1' });
+      await saving;
+      expect(state().recents).toEqual([expect.objectContaining({ name: 'A', workarea: 'ado1' })]);
+      expect(state().drafts).toEqual([]);
+      expect(getWriterSnapshot().recentId).toBeNull();
     });
 
     it('a revision edited after the handoff keeps its draft', async () => {

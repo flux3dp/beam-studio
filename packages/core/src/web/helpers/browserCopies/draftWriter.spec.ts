@@ -32,6 +32,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
 }));
 
 import {
+  adoptRecent,
   adoptRestoredDraft,
   flushDraft,
   getWriterRevision,
@@ -287,6 +288,41 @@ describe('draft writer', () => {
     await settle(2000);
     expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(2);
     expect(useBrowserCopiesStore.getState().writeState).toBe('kept');
+  });
+
+  it('stores the original recent revision with every checkpoint', async () => {
+    await optIn();
+    adoptRecent({ id: 'original', revision: 4 });
+    notifyDirtyChange(true);
+    await settle(2000);
+
+    expect(drafts()[0]).toMatchObject({ parentRecentId: 'original', parentRecentRevision: 4 });
+  });
+
+  it.each([true, false])('drops a delayed checkpoint across clear and re-enable (missed Skip: %s)', async (missed) => {
+    await optIn();
+
+    let release!: (value: Buffer) => void;
+
+    mockGenerateBeamBuffer.mockReturnValueOnce(new Promise<Buffer>((resolve) => (release = resolve)));
+    notifyDirtyChange(true);
+    await settle(2000);
+    expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
+    notifyDirtyChange(true);
+    await otherTab.turnOffAndClear();
+
+    if (!missed) await loadBrowserCopies();
+
+    await otherTab.chooseRetention('keep');
+    await loadBrowserCopies();
+    release(beamBytes());
+    await settle(60000);
+
+    expect(drafts()).toEqual([]);
+    expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
+    notifyDirtyChange(true);
+    await settle(2000);
+    expect(drafts()).toEqual([expect.objectContaining({ revision: 3 })]);
   });
 
   it('stops writing once another tab turned the copies off and cleared them', async () => {

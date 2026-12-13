@@ -53,9 +53,8 @@ interface DocumentWriter {
 
 /** A local file opened (or saved) before the user chose: kept only if they opt in for this document */
 export interface RecentCandidate {
-  blob: Blob;
+  accept: () => Promise<void>;
   generation: number;
-  name: string;
 }
 
 const createDocumentWriter = (): DocumentWriter => ({
@@ -82,7 +81,6 @@ let maxWaitTimer: null | ReturnType<typeof setTimeout> = null;
 let inFlight: null | Promise<void> = null;
 let isRerunWanted = false;
 let candidate: null | RecentCandidate = null;
-let onCandidateAccepted: ((candidate: RecentCandidate) => Promise<void>) | null = null;
 let teardown: Array<() => void> = [];
 
 const setStore = (state: Partial<BrowserCopiesState>): void => useBrowserCopiesStore.setState(state);
@@ -147,8 +145,13 @@ const writeCheckpoint = async (): Promise<void> => {
   const generation = getDocumentGeneration();
   const epoch = getCaptureEpoch();
   const { revision } = docWriter;
+  const { clearGeneration } = useBrowserCopiesStore.getState();
   const isStale = () =>
-    docWriter !== writer || generation !== getDocumentGeneration() || epoch !== getCaptureEpoch() || isCapturePaused();
+    docWriter !== writer ||
+    generation !== getDocumentGeneration() ||
+    clearGeneration !== useBrowserCopiesStore.getState().clearGeneration ||
+    epoch !== getCaptureEpoch() ||
+    !isEligible();
   const repository = await getRepository();
 
   if (!repository || isStale()) return;
@@ -200,6 +203,7 @@ const writeCheckpoint = async (): Promise<void> => {
     id: draftId,
     name: currentFileManager.getName(),
     parentRecentId: docWriter.parentRecentId,
+    parentRecentRevision: docWriter.recentBaseRevision,
     revision,
     updatedAt: Date.now(),
     workarea: useDocumentStore.getState().workarea ?? null,
@@ -208,7 +212,7 @@ const writeCheckpoint = async (): Promise<void> => {
   try {
     await repository.putDraft({
       blob: new Blob([bytes]),
-      generation: useBrowserCopiesStore.getState().clearGeneration,
+      generation: clearGeneration,
       meta,
       transfer: docWriter.transfer,
     });
@@ -255,9 +259,9 @@ const writeCheckpoint = async (): Promise<void> => {
   docWriter.failedRevision = null;
   docWriter.transfer = null;
   docWriter.committedRevision = Math.max(docWriter.committedRevision, revision);
-  writeSessionHint(meta.id);
 
   if (docWriter === writer) {
+    writeSessionHint(meta.id);
     holdDraftLock(meta.id);
     setStore({ currentDraftId: meta.id, lastKeptAt: meta.updatedAt, writeState: 'kept' });
   }
@@ -314,6 +318,8 @@ const onDirtyChange = (dirty: boolean): void => {
 
   const { retention, status } = useBrowserCopiesStore.getState();
 
+  if (retention === 'skip') writer.committedRevision = writer.revision;
+
   // the first committed change of an undecided user brings the choice into the editor
   if (status === 'ready' && retention === null && !currentFileManager.isCloudFile) setStore({ askRetention: true });
 
@@ -364,17 +370,37 @@ const onStoreChange = (state: BrowserCopiesState, previous: BrowserCopiesState):
   const wasOn = previous.status === 'ready' && previous.retention === 'keep';
   const isOn = state.status === 'ready' && state.retention === 'keep';
 
+  // Startup reads the persisted baseline for the first time. Preserve the writer that an
+  // explicit file handoff may already have captured while that read was in flight.
+  const generationChanged = state.clearGeneration !== previous.clearGeneration;
+
+  if (generationChanged && previous.status === 'loading' && state.status === 'ready' && state.retention !== 'skip') {
+    // Edits made before we knew the generation may predate a clear. Never replay them automatically.
+    writer.committedRevision = writer.revision;
+
+    return;
+  }
+
+  // A suspended tab can miss Skip altogether and observe Keep again with a newer generation.
+  if (generationChanged || (state.retention === 'skip' && previous.retention !== 'skip')) {
+    cancelTimers();
+    candidate = null;
+    isRerunWanted = false;
+
+    // Detach any serializer in progress. Keep the edit counter for a download already under way.
+    const { dirty, revision } = writer;
+
+    writer = { ...createDocumentWriter(), committedRevision: revision, dirty, revision };
+    releaseDraftLock();
+    setStore({ askRetention: false, currentDraftId: null, lastKeptAt: null, writeState: 'idle' });
+
+    return;
+  }
+
   if (isOn === wasOn) return;
 
   if (!isOn) {
-    // turned off or cleared (maybe in another tab): nothing more is written for this document
     cancelTimers();
-    writer.draftId = null;
-    writer.transfer = null;
-    writer.recentId = null;
-    writer.recentBaseRevision = null;
-    releaseDraftLock();
-    setStore({ currentDraftId: null, lastKeptAt: null, writeState: 'idle' });
 
     return;
   }
@@ -382,11 +408,11 @@ const onStoreChange = (state: BrowserCopiesState, previous: BrowserCopiesState):
   // just opted in: keep the work already on the canvas, and the file opened before choosing
   if (hasUnkeptRevision() && isEligible()) schedule();
 
-  if (candidate && candidate.generation === getDocumentGeneration() && onCandidateAccepted) {
+  if (candidate && candidate.generation === getDocumentGeneration()) {
     const accepted = candidate;
 
     candidate = null;
-    void onCandidateAccepted(accepted);
+    void accepted.accept();
   }
 };
 
@@ -421,9 +447,11 @@ export const resetDraftWriterForTesting = (): void => {
   inFlight = null;
   isRerunWanted = false;
   candidate = null;
-  onCandidateAccepted = null;
   releaseDraftLock();
 };
+
+/** Retain the originating writer across replacement so a pending save can retire its own checkpoint. */
+export const getSaveWriter = (): Readonly<DocumentWriter> => writer;
 
 export const getWriterSnapshot = (): Readonly<DocumentWriter> => ({ ...writer });
 
@@ -431,11 +459,11 @@ export const getWriterSnapshot = (): Readonly<DocumentWriter> => ({ ...writer })
 export const getWriterRevision = (): number => writer.revision;
 
 /** Restore: the canvas now holds `source`; this document writes under a new id and retires it later */
-export const adoptRestoredDraft = (source: DraftMeta, parentRecent?: RecentMeta): void => {
+export const adoptRestoredDraft = (source: DraftMeta): void => {
   writer.transfer = { id: source.id, revision: source.revision };
   writer.parentRecentId = source.parentRecentId;
-  writer.recentId = parentRecent?.id ?? null;
-  writer.recentBaseRevision = parentRecent?.revision ?? null;
+  writer.recentBaseRevision = source.parentRecentRevision ?? null;
+  writer.recentId = writer.recentBaseRevision === null ? null : source.parentRecentId;
 };
 
 /** Open copy: the canvas now holds this recent, clean */
@@ -475,10 +503,13 @@ export const applySavedRecent = ({
 };
 
 /** The draft (or the restored source) a save or cloud upload of `upToRevision` covers */
-export const getDraftToRetire = (upToRevision: number): null | { id: string; upToRevision: number } => {
-  if (writer.draftId) return { id: writer.draftId, upToRevision };
+export const getDraftToRetire = (
+  upToRevision: number,
+  source: Readonly<DocumentWriter> = writer,
+): null | { id: string; upToRevision: number } => {
+  if (source.draftId) return { id: source.draftId, upToRevision };
 
-  if (writer.transfer) return { id: writer.transfer.id, upToRevision: writer.transfer.revision };
+  if (source.transfer) return { id: source.transfer.id, upToRevision: source.transfer.revision };
 
   return null;
 };
@@ -495,8 +526,4 @@ export const detachDraftAfterCloudSave = (): void => {
 
 export const setRecentCandidate = (value: null | RecentCandidate): void => {
   candidate = value;
-};
-
-export const setCandidateHandler = (handler: ((candidate: RecentCandidate) => Promise<void>) | null): void => {
-  onCandidateAccepted = handler;
 };

@@ -17,6 +17,8 @@ export interface DraftMeta {
   name: null | string;
   /** The recent copy this document came from, if any */
   parentRecentId: null | string;
+  /** Base of the edits, absent in legacy drafts. */
+  parentRecentRevision?: null | number;
   /** The writer's committed revision */
   revision: number;
   updatedAt: number;

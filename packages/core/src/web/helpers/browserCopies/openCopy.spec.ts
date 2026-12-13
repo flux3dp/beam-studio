@@ -36,6 +36,7 @@ import { isFreshDocument, markFreshDocument } from '@core/app/svgedit/freshDocum
 
 import { computeDigest, readBlobBytes } from './bytes';
 import { getWriterSnapshot, initDraftWriter, resetDraftWriterForTesting } from './draftWriter';
+import { recordLocalSave } from './localFiles';
 import { createMemoryBackend } from './memoryBackend';
 import type { MemoryBackend } from './memoryBackend';
 import { openBrowserCopy } from './openCopy';
@@ -105,6 +106,33 @@ describe('openBrowserCopy', () => {
     expect(isFreshDocument()).toBe(false);
     expect(getWriterSnapshot()).toMatchObject({ draftId: null, transfer: { id: 'draft-1', revision: 3 } });
     expect(useBrowserCopiesStore.getState().drafts.map(({ id }) => id)).toEqual(['draft-1']);
+  });
+
+  it.each([1, undefined])('forks a restored draft based on revision %s after another tab saved v2', async (base) => {
+    setBackendForTesting(backend, () => 'forked');
+
+    const recent = {
+      blob: new Blob([bytes]),
+      byteCount: bytes.length,
+      digest: await computeDigest(bytes),
+      name: 'Tags',
+      thumbnail: null,
+      workarea: 'fbm1',
+    };
+    const { id } = await repo.saveRecent({ generation, recent });
+
+    await putDraft({ parentRecentId: id, parentRecentRevision: base });
+    await repo.saveRecent({ generation, recent: { ...recent, baseRevision: 1, id } });
+    await loadBrowserCopies();
+    await openBrowserCopy({ id: 'draft-1', kind: 'draft' });
+    await recordLocalSave({ blob: new Blob([bytes, bytes]), isRenamed: false, name: 'Tags', revision: 1 });
+
+    expect((await repo.loadSnapshot()).recents).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ byteCount: bytes.length, id, revision: 2 }),
+        expect.objectContaining({ byteCount: bytes.length * 2, id: 'forked', revision: 1 }),
+      ]),
+    );
   });
 
   it('runs once when Restore is activated again while it is opening', async () => {

@@ -131,6 +131,23 @@ export const ensureBrowserCopiesLoaded = async (): Promise<void> => {
   else if (status === 'loading' && currentLoad) await currentLoad;
 };
 
+/** Pin startup work to the first read. A later refresh (including a clear in another tab)
+ * must not lend its generation to a file already being serialized. */
+export const captureClearGeneration = async (): Promise<null | number> => {
+  const initial = useBrowserCopiesStore.getState();
+
+  if (initial.status === 'ready') return initial.retention === 'skip' ? null : initial.clearGeneration;
+
+  const loading = ensureBrowserCopiesLoaded();
+  const ticket = loadTicket;
+
+  await loading;
+
+  const { clearGeneration, retention, status } = useBrowserCopiesStore.getState();
+
+  return ticket === loadTicket && status === 'ready' && retention !== 'skip' ? clearGeneration : null;
+};
+
 const afterChange = async (): Promise<void> => {
   announceChange();
   await loadBrowserCopies();

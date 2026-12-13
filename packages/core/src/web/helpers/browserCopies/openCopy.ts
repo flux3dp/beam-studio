@@ -148,12 +148,7 @@ const openCopyInEditor = async (
   if (name) currentFileManager.setFileName(name);
 
   if (kind === 'draft') {
-    const draft = meta as DraftMeta;
-    const parentRecent = useBrowserCopiesStore
-      .getState()
-      .recents.find(({ id: recentId }) => recentId === draft.parentRecentId);
-
-    adoptRestoredDraft(draft, parentRecent);
+    adoptRestoredDraft(meta as DraftMeta);
     currentFileManager.setHasUnsavedChanges(true);
   } else {
     adoptRecent(meta as RecentMeta);

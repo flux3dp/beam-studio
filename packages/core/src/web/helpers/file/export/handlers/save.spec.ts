@@ -68,6 +68,7 @@ jest.mock('@core/helpers/browserCopies/draftWriter', () => ({
 const mockRecordLocalSave = jest.fn().mockResolvedValue(undefined);
 
 jest.mock('@core/helpers/browserCopies/localFiles', () => ({
+  captureLocalFile: jest.fn(),
   recordLocalSave: (...args: unknown[]) => mockRecordLocalSave(...args),
 }));
 
@@ -221,6 +222,31 @@ describe('save handlers', () => {
       expect(mockRecordLocalSave).toHaveBeenLastCalledWith(
         expect.objectContaining({ isRenamed: true, name: 'coaster 2', revision: 9 }),
       );
+    });
+
+    it('keeps later edits dirty when the download completes', async () => {
+      currentFileManager.setHasUnsavedChanges(true);
+      mockPromptSceneDownloadName.mockResolvedValueOnce('older');
+      mockGetWriterRevision.mockReturnValueOnce(4).mockReturnValue(5);
+
+      await expect(saveFile()).resolves.toBe(false);
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+      expect(mockRecordLocalSave).toHaveBeenCalledWith(expect.objectContaining({ revision: 4 }));
+    });
+
+    it('does not rename or mark the replacement clean when a download finishes', async () => {
+      mockPromptSceneDownloadName.mockResolvedValueOnce('older');
+      mockWriteFileDialog.mockImplementationOnce(async () => {
+        currentFileManager.clear();
+        currentFileManager.setFileName('new');
+        currentFileManager.setHasUnsavedChanges(true);
+      });
+
+      await expect(saveFile()).resolves.toBe(false);
+      expect(currentFileManager.getName()).toBe('new');
+      expect(currentFileManager.hasConfirmedLocalName).toBe(false);
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+      expect(mockRecordLocalSave).toHaveBeenCalledWith(expect.objectContaining({ name: 'older' }));
     });
 
     it('a cache failure cannot fail the Save; a failed or cancelled download makes no copy', async () => {

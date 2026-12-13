@@ -9,13 +9,12 @@ import {
   applySavedRecent,
   detachDraftAfterCloudSave,
   getDraftToRetire,
+  getSaveWriter,
   getWriterSnapshot,
-  setCandidateHandler,
   setRecentCandidate,
   waitForCheckpoint,
 } from './draftWriter';
-import type { RecentCandidate } from './draftWriter';
-import { announceChange, ensureBrowserCopiesLoaded, getRepository, loadBrowserCopies } from './service';
+import { announceChange, captureClearGeneration, getRepository, loadBrowserCopies } from './service';
 import { getDocumentGeneration } from './signals';
 import { useBrowserCopiesStore } from './store';
 
@@ -35,20 +34,72 @@ const readThumbnail = async (blob: Blob): Promise<null | string> => {
   }
 };
 
-const keepRecent = async ({
-  blob,
-  fork = false,
-  generation,
-  name,
-  retireUpTo,
-}: {
-  blob: Blob;
-  fork?: boolean;
+interface Source {
+  clearGeneration: Promise<null | number>;
   generation: number;
+  skipped: boolean;
+  workarea: null | string;
+  writer: ReturnType<typeof getSaveWriter>;
+}
+
+/** Capture before serialization, while the work area and writer still belong to these bytes. */
+export const captureLocalFile = (): Source => {
+  const { retention } = useBrowserCopiesStore.getState();
+
+  return {
+    clearGeneration: captureClearGeneration(),
+    generation: getDocumentGeneration(),
+    skipped: retention === 'skip',
+    workarea: useDocumentStore.getState().workarea ?? null,
+    writer: getSaveWriter(),
+  };
+};
+
+interface Destination {
+  baseRevision: null | number;
+  committed: number;
+  id: null | string;
+  issued: number;
+  pending: Promise<void>;
+}
+
+// One destination per writer until Save As. Compressing or reading a thumbnail can finish in any
+// order. Serialize only the transactions that advance the same base revision.
+const destinations = new WeakMap<Source['writer'], Destination>();
+
+const reserveDestination = ({ writer }: Source, fork: boolean) => {
+  let destination = destinations.get(writer);
+
+  if (fork || !destination) {
+    destination = {
+      baseRevision: fork ? null : writer.recentBaseRevision,
+      committed: 0,
+      id: fork ? null : writer.recentId,
+      issued: 0,
+      pending: Promise.resolve(),
+    };
+    destinations.set(writer, destination);
+  }
+
+  destination.issued += 1;
+
+  return { destination, order: destination.issued };
+};
+
+interface LocalFile {
+  blob: Blob;
   name: string;
-  /** A save: the revision it handed off, whose draft it retires */
-  retireUpTo?: number;
-}): Promise<void> => {
+  revision?: number;
+  source: Source;
+  target: ReturnType<typeof reserveDestination>;
+}
+
+const keepRecent = async (
+  { blob, name, revision, source, target }: LocalFile,
+  clearGeneration: number,
+): Promise<void> => {
+  const { generation, workarea, writer } = source;
+  const { destination, order } = target;
   const repository = await getRepository();
 
   if (!repository) return;
@@ -59,123 +110,129 @@ const keepRecent = async ({
 
   const [digest, thumbnail] = await Promise.all([computeDigest(bytes), readThumbnail(blob)]);
 
-  if (generation !== getDocumentGeneration()) return;
+  const commit = async () => {
+    if (order <= destination.committed) return;
 
-  // a checkpoint still being written would land after the promotion and bring the draft back
-  if (retireUpTo !== undefined) {
-    await waitForCheckpoint();
+    if (revision !== undefined) await waitForCheckpoint();
 
-    // the wait can outlast this document (a save then Open): the writer read below would be the next one's
-    if (generation !== getDocumentGeneration()) return;
-  }
+    const state = useBrowserCopiesStore.getState();
 
-  const writer = getWriterSnapshot();
-  const result = await repository.saveRecent({
-    generation: useBrowserCopiesStore.getState().clearGeneration,
-    recent: {
-      baseRevision: writer.recentBaseRevision,
-      blob,
-      byteCount: bytes.byteLength,
-      digest,
-      fork,
-      id: writer.recentId,
-      name,
-      thumbnail,
-      workarea: useDocumentStore.getState().workarea ?? null,
-    },
-    retireDraft: retireUpTo === undefined ? null : getDraftToRetire(retireUpTo),
-  });
+    if (state.clearGeneration !== clearGeneration || state.retention !== 'keep') return;
 
-  applySavedRecent({ ...result, generation, savedRevision: retireUpTo ?? writer.revision });
-  announceChange();
-  await loadBrowserCopies();
+    const result = await repository.saveRecent({
+      generation: clearGeneration,
+      recent: {
+        baseRevision: destination.baseRevision,
+        blob,
+        byteCount: bytes.byteLength,
+        digest,
+        id: destination.id,
+        name,
+        thumbnail,
+        workarea,
+      },
+      retireDraft: revision === undefined ? null : getDraftToRetire(revision, writer),
+    });
+
+    destination.id = result.id;
+    destination.baseRevision = result.revision;
+    destination.committed = order;
+
+    // A completed handoff belongs to its original document even after Open or a renamed Save As.
+    if (writer === getSaveWriter() && destinations.get(writer) === destination) {
+      applySavedRecent({ ...result, generation, savedRevision: revision ?? writer.revision });
+    }
+
+    announceChange();
+    await loadBrowserCopies();
+  };
+
+  destination.pending = destination.pending.then(commit, commit);
+
+  await destination.pending;
 };
 
-const acceptCandidate = async ({ blob, generation, name }: RecentCandidate): Promise<void> => {
-  try {
-    await keepRecent({ blob, generation, name });
-  } catch (error) {
-    console.warn('Browser copies: could not keep the opened file', error);
-  }
-};
+const keepOrRemember = async (input: LocalFile): Promise<void> => {
+  const { source } = input;
 
-const keepOrRemember = async (input: { blob: Blob; generation: number; name: string }): Promise<void> => {
-  await ensureBrowserCopiesLoaded();
+  if (source.skipped) return;
 
-  const { retention, status } = useBrowserCopiesStore.getState();
+  const captured = await source.clearGeneration;
 
-  if (status !== 'ready') return;
+  const { clearGeneration, retention, status } = useBrowserCopiesStore.getState();
+
+  if (status !== 'ready' || captured !== clearGeneration) return;
 
   if (retention === null) {
-    // nothing is persisted before the user opts in; the choice appears in the editor
-    setCandidateHandler(acceptCandidate);
-    setRecentCandidate(input);
+    const { destination, order } = input.target;
+
+    // A slow BVG conversion must not displace the more recent pending Save.
+    if (
+      source.writer !== getSaveWriter() ||
+      destinations.get(source.writer) !== destination ||
+      order !== destination.issued
+    ) {
+      return;
+    }
+
+    setRecentCandidate({
+      accept: async () => {
+        try {
+          await keepRecent(input, clearGeneration);
+        } catch (error) {
+          console.warn('Browser copies: could not keep the chosen file', error);
+        }
+      },
+      generation: source.generation,
+    });
     useBrowserCopiesStore.setState({ askRetention: true });
 
     return;
   }
 
-  if (retention === 'keep') await acceptCandidate(input);
+  if (retention === 'keep') await keepRecent(input, clearGeneration);
 };
 
-/**
- * A local .beam / .bvg finished loading into the editor. A .beam is kept as it is; a .bvg is
- * normalized to a complete .beam after the import. Call after the document identity is set.
- */
+/** Keep the original .beam, or normalize an imported .bvg while it is still on the canvas. */
 export const recordLocalOpen = async ({ file, isBvg, name }: { file: Blob; isBvg: boolean; name: string }) => {
   if (!isWeb()) return;
 
-  const generation = getDocumentGeneration();
+  const source = captureLocalFile();
+
+  if (source.skipped) return;
+
+  const target = reserveDestination(source, false);
 
   try {
     const blob = isBvg ? new Blob([Uint8Array.from(await generateBeamBuffer({ keepEditing: true }))]) : file;
 
-    if (generation !== getDocumentGeneration()) return;
+    if (source.generation !== getDocumentGeneration()) return;
 
-    await keepOrRemember({ blob, generation, name });
+    await keepOrRemember({ blob, name, source, target });
   } catch (error) {
     console.warn('Browser copies: could not keep the opened file', error);
   }
 };
 
-/**
- * The browser accepted the download of `blob` (revision `revision` of the open document) as
- * `name`.beam. Promotes that exact revision into the document's recent copy and retires the draft it
- * covers in one transaction; a newer dirty revision keeps its draft. `isRenamed`: Save As under a
- * new name forks a new recent and leaves the old one as it was.
- */
+/** A successful browser download handoff promotes only the revision it covers. */
 export const recordLocalSave = async ({
   blob,
   isRenamed,
   name,
   revision,
+  source = captureLocalFile(),
 }: {
   blob: Blob;
   isRenamed: boolean;
   name: string;
   revision: number;
+  source?: Source;
 }): Promise<void> => {
   if (!isWeb()) return;
 
-  const generation = getDocumentGeneration();
-
   try {
-    // a Save right after the page opened may come before the first read finished
-    await ensureBrowserCopiesLoaded();
-
-    const { retention, status } = useBrowserCopiesStore.getState();
-
-    if (status !== 'ready' || retention === 'skip') return;
-
-    if (retention === null) {
-      await keepOrRemember({ blob, generation, name });
-
-      return;
-    }
-
-    await keepRecent({ blob, fork: isRenamed, generation, name, retireUpTo: revision });
+    await keepOrRemember({ blob, name, revision, source, target: reserveDestination(source, isRenamed) });
   } catch (error) {
-    // the draft stays: it still holds the work
     console.warn('Browser copies: could not keep the saved file', error);
   }
 };
