@@ -5,6 +5,7 @@ import { CloseOutlined } from '@ant-design/icons';
 import { Tooltip } from 'antd';
 import classNames from 'classnames';
 
+import alertCaller from '@core/app/actions/alert-caller';
 import { adorModels, promarkModels } from '@core/app/actions/beambox/constant';
 import previewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-background-drawer';
 import previewModeController from '@core/app/actions/beambox/preview-mode-controller';
@@ -136,6 +137,7 @@ const Button = memo(
 
 export const PreviewFloatingBar = memo((): ReactNode => {
   const {
+    auto_fit: { preview_first: langPreviewFirst },
     beambox: { left_panel: lang },
   } = useI18n();
   const workarea = useWorkarea();
@@ -175,6 +177,23 @@ export const PreviewFloatingBar = memo((): ReactNode => {
     }
   };
 
+  const selectPreviewMode = async (mode: PreviewMode) => {
+    if (!isPreviewMode) {
+      setCameraPreviewState({ pendingPreviewMode: mode });
+    } else if (previewMode !== mode) {
+      try {
+        await previewModeController.switchPreviewMode(mode);
+      } catch (error) {
+        console.error(error);
+        alertCaller.popUpError({ message: langPreviewFirst });
+
+        return;
+      }
+    }
+
+    handlePreviewClick();
+  };
+
   return (
     <div className={styles.wrap}>
       <div className={styles.container}>
@@ -182,13 +201,7 @@ export const PreviewFloatingBar = memo((): ReactNode => {
           <Button
             disabled={!isPreviewMode || isDrawing || isStarting}
             id="wide-angle-camera"
-            onClick={async () => {
-              if (previewMode !== PreviewMode.FULL_AREA) {
-                await previewModeController.switchPreviewMode(PreviewMode.FULL_AREA);
-              }
-
-              handlePreviewClick();
-            }}
+            onClick={() => selectPreviewMode(PreviewMode.FULL_AREA)}
             title={lang.label.capture_work_area}
           >
             <CameraIcons.Single />
@@ -198,17 +211,7 @@ export const PreviewFloatingBar = memo((): ReactNode => {
           blue={isMouseInPreviewMode && activePreviewMode === PreviewMode.REGION}
           disabled={isDrawing || isStarting}
           id="laser-head-camera"
-          onClick={async () => {
-            if (isPreviewMode) {
-              if (previewMode !== PreviewMode.REGION) {
-                await previewModeController.switchPreviewMode(PreviewMode.REGION);
-              }
-            } else {
-              setCameraPreviewState({ pendingPreviewMode: PreviewMode.REGION });
-            }
-
-            handlePreviewClick();
-          }}
+          onClick={() => selectPreviewMode(PreviewMode.REGION)}
           pressed={isFullAreaOnly ? undefined : isMouseInPreviewMode && activePreviewMode === PreviewMode.REGION}
           title={isFullAreaOnly ? lang.label.capture_work_area : lang.label.select_preview_area}
         >
@@ -219,17 +222,7 @@ export const PreviewFloatingBar = memo((): ReactNode => {
             blue={isMouseInPreviewMode && activePreviewMode === PreviewMode.PRECISE_REGION}
             disabled={isDrawing || isStarting}
             id="laser-head-camera-precise"
-            onClick={async () => {
-              if (isPreviewMode) {
-                if (previewMode !== PreviewMode.PRECISE_REGION) {
-                  await previewModeController.switchPreviewMode(PreviewMode.PRECISE_REGION);
-                }
-              } else {
-                setCameraPreviewState({ pendingPreviewMode: PreviewMode.PRECISE_REGION });
-              }
-
-              handlePreviewClick();
-            }}
+            onClick={() => selectPreviewMode(PreviewMode.PRECISE_REGION)}
             pressed={isMouseInPreviewMode && activePreviewMode === PreviewMode.PRECISE_REGION}
             title={lang.label.select_precise_preview_area}
           >

@@ -19,7 +19,7 @@ jest.mock('@core/app/actions/camera/preview-helper/Beamo2PreviewManager', () =>
   })),
 );
 
-const mockDrawFullWorkarea = jest.fn((_url: string, callback: () => void, _capturedAt: number) => callback());
+const mockDrawFullWorkarea = jest.fn(async (_url: string, _opts: { capturedAt: number }) => true);
 
 jest.mock('@core/app/actions/beambox/preview-mode-background-drawer', () => ({
   drawFullWorkarea: (...args: Parameters<typeof mockDrawFullWorkarea>) => mockDrawFullWorkarea(...args),
@@ -390,6 +390,20 @@ describe('autoFullAreaPreview', () => {
         }),
       );
       expect(mockDisconnectCamera).toHaveBeenCalled();
+      expect(autoFullAreaPreview.isBusy()).toBe(false);
+    });
+
+    test('a rejected photo decode releases the background task without a success toast', async () => {
+      mockDrawFullWorkarea.mockImplementationOnce(async () => {
+        throw new Error('bad image');
+      });
+      autoFullAreaPreview.start(fhx2rf);
+      door(true);
+      await wait(1300);
+      door(false);
+      await wait(1500);
+      expect(mockDrawFullWorkarea).toHaveBeenCalledTimes(1);
+      expect(mockOpenMessage).not.toHaveBeenCalled();
       expect(autoFullAreaPreview.isBusy()).toBe(false);
     });
 

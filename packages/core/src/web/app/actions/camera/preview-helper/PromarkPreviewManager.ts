@@ -80,6 +80,7 @@ class PromarkPreviewManager extends BasePreviewManager implements PreviewManager
   };
 
   public end = async (): Promise<void> => {
+    this.ended = true;
     this.webCamConnection?.end();
     this.cameraTransformAPI?.close();
   };
@@ -96,10 +97,10 @@ class PromarkPreviewManager extends BasePreviewManager implements PreviewManager
 
       const imgUrl = URL.createObjectURL(imgBlob);
 
-      await new Promise<void>((resolve) => {
-        PreviewModeBackgroundDrawer.drawFullWorkarea(imgUrl, resolve);
-      });
-      URL.revokeObjectURL(imgUrl);
+      const drawn = await PreviewModeBackgroundDrawer.drawFullWorkarea(imgUrl, { isCancelled: () => this.ended });
+
+      if (!drawn) return false;
+
       this.showMessage({ content: i18n.lang.message.preview.succeeded, duration: 3, level: MessageLevel.SUCCESS });
 
       return true;

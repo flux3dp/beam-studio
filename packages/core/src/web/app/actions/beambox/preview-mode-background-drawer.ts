@@ -1,7 +1,3 @@
-import type { ObservableInput } from 'rxjs';
-import { from, Subject } from 'rxjs';
-import { concatMap } from 'rxjs/operators';
-
 import Constant from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import NS from '@core/app/constants/namespaces';
@@ -10,12 +6,18 @@ import { setCameraPreviewState, useCameraPreviewStore } from '@core/app/stores/c
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
-import { clearBackgroundImage, getBackgroundUrl, setBackgroundImage } from '@core/app/svgedit/canvasBackground';
+import {
+  clearBackgroundImage,
+  getBackgroundUrl,
+  setBackgroundImage,
+  setMaskImage,
+} from '@core/app/svgedit/canvasBackground';
 import workareaManager from '@core/app/svgedit/workarea';
 import { getAbsRect } from '@core/helpers/boundary-helper';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
+import { loadPreviewImage, previewCanvasBlob } from '@core/helpers/image/previewImage';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { CameraParameters } from '@core/interfaces/Camera';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -41,21 +43,41 @@ class PreviewModeBackgroundDrawer {
   protected cameraCanvasUrl: string;
   protected coordinates: { maxX: number; maxY: number; minX: number; minY: number };
   protected cameraOffset: CameraParameters | null;
-  protected backgroundDrawerSubject: Subject<ObservableInput<Blob>>;
-  /** Between start() and end(): draws go through backgroundDrawerSubject */
   private isSessionOpen = false;
-  /**
-   * capture time carried by a blob on its way to the background; applied to previewPhotoTime only when the
-   * blob is actually drawn. 'replace' for a whole-area photo, 'extend' for a region tile
-   */
-  private blobCaptureTimes = new WeakMap<Blob, { capturedAt: number; type: 'extend' | 'replace' }>();
+  private generation = 0;
+  private pendingDraw: Promise<void> = Promise.resolve();
+
+  // Preserve capture order without detaching draw failures from the request that started them.
+  private queueDraw = (draw: (isCurrent: () => boolean) => Promise<void>) => {
+    const generation = this.generation;
+    const isCurrent = () => generation === this.generation;
+    const result = this.pendingDraw.then(async () => {
+      if (!isCurrent()) return;
+
+      try {
+        await draw(isCurrent);
+      } catch (error) {
+        // A stale rejection would make the preview controller end the new session.
+        if (isCurrent()) throw error;
+      }
+    });
+
+    // Only the queue recovers here. The caller receives the original result, including any failure.
+    this.pendingDraw = result.catch(() => {});
+
+    return result;
+  };
+
+  private invalidateDraws = () => {
+    this.generation += 1;
+    this.pendingDraw = Promise.resolve();
+  };
 
   constructor() {
     this.canvas = document.createElement('canvas');
     this.canvasRatio = 1;
     this.cameraCanvasUrl = '';
     this.coordinates = { maxX: 0, maxY: 0, minX: 10000, minY: 10000 };
-    this.backgroundDrawerSubject = new Subject();
     this.cameraOffset = null;
 
     this.updateCanvasSize();
@@ -109,38 +131,59 @@ class PreviewModeBackgroundDrawer {
     this.updateRatio();
 
     if (!useGlobalPreferenceStore.getState()['keep-preview-result'] || currentCanvasRatio !== this.canvasRatio) {
-      // which also clear the canvas
       this.updateCanvasSize();
+    } else {
+      this.invalidateDraws();
     }
 
-    this.backgroundDrawerSubject = new Subject();
-    this.backgroundDrawerSubject.pipe(concatMap((o) => from(o))).subscribe(this.drawBlobToBackground);
     this.isSessionOpen = true;
   }
 
   end() {
-    this.backgroundDrawerSubject?.complete();
+    this.invalidateDraws();
     this.isSessionOpen = false;
   }
 
-  async drawFullWorkarea(imgUrl: string, callBack = () => {}, capturedAt = Date.now()) {
-    this._isFullWorkareaDrawn = true;
+  /** Auto full-area previews can arrive outside a manual session. Takes ownership of both exposure URLs. */
+  async drawFullWorkarea(
+    imgUrl: string,
+    {
+      capturedAt = Date.now(),
+      isCancelled,
+      maskUrl,
+    }: {
+      capturedAt?: number;
+      isCancelled?: () => boolean;
+      maskUrl?: string;
+    } = {},
+  ): Promise<boolean> {
+    const generation = this.generation;
+    const isCurrent = () => generation === this.generation && !isCancelled?.();
+    let drawn = false;
 
-    const blob = this.preprocessFullWorkareaImg(imgUrl, callBack).then((res) => {
-      if (res) this.blobCaptureTimes.set(res, { capturedAt, type: 'replace' });
+    try {
+      await this.queueDraw(async () => {
+        if (!isCurrent()) return;
 
-      return res;
-    });
+        const blob = await this.preprocessFullWorkareaImg(imgUrl, isCurrent);
 
-    // Outside a preview session (e.g. auto full-area preview) nothing consumes the subject, so draw directly.
-    // start() is not used for that: it clears the background and draws the preview boundary.
-    if (!this.isSessionOpen) {
-      this.drawBlobToBackground(await blob);
+        if (!blob || !isCurrent()) return;
 
-      return;
+        this.drawBlobToBackground(blob, { capturedAt, type: 'replace' }, maskUrl);
+        drawn = true;
+      });
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+
+      if (!drawn && maskUrl) URL.revokeObjectURL(maskUrl);
     }
 
-    this.backgroundDrawerSubject.next(blob);
+    if (!drawn) return false;
+
+    // Keep the existing settling interval before a preview consumer reads the SVG background.
+    await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+
+    return isCurrent();
   }
 
   /**
@@ -165,7 +208,9 @@ class PreviewModeBackgroundDrawer {
       opacityMerge = false,
     }: { callback?: () => void; capturedAt?: number; opacityMerge?: boolean } = {},
   ): Promise<void> => {
-    const promise = new Promise<Blob>((resolve) => {
+    await this.queueDraw(async (isCurrent) => {
+      if (!this.isSessionOpen) return;
+
       const { height, width } = sourceCanvas;
       const { canvasRatio } = this;
       const minX = (x - width / 2) * canvasRatio;
@@ -226,21 +271,14 @@ class PreviewModeBackgroundDrawer {
         mainContext.putImageData(mainImageData, minX, minY);
       }
 
-      this.canvas.toBlob((blob) => {
-        if (blob && capturedAt !== undefined) this.blobCaptureTimes.set(blob, { capturedAt, type: 'extend' });
+      const blob = await previewCanvasBlob(this.canvas);
 
-        resolve(blob!);
+      if (!isCurrent()) return;
 
-        if (callback) {
-          setTimeout(callback, 1000);
-        }
-      });
+      this.drawBlobToBackground(blob, capturedAt === undefined ? undefined : { capturedAt, type: 'extend' });
+
+      if (callback) setTimeout(callback, 1000);
     });
-
-    this.backgroundDrawerSubject.next(promise);
-    this._isFullWorkareaDrawn = false;
-
-    await promise;
   };
 
   /**
@@ -391,28 +429,39 @@ class PreviewModeBackgroundDrawer {
   }
 
   clear() {
-    if (useCameraPreviewStore.getState().previewPhotoTime !== undefined) {
-      setCameraPreviewState({ previewPhotoTime: undefined });
-    }
-
-    if (this.isClean()) {
-      return;
-    }
-
-    clearBackgroundImage();
-
-    // clear canvas
-    this.canvas.getContext('2d')!.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    // reset cameraCanvasUrl
-    URL.revokeObjectURL(this.cameraCanvasUrl);
-
-    this.cameraCanvasUrl = '';
+    this.invalidateDraws();
+    this.resetCoordinates();
     this._isFullWorkareaDrawn = false;
-    setCameraPreviewState({ backgroundUrl: '', isClean: true });
+
+    // A tile can have painted pixels before its first blob (and hence cameraCanvasUrl) exists.
+    // Resetting the buffer avoids allocating a 2D context on an unused canvas at startup.
+    const { width } = this.canvas;
+
+    this.canvas.width = width;
+
+    if (this.cameraCanvasUrl) {
+      clearBackgroundImage();
+      URL.revokeObjectURL(this.cameraCanvasUrl);
+      this.cameraCanvasUrl = '';
+    }
+
+    setCameraPreviewState({ backgroundUrl: '', isClean: true, previewPhotoTime: undefined });
   }
 
-  getCameraCanvasUrl({ useCache = true }: { useCache?: boolean } = {}): Promise<string> {
-    return getBackgroundUrl(this.canvas.width, this.canvas.height, { useCache });
+  async getCameraCanvasUrl({ useCache = true }: { useCache?: boolean } = {}): Promise<string> {
+    const generation = this.generation;
+    const original = this.cameraCanvasUrl;
+    const url = await getBackgroundUrl(this.canvas.width, this.canvas.height, { useCache });
+
+    // Uncached reads feed a live operation (e.g. switching to region preview). A new session may
+    // keep the same photo, but it must never inherit a pending operation from the previous session.
+    if (!useCache && generation !== this.generation) {
+      if (url && url !== original) URL.revokeObjectURL(url);
+
+      throw new Error('Camera preview changed');
+    }
+
+    return url;
   }
 
   /**
@@ -536,78 +585,106 @@ class PreviewModeBackgroundDrawer {
     setCameraPreviewState({ previewPhotoTime: next });
   };
 
-  drawBlobToBackground = (blob: Blob) => {
-    if (this.cameraCanvasUrl) {
-      URL.revokeObjectURL(this.cameraCanvasUrl);
-    }
+  private drawBlobToBackground = (
+    blob: Blob,
+    capture?: { capturedAt: number; type: 'extend' | 'replace' },
+    maskUrl?: string,
+  ) => {
+    const url = URL.createObjectURL(blob);
 
-    this.cameraCanvasUrl = URL.createObjectURL(blob);
-    setCameraPreviewState({ backgroundUrl: this.cameraCanvasUrl, isClean: false });
+    this._isFullWorkareaDrawn = capture?.type === 'replace';
 
-    setBackgroundImage(this.cameraCanvasUrl);
-    this.updatePhotoTime(this.blobCaptureTimes.get(blob));
+    // Never combine the new light exposure with a previous capture's mask.
+    if (this._isFullWorkareaDrawn) clearBackgroundImage();
+
+    setBackgroundImage(url);
+
+    if (maskUrl) setMaskImage(maskUrl, 'fbm2Camera');
+
+    if (this.cameraCanvasUrl) URL.revokeObjectURL(this.cameraCanvasUrl);
+
+    this.cameraCanvasUrl = url;
+    setCameraPreviewState({ backgroundUrl: url, isClean: false });
+    this.updatePhotoTime(capture);
     // notify progressive-preview listeners (e.g. the Print and Cut dialog)
     // each time a capture is drawn; the url is revoked on the next draw
     canvasEventEmitter.emit('preview-background-updated', this.cameraCanvasUrl);
   };
 
   setCanvasUrl = async (url: string, opts?: { loadToCanvas?: boolean }): Promise<void> => {
-    if (this.cameraCanvasUrl) {
-      URL.revokeObjectURL(this.cameraCanvasUrl);
-    }
+    // Unmasked getCameraCanvasUrl({ useCache: false }) borrows the current URL.
+    if (url && url === this.cameraCanvasUrl) return;
 
-    this.cameraCanvasUrl = url;
-    setCameraPreviewState({ backgroundUrl: this.cameraCanvasUrl, isClean: false });
-    setBackgroundImage(this.cameraCanvasUrl);
-
-    // a recomposite keeps the time of the photos it is made of; imagery from nowhere has no known time
-    if (url && useCameraPreviewStore.getState().previewPhotoTime === undefined) {
-      setCameraPreviewState({ previewPhotoTime: 'unknown' });
-    }
+    if (!url) throw new Error('Missing camera preview image');
 
     if (opts?.loadToCanvas) {
-      await new Promise<void>((resolve) => {
-        const img = new Image();
+      const generation = this.generation;
+      const previous = this.cameraCanvasUrl;
+      const img = await loadPreviewImage(url);
 
-        img.onload = () => {
-          const ctx = this.canvas.getContext('2d')!;
+      if (generation !== this.generation || previous !== this.cameraCanvasUrl) {
+        throw new Error('Camera preview changed');
+      }
 
-          ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-          ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
-          resolve();
-        };
-        img.src = url;
-      });
+      const ctx = this.canvas.getContext('2d');
+
+      if (!ctx) throw new Error('Could not create camera preview canvas');
+
+      // Replace all pixels, including transparency, only after the composite has decoded.
+      ctx.save();
+      try {
+        ctx.globalCompositeOperation = 'copy';
+        ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
+      } finally {
+        ctx.restore();
+      }
+    }
+
+    this.invalidateDraws();
+    clearBackgroundImage();
+    setBackgroundImage(url);
+
+    if (this.cameraCanvasUrl) URL.revokeObjectURL(this.cameraCanvasUrl);
+
+    this.cameraCanvasUrl = url;
+    setCameraPreviewState({ backgroundUrl: url, isClean: false });
+
+    // a recomposite keeps the time of the photos it is made of; imagery from nowhere has no known time
+    if (useCameraPreviewStore.getState().previewPhotoTime === undefined) {
+      setCameraPreviewState({ previewPhotoTime: 'unknown' });
     }
   };
 
-  preprocessFullWorkareaImg = async (imgUrl: string, callBack = () => {}) =>
-    new Promise<Blob>((resolve) => {
-      const img = new Image();
+  preprocessFullWorkareaImg = async (imgUrl: string, isCurrent: () => boolean): Promise<Blob | null> => {
+    const img = await loadPreviewImage(imgUrl);
 
-      img.onload = () => {
-        // free unused blob memory
-        URL.revokeObjectURL(imgUrl);
+    if (!isCurrent()) return null;
 
-        const imgDpmm = 5;
-        const canvasDpmm = 10;
-        const imageRatio = canvasDpmm / imgDpmm;
+    // Stage the new photo separately so an interrupted or failed encode cannot pollute the next region preview.
+    const canvas = document.createElement('canvas');
 
-        // assuming the left-top corner of the image is the correct
-        this.canvas
-          .getContext('2d')!
-          .drawImage(img, 0, 0, img.naturalWidth * imageRatio, img.naturalHeight * imageRatio);
-        this.coordinates.minX = 0;
-        this.coordinates.minY = 0;
-        this.coordinates.maxX = img.naturalWidth * imageRatio;
-        this.coordinates.maxY = img.naturalHeight * imageRatio;
-        this.canvas.toBlob((blob) => {
-          resolve(blob!);
-          setTimeout(callBack, 1000);
-        });
-      };
-      img.src = imgUrl;
-    });
+    canvas.width = this.canvas.width;
+    canvas.height = this.canvas.height;
+
+    const ctx = canvas.getContext('2d');
+
+    if (!ctx) throw new Error('Could not create camera preview canvas');
+
+    const imageRatio = 10 / 5; // canvas dpmm / photo dpmm
+    const width = img.naturalWidth * imageRatio;
+    const height = img.naturalHeight * imageRatio;
+
+    ctx.drawImage(img, 0, 0, width, height);
+
+    const blob = await previewCanvasBlob(canvas);
+
+    if (!isCurrent()) return null;
+
+    this.canvas = canvas;
+    this.coordinates = { maxX: width, maxY: height, minX: 0, minY: 0 };
+
+    return blob;
+  };
 
   getOpenBottomModulePreviewBoundary(uncapturabledHeight: number) {
     const svgdoc = document.getElementById('svgcanvas')!.ownerDocument;

@@ -8,7 +8,6 @@ import { PreviewMode } from '@core/app/constants/cameraConstants';
 import { bm2FullAreaPerspectiveGrid } from '@core/app/constants/fisheyeCameraConstants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
-import { clearBackgroundImage, setMaskImage } from '@core/app/svgedit/canvasBackground';
 import { setExposure } from '@core/helpers/device/camera/cameraExposure';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
@@ -280,7 +279,7 @@ class Beamo2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
         }
 
         const lightImageUrl = await this.getPhotoFromMachine({ useLowResolution });
-        let darkImageUrl;
+        let darkImageUrl: string | undefined;
 
         if (this.originalExposure !== null) {
           try {
@@ -289,22 +288,38 @@ class Beamo2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
             console.error('Failed to set exposure setting', error);
           }
 
-          darkImageUrl = await this.getPhotoFromMachine({ useLowResolution });
+          try {
+            darkImageUrl = await this.getPhotoFromMachine({ useLowResolution });
+          } catch (error) {
+            URL.revokeObjectURL(lightImageUrl);
+            throw error;
+          }
         }
 
-        if (this.cancelled) return;
-
-        await new Promise<void>((resolve) => previewModeBackgroundDrawer.drawFullWorkarea(lightImageUrl, resolve));
-
-        if (darkImageUrl) setMaskImage(darkImageUrl, 'fbm2Camera');
+        return previewModeBackgroundDrawer.drawFullWorkarea(lightImageUrl, {
+          isCancelled: () => this.cancelled || this.ended,
+          maskUrl: darkImageUrl,
+        });
       };
 
       try {
         // Firmware >= 6.5.3 captures fast enough that the low-res warm-up pass is not needed
-        if (!versionChecker(this.device.version).meetRequirement('BM2_FAST_CAMERA_CAPTURE')) await takePictures(true);
+        if (
+          !versionChecker(this.device.version).meetRequirement('BM2_FAST_CAMERA_CAPTURE') &&
+          !(await takePictures(true))
+        ) {
+          this.closeMessage();
+
+          return false;
+        }
 
         this.showMessage({ content: i18n.lang.message.preview.capturing_image });
-        await takePictures(false);
+
+        if (!(await takePictures(false))) {
+          this.closeMessage();
+
+          return false;
+        }
       } finally {
         if (originalAutoExposure !== null) {
           try {
@@ -354,20 +369,23 @@ class Beamo2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
       }))
       .otherwise(() => this.fullAreaGrid);
 
-    // merge background image and mask image before exiting full screen preview mode
-    if (this._previewMode === PreviewMode.FULL_AREA && !previewModeBackgroundDrawer.isClean()) {
-      // not using cache to avoid image url revoked when clearBackgroundImage
-      const url = await previewModeBackgroundDrawer.getCameraCanvasUrl({ useCache: false });
-
-      clearBackgroundImage();
-      previewModeBackgroundDrawer.setCanvasUrl(url);
-    }
-
-    if (mode === PreviewMode.FULL_AREA) {
-      await this.moveTo(cameraCenter[0], cameraCenter[1]);
-    }
-
     try {
+      if (this._previewMode === PreviewMode.FULL_AREA && !previewModeBackgroundDrawer.isClean()) {
+        // Load the composite into the backing canvas before dropping the mask, so region tiles retain both exposures.
+        const url = await previewModeBackgroundDrawer.getCameraCanvasUrl({ useCache: false });
+
+        try {
+          await previewModeBackgroundDrawer.setCanvasUrl(url, { loadToCanvas: true });
+        } catch (error) {
+          URL.revokeObjectURL(url);
+          throw error;
+        }
+      }
+
+      if (mode === PreviewMode.FULL_AREA) {
+        await this.moveTo(cameraCenter[0], cameraCenter[1]);
+      }
+
       await this.fisheyePreviewManager?.updateGrid(grid, mode === PreviewMode.FULL_AREA);
       this._previewMode = mode;
     } finally {

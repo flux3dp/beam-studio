@@ -119,12 +119,15 @@ const retakeContourPreview = async (
 
       if (!imgUrl) continue;
 
-      const preprocessedCanvas = await previewModeController.preprocessImage(imgUrl);
+      let preprocessedCanvas: HTMLCanvasElement | null;
 
-      if (!preprocessedCanvas) {
+      try {
+        preprocessedCanvas = await previewModeController.preprocessImage(imgUrl);
+      } finally {
         URL.revokeObjectURL(imgUrl);
-        continue;
       }
+
+      if (!preprocessedCanvas) continue;
 
       // Expand bbox by 10% in each direction to account for contour erosion
       const padX = bboxW * 0.1;
@@ -155,16 +158,18 @@ const retakeContourPreview = async (
 
         await previewModeBackgroundDrawer.drawImageToCanvas(croppedCanvas, cropCenterX, cropCenterY);
       }
-
-      URL.revokeObjectURL(imgUrl);
     }
 
     // Re-run contour detection on the updated preview
     const newUrl = await previewModeBackgroundDrawer.getCameraCanvasUrl({ useCache: false });
 
-    if (!newUrl) return null;
+    // When every tile was skipped, replacing the data cache would revoke the photo still on screen.
+    if (!newUrl || newUrl === dataCache.removedBgImageUrl) return null;
 
     const resp = await fetch(newUrl);
+
+    if (!resp.ok) throw new Error('Could not read camera preview');
+
     const blob = await resp.blob();
     const data = await findSimilarContours(blob, { isSplicingImg: true });
 
@@ -173,6 +178,11 @@ const retakeContourPreview = async (
     if (data.length === 0) return null;
 
     return { data, imageUrl: newUrl };
+  } catch (error) {
+    console.error(error);
+    alertCaller.popUpError({ message: i18n.lang.auto_fit.preview_first });
+
+    return null;
   } finally {
     if (!originalIsPreviewMode && previewModeController.isPreviewMode) {
       previewModeController.end();

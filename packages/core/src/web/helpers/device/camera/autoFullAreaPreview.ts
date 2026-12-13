@@ -343,9 +343,19 @@ class AutoFullAreaPreview implements BackgroundTask {
 
     if (!picked) return;
 
-    await new Promise<void>((resolve) =>
-      previewModeBackgroundDrawer.drawFullWorkarea(picked.url, resolve, picked.finishedAt),
-    );
+    try {
+      const drawn = await previewModeBackgroundDrawer.drawFullWorkarea(picked.url, {
+        capturedAt: picked.finishedAt,
+        isCancelled: () => this.aborted,
+      });
+
+      if (!drawn) return;
+    } catch (error) {
+      log('photo draw failed', error);
+
+      return;
+    }
+
     MessageCaller.openMessage({
       content: i18n.lang.message.auto_preview.prefix + i18n.lang.message.preview.succeeded,
       duration: 3,

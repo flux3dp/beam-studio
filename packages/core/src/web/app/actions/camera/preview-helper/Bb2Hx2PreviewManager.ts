@@ -338,9 +338,10 @@ class Bb2Hx2PreviewManager extends RegionPreviewMixin(BasePreviewManager) implem
 
       const imgUrl = await this.getPhotoFromMachine();
 
-      await new Promise<void>((resolve) => {
-        PreviewModeBackgroundDrawer.drawFullWorkarea(imgUrl, resolve);
-      });
+      const drawn = await PreviewModeBackgroundDrawer.drawFullWorkarea(imgUrl, { isCancelled: () => this.ended });
+
+      if (!drawn) return false;
+
       this.showMessage({ content: i18n.lang.message.preview.succeeded, duration: 3, level: MessageLevel.SUCCESS });
 
       return true;

@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import alertCaller from '@core/app/actions/alert-caller';
 import { PreviewMode } from '@core/app/constants/cameraConstants';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { setCameraPreviewState } from '@core/app/stores/cameraPreview';
@@ -47,6 +48,7 @@ jest.mock('@core/app/svgedit/selection', () => ({
   clearSelection: () => mockClearSelection(),
 }));
 
+jest.mock('@core/app/actions/alert-caller', () => ({ popUpError: jest.fn() }));
 jest.mock('@core/helpers/locale-helper', () => ({ isNorthAmerica: false }));
 
 const mockCanvasState = { mode: CanvasMode.Draw, mouseMode: 'select' };
@@ -144,6 +146,19 @@ describe('test PreviewFloatingBar', () => {
     expect(screen.getByRole('button', { name: 'End Preview' })).toBeEnabled();
 
     fireEvent.click(screen.getByRole('button', { name: 'Select Preview Area' }));
+    expect(mockHandlePreviewClick).not.toHaveBeenCalled();
+  });
+
+  it('stops after a rejected photo merge without starting another capture', async () => {
+    setCameraPreviewState({ previewMode: PreviewMode.FULL_AREA });
+    mockSwitchPreviewMode.mockRejectedValueOnce(new Error('mask failed'));
+    renderBar();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Select Preview Area' }));
+    });
+
+    expect(alertCaller.popUpError).toHaveBeenCalledTimes(1);
     expect(mockHandlePreviewClick).not.toHaveBeenCalled();
   });
 
