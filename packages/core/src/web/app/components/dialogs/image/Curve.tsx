@@ -2,18 +2,15 @@ import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 
 import { Button, InputNumber, Slider } from 'antd';
 
-import progressCaller from '@core/app/actions/progress-caller';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import type { CurveControlHandle, IPoint } from '@core/app/widgets/Curve-Control';
 import CurveControl from '@core/app/widgets/Curve-Control';
-import { useAsyncTask } from '@core/helpers/hooks/useAsyncTask';
-import imageEdit from '@core/helpers/image-edit';
 import jimpHelper from '@core/helpers/jimp-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import ImageEditComparePanel from './ImageEditComparePanel';
 import styles from './index.module.scss';
-import { useImageEdit } from './useImageEdit';
+import { useImageFilter } from './useImageFilter';
 
 // the untouched curve: exactly the two end points of the diagonal (an extra point on the diagonal counts as changed)
 const isDefaultCurve = (points: IPoint[]): boolean =>
@@ -35,10 +32,14 @@ export const Curve = ({ element, onClose, src }: Props) => {
   const curveControlRef = useRef<CurveControlHandle>(null);
   const [isDefault, setIsDefault] = useState(true);
   const guideId = useId();
-  const { checkIsLatestCall, getNextCallID } = useAsyncTask();
   const [brightness, setBrightness] = useState(0);
   const [contrast, setContrast] = useState(0);
-  const { calculateImageData, compareBase64, displayBase64, setState, state } = useImageEdit(element, src);
+  const { applyFilter, close, compareBase64, displayBase64, setState, state } = useImageFilter(
+    element,
+    src,
+    onClose,
+    'Curve Image',
+  );
 
   useEffect(() => {
     if (isMobile) {
@@ -48,46 +49,11 @@ export const Curve = ({ element, onClose, src }: Props) => {
     }
   }, [brightness, contrast, isMobile]);
 
-  const handleCurve = async (isPreview: boolean): Promise<void> => {
-    const { previewSrc } = state;
-    const curveMap = [...Array(256).keys()].map((e: number) => Math.round(curveFunction.current(e)));
-    const imgBlobUrl = isPreview ? previewSrc : src;
+  const handleCurve = (isPreview: boolean) => {
+    const curveMap = Array.from({ length: 256 }, (_, value) => Math.round(curveFunction.current(value)));
+    const unchanged = curveMap.every((value, index) => value === index);
 
-    const callID = getNextCallID();
-
-    progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
-
-    const newImgUrl = await jimpHelper.curveOperate(imgBlobUrl, curveMap);
-
-    // a preview requested earlier (e.g. before Reset) must not overwrite a newer one
-    if (isPreview && !checkIsLatestCall(callID)) {
-      if (newImgUrl) URL.revokeObjectURL(newImgUrl);
-
-      progressCaller.popById('photo-edit-processing');
-
-      return;
-    }
-
-    if (newImgUrl) {
-      progressCaller.popById('photo-edit-processing');
-
-      if (isPreview) {
-        setState({ displaySrc: newImgUrl });
-        progressCaller.popById('photo-edit-processing');
-
-        return;
-      }
-
-      const result = await calculateImageData(newImgUrl);
-
-      imageEdit.addBatchCommand('Sharpen Image', element, {
-        origImage: newImgUrl,
-        'xlink:href': result,
-      });
-      onClose();
-    }
-
-    progressCaller.popById('photo-edit-processing');
+    return applyFilter(isPreview, !isPreview && unchanged ? null : (url) => jimpHelper.curveOperate(url, curveMap));
   };
 
   const handlePointsChange = useCallback((points: IPoint[]) => {
@@ -179,7 +145,7 @@ export const Curve = ({ element, onClose, src }: Props) => {
       contentHeight={isMobile ? 194 : 430}
       contentWidth={isMobile ? 330 : 260}
       displayBase64={displayBase64}
-      onClose={onClose}
+      onClose={close}
       onOk={() => handleCurve(false)}
       setState={setState}
       state={state}

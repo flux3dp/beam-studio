@@ -1,12 +1,14 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 
 const mockSetState = jest.fn();
+const mockAddBatchCommand = jest.fn();
+const mockConvert = jest.fn();
 
 jest.mock('./useImageEdit', () => ({
   useImageEdit: () => ({
-    calculateImageData: jest.fn(),
+    calculateImageData: mockConvert,
     compareBase64: 'compare-base64',
     displayBase64: 'display-base64',
     setState: mockSetState,
@@ -17,7 +19,7 @@ jest.mock('./useImageEdit', () => ({
       isShowingOriginal: false,
       origHeight: 100,
       origWidth: 100,
-      previewSrc: 'mock-src',
+      previewSrc: 'blob:preview',
     },
   }),
 }));
@@ -32,7 +34,7 @@ jest.mock('@core/app/actions/progress-caller', () => ({
 }));
 
 jest.mock('@core/helpers/image-edit', () => ({
-  addBatchCommand: jest.fn(),
+  addBatchCommand: mockAddBatchCommand,
 }));
 
 const mockComparePanel = jest.fn();
@@ -49,6 +51,59 @@ const hintText =
   'Increase Sharpness first. Radius controls how far sharpening extends around an edge, in pixels of the original image.';
 
 describe('test Sharpen', () => {
+  const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    image.setAttribute('origImage', 'blob:source');
+    document.body.appendChild(image);
+    global.URL.createObjectURL = jest.fn(() => 'blob:sharp');
+    global.URL.revokeObjectURL = jest.fn();
+    mockConvert.mockResolvedValue('png:sharp');
+    mockSharpen.mockResolvedValue(new Blob());
+  });
+  afterEach(() => image.remove());
+
+  it('does not split an unmodified image', async () => {
+    const onClose = jest.fn();
+
+    render(<Sharpen element={image} onClose={onClose} src="blob:source" />);
+    await act(async () => mockComparePanel.mock.lastCall[0].onOk());
+    expect(mockAddBatchCommand).not.toHaveBeenCalled();
+    expect(mockConvert).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([true, false])('one original-resolution sharpening job, cancelled = %s', async (cancel) => {
+    const onClose = jest.fn();
+    const { getByRole } = render(<Sharpen element={image} onClose={onClose} src="blob:source" />);
+
+    fireEvent.change(getByRole('spinbutton', { name: 'Sharpness' }), { target: { value: '3' } });
+
+    const panel = mockComparePanel.mock.lastCall[0];
+
+    await act(async () => {
+      panel.onOk();
+      panel.onOk();
+
+      if (cancel) panel.onClose();
+    });
+    expect(mockSharpen).toHaveBeenCalledTimes(1);
+    expect(mockSharpen).toHaveBeenCalledWith('blob:source', 3, 1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    if (cancel) {
+      expect(mockAddBatchCommand).not.toHaveBeenCalled();
+      expect(global.URL.revokeObjectURL).toHaveBeenCalledWith('blob:sharp');
+    } else {
+      expect(mockAddBatchCommand).toHaveBeenCalledWith('Sharpen Image', image, {
+        origImage: 'blob:sharp',
+        'xlink:href': 'png:sharp',
+      });
+      expect(global.URL.revokeObjectURL).not.toHaveBeenCalled();
+    }
+  });
+
   it('should render end marks, the radius unit and the hint', () => {
     const { getByText } = render(
       <Sharpen

@@ -6,10 +6,15 @@ import { useScreenStore } from '@core/app/stores/screenStore';
 import { queryRequired } from '@mocks/queryRequired';
 
 const mockSetState = jest.fn();
+const mockCalculateImageData = jest.fn();
+const mockAddBatchCommand = jest.fn();
+const mockOnClose = jest.fn();
+const mockShortcut = jest.fn();
+const mockPopById = jest.fn();
 
 jest.mock('./useImageEdit', () => ({
   useImageEdit: () => ({
-    calculateImageData: jest.fn(),
+    calculateImageData: mockCalculateImageData,
     compareBase64: 'compare-base64',
     displayBase64: 'display-base64',
     setState: mockSetState,
@@ -25,7 +30,17 @@ jest.mock('./useImageEdit', () => ({
   }),
 }));
 
-jest.mock('./ImageEditComparePanel', () => ({ content }: { content: React.ReactNode }) => <div>{content}</div>);
+jest.mock(
+  './ImageEditComparePanel',
+  () =>
+    ({ content, onClose, onOk }: { content: React.ReactNode; onClose: () => void; onOk: () => void }) => (
+      <div>
+        {content}
+        <button onClick={onOk}>commit</button>
+        <button onClick={onClose}>cancel</button>
+      </div>
+    ),
+);
 
 const mockCurveOperate = jest.fn();
 
@@ -35,16 +50,16 @@ jest.mock('@core/helpers/jimp-helper', () => ({
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: jest.fn(),
-  popById: jest.fn(),
+  popById: mockPopById,
 }));
 
 jest.mock('@core/helpers/image-edit', () => ({
-  addBatchCommand: jest.fn(),
+  addBatchCommand: mockAddBatchCommand,
 }));
 
 jest.mock('@core/helpers/shortcuts', () => ({
   off: jest.fn(),
-  on: jest.fn(),
+  on: mockShortcut,
 }));
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
@@ -57,14 +72,9 @@ const guide =
   'Dark tones are on the left, light tones on the right. Click the curve to add a point. Drag a point up to lighten those tones or down to darken them. Select a point and press Delete or Backspace to remove it.';
 const identityMap = [...Array(256).keys()];
 
-const renderCurve = () =>
-  render(
-    <Curve
-      element={document.createElementNS('http://www.w3.org/2000/svg', 'image')}
-      onClose={jest.fn()}
-      src="mock-src"
-    />,
-  );
+let image: SVGImageElement;
+
+const renderCurve = () => render(<Curve element={image} onClose={mockOnClose} src="mock-src" />);
 
 // click the curve at x = 100; the plot sits at (0, 0) in jsdom, so this adds the point (100, 100) on the diagonal
 const addPointOnDiagonal = (container: HTMLElement) => {
@@ -77,6 +87,97 @@ describe('test Curve', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     useScreenStore.setState({ isMobile: false });
+    image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    image.setAttribute('origImage', 'mock-src');
+    document.body.appendChild(image);
+    global.URL.revokeObjectURL = jest.fn();
+    mockCalculateImageData.mockReset().mockResolvedValue('png:corrected');
+    mockCurveOperate.mockReset().mockResolvedValue('blob:preview');
+  });
+
+  afterEach(() => image.remove());
+
+  const dragMidpoint = (container: HTMLElement) => {
+    addPointOnDiagonal(container);
+
+    const svg = queryRequired(container, 'svg.curve-control-svg');
+
+    fireEvent.mouseDown(queryRequired(svg, 'rect[x="97"][y="152"]'), { clientX: 100, clientY: 155 });
+    fireEvent.mouseMove(svg, { clientX: 100, clientY: 135 });
+    fireEvent.mouseUp(svg);
+  };
+
+  it('deleting the selected point previews the updated curve immediately', async () => {
+    const { container } = renderCurve();
+
+    dragMidpoint(container);
+    await waitFor(() => expect(mockSetState).toHaveBeenCalled());
+    expect(mockCurveOperate.mock.lastCall[1][100]).toBe(120);
+    await act(async () => mockShortcut.mock.lastCall[1]());
+    expect(mockCurveOperate).toHaveBeenLastCalledWith('preview-src', identityMap);
+  });
+
+  it('confirming the identity lookup keeps the shared bitmap and history intact', async () => {
+    const { container, getByText } = renderCurve();
+
+    addPointOnDiagonal(container);
+    await act(async () => fireEvent.click(getByText('commit')));
+    expect(mockCurveOperate).not.toHaveBeenCalled();
+    expect(mockAddBatchCommand).not.toHaveBeenCalled();
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends the adjusted original to history exactly once even on rapid OK', async () => {
+    const { container, getByText } = renderCurve();
+
+    dragMidpoint(container);
+    await waitFor(() => expect(mockSetState).toHaveBeenCalled());
+    mockCurveOperate.mockResolvedValue('blob:corrected');
+    await act(async () => {
+      fireEvent.click(getByText('commit'));
+      fireEvent.click(getByText('commit'));
+    });
+    expect(mockCurveOperate).toHaveBeenCalledTimes(2);
+    expect(mockCurveOperate).toHaveBeenLastCalledWith('mock-src', mockCurveOperate.mock.calls[0][1]);
+    expect(mockAddBatchCommand).toHaveBeenCalledTimes(1);
+    expect(mockAddBatchCommand).toHaveBeenCalledWith('Curve Image', image, {
+      origImage: 'blob:corrected',
+      'xlink:href': 'png:corrected',
+    });
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+    expect(mockPopById).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['cancel', 'unmount', 'replace', 'remove'])('discards a delayed conversion after %s', async (action) => {
+    const { container, getByText, unmount } = renderCurve();
+
+    dragMidpoint(container);
+    await waitFor(() => expect(mockSetState).toHaveBeenCalled());
+
+    let finish!: (result: string) => void;
+
+    mockCurveOperate.mockResolvedValue('blob:unused');
+    mockCalculateImageData.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    await act(async () => fireEvent.click(getByText('commit')));
+
+    if (action === 'cancel') fireEvent.click(getByText('cancel'));
+
+    if (action === 'unmount') unmount();
+
+    if (action === 'replace') image.setAttribute('origImage', 'blob:replacement');
+
+    if (action === 'remove') image.remove();
+
+    await act(async () => finish('png:late'));
+    expect(mockAddBatchCommand).not.toHaveBeenCalled();
+    expect(mockOnClose).toHaveBeenCalledTimes(action === 'cancel' ? 1 : 0);
+    expect(global.URL.revokeObjectURL).toHaveBeenCalledWith('blob:unused');
+    expect(mockPopById).toHaveBeenCalledTimes(2);
   });
 
   it('should render the guide and describe the plot with it', () => {

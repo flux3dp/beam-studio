@@ -7,7 +7,7 @@ const calculateBase64 = (
   threshold: number,
   isFullColor = false,
 ): Promise<string> =>
-  new Promise<string>((resolve) => {
+  new Promise<string>((resolve, reject) => {
     imageData(blobUrl, {
       grayscale: isFullColor
         ? undefined
@@ -19,9 +19,14 @@ const calculateBase64 = (
           },
       isFullResolution: true,
       onComplete: (result: IImageDataResult) => {
-        resolve(result.pngBase64);
+        if (!result.pngBase64 || result.pngBase64 === 'data:,') {
+          reject(new Error('Empty bitmap display'));
+        } else {
+          resolve(result.pngBase64);
+        }
       },
-    });
+      onError: reject,
+    }).catch(reject);
   });
 
 export default calculateBase64;

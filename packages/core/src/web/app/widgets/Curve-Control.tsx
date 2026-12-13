@@ -1,10 +1,11 @@
 // ref: http://blog.ivank.net/interpolation-with-cubic-splines.html
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
+import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import shortcuts from '@core/helpers/shortcuts';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 
-let svgEditor;
+let svgEditor: ISVGEditor;
 
 getSVGAsync((globalSVG) => {
   svgEditor = globalSVG.Editor;
@@ -31,7 +32,7 @@ interface CurveControlProps {
 const isPointEqual = (a: IPoint, b: IPoint) => a.x === b.x && a.y === b.y;
 
 const generateSafePoints = (points: IPoint[]) => {
-  const newPoints = JSON.parse(JSON.stringify(points)); // Deep copy
+  const newPoints = points.map((point) => ({ ...point }));
 
   for (let i = 1; i < newPoints.length; i += 1) {
     if (newPoints[i].x - newPoints[i - 1].x <= 0) {
@@ -213,10 +214,18 @@ const CurveControl = ({
       const newPoints = [...pts];
 
       newPoints.splice(idx, 1);
-      updateImage();
+
+      const ks = generateCubicSplineFromPoints(newPoints);
+
+      // The preview reads the curve synchronously, before these state updates render.
+      controlPointsRef.current = newPoints;
+      splineKsRef.current = ks;
+      selectingIndexRef.current = null;
       setControlPoints(newPoints);
       setSelectingIndex(null);
-      setSplineKs(generateCubicSplineFromPoints(newPoints));
+      setDraggingIndex(null);
+      setSplineKs(ks);
+      updateImage();
     }
   }, [updateImage]);
 
@@ -235,7 +244,9 @@ const CurveControl = ({
     const target = e.target as Element;
 
     if (target.tagName === 'rect') {
-      const index = Number.parseInt(target.getAttribute('id'), 10);
+      const index = Number.parseInt(target.id, 10);
+
+      if (!controlPoints[index]) return;
 
       setDraggingIndex(index);
       setDragStartPoint({ x: e.clientX, y: e.clientY });
@@ -255,7 +266,7 @@ const CurveControl = ({
   };
 
   const onMouseMove = (e: React.MouseEvent) => {
-    if (typeof draggingIndex !== 'number') return;
+    if (typeof draggingIndex !== 'number' || !dragStartPoint || !originalPoint) return;
 
     const newPoints = [...controlPoints];
     const dX = e.clientX - dragStartPoint.x;
@@ -263,7 +274,6 @@ const CurveControl = ({
     let x = Math.min(255, Math.max(0, originalPoint.x + dX));
     const y = Math.min(255, Math.max(0, originalPoint.y - dY));
     let newDraggingIndex = draggingIndex;
-    let newSelectingIndex = selectingIndex;
 
     if (newDraggingIndex > 0 && x <= newPoints[newDraggingIndex - 1].x) {
       if (x === newPoints[newDraggingIndex - 1].x) {
@@ -274,7 +284,6 @@ const CurveControl = ({
         newPoints[newDraggingIndex] = newPoints[newDraggingIndex - 1];
         newPoints[newDraggingIndex - 1] = p;
         newDraggingIndex -= 1;
-        newSelectingIndex -= 1;
       }
     } else if (newDraggingIndex < newPoints.length - 1 && x >= newPoints[newDraggingIndex + 1].x) {
       if (x === newPoints[newDraggingIndex + 1].x) {
@@ -285,14 +294,13 @@ const CurveControl = ({
         newPoints[newDraggingIndex] = newPoints[newDraggingIndex + 1];
         newPoints[newDraggingIndex + 1] = p;
         newDraggingIndex += 1;
-        newSelectingIndex += 1;
       }
     }
 
     newPoints[newDraggingIndex] = { x, y };
     setControlPoints(newPoints);
     setDraggingIndex(newDraggingIndex);
-    setSelectingIndex(newSelectingIndex);
+    setSelectingIndex(newDraggingIndex);
     setSplineKs(generateCubicSplineFromPoints(newPoints));
   };
 
@@ -300,9 +308,9 @@ const CurveControl = ({
     if (typeof draggingIndex === 'number') return;
 
     const getClosestPoint = (): IPoint => {
-      const curveControlSVG = document.querySelector('.curve-control-svg');
-      const leftBound = Math.round(curveControlSVG.getBoundingClientRect().left);
-      const topBound = Math.round(curveControlSVG.getBoundingClientRect().top);
+      const bounds = e.currentTarget.closest('svg')?.getBoundingClientRect();
+      const leftBound = Math.round(bounds?.left ?? 0);
+      const topBound = Math.round(bounds?.top ?? 0);
       const mouseX = Math.round(Math.min(255, Math.max(0, e.clientX - leftBound)));
       const mouseY = Math.min(255, Math.max(0, 255 - (e.clientY - topBound)));
       let y = cubicSplinesInterpolation(mouseX);

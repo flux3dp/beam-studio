@@ -78,6 +78,7 @@ describe('test CropPanel', () => {
   });
 
   afterEach(() => {
+    image.remove();
     jest.restoreAllMocks();
     window.innerHeight = initialViewport.height;
     window.innerWidth = initialViewport.width;
@@ -86,6 +87,9 @@ describe('test CropPanel', () => {
   beforeEach(() => {
     global.URL.revokeObjectURL = mockRevokeObjectURL;
     image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    image.setAttribute('origImage', 'mock-src');
+    // Keep the canvas connected outside the modal snapshots.
+    document.implementation.createHTMLDocument().body.appendChild(image);
     image.setAttribute('data-shading', 'true');
     image.setAttribute('data-threshold', '125');
     image.setAttribute('width', '200');
@@ -480,6 +484,124 @@ describe('test CropPanel', () => {
 
     return { ...rendered, img, mockCropperInstance };
   };
+
+  const setupRoundedPreview = async () => {
+    // Jimp rounds the short preview axis. A scale of 1000 / 600 is incorrect for the other axis.
+    mockPreprocessByUrl.mockResolvedValue({
+      blobUrl: 'blob:preview',
+      dimension: { height: 400, width: 600, x: 0, y: 0 },
+      originalHeight: 667,
+      originalWidth: 1000,
+    });
+
+    const panel = await setupLoadedPanel('1000', '667');
+
+    jest.spyOn(panel.img, 'naturalWidth', 'get').mockReturnValue(600);
+    jest.spyOn(panel.img, 'naturalHeight', 'get').mockReturnValue(400);
+    panel.mockCropperInstance.getData.mockReturnValue({ height: 100, width: 300, x: 300, y: 300 });
+    act(() => mockCropper.mock.lastCall[1].ready());
+
+    return panel;
+  };
+
+  test('an untouched rounded preview keeps every original pixel and does not split a placement', async () => {
+    const { getByText, mockCropperInstance } = await setupRoundedPreview();
+
+    mockCropperInstance.getData.mockReturnValue({ height: 400, width: 600, x: 0, y: 0 });
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockCropImage).not.toHaveBeenCalled();
+    expect(mockHandleFinish).not.toHaveBeenCalled();
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('OK maps both edges to the original pixels, defaults absent positions to zero and commits once', async () => {
+    const { getByText } = await setupRoundedPreview();
+
+    image.removeAttribute('x');
+    image.removeAttribute('y');
+    mockCropImage.mockResolvedValue('blob:crop');
+    await act(async () => {
+      fireEvent.click(getByText('OK'));
+      fireEvent.click(getByText('OK'));
+    });
+    expect(mockCropImage).toHaveBeenCalledTimes(1);
+    expect(mockCropImage).toHaveBeenCalledWith('mock-src', 500, 500, 500, 167);
+    expect(mockHandleFinish).toHaveBeenCalledTimes(1);
+    expect(mockHandleFinish).toHaveBeenCalledWith(image, 'blob:crop', 'mock-base64-2', {
+      height: 167,
+      width: 500,
+      x: 500,
+      y: 500,
+    });
+    expect(mockRevokeObjectURL).not.toHaveBeenCalledWith('blob:crop');
+  });
+
+  test('an invalid box or failed crop never reaches the write boundary and can be retried', async () => {
+    const { getByText, mockCropperInstance } = await setupRoundedPreview();
+
+    mockCropperInstance.getData.mockReturnValueOnce({ height: 0, width: 0, x: 0, y: 0 });
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockCropImage).not.toHaveBeenCalled();
+    mockCropImage.mockResolvedValueOnce(null).mockResolvedValueOnce('blob:retry');
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockCalculateBase64).toHaveBeenCalledTimes(1);
+    expect(mockHandleFinish).not.toHaveBeenCalled();
+    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(mockPopById).toHaveBeenCalledTimes(2);
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockHandleFinish).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['cancel', 'unmount', 'replace', 'remove'])(
+    'late display conversion after %s drops only the unused crop',
+    async (action) => {
+      const { getByText, unmount } = await setupRoundedPreview();
+      let finish!: (result: string) => void;
+
+      mockCropImage.mockResolvedValueOnce('blob:late');
+      mockCalculateBase64.mockReset().mockImplementationOnce(
+        () =>
+          new Promise<string>((resolve) => {
+            finish = resolve;
+          }),
+      );
+      await act(async () => fireEvent.click(getByText('OK')));
+
+      if (action === 'cancel') fireEvent.click(getByText('Cancel'));
+
+      if (action === 'unmount') unmount();
+
+      if (action === 'replace') image.setAttribute('origImage', 'blob:new');
+
+      if (action === 'remove') image.remove();
+
+      await act(async () => finish('png:late'));
+      expect(mockHandleFinish).not.toHaveBeenCalled();
+      expect(mockOnClose).toHaveBeenCalledTimes(action === 'cancel' ? 1 : 0);
+      expect(mockRevokeObjectURL).toHaveBeenCalledWith('blob:late');
+      expect(mockRevokeObjectURL).not.toHaveBeenCalledWith('mock-src');
+      expect(mockPopById).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  test('a failed undo preserves the working preview and its offset for the final crop', async () => {
+    const { getByText, img, mockCropperInstance } = await setupRoundedPreview();
+
+    mockCropImage.mockResolvedValueOnce('blob:step').mockResolvedValueOnce('blob:crop');
+    await act(async () => fireEvent.click(getByText('Crop and Continue')));
+    jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(300);
+    jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(100);
+    fireEvent.load(img);
+    mockCropperInstance.getData.mockReturnValue({ height: 100, width: 300, x: 0, y: 0 });
+    act(() => mockCropper.mock.lastCall[1].ready());
+    mockCalculateBase64.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce('png:crop');
+    jest.spyOn(console, 'error').mockImplementation(() => {});
+    await act(async () => fireEvent.click(getByText('Undo Crop')));
+    expect(mockRevokeObjectURL).not.toHaveBeenCalledWith('blob:step');
+    expect(getByText('Undo Crop').closest('button')).toBeEnabled();
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockCropImage).toHaveBeenLastCalledWith('mock-src', 500, 500, 500, 167);
+  });
 
   test('resizing a staged crop restores the unrounded box and ratio without adding history', async () => {
     mockPreprocessByUrl.mockResolvedValue({

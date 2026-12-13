@@ -16,6 +16,7 @@ import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import calculateBase64 from '@core/helpers/image-edit-panel/calculate-base64';
 import handleFinish from '@core/helpers/image-edit-panel/handle-finish';
 import { preprocessByUrl } from '@core/helpers/image-edit-panel/preprocess';
+import { reportImageEditError, useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTask';
 import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
@@ -34,9 +35,6 @@ interface Props {
   onClose: () => void;
   src: string;
 }
-
-const EDITING = 0;
-const EXPORTING = 1;
 
 const IMAGE_PADDING = 30;
 
@@ -73,7 +71,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   const [imageSize, setImageSize] = useState({ height: 0, width: 0 });
   const [mode, setMode] = useState<Mode>('eraser');
   const [displayImage, setDisplayImage] = useState('');
-  const [progress, setProgress] = useState(EDITING);
+  const { run } = useImageEditTask(image, src);
   // only for display percentage, not for calculation
   const [zoomScale, setZoomScale] = useState(1);
   const [operation, setOperation] = useState<'drag' | 'eraser' | 'magicWand' | null>(null);
@@ -218,71 +216,83 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   }, [fitScreenDimension, handleZoom]);
 
   const handleComplete = useCallback(() => {
-    progressCaller.openNonstopProgress({ id: 'image-editing', message: langPhoto.processing });
+    run(
+      async (isCurrent) => {
+        const stage = stageRef.current;
 
-    const stage = stageRef.current!;
+        if (!stage || !imageRef.current?.isCached()) throw new Error('Image not ready');
 
-    stage.scale({ x: 1, y: 1 });
-    stage.position({ x: 0, y: 0 });
+        stage.scale({ x: 1, y: 1 });
+        stage.position({ x: 0, y: 0 });
 
-    // add a frame to wait for re-render, otherwise the image might be blank or not updated
-    requestAnimationFrame(() => {
-      stage.batchDraw();
-      requestAnimationFrame(() => setProgress(EXPORTING));
-    });
-  }, [langPhoto]);
+        // Wait for Konva to render the original resolution before capturing the stage.
+        await new Promise(requestAnimationFrame);
 
-  const updateUrl = useCallback(() => stageRef.current!.toDataURL(imageSize), [imageSize]);
+        if (!isCurrent()) return;
+
+        stage.batchDraw();
+        await new Promise(requestAnimationFrame);
+
+        if (!isCurrent()) return;
+
+        const url = stage.toDataURL(imageSize);
+        const display = await calculateBase64(url, isShading, threshold, isFullColor);
+
+        if (!isCurrent()) return;
+
+        handleFinish(image, url, display);
+        onClose();
+      },
+      { id: 'image-editing' },
+    );
+  }, [image, imageSize, isFullColor, isShading, onClose, run, threshold]);
 
   useEffect(() => {
-    const updateImages = async () => {
-      const url = updateUrl();
-      const display = await calculateBase64(url, isShading, threshold, isFullColor);
-
-      handleFinish(image, url, display);
-
-      progressCaller.popById('image-editing');
-      onClose();
-    };
-
-    if (progress === EXPORTING && imageRef.current?.isCached()) {
-      updateImages();
-    }
-  }, [image, isFullColor, isShading, onClose, progress, threshold, updateUrl]);
-
-  useEffect(() => {
+    let active = true;
     const initialize = async () => {
-      const { clientHeight, clientWidth } = divRef.current!;
-      const {
-        blobUrl,
-        originalHeight: height,
-        originalWidth: width,
-      } = await preprocessByUrl(src, { isFullResolution: true });
-      const fullColorImage = await calculateBase64(blobUrl, true, 255, true);
-      const initScale = Math.min(
-        1,
-        (clientWidth - IMAGE_PADDING * 2) / width,
-        (clientHeight - IMAGE_PADDING * 2) / height,
-      );
+      try {
+        const { clientHeight, clientWidth } = divRef.current!;
+        const {
+          blobUrl,
+          originalHeight: height,
+          originalWidth: width,
+        } = await preprocessByUrl(src, { isFullResolution: true });
+        const fullColorImage = await calculateBase64(blobUrl, true, 255, true);
 
-      const imageX = Math.max(IMAGE_PADDING, (clientWidth - width * initScale) / 2);
-      const imageY = Math.max(IMAGE_PADDING, (clientHeight - height * initScale) / 2);
+        if (!active) return;
 
-      setFitScreenDimension({ scale: initScale, x: imageX, y: imageY });
-      setZoomScale(initScale);
+        const initScale = Math.min(
+          1,
+          (clientWidth - IMAGE_PADDING * 2) / width,
+          (clientHeight - IMAGE_PADDING * 2) / height,
+        );
 
-      stageRef.current!.position({ x: imageX, y: imageY });
-      stageRef.current!.scale({ x: initScale, y: initScale });
+        const imageX = Math.max(IMAGE_PADDING, (clientWidth - width * initScale) / 2);
+        const imageY = Math.max(IMAGE_PADDING, (clientHeight - height * initScale) / 2);
 
-      setImageSize({ height, width });
-      setDisplayImage(fullColorImage);
+        setFitScreenDimension({ scale: initScale, x: imageX, y: imageY });
+        setZoomScale(initScale);
 
-      progressCaller.popById('image-editing-init');
+        stageRef.current!.position({ x: imageX, y: imageY });
+        stageRef.current!.scale({ x: initScale, y: initScale });
+
+        setImageSize({ height, width });
+        setDisplayImage(fullColorImage);
+      } catch (error) {
+        if (active) {
+          reportImageEditError(error);
+          onClose();
+        }
+      } finally {
+        if (active) progressCaller.popById('image-editing-init');
+
+        active = false;
+      }
     };
 
     progressCaller.openNonstopProgress({ id: 'image-editing-init', message: langPhoto.processing });
 
-    setTimeout(initialize, 1000);
+    const timer = setTimeout(initialize, 1000);
 
     // update stage dimensions according parent div
     const stage = stageRef.current;
@@ -301,6 +311,11 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     observer.observe(divRef.current!);
 
     return () => {
+      clearTimeout(timer);
+
+      if (active) progressCaller.popById('image-editing-init');
+
+      active = false;
       observer.disconnect();
     };
     // eslint-disable-next-line hooks/exhaustive-deps

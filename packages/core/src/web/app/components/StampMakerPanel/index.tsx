@@ -13,6 +13,7 @@ import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import calculateBase64 from '@core/helpers/image-edit-panel/calculate-base64';
 import handleFinish from '@core/helpers/image-edit-panel/handle-finish';
 import { preprocessByUrl } from '@core/helpers/image-edit-panel/preprocess';
+import { reportImageEditError, useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTask';
 import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
@@ -29,8 +30,6 @@ interface Props {
   src: string;
 }
 
-const EDITING = 0;
-const EXPORTING = 1;
 const IMAGE_PADDING = 30;
 
 function UnmemorizedStampMakerPanel({ image, onClose, src }: Props): React.JSX.Element {
@@ -48,7 +47,7 @@ function UnmemorizedStampMakerPanel({ image, onClose, src }: Props): React.JSX.E
   );
   const [imageSize, setImageSize] = useState({ height: 0, width: 0 });
   const [displayImage, setDisplayImage] = useState('');
-  const [progress, setProgress] = useState(EDITING);
+  const { run } = useImageEditTask(image, src);
   // only for display percentage, not for calculation
   const [zoomScale, setZoomScale] = useState(1);
   const [fitScreenDimension, setFitScreenDimension] = useState({ scale: 1, x: 0, y: 0 });
@@ -69,74 +68,87 @@ function UnmemorizedStampMakerPanel({ image, onClose, src }: Props): React.JSX.E
   }, [fitScreenDimension, handleZoom]);
 
   const handleComplete = useCallback(() => {
-    progressCaller.openNonstopProgress({ id: 'stamp-maker', message: langPhoto.processing });
+    run(
+      async (isCurrent) => {
+        const stage = stageRef.current;
 
-    const stage = stageRef.current!;
+        if (!stage || !imageRef.current?.isCached()) throw new Error('Image not ready');
 
-    stage.scale({ x: 1, y: 1 });
-    stage.position({ x: 0, y: 0 });
+        stage.scale({ x: 1, y: 1 });
+        stage.position({ x: 0, y: 0 });
 
-    // add a frame to wait for re-render, otherwise the image might be blank or not updated
-    requestAnimationFrame(() => {
-      stage.batchDraw();
-      requestAnimationFrame(() => setProgress(EXPORTING));
-    });
-  }, [langPhoto]);
+        // Wait for Konva to render the original resolution before capturing the stage.
+        await new Promise(requestAnimationFrame);
 
-  const updateUrl = useCallback(() => stageRef.current!.toDataURL(imageSize), [imageSize]);
+        if (!isCurrent()) return;
+
+        stage.batchDraw();
+        await new Promise(requestAnimationFrame);
+
+        if (!isCurrent()) return;
+
+        const url = stage.toDataURL(imageSize);
+        const display = await calculateBase64(url, true, threshold, true);
+
+        if (!isCurrent()) return;
+
+        // Keep bevel output shaded with PWM.
+        const changes: Record<string, number | string> = lastBevelRadiusFilter
+          ? { 'data-pwm': 1, 'data-shading': 'true' }
+          : {};
+
+        handleFinish(image, url, display, changes);
+        onClose();
+      },
+      { id: 'stamp-maker' },
+    );
+  }, [image, imageSize, lastBevelRadiusFilter, onClose, run, threshold]);
 
   useEffect(() => {
-    const updateImages = async () => {
-      const url = updateUrl();
-      const display = await calculateBase64(url, true, threshold, true);
-      // change to shading with pwm when image has bevels
-      const changes: Record<string, number | string> | {} = lastBevelRadiusFilter
-        ? { 'data-pwm': 1, 'data-shading': 'true' }
-        : {};
-
-      handleFinish(image, url, display, changes);
-
-      progressCaller.popById('stamp-maker');
-      onClose();
-    };
-
-    if (progress === EXPORTING && imageRef.current?.isCached()) {
-      updateImages();
-    }
-  }, [image, isShading, lastBevelRadiusFilter, onClose, progress, threshold, updateUrl]);
-
-  useEffect(() => {
+    let active = true;
     const initialize = async () => {
-      const { clientHeight, clientWidth } = divRef.current!;
-      const {
-        blobUrl,
-        originalHeight: height,
-        originalWidth: width,
-      } = await preprocessByUrl(src, { isFullResolution: true });
-      const originalImage = await calculateBase64(blobUrl, isShading, threshold, false);
-      const initScale = Math.min(
-        1,
-        (clientWidth - IMAGE_PADDING * 2) / width,
-        (clientHeight - IMAGE_PADDING * 2) / height,
-      );
-      const imageX = Math.max(IMAGE_PADDING, (clientWidth - width * initScale) / 2);
-      const imageY = Math.max(IMAGE_PADDING, (clientHeight - height * initScale) / 2);
+      try {
+        const { clientHeight, clientWidth } = divRef.current!;
+        const {
+          blobUrl,
+          originalHeight: height,
+          originalWidth: width,
+        } = await preprocessByUrl(src, { isFullResolution: true });
+        const originalImage = await calculateBase64(blobUrl, isShading, threshold, false);
 
-      setFitScreenDimension({ scale: initScale, x: imageX, y: imageY });
-      setZoomScale(initScale);
+        if (!active) return;
 
-      stageRef.current!.position({ x: imageX, y: imageY });
-      stageRef.current!.scale({ x: initScale, y: initScale });
+        const initScale = Math.min(
+          1,
+          (clientWidth - IMAGE_PADDING * 2) / width,
+          (clientHeight - IMAGE_PADDING * 2) / height,
+        );
+        const imageX = Math.max(IMAGE_PADDING, (clientWidth - width * initScale) / 2);
+        const imageY = Math.max(IMAGE_PADDING, (clientHeight - height * initScale) / 2);
 
-      setImageSize({ height, width });
-      setDisplayImage(originalImage);
+        setFitScreenDimension({ scale: initScale, x: imageX, y: imageY });
+        setZoomScale(initScale);
 
-      progressCaller.popById('stamp-maker-init');
+        stageRef.current!.position({ x: imageX, y: imageY });
+        stageRef.current!.scale({ x: initScale, y: initScale });
+
+        setImageSize({ height, width });
+        setDisplayImage(originalImage);
+      } catch (error) {
+        if (active) {
+          reportImageEditError(error);
+          onClose();
+        }
+      } finally {
+        if (active) progressCaller.popById('stamp-maker-init');
+
+        active = false;
+      }
     };
 
     progressCaller.openNonstopProgress({ id: 'stamp-maker-init', message: langPhoto.processing });
 
-    setTimeout(initialize, 1000);
+    const timer = setTimeout(initialize, 1000);
 
     // update stage dimensions according parent div
     const stage = stageRef.current;
@@ -155,6 +167,11 @@ function UnmemorizedStampMakerPanel({ image, onClose, src }: Props): React.JSX.E
     observer.observe(divRef.current!);
 
     return () => {
+      clearTimeout(timer);
+
+      if (active) progressCaller.popById('stamp-maker-init');
+
+      active = false;
       observer.disconnect();
       resetState();
     };

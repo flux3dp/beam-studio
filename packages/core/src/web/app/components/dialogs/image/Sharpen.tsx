@@ -2,14 +2,12 @@ import React, { useId, useState } from 'react';
 
 import { InputNumber, Slider } from 'antd';
 
-import progressCaller from '@core/app/actions/progress-caller';
 import getOpenCV from '@core/helpers/api/open-cv';
-import imageEdit from '@core/helpers/image-edit';
 import useI18n from '@core/helpers/useI18n';
 
 import ImageEditComparePanel from './ImageEditComparePanel';
 import styles from './index.module.scss';
-import { useImageEdit } from './useImageEdit';
+import { useImageFilter } from './useImageFilter';
 
 interface Props {
   element: SVGImageElement;
@@ -21,44 +19,24 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
   const t = useI18n().beambox.photo_edit_panel;
   const [sharpness, setSharpness] = useState(0);
   const [sharpRadius, setSharpRadius] = useState(1);
-  const { calculateImageData, compareBase64, displayBase64, setState, state } = useImageEdit(element, src);
+  const { applyFilter, close, compareBase64, displayBase64, setState, state } = useImageFilter(
+    element,
+    src,
+    onClose,
+    'Sharpen Image',
+  );
   const hintId = useId();
 
-  const handleSharp = async (isPreview?: boolean): Promise<void> => {
-    progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
-
-    const { imageWidth, origWidth, previewSrc } = state;
+  const handleSharp = (isPreview: boolean) => {
+    const { imageWidth, origWidth } = state;
     const radius = isPreview ? Math.ceil(sharpRadius * (imageWidth / origWidth)) : sharpRadius;
+    const sharpen = async (url: string) => {
+      const blob = await getOpenCV().sharpen(url, sharpness, radius);
 
-    const imgBlobUrl = isPreview ? previewSrc : src;
+      return URL.createObjectURL(blob);
+    };
 
-    try {
-      let newImgUrl = imgBlobUrl;
-
-      if (radius * sharpness > 0) {
-        const blob = await getOpenCV().sharpen(imgBlobUrl, sharpness, radius);
-
-        newImgUrl = URL.createObjectURL(blob);
-      }
-
-      if (isPreview) {
-        setState({ displaySrc: newImgUrl });
-
-        return;
-      }
-
-      const result = await calculateImageData(newImgUrl);
-
-      imageEdit.addBatchCommand('Sharpen Image', element, {
-        origImage: newImgUrl,
-        'xlink:href': result,
-      });
-      onClose();
-    } catch (error) {
-      console.log('Error when sharpening image', error);
-    } finally {
-      progressCaller.popById('photo-edit-processing');
-    }
+    return applyFilter(isPreview, radius * sharpness > 0 ? sharpen : null);
   };
 
   // antd Slider does not forward aria props to its handle, so set them on the rendered handles (sharpness, radius)
@@ -134,7 +112,7 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
       contentHeight={280}
       contentWidth={330}
       displayBase64={displayBase64}
-      onClose={onClose}
+      onClose={close}
       onOk={() => handleSharp(false)}
       setState={setState}
       state={state}

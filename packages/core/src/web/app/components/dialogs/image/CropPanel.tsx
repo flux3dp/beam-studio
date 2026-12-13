@@ -4,13 +4,13 @@ import { Button, ConfigProvider, Modal } from 'antd';
 import Cropper from 'cropperjs';
 
 import constant from '@core/app/actions/beambox/constant';
-import progressCaller from '@core/app/actions/progress-caller';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import Select from '@core/app/widgets/AntdSelect';
 import calculateBase64 from '@core/helpers/image-edit-panel/calculate-base64';
 import handleFinish from '@core/helpers/image-edit-panel/handle-finish';
 import type { CropperDimension } from '@core/helpers/image-edit-panel/preprocess';
 import { preprocessByUrl } from '@core/helpers/image-edit-panel/preprocess';
+import { useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTask';
 import jimpHelper from '@core/helpers/jimp-helper';
 import useI18n from '@core/helpers/useI18n';
 
@@ -38,6 +38,7 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     beambox: { photo_edit_panel: t },
     global: tGlobal,
   } = useI18n();
+  const { cancel, run } = useImageEditTask(image, src);
   const cropperRef = useRef<Cropper>(null);
   const previewImageRef = useRef<HTMLImageElement>(null);
   const originalSizeRef = useRef({ height: 0, width: 0 });
@@ -58,7 +59,7 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     () => ({
       isFullColor: image.getAttribute('data-fullcolor') === '1',
       isShading: image.getAttribute('data-shading') === 'true',
-      threshold: Number.parseInt(image.getAttribute('data-threshold'), 10),
+      threshold: Number.parseInt(image.getAttribute('data-threshold') || '128', 10),
     }),
     [image],
   );
@@ -77,88 +78,102 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     width && height ? Math.max(0, Math.min((dialog.hostWidth - 16) / width, (dialog.hostHeight - 16) / height)) : 0;
   const aspectRatio = state.aspectRatio === 0 ? state.imgAspectRatio : state.aspectRatio;
 
-  const preprocess = async () => {
-    progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
-
-    const { blobUrl, dimension, originalHeight, originalWidth } = await preprocessByUrl(src);
-    const { height, width } = dimension;
-
-    originalSizeRef.current = { height: originalHeight, width: originalWidth };
-    historyRef.current.push({ blobUrl, dimension });
-
-    const displayBase64 = await calculateBase64(blobUrl, isShading, threshold, isFullColor);
-
-    setState({
-      aspectRatio: Number.NaN,
-      blobUrl,
-      displayBase64,
-      height,
-      imgAspectRatio: width / height,
-      width,
-    });
-    progressCaller.popById('photo-edit-processing');
-  };
-
-  const cleanUpHistory = () => {
-    for (let i = 0; i < historyRef.current.length; i += 1) {
-      const { blobUrl } = historyRef.current[i];
-
-      if (blobUrl !== src) {
-        URL.revokeObjectURL(blobUrl);
-      }
-    }
+  const close = () => {
+    cancel();
+    onClose();
   };
 
   useEffect(() => {
-    preprocess();
+    const entries: HistoryItem[] = [];
+
+    historyRef.current = entries;
+    setIsProcessing(false);
+    setIsFullFrame(true);
+    setCropSize(null);
+    setAnnouncedSize(null);
+    setState({
+      aspectRatio: Number.NaN,
+      blobUrl: src,
+      displayBase64: '',
+      height: 0,
+      imgAspectRatio: Number.NaN,
+      width: 0,
+    });
+
+    run(async (isCurrent) => {
+      const { blobUrl, dimension, originalHeight, originalWidth } = await preprocessByUrl(src);
+      const { height, width } = dimension;
+
+      try {
+        if (!isCurrent()) return;
+
+        const displayBase64 = await calculateBase64(blobUrl, isShading, threshold, isFullColor);
+
+        if (!isCurrent() || !displayBase64) return;
+
+        originalSizeRef.current = { height: originalHeight, width: originalWidth };
+        entries.push({ blobUrl, dimension });
+        setState({
+          aspectRatio: Number.NaN,
+          blobUrl,
+          displayBase64,
+          height,
+          imgAspectRatio: width / height,
+          width,
+        });
+      } finally {
+        if (!entries.length && blobUrl !== src) URL.revokeObjectURL(blobUrl);
+      }
+    });
 
     return () => {
-      cleanUpHistory();
+      for (const { blobUrl } of entries) {
+        if (blobUrl !== src) URL.revokeObjectURL(blobUrl);
+      }
     };
-    // eslint-disable-next-line hooks/exhaustive-deps
-  }, []);
+  }, [isFullColor, isShading, run, src, threshold]);
 
-  const getDimensionFromCropper = () => {
+  const getDimensionFromCropper = (): CropperDimension | null => {
     // A resize can be between destroying the old instance and the new ready event.
-    const cropData = (!session.current?.ready && session.current?.data) || cropperRef.current.getData();
+    const cropData = (!session.current?.ready && session.current?.data) || cropperRef.current?.getData();
     const previewImage = previewImageRef.current;
-    const x = Math.round(cropData.x);
-    const y = Math.round(cropData.y);
+
+    if (!cropData || !previewImage || !historyRef.current.length) return null;
+
+    const x = Math.max(0, Math.round(cropData.x));
+    const y = Math.max(0, Math.round(cropData.y));
     const width = Math.min(previewImage.naturalWidth - x, Math.round(cropData.width));
     const height = Math.min(previewImage.naturalHeight - y, Math.round(cropData.height));
 
-    return { height, width, x, y };
+    return width > 0 && height > 0 ? { height, width, x, y } : null;
   };
 
-  /** The crop rectangle in source-image pixels, as OK commits it (current box + staged crops) */
-  const getCommitRect = () => {
-    let { height, width, x, y } = getDimensionFromCropper();
+  /** The resized preview rounds each axis independently. Map the edges, including the last pixel. */
+  const getCommitRect = (box: CropperDimension) => {
     const { height: resizedH, width: resizedW } = historyRef.current[0].dimension;
     const { x: currentX, y: currentY } = historyRef.current[historyRef.current.length - 1].dimension;
     const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
-    const ratio = originalWidth > originalHeight ? originalWidth / resizedW : originalHeight / resizedH;
+    const mapX = (x: number) => Math.floor(((currentX + x) * originalWidth) / resizedW);
+    const mapY = (y: number) => Math.floor(((currentY + y) * originalHeight) / resizedH);
+    const x = mapX(box.x);
+    const y = mapY(box.y);
 
-    x += currentX;
-    y += currentY;
-    x = Math.floor(x * ratio);
-    y = Math.floor(y * ratio);
-    width = Math.floor(width * ratio);
-    height = Math.floor(height * ratio);
-
-    return { height, width, x, y };
+    return { height: mapY(box.y + box.height) - y, width: mapX(box.x + box.width) - x, x, y };
   };
 
   const updateCropInfo = (announce: boolean) => {
-    if (!cropperRef.current || !previewImageRef.current || historyRef.current.length === 0) return;
-
-    const { height: boxH, width: boxW, x: boxX, y: boxY } = getDimensionFromCropper();
+    const box = getDimensionFromCropper();
     const previewImage = previewImageRef.current;
+
+    if (!box || !previewImage) return;
+
+    const { height: boxH, width: boxW, x: boxX, y: boxY } = box;
 
     setIsFullFrame(
       boxX === 0 && boxY === 0 && boxW === previewImage.naturalWidth && boxH === previewImage.naturalHeight,
     );
 
-    const { height, width } = getCommitRect();
+    const { height, width } = getCommitRect(box);
     const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
     const elemW = Number.parseFloat(image.getAttribute('width') ?? '');
     const elemH = Number.parseFloat(image.getAttribute('height') ?? '');
@@ -218,104 +233,100 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     });
   };
 
-  const handleComplete = async () => {
-    if (!cropperRef.current) {
-      return;
-    }
-
-    const { height, width, x, y } = getCommitRect();
-    const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
-
-    if (width === originalWidth && height === originalHeight) {
-      onClose();
-
-      return;
-    }
-
-    progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
-
-    const result = await jimpHelper.cropImage(src, x, y, width, height);
-    const base64 = await calculateBase64(result, isShading, threshold, isFullColor);
-    const elemW = Number.parseFloat(image.getAttribute('width'));
-    const elemH = Number.parseFloat(image.getAttribute('height'));
-    const newX = Number.parseFloat(image.getAttribute('x')) + (x / originalWidth) * elemW;
-    const newY = Number.parseFloat(image.getAttribute('y')) + (y / originalHeight) * elemH;
-    const newWidth = (elemW * width) / originalWidth;
-    const newHeight = (elemH * height) / originalHeight;
-
-    handleFinish(image, result, base64, { height: newHeight, width: newWidth, x: newX, y: newY });
-    progressCaller.popById('photo-edit-processing');
-    onClose();
-  };
-
   const { blobUrl } = state;
-  const handleApply = async () => {
-    if (!cropperRef.current) {
+
+  const crop = (commit: boolean) => {
+    const box = getDimensionFromCropper();
+
+    if (!box || isProcessing) return;
+
+    const { height, width, x, y } = commit ? getCommitRect(box) : box;
+    const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
+    const { dimension } = historyRef.current[historyRef.current.length - 1];
+
+    if (commit && width === originalWidth && height === originalHeight) {
+      close();
+
       return;
     }
 
-    const { height, width, x, y } = getDimensionFromCropper();
-    const previewImage = previewImageRef.current;
+    if (!commit && width === dimension.width && height === dimension.height) return;
 
-    if (x === 0 && y === 0 && width === previewImage.naturalWidth && height === previewImage.naturalHeight) {
-      return;
-    }
+    return run(async (isCurrent) => {
+      setIsProcessing(true);
 
-    setIsProcessing(true);
-    progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
+      let result: null | string = null;
 
-    try {
-      const result = await jimpHelper.cropImage(blobUrl, x, y, width, height);
+      try {
+        result = await jimpHelper.cropImage(commit ? src : blobUrl, x, y, width, height);
 
-      if (result) {
+        if (!result) throw new Error('Empty crop result');
+
+        if (!isCurrent()) return;
+
         const displayBase64 = await calculateBase64(result, isShading, threshold, isFullColor);
-        const { dimension } = historyRef.current[historyRef.current.length - 1];
 
-        historyRef.current.push({
-          blobUrl: result,
-          dimension: {
-            height,
-            width,
-            x: dimension.x + x,
-            y: dimension.y + y,
-          },
-        });
-        // the new working image restarts the cropper unconstrained, so show Free
-        setState((prev) => ({ ...prev, aspectRatio: Number.NaN, blobUrl: result, displayBase64, height, width }));
+        if (!isCurrent() || !displayBase64) return;
+
+        if (commit) {
+          const elemW = Number.parseFloat(image.getAttribute('width') ?? '');
+          const elemH = Number.parseFloat(image.getAttribute('height') ?? '');
+          const newX = Number.parseFloat(image.getAttribute('x') ?? '0') + (x * elemW) / originalWidth;
+          const newY = Number.parseFloat(image.getAttribute('y') ?? '0') + (y * elemH) / originalHeight;
+
+          if (!(elemW > 0 && elemH > 0) || !Number.isFinite(newX) || !Number.isFinite(newY)) return;
+
+          handleFinish(image, result, displayBase64, {
+            height: (elemH * height) / originalHeight,
+            width: (elemW * width) / originalWidth,
+            x: newX,
+            y: newY,
+          });
+          result = null; // the document and its history now own this URL
+          close();
+        } else {
+          const next = result;
+
+          historyRef.current.push({
+            blobUrl: next,
+            dimension: { height, width, x: dimension.x + x, y: dimension.y + y },
+          });
+          result = null; // the working history now owns this URL
+          setState((prev) => ({ ...prev, aspectRatio: Number.NaN, blobUrl: next, displayBase64, height, width }));
+        }
+      } finally {
+        if (result && result !== src && result !== blobUrl) URL.revokeObjectURL(result);
+
+        if (isCurrent()) setIsProcessing(false);
       }
-    } catch (error) {
-      console.error('Failed to crop image', error);
-    } finally {
-      progressCaller.popById('photo-edit-processing');
-      setIsProcessing(false);
-    }
+    });
   };
 
-  const handleUndo = async () => {
-    if (historyRef.current.length === 1) {
-      return;
-    }
+  const handleUndo = () => {
+    const previous = historyRef.current.at(-2);
 
-    setIsProcessing(true);
-    progressCaller.openNonstopProgress({ id: 'photo-edit-processing', message: t.processing });
+    if (!previous || isProcessing) return;
 
-    try {
-      const { blobUrl: currentUrl } = historyRef.current.pop();
+    return run(async (isCurrent) => {
+      setIsProcessing(true);
 
-      URL.revokeObjectURL(currentUrl);
+      try {
+        const { blobUrl: newUrl, dimension } = previous;
+        const { height, width } = dimension;
+        const displayBase64 = await calculateBase64(newUrl, isShading, threshold, isFullColor);
 
-      const { blobUrl: newUrl, dimension } = historyRef.current[historyRef.current.length - 1];
-      const { height, width } = dimension;
-      const displayBase64 = await calculateBase64(newUrl, isShading, threshold, isFullColor);
+        if (!isCurrent() || !displayBase64) return;
 
-      // the restored working image restarts the cropper unconstrained, so show Free
-      setState((prev) => ({ ...prev, aspectRatio: Number.NaN, blobUrl: newUrl, displayBase64, height, width }));
-    } catch (error) {
-      console.error('Failed to undo crop', error);
-    } finally {
-      progressCaller.popById('photo-edit-processing');
-      setIsProcessing(false);
-    }
+        // Keep the working entry usable if restoring its predecessor fails.
+        const removed = historyRef.current.pop();
+
+        if (removed && removed.blobUrl !== src) URL.revokeObjectURL(removed.blobUrl);
+
+        setState((prev) => ({ ...prev, aspectRatio: Number.NaN, blobUrl: newUrl, displayBase64, height, width }));
+      } finally {
+        if (isCurrent()) setIsProcessing(false);
+      }
+    });
   };
 
   useLayoutEffect(() => {
@@ -363,15 +374,15 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
         centered
         className={styles.dialog}
         footer={[
-          <Button key="cancel" onClick={onClose}>
+          <Button key="cancel" onClick={close}>
             {tGlobal.cancel}
           </Button>,
-          <Button key="ok" onClick={handleComplete} type="primary">
+          <Button disabled={isProcessing} key="ok" onClick={() => crop(true)} type="primary">
             {tGlobal.ok}
           </Button>,
         ]}
         maskClosable={false}
-        onCancel={onClose}
+        onCancel={close}
         open
         styles={{ content: { height: dialog.height } }}
         title={t.crop}
@@ -381,7 +392,7 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
           <Button disabled={isProcessing || historyRef.current.length <= 1} onClick={handleUndo}>
             {t.undo_crop}
           </Button>
-          <Button disabled={isProcessing || isFullFrame} onClick={handleApply}>
+          <Button disabled={isProcessing || isFullFrame} onClick={() => crop(false)}>
             {t.crop_and_continue}
           </Button>
         </div>
