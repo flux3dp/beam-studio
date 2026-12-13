@@ -3,6 +3,8 @@ import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { getLayerGroupDisplayName } from '@core/app/svgedit/layer/layerNames';
+import { curveBounds } from '@core/app/svgedit/text/curve/bounds';
+import { outlineGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
 
 import { hasPreviewPower, isPrintLayer } from '../previewLayer';
 
@@ -16,7 +18,8 @@ const svgNS = 'http://www.w3.org/2000/svg';
 const serializer = new XMLSerializer();
 
 function includeBounds(el: SVGGraphicsElement, transform: DOMMatrix, box: Bounds) {
-  const { height, width, x, y } = el.getBBox();
+  const { height, width, x, y } =
+    el.localName === 'text' && el.hasAttribute('data-textpath') ? curveBounds(el as SVGTextElement) : el.getBBox();
 
   for (const px of [x, x + width]) {
     for (const py of [y, y + height]) {
@@ -147,7 +150,9 @@ export async function snapshot(signal: AbortSignal) {
     for (const item of elements) {
       if (performance.now() - start >= 6) {
         await new Promise<void>((resolve) => setTimeout(resolve, 0));
-        signal.throwIfAborted();
+
+        if (signal.aborted) throw signal.reason ?? new DOMException('Cancelled', 'AbortError');
+
         start = performance.now();
       }
 
@@ -163,7 +168,10 @@ export async function snapshot(signal: AbortSignal) {
       const filled =
         style.fill !== 'none' && Number.parseFloat(style.fillOpacity) !== 0 && !/^rgba\(.+, 0\)$/.test(style.fill);
 
-      if (item.matches(dashShapes) && !filled && (style.stroke === 'none' || Number(style.strokeOpacity) === 0)) {
+      const isText = item.localName === 'text';
+      const vector = isText || item.matches(dashShapes);
+
+      if (vector && !filled && (style.stroke === 'none' || Number(style.strokeOpacity) === 0)) {
         continue;
       }
 
@@ -186,29 +194,38 @@ export async function snapshot(signal: AbortSignal) {
         presetName = layer.getAttribute('data-configName') ?? '';
       }
 
-      const outline =
-        !scoreLayer &&
-        item.matches(dashShapes) &&
-        !filled &&
-        style.strokeDasharray === 'none' &&
-        config?.preset !== 'engraving';
-      let score = false;
+      const cutCandidate =
+        !scoreLayer && vector && !filled && style.strokeDasharray === 'none' && config?.preset !== 'engraving';
+      let path = '';
+      let textureSource = item;
 
-      if (outline) {
+      if (cutCandidate && isText && !print) {
+        try {
+          path = await outlineGlyphs(item, signal);
+        } catch {
+          // Missing fonts and unsupported layouts still get the original text texture.
+        }
+
+        if (signal.aborted) throw signal.reason ?? new DOMException('Cancelled', 'AbortError');
+
+        if (path) {
+          textureSource = document.createElementNS(svgNS, 'path');
+          textureSource.setAttribute('d', path);
+        }
+      } else if (cutCandidate && !isText) {
+        path = shapePath(item);
+      }
+
+      if (path) {
         const { a, b, c, d, e, f } = transform;
         const toMm = [a, b, c, d, e, f].map((value) => value / dpmm) as Matrix;
 
-        const path = shapePath(item);
-
-        // An open score is visible on polished stock too. Keep the path for the
-        // worker, which also recognises contours closed by coincident endpoints.
-        score = !/[zZ]/.test(path);
         outlines.push({ d: path, layer: name, matrix: toMm, sourceId: item.id || undefined });
       }
 
       includeBounds(item, transform, bounds);
 
-      const xml = textureElement(item, transform, color, filled, style, guides);
+      const xml = textureElement(textureSource, transform, color, filled, style, guides);
 
       bytes += xml.length;
 
@@ -220,7 +237,8 @@ export async function snapshot(signal: AbortSignal) {
       art.push(part);
 
       if (print) printing = true;
-      else if (!outline || score) marks.push(part);
+      // Open scores stay visible on polished stock. Closed glyphs only cut.
+      else if (!/[zZ]/.test(path)) marks.push(part);
     }
   }
 

@@ -41,6 +41,47 @@ describe('design and preview', () => {
     cy.get('#power-mark').should('exist');
   });
 
+  it('cuts straight and curved text with inner counters and keeps filled text on the surface', () => {
+    openEditor();
+    cy.get('#svgcontent > g.layer')
+      .first()
+      .then(({ 0: layer }) => {
+        const font =
+          'fill="none" stroke="#333" font-family="Montserrat" font-size="350" font-postscript="Montserrat-Medium"';
+
+        layer.setAttribute('data-strength', '40');
+        layer.setAttribute('data-configName', 'acrylic_5mm_cutting');
+        layer.insertAdjacentHTML(
+          'beforeend',
+          '<rect x="300" y="350" width="1900" height="1100" stroke="#333" fill="none"/>' +
+            '<text id="straight" ' +
+            font +
+            '><tspan x="825" y="750">O</tspan></text>' +
+            '<g data-textpath-g="1" transform="matrix(1.2 0 0 1.08 120 20)">' +
+            '<path id="guide" display="none" d="M150 1230Q1010 680 1700 1230"/>' +
+            '<text id="bent" data-textpath="1" text-anchor="middle" ' +
+            font +
+            '>' +
+            '<textPath href="#guide" startOffset="50%">O</textPath></text></g>',
+        );
+      });
+    cy.get('#topbar-path-preview').click();
+    cy.get('#preview-thickness').should('be.enabled');
+    cy.get('#preview-engraving-relief').should('not.exist');
+    // There is one stock piece and one island in each O.
+    cy.get('#preview-piece').click({ force: true });
+    cy.get('.ant-select-dropdown:visible .ant-select-item-option').should('have.length', 3);
+    cy.get('#topbar-design').click();
+    cy.get('#bent textPath').should('have.attr', 'href', '#guide');
+    cy.get('#bent').invoke('attr', 'fill', '#333');
+    cy.get('#topbar-path-preview').click();
+    cy.get('#preview-thickness').should('be.enabled');
+    cy.get('#preview-engraving-relief').should('exist');
+    cy.get('#preview-piece').click({ force: true });
+    cy.get('.ant-select-dropdown:visible .ant-select-item-option').should('have.length', 2);
+    cy.get('#topbar-design').click();
+  });
+
   it('shows reversible relief for filled artwork and skips a cut-only outline', () => {
     openEditor();
     cy.clickToolBtn('Rectangle');

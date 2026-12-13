@@ -1,4 +1,9 @@
+import { outlineGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
+
+import { closedContours, makeShapes } from './geometry';
 import { snapshot } from './snapshot';
+
+jest.mock('@core/app/svgedit/text/outlineGlyphs', () => ({ outlineGlyphs: jest.fn() }));
 
 const read = () => snapshot(new AbortController().signal);
 const markup = (blob: Blob) =>
@@ -13,6 +18,7 @@ const markup = (blob: Blob) =>
 const fromMatrix = DOMMatrix.fromMatrix;
 
 beforeEach(() => {
+  jest.mocked(outlineGlyphs).mockReset();
   DOMMatrix.fromMatrix = () => {
     const matrix = new DOMMatrix();
 
@@ -83,3 +89,89 @@ it.each(['5', '7', '-1', '8', '9'])(
     expect(result.engraving).toBeUndefined();
   },
 );
+
+const makeStroke = () => {
+  const label = document.querySelector('text')!;
+
+  label.id = 'letter';
+  label.style.cssText = 'fill:none; stroke:#333; stroke-opacity:1; stroke-dasharray:none';
+
+  return label;
+};
+
+it.each(['tspan', 'textPath'])('cuts a stroked %s with a counter without engraving a second copy', async (tag) => {
+  const label = makeStroke();
+
+  if (tag === 'tspan') label.innerHTML = '<tspan x="0" y="20">O</tspan>';
+
+  const before = document.body.innerHTML;
+
+  jest.mocked(outlineGlyphs).mockResolvedValue('M0 0H60V20H0Z M5 5H55V15H5Z');
+
+  const result = await read();
+
+  expect(result.outlines).toHaveLength(1);
+  expect(result.outlines[0]).toMatchObject({ matrix: [0.1, 0, 0, 0.1, 0, 0], sourceId: 'letter' });
+  expect(makeShapes(closedContours(result.outlines))[0].holes).toHaveLength(1);
+  expect(result.engraving).toBeUndefined();
+  expect(await markup(result.texture)).not.toContain('<text');
+  expect(document.body.innerHTML).toBe(before);
+});
+
+it.each(['score', 'engraving', 'dashed', 'filled', 'print', 'zero'])(
+  'does not outline text for %s artwork',
+  async (kind) => {
+    const label = makeStroke();
+    const layer = label.parentElement!;
+
+    if (kind === 'score') layer.setAttribute('data-template-score', '1');
+
+    if (kind === 'engraving') layer.setAttribute('data-configName', 'wood_engraving');
+
+    if (kind === 'dashed') label.style.strokeDasharray = '5 3';
+
+    if (kind === 'filled') label.style.fill = '#333';
+
+    if (kind === 'print') layer.setAttribute('data-module', '5');
+
+    if (kind === 'zero') layer.setAttribute('data-strength', '0');
+
+    if (kind === 'zero') {
+      await expect(read()).rejects.toThrow('Missing artwork');
+    } else {
+      const result = await read();
+
+      expect(result.outlines).toHaveLength(0);
+      expect(!!result.engraving).toBe(kind !== 'print');
+    }
+
+    expect(outlineGlyphs).not.toHaveBeenCalled();
+  },
+);
+
+it('keeps open glyph strokes and falls back to the label for a missing font', async () => {
+  makeStroke();
+  jest.mocked(outlineGlyphs).mockResolvedValueOnce('M0 0L5 10').mockRejectedValueOnce(new Error('Missing font'));
+
+  const open = await read();
+
+  expect(closedContours(open.outlines)).toHaveLength(0);
+  expect(open.engraving).toBeDefined();
+
+  const missing = await read();
+
+  expect(missing.outlines).toHaveLength(0);
+  expect(await markup(missing.engraving!)).toContain('<textPath');
+});
+
+it('propagates cancellation during font resolution', async () => {
+  makeStroke();
+
+  const controller = new AbortController();
+
+  jest.mocked(outlineGlyphs).mockImplementation(async () => {
+    controller.abort();
+    throw controller.signal.reason;
+  });
+  await expect(snapshot(controller.signal)).rejects.toHaveProperty('name', 'AbortError');
+});

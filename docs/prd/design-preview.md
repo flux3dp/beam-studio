@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented locally on simon. Canvas navigation and acrylic checked in Chrome and Cypress Electron on 2026-12-13. Zero-power layer filtering verified in Chrome and Cypress Electron. Physical validation pending |
+| Status | Implemented locally on simon. Canvas navigation and acrylic checked in Chrome and Cypress Electron on 2026-12-13. Zero-power layer filtering and closed glyph cuts verified in Chrome and Cypress Electron on 2026-12-14. Physical validation pending |
 | Author | Codex for Simon |
 | Created | 2026-12-12 |
 | Target product | Beam Studio desktop and web, non-phone editor |
@@ -35,9 +35,14 @@ Make the edit/inspect boundary visible. Reuse artwork coordinates and provide a 
 9. Choose Acrylic in 3D. Orbit to see glossy reflections. Select a black or colored sample, then vary transparency from 0 to 100%. At maximum, show untinted clear stock with visible edges, reflections and background transmission. Keep engraving frosted white on every acrylic color with or without relief. Layer colors can temporarily override marks. Preserve the choices per canvas within this preview session. Returning to Design does not modify layer output settings.
 10. In Design, set a layer containing a large cut and a filled mark to 0% power. Enter 3D. With only this layer, show the existing empty canvas message. With a second powered layer, show only its material, dimensions, cuts, layers and relief. Text on that second layer must still follow the first layer’s path even after the guide is hidden. Return to Design, raise power above zero and reopen 3D to restore the original geometry. Assembly must omit zero-power parts and surface marks too.
 
+11. Inside a cut rectangle place unfilled straight and curved O labels with a visible stroke. Enter 3D. Both labels with accessible fonts cut through the stock and retain counter islands. A filled label, a dedicated score layer, an engraving preset, a dashed stroke or print must not add letter cuts. A missing font must not block preview or introduce a guessed cut.
+
 - Pause Paths in the first segment or exactly at a boundary. Send the remainder from the interpolated point, skipping zero-duration records. Reject unresolved targets. During a delayed GCode conversion, repeated presses and canvas switches stay blocked through completion or failure.
 
 ## Must not change
+
+- `app/svgedit/warp/outlineText.ts` → Warp scene capture — preserve strict plain-span eligibility and reject unsupported layouts before looking up a font.
+- `ObjectPreview/snapshot.ts` → ObjectPreview — preserve visible layer and preset rules, open scores, camera bounds and cancellation. Leave the live file and history unchanged.
 
 - `helpers/path-preview/draw-commands/GcodePreview.js` → `PathPreview.tsx` — keep machine coordinates and arrival vertices for both timeline display and remaining jobs. Preserve whole-job sends at zero.
 
@@ -78,6 +83,8 @@ Paths below are relative to `packages/core/src/web/app/components/beambox/` unle
 
 ## Design
 
+Resolve eligible stroked text with the local fontkit layout used by text conversion. Measure live glyph positions and apply the full canvas-relative transform once. Send contours to the existing cut classifier in millimeters. Keep the texture for layer colors, omit closed outlines from the engraving mask and retain visible marks if font resolution fails. Check scenario 11 with compound glyphs, transformed guides, a zero-power guide layer and a missing font.
+
 Read explicit numeric zero from `data-strength` before walking laser geometry, picking stock or allocating textures. Missing or blank legacy values keep existing behavior. Print and UV modules use ink controls and may carry an unused power value. Resolve local text paths into geometry-only definitions on the detached texture so a reference provides layout without generating a separate cut. Keep the original layer order when assigning assembly identifiers. An incomplete kit falls back to its remaining eligible outlines.
 
 Use the existing ordered canvas registry and layer manager. Remount task and model work by stable canvas ID. Retain only small appearance values in the preview shell, never a previous canvas's GPU resources, camera result or job. Treat names as display text. Empty or muted canvases do not start an export. Use a separate preview navigation entry point while normal edit commands stay disabled. Fit the path view below the measured navigation height, including wrapped controls. On return to Design, keep the last displayed canvas.
@@ -115,6 +122,8 @@ Land the mode shell and visual hierarchy together with the local preview, tests 
 Complex clipping paths, symbol instances and substituted fonts may differ from the exporter. Independent marks outside every cut outline are clipped to the previewed pieces. Open a real task in Paths to inspect them. Cut intent is inferred. A closed score can look like a cut. Mark this in the inspector. Model coverage and glare affect camera estimates. Retain a design-only fallback and avoid claims of actual cut quality. Evaluate additional stock finishes after physical comparisons.
 
 ## Test plan
+
+For scenario 11 run `ObjectPreview/snapshot.spec.ts` and `apps/web/cypress/e2e/top-bar/design-preview.spec.ts`. The stock and two outlined Montserrat O labels produced three pieces in Electron. Filling the curved label left two pieces and a relief mask. Chrome 159 produced five pieces for four unfilled O labels inside one rectangle, with no engraving mask. A baseline-aligned label, a missing font and plain SVG text were checked separately. Missing font data retains the visible mark without guessing a contour.
 
 For scenario 10 exercise decimal zero, missing power, ink modules, a mixed canvas, a partial kit, hidden text guides and restoration at positive power in unit tests and the editor.
 
