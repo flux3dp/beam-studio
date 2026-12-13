@@ -50,7 +50,9 @@ export type ObservationSource = 'discovery' | 'monitor';
 
 export interface Observation {
   error?: string[];
+  lastAlive?: number;
   prog?: number;
+  serial?: string;
   session?: number;
   st_id: number;
 }
@@ -59,11 +61,13 @@ interface ObservedRun {
   acceptedAt: number;
   errorLabel?: string;
   id: string;
+  lastDiscoveryAt: number;
   lastObservedAt: number;
   lastPersistedAt: number;
   progress?: number;
   release: () => void;
   seenActiveBy: Set<ObservationSource>;
+  serial: string;
   session?: number;
   startedAt?: number;
   status: JobStatus;
@@ -137,29 +141,49 @@ export const observe = (uuid: string, observation: Observation, source: Observat
   runs.forEach((run) => {
     if (run.uuid !== uuid) return;
 
-    const { prog, session, st_id: stId } = observation;
+    const { lastAlive, prog, serial, session, st_id: stId } = observation;
 
-    if (!isAnswering(stId)) return;
+    if (!Number.isFinite(stId) || !isAnswering(stId)) return;
+
+    if (source === 'discovery') {
+      // register and periodic list updates replay cached entries, even when only another machine changed.
+      if (lastAlive === undefined || !Number.isFinite(lastAlive) || lastAlive <= run.lastDiscoveryAt) return;
+
+      run.lastDiscoveryAt = lastAlive;
+    }
+
+    if (
+      (run.serial && serial && serial !== run.serial) ||
+      (run.session !== undefined && session !== undefined && session !== run.session)
+    ) {
+      void finish(run, 'disconnected', 'unobserved-end');
+
+      return;
+    }
+
+    const seenActive = run.seenActiveBy.has(source);
+
+    if ((stId === S.COMPLETED || stId === S.ABORTED) && !seenActive) {
+      // A repeated result from before Start must neither finish the run nor keep it pending forever.
+      if (!run.seenActiveBy.size && now - run.acceptedAt > START_GRACE_MS) {
+        void finish(run, 'disconnected', 'unobserved-end');
+      }
+
+      return;
+    }
 
     run.lastObservedAt = now;
 
     if (typeof prog === 'number') run.progress = prog;
 
-    const seenActive = run.seenActiveBy.has(source);
-
     if (ACTIVE_STATES.has(stId) || PAUSED_STATES.has(stId) || ERROR_STATES.has(stId)) {
-      if (run.session !== undefined && session !== undefined && session !== run.session) {
-        void finish(run, 'disconnected', 'unobserved-end');
-
-        return;
-      }
-
       if (session !== undefined) run.session = session;
 
       run.seenActiveBy.add(source);
 
       if (ERROR_STATES.has(stId)) {
-        run.errorLabel = observation.error?.join(' ') || 'ERROR';
+        run.errorLabel =
+          (Array.isArray(observation.error) ? observation.error.join(' ') : observation.error) || 'ERROR';
 
         return;
       }
@@ -178,13 +202,13 @@ export const observe = (uuid: string, observation: Observation, source: Observat
     }
 
     if (stId === S.COMPLETED) {
-      if (seenActive) void finish(run, 'completed');
+      void finish(run, 'completed');
 
       return;
     }
 
     if (stId === S.ABORTED) {
-      if (seenActive) void finish(run, run.errorLabel ? 'failed' : 'aborted');
+      void finish(run, run.errorLabel ? 'failed' : 'aborted');
 
       return;
     }
@@ -195,8 +219,8 @@ export const observe = (uuid: string, observation: Observation, source: Observat
 };
 
 const onDiscovered = (devices: IDeviceInfo[]): void => {
-  devices.forEach(({ st_id, st_prog, uuid }) => {
-    if (typeof st_id === 'number') observe(uuid, { prog: st_prog, st_id }, 'discovery');
+  devices.forEach(({ lastAlive, serial, st_id, st_prog, uuid }) => {
+    observe(uuid, { lastAlive, prog: st_prog, serial, st_id }, 'discovery');
   });
 };
 
@@ -233,17 +257,28 @@ export const startObserving = (record: JobRecord, release: () => void = () => {}
 
   const now = Date.now();
 
-  markObserved(record.id, true);
-  runs.set(record.id, {
+  const next: ObservedRun = {
     acceptedAt: record.sentAt ?? now,
     id: record.id,
+    lastDiscoveryAt: record.sentAt ?? now,
     lastObservedAt: now,
     lastPersistedAt: now,
     release,
     seenActiveBy: new Set(),
+    serial: record.machine.serial,
     status: record.status,
     uuid: record.machine.uuid,
-  });
+  };
+
+  markObserved(record.id, true);
+  runs.set(record.id, next);
+
+  // One machine runs one job. A previous run with no observed end cannot inherit the next result.
+  for (const run of runs.values()) {
+    if (run === next || (run.uuid !== next.uuid && (!next.serial || run.serial !== next.serial))) continue;
+
+    void finish(run.acceptedAt > next.acceptedAt ? next : run, 'disconnected', 'unobserved-end');
+  }
 
   unregisterDiscovery ??= discoverManager.register('job-history-observer', onDiscovered);
   watchdog ??= setInterval(checkLost, WATCHDOG_MS);

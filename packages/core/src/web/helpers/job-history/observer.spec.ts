@@ -37,7 +37,8 @@ const accepted = async (overrides: Partial<JobRecord> = {}): Promise<JobRecord> 
   return record;
 };
 
-const discovered = (st_id: number, st_prog?: number) => mockDiscoveryListener?.([{ st_id, st_prog, uuid: UUID }]);
+const discovered = (st_id: number, st_prog?: number, lastAlive = Date.now()) =>
+  mockDiscoveryListener?.([{ lastAlive, st_id, st_prog, uuid: UUID }]);
 
 describe('job run observer', () => {
   beforeEach(() => {
@@ -94,11 +95,100 @@ describe('job run observer', () => {
 
   test('discovery follows the run once the Dashboard is closed', async () => {
     startObserving(await accepted());
+    jest.setSystemTime(T0 + 1_000);
     discovered(RUNNING, 0.5);
+    jest.setSystemTime(T0 + 2_000);
     discovered(ABORTED);
     await settle();
 
     expect(await getRecord('HOST-run')).toMatchObject({ lastProgress: 0.5, status: 'aborted' });
+  });
+
+  test('registering against a cached list cannot make the previous job count as this one', async () => {
+    startObserving(await accepted());
+    jest.setSystemTime(T0 + 1_000);
+    discovered(RUNNING, 0.9, T0 - 100);
+    discovered(COMPLETED, 1);
+    await settle();
+    expect(await getRecord('HOST-run')).toMatchObject({ status: 'sending' });
+
+    jest.setSystemTime(T0 + START_GRACE_MS + 1);
+    discovered(COMPLETED, 1);
+    await settle();
+    expect(await getRecord('HOST-run')).toMatchObject({ status: 'disconnected', unknownReason: 'unobserved-end' });
+  });
+
+  test('only fresh discovery messages can advance the run or extend the watchdog', async () => {
+    startObserving(await accepted());
+    jest.setSystemTime(T0 + 1_000);
+    discovered(RUNNING, 0.3);
+    jest.setSystemTime(T0 + 40_000);
+    discovered(RUNNING, 0.3, T0 + 1_000);
+    discovered(COMPLETED, 1, T0 + 500);
+    await jest.advanceTimersByTimeAsync(30_000);
+    await settle();
+    expect(await getRecord('HOST-run')).toMatchObject({
+      lastProgress: 0.3,
+      lastSeenAt: T0 + 1_000,
+      status: 'disconnected',
+      unknownReason: 'connection-lost',
+    });
+  });
+
+  test.each([COMPLETED, ABORTED])(
+    'a terminal result for another session (%i) cannot complete this run',
+    async (st_id) => {
+      startObserving(await accepted());
+      observe(UUID, { prog: 0.3, session: 7, st_id: RUNNING }, 'monitor');
+      jest.setSystemTime(T0 + 2_000);
+      observe(UUID, { prog: 1, session: 8, st_id }, 'monitor');
+      await settle();
+      expect(await getRecord('HOST-run')).toMatchObject({
+        lastProgress: 0.3,
+        lastSeenAt: T0,
+        status: 'disconnected',
+        unknownReason: 'unobserved-end',
+      });
+    },
+  );
+
+  test('an accepted second start on the same machine takes over observation without crediting the first', async () => {
+    startObserving(await accepted());
+    observe(UUID, { prog: 0.25, st_id: RUNNING }, 'monitor');
+    jest.setSystemTime(T0 + 1_000);
+    startObserving(await accepted({ id: 'HOST-next', sentAt: T0 + 1_000 }));
+    observe(UUID, { prog: 0.75, st_id: RUNNING }, 'monitor');
+    observe(UUID, { prog: 1, st_id: COMPLETED }, 'monitor');
+    await settle();
+    expect(await getRecord('HOST-run')).toMatchObject({
+      lastProgress: 0.25,
+      status: 'disconnected',
+      unknownReason: 'unobserved-end',
+    });
+    expect(await getRecord('HOST-next')).toMatchObject({ status: 'completed' });
+  });
+
+  test('delayed publication cannot displace the newer run or disturb another machine', async () => {
+    jest.setSystemTime(T0 + 1_000);
+    startObserving(await accepted({ id: 'HOST-next', sentAt: T0 + 1_000 }));
+    startObserving(await accepted({ id: 'HOST-other', machine: { ...makeRecord().machine, serial: 'B', uuid: 'B' } }));
+    startObserving(await accepted());
+    observe(UUID, { st_id: RUNNING }, 'monitor');
+    observe(UUID, { st_id: COMPLETED }, 'monitor');
+    await settle();
+    expect(await getRecord('HOST-run')).toMatchObject({ status: 'disconnected' });
+    expect(await getRecord('HOST-next')).toMatchObject({ status: 'completed' });
+    expect(await getRecord('HOST-other')).toMatchObject({ status: 'sending' });
+  });
+
+  test('a reused UUID with a different serial cannot report completion for the original machine', async () => {
+    startObserving(await accepted());
+    jest.setSystemTime(T0 + 1_000);
+    discovered(RUNNING, 0.4);
+    jest.setSystemTime(T0 + 2_000);
+    mockDiscoveryListener?.([{ lastAlive: Date.now(), serial: 'B', st_id: COMPLETED, uuid: UUID }]);
+    await settle();
+    expect(await getRecord('HOST-run')).toMatchObject({ lastProgress: 0.4, status: 'disconnected' });
   });
 
   test('an alarm on this run followed by the abort is a failure, a plain abort is Stopped', async () => {
