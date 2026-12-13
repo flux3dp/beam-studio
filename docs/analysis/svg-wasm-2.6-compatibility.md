@@ -1,0 +1,53 @@
+# SVG 2.6.0 import compatibility
+
+This inventory covers **2D SVG import** in Beam Studio. The dry run stops at the compatibility decision. It does not assume that FLUXGhost will accept a document or render it correctly. Preview, printing and STL generation have their own limits.
+
+## W3C SVG 1.1, second edition
+
+[Reproduction steps and corpus checksum](../../tools/svg-preprocessing/README.md#svg-11-import-coverage). Both runs use the same 526 files. The shared preflight strips scripts, interactive handlers and animation. Static labels such as test descriptions and version numbers count as text. The suite includes files designed to exercise invalid input and features outside the editor.
+
+| Inputs | 2.5 local | 2.6 local | Compatibility | Empty | Native text objects | Isolated effect rasters | Skipped image elements |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Supplied images and CSS | 342 | 506 | 19 | 1 | 3,339 | 65 files | 4 in 3 files |
+| SVG alone | 352 | 506 | 19 | 1 | 3,339 | 50 files | 237 in 50 files |
+
+The 2.5 baseline supplied images only. The local set gained 164 documents with assets and did not lose any of the 342. The two 2.6 runs route the same files locally, but the content is different. They produce 98 versus 57 bitmaps. A broken link is reported once per distinct displayed path, with credentials and query parameters removed. Repeated placements still count separately. External use trees are skipped. The optional archive reader and simulated CORS host exercise explicitly supplied assets. Opening a web File does not grant access to its siblings. Desktop reads are limited to the selected SVG directory tree after resolving symlinks.
+
+In Chrome, import without a reachable FLUXGhost, check nonempty canvas content, text and bitmap counts, local clip links and undo. Reuse unchanged results between runs and retest linked assets and filters in each configuration. Thirteen focused pixel comparisons include nested clip/use/symbol, CSS and a simple path label. A separate pattern fixture checks stripe transitions, blurred alpha, bitmap position and an independent vector stroke. The suite-wide check measures import, not conformance or visual identity. Compare the original before cutting when a font was substituted, text was split, or the artwork mixes overlapping bitmap and vector layers.
+
+At 480 × 360, a pixel counts if an RGB channel differs by more than 24. Among 408 local documents with supplied resources and no bitmap output, the median difference was 0.70% against Chrome decoding the unmodified SVG and 8.92% against the W3C PNG. Against Chrome 248 were within 1% and 11 differed by more than 10%. Using the explicit fallback color for zero-sized patterns reduced pservers-pattern-03-f from 70,840 to 1,641 differing pixels. The direct SVG image decoder cannot fetch linked CSS and does not run scripts. Labels, viewport fitting, font substitution and separating fills from strokes affect the comparison as well. The other 98 bitmap cases are excluded from these pixel statistics.
+
+## Remaining files
+
+Both runs returned the same first failure per document. Names below omit the .svg extension. The blank document struct-frag-01-t is handled locally and excluded from both success and compatibility counts.
+
+| Reason | Count | Cases | Why local division stops |
+| --- | ---: | --- | --- |
+| effect-backdrop | 5 | filters-background-01-f, filters-blend-01-b, filters-overview-01-b, filters-overview-02-b, filters-overview-03-b | BackgroundImage or BackgroundAlpha needs the pixels already painted behind the element. Isolating only the filtered portion changes the result. |
+| text-span | 4 | text-altglyph-01-b, text-altglyph-02-b, text-altglyph-03-b, styling-pres-02-f | Alternate SVG glyph selection, including a hidden test label with mixed children. Browser metrics alone cannot reconstruct the author's glyph selection. |
+| text-decoration | 2 | text-deco-01-b, text-text-03-b | Decorations can cross runs. Editing or outlining letters alone loses the line geometry. |
+| reference | 3 | masking-path-08-b, masking-path-10-b, struct-use-12-f | Missing local definitions in the first two, duplicate ID in the last. Do not silently cut unclipped geometry or guess the intended instance. |
+| geometry | 3 | paths-data-18-f, paths-data-20-f, shapes-polygon-03-t | Invalid number, invalid arc flag, odd number of coordinates respectively. A browser may display only a prefix. |
+| viewport | 1 | struct-frag-04-t | Percentage dimensions without an intrinsic viewport or viewBox. A screen default would invent the physical size. |
+| unsafe | 1 | text-tref-02-b | A foreignObject hosts non-SVG content. The editor does not mount this content to measure a text reference. |
+
+## Other reasons outside the 526 files
+
+The categories below inventory the other branches in the [2D importer](../../packages/core/src/web/app/svgedit/operations/import/importSvg/utils/uploadAndDivideSvg.ts), [preprocessor](../../packages/core/src/web/helpers/svg-preprocessing/) and Swiftray src/svg_preprocessor/{abi,divider,definitions,geometry,image}.cpp. These are grouped by remedy. Diagnostic details and browser exceptions vary by runtime.
+
+- **Routing and infrastructure** — an explicit saved off choice takes the legacy path directly. Initialization failure, unavailable Worker or WebAssembly, incompatible loader, allocation or worker error, invalid reply, a 30-second worker timeout or an internal conversion exception can trigger compatibility. Queueing and normal idle disposal are not failures.
+- **XML and unsupported constructs** — xml, unsafe, animation, conditional, element, external. Invalid structure, remaining entities or processing instructions, foreign content, unhandled active or conditional markup, unknown drawing elements and unresolved external references reaching the worker. Unsafe declarations or malformed XML can also be rejected earlier by preflight. A rejected file is not a successful fallback.
+- **CSS and paint** — css, css-at-rule, css-rule, css-selector, css-syntax, css-property, css-value, css-limit, style, color and dash. Unsupported media or nested rules, unsupported selector specificity or properties, inconsistent CSSOM parsing, unresolved or cyclic variables, calc/env, invalid alpha or color forms and invalid dash lists. Bounds include 256,000 characters per sheet, 256 per selector, 3 million selector-node comparisons and 12 variable expansion steps. Simple supported imports are bounded and nonrecursive. No remote font installation.
+- **References and geometry** — reference, layer, viewport, length, geometry, transform. Includes ambiguous href, cycles or invalid targets, incompatible instance types, reserved or oversized layer names, unresolved units, malformed viewBox or preserveAspectRatio, invalid coordinates and unsupported or noninvertible transforms.
+- **Compositing** — gradient, pattern, mask, effect, effect-backdrop, effect-context, effect-root, effect-empty, effect-size and effect-canvas. Includes incompatible gradient inheritance, focal radius, invalid stops or units, unsupported nested clip or mask operations, clipping or filters on reused definitions, residual pattern inheritance, unsafe raster context, root-level effects, empty or undecodable raster output, canvas failure and oversized filter workloads. The local raster pass retains independent vectors and can keep a separate solid stroke. It composites selected effects into a bitmap at 10 px/mm. Reordering after color separation and loss of vector editability within effects are possible.
+- **Text** — text, text-composition, text-span, text-decoration, text-length, text-layout, text-anchor, text-reference, text-path-spans, text-path-overflow, text-font, text-glyph, text-glyph-clipped, text-color-glyph, text-limit, text-outline and text-empty-or-group. Complex layout can be split into editable runs, sometimes individual glyphs. The local outline retry handles a subset of clipped or composited text. Unsupported shaping, missing fonts or glyphs, decorated or color glyphs, invalid guides, positions outside a path and unrepresentable groups can still fail. A font mismatch can also affect rendering when import succeeds.
+- **Image decoding and resource limits** — image, input-size and range. Invalid embedded data, unsupported composition, bad extents, unsupported image controls, PNG encoding failure, exhausted memory or a budget violation. The import worker accepts 32 MiB UTF-8 XML including Base64 after rewrites, 60,000 XML elements, depth 80, 90,000 visits, definition depth 16, 1,024 parts, 4,096 text records and 250,000 segments per path. Geometry and output budgets also apply. Bitmap limits include 256 images, 16,384 pixels per side, 52 × 1,024² decoded pixels in aggregate, 16 × 1,024² composite pixels and 12 MiB encoded PNG output. A linked resource exceeding its own budget is omitted with a warning before division.
+- **Result integrity** — invalid-viewport, invalid-layer-name, invalid-part, invalid-parts, invalid-text, invalid-bitmap, empty and engine-error. Invalid bounds, ambiguous keys, incomplete or malformed output, or zero shapes for apparently nonempty artwork. Confirmed blank documents produce a local information dialog. A browser decode exception can be returned as the native error message.
+
+## Text on the way to a task
+
+[withTaskScene](../../packages/core/src/web/app/actions/beambox/export/withTaskScene.ts) calls [convertAllTextToPath](../../packages/core/src/web/helpers/path/convertToPath.ts) before invoking the task preparation callback and registers the undo action. [Fontkit conversion](../../packages/core/src/web/app/actions/beambox/font-funcs.ts) reads the start, end and rotation of the corresponding browser characters. The 2.0 preference tries Fontkit first and can fall back to Ghost. The 1.0 preference can prefer Ghost. The legacy upload_plain_svg command and FluxSVG division happen separately from this export preparation.
+
+An offline Chrome probe with the packaged Lobster font exercised the live preparation callback. After editing the curved label, the temporary scene contained one outlined path and zero labels. The two-span case contained two paths and zero labels. The callback restored the original text objects, including the 50% start offset. This probe stopped before job generation.
+
+An import success does not guarantee a usable job. The existing conversion code can display error #846 and continue with a text element if no outline is available. Confirm outlines and check missing fonts before sending. No physical job was sent in this verification.

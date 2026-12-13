@@ -2,20 +2,20 @@
 
 | Field | Value |
 | --- | --- |
-| Status | 2.3.0 verified in Chrome and in production Web and Electron bundles on 2026-12-13. Signed installers and physical devices remain untested. |
+| Status | 2.6.0 tested in Chrome and Cypress Electron on 2026-12-14. Signed installers and physical devices remain untested. |
 | Author | Codex |
 | Created | 2026-12-12 |
 | Target product | Beam Studio Web and Electron |
 | Owner area | Import and Path Preview |
 | Related code | `packages/core/src/web/app/svgedit/operations/import/`, `packages/core/src/web/helpers/svg-preprocessing/`, `packages/core/src/web/app/components/beambox/PathPreview/`, `apps/web/webpack.prod.js` |
 | Companion PRDs | [Preference and migration](svg-preprocessing-preference.md), [corpus](svg-preprocessing-corpus.md), Swiftray `docs/prd/svg-preprocessing-v2.md` |
-| External repos | Swiftray [f867a526ab57](https://github.com/flux3dp/swiftray/commit/f867a526ab57d60f780d63e07c35c63f53eb505c) on `codex/svg-preprocessing-v2`, FLUXGhost and FluxSVG unchanged |
+| External repos | Swiftray 2.6.0 based on [f867a526ab57](https://github.com/flux3dp/swiftray/commit/f867a526ab57d60f780d63e07c35c63f53eb505c) on `codex/svg-preprocessing-v2`, FLUXGhost and FluxSVG unchanged |
 
 ## Summary
 
-See [template and printing verification](../analysis/wasm-template-verification.md), [measurements and compatibility](../analysis/svg-preprocessing-comparison.md) and [test and packaging tools](../../tools/svg-preprocessing/README.md).
+See [the 2.6.0 compatibility inventory](../analysis/svg-wasm-2.6-compatibility.md), [template and printing verification](../analysis/wasm-template-verification.md), [measurements and compatibility](../analysis/svg-preprocessing-comparison.md) and [test and packaging tools](../../tools/svg-preprocessing/README.md).
 
-Provide local, on-demand SVG division and a cut, engraving and flat print preview using Swiftray WebAssembly. Keep the editable paths, physical placement, bitmap offsets and grouping choices of the existing editor. Preserve the prior path on upgrades until consent. Compare results and latency to the deployed divider.
+Provide local SVG division and a cut, engraving and flat print preview using Swiftray WebAssembly. Keep the editable paths, physical placement, bitmap offsets and grouping choices of the existing editor. Enable local preprocessing by default on both platforms and preserve explicit preferences. Compare results and latency to the deployed divider.
 
 ## Background and current state
 
@@ -23,13 +23,13 @@ The existing web connection gate lives in `handleImportFile.ts`. After preflight
 
 ## Goals and non-goals
 
-- Locally process supported artwork with the switch enabled. Never accept a partial division. Route unsupported artwork as a whole through the established converter, with its existing connection and file consent rules.
+- Locally process supported artwork with the switch enabled. Skip unavailable linked images with a warning. Never accept an incomplete worker response. Route unsupported artwork as a whole through the established converter, with its existing connection and file consent rules.
 - Expose local path calculations through the preview pipeline, honoring visible layer boundaries, transforms, direction, repeat, speed and order preference. Do not turn a simulated path into a sendable task.
 - Leave the daemon, firmware, machine output, text tool, Print and Cut, and the PDF to SVG first step intact.
 
 ## Scenarios and acceptance criteria
 
-1. Start a fresh profile, then a profile created before 2.0. Verify the new profile starts enabled. An existing profile stays off until the user agrees. Dismiss and relaunch, then opt in or out in settings. A disabled import must not fetch the new engine. Verify tab behavior as specified in the companion.
+1. Start a fresh profile, then a profile created before 2.0. Verify both start enabled without an invitation. Disable in settings and relaunch. A disabled import must not fetch the new engine. Verify tab behavior as specified in the companion.
 2. Load the editor with a clean cache, import a CSS-styled drawing with two named groups and three colors, and repeat using color, source and single layer. Expect three, two and one vector layers, with both blue shapes on the same color layer. Verify 40 × 20 mm source viewport, edited geometry, undo and redo. A supported SVG works without machine discovery. An unsupported document on a disconnected browser shows the connection prompt and leaves no partial layers.
 3. Import dashed outlines with nonuniform transforms, text and text paths, clipping, masks, gradient IDs, references, embedded images and real templates. Compare the two divider results using the companion corpus. Text with unavailable outlines, unknown resources or unsupported effects must use the original file for compatibility. Record disagreements and reasons explicitly. Malformed XML still stops in preflight.
 4. On a disconnected browser enable the engine, open a flat vector drawing, choose Preview → Paths. Show one Paths action and local playback with a clear estimate notice. Switching views or disabling the preference stops it. Mixed cut and fill jobs play together. An unsupported drawing must never silently lose an operation. On desktop or with a machine, keep the authoritative job when it carries more information. Discovery must never interrupt playback. With the option off and no machine, explain the disabled action.
@@ -45,7 +45,41 @@ The existing web connection gate lives in `handleImportFile.ts`. After preflight
 
 10. Paste two SVG files together, cancel either one or accept both, then switch canvases. Only one layer dialog may be active. Disconnect Ghost during upload or division, or leave a stage unanswered for two minutes. The import must fail once, unlock the canvas and let the next file use a fresh connection. Text with underline or strike-through from a presentation attribute or CSS must use whole-file compatibility mode. The same applies to unsupported baseline shifts and small caps.
 
+11. Generate the stress corpus with `tools/svg-preprocessing/generate-stress.mjs`. Open the 200,000 and 250,000 command spirals and the embedded 8190 × 5460 JPEG in single-layer mode without a connection. Preserve every command and place the image at its document dimensions. An additional command, more than 52 × 1,048,576 decoded pixels, more than 16 × 1,048,576 output pixels or an input above 32 MiB must still trigger whole-file fallback. A subsequent supported file must open normally.
+
+12. Open the mixed atlas and the same file with plain SVG 2 image links. Both should retain the image and vectors offline. Limit the normalized import XML to 32 MiB including Base64. Track expanded image data separately from geometry. Keep simulation limits unchanged.
+13. Check the W3C SVG 1.1 Second Edition corpus in single-layer mode. Record original-document routing separately from visual checks. Compare static nested clip, use, symbol and stylesheet examples against a browser rendering. Reject unsupported dynamic rules, broken references and cycles without partial insertion.
+
+14. Import the static frame of a scripted or animated file with no FLUXGhost. Keep authored base attributes. Do not run handlers, follow links or animate the imported drawing. A pending WASM initialization must complete before deciding to use compatibility processing.
+15. Import a drawing with a reachable linked image and an unreachable one. Embed successes, warn once about omissions and keep other geometry. Verify desktop files relative to their source directory, browser network images with anonymous CORS and the no-base case. Do not silently request local paths from a web upload.
+16. Import text alone or with vectors into single, color and source layers. Select the native text, edit the string, move it, undo and redo. Check placement, line spacing, font, color and the absence of duplicate outlines. Retain outline processing for layout outside the editable model and for STL extrusion.
+
+17. Import a local textPath, a label with styled spans and ordinary shapes offline. Inspect the live guide and start offset, edit the text and undo the import. The guide stays unpainted. Keep original visible paths separate. Confirm output preparation uses the existing font conversion and reverts it.
+18. Import a patterned shape, filtered graphic and independent outline. Compare the image to the original in Chrome. A local bitmap covers only the effects, the independent outline remains vector and Undo removes both. Unsupported or oversized compositions must leave the document unchanged before fallback.
+19. Import a missing image and an external use alongside a local use. Inspect the omitted paths and embedding guidance. No external use target is requested. Check inline CSS, selectors, variables and inherited styles in both division modes.
+
 ## Must not change
+
+- `vectorImport/prepareSvg.ts` — `performSvgPreChecks` preserves namespace, viewport, path budget, declaration and layer preflight. Compatibility receives the same static document.
+- `importSvg/utils/uploadAndDivideSvg.ts` — `importSvg/index.tsx` preserves consent, original file identity, explicit legacy preference and rollback. `importStl/importSvgFile.ts` continues to consume vector parts and a separate bitmap.
+- `app/svgedit/operations/import/appendUseElement.ts` — `importSvgString.ts` retains layer naming, module matching, colors, laser parameters, wireframe and undo. Reuse layer selection for text.
+- `app/svgedit/operations/import/importSvgString.ts` — existing callers still receive use elements. Share the per-import requested-layer map with native text insertions.
+- `importSvg/utils/processOutputData.ts` — `importSvg/index.tsx` stages all placements in one batch. STL keeps its SVG cleanup helper.
+- `importSvg/index.tsx` — `handleImportFile.ts` and `ai-extension.ts` retain mixed artwork placement and dirty state. STL prechecks keep their return shape.
+- `interfaces/IFileSystem.d.ts` and `apps/app/src/implementations/fileSystem.ts` — existing callers keep file APIs. The optional desktop sidecar reader only accepts bounded files under the original SVG directory.
+- `helpers/svg-preprocessing/{preprocess,client,text}.ts` and `assets/assets/svg-preprocessing/worker.mjs` — existing vector callers retain outlining by default. No local editable payload enters simulation. Retain legacy compatibility when the worker fails.
+- `interfaces/ILang.ts` and `app/lang/*.ts` — preserve existing alert keys. Missing images get a localized count without URLs.
+- `tools/svg-preprocessing/harness.ts` — existing outline benchmarks remain available. The W3C run also checks the native text route.
+- Swiftray `src/svg_preprocessor/{abi.cpp,divider.cpp,divider.h,test.mjs,VERSION}` — existing callers keep flags 0 and 1. Add opt-in text placement per part.
+
+- `app/svgedit/operations/import/vectorImport/svgReferences.ts` — `prepareSvg` keeps a single complete XLink image payload for both import engines and preserves local references and paint IDs.
+- `helpers/svg-preprocessing/styles.ts` — `preprocess.ts` keeps inert CSS parsing, bounded matching, source order, inline and important priority. Delegate unsupported selectors and values before generating paths.
+- `helpers/svg-preprocessing/preprocess.ts` — `uploadAndDivideSvg` retains the original file for fallback. Preserve blank-document handling and atomic output.
+- Swiftray `src/svg_preprocessor/{abi.cpp,divider.h,divider.cpp,definitions.cpp}` — keep import and preview signatures, output grouping, bounded reference expansion and rejection of active content.
+
+- `tools/svg-preprocessing/generate-stress.mjs` — the vector import benchmark retains the first eleven filenames, units, geometry and raster data.
+- Swiftray `src/svg_preprocessor/{geometry.cpp,image.cpp,VERSION,test.mjs}` — see companion PRD for division and planning contracts. `tools/svg-preprocessing/sync.mjs` still validates and versions the packaged pair.
+- `assets/assets/svg-preprocessing/swiftray-svg.{mjs,wasm}` — `worker.mjs` keeps the existing ABI for division, previews and cancellation. Keep a matching loader and binary.
 
 - `app/actions/beambox/svg-editor.ts` — document paste keeps clipboard order and the existing HTML, DXF, and object paste paths.
 - `app/contexts/AlertProgressContext.tsx` — progress-caller and alert-caller each receive every open callback once after the stack update, including batched opens.
@@ -65,7 +99,7 @@ Paths relative to `packages/core/src/web/` unless otherwise specified. Preferenc
 - `PathPreview/SidePanel.tsx` — actual task previews keep existing send hints and gating. Local simulation is marked and has no send control.
 - `PathPreview/prepareTask.ts` — `prepareTask.worker.ts` and `runTask.ts` retain transferable arrays and task metadata for the two original input types.
 - `PathPreview/index.spec.tsx` and `prepareTask.spec.ts` — preserve discovery, inner engraving and transferable task assertions.
-- `apps/web/webpack.prod.js` — the web production service worker retains existing asset exclusions, precaching and template behavior. Only the new engine is fetched on demand.
+- `apps/web/webpack.prod.js` — the web production service worker retains existing asset exclusions, precaching and template behavior. Preload only in the enabled web editor.
 - `.agents/skills/path-preview/SKILL.md` — document the new record producer without changing existing machine record semantics.
 
 - `helpers/svg-preprocessing/preprocess.ts` and `client.ts` — the import adapter receives valid parts or whole-file recovery. A verified empty result stays local. The standalone comparison records that outcome separately.
@@ -85,17 +119,32 @@ Paths relative to `packages/core/src/web/` unless otherwise specified. Preferenc
 - `.github/workflows/{app.cd.mac,app.cd.x64,app.cd.linux,web.ready-for-deployment}.yml` — tag builds verify the same engine and version before packaging, preserving native backend dependencies, artifact names and destinations.
 - `tools/svg-preprocessing/reference.mjs` — preserve existing reference checks and include default and CJK font cases.
 
+- `helpers/svg-preprocessing/styles.ts` — keep the cascade, selector limits, inert parsing and rejection of unresolved CSS. The editable importer may resolve additional static rules.
+- `helpers/svg-preprocessing/editableText.ts` and `importSvg/utils/insertText.ts` — retain multiline geometry and normal font selection. Path labels reuse the existing text-on-path structure. Existing export and task preparation must still be able to temporarily outline text. For the bundled Lobster Regular and Montserrat Medium faces, register the packaged CSS and prime the existing PostScript-keyed font cache before measuring. Keep the family list and the font-conversion preference unchanged for all other artwork.
+- `vectorImport/linkedImages.ts` — preserve image byte limits, real-path containment and anonymous network access. Keep omission details out of logs and omit external instances before either divider runs.
+- `tools/svg-preprocessing/check-w3c.mjs` — retain per-input diagnostics, independent static comparisons and explicit failure cases.
+
 ## Design
 
-An opt-in branch runs after existing SVG validation and normalization. Only detached XML is processed. Resolve CSS cascade, outline text with verified font data and decline unsupported references. A same-origin module Worker calls the versioned Swiftray binary and returns the complete set of named SVG parts and optional PNG. Timeout or abort stops a stuck worker. A later operation can recreate it. Only the compatibility branch contacts the old divider. Keep the existing 2D and 3D ingestion and dash normalization.
+The default local branch runs after existing SVG validation and normalization. Only detached XML is processed. Resolve the CSS cascade, keep ordinary 2D text editable and use the local outline path for more complex text. Decline unsupported references. A same-origin module Worker calls the versioned Swiftray binary and returns the complete set of named SVG parts and optional PNG. Timeout or abort stops a stuck worker. A later operation can recreate it. Only the compatibility branch contacts the old divider. Keep the existing 2D and 3D ingestion and dash normalization.
+
+Resolve author rules with the browser CSSOM on detached XML. Supported selectors include simple attributes and static structural pseudo-classes. Count each as one class for specificity, ignoring punctuation inside values. Preserve the selector work budget. Ignore interaction state, CSS animation rules and downloadable font declarations. Retain font family names for local rendering. Variables, unsupported dynamic selectors and imported styles require compatibility processing. Text positions can use em or percentages with a known viewBox. Omit foreign descriptive nodes from the drawing tree while retaining whole-file active content and size checks. Apply local clip intersections to direct shape references and map nested viewport bounds into child coordinates. Defer unresolved conditional content and unsupported clip compositions.
 
 For local playback take an isolated snapshot, expand dashes on a copy, resolve referenced artwork and preserve per-layer settings. Use Swiftray geometry and endpoint order calculations in the worker. Feed its results into the preview's stride-nine renderer input. Keep actual machine jobs on their original path. Use one Paths tab. Use WASM first on web for supported vector drawings even when a machine is available. Generate the full file on explicit request before selecting a resume point. Desktop already has the shared native planner. Unsupported content or engine failure on connected web goes directly to normal task generation. Freeze the route for a playback session and reselect on entry or a change of canvas. Never dispatch an estimate as machine code. The version shown in About is generated at asset sync from the module, with a digest for support. Verify the manifest offline during release.
 
 Resolve `data-origin-symbol` on the detached copy before expanding dashes. Canvas display caches can contain images of vector symbols. Resolve real bitmap placements, supported glyph outlines, rectangular clips, filled shapes and embedded PNG/JPEG images locally. Handle Ador and beamo II print layers in their original position in the job. Defer unresolvable text, UV, unsupported masks or clips, unresolved references and unsupported effects as a whole. Selecting 3D, closing Preview or disabling the preference in another tab cancels the simulation. It cannot be sent or resumed.
 
+### Static artwork and editable text
+
+Remove active markup before CSS and local processing. Resolve linked bitmaps outside the worker with a resource budget. A failed image must not prevent insertion of other artwork. Replace missing image instances and their local use chains with inert groups. Keep any valid object that shares a failed image ID. Honor relative xml:base. Read desktop files only under the real directory of the selected SVG, including subdirectories. A browser File alone provides no sibling file access. Use anonymous CORS requests with no credentials, redirects or referrer. Limit concurrent loads to two, network time to ten seconds, each file to 24 MiB and the expanded import XML to 32 MiB. Validate decodability before placing an image. A normalized document remains available if a separate unsupported feature needs compatibility. The isolated style resolver handles the static cascade. For 2D imports, send supported text to the same WASM traversal as the geometry so viewports, layer allocation, transforms and use instances agree. Construct native text and tspan elements from typed placement records, never by inserting untrusted markup. Keep the history batch and clipboard behavior.
+
+### Static import extensions in 2.6.0
+
+Preserve simple local text paths as native guide groups. Resolve richer runs using browser glyph positions from a newly constructed, restricted layout tree. Never attach the supplied document to the page. Keep unsuited text on the local outline path before choosing compatibility. In 2D only, rasterize pattern paint and supported effects in a detached SVG image at document scale, bounded by import pixel and byte limits. Retain separate vector siblings and avoid flattening the page as a recovery strategy. Treat external use references as unavailable. Report paths in the UI as plain text and drop credentials and URL queries.
+
 ## Data contracts
 
-UTF-8 encoded input, integer byte length and a layer flag. The C++ ABI returns owned JSON with an explicit success flag or a reason. Each part has a unique name and complete SVG. Geometry is in 0.1 mm units, source SVG pixels use 72 dpi. A single transparent PNG can carry a fractional offset. Returned allocations are freed after copying. Local simulation uses arrays of XY pairs, per-layer speeds and repeat counts. Never pool inputs across tabs.
+UTF-8 encoded input, integer byte length and division flags. Bit zero selects source layers. Bit one enables a per-part texts array with plain strings, baselines, font and paint data, line spacing and a six-number affine map. For a local path label, the optional guide field has validated canvas-space path data d, a finite offset and a boolean percent flag. At most 4,096 records may be returned. The default flags remain compatible with outline and simulation callers. The C++ ABI returns owned JSON with an explicit success flag or a reason. Each part has a unique name and complete SVG. Geometry is in 0.1 mm units, source SVG pixels use 72 dpi. A single transparent PNG can carry a fractional offset. Returned allocations are freed after copying. Local simulation uses arrays of XY pairs, per-layer speeds and repeat counts. Never pool inputs across tabs.
 
 For flat print layers the worker requests one detached raster at a time. A transferred ImageBitmap is read through OffscreenCanvas and released after use. The `_planPrint` ABI consumes RGBA at 10 pixels/mm and produces document-space swaths. Use 300 dpi for Ador and 600 dpi for beamo II. Share the desktop curves, ink adjustment, halftone helpers and slice layout. Display tags 7–11 represent CMYKW. Ink overlays add no laser distance or time. RGB separation and visible dots are approximate. Prespray, servicing, nozzle offsets, color calibration and executable F-code remain native.
 
@@ -114,16 +163,18 @@ On 2026-12-13 the check rejected the previously minified Web loader. After prese
 
 ## Performance and packaging
 
+Since 2.4.0, accept 32 MiB of UTF-8 import XML, including embedded Base64. SVG 2 image links are normalized to one XLink payload unless an author rule can select the original href. The early string-length check is a lower bound. The worker and ABI enforce the exact encoded limit. Count expanded image links separately up to 32 MiB, including repeated instances. Keep 12 MiB of expanded geometry, 250,000 commands per imported path, 52 × 1,048,576 decoded image pixels in total and 16 × 1,048,576 composited output pixels. Retain the independent 12 MiB simulation XML limit and the 512 MiB heap cap. A large decode can retain hundreds of MiB after its buffers are freed. Dispose a worker whose heap exceeds 256 MiB after returning the completed division. The next operation starts a fresh instance.
+
 The checked-in engine is built separately from Swiftray with a pinned Emscripten and Qt kit, copied by both existing assets pipelines. Exclude it from Workbox precaching and cache on first use. Bound input, geometry expansion, time and idle memory. Compare the actual local baseline with the new worker, separately reporting first-use transfer, warm latency and compatibility fallback.
 
-Version 2.3.0, revision `c9aa5e64be18cf7e5b36`, uses Qt 6.12.1 single-thread and Emscripten 5.0.5. Binary size is 11,012,350 bytes. Binary and loader total 3,276,053 bytes after gzip level 9, excluding worker and fonts. Each document has an on-demand worker. It serializes requests, times out after 30 seconds per request and releases its heap after 60 seconds idle. Web delivery requires JavaScript MIME for .mjs and application/wasm for .wasm. Electron reads local binary data. Shared XML preflight and bounded CSS, font and scene preparation still use the renderer. Geometry conversion, PNG composition, ordering and playback preparation run off the renderer thread.
+Version 2.6.0, revision `90290433235f60c79b6f`, uses Qt 6.12.1 single-thread and Emscripten 5.0.5. Binary size is 11,066,338 bytes. Binary and loader total 3,348,158 bytes after gzip level 9, excluding worker and fonts. The enabled Web editor preloads the worker in the background. Electron loads it on demand. It serializes requests, times out after 30 seconds per request and releases its heap after 60 seconds idle. Web delivery requires JavaScript MIME for .mjs and application/wasm for .wasm. Electron reads local binary data. Shared XML preflight and bounded CSS, font and scene preparation still use the renderer. Geometry conversion, PNG composition, ordering and playback preparation run off the renderer thread.
 
 The simulation uses the user's genetic or greedy ordering preference through 512 subpaths per layer, then greedy through 12,288. A larger layer, a flat path above 65,536 segments or a job over 1,800,000 playback records stops the estimate. It models a flat drawing with layer resolution, kerf, clip bounds, loop compensation, speed limits and final travel home. It includes standard flat fast-gradient engraving at 5, 10 and 20 dots/mm. It excludes device-specific acceleration, offsets, automatic erosion, special textures and firmware behavior.
 
 ## Rollout
 
 1. Ship the Swiftray target and reproducible build with its tests.
-2. Gate Beam Studio use behind the new profile preference and existing-profile consent. Exercise both adapters and preserve a direct off switch.
+2. Default missing preferences to enabled without prompting. Exercise both adapters and preserve a direct off switch.
 3. Check corpus results and actual UIs before release. Verify cross-browser and platform behavior, static dependency notices and corresponding source distribution with release owners.
 
 ## Open decisions
@@ -138,6 +189,8 @@ The simulation uses the user's genetic or greedy ordering preference through 512
 Font availability, linked images, SVG presentation, inexact curve flattening and legacy clipping semantics require explicit coverage. Fallback requires the normal backend. Memory and browser isolation limit WASM on small devices.
 
 ## Test plan
+
+- Scenario 11 uses the Swiftray ABI tests, generated files, an offline browser import with worker responses, heap disposal and comparison against source coordinates and image dimensions.
 
 - Scenario 10 uses batched provider callbacks, sequential paste tests, simulated socket termination and fake timers, plus direct and styled text fixtures.
 
@@ -162,6 +215,50 @@ A mixed Beambox document with six box outlines and one filled compound path prev
 - Swiftray divider, bitmap factory, workspace and common utilities — see companion contract. The generated revision and sync guard must stay tied to the compiled version.
 
 **Design and rollout.** Use the native Qt monochrome paint operation and scanline helpers for both builds. Keep a separate speed for filled artwork and apply the vector cap only to actual outlines. Bound surface allocations, output records and component work. On failure, defer the entire document to the existing recovery path. Ship with the existing preference. Run native and WASM tests, the ten captured vector comparisons and a real browser with the original file before packaging.
+
+### 2.6.0 verification on 2026-12-14
+
+- Scenarios 17–19. Chrome 159 processed the 526 W3C SVG 1.1 Second Edition files with supplied resources and as single files. Both runs produced 506 local documents, 19 compatibility decisions and one confirmed blank. All 342 previous local documents with supplied resources stayed local. See [remaining cases and limits](../analysis/svg-wasm-2.6-compatibility.md) for how to interpret these results.
+- Checked actual canvas insertion, bitmap and text counts, clip links and Undo offline. Reused identical results across configurations and reran the resource and filter cases. With resources, 65 documents isolated effects into bitmaps. The two configurations yielded 3,339 editable text records each. Thirteen focused pixel comparisons had zero pixels above the difference threshold. Four compatibility fixtures declined unsupported input. A separate stripe and blur check verified eight transitions, partially transparent red pixels, bitmap placement and a retained stroke.
+- Double-clicking the imported curved label, editing it, Undo and Redo worked in the disconnected editor. In a separate test bundle a local probe invoked the production withTaskScene function and inspected the live document inside the preparation callback. With the packaged Lobster font and font conversion 2.0, the edited label produced one nonempty path and two positioned spans produced two. After the callback both cases restored the original text elements and the curved label retained its 50% offset. Without priming the local copy of this face, remote resolution failed with #846. Unknown fonts still depend on available outlines or substitution.
+- 790 tests across 77 Jest suites, 36 Swiftray module tests and seven Cypress Electron tests passed. Web and Electron renderer production outputs matched revision 90290433235f60c79b6f. The web type check matched 438 existing diagnostics and lint completed with 34 warnings. No physical machine, signed installer or compatibility-backend validation.
+
+### 2.5.0 verification on 2026-12-14
+
+The [offline runner](../../tools/svg-preprocessing/README.md#svg-11-import-coverage) exercised all 526 W3C documents twice in Chrome. The static base frame is the input for scripted and animated documents. Event responses and animation timing are outside the import contract.
+
+| Resource access | Local artwork | Empty | Compatibility requested | Files containing editable text | Missing or skipped image elements |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Individual browser files without companions | 352 | 1 | 173 | 349 | 186 across 45 documents |
+| Explicit archive images directory | 342 | 1 | 183 | 340 | 4 across 3 documents |
+
+Available images can introduce unsupported filters, clipping or viewport rules. With the archive assets the importer processed 18 of 19 struct-image documents, 8 of 14 struct-use documents, the struct-symbol document, 10 of 14 masking-path documents and 7 of 10 styling-css documents locally. Fifty documents require an unsupported effect. External use targets, conditional rendering and complex typography also remain open. This run counts local conversions. It does not claim visual equivalence or a successful backend conversion for the other documents.
+
+The disconnected editor imported all 352 standalone local results, counted 1,844 native text objects and undid each batch. With the supplied graphics it placed 1,788 native labels in 340 documents and a combined bitmap in 27 documents. Counts include revision strings and instructions. Reuse the same canvas check for an identical document with no linked references. Browser tests also served the archive images through an intercepted anonymous CORS endpoint. Separate mixed-artwork tests covered successful and missing links, the warning, undo, redo and double-click editing. The color import produced black, red and bitmap layers. After changing the label, the right arrow moved the text and Undo restored its previous position. The desktop reader exercised relative and escaped paths, file URLs, size limits and symlink containment using temporary files. The nine rendering fixtures passed the channel threshold and the five unsupported inputs returned explicit reasons. The Swiftray build passed all 34 engine tests. The 72 selected Beam Studio suites passed 748 tests and 12 snapshots in band.
+
+### 2.4.0 verification on 2026-12-13
+
+The [offline test runner](../../tools/svg-preprocessing/README.md#svg-11-import-coverage) used the W3C SVG 1.1 Second Edition archive. The 525 SVGs and one decompressed SVGZ were tested as original documents, including descriptive XML. Previously every file deferred. In 2.4.0, 173 produced WASM vector parts and a separate empty page showed the expected message. The remaining 352 requested compatibility. Of those, 99 selected static files also produced canvas objects with local FLUXGhost 2.5.8. The other 253 were only checked for routing. The editor check used Chrome 159, single-layer import, nonempty objects, bounds, local clip IDs and undo. A frame or label alone can create an object. These counts measure routing and insertion, without establishing visual conformance. For example, Ghost ignored three malformed paths in `paths-data-20-f`.
+
+Check the rendered `masking-path-07-b` intersections and holes, `struct-use-09-b` nested symbols, `struct-use-10-f` three green squares with dark green outlines, `struct-use-11-f` twelve blue circles, and `styling-css-04-f` eighteen correctly colored swatches. CSS cases 01–04, 07 and 08 divided locally. Multi-span anchored language text, interactive selectors and external imports still defer. A linked bitmap in `struct-symbol-01-b` needs compatibility. Compare artwork independently of the revision label and locally substituted glyphs.
+
+The mixed 16,469,343-byte atlas has 3,000 paths, an 8190 × 5460 JPEG and a 3072 × 2048 PNG. Both link spellings produced identical measured geometry and image hashes in the Web editor. A 29,922,833-byte three-PNG document also imported. Both produced 3000 × 2000 composites. The packaged Electron file-URL worker accepted those files and a 250,000-command path, rejected command 250,001 and successfully divided the following files. The 32 ABI tests include exact input and over-limit checks. Peak consumption still depends on image formats and concurrent renderer allocations.
+
+### 2.3.1 verification on 2026-12-13
+
+The Web and Electron production renderer bundles matched the verified worker, loader and binary byte for byte. All 30 Swiftray ABI tests passed. The engine rejects an additional command after 250,000, an additional image after 48 × 1,048,576 decoded pixels and a composite above 16 × 1,048,576 pixels. Preview kept its independent limits. Chrome passed the standalone worker failure and recovery checks.
+
+In the production Web editor on an M2, Chrome 159, fresh browser per file with a previously installed profile missing the setting, no backend and the web worker preloaded, the SVG picker opened each file three times. Timing runs from single-layer confirmation through populated artwork, clearing the loading overlay and two animation frames. The test excludes startup, initial download, file selection and tracing.
+
+| Fixture | Time in ms | Median in ms | Result |
+| --- | --- | --- | --- |
+| 03-spiral-200000 | 676, 679, 657 | 676 | All 200,000 coordinates match the scaled source within 0.00000001 mm. |
+| 12-spiral-250000 | 796, 863, 772 | 796 | All 250,000 coordinates match to the same tolerance. |
+| 06-terrain-8190-jpeg | 2819, 2871, 2764 | 2819 | The 8190 × 5460 source produced a 3000 × 2000 PNG at 300 × 200 mm. The worker terminated after returning it. |
+
+The JPEG output matched the experimental local build byte for byte. The historical Ghost rendition at the same dimensions differed by a mean absolute 1.23 per 8-bit RGB channel. File 13 with 250,001 commands triggered whole-file recovery without partial canvas insertion. The 16 MiB mixed atlas exceeded the 2.3.1 XML budget. The earlier [dense drawing measurements](vector-import-compatibility.md#performance-and-packaging) used 2.3.0.
+
+In an isolated Electron 43.8.1 window, the packaged worker loaded from a file URL. It accepted files 03 and 12, declined 13, converted 06 and signalled disposal, then accepted 09 in a new worker. This test covers worker output, excluding desktop UI timing and signed installers.
 
 ### 2.3.0 verification on 2026-12-13
 

@@ -1,8 +1,27 @@
 # SVG preprocessing comparison
 
-## Install the verified CI build
+## Verify the bundled 2.6.0 engine
 
-The [Swiftray workflow](https://github.com/flux3dp/swiftray/actions/runs/49013754656) builds source changes and uploads the matched loader, binary, version, commit ID and checksums for 30 days. Use an authenticated GitHub CLI with access to the repository. Verify the expected commit before loading the module. For a newer build, change the run ID, artifact name and commit together.
+The current pair was built from the Swiftray 2.6.0 sources using Qt 6.12.1 singlethread and Emscripten 5.0.5. The module SHA-256 is `7982a85398c1c153d087d8e821cd02d9cf99efc5ddc56aacb6977740daf994ee`. See [Refresh the local engine](#refresh-the-local-engine) to reproduce it and [the import measurements](../../docs/prd/svg-preprocessing-v2.md#260-verification-on-2026-12-14) for test conditions.
+
+Generate the synthetic corpus outside the checkout with `node tools/svg-preprocessing/generate-stress.mjs "$(mktemp -d)"` or supply an empty directory. Files 12 and 13 differ by one command. Only 12 should divide locally. File 06 covers an 8190 × 5460 JPEG in a smaller document.
+
+## SVG 1.1 import coverage
+
+Run `node tools/svg-preprocessing/serve.mjs` on loopback. In another terminal, run `node tools/svg-preprocessing/check-w3c.mjs` for thirteen local pixel comparisons, a pattern and filter bitmap check and four compatibility cases. A nonblank local fixture fails if any pixel differs by more than 24 on an 8-bit RGB channel. Unsupported fixtures must return a compatibility reason.
+
+For the full run, extract the [W3C SVG 1.1 Second Edition archive](https://www.w3.org/Graphics/SVG/Test/20110816/archives/W3C_SVG_11_TestSuite.tar.gz) outside the repository. The tested archive SHA-256 is `b5f46cca1ad79b670f9179770b2366c57efd5c671d084144090feab4b7ff1030`. Keep the sibling `svg`, `png` and `images` directories. The runner decompresses SVGZ files and uses the same preflight, style resolution, glyph adapter and worker as the other browser comparisons. The browser blocks off-origin network requests. The optional third argument supplies archive images and CSS as local fixtures. This bypasses the desktop filesystem policy for the suite only. The runner ignores scripting, input events and animation timelines.
+
+```sh
+node tools/svg-preprocessing/check-w3c.mjs /path/to/svg 8797 > /tmp/beam-w3c.jsonl
+node tools/svg-preprocessing/check-w3c.mjs /path/to/svg 8797 /path/to/images > /tmp/beam-w3c-images.jsonl
+```
+
+Read rows with `name` separately from the synthetic `fixture` rows. `engine` reports local division, `reason` reports fallback or an empty document and `error` reports a test failure. `texts` counts native text objects and `skipped` counts omitted image elements. The references field counts distinct omitted non-image references. The rasterized flag reports isolated bitmap effects. Suite bitmap cases report placement availability without a pixel comparison. The synthetic pattern-filter case separately checks the PNG and its retained vector stroke. See [2.6.0 coverage and all fallback families](../../docs/analysis/svg-wasm-2.6-compatibility.md). `changed` counts pixels different from Chrome rendering the original. `referenceChanged` compares against the matching W3C PNG when available. The 480 × 360 comparisons composite fills then strokes before editor cleanup. Fonts, edition labels, paint order, dash conversion and the viewport affect these diagnostics. Check the individual test criteria before inferring fidelity. This runner tests the offline front end and worker only. For the editor measurements see the [verification notes](../../docs/prd/svg-preprocessing-v2.md#260-verification-on-2026-12-14).
+
+## Previous 2.3.0 CI build
+
+The commands below restore the previous engine for comparison. The [Swiftray workflow](https://github.com/flux3dp/swiftray/actions/runs/49013754656) builds source changes and uploads the matched loader, binary, version, commit ID and checksums for 30 days. Use an authenticated GitHub CLI with access to the repository. Verify the expected commit before loading the module. For a newer build, change the run ID, artifact name and commit together.
 
 ```sh
 out=$(mktemp -d)

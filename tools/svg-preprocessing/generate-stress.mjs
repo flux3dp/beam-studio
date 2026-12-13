@@ -64,10 +64,12 @@ function spiral(count, pitch) {
   return '<path id="spiral" fill="none" stroke="#125580" stroke-width=".55" d="' + coords + '"/>';
 }
 
-// Exercise the normal local divider and the compatibility path on either side of its segment limit.
+// Keep the old benchmarks and cover both sides of the 2.3.1 import limit.
 save('03-spiral-200000', spiral(200000, 0.00152));
 save('09-spiral-120000', spiral(120000, 0.00252));
 save('11-wall-map-1200mm', islands(80, 50, 50), 4);
+save('12-spiral-250000', spiral(250000, 0.001216));
+save('13-spiral-250001', spiral(250001, 0.001216));
 
 save(
   '04-topography-24-layers',
