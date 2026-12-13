@@ -68,6 +68,9 @@ The audit's “every repeat requires reconversion” has an exception: Monitor a
 
 ### Dispatch during asynchronous work
 
+- Call `selectMachine` before discovery and again while connecting. Discovery waits up to three seconds. A superseded selection cannot take control. An already started connection finishes before the next selection begins. Once another machine owns the shared connection, an old Easy client must refuse to control it.
+- Load and calculate a known job. Fail the next import, upload or calculation. Start must reject the previous result. Repeat with overlapping calculations and a delayed reply. Only the current calculation emits CALCULATED. Select another model after preparing a file and recalculate to upload for that model. A silent parser without a response or fatal event can still leave the call pending.
+
 - Start Easy API task A and delay the history write while calculating B. The accepted run and upload both contain A. Starting from B's synchronous CALCULATED listener sends B. A replacement selection or control socket before upload cancels the start and discards the private record.
 - During resend, change the selected serial, UUID, model, firmware or lens on connection. Retry with a replacement control or a busy report after digest verification or history staging. The old attempt sends nothing, publishes no receipt and leaves the original record available. A timeout checking status before upload is a cancelled attempt. A lost start reply still leaves Outcome unknown.
 - Start through the Dashboard, Easy API and resend concurrently for the same machine. Only one launch can proceed. A different machine remains available. Change the control during an upload and verify no start follows on either control.
@@ -106,7 +109,7 @@ History tab, 2026-12-11: shared files touched `monitor/Monitor.tsx`, `monitor/Mo
 | MonitorFilelist and showUploadDialog → MonitorContext.uploadFile | Refresh the file list after a successful transfer. Monitor renders progress independently of the result. |
 | MonitorCamera → DeviceMaster.streamCamera | Each attempt releases its own camera. Other connectCamera callers retain their existing explicit disconnect flow. |
 | menuDeviceActions → export-funcs.getCachedPromarkTask | The original prepared source survives the lens choice. |
-| `apps/app/src/loader.ts` → Easy API | Preserve UPLOADING progress, start boolean/error and DONE/quit ordering even if recording fails. **Touched** `beam-easy-api.ts` publishes the calculated blob before its event. Each start uses one snapshot for staging, upload and attribution. |
+| `apps/app/src/loader.ts` → Easy API | Preserve UPLOADING progress, start boolean/error and DONE/quit ordering even if recording fails. **Touched** `beam-easy-api.ts` publishes the calculated blob before its event. Each start uses one snapshot for staging, upload and attribution. A prepared file belongs to one parser session and model. Overlapping imports serialize their work on the live canvas. Interrupted calculations cannot replace the task held by another session. |
 | Dashboard, Easy API and resend → `helpers/device-master.ts` → `go` | Guarded sends keep upload and start in one control queue entry. Preserve progress, task time, lens, refusal and transport errors. |
 | Calibration, test marks and other internal `DeviceMaster.go` calls | Keep the existing unguarded transport and reconnect behaviour. |
 | Dashboard → `MonitorContext.onPlay` | New launches take the same machine lock as resend and Easy API. Paused jobs still resume separately. Preserve the preview and connection that were current when Start was pressed. |

@@ -1,7 +1,9 @@
 import { EventEmitter } from 'eventemitter3';
 
 import ExportFuncs from '@core/app/actions/beambox/export-funcs';
+import type { SelectionResult } from '@core/app/constants/connection-constants';
 import { DeviceOperationEvents } from '@core/app/constants/deviceEvents';
+import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
@@ -10,14 +12,48 @@ import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import DeviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { stageDispatch } from '@core/helpers/job-history/capture';
-import { bindDispatchTarget } from '@core/helpers/job-history/dispatchTarget';
+import { bindDispatchTarget, targetChange } from '@core/helpers/job-history/dispatchTarget';
 import { tryLaunch } from '@core/helpers/job-history/locks';
 import { beginRun as beginMaintenanceRun } from '@core/helpers/maintenance/runTracker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
+import type { IWrappedTaskFile } from '@core/interfaces/IWrappedFile';
 
 const deviceEventEmitter = eventEmitterFactory.createEventEmitter('device');
 
-const svgeditorParser = svgLaserParser({ type: 'svgeditor' });
+interface Calculation {
+  bytes: Blob;
+  timeCost: number;
+}
+
+interface ParserSession {
+  interrupt?: (error: unknown) => void;
+  model: WorkAreaModel;
+  parser: ReturnType<typeof svgLaserParser>;
+}
+
+// Both import and export temporarily change the same live canvas.
+let preparingCanvas = Promise.resolve();
+
+const prepareBvg = (bvg: string, isCurrent: () => boolean) => {
+  const prepared = preparingCanvas.then(async () => {
+    if (!isCurrent()) return;
+
+    if (!(await importBvgString(bvg))) throw new Error('Unable to load BVG');
+
+    if (!isCurrent()) return;
+
+    return ExportFuncs.prepareFileWrappedFromSvgStringAndThumbnail();
+  });
+
+  // A failed import must not block later loads or retain the previous file.
+  preparingCanvas = prepared.then(
+    () => {},
+    () => {},
+  );
+
+  return prepared;
+};
+
 const MACHINE_STATUS = {
   '-17': 'Cartridge IO Mode',
   '-10': 'Maintain mode',
@@ -44,38 +80,55 @@ const MACHINE_STATUS = {
 
 // Core
 export default window['EasyManipulator'] = class EasyManipulator extends EventEmitter {
-  private machines: IDeviceInfo[];
+  private machines: IDeviceInfo[] = [];
 
-  private isWorking: boolean;
+  private isWorking = false;
 
-  private device: IDeviceInfo;
+  private device?: IDeviceInfo;
 
-  private bvg: string;
+  private selection = 0;
 
-  private taskCodeBlob: Blob;
+  private checkDiscovery?: (cancelled?: boolean) => void;
+
+  private connecting?: Promise<SelectionResult>;
+
+  private preparation = 0;
+
+  private file?: IWrappedTaskFile;
+
+  private session?: ParserSession;
+
+  private task?: { bytes: Blob; model: WorkAreaModel };
 
   constructor() {
     super();
-    this.machines = [];
-    this.isWorking = false;
     discoverManager.register('easy-manipulator', (machines) => {
       this.machines = Object.values(machines).filter((m) => m.model.startsWith('fb'));
+      this.checkDiscovery?.();
 
-      if (this.device) {
-        const device = this.machines.filter((m) => m.uuid === this.device.uuid)[0];
+      if (!this.device) return;
 
-        if (device) {
-          this.device = device;
+      const device = this.machines.find((m) => m.uuid === this.device?.uuid);
 
-          if (this.isWorking && this.device.st_id === 64) {
-            this.emit('DONE');
-            this.quit();
-            this.isWorking = false;
-          }
-        }
+      if (!device) return;
+
+      this.setDevice(device);
+
+      if (this.isWorking && device.st_id === 64) {
+        this.isWorking = false;
+        this.emit('DONE');
+
+        // A synchronous DONE listener may have started another selection.
+        if (this.device === device && !targetChange(device, DeviceMaster.currentDevice?.info)) this.quit();
       }
     });
   }
+
+  private setDevice = (device: IDeviceInfo) => {
+    this.device = device;
+
+    if (this.task?.model !== device.model) this.task = undefined;
+  };
 
   addEventListener(event: string, listener: (...args: any[]) => void) {
     this.addListener(event, listener);
@@ -85,102 +138,213 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
     this.removeListener(event, listener);
   }
 
+  private findMachine = (machineName: string) =>
+    new Promise<IDeviceInfo | undefined>((resolve) => {
+      const finish = (device?: IDeviceInfo) => {
+        window.clearTimeout(timer);
+        this.checkDiscovery = undefined;
+        resolve(device);
+      };
+      const timer = window.setTimeout(finish, 3000);
+
+      this.checkDiscovery = (cancelled) => {
+        const device = this.machines.find((m) => m.name === machineName);
+
+        if (cancelled || device) finish(device);
+      };
+      this.checkDiscovery();
+    });
+
   async selectMachine(machineName: string) {
-    return new Promise((resolve) => {
-      let isSuccessSelected = false;
-      const interval = window.setInterval(async () => {
-        const targets = this.machines.filter((m) => m.name === machineName);
-        const device = targets[0];
+    const selection = ++this.selection;
 
-        this.device = device;
+    this.checkDiscovery?.(true);
+    this.device = undefined;
+    this.isWorking = false;
 
-        if (!device) {
-          return;
-        }
+    // DeviceMaster.select changes a shared connection and cannot be cancelled by a timer.
+    // Let a pending connection finish before handing the newest selection to it.
+    if (this.connecting) await Promise.allSettled([this.connecting]);
 
-        const res = await DeviceMaster.select(device);
+    if (selection !== this.selection) return false;
 
-        if (res.success) {
-          this.isWorking = device.st_id === 16;
-          isSuccessSelected = true;
-          window.clearInterval(interval);
-          resolve(true);
-        } else {
-          console.log(`Failed to connect to ${machineName}`);
-          this.emit('ERROR', { detail: { error: res.error } });
-        }
-      }, 15000);
+    const device = await this.findMachine(machineName);
+    const message = `Unable to select device: ${machineName}`;
 
-      window.setTimeout(() => {
-        if (!isSuccessSelected) {
-          const error = `Unable to select device: ${machineName}`;
+    if (selection !== this.selection) return false;
 
-          this.emit('ERROR', { detail: { error } });
-          resolve(false);
-        }
-      }, 3000);
-    });
-  }
+    if (!device) {
+      this.emit('ERROR', { detail: { error: message } });
 
-  async loadBVG(bvgString) {
-    this.bvg = bvgString;
-    /*
-    this.bvg = `
-    <svg id="svgcontent" width="3000" height="2100" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" data-top="-1300" data-left="-512" data-zoom="0.115" data-rotary_mode="0">
-      <g data-repeat="1" data-strength="1" data-speed="20" clip-path="url(#scene_mask)" data-dpi="medium" data-color="#333333" class="layer">
-        <title>預設圖層</title>
-        <rect fill="black" vector-effect="non-scaling-stroke" fill-opacity="0" id="svg_1" stroke="#333333" height="913.57312" width="713.4571" y="196.98372" x="201.85626"/>
-      </g>
-    </svg>`; */
-    await importBvgString(this.bvg);
-
-    const { uploadFile } = await ExportFuncs.prepareFileWrappedFromSvgStringAndThumbnail();
-    const { workarea } = useDocumentStore.getState();
-    const { message, res } = await svgeditorParser.uploadToSvgeditorAPI(uploadFile, {
-      engraveDpi: useGlobalPreferenceStore.getState().engrave_dpi,
-      model: this.device ? this.device.model : workarea,
-    });
-
-    if (res) {
-      this.emit('LOAD');
-
-      return true;
+      return false;
     }
 
-    this.emit('ERROR', { detail: { error: message } });
+    let result: SelectionResult;
 
-    return false;
+    try {
+      this.connecting = DeviceMaster.select(device);
+      result = await this.connecting;
+    } catch (error) {
+      if (selection === this.selection) this.emit('ERROR', { detail: { error } });
+
+      return false;
+    } finally {
+      this.connecting = undefined;
+    }
+
+    if (selection !== this.selection) return false;
+
+    const latest = this.machines.find((m) => m.uuid === device.uuid) ?? device;
+
+    if (!result.success || targetChange(device, latest) || targetChange(device, DeviceMaster.currentDevice?.info)) {
+      this.emit('ERROR', { detail: { error: result.error ?? message } });
+
+      return false;
+    }
+
+    this.setDevice(latest);
+    this.isWorking = latest.st_id === 16;
+
+    return true;
+  }
+
+  private getModel = () => this.device?.model ?? useDocumentStore.getState().workarea;
+
+  private disposeParser = (error?: unknown) => {
+    const session = this.session;
+
+    this.session = undefined;
+    session?.interrupt?.(error);
+    session?.parser.dispose();
+  };
+
+  // Ghost keeps the file and a single response handler on the socket. Reuse only an
+  // idle socket with this file and model. A late response must never reach a new command.
+  private prepareTask = async (file: IWrappedTaskFile, model: WorkAreaModel, calculate: boolean) => {
+    if (this.session?.interrupt || this.session?.model !== model) this.disposeParser();
+
+    const reuse = this.session;
+
+    if (!this.session) {
+      const parser = svgLaserParser({
+        onFatal: (error) => {
+          if (this.session?.parser === parser) this.disposeParser(error);
+        },
+        type: 'svgeditor',
+      });
+
+      this.session = { model, parser };
+    }
+
+    const session = this.session;
+    const interrupted = new Promise<never>((_, reject) => {
+      session.interrupt = reject;
+    });
+
+    const run = async () => {
+      if (!reuse) {
+        const { message, res } = await session.parser.uploadToSvgeditorAPI(file, {
+          engraveDpi: useGlobalPreferenceStore.getState().engrave_dpi,
+          model,
+        });
+
+        if (!res) throw message ?? new Error('Unable to upload BVG');
+      }
+
+      if (!calculate || session !== this.session) return;
+
+      return new Promise<Calculation>((resolve, reject) => {
+        const request = session.parser.getTaskCode([], {
+          codeType: 'fcode',
+          fileMode: '-f',
+          model,
+          onError: reject,
+          onFinished: (bytes, timeCost) => resolve({ bytes, timeCost }),
+        });
+
+        request.catch(reject);
+      });
+    };
+
+    try {
+      return await Promise.race([run(), interrupted]);
+    } catch (error) {
+      if (this.session === session) this.disposeParser(error);
+
+      throw error;
+    } finally {
+      session.interrupt = undefined;
+    }
+  };
+
+  async loadBVG(bvgString: string) {
+    const preparation = ++this.preparation;
+    const isCurrent = () => preparation === this.preparation;
+
+    this.task = undefined;
+    this.file = undefined;
+    this.disposeParser();
+
+    try {
+      const prepared = await prepareBvg(bvgString, isCurrent);
+
+      if (!prepared || !isCurrent()) return false;
+
+      await this.prepareTask(prepared.uploadFile, this.getModel(), false);
+
+      if (!isCurrent()) return false;
+
+      this.file = prepared.uploadFile;
+    } catch (error) {
+      if (isCurrent()) this.emit('ERROR', { detail: { error } });
+
+      return false;
+    }
+
+    this.emit('LOAD');
+
+    return true;
   }
 
   async calculate() {
-    if (!this.bvg) {
-      const error = 'No BVG loaded';
+    const failed = { success: false, timeCost: 0 };
 
-      this.emit('ERROR', { detail: { error } });
+    if (!this.file) {
+      this.emit('ERROR', { detail: { error: 'No BVG loaded' } });
 
-      return { success: false, timeCost: 0 };
+      return failed;
     }
 
-    const fileTimeCost = await new Promise<number>((resolve) => {
-      const names = []; // don't know what this is for
-      const codeType = 'fcode';
-      const { workarea } = useDocumentStore.getState();
+    const preparation = ++this.preparation;
+    const model = this.getModel();
 
-      svgeditorParser.getTaskCode(names, {
-        codeType,
-        fileMode: '-f',
-        model: this.device ? this.device.model : workarea,
-        onFinished: (codeBlob, timeCost) => {
-          // CALCULATED listeners can synchronously call start().
-          this.taskCodeBlob = codeBlob;
-          resolve(timeCost);
-          this.emit('CALCULATED', { detail: { fileTimeCost: timeCost, taskCodeBlob: codeBlob } });
-        },
-        onProgressing: () => {},
-      });
-    });
+    this.task = undefined;
 
-    return { success: true, timeCost: fileTimeCost };
+    let result: Calculation | undefined;
+
+    try {
+      result = await this.prepareTask(this.file, model, true);
+    } catch (error) {
+      if (preparation === this.preparation) this.emit('ERROR', { detail: { error } });
+
+      return failed;
+    }
+
+    if (!result || preparation !== this.preparation) return failed;
+
+    if (model !== this.getModel()) {
+      this.emit('ERROR', { detail: { error: 'Machine model changed' } });
+
+      return failed;
+    }
+
+    const { bytes, timeCost } = result;
+
+    // CALCULATED listeners can synchronously call start().
+    this.task = { bytes, model };
+    this.emit('CALCULATED', { detail: { fileTimeCost: timeCost, taskCodeBlob: bytes } });
+
+    return { success: true, timeCost };
   }
 
   async start() {
@@ -192,7 +356,7 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
       return false;
     }
 
-    if (!this.taskCodeBlob) {
+    if (this.task?.model !== this.device.model) {
       const error = 'No Calculated Task';
 
       this.emit('ERROR', { detail: { error } });
@@ -201,7 +365,7 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
     }
 
     const device = { ...this.device };
-    const bytes = this.taskCodeBlob;
+    const { bytes } = this.task;
     const targetChanged = bindDispatchTarget(device, () => this.device);
     const isCurrent = () => !targetChanged();
 
@@ -244,14 +408,16 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
     }
   }
 
+  private canControl = () => {
+    if (this.device && !targetChange(this.device, DeviceMaster.currentDevice?.info)) return true;
+
+    this.emit('ERROR', { detail: { error: 'No Machine Selected' } });
+
+    return false;
+  };
+
   pause() {
-    if (!this.device) {
-      const error = 'No Machine Selected';
-
-      this.emit('ERROR', { detail: { error } });
-
-      return false;
-    }
+    if (!this.canControl()) return false;
 
     DeviceMaster.pause();
 
@@ -259,13 +425,7 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
   }
 
   resume() {
-    if (!this.device) {
-      const error = 'No Machine Selected';
-
-      this.emit('ERROR', { detail: { error } });
-
-      return false;
-    }
+    if (!this.canControl()) return false;
 
     DeviceMaster.resume();
 
@@ -273,13 +433,7 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
   }
 
   abort() {
-    if (!this.device) {
-      const error = 'No Machine Selected';
-
-      this.emit('ERROR', { detail: { error } });
-
-      return false;
-    }
+    if (!this.canControl()) return false;
 
     this.isWorking = false;
     DeviceMaster.stop();
@@ -289,13 +443,7 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
   }
 
   quit() {
-    if (!this.device) {
-      const error = 'No Machine Selected';
-
-      this.emit('ERROR', { detail: { error } });
-
-      return false;
-    }
+    if (!this.canControl()) return false;
 
     DeviceMaster.quit();
 
@@ -303,13 +451,7 @@ export default window['EasyManipulator'] = class EasyManipulator extends EventEm
   }
 
   kick() {
-    if (!this.device) {
-      const error = 'No Machine Selected';
-
-      this.emit('ERROR', { detail: { error } });
-
-      return false;
-    }
+    if (!this.canControl()) return false;
 
     DeviceMaster.kick();
 
