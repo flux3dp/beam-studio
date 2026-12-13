@@ -27,6 +27,7 @@ import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import getUtilWS from '@core/helpers/api/utils-ws';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import deviceMaster from '@core/helpers/device-master';
+import { withExportChanges } from '@core/helpers/file/export/utils/withExportChanges';
 import i18n from '@core/helpers/i18n';
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
 import getJobOrigin from '@core/helpers/job-origin';
@@ -157,8 +158,7 @@ const getMaterialOutline = (): Array<[number, number]> => {
   return [...points, points[0]];
 };
 
-const getCoords = async (mm?: boolean): Promise<Coordinates> => {
-  const revertVariableText = await convertVariableText();
+const measureCoords = (mm?: boolean): Coordinates => {
   const coords: Partial<Coordinates> = {
     maxX: undefined,
     maxY: undefined,
@@ -222,23 +222,32 @@ const getCoords = async (mm?: boolean): Promise<Coordinates> => {
     coords.maxY = Math.min(coords.maxY ?? workareaMaxY, workareaMaxY) / ratio;
   }
 
-  revertVariableText?.();
-
   return coords as Coordinates;
 };
+
+const getCoords = (mm?: boolean): Promise<Coordinates> =>
+  withExportChanges(async (register) => {
+    register(await convertVariableText());
+
+    return measureCoords(mm);
+  });
 
 const getCanvasImage = async (negative = false): Promise<Blob | null> => {
   const { maxY, minY, width } = workareaManager;
 
   if (negative && minY >= 0) return null;
 
-  symbolMaker.switchImageSymbolForAll(false);
+  let allLayers: SVGGElement[];
 
-  const allLayers = getAllLayers()
-    .filter((layer) => getData(layer, 'repeat')! > 0)
-    .map((layer) => layer.cloneNode(true) as SVGGElement);
+  try {
+    symbolMaker.switchImageSymbolForAll(false);
+    allLayers = getAllLayers()
+      .filter((layer) => getData(layer, 'repeat')! > 0)
+      .map((layer) => layer.cloneNode(true) as SVGGElement);
+  } finally {
+    symbolMaker.switchImageSymbolForAll(true);
+  }
 
-  symbolMaker.switchImageSymbolForAll(true);
   allLayers.forEach((layer) => {
     const images = layer.querySelectorAll(`image, ${BITMAP_USE}`);
 
@@ -1044,18 +1053,29 @@ class FramingTaskManager extends EventEmitter {
     let isEmpty = false;
     let taskCode: null | string | undefined;
 
-    await this.calculateJobOrigin();
+    try {
+      await this.calculateJobOrigin();
 
-    if (this.isPromark && (type === FramingType.Contour || type === FramingType.Hull)) {
-      taskCode = await this.generateTaskCode(type);
-      isEmpty = !taskCode;
-    } else {
-      this.taskPoints = await this.generateTaskPoints(type);
-      isEmpty = this.taskPoints.length === 0;
+      if (this.isPromark && (type === FramingType.Contour || type === FramingType.Hull)) {
+        taskCode = await this.generateTaskCode(type);
+        isEmpty = !taskCode;
+      } else {
+        this.taskPoints = await this.generateTaskPoints(type);
+        isEmpty = this.taskPoints.length === 0;
+      }
+    } catch (error) {
+      this.releaseCanvasLock();
+
+      if (!this.interrupted && !(error instanceof Error && error.name === 'AbortError')) {
+        console.error('Failed to prepare framing', error);
+        alertCaller.popUpError({ message: i18n.lang.message.task_calculation_failed });
+      }
+
+      return false;
+    } finally {
+      this.isProcessing = false;
+      this.closeMessage();
     }
-
-    this.closeMessage();
-    this.isProcessing = false;
 
     if (this.interrupted) {
       this.releaseCanvasLock();

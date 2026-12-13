@@ -61,6 +61,7 @@ Use an asymmetric color PNG with transparency and recognizable corners, plus a s
 | A15 | Prepare a single-color print layer with paths and a shared photo. Repeat with an unresolved placement or failed raster decode while a second layer renders. | The job keeps the shared photo separate from the converted paths. Failure rejects preparation, restores all original elements in order and releases temporary image URLs. |
 | A16 | Prepare a preview with two text objects, a clipped group and bitmaps. Cancel font substitution on the second text. Repeat with a failed thumbnail or clip conversion, including contour framing with a photo projection. | Stop before upload or writing a partial SVG. Restore editable text, variable fields, photos, bitmaps, symbols and clips in reverse order, then allow a retry. If cleanup itself fails, attempt every remaining restoration and preserve the preparation error. |
 | A17 | Simulate an SVG image decode or canvas drawing failure during print rasterization. | The render rejects so the caller can unwind its live changes. A valid image still draws once at the requested size. |
+| A18 | Request framing and fail contour preparation, extent measurement or layer cloning. Try again with the same dialog. | Close the calculation message, release the canvas and restore variable text and symbols. A retry can prepare a fresh frame. No frame starts from the failed preparation. |
 
 ## 5. Must not change
 
@@ -157,7 +158,7 @@ These are shared integration points. Each line identifies the callers and their 
 | Same | `app/components/dialogs/PrintAndCut/utils/exportPdf.ts` — preserve PDF dimensions and variable-text cleanup. |
 | Same | `app/components/dialogs/PrintAndCut/utils/computeContourPathD.ts` — preserve contour input size and cleanup on rejected renders. |
 | `helpers/path/convertToPath.ts` | `app/actions/beambox/export-funcs.ts` — keep the reversible batch and the unsupported-font warning. |
-| Same | `app/actions/beambox/export-funcs-swiftray.ts` — retain per-character outlines for hull framing. |
+| Same | `app/actions/beambox/export/withTaskScene.ts` — restore partial outlines for both job engines and retain per-character outlines for hull framing. |
 | Same | `helpers/file/export/handlers/export.ts` — restore text before variable fields, including on cancellation. |
 | `helpers/file/export/handlers/export.ts` | `app/actions/beambox/menuActions.ts` — preserve active-canvas SVG units, file dialog cancellation and protected artwork filtering. |
 | `helpers/layer/convertClipPath.ts` | Swiftray export — restore live originals on failure and keep detached job clipping isolated. |
@@ -170,8 +171,10 @@ These are shared integration points. Each line identifies the callers and their 
 | Same | `app/actions/beambox/export-funcs-swiftray.ts` — each existing bitmap stays separate and is processed once. |
 | `app/actions/beambox/export-funcs-swiftray.ts` | `app/actions/beambox/export-funcs.ts` — keep ordinary clip handling, phase-correct dashed clipping and rendering of each clipped bitmap. |
 | Same | `helpers/device/framing.ts` — return no contour on cancellation and preserve the existing hull/contour routing. |
-| Same | `helpers/device/framing.ts` — preserve the existing framing task path. |
 | Same | `app/components/beambox/PathPreview/PathPreview.tsx` — retain the DPI mapping. |
+| `helpers/device/framing.ts` | `app/components/dialogs/FramingModal/index.tsx` — retain working-status events for started frames, release the lock on a failed calculation. |
+| Same | `app/components/dialogs/FramingModal/FramingModal.promark.tsx` — report an unsuccessful start as false so the modal can restore its selected type. |
+| Same | `app/components/monitor/MonitorTask.tsx` — keep the running frame locked until stopped and return false on preparation failure. |
 | `helpers/layer/layerToImage.ts` | Full-color split and shape conversion — preserve CMYK and shapes-only behavior. |
 | `helpers/layer/full-color/splitFullColorLayer.ts` | `app/actions/beambox/export-funcs.ts` — temporary color separation restores each layer and its bitmap sources before the next preview. |
 | Same | `app/actions/beambox/export-funcs-swiftray.ts` — preserve the order of separation, clip conversion and export cleanup on success or failure. |
@@ -265,6 +268,7 @@ The source and an array preview can be referenced by earlier undo commands. Repl
 | A10 | Re-run selection, symbol-related, layer, clipboard and image regression suites in band. Inspect type checking and lint results separately from existing worktree changes. |
 | A16 | Run the export-funcs, export-funcs-swiftray, generate-thumbnail, convertToPath, convertClipPath and SVG export handler specs. Check object identity, cleanup order, progress dismissal, original error propagation and that cancellation produces no file. |
 | A17 | Run svgStringToCanvas, convertShapeToBitmap and splitFullColorLayer specs with failed and successful image events. |
+| A18 | Run framing.spec.ts with rejected contours, failed measurements and failed layer clones. Check lock counts, cleanup and retry with mocked device calls. |
 
 On 2026-12-12, the targeted core Jest run with `--runInBand` passed all 515 tests in 42 suites, including 66 snapshots. Coverage included the bitmap model and job preparation, clipboard and history commands, layer and canvas operations, selection and array previews, image tools, warp, thumbnails and the legacy exporter.
 

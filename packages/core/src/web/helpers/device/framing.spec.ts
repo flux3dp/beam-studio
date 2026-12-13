@@ -133,6 +133,9 @@ jest.mock('@core/helpers/image/svgStringToCanvas', () => jest.fn());
 jest.mock('@core/helpers/api/utils-ws', () => jest.fn());
 
 // Import AFTER mocks.
+import { fetchFramingTaskCode } from '@core/app/actions/beambox/export-funcs-swiftray';
+import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
+
 import FramingTaskManager from './framing';
 
 const PROMARK_DEVICE = {
@@ -190,6 +193,56 @@ describe('framing.ts — getCoords frame-preview coordinate logic (via Promark F
 
     return mockStartFraming.mock.calls[0][0].points;
   };
+
+  describe('preparation failures', () => {
+    test('releases the canvas and accepts a retry after contour preparation rejects', async () => {
+      const manager = new FramingTaskManager(PROMARK_DEVICE);
+      const before = mockHeldCanvasLocks;
+
+      jest.mocked(fetchFramingTaskCode).mockRejectedValueOnce(new Error('clipping')).mockResolvedValueOnce(null);
+
+      await expect(manager.startFraming(FramingType.Contour, {})).resolves.toBe(false);
+      expect(mockHeldCanvasLocks).toBe(before);
+      expect(mockCloseMessage).toHaveBeenCalled();
+      await expect(manager.startFraming(FramingType.Contour, {})).resolves.toBe(false);
+      expect(fetchFramingTaskCode).toHaveBeenCalledTimes(2);
+      expect(mockHeldCanvasLocks).toBe(before);
+      expect(mockStartFraming).not.toHaveBeenCalled();
+    });
+
+    test('restores variable text when measurement throws', async () => {
+      const manager = new FramingTaskManager(PROMARK_DEVICE);
+      const before = mockHeldCanvasLocks;
+      const revert = jest.fn();
+
+      mockConvertVariableText.mockResolvedValueOnce(revert);
+      mockGetAllLayers.mockReturnValueOnce([makeLayer('text')]);
+      mockGetVisibleElementsAndBBoxes.mockImplementationOnce(() => {
+        throw new Error('measurement');
+      });
+
+      await expect(manager.startFraming(FramingType.Framing, {})).resolves.toBe(false);
+      expect(revert).toHaveBeenCalledTimes(1);
+      expect(mockHeldCanvasLocks).toBe(before);
+      expect(mockStartFraming).not.toHaveBeenCalled();
+    });
+
+    test('restores image symbols and releases the canvas after a hull layer clone fails', async () => {
+      const manager = new FramingTaskManager({ ...PROMARK_DEVICE, model: 'fbm1' });
+      const before = mockHeldCanvasLocks;
+      const layer = makeLayer('art');
+
+      layer.cloneNode = () => {
+        throw new Error('clone failed');
+      };
+      mockGetAllLayers.mockReturnValueOnce([layer]);
+
+      await expect(manager.startFraming(FramingType.Hull, {})).resolves.toBe(false);
+      expect(symbolMaker.switchImageSymbolForAll).toHaveBeenLastCalledWith(true);
+      expect(mockHeldCanvasLocks).toBe(before);
+      expect(mockStartFraming).not.toHaveBeenCalled();
+    });
+  });
 
   describe('Promark lens before every red light run', () => {
     const deviceMaster = jest.requireMock('@core/helpers/device-master');
