@@ -1,3 +1,5 @@
+import { setCurveEngravingState } from '@core/app/stores/curveEngravingStore';
+
 import { localPathOptions } from './localPathOptions';
 
 const mockDocument = jest.fn();
@@ -39,7 +41,7 @@ it('uses the same model limit, resolution, travel rate and loop compensation for
   expect(localPathOptions('fbb1b').speedLimit).toBeUndefined();
 });
 
-it.each(['rotary_mode', 'auto-feeder', 'enable-job-origin', 'borderless', 'enable-diode'])(
+it.each(['rotary_mode', 'auto-feeder', 'enable-job-origin', 'borderless', 'enable-diode', 'pass-through'])(
   'defers a %s setup to the full job',
   (flag) => {
     mockDocument.mockReturnValue({ [flag]: true });
@@ -49,4 +51,11 @@ it.each(['rotary_mode', 'auto-feeder', 'enable-job-origin', 'borderless', 'enabl
 
 it('defers Promark to G-code', () => {
   expect(() => localPathOptions('fpm1')).toThrow('Requires machine coordinates');
+});
+
+it('defers measured curves until the surface has been cleared', () => {
+  setCurveEngravingState({ hasData: true, maxAngle: 22 });
+  expect(() => localPathOptions('fbb2')).toThrow('Requires machine coordinates');
+  setCurveEngravingState({ hasData: false, maxAngle: 0 });
+  expect(localPathOptions('fbb2').model).toBe('fbb2');
 });

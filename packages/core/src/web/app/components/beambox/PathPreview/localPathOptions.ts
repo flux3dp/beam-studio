@@ -1,6 +1,7 @@
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { getWorkarea, type WorkAreaModel } from '@core/app/constants/workarea-constants';
+import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import isDev from '@core/helpers/is-dev';
@@ -21,6 +22,8 @@ export function localPathOptions(model: WorkAreaModel): LayerOptions {
     (doc.rotary_mode && addons.rotary) ||
     (doc['auto-feeder'] && addons.autoFeeder) ||
     (doc['enable-job-origin'] && addons.jobOrigin) ||
+    useCurveEngravingStore.getState().hasData ||
+    doc['pass-through'] ||
     doc.borderless ||
     doc['enable-diode']
   ) {

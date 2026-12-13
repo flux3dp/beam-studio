@@ -1489,7 +1489,7 @@ class PathPreview extends React.Component<Props, State> {
     let laserDetected = false;
     let isEngraving = false;
 
-    for (let i = target; i > 0; i -= 1) {
+    for (let i = target; i >= 0; i -= 1) {
       if (U < 0) {
         const match = gcodeList[i].match(/G1 U([-0-9.]*)/);
 
@@ -1529,6 +1529,10 @@ class PathPreview extends React.Component<Props, State> {
       }
     }
 
+    if (!(F > 0 && U >= 0) || (enableAutofocus && !(Z >= 0))) {
+      throw new Error('Missing GCode restart parameters');
+    }
+
     return {
       F,
       isEngraving,
@@ -1540,7 +1544,7 @@ class PathPreview extends React.Component<Props, State> {
   private currentSendState = (): SendState => {
     const { playState, sending, workspace } = this.state;
 
-    return getSendState({
+    const state = getSendState({
       endMargin: SIM_TIME_MINUTE / 2,
       hasPath: this.gcodePreview.g0Time + this.gcodePreview.g1Time > 0,
       isLoaded: this.isTaskLoaded,
@@ -1549,6 +1553,10 @@ class PathPreview extends React.Component<Props, State> {
       simTime: workspace.simTime,
       simTimeMax: this.simTimeMax,
     });
+
+    if (state === 'from' && this.gcodePreview.getSimTimeInfo(workspace.simTime).index < 0) return 'end';
+
+    return state;
   };
 
   private handleStartHere = async (e?: React.MouseEvent): Promise<void> => {
@@ -1756,6 +1764,8 @@ class PathPreview extends React.Component<Props, State> {
       try {
         const simTimeInfo = this.gcodePreview.getSimTimeInfo(Number(workspace.simTime));
 
+        if (simTimeInfo.index < 0) throw new Error('Missing remaining segment');
+
         // Preview came from fcode: slice the cached binary directly, no gcode round-trips.
         if (this.fcodeTask) {
           const remainingTime = Math.max(0, (this.simTimeMax - workspace.simTime) * 60 * this.timeDisplayRatio);
@@ -1811,7 +1821,7 @@ class PathPreview extends React.Component<Props, State> {
         }
 
         const gcodeList = this.gcodeString.split('\n');
-        let target = 0;
+        let target = -1;
         let count = -2;
 
         for (let i = 0; i < gcodeList.length; i += 1) {
@@ -1825,6 +1835,8 @@ class PathPreview extends React.Component<Props, State> {
           }
         }
 
+        if (target < 0) throw new Error('Missing GCode target');
+
         const preparation: string[] = [];
 
         for (let i = 0; i < gcodeList.length; i += 1) {
@@ -1833,6 +1845,10 @@ class PathPreview extends React.Component<Props, State> {
           if (gcodeList[i].includes('F7500')) {
             break;
           }
+        }
+
+        if (!preparation.at(-1)?.includes('F7500') || preparation.length > target) {
+          throw new Error('Missing GCode preparation boundary');
         }
 
         if (useGlobalPreferenceStore.getState()['fast_gradient']) {
@@ -1857,7 +1873,7 @@ class PathPreview extends React.Component<Props, State> {
           let targetY;
 
           // check if is fast gradient engraving and get target Y
-          for (let i = target + 1; i > 0; i -= 1) {
+          for (let i = Math.min(target + 1, gcodeList.length - 1); i > 0; i -= 1) {
             const matchX = gcodeList[i].match(/X(-?[0-9.]*)/);
             const matchY = gcodeList[i].match(/Y(-?[0-9.]*)/);
             const x = matchX ? matchX[1] : '';
@@ -1985,8 +2001,9 @@ class PathPreview extends React.Component<Props, State> {
                     modifiedGcodeList.push(`F16 3 ${bytesInfo & (bitwiseOperand as any)}`);
                     modifiedGcodeList = modifiedGcodeList.concat(fastGradientGcodeList.slice(fixedIndex + 1));
 
-                    convertToFcodeAndUpload(modifiedGcodeList.join('\n'));
-                    break;
+                    await convertToFcodeAndUpload(modifiedGcodeList.join('\n'));
+
+                    return;
                   } else {
                     yFound = false;
                     cacheIndex = -1;
@@ -1998,7 +2015,9 @@ class PathPreview extends React.Component<Props, State> {
                 }
               }
             }
+            throw new Error('Missing raster target');
           } else {
+            target = -1;
             for (let i = 0; i < fastGradientGcodeList.length - 1; i += 1) {
               if (
                 fastGradientGcodeList[i].includes('G1') &&
@@ -2020,6 +2039,8 @@ class PathPreview extends React.Component<Props, State> {
               }
             }
 
+            if (target < 0) throw new Error('Missing fast gradient target');
+
             const { F, isEngraving, U, Z } = this.searchParams(fastGradientGcodeList, target);
 
             if (documentState['enable-autofocus'] && Z > 0) {
@@ -2034,7 +2055,7 @@ class PathPreview extends React.Component<Props, State> {
 
             modifiedGcodeList = preparation.concat(fastGradientGcodeList.slice(target));
 
-            convertToFcodeAndUpload(modifiedGcodeList.join('\n'));
+            await convertToFcodeAndUpload(modifiedGcodeList.join('\n'));
           }
         } else {
           const { F, isEngraving, U, Z } = this.searchParams(gcodeList, target);
@@ -2050,7 +2071,7 @@ class PathPreview extends React.Component<Props, State> {
           preparation.push(`G1${isEngraving ? 'V' : 'S'}0`);
 
           modifiedGcodeList = preparation.concat(gcodeList.slice(target));
-          convertToFcodeAndUpload(modifiedGcodeList.join('\n'));
+          await convertToFcodeAndUpload(modifiedGcodeList.join('\n'));
         }
       } catch (error) {
         if (signal.aborted) return;

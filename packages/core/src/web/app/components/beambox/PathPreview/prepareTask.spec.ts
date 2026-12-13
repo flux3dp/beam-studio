@@ -212,6 +212,30 @@ describe('task preparation transfer', () => {
     jest.spyOn(console, 'log').mockImplementation(() => {});
   });
 
+  it('interpolates the first segment and skips instantaneous records at exact boundaries', async () => {
+    const { result } = await prepareTask({ blob: new Blob([buildFcode()]), dpmm: 10, kind: 'fcode', spinning: null });
+    const playback = Object.assign(new GcodePreview(), result.preview);
+    const [first] = playback.timeInterval;
+    const start = playback.getSimTimeInfo(first / 2);
+
+    expect(start).toMatchObject({ index: 0, next: [4, -9], position: [3, 7] });
+
+    const slice = sliceFcode(unpackTask(result.task!), start);
+    const { parsedGcode } = parseFcode((await readBytes(slice!)).slice().buffer);
+
+    // After homing and travel, the first live segment begins midway through the original cut.
+    const firstCut = Array.from({ length: parsedGcode.length / 9 }, (_, index) => index * 9).find(
+      (offset) => parsedGcode.getItem(offset) === 1,
+    )!;
+
+    expect([-8, -7, 1, 2].map((slot) => parsedGcode.getItem(firstCut + slot))).toEqual([3, -7, 4, -9]);
+    expect(playback.getSimTimeInfo(first)).toMatchObject({ index: 1, position: [4, 9] });
+    playback.timeInterval[1] = first;
+    expect(playback.getSimTimeInfo(first)).toMatchObject({ index: 2, position: [7, 11] });
+    expect(playback.getSimTimeInfo(playback.timeInterval[2]).index).toBe(-1);
+    expect(playback.getSimTimeInfo(Number.NaN).index).toBe(-1);
+  });
+
   it('retains machine coordinates, rotary offsets, slices and timing', async () => {
     const bytes = buildFcode();
     const { result, transfer } = await prepareTask({

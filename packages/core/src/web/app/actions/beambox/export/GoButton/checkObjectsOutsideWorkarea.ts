@@ -1,5 +1,6 @@
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
+import { kerfObjectsOutside } from '@core/app/svgedit/kerf/jobScene';
 import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
 import workareaManager from '@core/app/svgedit/workarea';
 import { getData } from '@core/helpers/layer/layer-config-helper';
@@ -47,8 +48,20 @@ export const countObjectsOutsideWorkarea = (): number => {
     .forEach((layer) => {
       if (!isOutputLayer(layer)) return;
 
+      const overflow = kerfObjectsOutside(
+        layer,
+        workareaManager.model,
+        ({ x, y }) => x < -EPSILON || y < minY - EPSILON || x > width + EPSILON || y > maxY + EPSILON,
+      );
+
       Array.from(layer.children).forEach((elem) => {
         if (nonDrawableTags.has(elem.tagName) || elem.getAttribute('display') === 'none') return;
+
+        if (overflow.has(elem)) {
+          count += 1;
+
+          return;
+        }
 
         const bbox = getBBoxFromElements([elem as SVGGraphicsElement], { ignoreRotation: false, withStroke: false });
 

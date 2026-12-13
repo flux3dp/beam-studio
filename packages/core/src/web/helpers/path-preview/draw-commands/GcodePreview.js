@@ -369,42 +369,35 @@ export class GcodePreview {
   }
 
   getSimTimeInfo(simTime) {
+    // Each entry is an end time. The first end strictly after the cursor
+    // selects [start, end), skipping zero-duration records at a boundary.
     let min = 0;
     let max = this.timeInterval.length;
-    let guess;
-    let index = -1;
-    let position = [0, 0];
-    let next = [-1, -1];
-    let a = 0;
 
-    while (min <= max) {
-      guess = Math.floor((max + min) / 2);
+    while (min < max) {
+      const mid = Math.floor((min + max) / 2);
 
-      if (this.timeInterval[guess] < simTime && this.timeInterval[guess + 1] > simTime) {
-        index = guess + 1;
-        const ratio = (simTime - this.timeInterval[guess]) / (this.timeInterval[index] - this.timeInterval[guess]);
-        const ref = index * drawStride * 2;
-        const ref2 = ref + drawStride; // second vertex of the segment
-        const x = this.array[ref + 1] + (this.array[ref2 + 1] - this.array[ref + 1]) * ratio;
-        const y = this.array[ref + 2] + (this.array[ref2 + 2] - this.array[ref + 2]) * ratio;
-        // a slot: rotary display offset (0 unless the task spins; promark folds a into y upstream)
-        a = this.array[ref + 4] + (this.array[ref2 + 4] - this.array[ref + 4]) * ratio;
-        position = [x, -y];
-        next = [this.array[ref2 + 1], this.array[ref2 + 2]];
-        break;
-      } else if (this.timeInterval[guess] < simTime) {
-        min = guess + 1;
-      } else {
-        max = guess - 1;
-      }
+      if (this.timeInterval[mid] <= simTime) min = mid + 1;
+      else max = mid;
     }
 
-    return {
-      a,
-      index,
-      position,
-      next,
-    };
+    const index = min;
+    const start = index === 0 ? 0 : this.timeInterval[index - 1];
+    const end = this.timeInterval[index];
+    const missing = { a: 0, index: -1, position: [0, 0], next: [-1, -1] };
+
+    if (!(start <= simTime && simTime < end)) return missing;
+
+    const ratio = (simTime - start) / (end - start);
+    const ref = index * drawStride * 2;
+    const ref2 = ref + drawStride;
+    const interpolate = (slot) => this.array[ref + slot] + (this.array[ref2 + slot] - this.array[ref + slot]) * ratio;
+    const position = [interpolate(1), -interpolate(2)];
+    const next = [this.array[ref2 + 1], this.array[ref2 + 2]];
+
+    if (![...position, ...next].every(Number.isFinite)) return missing;
+
+    return { a: interpolate(4), index, position, next };
   }
 
   draw(drawCommands, perspective, view, g0Rate, simTime, rotaryScale, isInverting, showTraversal, showRemaining) {

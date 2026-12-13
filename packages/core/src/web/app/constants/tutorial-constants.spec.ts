@@ -36,7 +36,7 @@ describe('generateInterfaceTutorial', () => {
         highlightElementIds: undefined,
         placement: 'bottom',
         refElementId: 'topbar-path-preview',
-        text: 'Path Preview shows the job path and estimated time.',
+        text: 'Preview shows the 3D result. Choose Paths to check the toolpath and estimated time.',
       },
       {
         highlightElementIds: ['left-Flux101', 'left-Beamy'],

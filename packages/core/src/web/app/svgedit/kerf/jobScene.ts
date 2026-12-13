@@ -104,10 +104,17 @@ function paintFor(el: Element, parent: Paint): Paint {
 
 // Never edit a definition that may also be used on another layer. Resolve each placement
 // separately, retaining its transform, paint and local references in the detached job.
-function compensateLayer(layer: Element, definitions: Map<string, Element>, minY: number) {
+function compensateLayer(
+  layer: Element,
+  definitions: Map<string, Element>,
+  minY: number,
+  inspect?: (index: number, points: paper.Point[]) => void,
+) {
   if (hasBoxKitKerf(layer)) throw new KerfError('kerf_already_applied');
 
   const bedPaths: paper.Path[] = [];
+  const owners: number[] = [];
+  let owner = -1;
   const writers: Array<(result: paper.Point[][]) => void> = [];
   let budget = 30_000;
   let bytes = 8 * 1024 * 1024;
@@ -169,7 +176,11 @@ function compensateLayer(layer: Element, definitions: Map<string, Element>, minY
     }
 
     if (el.localName === 'g') {
-      for (const child of Array.from(el.children)) visit(child, matrix, paint, depth + 1);
+      for (const child of Array.from(el.children)) {
+        if (depth === 0) owner += 1;
+
+        visit(child, matrix, paint, depth + 1);
+      }
 
       return;
     }
@@ -202,6 +213,8 @@ function compensateLayer(layer: Element, definitions: Map<string, Element>, minY
 
       path.transform(matrix);
 
+      if (inspect) owners.push(owner);
+
       return bedPaths.push(path) - 1;
     });
 
@@ -231,6 +244,12 @@ function compensateLayer(layer: Element, definitions: Map<string, Element>, minY
 
   const result = offsetContours(bedPaths, Number(layer.getAttribute('data-kerf')));
 
+  if (inspect) {
+    result.forEach((points, index) => inspect(owners[index], points));
+
+    return;
+  }
+
   // Preserve the extents of untouched raster and open paths. The exporter's Y origin
   // is shifted for expanded work areas (see annotateLayerBBox).
   const bbox = layer.getAttribute('data-bbox')?.split(',').map(Number);
@@ -255,6 +274,31 @@ function compensateLayer(layer: Element, definitions: Map<string, Element>, minY
 
   for (const write of writers) write(result);
   layer.removeAttribute('data-kerf');
+}
+
+/** Inspect the same layer-wide offsets as export, before inverse transforms or dash expansion. */
+export function kerfObjectsOutside(
+  layer: Element,
+  workarea: string,
+  outside: (point: paper.Point) => boolean,
+): Set<Element> {
+  const objects = new Set<Element>();
+
+  if (!enabled(layer) || !layer.parentElement || !hasKerfLayers(layer.parentElement, workarea)) return objects;
+
+  const definitions = new Map(Array.from(layer.parentElement.querySelectorAll('[id]'), (el) => [el.id, el]));
+  const originals = Array.from(layer.children);
+
+  try {
+    compensateLayer(layer.cloneNode(true) as Element, definitions, 0, (index, points) => {
+      if (points.some(outside)) objects.add(originals[index]);
+    });
+  } catch {
+    // Invalid offsets are reported by job preparation. Keep nominal warnings available here.
+    objects.clear();
+  }
+
+  return objects;
 }
 
 /** No job-only data or curve approximations are ever written to the editable SVG. */

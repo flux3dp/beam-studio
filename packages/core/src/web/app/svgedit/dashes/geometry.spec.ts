@@ -155,3 +155,21 @@ test('layer imports preserve the filled interior and its independently dashed ou
   expect(readPattern(root.children[1])).toEqual([2, 1]);
   expect(dashedJobScene(root).children[1].getAttribute('d')?.match(/M/g)?.length).toBeGreaterThan(1);
 });
+
+test.each(['display="none"', 'data-ref="1"', 'data-repeat="0"', 'style="display:none"'])(
+  'skips dense lines and symbol placements on an inactive layer with %s',
+  (state) => {
+    const dense = '<line x2="3000" stroke-dasharray="0.001 0.001"/>';
+    const root = svg(
+      `<defs><symbol id="s">${dense}</symbol></defs><g class="layer" ${state}>${dense}<use href="#s"/></g>` +
+        '<g class="layer"><line x2="10" stroke-dasharray="4 4"/></g>',
+    );
+    const scene = dashedJobScene(root);
+
+    expect(scene.querySelector('g.layer:last-child path')?.getAttribute('d')).toBe('M0 0L4 0M8 0L10 0');
+    expect(root.querySelector('path')).toBeNull();
+    expect(() => dashedJobScene(svg(`<defs><symbol id="s">${dense}</symbol></defs><use href="#s"/>`))).toThrow(
+      TypeError,
+    );
+  },
+);

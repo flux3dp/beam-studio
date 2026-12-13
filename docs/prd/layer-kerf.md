@@ -33,7 +33,11 @@ Use the same compensated geometry for both path engines and vector simulation. E
 7. Generate a box with a positive compensation radius. Setting a positive layer width on that kit must stop the job with instructions to set the layer to zero or regenerate without generator compensation. A zero radius or zero layer width must allow the other adjustment.
 8. Enter vector simulation with a compensated shape. The size shows up to three decimal places without trailing zeros. The machine task preview retains its existing whole-mm ceiling. A failed local calculation returns to 3D with one specific message. A failed machine job exits Paths with no duplicate generic warning.
 
+- Place a closed cut at the bed edge and enable 0.2 mm kerf. Go must count the object once when compensation crosses the edge, even within a group. Zero kerf preserves edge contact.
+
 ## Must not change
+
+- `checkObjectsOutsideWorkarea.ts` → `handleExportAlerts.ts` — preserve nominal warnings and active-layer filtering. `kerf/jobScene.ts` → serializer and local paths — retain identical offset points and error handling.
 
 - `interfaces/ILayerConfig.d.ts` and `helpers/layer/layer-config-helper.ts` used by layer creation and duplication — older documents read as zero, duplicating a layer copies its value.
 - ConfigPanel and NumberBlock using these helpers — maintain history, deferred writes and preset names. Invalidate time estimates on width edits.
@@ -77,6 +81,8 @@ Open decision 1. Should a future release offer a separate manual direction per o
 Only explicitly closed contours on the same layer determine nesting. A separately drawn inner part is treated as a hole, so place independent parts on separate layers. Flattening approximates curves. Extremely tight corners or channels can lose detail. Reject self-crossings, touching or crossing rings, collapsed or split holes and changed containment. Masks, clipping on a closed cut, unsupported filters, CSS transforms, singular transforms, missing references and symbols requiring viewBox placement stop preparation. This operates on normalized editor paint attributes, inline styles and inherited group properties. It does not evaluate an external CSS cascade. Older generator output lacking kit metadata cannot be recognized as pre-compensated.
 
 ## Test plan
+
+Test edge contact and grouping in checkObjectsOutsideWorkarea with real offsets.
 
 Scenarios 1–5 and 7 use `app/svgedit/kerf/jobScene.spec.ts` and the existing dash suite. Scenarios 1 and 6 use the AdvancedBlock, NumberBlock, paramsLabel and layer-config-helper suites. Scenarios 5 and 8 use the localVectors, PathPreview, export-funcs and TimeEstimationButton suites. The material test generator panel and table suites cover the unchanged axis selector. On 2026-12-13, 12 targeted Jest suites passed all 177 tests with `--runInBand`.
 

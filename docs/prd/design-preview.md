@@ -34,7 +34,11 @@ Make the edit/inspect boundary visible. Reuse artwork coordinates and provide a 
 8. Open a multi-canvas drawing with different names, layer content and a blank canvas. Inside Preview, choose by name or step with the adjacent buttons. Keep the current preview mode, refresh the object or playback for the selected canvas, and cancel obsolete work. A blank canvas shows an empty state with navigation. Design resumes on the selected canvas without an undo step. Single-canvas and inner engraving workspaces keep their existing layout. Respect canvas locks during job preparation and transfer.
 9. Choose Acrylic in 3D. Orbit to see glossy reflections. Select a black or colored sample, then vary transparency from 0 to 100%. At maximum, show untinted clear stock with visible edges, reflections and background transmission. Keep engraving frosted white on every acrylic color with or without relief. Layer colors can temporarily override marks. Preserve the choices per canvas within this preview session. Returning to Design does not modify layer output settings.
 
+- Pause Paths in the first segment or exactly at a boundary. Send the remainder from the interpolated point, skipping zero-duration records. Reject unresolved targets. During a delayed GCode conversion, repeated presses and canvas switches stay blocked through completion or failure.
+
 ## Must not change
+
+- `helpers/path-preview/draw-commands/GcodePreview.js` → `PathPreview.tsx` — keep machine coordinates and arrival vertices for both timeline display and remaining jobs. Preserve whole-job sends at zero.
 
 Paths below are relative to `packages/core/src/web/app/components/beambox/` unless noted.
 
@@ -102,6 +106,8 @@ Land the mode shell and visual hierarchy together with the local preview, tests 
 Complex clipping paths, symbol instances and substituted fonts may differ from the exporter. Independent marks outside every cut outline are clipped to the previewed pieces. Open a real task in Paths to inspect them. Cut intent is inferred. A closed score can look like a cut. Mark this in the inspector. Model coverage and glare affect camera estimates. Retain a design-only fallback and avoid claims of actual cut quality. Evaluate additional stock finishes after physical comparisons.
 
 ## Test plan
+
+Exercise first, boundary and empty intervals in prepareTask and deferred conversion in PathPreview.
 
 Scenarios 8–9 use canvas manager and shell tests, material tests, browser interaction tests and rendered WebGL comparisons. Verify black, clear, partial tint, relief off, a contrasting layer color, switching in both directions, empty content and single-canvas regressions.
 

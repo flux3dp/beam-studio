@@ -114,6 +114,26 @@ export function copySymbol(source: Element, suffix: string): Element {
   return clone;
 }
 
+function inactive(elem: Element) {
+  for (let node: Element | null = elem; node; node = node.parentElement) {
+    const style = (node as SVGElement).style;
+
+    if (
+      node.matches('[display="none"],[visibility="hidden"],[opacity="0"],[data-fullcolor="1"],[data-stl]') ||
+      style?.display === 'none' ||
+      style?.visibility === 'hidden' ||
+      style?.opacity === '0' ||
+      (node.matches('g.layer') && node.matches('[data-ref="1"],[data-ref="true"],[data-repeat="0"]'))
+    ) {
+      return true;
+    }
+
+    if (node.localName === 'symbol') break;
+  }
+
+  return false;
+}
+
 /** The no-dash fast path returns the very same root for the ordinary serializer. */
 export function dashedJobScene(source: Element, canvasId?: string, reuseDetached = false): Element {
   if (!hasDashedShapes(source)) return source;
@@ -129,18 +149,41 @@ export function dashedJobScene(source: Element, canvasId?: string, reuseDetached
   for (const elem of leaves) {
     const symbol = elem.closest('symbol');
 
-    if (symbol) definitions.add(symbol);
-    else if (!elem.closest('defs,clipPath,mask,pattern,marker')) expand(elem, bedMatrix(elem, root, identity));
+    if (symbol) {
+      definitions.add(symbol);
+    } else if (!elem.closest('defs,clipPath,mask,pattern,marker') && !inactive(elem)) {
+      expand(elem, bedMatrix(elem, root, identity));
+    }
   }
 
-  const uses = Array.from(root.querySelectorAll('use'));
+  // Follow only references reachable from output artwork, including nested symbols.
+  const symbolsById = new Map(Array.from(root.querySelectorAll('symbol[id]'), (symbol) => [symbol.id, symbol]));
+  const usesBySymbol = new Map<Element, Element[]>();
+  const queue = Array.from(root.querySelectorAll('use')).filter(
+    (use) => !use.closest('defs,symbol,clipPath,mask,pattern,marker'),
+  );
+
+  for (const use of queue) {
+    if (inactive(use)) continue;
+
+    const link = use.getAttributeNS(NS.XLINK, 'href') || use.getAttribute('href');
+    const symbol = link?.startsWith('#') && symbolsById.get(link.slice(1));
+
+    if (!symbol) continue;
+
+    if (!usesBySymbol.has(symbol)) {
+      usesBySymbol.set(symbol, []);
+      queue.push(...Array.from(symbol.querySelectorAll('use')).filter((child) => child.closest('symbol') === symbol));
+    }
+
+    usesBySymbol.get(symbol)!.push(use);
+  }
+
   let copy = 0;
   const existingIds = new Set(Array.from(root.querySelectorAll('[id]'), (node) => node.id));
 
   for (const symbol of definitions) {
-    const instances = uses.filter(
-      (use) => (use.getAttributeNS(NS.XLINK, 'href') || use.getAttribute('href')) === '#' + symbol.id,
-    );
+    const instances = usesBySymbol.get(symbol) ?? [];
     // The first instance can keep the original symbol id. Make all copies before changing its geometry.
     const localIds = [symbol.id, ...Array.from(symbol.querySelectorAll('[id]'), (node) => node.id)];
     const symbols = instances.map((use, index) => {
@@ -168,7 +211,9 @@ export function dashedJobScene(source: Element, canvasId?: string, reuseDetached
       const matrix = bedMatrix(use, root, identity);
 
       for (const elem of instance.querySelectorAll(dashedShapeSelector)) {
-        if (!elem.closest('clipPath,mask,pattern,marker')) expand(elem, bedMatrix(elem, instance, matrix));
+        if (!elem.closest('clipPath,mask,pattern,marker') && !inactive(elem)) {
+          expand(elem, bedMatrix(elem, instance, matrix));
+        }
       }
     });
   }

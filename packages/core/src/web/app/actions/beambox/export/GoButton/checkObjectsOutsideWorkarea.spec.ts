@@ -43,6 +43,22 @@ describe('countObjectsOutsideWorkarea', () => {
     });
   });
 
+  test('counts a group once when only its compensated contours cross the bed edge', () => {
+    const group =
+      '<g><rect x="0" y="20" width="200" height="100" fill="none"></rect>' +
+      '<rect x="0" y="150" width="200" height="100" fill="none"></rect></g>';
+
+    setDocument(`<g class="layer" data-kerf="0.2"><title>Cut</title>${group}</g>`);
+    mockGetBBoxFromElements.mockReturnValue({ height: 230, width: 200, x: 0, y: 20 });
+
+    const original = document.body.innerHTML;
+
+    expect(countObjectsOutsideWorkarea()).toBe(1);
+    expect(document.body.innerHTML).toBe(original);
+    setDocument(`<g class="layer" data-kerf="0">${group}</g>`);
+    expect(countObjectsOutsideWorkarea()).toBe(0);
+  });
+
   test('measures the geometry: transformed, rotation included, the hairline outline left out', () => {
     setDocument('<g class="layer"><rect data-box="10,10,10,10"></rect></g>');
     countObjectsOutsideWorkarea();

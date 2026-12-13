@@ -1,3 +1,4 @@
+const mockConvert = jest.fn();
 const mockGetFcode = jest.fn();
 const mockRunTask = jest.fn();
 const mockSimulate = jest.fn();
@@ -10,7 +11,9 @@ const mockGetDevice = jest.fn();
 const mockUploadFcode = jest.fn();
 const mockCheckBlockedSerial = jest.fn();
 
-jest.mock('@core/helpers/path-preview/draw-commands', () => ({ DrawCommands: jest.fn() }));
+jest.mock('@core/helpers/path-preview/draw-commands', () => ({
+  DrawCommands: jest.fn(() => ({ createFrameBuffer: () => ({}), image: jest.fn(), useFrameBuffer: jest.fn() })),
+}));
 jest.mock('@core/helpers/path-preview/draw-commands/GcodePreview', () => ({
   GcodePreview: class {
     g0Time = 0.5;
@@ -28,6 +31,7 @@ jest.mock('@core/helpers/device/checkBlockedSerial', () => ({
   checkBlockedSerial: (...args: unknown[]) => mockCheckBlockedSerial(...args),
 }));
 jest.mock('@core/app/actions/beambox/export-funcs', () => ({
+  gcodeToFcode: (...args: unknown[]) => mockConvert(...args),
   getFcode: () => mockGetFcode(),
   uploadFcode: (...args: unknown[]) => mockUploadFcode(...args),
 }));
@@ -70,6 +74,7 @@ import { waitFor } from '@testing-library/react';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
 import { KerfError } from '@core/app/svgedit/kerf/error';
 
@@ -145,6 +150,79 @@ describe('PathPreview send to machine', () => {
     finishUpload();
     await sending;
     expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
+  it('rejects unresolved timestamps before selecting a machine', async () => {
+    const preview = createPreview(1);
+
+    Object.assign(preview, { gcodePreview: { g0Time: 1, g1Time: 1, getSimTimeInfo: () => ({ index: -1 }) } });
+    await preview.handleStartHere();
+    expect(mockGetDevice).not.toHaveBeenCalled();
+  });
+
+  it.each(['abort', 'reject', 'missing target'])('guards fallback conversion on %s', async (outcome) => {
+    const gl = new Proxy({}, { get: () => () => true });
+    const original = URL.createObjectURL;
+
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(gl as WebGLRenderingContext);
+    jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AA==');
+    jest.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((cb) => cb(new Blob()));
+    URL.createObjectURL = () => 'blob:test';
+    useGlobalPreferenceStore.setState({ fast_gradient: false });
+
+    const preview = createPreview(1);
+    const controller = new AbortController();
+
+    Object.assign(preview, {
+      gcodePreview: {
+        draw: jest.fn(),
+        g0Time: 1,
+        g1Time: 1,
+        getSimTimeInfo: () => ({ index: 2, next: [3, -3], position: [2.5, 2.5] }),
+      },
+      gcodeString: outcome === 'missing target' ? 'G1 F7500\nG1 U10' : 'G1 F7500\nG1 U10\nG1 X2 Y2\nG1 X3 Y3',
+      grid: { draw: jest.fn() },
+      taskController: controller,
+    });
+
+    let finish = () => {};
+
+    if (outcome !== 'missing target') {
+      mockConvert.mockReturnValueOnce(
+        new Promise((resolve, reject) => {
+          finish = () => (outcome === 'reject' ? reject(new Error('Conversion failed')) : resolve(null));
+        }),
+      );
+    }
+
+    const sending = preview.handleStartHere();
+
+    try {
+      if (outcome === 'missing target') {
+        await sending;
+        expect(mockConvert).not.toHaveBeenCalled();
+        expect(alertCaller.popUpError).toHaveBeenCalledTimes(1);
+        expect(isCanvasSwitchLocked()).toBe(false);
+
+        return;
+      }
+
+      await waitFor(() => expect(mockConvert).toHaveBeenCalled());
+      expect(mockConvert.mock.calls[0][0]).toContain('G1 X2.5000 Y2.5000');
+      expect(mockConvert.mock.calls[0][0]).not.toContain('G1 X2 Y2');
+      await preview.handleStartHere();
+      expect(mockGetDevice).toHaveBeenCalledTimes(1);
+      expect(isCanvasSwitchLocked()).toBe(true);
+
+      if (outcome === 'abort') controller.abort();
+    } finally {
+      finish();
+      await sending;
+      URL.createObjectURL = original;
+      jest.restoreAllMocks();
+    }
+    expect(isCanvasSwitchLocked()).toBe(false);
+    expect(alertCaller.popUpError).toHaveBeenCalledTimes(outcome === 'reject' ? 1 : 0);
   });
 
   it('ignores a second activation while sending', async () => {
