@@ -67,4 +67,22 @@ describe('test cloud api', () => {
     expect(mockPost).not.toHaveBeenCalled();
     expect(mockSet).not.toHaveBeenCalled();
   });
+
+  test.each(['intercepted', 'rejected', 'empty'])('does not mark an %s activity response as recorded', async (kind) => {
+    mockGetCurrentUser.mockReturnValue({ email: 'offline@example.test' });
+    mockToISOString.mockReturnValue('2023-05-15T00:00:00.000Z');
+
+    const offline = new Error('offline');
+
+    if (kind === 'rejected') mockPost.mockRejectedValueOnce(offline);
+    else mockPost.mockResolvedValueOnce(kind === 'empty' ? { data: null } : { error: offline });
+
+    await expect(cloud.recordActivity()).resolves.toBeUndefined();
+    expect(mockSet).not.toHaveBeenCalled();
+
+    mockPost.mockResolvedValueOnce({ data: { status: 'ok' } });
+    await cloud.recordActivity();
+    expect(mockPost).toHaveBeenCalledTimes(2);
+    expect(mockSet).toHaveBeenCalledWith('last-record-activity', '2023-05-15');
+  });
 });
