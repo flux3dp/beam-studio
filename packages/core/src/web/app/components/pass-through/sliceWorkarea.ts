@@ -3,7 +3,9 @@ import progressCaller from '@core/app/actions/progress-caller';
 import type { AddOnInfo } from '@core/app/constants/addOn';
 import NS from '@core/app/constants/namespaces';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { isMultiCanvasDocument } from '@core/app/stores/canvases/canvasesStore';
 import { changeDocumentStoreValue, useDocumentStore } from '@core/app/stores/documentStore';
+import { remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
@@ -13,8 +15,10 @@ import { recalculateDimensions } from '@core/app/svgedit/transform/recalculate';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import workareaManager from '@core/app/svgedit/workarea';
+import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
+import { CopiedReferences } from '@core/helpers/layer/copiedReferences';
 import { cloneLayerConfig, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { createLayer, getLayerName } from '@core/helpers/layer/layer-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -30,20 +34,24 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
 });
 
-const sliceWorkarea = async (
+interface SliceOptions {
+  addOnInfo?: AddOnInfo;
+  guideMark?: GuideMark;
+  parentCmd?: IBatchCommand;
+  refLayers?: boolean;
+}
+
+const createSections = async (
   sliceHeight: number,
-  opt: { addOnInfo?: AddOnInfo; guideMark?: GuideMark; parentCmd?: IBatchCommand; refLayers?: boolean } = {},
+  opt: SliceOptions,
+  batchCmd: IBatchCommand,
+  isCurrent: () => boolean,
 ): Promise<void> => {
-  const progressId = 'slice-workarea';
   const lang = i18n.lang.pass_through;
-
-  progressCaller.openNonstopProgress({ id: progressId, message: lang.exporting });
-
   const { addOnInfo, guideMark = { show: false, width: 40, x: 0 }, parentCmd, refLayers } = opt;
   const { dpmm } = constant;
   const workarea = useDocumentStore.getState().workarea;
   const workareaObj = getWorkarea(workarea);
-  const batchCmd = new history.BatchCommand('Slice Workarea');
   const sliceHeightPx = sliceHeight * dpmm;
   const defs = findDefs();
   const { height: workareaHeight, width } = workareaManager;
@@ -52,6 +60,8 @@ const sliceWorkarea = async (
   const refImageBase64s = refLayers
     ? await PassThroughCanvasManager.getInstance()?.generateRefImage(topPaddingPx)
     : null;
+
+  if (!isCurrent()) throw new Error('Drawing changed while preparing reference layers');
 
   const generateGuideMark = () => {
     if (guideMark.show) {
@@ -102,7 +112,13 @@ const sliceWorkarea = async (
     clonedLayer.id = `passThroughRef_${Date.now()}`;
     defs.appendChild(clonedLayer);
 
-    const bbox = clonedLayer.getBBox();
+    let bbox: DOMRect;
+
+    try {
+      bbox = clonedLayer.getBBox();
+    } finally {
+      clonedLayer.remove();
+    }
 
     if (bbox.height + bbox.y > workareaHeight) {
       bbox.height = workareaHeight - bbox.y;
@@ -113,17 +129,17 @@ const sliceWorkarea = async (
       bbox.y = 0;
     }
 
-    clonedLayer.remove();
-
     return { bbox, element: clonedLayer, hasNewLayer: false, name, origLayer: layer };
   });
 
-  const updateUseElementPromises = [];
+  const containers: SVGGElement[] = [];
 
   for (let i = Math.ceil(workareaHeight / sliceHeightPx) - 1; i >= 0; i -= 1) {
     const start = i * sliceHeightPx;
     const end = Math.min((i + 1) * sliceHeightPx, workareaHeight);
     let anyLayer = false;
+    const references = new CopiedReferences();
+    const copies: Element[] = [];
 
     for (let j = 0; j < clonedLayers.length; j += 1) {
       const { bbox, element, name } = clonedLayers[j];
@@ -153,7 +169,14 @@ const sliceWorkarea = async (
       for (let k = 0; k < element.children.length; k += 1) {
         const child = element.children[k] as SVGGraphicsElement;
 
-        container.appendChild(child.cloneNode(true));
+        const copy = child.cloneNode(true) as SVGGraphicsElement;
+
+        // Links to local clips, text paths and gradients follow the IDs in this section.
+        for (const node of [copy, ...copy.querySelectorAll('[id]')]) {
+          if (node.id) node.id = svgCanvas.getNextId();
+        }
+        references.collect(child, copy);
+        container.appendChild(copy);
       }
       container.id = svgCanvas.getNextId();
       container.setAttribute('data-pass-through', '1');
@@ -164,7 +187,7 @@ const sliceWorkarea = async (
       for (let k = children.length - 1; k >= 0; k -= 1) {
         const child = children[k] as SVGGraphicsElement;
 
-        if (child.tagName !== 'use' && child.tagName !== 'text') {
+        if (!['clipPath', 'defs', 'text', 'use'].includes(child.tagName)) {
           const { height: childH, y: childY } = getBBox(child, { ignoreRotation: false });
 
           if (childY + childH < start || childY > end) {
@@ -174,21 +197,8 @@ const sliceWorkarea = async (
       }
       recalculateDimensions(container);
 
-      const descendants = Array.from(container.querySelectorAll('*'));
-      const refMap: Record<string, string> = {}; // id changes
-
-      descendants.forEach(async (el) => {
-        if (el.id) {
-          const oldId = el.id;
-
-          el.setAttribute('id', svgCanvas.getNextId());
-
-          if (el.tagName.toLowerCase() === 'clippath') {
-            refMap[oldId] = el.id;
-          }
-        }
-      });
-      updateUseElementPromises.push(handlePastedRef(container));
+      containers.push(container);
+      copies.push(...container.children);
 
       const clipPath = document.createElementNS(NS.SVG, 'clipPath') as SVGClipPathElement;
       const clipRect = document.createElementNS(NS.SVG, 'rect') as SVGRectElement;
@@ -211,6 +221,9 @@ const sliceWorkarea = async (
       container.appendChild(g);
       container.insertBefore(clipPath, container.firstChild);
     }
+
+    references.resolve();
+    remapGroupIds(copies);
 
     if (anyLayer && refImageBase64s?.[i]) {
       const { layer } = createLayer(`${lang.ref_layer_name}-${i + 1}`, {
@@ -238,18 +251,28 @@ const sliceWorkarea = async (
       layer.appendChild(image);
     }
   }
-  await Promise.allSettled(updateUseElementPromises);
+
+  // Keep generated definitions in the same undo step. Wait for every preview before rollback.
+  const results = await Promise.allSettled(
+    containers.map((container) => handlePastedRef(container, { parentCmd: batchCmd })),
+  );
+  const failed = results.find((result) => result.status === 'rejected');
+
+  if (failed) throw failed.reason;
+
+  if (!isCurrent()) throw new Error('Drawing changed while preparing sections');
+
   clonedLayers.forEach(({ hasNewLayer, origLayer }) => {
     if (hasNewLayer) {
       const { nextSibling } = origLayer;
       const parent = origLayer.parentNode!;
 
       origLayer.remove();
+      batchCmd.addSubCommand(new history.RemoveElementCommand(origLayer, nextSibling, parent));
 
       const uses = origLayer.querySelectorAll('use');
 
       uses.forEach((use) => deleteUseRef(use, { parentCmd: batchCmd }));
-      batchCmd.addSubCommand(new history.RemoveElementCommand(origLayer, nextSibling, parent!));
     }
   });
   generateGuideMark();
@@ -263,8 +286,39 @@ const sliceWorkarea = async (
   } else {
     svgCanvas.undoMgr.addCommandToHistory(batchCmd);
   }
+};
 
-  progressCaller.popById(progressId);
+const sliceWorkarea = async (sliceHeight: number, opt: SliceOptions = {}): Promise<void> => {
+  const progressId = 'slice-workarea';
+  const content = document.getElementById('svgcontent');
+  const generation = getDocumentGeneration();
+  const isCurrent = () =>
+    content?.isConnected === true && generation === getDocumentGeneration() && !isMultiCanvasDocument();
+
+  if (!isCurrent() || !Number.isFinite(sliceHeight) || sliceHeight <= 0) throw new Error('Invalid workarea');
+
+  const batch = new history.BatchCommand('Slice Workarea');
+  const current = layerManager.getCurrentLayerName();
+  const selected = [...layerManager.getSelectedLayers()];
+
+  progressCaller.openNonstopProgress({ id: progressId, message: i18n.lang.pass_through.exporting, showTips: true });
+
+  try {
+    await createSections(sliceHeight, opt, batch, isCurrent);
+  } catch (error) {
+    if (!batch.isEmpty()) {
+      batch.unapply();
+
+      if (isCurrent()) {
+        layerManager.resync();
+        layerManager.setSelectedLayers(selected, current ?? undefined);
+      }
+    }
+
+    throw error;
+  } finally {
+    progressCaller.popById(progressId);
+  }
 };
 
 export default sliceWorkarea;

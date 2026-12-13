@@ -1,7 +1,8 @@
-import React, { use } from 'react';
+import React, { use, useState } from 'react';
 
 import { Button } from 'antd';
 
+import alertCaller from '@core/app/actions/alert-caller';
 import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import BackButton from '@core/app/widgets/FullWindowPanel/BackButton';
@@ -17,6 +18,7 @@ import styles from './PassThrough.module.scss';
 import { PassThroughContext } from './PassThroughContext';
 
 const PassThrough = ({ onClose }: { onClose: () => void }): React.JSX.Element => {
+  const [splitting, setSplitting] = useState(false);
   const lang = useI18n();
   const isMobile = useIsMobile();
   const tPassThrough = useI18n().pass_through;
@@ -26,8 +28,20 @@ const PassThrough = ({ onClose }: { onClose: () => void }): React.JSX.Element =>
   const button = (
     <Button
       aria-describedby={exportHintId}
+      disabled={splitting}
       onClick={async () => {
-        await handleExport();
+        setSplitting(true);
+        try {
+          await handleExport();
+        } catch (error) {
+          console.error('Could not split the workarea', error);
+          alertCaller.popUpError({ message: lang.beambox.popup.failed_to_load_svg });
+
+          return;
+        } finally {
+          setSplitting(false);
+        }
+
         onClose?.();
       }}
       type="primary"

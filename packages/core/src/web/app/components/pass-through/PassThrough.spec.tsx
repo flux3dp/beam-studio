@@ -1,6 +1,12 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
+
+import alertCaller from '@core/app/actions/alert-caller';
+
+const mockExport = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({ popUpError: jest.fn() }));
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => false }));
 jest.mock('@core/app/widgets/FullWindowPanel/FullWindowPanel', () => ({ renderContents }: any) => (
@@ -17,12 +23,28 @@ jest.mock('./Controls', () => () => <div />);
 jest.mock('./PassThroughContext', () => {
   const { createContext } = jest.requireActual('react');
 
-  return { PassThroughContext: createContext({ handleExport: jest.fn() }) };
+  return { PassThroughContext: createContext({ handleExport: () => mockExport() }) };
 });
 
 import PassThrough from './PassThrough';
 
 describe('PassThrough', () => {
+  test('keeps a failed split open for retry and prevents concurrent splits', async () => {
+    const onClose = jest.fn();
+    const { getByRole } = render(<PassThrough onClose={onClose} />);
+    const button = getByRole('button', { name: 'Split into Sections' });
+
+    mockExport.mockRejectedValueOnce(new Error('bad bitmap'));
+    fireEvent.click(button);
+    fireEvent.click(button);
+
+    await waitFor(() => expect(alertCaller.popUpError).toHaveBeenCalledTimes(1));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockExport).toHaveBeenCalledTimes(1);
+    fireEvent.click(button);
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
   test('explains the split above the primary button', () => {
     const { getByRole, getByTestId, getByText } = render(<PassThrough onClose={jest.fn()} />);
 
