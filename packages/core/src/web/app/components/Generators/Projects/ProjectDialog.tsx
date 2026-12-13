@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 
 import { BulbOutlined } from '@ant-design/icons';
-import { Button, Input, Segmented, Select, Spin } from 'antd';
+import { Button, ConfigProvider, Input, Segmented, Select, Spin } from 'antd';
 import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { getRoleColor } from '@core/helpers/designTokens';
 
+import ThemedButton from '../../common/ThemedButton';
 import FontField from '../../dialogs/RecipeGenerator/components/FontField';
 import { BUILD_QUIET_MS, SCENE_PER_MM } from '../../dialogs/RecipeGenerator/constants';
 import { importRecipeBuild } from '../../dialogs/RecipeGenerator/exportToCanvas';
@@ -34,6 +36,16 @@ interface ProjectDialogProps {
   onClose: () => void;
   project: Project;
 }
+
+const previewTheme = {
+  components: {
+    Segmented: {
+      itemSelectedBg: getRoleColor('chrome', 'light'),
+      itemSelectedColor: getRoleColor('on-chrome', 'light'),
+      trackBg: getRoleColor('canvas-surround', 'light'),
+    },
+  },
+};
 
 function useBuild(project: Project, form: Form, { height, width }: ReturnType<typeof useWorkareaSize>) {
   const [last, setLast] = useState<{ form: Form; height: number; result: Outcome; width: number }>();
@@ -256,15 +268,24 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
               disabled={busy || isSameSettings(form, defaults)}
               iconOnly={isMobile}
               onReset={() => update(defaults)}
+              outlined
+              settingsRef={settings}
             />
           }
         >
           <Button disabled={busy} onClick={() => requestClose()}>
             {lang.global.cancel}
           </Button>
-          <Button disabled={!ready} loading={busy} onClick={insert} type="primary">
+          <ThemedButton
+            disabled={!ready}
+            loading={busy}
+            onClick={insert}
+            theme="black"
+            themeClassName={styles.import}
+            type="primary"
+          >
             {lang.generators.general.import_to_canvas}
-          </Button>
+          </ThemedButton>
         </GeneratorFooter>
       }
       maskClosable={false}
@@ -277,16 +298,18 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
         preview={
           <div className={styles.preview}>
             <div className={styles.bar}>
-              <Segmented
-                onChange={setView}
-                options={[
-                  { label: t.material, value: 'material' },
-                  { label: t.paths, value: 'paths' },
-                  ...(hasAssembly ? [{ label: '3D', value: 'assembly' }] : []),
-                ]}
-                size={isMobile ? 'middle' : 'small'}
-                value={assembled ? 'assembly' : paths ? 'paths' : 'material'}
-              />
+              <ConfigProvider theme={previewTheme}>
+                <Segmented
+                  aria-label={lang.generators.general.design_preview}
+                  onChange={setView}
+                  options={[
+                    { label: t.material, value: 'material' },
+                    { label: t.paths, value: 'paths' },
+                    ...(hasAssembly ? [{ label: '3D', value: 'assembly' }] : []),
+                  ]}
+                  value={assembled ? 'assembly' : paths ? 'paths' : 'material'}
+                />
+              </ConfigProvider>
               <span>
                 {assembled && build?.parts ? (locale ? `${build.parts.length} 片` : `${build.parts.length} pcs`) : size}
               </span>
@@ -333,7 +356,7 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
               </div>
             )}
             <div className={styles.tip}>
-              <BulbOutlined />
+              <BulbOutlined aria-hidden />
               <span>
                 {assembled
                   ? locale

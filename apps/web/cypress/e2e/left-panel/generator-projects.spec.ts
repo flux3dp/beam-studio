@@ -68,6 +68,26 @@ describe('Generator projects', () => {
     checkPair();
   });
 
+  it('keeps reset reachable on a phone and focuses the form after confirmation', () => {
+    cy.get('input[aria-label="Search tools or projects"]').type('G24{enter}');
+    cy.contains('.ant-modal-footer button', 'Reset to default').should('be.disabled');
+    cy.get('#project-tubes').clear().type('5');
+    cy.viewport(360, 760);
+
+    const reset = '.ant-modal-footer button[aria-label="Reset to default"]';
+    const confirmation = 'Reset the current settings to their defaults?';
+
+    cy.get(reset).should('be.visible').and('be.enabled').click();
+    cy.contains('.ant-modal-content', confirmation).contains('button', 'Cancel').click();
+    cy.get(reset).should('have.focus');
+    cy.get('#project-tubes').should('have.value', '5');
+    cy.get(reset).click();
+    cy.contains('.ant-modal-content', confirmation).contains('button', 'Reset to default').click();
+    cy.get('#project-tubes').should('have.value', '3').and('have.focus');
+    cy.get(reset).should('be.disabled');
+    cy.get('.ant-modal-footer .ant-btn-primary').should('be.enabled');
+  });
+
   it('rebuilds the board, imports all ten tokens and undoes the whole set', () => {
     cy.contains('.ant-segmented-item', 'By project').click();
     cy.get('[data-family="play"]').click();

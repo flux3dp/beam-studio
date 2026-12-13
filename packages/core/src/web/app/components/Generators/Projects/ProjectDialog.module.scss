@@ -1,9 +1,15 @@
+@use 'sass:map';
 @use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as v;
 @use '../generator';
 
 .dialog {
   --control-height: 36px;
+
+  // A multiline name list and its font picker can precede five rows of dimensions.
+  &:has(textarea) {
+    --workspace-height: min(556px, calc(100dvh - 152px));
+  }
 
   // Only the outer control owns the height. Suffix wrappers add padding to the nested input.
   :global(.ant-input-affix-wrapper),
@@ -30,6 +36,41 @@
     border-radius: 8px;
   }
 
+  :global(.ant-modal-footer) {
+    padding-block: 16px;
+
+    :global(.ant-btn) {
+      min-height: var(--control-height);
+      border-radius: 8px;
+      box-shadow: none;
+    }
+
+    :global(.ant-btn-default:enabled:hover) {
+      color: v.$primary-gray;
+      background-color: var(--bs-surface-panel, map.get(tokens.$light-roles, surface-panel));
+      border-color: v.$tertiary-gray;
+    }
+
+    :global(.ant-btn-default:enabled:active) {
+      background-color: tokens.$neutral-button-pressed-bg;
+    }
+
+    > div > :global(.ant-btn) {
+      padding-inline: 12px;
+      gap: 8px;
+
+      &:disabled {
+        background-color: var(--bs-surface-panel, map.get(tokens.$light-roles, surface-panel));
+        border-color: v.$panelBorderColor;
+        color: v.$disabled-gray;
+      }
+    }
+  }
+
+  .import {
+    font-weight: 500;
+  }
+
   @media (max-width: 600px) {
     --control-height: 44px;
 
@@ -39,7 +80,7 @@
 
       // Pin reset, cancel and import in a single row above the virtual keyboard.
       > div > :global(.ant-btn-icon-only) {
-        width: 44px;
+        flex: 0 0 var(--control-height);
         padding-inline: 0;
         font-size: 18px;
       }
@@ -50,6 +91,11 @@
         button {
           padding-inline: 8px;
         }
+
+        button:first-child {
+          flex: 0 1 auto;
+          min-width: 28%;
+        }
       }
     }
   }
@@ -57,20 +103,28 @@
 
 .preview {
   @include generator.preview;
-  background: linear-gradient(160deg, white, tokens.role(canvas-surround));
+  background: linear-gradient(160deg, var(--bs-surface-raised, white), tokens.role(canvas-surround));
 }
 .bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px 0;
+  padding: 12px 12px 0;
   gap: 8px;
-  font-size: 12px;
-  color: v.$tertiary-gray;
+  font-size: 13px;
+  color: var(--bs-text-secondary, v.$tertiary-gray);
   font-variant-numeric: tabular-nums;
+
+  :global(.ant-segmented-item-label) {
+    padding-inline: 12px;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
   @media (max-width: 600px) {
-    padding: 8px 12px 0;
+    padding: 8px 8px 0;
+    font-size: 12px;
 
     :global(.ant-segmented .ant-segmented-item-label) {
       min-height: 32px;
@@ -88,7 +142,12 @@
     height: clamp(136px, 22dvh, 180px);
     padding: 12px;
 
-    // Leave room for a three-line text field and font selector on shorter screens.
+    // On five-row forms leave room for the last pair before the pinned footer.
+    .dialog:has(.sizes > :nth-child(9)):not(:has(textarea)) & {
+      height: clamp(108px, 100dvh - 652px, 180px);
+    }
+
+    // Long text forms scroll, so preserve enough of the preview to read the names.
     .dialog:has(textarea) & {
       height: clamp(120px, 100dvh - 636px, 180px);
     }
@@ -112,12 +171,14 @@
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  margin: 0 16px 16px;
+  padding: 12px 16px;
+  background-color: var(--bs-surface-raised, white);
+  border-top: 1px solid v.$panelBorderColor;
   font-size: 13px;
   line-height: 20px;
-  color: v.$tertiary-gray;
+  color: var(--bs-text-secondary, v.$tertiary-gray);
   @media (max-width: 600px) {
-    margin: 0 12px 12px;
+    padding: 8px 12px;
     font-size: 12px;
     line-height: 18px;
   }
@@ -150,6 +211,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 12px;
+
+  @media (max-width: 600px) {
+    row-gap: 4px;
+  }
+
   > div {
     min-width: 0;
     overflow-wrap: anywhere;

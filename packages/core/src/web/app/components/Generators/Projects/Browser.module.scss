@@ -1,3 +1,4 @@
+@use 'sass:map';
 @use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as v;
 
@@ -102,8 +103,9 @@
     outline-offset: 2px;
   }
 
-  &:active {
-    background-color: rgba(v.$primary-blue, 0.08);
+  &:enabled:active {
+    background-color: tokens.$neutral-button-pressed-bg;
+    box-shadow: none;
   }
 }
 
@@ -118,25 +120,20 @@
   border-color: rgba(v.$primary-gray, 0.12);
   padding: 8px 8px 12px;
 
-  &:hover {
-    border-color: rgba(v.$primary-blue, 0.55);
-    box-shadow: 0 4px 12px rgba(v.$primary-gray, 0.08);
+  @media (hover: hover) {
+    &:hover {
+      border-color: v.$tertiary-gray;
+      box-shadow: 0 4px 12px rgba(v.$primary-gray, 0.08);
+    }
   }
 }
 
 .special {
   text-align: center;
   text-wrap: balance;
+  background-color: var(--bs-surface-panel, map.get(tokens.$light-roles, surface-panel));
 
-  &[data-special='layered-cutting'] {
-    background-image: linear-gradient(155deg, #e4f5f1, rgba(#f8fbfb, 0.25) 88%);
-  }
-
-  &[data-special='model-slicer'] {
-    background-image: linear-gradient(155deg, #fff0dc, rgba(#fffaf3, 0.25) 88%);
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
     .art img {
       transition: transform 0.16s ease;
     }
@@ -198,10 +195,10 @@
 
   &:hover,
   &:focus-visible {
-    background-color: rgba(v.$primary-blue, 0.05);
+    background-color: var(--bs-surface-panel, map.get(tokens.$light-roles, surface-panel));
 
     :global(.anticon) {
-      color: v.$primary-blue;
+      color: v.$primary-gray;
     }
   }
 }
@@ -213,7 +210,7 @@
 
 .description,
 .count {
-  color: v.$tertiary-gray;
+  color: var(--bs-text-secondary, v.$tertiary-gray);
   font-size: 12px;
   line-height: 16px;
 }
@@ -252,7 +249,7 @@
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .sample img {
     transition: transform 0.16s ease;
   }

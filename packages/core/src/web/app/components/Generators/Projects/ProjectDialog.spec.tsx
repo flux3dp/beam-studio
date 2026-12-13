@@ -2,14 +2,19 @@ import React from 'react';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { forgetAllSettings, getRememberedSettings } from '../rememberedSettings';
+import en from '@core/app/lang/en';
+import { useScreenStore } from '@core/app/stores/screenStore';
+
+import { forgetAllSettings, getRememberedSettings, rememberSettings } from '../rememberedSettings';
 
 import type { Outcome } from './build';
 import { projects } from './catalog';
+import { defaultForm } from './form';
 import ProjectDialog from './ProjectDialog';
 
 const mockImport = jest.fn();
 const mockBuild = jest.fn();
+const mockPopUp = jest.fn();
 const close = jest.fn();
 const project = projects.find((row) => row.id === 'G09')!;
 const result = (widthMm: number): Outcome => ({
@@ -18,6 +23,7 @@ const result = (widthMm: number): Outcome => ({
 
 jest.mock('./Assembly', () => ({ label }: { label: string }) => <canvas aria-label={label} data-testid="assembled" />);
 jest.mock('./build', () => ({ buildProject: (...args: unknown[]) => mockBuild(...args) }));
+jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockPopUp(...args) }));
 jest.mock('../../dialogs/RecipeGenerator/exportToCanvas', () => ({
   importRecipeBuild: (...args: unknown[]) => mockImport(...args),
 }));
@@ -35,12 +41,67 @@ jest.mock(
 );
 
 const submit = () => screen.getByRole('button', { name: 'Import to Canvas' });
+const resetLabel = en.generators.general.reset_to_default;
 
 beforeEach(() => {
   jest.clearAllMocks();
   forgetAllSettings();
+  useScreenStore.setState({ isMobile: false });
   mockBuild.mockResolvedValue(result(200));
 });
+
+test('reset is explicit and restores focus to the first setting instead of the preview mode', async () => {
+  const rack = projects.find((p) => p.id === 'G24')!;
+
+  render(<ProjectDialog onClose={close} project={rack} />);
+
+  const tubes = screen.getByRole('textbox', { name: rack.fields[0].label[0] });
+  const reset = screen.getByRole('button', { name: resetLabel });
+
+  expect(reset).toBeDisabled();
+  expect(reset).toHaveTextContent(resetLabel);
+  fireEvent.change(tubes, { target: { value: '5' } });
+  expect(reset).toBeEnabled();
+  fireEvent.click(reset);
+  expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ message: en.generators.general.confirm_reset }));
+  act(() => mockPopUp.mock.calls[0][0].buttons[0].onClick());
+  expect(reset).toHaveFocus();
+  expect(tubes).toHaveValue('5');
+  fireEvent.click(reset);
+  act(() => mockPopUp.mock.calls[1][0].buttons[1].onClick());
+  expect(tubes).toHaveValue(defaultForm(rack).dimensions.tubes);
+  expect(reset).toBeDisabled();
+  await waitFor(() => expect(tubes).toHaveFocus());
+  expect(mockImport).not.toHaveBeenCalled();
+});
+
+test('the compact reset keeps its accessible name and locks during import of remembered settings', async () => {
+  const saved = defaultForm(project);
+  let complete!: (ok: boolean) => void;
+
+  saved.dimensions.width = '80';
+  rememberSettings(project.id, saved);
+  useScreenStore.setState({ isMobile: true });
+  mockImport.mockReturnValueOnce(
+    new Promise<boolean>((resolve) => {
+      complete = resolve;
+    }),
+  );
+  render(<ProjectDialog onClose={close} project={project} />);
+
+  const reset = screen.getByRole('button', { name: resetLabel });
+
+  expect(reset).toHaveAttribute('title', resetLabel);
+  expect(reset).toBeEnabled();
+  await waitFor(() => expect(submit()).toBeEnabled());
+  fireEvent.click(submit());
+  expect(reset).toBeDisabled();
+  fireEvent.click(reset);
+  expect(mockPopUp).not.toHaveBeenCalled();
+  await act(async () => complete(true));
+  expect(close).toHaveBeenCalledTimes(1);
+});
+
 test('ignores a late preview, blocks oversize plans and only remembers a successful import', async () => {
   let complete!: (value: Outcome) => void;
 
