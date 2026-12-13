@@ -5,11 +5,13 @@ jest.mock('@core/helpers/layer/checkContent', () => ({ isCanvasEmpty: () => mock
 const mockExportAsBVG = jest.fn();
 const mockExportAsImage = jest.fn();
 const mockExportAsSVG = jest.fn();
+const mockExportUvPrintAsPdf = jest.fn();
 
 jest.mock('@core/helpers/file/export', () => ({
   exportAsBVG: (...args: unknown[]) => mockExportAsBVG(...args),
   exportAsImage: (...args: unknown[]) => mockExportAsImage(...args),
   exportAsSVG: (...args: unknown[]) => mockExportAsSVG(...args),
+  exportUvPrintAsPdf: () => mockExportUvPrintAsPdf(),
 }));
 
 const mockExportFcode = jest.fn();
@@ -68,7 +70,9 @@ const mockZoomToSelection = jest.fn();
 jest.mock('@core/app/svgedit/zoomToSelection', () => () => mockZoomToSelection());
 jest.mock('@core/app/svgedit/group/group', () => ({}));
 
-jest.mock('@core/app/actions/alert-caller', () => ({}));
+const mockPopUpError = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({ popUpError: (...args: unknown[]) => mockPopUpError(...args) }));
 jest.mock('@core/app/actions/beambox/svgeditor-function-wrapper', () => ({}));
 
 const mockStartNewUserTutorial = jest.fn();
@@ -195,6 +199,8 @@ jest.mock('@core/app/components/JobHistory/open', () => ({
   openJobHistory: (...args: unknown[]) => mockOpenJobHistory(...args),
 }));
 
+import { KerfError } from '@core/app/svgedit/kerf/error';
+
 import menuActions from './menuActions';
 
 describe('export menu actions', () => {
@@ -239,6 +245,30 @@ describe('export menu actions', () => {
     expect(mockExportAsSVG).toHaveBeenCalledTimes(1);
     expect(mockExportAsImage).toHaveBeenNthCalledWith(1, 'png');
     expect(mockExportAsImage).toHaveBeenNthCalledWith(2, 'jpg');
+  });
+
+  it.each([
+    ['EXPORT_FLUX_TASK', mockExportFcode],
+    ['EXPORT_SVG', mockExportAsSVG],
+    ['EXPORT_JPG', mockExportAsImage],
+    ['EXPORT_PNG', mockExportAsImage],
+    ['EXPORT_UV_PRINT', mockExportUvPrintAsPdf],
+  ] as const)('handles errors at the %s menu boundary', async (entry, exportFile) => {
+    mockIsCanvasEmpty.mockReturnValue(false);
+    exportFile.mockRejectedValueOnce(new Error('render failed'));
+    await expect(menuActions[entry]()).resolves.toBeUndefined();
+    expect(mockPopUpError).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps cancellations quiet and does not repeat a kerf alert', async () => {
+    const error = new KerfError();
+
+    error.reportOnce(mockPopUpError);
+    mockIsCanvasEmpty.mockReturnValue(false);
+    mockExportAsSVG.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError')).mockRejectedValueOnce(error);
+    await menuActions.EXPORT_SVG();
+    await menuActions.EXPORT_SVG();
+    expect(mockPopUpError).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -600,7 +600,7 @@ export default {
     const { convertEngine } = getConvertEngine();
     const res = await withCanvasLocked(() => convertEngine());
 
-    if (!res) throw new Error('estimateTime: No task code blob');
+    if (!res?.taskCodeBlob) throw new Error('estimateTime: No task code blob');
 
     return res.fileTimeCost;
   },
@@ -608,31 +608,20 @@ export default {
     const { convertEngine } = getConvertEngine();
     const res = await withCanvasLocked(() => convertEngine(device));
 
-    if (!res) return;
+    // Ghost returns null and Swiftray returns an empty object on cancellation or a reported error.
+    if (!res?.taskCodeBlob) return;
 
     const { taskCodeBlob } = res;
-
-    if (!taskCodeBlob) {
-      throw new Error('exportFCode: No task code blob');
-    }
-
     const defaultFCodeName = currentFileManager.getName() || 'untitled';
     const langFile = i18n.lang.topmenu.file;
-    const fileReader = new FileReader();
 
-    fileReader.onload = function onLoad() {
-      const getContent = () => new Blob([this.result as ArrayBuffer]);
-
-      dialog.writeFileDialog(getContent, langFile.save_fcode, defaultFCodeName, [
-        {
-          extensions: ['fc'],
-          name: getOS() === 'MacOS' ? `${langFile.fcode_files} (*.fc)` : langFile.fcode_files,
-        },
-        { extensions: ['*'], name: langFile.all_files },
-      ]);
-    };
-
-    fileReader.readAsArrayBuffer(taskCodeBlob);
+    await dialog.writeFileDialog(() => taskCodeBlob, langFile.save_fcode, defaultFCodeName, [
+      {
+        extensions: ['fc'],
+        name: getOS() === 'MacOS' ? `${langFile.fcode_files} (*.fc)` : langFile.fcode_files,
+      },
+      { extensions: ['*'], name: langFile.all_files },
+    ]);
   },
   fetchBeamo24CCalibrationTaskCode,
   gcodeToFcode: async (

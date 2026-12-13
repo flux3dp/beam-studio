@@ -32,6 +32,7 @@ import { isMobile } from '@core/app/stores/screenStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
 import { groupSelectedElements, ungroupSelectedElement } from '@core/app/svgedit/group/group';
 import historyUtils from '@core/app/svgedit/history/utils';
+import { KerfError } from '@core/app/svgedit/kerf/error';
 import { cloneSelectedElements, pasteElements, pasteWithDefaultPosition } from '@core/app/svgedit/operations/clipboard';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import textActions from '@core/app/svgedit/text/textactions';
@@ -120,6 +121,24 @@ const toggleToolbarPreference = (key: 'arrange_buttons' | 'standard_toolbar') =>
   if (key === 'standard_toolbar' || preferences.standard_toolbar) preferences.set(key, !preferences[key]);
 };
 
+// Menu callbacks run without an awaiting caller. Keep cancellation quiet and report a failure once.
+const runExport = async (exportFile: () => Promise<void>): Promise<void> => {
+  try {
+    await exportFile();
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') return;
+
+    if (error instanceof KerfError) {
+      error.reportOnce((message) => Alert.popUpError({ message }));
+
+      return;
+    }
+
+    console.error('Failed to export file', error);
+    Alert.popUpError({ message: i18n.lang.my_assets.save_failed });
+  }
+};
+
 export default {
   ABOUT_BEAM_STUDIO: (): void => Dialog.showAboutBeamStudio(),
   // over the drawing in the editor, the full-page setup elsewhere (the welcome page)
@@ -155,28 +174,28 @@ export default {
     elems: Element[];
   }> => cloneSelectedElements(20, 20),
   EXPORT_BVG: (): Promise<boolean> => exportAsBVG(),
-  EXPORT_FLUX_TASK: (): void => {
+  EXPORT_FLUX_TASK: async (): Promise<void> => {
     if (isCanvasEmpty()) return;
 
-    ExportFuncs.exportFcode();
+    await runExport(() => ExportFuncs.exportFcode());
   },
   // An empty canvas would only produce a blank file: say so instead, as FLUX task does
   EXPORT_JPG: async (): Promise<void> => {
     if (isCanvasEmpty()) return;
 
-    await exportAsImage('jpg');
+    await runExport(() => exportAsImage('jpg'));
   },
   EXPORT_PNG: async (): Promise<void> => {
     if (isCanvasEmpty()) return;
 
-    await exportAsImage('png');
+    await runExport(() => exportAsImage('png'));
   },
   EXPORT_SVG: async (): Promise<void> => {
     if (isCanvasEmpty()) return;
 
-    await exportAsSVG();
+    await runExport(exportAsSVG);
   },
-  EXPORT_UV_PRINT: (): Promise<void> => exportUvPrintAsPdf(),
+  EXPORT_UV_PRINT: (): Promise<void> => runExport(exportUvPrintAsPdf),
   // asked for explicitly (menu entry or its opener key), never as a fallback
   FIND_IN_BEAM_STUDIO: (): void => showFindInBeamStudio(),
   // the desktop accelerator (⌘K / Ctrl+K): never in the middle of typing or over another dialog

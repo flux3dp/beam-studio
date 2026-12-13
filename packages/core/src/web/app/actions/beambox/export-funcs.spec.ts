@@ -119,6 +119,7 @@ import updateImagesResolution from '@core/helpers/image/updateImagesResolution';
 import { convertAllTextToPath } from '@core/helpers/path/convertToPath';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import { hasVariableText } from '@core/helpers/variableText';
+import dialog from '@core/implementations/dialog';
 
 import generateThumbnail from './export/generate-thumbnail';
 import exportFuncs from './export-funcs';
@@ -243,6 +244,28 @@ describe('export-funcs', () => {
     } finally {
       useGlobalPreferenceStore.setState({ 'path-engine': original });
     }
+  });
+
+  test('a cancelled Swiftray conversion neither opens a dialog nor publishes an invalid time', async () => {
+    mockFetchTaskCodeSwiftray.mockResolvedValue({});
+    await expect(exportFuncs.exportFcode()).resolves.toBeUndefined();
+    await expect(exportFuncs.estimateTime()).rejects.toThrow('estimateTime: No task code blob');
+    expect(dialog.writeFileDialog).not.toHaveBeenCalled();
+  });
+
+  test('awaits saving the original task bytes and propagates a rejected write', async () => {
+    const error = new Error('write failed');
+
+    jest.mocked(dialog.writeFileDialog).mockRejectedValueOnce(error);
+    await expect(exportFuncs.exportFcode()).rejects.toBe(error);
+    expect(dialog.writeFileDialog).toHaveBeenCalledWith(expect.any(Function), expect.any(String), 'file-name', [
+      expect.objectContaining({ extensions: ['fc'] }),
+      expect.objectContaining({ extensions: ['*'] }),
+    ]);
+
+    const data = await jest.mocked(dialog.writeFileDialog).mock.calls[0][0]();
+
+    expect(data).toBe(taskCodeBlob);
   });
 
   describe('task code errors', () => {
