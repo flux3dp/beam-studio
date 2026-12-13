@@ -1,3 +1,4 @@
+const mockGetResumeConfig = jest.fn<unknown, []>(() => null);
 const mockGetRevision = jest.fn();
 const mockUpdateImageDisplay = jest.fn();
 const mockAddCommandToHistory = jest.fn();
@@ -13,7 +14,7 @@ jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({
 }));
 jest.mock('@core/app/actions/progress-caller', () => ({ popById: jest.fn() }));
 jest.mock('@core/app/components/dialogs/PrintAndCut/resumeConfigStore', () => ({
-  useResumeConfigStore: { getState: () => ({ config: null }), setState: jest.fn() },
+  useResumeConfigStore: { getState: () => ({ config: mockGetResumeConfig() }), setState: jest.fn() },
 }));
 jest.mock('@core/app/stores/variableText', () => ({
   useVariableTextState: { getState: () => ({}), setState: jest.fn() },
@@ -660,4 +661,27 @@ describe('opening a project over existing work', () => {
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:project-source');
     expect(isCapturePaused()).toBe(false);
   });
+});
+
+test('encodes the captured paper settings and photo-plane flag even if a new project replaces the editor', () => {
+  const config = { contourLayerName: 'Original cut' };
+
+  try {
+    mockGetResumeConfig.mockReturnValue(config);
+    document.body.innerHTML = '<svg id="svgcontent"><rect data-stl-photo="1" /></svg>';
+
+    const snapshot = beamFileHelper.captureProjectExtras();
+
+    config.contourLayerName = 'Next cut';
+    document.body.innerHTML = '';
+
+    const bytes = beamFileHelper.generateBeamBuffer('<svg/>', {}, undefined, {}, {}, {}, snapshot);
+
+    expect(bytes.includes('Original cut')).toBe(true);
+    expect(bytes.includes('Next cut')).toBe(false);
+    expect(bytes.includes('"innerEngraving":true')).toBe(true);
+  } finally {
+    mockGetResumeConfig.mockReturnValue(null);
+    document.body.innerHTML = '';
+  }
 });

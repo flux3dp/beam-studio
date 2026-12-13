@@ -286,28 +286,8 @@ const generateMiscDataBlockBuffer = (data: MiscData): Buffer => {
   return Buffer.concat([headerBuf, lengthVintBuf, contentBuf]);
 };
 
-const generateBeamBuffer = (
-  svgString: string,
-  imageSources: { [id: string]: ArrayBuffer },
-  thumbnail?: ArrayBuffer,
-  stlSources: { [id: string]: ArrayBuffer } = {},
-  pointCloudSources: { [id: string]: ArrayBuffer } = {},
-  depthSources: { [id: string]: ArrayBuffer } = {},
-): Buffer => {
-  const signatureBuffer = Buffer.from([66, 101, 97, 109, 2]); // Bvg{version in uint} max to 255
-  const svgBlockBuf = generateSvgBlockBuffer(svgString);
-  const imageSourceBlockBuffer = generateBinarySourceBlockBuffer('imageSource', imageSources);
-  const hasStl = Object.keys(stlSources).length > 0;
-  const hasPointCloud = Object.keys(pointCloudSources).length > 0;
-  const hasPhotoPlane = Boolean(document.querySelector(`#svgcontent [${PHOTO_3D_ATTR.marker}]`));
-  // Extension block 6 follows every standard block; newer extension blocks are appended after it.
-  const stlSourceBlockBuffer = hasStl ? generateBinarySourceBlockBuffer('stlSource', stlSources) : null;
-  const pointCloudSourceBlockBuffer = hasPointCloud
-    ? generateBinarySourceBlockBuffer('pointCloudSource', pointCloudSources)
-    : null;
-  const depthSourceBlockBuffer =
-    Object.keys(depthSources).length > 0 ? generateBinarySourceBlockBuffer('depthSource', depthSources) : null;
-  const thumbnailBlockBuffer = thumbnail ? generateThumbnailBlockBuffer(thumbnail) : null;
+/** Freeze the editor-owned blocks before decoding images or producing the file cover. */
+const captureProjectExtras = () => {
   const miscData: MiscData = {};
 
   if (curveEngravingModeController.data) {
@@ -324,7 +304,34 @@ const generateBeamBuffer = (
     miscData.pnc = resumeConfig;
   }
 
-  const miscDataBuffer = generateMiscDataBlockBuffer(miscData);
+  return {
+    hasPhotoPlane: Boolean(document.querySelector(`#svgcontent [${PHOTO_3D_ATTR.marker}]`)),
+    miscDataBuffer: generateMiscDataBlockBuffer(miscData),
+  };
+};
+
+const generateBeamBuffer = (
+  svgString: string,
+  imageSources: { [id: string]: ArrayBuffer },
+  thumbnail?: ArrayBuffer,
+  stlSources: { [id: string]: ArrayBuffer } = {},
+  pointCloudSources: { [id: string]: ArrayBuffer } = {},
+  depthSources: { [id: string]: ArrayBuffer } = {},
+  { hasPhotoPlane, miscDataBuffer } = captureProjectExtras(),
+): Buffer => {
+  const signatureBuffer = Buffer.from([66, 101, 97, 109, 2]); // Bvg{version in uint} max to 255
+  const svgBlockBuf = generateSvgBlockBuffer(svgString);
+  const imageSourceBlockBuffer = generateBinarySourceBlockBuffer('imageSource', imageSources);
+  const hasStl = Object.keys(stlSources).length > 0;
+  const hasPointCloud = Object.keys(pointCloudSources).length > 0;
+  // Extension block 6 follows every standard block; newer extension blocks are appended after it.
+  const stlSourceBlockBuffer = hasStl ? generateBinarySourceBlockBuffer('stlSource', stlSources) : null;
+  const pointCloudSourceBlockBuffer = hasPointCloud
+    ? generateBinarySourceBlockBuffer('pointCloudSource', pointCloudSources)
+    : null;
+  const depthSourceBlockBuffer =
+    Object.keys(depthSources).length > 0 ? generateBinarySourceBlockBuffer('depthSource', depthSources) : null;
+  const thumbnailBlockBuffer = thumbnail ? generateThumbnailBlockBuffer(thumbnail) : null;
   const metaData = {
     // the blocks this file actually has, so a reader can tell whether a block is missing from the
     // one that follows it
@@ -856,6 +863,7 @@ const readBvgFileInfo = async (file: File): Promise<{ thumbnail: string; workare
 };
 
 export default {
+  captureProjectExtras,
   generateBeamBuffer,
   generateSvgOnlyBeamBuffer,
   readBeam,

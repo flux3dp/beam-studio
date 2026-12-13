@@ -1,20 +1,30 @@
 import { serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 
 const mockGetSvgString = jest.fn();
+const mockGetImageSource = jest.fn(async () => ({}));
+const mockGetStlSources = jest.fn(() => ({}));
+const mockGetPointCloudSources = jest.fn(() => ({}));
+const mockGetDepthSources = jest.fn(() => ({}));
+const mockCaptureExtras = jest.fn(() => ({}));
+const mockEncode = jest.fn((scene: string, ..._args: unknown[]) => Buffer.from(scene));
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback: (global: unknown) => void) =>
     callback({
-      Canvas: { getImageSource: async () => ({}), getSvgString: (...args: unknown[]) => mockGetSvgString(...args) },
+      Canvas: {
+        getImageSource: () => mockGetImageSource(),
+        getSvgString: (...args: unknown[]) => mockGetSvgString(...args),
+      },
     }),
 }));
 jest.mock('@core/app/svgedit/stl/sources', () => ({
-  getDepthSources: () => ({}),
-  getPointCloudSources: () => ({}),
-  getStlSources: () => ({}),
+  getDepthSources: () => mockGetDepthSources(),
+  getPointCloudSources: () => mockGetPointCloudSources(),
+  getStlSources: () => mockGetStlSources(),
 }));
 jest.mock('@core/helpers/beam-file-helper', () => ({
-  generateBeamBuffer: (scene: string) => Buffer.from(scene),
+  captureProjectExtras: () => mockCaptureExtras(),
+  generateBeamBuffer: (scene: string, ...args: unknown[]) => mockEncode(scene, ...args),
 }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => true }));
 jest.mock('@core/app/components/beambox/InnerEngraving/utils/thumbnail', () => ({
@@ -63,3 +73,28 @@ test('only a background capture asks the scene to leave the pen and node editing
     [{ includeFileNotes: true, keepEditing: true }],
   ]);
 });
+
+test.each([false, true])(
+  'freezes all document blocks before image reads can yield (background=%s)',
+  async (keepEditing) => {
+    let version = 'front';
+    const snapshot = () => ({ version });
+
+    mockGetSvgString.mockImplementation(() => version);
+    mockGetImageSource.mockImplementation(async () => snapshot());
+    mockGetStlSources.mockImplementation(snapshot);
+    mockGetDepthSources.mockImplementation(snapshot);
+    mockGetPointCloudSources.mockImplementation(snapshot);
+    mockCaptureExtras.mockImplementation(snapshot);
+
+    const writing = generateBeamBuffer({ keepEditing, thumbnail: false });
+
+    version = 'back';
+
+    expect((await writing).toString()).toEqual('front');
+
+    const front = { version: 'front' };
+
+    expect(mockEncode).toHaveBeenLastCalledWith('front', front, undefined, front, front, front, front);
+  },
+);

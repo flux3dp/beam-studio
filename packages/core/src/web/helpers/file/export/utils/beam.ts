@@ -3,14 +3,13 @@ import { pipe } from 'remeda';
 import { renderInnerEngravingThumbnail } from '@core/app/components/beambox/InnerEngraving/utils/thumbnail';
 import { getFirstCanvasId, pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import { getDepthSources, getPointCloudSources, getStlSources } from '@core/app/svgedit/stl/sources';
-import findDefs from '@core/app/svgedit/utils/findDef';
 import { finishWarp } from '@core/app/svgedit/warp/draft';
 import workareaManager from '@core/app/svgedit/workarea';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import beamFileHelper from '@core/helpers/beam-file-helper';
+import { prepareArtworkPreview } from '@core/helpers/image/prepareArtworkPreview';
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
-import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { getSvgContentActualBBox } from './getBBox';
@@ -38,7 +37,15 @@ const generateBeamThumbnail = async (): Promise<ArrayBuffer | null> => {
   const svgContent = document.getElementById('svgcontent') as unknown as SVGSVGElement;
   // the cover of a multi-canvas file is its first canvas, whichever one is being edited
   const coverCanvasId = getFirstCanvasId();
-  const bbox = await getSvgContentActualBBox(true, coverCanvasId);
+  const clonedSvgContent = svgContent.cloneNode(true) as SVGSVGElement;
+
+  pruneToCanvas(clonedSvgContent, coverCanvasId);
+
+  // A slow pass-through measurement must not pick up a different project's layers or defs.
+  const [bbox] = await Promise.all([
+    getSvgContentActualBBox(true, coverCanvasId),
+    prepareArtworkPreview(clonedSvgContent),
+  ]);
   const right = Math.min(bbox.x + bbox.width, width);
   const bottom = Math.min(bbox.y + bbox.height, maxY);
 
@@ -57,15 +64,6 @@ const generateBeamThumbnail = async (): Promise<ArrayBuffer | null> => {
     // calculate image width and height
     (downRatio) => [Math.ceil(bbox.width * downRatio), Math.ceil(bbox.height * downRatio)],
   );
-  const svgDefs = findDefs();
-  const clonedSvgContent = svgContent.cloneNode(true) as SVGSVGElement;
-
-  pruneToCanvas(clonedSvgContent, coverCanvasId);
-
-  const useElements = clonedSvgContent.querySelectorAll('use');
-
-  useElements.forEach((useElement) => SymbolMaker.switchImageSymbol(useElement, false));
-
   // Loaded on demand because webFontFaceCss reaches font-funcs, which imports this folder's index.
   const { buildWebFontFaceCss } = await import('@core/helpers/image/webFontFaceCss');
   const fontFaceCss = await buildWebFontFaceCss([clonedSvgContent]);
@@ -80,7 +78,6 @@ const generateBeamThumbnail = async (): Promise<ArrayBuffer | null> => {
       xmlns:xlink="http://www.w3.org/1999/xlink"
     >
       ${fontFaceCss}
-      ${svgDefs.outerHTML}
       ${clonedSvgContent.innerHTML}
     </svg>`;
   const canvas = await svgStringToCanvas(svgString, imageWidth, imageHeight);
@@ -103,20 +100,26 @@ export const generateBeamBuffer = async ({
   // before the images are collected: a warped photo kept here brings new pixels
   if (!keepEditing) finishWarp();
 
-  // Capture the SVG in the same turn as the image references, before fetching their bytes can yield.
-  const snapshot = keepEditing ? svgCanvas.getSvgString({ includeFileNotes: true, keepEditing }) : undefined;
+  // Every block belongs to the same revision. Fetching original pixels can yield to edits or Open.
+  const svgString = svgCanvas.getSvgString(
+    keepEditing ? { includeFileNotes: true, keepEditing } : { includeFileNotes: true },
+  );
+  const extras = beamFileHelper.captureProjectExtras();
+  const depthSource = getDepthSources();
+  const pointCloudSource = getPointCloudSources();
+  const stlSource = getStlSources();
+  const [imageSource, cover] = await Promise.all([
+    svgCanvas.getImageSource(),
+    thumbnail ? generateBeamThumbnail() : undefined,
+  ]);
 
-  return pipe(
-    {
-      depthSource: getDepthSources(),
-      imageSource: await svgCanvas.getImageSource(),
-      pointCloudSource: getPointCloudSources(),
-      // inner engraving only: the meshes the `data-stl` placeholder rects in svgString stand for
-      stlSource: getStlSources(),
-      svgString: snapshot ?? svgCanvas.getSvgString({ includeFileNotes: true }),
-      thumbnail: (thumbnail && (await generateBeamThumbnail())) || undefined,
-    },
-    ({ depthSource, imageSource, pointCloudSource, stlSource, svgString, thumbnail }) =>
-      beamFileHelper.generateBeamBuffer(svgString, imageSource, thumbnail, stlSource, pointCloudSource, depthSource),
+  return beamFileHelper.generateBeamBuffer(
+    svgString,
+    imageSource,
+    cover ?? undefined,
+    stlSource,
+    pointCloudSource,
+    depthSource,
+    extras,
   );
 };
