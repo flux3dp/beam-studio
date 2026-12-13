@@ -1,16 +1,11 @@
+import { PWM_BITMAP } from '@core/app/svgedit/bitmapInstances/model';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 
 const checkPwmImages = (layerNames: string[]): boolean =>
   layerNames.some((layerName: string) => {
     const layer = layerManager.getLayerElementByName(layerName);
 
-    if (!layer) {
-      return false;
-    }
-
-    const images = layer.querySelectorAll('image[data-pwm="1"]');
-
-    return images.length > 0;
+    return Boolean(layer?.querySelector(PWM_BITMAP));
   });
 
 export default checkPwmImages;

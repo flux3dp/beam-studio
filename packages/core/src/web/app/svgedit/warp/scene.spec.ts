@@ -430,3 +430,28 @@ test.each(['filter', 'clip-path', 'mask'])('protects a selected child of a group
 
   await expect(prepareScene(root)).rejects.toThrow();
 });
+
+test.each([false, true])('validates display filters after expanding shared photos (printing %s)', async (printing) => {
+  const use = '<use id="object" data-bitmap="1" width="40" height="30" href="#photo"/>';
+  const root = load(printing ? '<g id="object">' + use.replace('id="object"', '') + '</g>' : use);
+  const placement = root.querySelector('use') ?? root;
+
+  document.body.insertAdjacentHTML(
+    'afterbegin',
+    '<svg id="svg_defs"><defs><symbol id="photo" data-bitmap="1"><image href="display"/></symbol></defs></svg>',
+  );
+  root.parentElement!.setAttribute('data-color', '#FF0000');
+
+  if (printing) {
+    root.parentElement!.setAttribute('data-fullcolor', '1');
+    placement.setAttribute('data-fullcolor', '1');
+    placement.setAttribute('data-color', 'c');
+  }
+
+  const filter = printing ? 'url(#printing-color-filter-c)' : 'url(#filter#FF0000)';
+
+  placement.setAttribute('filter', filter);
+  expect((await prepareScene(root)).leaves[0].image?.filter).toBe(filter);
+  placement.setAttribute('filter', 'url(#custom)');
+  await expect(prepareScene(root)).rejects.toThrow('Unsupported appearance');
+});

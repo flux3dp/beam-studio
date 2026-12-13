@@ -2,7 +2,7 @@ import NS from '@core/app/constants/namespaces';
 import { BatchCommand, InsertElementCommand } from '@core/app/svgedit/history/history';
 
 import { releaseBitmaps, writableBitmap } from './changes';
-import { installBitmaps, snapshotBitmaps } from './copy';
+import { hasValidBitmapRefs, installBitmaps, snapshotBitmaps } from './copy';
 import { updateBitmapDisplay } from './display';
 import {
   BITMAP_SYMBOL,
@@ -15,7 +15,7 @@ import {
   originalUrl,
   setHref,
 } from './model';
-import { bitmapScene, jobBitmapDisplays, referencedBitmapImages } from './scene';
+import { bitmapScene, expandBitmapUses, jobBitmapDisplays, referencedBitmapImages } from './scene';
 
 jest.mock('uuid', () => {
   let counter = 0;
@@ -303,4 +303,40 @@ test('a full-colour layer gets its own display and returning to mono reuses the 
   await updateBitmapDisplay(b, false);
   expect(bitmapSource(b)).toBe(bitmapSource(a));
   expect(bitmapScene(savedScene()).querySelectorAll(BITMAP_SYMBOL)).toHaveLength(1);
+});
+
+test('preflights every clipboard placement independently of matching live definitions', () => {
+  const { paste, refs, snapshot } = copied();
+
+  paste(new BatchCommand('Duplicate'), 'b');
+  expect(hasValidBitmapRefs(snapshot, () => undefined)).toBe(false);
+  expect(hasValidBitmapRefs(snapshot, (key) => refs[key])).toBe(true);
+  expect(hasValidBitmapRefs(layer, (key) => refs[key])).toBe(true);
+  setHref(layer.querySelector('#b')!, '#missing');
+  expect(hasValidBitmapRefs(layer, (key) => refs[key])).toBe(false);
+  setHref(refs[href(snapshot)].querySelector('image')!, '');
+  expect(hasValidBitmapRefs(snapshot, (key) => refs[key])).toBe(false);
+});
+
+test('layer clones and preview fragments can still use installed definitions', () => {
+  const placement = copied().paste(new BatchCommand('Duplicate'), 'b');
+  const clone = installBitmaps(placement.cloneNode(true) as Element, new BatchCommand(), () => undefined);
+  const fragment = layer.cloneNode(false) as Element;
+
+  expect(originalUrl(clone)).toBe(original);
+  fragment.appendChild(clone);
+  expandBitmapUses(fragment, true);
+  expect(originalUrl(fragment.querySelector('image')!)).toBe(original);
+  expect(defs.querySelectorAll(BITMAP_SYMBOL)).toHaveLength(1);
+});
+
+test('a complete job cannot borrow missing definitions from the editor, even with no symbols left', () => {
+  copied().paste(new BatchCommand('Duplicate'), 'b');
+
+  const detached = content.cloneNode(true) as Element;
+
+  expect(() => bitmapScene(detached, undefined, true)).toThrow('Missing bitmap source');
+  layer.id = 'other';
+  expect(bitmapScene(content, 'first', true).querySelector(BITMAP_USE)).toBeNull();
+  expect(content.querySelectorAll(BITMAP_USE)).toHaveLength(2);
 });

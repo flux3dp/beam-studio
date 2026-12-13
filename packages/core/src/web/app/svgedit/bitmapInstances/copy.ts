@@ -87,6 +87,21 @@ export const snapshotBitmaps = (root: Element, refs: References): Element => {
 
 type ResolveReference = (id: string) => Element | undefined;
 
+const bitmapPlacements = (root: Element) =>
+  isBitmapUse(root) ? [root] : Array.from(root.querySelectorAll(BITMAP_USE));
+
+/** Clipboard keys can map to newly assigned IDs. Never resolve a missing entry in the destination document. */
+export const hasValidBitmapRefs = (root: Element, resolve: ResolveReference): boolean =>
+  bitmapPlacements(root).every((placement) => {
+    const ref = href(placement);
+
+    if (!ref.startsWith('#') || ref.length === 1) return false;
+
+    const pixels = getSymbolImage(resolve(ref));
+
+    return Boolean(pixels && href(pixels).trim());
+  });
+
 /** Bind the copied placements to document definitions before any selection or rendering takes place. */
 export const installBitmaps = (
   root: Element,
@@ -94,13 +109,12 @@ export const installBitmaps = (
   resolve: ResolveReference,
   asImages = false,
 ): Element => {
-  const placements = isBitmapUse(root) ? [root] : Array.from(root.querySelectorAll(BITMAP_USE));
-
-  for (const placement of placements) {
+  for (const placement of bitmapPlacements(root)) {
     const ref = href(placement);
     const source = resolve(ref);
     const pixels = getSymbolImage(source);
 
+    // Layer duplication already shares installed definitions. Clipboard imports preflight the entire batch.
     if (!source || !pixels) continue;
 
     if (asImages) {

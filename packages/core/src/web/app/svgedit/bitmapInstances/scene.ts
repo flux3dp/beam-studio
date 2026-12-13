@@ -22,12 +22,12 @@ export const referencedBitmapImages = (content: Element): SVGImageElement[] => {
 export const jobBitmapDisplays = new Map<string, string>();
 
 /** Only operate on detached copies. Downstream printing and clipping expect real image rectangles. */
-export const expandBitmapUses = (root: Element, job = false): void => {
+const expand = (root: Element, job: boolean, allowDocumentRefs: boolean): void => {
   const sources = new Map(Array.from(root.querySelectorAll(BITMAP_SYMBOL), (symbol) => ['#' + symbol.id, symbol]));
 
   for (const use of root.querySelectorAll(BITMAP_USE)) {
     const symbol = sources.get(href(use));
-    const image = symbol ? imageForUse(use, getSymbolImage(symbol)) : imageForUse(use);
+    const image = !symbol && allowDocumentRefs ? imageForUse(use) : imageForUse(use, getSymbolImage(symbol));
 
     if (!image) throw new Error('Missing bitmap source');
 
@@ -41,16 +41,19 @@ export const expandBitmapUses = (root: Element, job = false): void => {
   for (const symbol of sources.values()) symbol.remove();
 };
 
+// Layer and local preview fragments deliberately omit defs. Complete job snapshots must carry their own.
+export const expandBitmapUses = (root: Element, job = false): void => expand(root, job, true);
+
 /** Saving must leave defs needed by undo alive. Only the serialized copy is pruned. */
 export const bitmapScene = (scene: Element, canvasId?: string, job = false): Element => {
-  if (!scene.querySelector(BITMAP_SYMBOL)) return scene;
+  if (!scene.querySelector(BITMAP_SYMBOL) && !(job && scene.querySelector(BITMAP_USE))) return scene;
 
   const result = scene.isConnected ? (scene.cloneNode(true) as Element) : scene;
 
   if (canvasId !== undefined) pruneToCanvas(result, canvasId);
 
   if (job) {
-    expandBitmapUses(result, true);
+    expand(result, true, false);
   } else {
     const used = new Set(Array.from(result.querySelectorAll(BITMAP_USE), href));
 

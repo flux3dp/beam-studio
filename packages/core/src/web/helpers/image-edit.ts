@@ -12,7 +12,6 @@ import { deleteElements } from '@core/app/svgedit/operations/delete';
 import { moveElements } from '@core/app/svgedit/operations/move';
 import { simplifyPath } from '@core/app/svgedit/operations/pathActions';
 import selectionManager from '@core/app/svgedit/selection';
-import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { estimateUpscaleMs, processImageWithAi } from '@core/helpers/api/ai-image-process';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
@@ -195,9 +194,15 @@ const colorInvert = async (elem?: SVGImageElement): Promise<void> => {
   }
 };
 
-const traceImage = async (img = getSelectedElem()): Promise<void> => {
-  const element = img;
+// The tracer reads untransformed pixels. Move the path inside the local image rectangle first,
+// then apply the placement once, including any reflection retained by a shared bitmap.
+const placeTrace = (path: Element, dx: number, dy: number, transform: null | string) => {
+  moveElements([dx], [dy], [path], false);
 
+  if (transform) path.setAttribute('transform', [transform, path.getAttribute('transform')].filter(Boolean).join(' '));
+};
+
+const traceImage = async (element: null | SVGImageElement | SVGUseElement = getSelectedElem()): Promise<void> => {
   if (!element) return;
 
   const { imgUrl, shading, threshold } = getImageAttributes(element);
@@ -222,7 +227,7 @@ const traceImage = async (img = getSelectedElem()): Promise<void> => {
 
   const batchCmd = new history.BatchCommand('Vectorize Image');
   const imgBBox = element.getBBox();
-  const angle = svgedit.utilities.getRotationAngle(element);
+  const transform = element.getAttribute('transform');
   const grayScaleImageData = await new Promise<any>((resolve) =>
     imageData(imgUrl, {
       grayscale: { is_rgba: true, is_shading: false, is_svg: false, threshold: shading ? 128 : threshold },
@@ -305,12 +310,11 @@ const traceImage = async (img = getSelectedElem()): Promise<void> => {
   });
 
   path.setAttribute('d', d);
-  moveElements([dx], [dy], [path], false);
-  setRotationAngle(path, angle, { addToHistory: false });
+  placeTrace(path, dx, dy, transform);
   updateElementColor(path);
   batchCmd.addSubCommand(new history.InsertElementCommand(path));
 
-  const cmd = deleteElements([img], true);
+  const cmd = deleteElements([element], true);
 
   if (cmd && !cmd.isEmpty()) {
     batchCmd.addSubCommand(cmd);
@@ -450,7 +454,7 @@ const removeBackground = async (elem?: SVGImageElement): Promise<void> => {
   }
 };
 
-const potrace = async (elem?: SVGImageElement): Promise<void> => {
+const potrace = async (elem?: SVGImageElement | SVGUseElement): Promise<void> => {
   const element = elem || getSelectedElem();
 
   if (!element) {
@@ -469,9 +473,9 @@ const potrace = async (elem?: SVGImageElement): Promise<void> => {
     },
   });
 
-  const isTransparentBackground = elem!.getAttribute('data-no-bg');
+  const isTransparentBackground = element.getAttribute('data-no-bg');
   const imgBBox = element.getBBox();
-  const imgRotation = svgedit.utilities.getRotationAngle(element);
+  const transform = element.getAttribute('transform');
   let { imgUrl } = getImageAttributes(element);
 
   if (!imgUrl) {
@@ -532,7 +536,6 @@ const potrace = async (elem?: SVGImageElement): Promise<void> => {
   scale.setScale(sx, sy);
   transforms.insertItemBefore(scale, 0);
   g.innerHTML = svgStr;
-  setRotationAngle(g, imgRotation, { addToHistory: false });
   svgCanvas.pushGroupProperties(g, false);
 
   const path = svgCanvas.addSvgElementFromJson({
@@ -579,7 +582,7 @@ const potrace = async (elem?: SVGImageElement): Promise<void> => {
   path.setAttribute('d', svgCanvas.pathActions.convertPath(path, false));
   svgCanvas.pathActions.fixEnd(path);
   simplifyPath(path);
-  moveElements([dx], [dy], [path], false);
+  placeTrace(path, dx, dy, transform);
   updateElementColor(path);
   selectionManager.selectOnly([path], true);
 

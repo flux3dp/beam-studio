@@ -1,3 +1,4 @@
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import i18n from '@core/helpers/i18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
@@ -152,6 +153,38 @@ describe('checkExportBlockers', () => {
       expect(await run({ version: '4.3.5' })).toBe(true);
       expect(mockPopUp).not.toHaveBeenCalled();
     });
+  });
+
+  test.each([
+    ['fbm1', '4.3.3', '4.3.4'],
+    ['ado1', '5.3.3', '5.3.4'],
+  ] as const)('applies the %s PWM boundary to visible grouped bitmap copies', async (model, old, supported) => {
+    const body = '<g><use data-bitmap="1" data-pwm="1" href="#photo"/></g>';
+
+    mockWorkarea.model = model;
+    mockPopUp.mockImplementation(({ onCancel }) => onCancel());
+    setLayer({ display: 'none' }, body);
+    expect(await run({ model, version: old })).toBe(true);
+    setLayer({}, body);
+    expect(await run({ model, version: supported })).toBe(true);
+    expect(await run({ model, version: old })).toBe(false);
+    expect(alertMessages()).toEqual([lang.topbar.alerts.pwm_unavailable]);
+  });
+
+  test('ignores PWM copies on an inactive canvas', async () => {
+    useCanvasesStore.setState({
+      activeCanvasId: 'front',
+      canvases: [
+        { id: 'front', name: 'Front' },
+        { id: 'back', name: 'Back' },
+      ],
+    });
+    setLayer({ 'data-canvas-id': 'back' }, '<use data-bitmap="1" data-pwm="1" href="#photo"/>');
+    mockPopUp.mockImplementation(({ onCancel }) => onCancel());
+    expect(await run({ version: '4.3.3' })).toBe(true);
+    useCanvasesStore.setState({ activeCanvasId: 'back' });
+    expect(await run({ version: '4.3.3' })).toBe(false);
+    expect(alertMessages()).toEqual([lang.topbar.alerts.pwm_unavailable]);
   });
 
   describe('laser frequency', () => {

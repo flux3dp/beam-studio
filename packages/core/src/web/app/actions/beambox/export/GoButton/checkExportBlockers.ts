@@ -7,6 +7,7 @@ import alertConstants from '@core/app/constants/alert-constants';
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { PWM_BITMAP } from '@core/app/svgedit/bitmapInstances/model';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { PHOTO_3D_ATTR, STL_ATTR } from '@core/app/svgedit/stl/constants';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -57,7 +58,7 @@ export const checkExportBlockers = async (device: IDeviceInfo, lang: ILang): Pro
   const isAdor = constant.adorModels.includes(device.model);
 
   if (!vc.meetRequirement(isAdor ? 'ADOR_PWM' : 'PWM')) {
-    if (layers.some((layer) => layer.querySelector('image[data-pwm="1"]'))) {
+    if (layers.some((layer) => layer.querySelector(PWM_BITMAP))) {
       const res = await new Promise((resolve) => {
         alertCaller.popUp({
           buttonType: alertConstants.CONFIRM_CANCEL,

@@ -31,7 +31,6 @@ jest.mock('@core/app/svgedit/operations/delete', () => ({
   deleteElements: (...args: unknown[]) => mockDeleteElements(...args),
 }));
 jest.mock('@core/app/svgedit/operations/move', () => ({ moveElements: jest.fn() }));
-jest.mock('@core/app/svgedit/transform/rotation', () => ({ setRotationAngle: jest.fn() }));
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 
 const mockPopById = jest.fn();
@@ -72,9 +71,12 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
         addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
         addSvgElementFromJson: (...args: unknown[]) => mockAddSvgElementFromJson(...args),
         getNextId: () => 'svg_9',
+        getRoot: () => ({ createSVGTransform: () => ({ setScale: jest.fn() }) }),
+        pathActions: { convertPath: (path: Element) => path.getAttribute('d'), fixEnd: jest.fn() },
+        pushGroupProperties: jest.fn(),
         setSvgElemSize: jest.fn(),
       },
-      Edit: { utilities: { getRotationAngle: () => 0 } },
+      Edit: { transformlist: { getTransformList: () => ({ insertItemBefore: jest.fn() }) } },
     }),
 }));
 
@@ -83,7 +85,8 @@ class MockWorker {
 
   onmessage: ((e: { data: unknown }) => void) | null = null;
 
-  postMessage = () => setTimeout(() => this.onmessage?.({ data: { svg: '<svg />' } }), 0);
+  postMessage = () =>
+    setTimeout(() => this.onmessage?.({ data: { svg: '<svg><path d="M0 0H8V2H3V9Z"/></svg>', sx: 1, sy: 1 } }), 0);
 
   terminate = jest.fn();
 }
@@ -92,6 +95,9 @@ jest.mock('@core/helpers/image-edit-workers', () => ({
   createImageTracerWorker: () => new MockWorker(),
   createPotraceWorker: () => new MockWorker(),
 }));
+
+import { makeUse } from '@core/app/svgedit/bitmapInstances/model';
+import { moveElements } from '@core/app/svgedit/operations/move';
 
 import imageEdit from './image-edit';
 
@@ -142,6 +148,33 @@ describe('traceImage', () => {
     expect(mockSelectOnly.mock.invocationCallOrder.at(-1)).toBeGreaterThan(
       mockDeleteElements.mock.invocationCallOrder[0],
     );
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ['traceImage', 'matrix(-1 0 0 1 50 0)'],
+    ['traceImage', 'rotate(-30 25 15) matrix(1 0 0 -1 0 30)'],
+    ['potrace', 'matrix(1 0 0 -1 0 30)'],
+    ['potrace', 'rotate(-30 25 15) matrix(-1 0 0 1 50 0)'],
+  ] as const)('%s places a mirrored copy once with %s', async (action, transform) => {
+    const symbol = document.createElementNS(SVG_NS, 'symbol');
+    const copy = makeUse(img, 'photo');
+    const sibling = makeUse(img, 'photo');
+
+    symbol.id = 'photo';
+    symbol.setAttribute('data-bitmap', '1');
+    img.replaceWith(symbol, copy, sibling);
+    symbol.appendChild(img);
+    copy.setAttribute('transform', transform);
+    copy.getBBox = () => ({ height: 10, width: 10, x: 20, y: 10 }) as DOMRect;
+
+    await imageEdit[action](copy);
+
+    expect(moveElements).toHaveBeenCalledWith([20], [10], [tracedPath], false);
+    expect(tracedPath.getAttribute('transform')).toBe(transform);
+    expect(sibling.hasAttribute('transform')).toBe(false);
+    expect(img.getAttribute('xlink:href')).toBe('blob:img');
+    expect(mockDeleteElements).toHaveBeenCalledTimes(action === 'traceImage' ? 1 : 0);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 

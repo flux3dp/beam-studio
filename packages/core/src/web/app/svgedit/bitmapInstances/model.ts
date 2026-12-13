@@ -1,6 +1,7 @@
 import NS from '@core/app/constants/namespaces';
 
 export const BITMAP_USE = 'use[data-bitmap="1"]';
+export const PWM_BITMAP = `image[data-pwm="1"], ${BITMAP_USE}[data-pwm="1"]`;
 export const BITMAP_SYMBOL = 'symbol[data-bitmap="1"]';
 
 export const isBitmapUse = (elem?: Element | null): boolean =>

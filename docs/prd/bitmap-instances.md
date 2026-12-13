@@ -54,6 +54,9 @@ Use an asymmetric color PNG with transparency and recognizable corners, plus a s
 | A8 | Save a 100-placement document to .beam, capture a background draft with multiple selected objects, reopen each and edit one copy. Also load an older project with ordinary images and an imported SVG. | One displayed PNG per shared version and one binary original per shared definition. The draft leaves live selection and transforms intact. Reopened crops use original pixels. The older project keeps vector disassembly and accepts new bitmap duplication. |
 | A9 | Compare thumbnails, external SVG, raster export, Print and Cut, framing bounds and the active-canvas job scene with individually placed images. Include different layer colors, a clip, a dashed path, and a hidden second canvas. | Correct visible geometry and filters. Backend input uses ordinary image elements with the expected transforms, shading and resolution. Unused bitmap definitions and other canvases do not contribute pixels. Returning from preview or a failed conversion leaves the document shared. No physical job is required. |
 | A10 | Copy a standalone SVG or DXF, vector preview, code, STL/photo plane and a mixed selection. Inspect a malformed use that lacks its target. | Existing vector and 3D handling is retained. The bitmap path accepts only explicitly owned, valid local targets. Missing or conflicting targets cannot edit or overwrite unrelated content. |
+| A11 | Duplicate the only PWM image and inspect Power settings. Start with fbm1 4.3.3 or Ador 5.3.3, then repeat at 4.3.4 or 5.3.4 respectively. | Advanced power stays available. The firmware alert blocks only below the threshold for a visible active-canvas layer. |
+| A12 | Mirror a rotated asymmetric copy horizontally or vertically, then Vectorize or Outline. Try Warp and Deform on a tinted copy and a printing group. | Paths follow the displayed orientation once. Vectorize removes only its target, Outline keeps it. Editor color filters work, arbitrary filters remain unsupported. |
+| A13 | Paste a group missing a bitmap reference into a document with a matching ID. Prepare a job missing its bitmap symbol. | Paste warns and makes no changes. Job preparation fails for an unresolved active placement even if no symbols remain. Same-document layer clones can reuse live definitions. |
 
 ## 5. Must not change
 
@@ -108,7 +111,10 @@ These are shared integration points. Each line identifies the callers and their 
 | `app/components/dialogs/image/index.tsx` | Curve, sharpen and upscale panels — size checks, login gate and cancellation. |
 | `helpers/image-edit.ts` | Image panel, crop and stamp finish — apply source, display, geometry and additional attributes together. |
 | Same | Invert, background removal, upscale, curve, sharpen and rotary warp — success-only mutation and existing progress behavior. |
-| Same | Trace and Potrace — read original pixels, preserve selection and remove only the converted placement. |
+| Same | ActionsPanel Trace and Potrace — use original pixels and apply the placement transform once after local path sizing and translation. Preserve selection and remove only the vectorized placement. |
+| `app/svgedit/operations/flip.ts` (unchanged) | Image flip — plain images may bake reflection into pixels, while shared placements retain it in geometry. |
+| `app/actions/beambox/export/GoButton/checkExportBlockers.ts` | handleExportClick — count PWM images and bitmap placements with the same firmware and visibility rules. |
+| `helpers/layer/check-pwm-images.ts` | ConfigPanel/PowerBlock — inspect only requested layers and exclude ordinary symbols. |
 | `app/actions/beambox/svg-editor.ts` | Replace bitmap — EXIF handling, threshold and history remain local to the target. |
 | `app/components/AiGenerate/utils/addCanvasImageAsReference.ts` | AI Create — obtain original pixels without changing the artwork. |
 | `app/svgedit/warp/commit.ts` | Shape transform confirmation — replace only the requested roots and keep the original selection, paint, order and undo behavior. |
@@ -150,6 +156,8 @@ These are shared integration points. Each line identifies the callers and their 
 ### Ownership and clipboard
 
 Build a detached clipboard snapshot when copying eligible image leaves, including descendants of real groups. Give each new symbol a document-independent ID. Record its association with the original DOM node outside the serialized scene. Use the same conversion for layer cloning. The first successful insertion installs the definition and replaces an unchanged live original with a use in the same history batch. A changed or removed original stays as it is. Copying an existing instance points directly at its source, so no chain of uses is created. Do not persist new IDs on the source just for Copy.
+
+Preflight every clipboard bitmap against its own reference table before any installation. Whole job scenes resolve their own definitions after canvas pruning. Layer-only preview fragments may still resolve live definitions.
 
 Keep a portable original per referenced image in native clipboard data, including nested images. Reuse local references only where identity agrees. Resolve collisions before attaching a new source. Keep non-bitmap references on the vector clipboard path. Exclude 3D projections and convert a bitmap back to an ordinary detached image before pasting it into inner engraving.
 
@@ -217,6 +225,7 @@ The source and an array preview can be referenced by earlier undo commands. Repl
 | A5–A6 | Jest geometry and materialization tests, image options, image editor and warp tests. Browser checks for resizing, edit cancellation and a committed edit followed by undo and redo. |
 | A7–A8 | Round-trip normal and background saves, count visible placements and original blocks. Delete the last use, serialize and undo. Inspect the sanitized SVG after reopening. |
 | A9 | `app/svgedit/bitmapInstances/resolution.spec.ts` covers default and low DPI, an unchanged original, 100 placements with one resampling operation, independent sizes and grayscale settings, full-resolution layers and failed decodes. Compare the expanded scene with ordinary images, including clipping, active canvas and cleanup after failure. Exercise thumbnail and Print and Cut helpers. No commands sent to physical devices. |
+| A11–A13 | Run checkExportBlockers, check-pwm-images, image-edit, warp/scene, clipboard paste and bitmapInstances specs. Check mirrored asymmetric output and undo/redo visually. |
 | A10 | Re-run selection, symbol-related, layer, clipboard and image regression suites in band. Inspect type checking and lint results separately from existing worktree changes. |
 
 On 2026-12-12, the targeted core Jest run with `--runInBand` passed all 515 tests in 42 suites, including 66 snapshots. Coverage included the bitmap model and job preparation, clipboard and history commands, layer and canvas operations, selection and array previews, image tools, warp, thumbnails and the legacy exporter.
