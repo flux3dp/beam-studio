@@ -3,19 +3,30 @@ import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
 
 import { useClipboardStore } from '../useClipboardStore';
 
-// A layer name (and even a canvas id) can be reused in a different document. Capture
-// the actual node before yielding to the clipboard, including the write side of Duplicate.
-export const captureDestination = () => {
+// A file open may swap the root before updating the current layer and publishing its identity.
+export const capturePasteCanvas = () => {
   const generation = getDocumentGeneration();
   const canvas = layerManager.getActiveCanvasId();
+  const root = document.getElementById('svgcontent');
+
+  return () =>
+    generation === getDocumentGeneration() &&
+    root === document.getElementById('svgcontent') &&
+    canvas === layerManager.getActiveCanvasId();
+};
+
+// Layer names can be reused. Capture the actual node before yielding to the clipboard,
+// including the write side of Duplicate.
+export const captureDestination = () => {
+  const canvasIsCurrent = capturePasteCanvas();
   const group = layerManager.getCurrentLayerElement();
   const locked = group?.getAttribute('data-lock');
   const display = group?.getAttribute('display');
 
   return () =>
     group !== null &&
-    generation === getDocumentGeneration() &&
-    canvas === layerManager.getActiveCanvasId() &&
+    group.isConnected &&
+    canvasIsCurrent() &&
     group === layerManager.getCurrentLayerElement() &&
     group.getAttribute('data-lock') === locked &&
     group.getAttribute('display') === display;

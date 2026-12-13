@@ -1,3 +1,5 @@
+import fetchMock from 'jest-fetch-mock';
+
 import alertCaller from '@core/app/actions/alert-caller';
 import { href, setHref } from '@core/app/svgedit/bitmapInstances/model';
 import { getGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
@@ -141,6 +143,25 @@ describe('paste destination', () => {
       expect(alertCaller.popUp).toHaveBeenCalledTimes(1);
     });
 
+    it('keeps a cut group intact when its original image could not be serialized', async () => {
+      const group = document.createElementNS(ns, 'g');
+      const image = document.createElementNS(ns, 'image');
+
+      image.setAttribute('width', '100');
+      image.setAttribute('height', '100');
+      image.setAttribute('origImage', 'blob:expired');
+      setHref(image, 'data:image/png;base64,PREVIEW');
+      group.append(image);
+      mockLayer.append(group);
+      jest.mocked(selectionManager.getSelectedElements).mockReturnValue([group]);
+      fetchMock.mockRejectOnce(new Error('missing original'));
+      await cutSelectedElements();
+      expect(deleteElements).not.toHaveBeenCalled();
+      expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+      expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+      expect(alertCaller.popUp).toHaveBeenCalledTimes(1);
+    });
+
     it.each([duplicate, grid, circle])(
       'uses the captured artwork in %p when a denied write leaves stale data',
       async (action) => {
@@ -236,6 +257,22 @@ describe('paste destination', () => {
     expect(await second).toBeNull();
     expect(mockAppend).not.toHaveBeenCalled();
     expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  it('cancels when the SVG root is replaced before layer state and document identity catch up', async () => {
+    const oldRoot = document.createElementNS(ns, 'svg');
+
+    oldRoot.id = 'svgcontent';
+    document.body.append(oldRoot);
+    oldRoot.append(mockLayer);
+
+    const pending = pasteWithDefaultPosition();
+
+    oldRoot.replaceWith(oldRoot.cloneNode(true));
+    expect(await pending).toBeNull();
+    expect(mockAppend).not.toHaveBeenCalled();
+    expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
+    expect(useClipboardStore.getState().signature).toBeNull();
   });
 
   it('does not advance the paste signature when the first native read loses its destination', async () => {

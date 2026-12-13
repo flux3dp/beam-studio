@@ -1,3 +1,5 @@
+import fetchMock from 'jest-fetch-mock';
+
 import NS from '@core/app/constants/namespaces';
 import { installBitmaps } from '@core/app/svgedit/bitmapInstances/copy';
 import { BITMAP_SYMBOL, BITMAP_USE, href, originalUrl, setHref } from '@core/app/svgedit/bitmapInstances/model';
@@ -165,6 +167,210 @@ describe('NativeClipboard', () => {
     expect(element.tagName).toBe('rect');
     expect(navigator.clipboard.readText).toHaveBeenCalledTimes(1);
     expect(await clipboard.getData()).toEqual([]);
+  });
+
+  test('uses BX text from the paste event even if the OS now holds a second copy', async () => {
+    const clipboard = new NativeClipboard();
+
+    await clipboard.copyElements([document.createElementNS(NS.SVG, 'rect')]);
+
+    const eventText = clipboardText;
+
+    mockUuid.mockReturnValue('changed');
+    await clipboard.copyElements([document.createElementNS(NS.SVG, 'circle')]);
+
+    const snapshot = await clipboard.getRawData(eventText);
+
+    expect((await clipboard.getData(snapshot!))[0].tagName).toBe('rect');
+    expect(navigator.clipboard.readText).not.toHaveBeenCalled();
+  });
+
+  test('a paste event during publication waits for the new snapshot instead of using stale BX text', async () => {
+    const clipboard = new NativeClipboard();
+
+    await clipboard.copyElements([document.createElementNS(NS.SVG, 'rect')]);
+
+    const write = clipboard.copyElements([document.createElementNS(NS.SVG, 'circle')]);
+    const snapshot = await clipboard.getRawData(clipboardText);
+
+    await write;
+    expect((await clipboard.getData(snapshot!))[0].tagName).toBe('circle');
+  });
+
+  test('legacy BX without an id gets a stable signature only for that payload', async () => {
+    const clipboard = new NativeClipboard();
+    const legacy = (nodeName: string) =>
+      'BX clip:' +
+      JSON.stringify({
+        elements: [{ attributes: [], childNodes: [], namespaceURI: NS.SVG, nodeName, nodeType: 1 }],
+        imageData: {},
+        refs: {},
+      });
+
+    clipboardText = legacy('rect');
+
+    const first = await clipboard.getRawData();
+
+    expect(first?.id).toBeTruthy();
+    expect((await clipboard.getRawData())?.id).toBe(first?.id);
+    expect((await clipboard.getData(first!))[0].tagName).toBe('rect');
+    mockUuid.mockReturnValue('second');
+    clipboardText = legacy('circle');
+    expect((await clipboard.getRawData())?.id).not.toBe(first?.id);
+  });
+
+  test('keeps the local bitmap definition across an intervening foreign read with the same SVG ids', async () => {
+    const clipboard = new NativeClipboard();
+
+    document.body.innerHTML = `<svg id="svg_defs"><defs>
+      <symbol data-bitmap="1" id="art"><image href="data:image/png;base64,LOCAL"/></symbol>
+    </defs></svg><svg id="svgcontent"><g><use data-bitmap="1" href="#art"/></g></svg>`;
+    await clipboard.copyElements([document.querySelector('g')!]);
+
+    const local = await clipboard.getRawData();
+    const first = await clipboard.getData(local!);
+    const original = clipboard.getRefFromClipboard('#art', first);
+
+    clipboardText = clipboardText.replace('LOCAL', 'FOREIGN').replace('data-of-this-tab', 'foreign');
+
+    const foreign = await clipboard.getData();
+    const resumed = await clipboard.getData(local!);
+
+    expect(href(clipboard.getRefFromClipboard('#art', foreign)!.firstElementChild!)).toContain('FOREIGN');
+    expect(clipboard.getRefFromClipboard('#art', resumed)).toBe(original);
+    installBitmaps(resumed[0], new BatchCommand(), (id) => clipboard.getRefFromClipboard(id, resumed));
+    expect(document.querySelectorAll(BITMAP_SYMBOL)).toHaveLength(1);
+  });
+
+  test('separates tabs even if the same id is present in both BX envelopes', async () => {
+    const clipboard = new NativeClipboard();
+
+    document.body.innerHTML = `<svg><symbol data-bitmap="1" id="art"><image href="data:image/png;base64,LOCAL"/></symbol>
+      <use data-bitmap="1" href="#art"/></svg>`;
+    await clipboard.copyElements([document.querySelector('use')!, createProjectionRect('svg_5')]);
+    clipboardText = clipboardText.replace('LOCAL', 'FOREIGN').replace('"source":"1"', '"source":"2"');
+
+    const pasted = await clipboard.getData();
+
+    expect(href(clipboard.getRefFromClipboard('#art', pasted)!.firstElementChild!)).toContain('FOREIGN');
+    expect(clipboard.getStlFromClipboard(pasted[1].id, pasted)).toBeUndefined();
+  });
+
+  test.each([MemoryClipboard, NativeClipboard])(
+    '%p keeps the correct group pixels through A → B → A when both projects use the same symbol id',
+    async (Backend) => {
+      const clipboard = new Backend();
+      const project = (color: string) => {
+        const root = document.createElement('div');
+
+        root.innerHTML = `<svg id="svg_defs"><defs>
+          <symbol id="same" data-bitmap="1"><image id="pixels" href="data:image/png;base64,${color}"/></symbol>
+          </defs></svg><svg id="svgcontent"><g><rect/><use data-bitmap="1" href="#same"/></g></svg>`;
+
+        return root;
+      };
+      const a = project('RED');
+      const b = project('BLUE');
+      const paste = async () => {
+        const elements = await clipboard.getData();
+        const batch = new BatchCommand();
+        const group = elements[0].cloneNode(true) as Element;
+
+        installBitmaps(group, batch, (id) => clipboard.getRefFromClipboard(id, elements));
+
+        return { batch, use: group.querySelector(BITMAP_USE)! };
+      };
+
+      document.body.replaceChildren(a);
+      await clipboard.copyElements([a.querySelector('g')!]);
+      document.body.replaceChildren(b);
+
+      const copy = await paste();
+
+      expect(originalUrl(copy.use)).toBe('data:image/png;base64,RED');
+      expect(originalUrl(b.querySelector(BITMAP_USE)!)).toBe('data:image/png;base64,BLUE');
+      expect(href((await paste()).use)).toBe(href(copy.use));
+      expect(b.querySelectorAll(BITMAP_SYMBOL)).toHaveLength(2);
+      copy.batch.unapply();
+      expect(b.querySelectorAll(BITMAP_SYMBOL)).toHaveLength(1);
+      copy.batch.apply();
+      expect(originalUrl(copy.use)).toBe('data:image/png;base64,RED');
+      document.body.replaceChildren(a);
+
+      const returned = await paste();
+
+      expect(originalUrl(returned.use)).toBe('data:image/png;base64,RED');
+      expect(href(returned.use)).toBe('#same');
+      expect(a.querySelectorAll(BITMAP_SYMBOL)).toHaveLength(1);
+      expect(b.querySelectorAll(BITMAP_SYMBOL)).toHaveLength(2);
+    },
+  );
+
+  test.each([
+    { elements: [null], refs: {} },
+    { elements: [], refs: { '#missing': null } },
+    { elements: [], refs: null },
+  ])('ignores damaged BX records and recovers on the next read', async (damaged) => {
+    const clipboard = new NativeClipboard();
+
+    clipboardText = `BX clip:${JSON.stringify(damaged)}`;
+    await expect(clipboard.getData()).resolves.toEqual([]);
+    await clipboard.copyElements([document.createElementNS(NS.SVG, 'rect')]);
+    expect((await clipboard.getData())[0].tagName).toBe('rect');
+  });
+
+  test('concurrent reads of one foreign bitmap restore a single portable original', async () => {
+    const source = new NativeClipboard();
+    const destination = new NativeClipboard();
+
+    document.body.innerHTML = `<svg><symbol data-bitmap="1" id="art"><image href="data:image/png;base64,X"/></symbol>
+      <use data-bitmap="1" href="#art"/></svg>`;
+    await source.copyElements([document.querySelector('use')!]);
+
+    const snapshot = (await destination.getRawData())!;
+    const previousCreate = URL.createObjectURL;
+
+    snapshot.refs['#art'].childNodes[0].attributes.push({
+      namespaceURI: null,
+      nodeName: 'origImage',
+      value: 'blob:source',
+    });
+    snapshot.imageData['blob:source'] = 'data:image/png;base64,WA==';
+    URL.createObjectURL = jest.fn(() => 'blob:destination');
+    try {
+      fetchMock.mockResponse('original');
+
+      const [first, second] = await Promise.all([destination.getData(snapshot), destination.getData(snapshot)]);
+      const ref = destination.getRefFromClipboard('#art', first);
+
+      expect(ref).toBe(destination.getRefFromClipboard('#art', second));
+      expect(ref?.firstElementChild?.getAttribute('origImage')).toBe('blob:destination');
+      expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+    } finally {
+      URL.createObjectURL = previousCreate;
+      fetchMock.resetMocks();
+    }
+  });
+
+  test('keeps legacy grouped images usable when a closed tab left only embedded display pixels', async () => {
+    const clipboard = new NativeClipboard();
+    const destination = new NativeClipboard();
+
+    document.body.innerHTML = '<svg><g><image href="data:image/png;base64,PREVIEW"/></g></svg>';
+    await clipboard.copyElements([document.querySelector('g')!]);
+
+    const snapshot = (await destination.getRawData())!;
+
+    snapshot.elements[0].childNodes[0].attributes.push({
+      namespaceURI: null,
+      nodeName: 'origImage',
+      value: 'blob:expired',
+    });
+    fetchMock.mockRejectOnce(new Error('tab closed'));
+
+    const [group] = await destination.getData(snapshot);
+
+    expect(originalUrl(group.querySelector('image')!)).toBe('data:image/png;base64,PREVIEW');
   });
 
   test('memory clipboard refuses to substitute new elements under an old signature', async () => {

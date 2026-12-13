@@ -3,7 +3,8 @@ import { v4 as uuid } from 'uuid';
 
 import tabController from '@core/app/actions/tabController';
 import type { StlObject } from '@core/app/stores/stlStore';
-import { getSymbolImage } from '@core/app/svgedit/bitmapInstances/model';
+import { getSymbolImage, href } from '@core/app/svgedit/bitmapInstances/model';
+import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { ClipboardCopy, ClipboardCore, ClipboardData, ClipboardElement } from '@core/interfaces/Clipboard';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -52,16 +53,39 @@ const serializeElement = ({
   return result;
 };
 
-export class NativeClipboard extends Clipboard implements ClipboardCore {
-  /**
-   * The id of the data this tab wrote last. The meshes in `stlClipboard` were cached when that data
-   * was written, so they belong to it alone: the system clipboard may since have been written by
-   * another tab, whose rects can carry the very same ids (`svg_N` counts per document).
-   */
-  private writtenDataId: null | string = null;
+interface BitmapCache {
+  id: string;
+  refs: ClipboardCopy['refs'];
+  source: string;
+}
 
-  // The same pasted data can be used for hundreds of placements. Decode a portable original once.
-  private bitmapDataId: null | string = null;
+const restoreOriginal = async (url: string, portable?: string): Promise<null | string> => {
+  // Older BX writers included imageData for top-level images only. For a nested image,
+  // copy the still-live source blob if possible before its tab goes away.
+  const data = typeof portable === 'string' && portable.startsWith('data:') ? portable : null;
+
+  try {
+    const response = await fetch(data ?? url);
+
+    if (!response.ok) return data;
+
+    return URL.createObjectURL(await response.blob());
+  } catch {
+    return data;
+  }
+};
+
+export class NativeClipboard extends Clipboard implements ClipboardCore {
+  // Reading a foreign clipboard must not evict the last local copy. Only that copy can
+  // promote its own original or match this tab's meshes, even when drawing IDs collide.
+  private written?: BitmapCache;
+
+  // Concurrent ordinary and in-place pastes share the decode, including in-flight originals.
+  private foreign?: BitmapCache & { originals: Map<string, Promise<null | string>> };
+
+  private readonly restored = new WeakSet<Element>();
+
+  private legacy?: { id: string; text: string };
 
   /** The meshes re-keyed onto the elements the last `getData()` handed back. */
   private pastedStl: Record<string, StlObject> = {};
@@ -122,26 +146,28 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
       }),
     );
 
-    const failedImages = imageResults.filter((r) => r.status === 'rejected');
-
-    if (failedImages.length > 0) {
-      console.warn(`Failed to process ${failedImages.length} image(s) for clipboard`);
+    // Cut may delete the only editable source after publication.
+    if (imageResults.some((result) => result.status === 'rejected')) {
+      throw new Error(i18n.lang.beambox.svg_editor.unable_to_fetch_clipboard_img);
     }
 
     await navigator.clipboard.writeText(`BX clip:${JSON.stringify(serializedData)}`);
-    this.writtenDataId = serializedData.id;
-    this.bitmapDataId = serializedData.id;
+    this.written = { id: serializedData.id, refs, source: serializedData.source };
+    this.legacy = undefined;
 
     return serializedData.id;
   };
 
-  getRawData = async (): Promise<ClipboardData | null> => {
-    if (this.pendingWrite && (await this.pendingWrite)) return null;
+  getRawData = async (eventText?: string): Promise<ClipboardData | null> => {
+    const pending = this.pendingWrite;
+
+    if (pending && (await pending)) return null;
 
     let clipboardData: string;
 
     try {
-      clipboardData = await navigator.clipboard.readText();
+      // A paste during a Copy can carry the previous clipboard in its event.
+      clipboardData = !pending && eventText?.startsWith('BX clip:') ? eventText : await navigator.clipboard.readText();
     } catch (error) {
       console.warn('Failed to read clipboard:', error);
 
@@ -153,7 +179,20 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
     }
 
     try {
-      return JSON.parse(clipboardData.substring(8)) as ClipboardData;
+      const data = JSON.parse(clipboardData.substring(8)) as ClipboardData;
+
+      if (!Array.isArray(data?.elements)) return null;
+
+      if (typeof data.id !== 'string' || !data.id) {
+        // Pre-signature BX data must still paste, without sharing a key with other legacy copies.
+        if (this.legacy?.text !== clipboardData) this.legacy = { id: `legacy-${uuid()}`, text: clipboardData };
+
+        data.id = this.legacy.id;
+      } else {
+        this.legacy = undefined;
+      }
+
+      return data;
     } catch (err) {
       console.error('Failed to parse clipboard data:', err);
 
@@ -164,45 +203,53 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
   getData = async (snapshot?: ClipboardData): Promise<Element[]> => {
     const data = snapshot ?? (await this.getRawData());
 
-    if (!data) {
-      return [];
+    if (!data?.elements.length) return [];
+
+    const { elements, id, imageData = {}, refs = {}, source } = data;
+    const drawing = svgCanvas.getCurrentDrawing();
+    const local = this.written && this.written.id === id && this.written.source === source ? this.written : undefined;
+
+    if (!local && (!this.foreign || this.foreign.id !== id || this.foreign.source !== source)) {
+      this.foreign = { id, originals: new Map(), refs: {}, source };
     }
 
-    const { elements, imageData, refs } = data;
-    const drawing = svgCanvas.getCurrentDrawing();
-    const keys = Object.keys(refs);
-    const cached = data.id === this.bitmapDataId ? this.refClipboard : {};
+    const cached = local ?? this.foreign!;
+    const newRefs: ClipboardCopy['refs'] = {};
+    let newElements: Element[];
 
-    this.bitmapDataId = data.id;
-    this.refClipboard = {};
+    try {
+      for (const [key, symbolElemData] of Object.entries(refs)) {
+        if (getSymbolImage(cached.refs[key])) {
+          newRefs[key] = cached.refs[key];
+          continue;
+        }
 
-    for (const key of keys) {
-      if (getSymbolImage(cached[key])) {
-        this.refClipboard[key] = cached[key];
-        continue;
+        const symbolId = symbolElemData.attributes.find(({ nodeName }) => nodeName === 'id')?.value;
+        const newSymbol = drawing.copyElemData(symbolElemData) as SVGSymbolElement;
+
+        // The original clipboard key is only a lookup key, never a document ID to trust across tabs.
+        if (symbolId && !getSymbolImage(newSymbol)) updateSymbolStyle(newSymbol, symbolId);
+
+        newRefs[key] = newSymbol;
       }
 
-      const symbolElemData = refs[key];
-      const id = symbolElemData.attributes.find(({ nodeName }) => nodeName === 'id')?.value!;
-      const newSymbol = drawing.copyElemData(symbolElemData) as SVGSymbolElement;
+      newElements = elements.map((element) => drawing.copyElemData(element));
+    } catch (error) {
+      // A truncated or invalid BX record must not publish a partial reference table.
+      console.warn('Failed to decode clipboard artwork', error);
 
-      // copyElemData assigned fresh local IDs to the symbol and its pixels. Its original
-      // clipboard key is only a lookup key, never a document ID to trust across tabs.
-      if (!getSymbolImage(newSymbol)) updateSymbolStyle(newSymbol, id);
-
-      this.refClipboard[key] = newSymbol;
+      return [];
     }
-
-    const newElements = elements.map((element) => drawing.copyElemData(element));
 
     // `copyElemData` gives every element a fresh id, so the meshes cached at copy time — keyed by
     // the ids the rects had then — have to be re-keyed onto the elements actually being handed
     // back. Only for the data this tab wrote: another tab's rects may reuse those ids, and matching
     // them against this tab's cache would paste the wrong mesh. With no mesh of their own, paste
     // drops those rects rather than pasting a rect with no mesh.
+    this.refClipboard = newRefs;
     this.pastedStl = {};
 
-    if (data.id === this.writtenDataId) {
+    if (local) {
       elements.forEach((element, index) => {
         const originalId = element.attributes.find(({ nodeName }) => nodeName === 'id')?.value;
         const object = originalId ? this.stlClipboard[originalId] : undefined;
@@ -215,33 +262,31 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
 
     // A blob URL in another tab may disappear even after a successful paste. Rebuild its
     // original now so closing the source document cannot break an edit or a later save.
-    const restored = new Map<string, Promise<string>>();
-    const images = [...newElements, ...Object.values(this.refClipboard)].flatMap((elem) =>
-      elem.tagName === 'image' ? [elem] : Array.from(elem.querySelectorAll('image')),
-    );
+    if (!local) {
+      const { originals } = this.foreign!;
 
-    if (data.id !== this.writtenDataId) {
+      for (const [key, ref] of Object.entries(newRefs)) {
+        if (getSymbolImage(ref)) cached.refs[key] = ref;
+      }
+
+      const images = [...newElements, ...Object.values(newRefs)].flatMap((elem) =>
+        elem.tagName === 'image' ? [elem] : Array.from(elem.querySelectorAll('image')),
+      );
+
       await Promise.all(
         images.map(async (element) => {
           const url = element.getAttribute('origImage');
 
-          if (!url || !imageData[url] || !url.startsWith('blob:')) return;
+          if (!url?.startsWith('blob:') || this.restored.has(element)) return;
 
-          if (!restored.has(url)) {
-            const restore = async () => {
-              const response = await fetch(imageData[url]);
+          if (!originals.has(url)) originals.set(url, restoreOriginal(url, imageData?.[url]));
 
-              return URL.createObjectURL(await response.blob());
-            };
+          const original = await originals.get(url)!;
 
-            restored.set(url, restore());
-          }
+          this.restored.add(element);
 
-          try {
-            element.setAttribute('origImage', await restored.get(url)!);
-          } catch {
-            element.setAttribute('origImage', imageData[url]);
-          }
+          if (original) element.setAttribute('origImage', original);
+          else if (href(element).startsWith('data:image/')) element.setAttribute('origImage', href(element));
         }),
       );
     }

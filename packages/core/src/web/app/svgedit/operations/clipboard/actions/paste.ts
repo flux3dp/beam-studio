@@ -340,12 +340,13 @@ const pasteSnapshot = async (snapshot: ClipboardData, isCurrent: () => boolean, 
 export const pasteWithDefaultPosition = (
   x = 100,
   y = 100,
+  eventText?: string,
 ): Promise<null | { cmd: IBatchCommand; elems: Element[] }> => {
   const isCurrent = captureRead();
   const generation = getDocumentGeneration();
   const previous = pendingPaste?.generation === generation ? pendingPaste.done : undefined;
   const paste = async () => {
-    const [, read] = await Promise.allSettled([previous, clipboardCore.getRawData()]);
+    const [, read] = await Promise.allSettled([previous, clipboardCore.getRawData(eventText)]);
 
     if (read.status === 'rejected') throw read.reason;
 

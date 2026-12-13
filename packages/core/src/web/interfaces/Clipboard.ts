@@ -52,9 +52,9 @@ export interface ClipboardCore {
   getData(snapshot?: ClipboardData): Promise<Element[]>;
 
   /**
-   * Get the raw data from the clipboard.
+   * Prefer BX text captured by a paste event unless a clipboard write is still pending.
    */
-  getRawData(): Promise<ClipboardData | null>;
+  getRawData(eventText?: string): Promise<ClipboardData | null>;
 
   /** Pass the result of getData to resolve this read even if another paste has started. */
   getRefFromClipboard(id: string, elements?: Element[]): Element | undefined;

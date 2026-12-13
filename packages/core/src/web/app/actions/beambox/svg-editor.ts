@@ -21,7 +21,6 @@
 import textPathEdit from '@core/app/actions/beambox/textPathEdit';
 import canvasEvents from '@core/app/actions/canvas/canvasEvents';
 import { clearResumeConfig } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
-import AlertConstants from '@core/app/constants/alert-constants';
 import { PanelType } from '@core/app/constants/right-panel-types';
 import { writableBitmap } from '@core/app/svgedit/bitmapInstances/changes';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
@@ -30,18 +29,12 @@ import { addSelectedGroupAngle } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import { addPolygonSides, decreasePolygonSides } from '@core/app/svgedit/polygon';
 import selectionManager from '@core/app/svgedit/selection';
-import {
-  copySelectedElements,
-  cutSelectedElements,
-  pasteWithDefaultPosition,
-} from '@core/app/svgedit/operations/clipboard';
+import { copySelectedElements, cutSelectedElements } from '@core/app/svgedit/operations/clipboard';
+import { pasteClipboardData } from '@core/app/svgedit/operations/clipboard/helpers/pasteEvent';
 import { deleteSelectedElements } from '@core/app/svgedit/operations/delete';
 import { getImportAccept } from '@core/app/svgedit/operations/import/getImportFileType';
-import { importDxfFromText, looksLikeDxfText } from '@core/app/svgedit/operations/import/importDxfFromClipboard';
-import { ensureModeForImport } from '@core/app/svgedit/operations/import/innerEngravingGate';
 import type { HandleImportFileOptions } from '@core/app/svgedit/operations/import/handleImportFile';
 import { handleImportFile } from '@core/app/svgedit/operations/import/handleImportFile';
-import { pasteFiles } from '@core/app/svgedit/operations/import/pasteFiles';
 import { moveSelectedElements } from '@core/app/svgedit/operations/move';
 import { moveStlObjectsByCanvasDelta } from '@core/app/svgedit/stl/clipboard';
 import { changeExtrusionPolygonSides } from '@core/app/svgedit/stl/extrusionSource';
@@ -72,7 +65,6 @@ import { isMobile } from '@core/app/stores/screenStore';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type ISVGConfig from '@core/interfaces/ISVGConfig';
 
-import Alert from '../alert-caller';
 import Progress from '../progress-caller';
 
 import { FileData } from '@core/helpers/fileImportHelper';
@@ -542,9 +534,10 @@ const svgEditor = (window['svgEditor'] = (function () {
         return;
       }
 
-      const activeElementTagName = document.activeElement?.tagName?.toLowerCase() ?? '';
-      // disabled when focusing input element
-      if (['input', 'textarea'].includes(activeElementTagName)) {
+      // Let focused text fields and editable notes handle their own clipboard data.
+      const focus = document.activeElement;
+
+      if (isFocusingOnInputs() || (focus instanceof HTMLElement && focus.isContentEditable)) {
         return;
       }
 
@@ -552,97 +545,7 @@ const svgEditor = (window['svgEditor'] = (function () {
         return;
       }
 
-      const clipboardData = e.clipboardData;
-      let importedFromClipboard = false;
-
-      if (clipboardData) {
-        // Detect DXF text placed on the clipboard by a CAD app (e.g. AutoCAD via clip.exe / BeamCopy.lsp).
-        const plainText = clipboardData.types.includes('text/plain') ? clipboardData.getData('text/plain') : '';
-
-        if (clipboardData.types.includes('Files')) {
-          importedFromClipboard = await pasteFiles(clipboardData.files, svgEditor.handleFile);
-        } else if (looksLikeDxfText(plainText)) {
-          // same gate as a .dxf file dropped on the canvas: 2D artwork has nowhere to go in 3D
-          if (isInnerEngravingActive() && !(await ensureModeForImport(false))) return;
-
-          importedFromClipboard = await importDxfFromText(plainText);
-
-          if (!importedFromClipboard) {
-            Alert.popUpError({ message: i18n.lang.beambox.popup.dxf_paste_failed });
-          }
-
-          return;
-        } else if (clipboardData.types.includes('text/html')) {
-          const htmlData = clipboardData.getData('text/html');
-          const matchImgs = htmlData.match(/<img[^>]+>/);
-
-          if (matchImgs) {
-            console.log('handle clip board html img');
-            for (let i = 0; i < matchImgs.length; i++) {
-              const matchSrc = matchImgs[i].match(/src="([^"]+)"/);
-
-              if (matchSrc && matchSrc[1]) {
-                importedFromClipboard = true;
-                console.log(matchSrc[1]);
-
-                let res = await fetch(matchSrc[1]);
-
-                if (res.ok) {
-                  const resBlob = await res.blob();
-
-                  if (isInnerEngravingActive()) {
-                    // the file path lays an image flat as a photo plane; a bare <image> would be
-                    // invisible behind the 3D canvas yet still sent to the machine
-                    svgEditor.handleFile(new File([resBlob], 'clipboard-image.png', { type: resBlob.type }));
-                    continue;
-                  }
-
-                  const blobSrc = URL.createObjectURL(resBlob);
-
-                  ImageData(blobSrc, {
-                    grayscale: {
-                      is_rgba: true,
-                      is_shading: true,
-                      is_svg: false,
-                      threshold: 254,
-                    },
-                    onComplete: function (result) {
-                      let newImage = svgCanvas.addSvgElementFromJson({
-                        attr: {
-                          'data-ratiofixed': true,
-                          'data-shading': true,
-                          'data-threshold': 254,
-                          height: result.canvas.height,
-                          id: svgCanvas.getNextId(),
-                          origImage: blobSrc,
-                          preserveAspectRatio: 'none',
-                          style: 'pointer-events:inherit',
-                          width: result.canvas.width,
-                          x: 0,
-                          'xlink:href': result.pngBase64,
-                          y: 0,
-                        },
-                        element: 'image',
-                      });
-
-                      svgCanvas.updateElementColor(newImage);
-                    },
-                  });
-                } else {
-                  Alert.popUp({
-                    message: i18n.lang.beambox.svg_editor.unable_to_fetch_clipboard_img,
-                    type: AlertConstants.SHOW_POPUP_WARNING,
-                  });
-                }
-              }
-            }
-          }
-        }
-      }
-
-      if (!importedFromClipboard) {
-        pasteWithDefaultPosition();
-      }
+      await pasteClipboardData(e.clipboardData, svgCanvas, svgEditor.handleFile);
     });
 
     var clearScene = async function () {
