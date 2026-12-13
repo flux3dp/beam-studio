@@ -1,49 +1,66 @@
+@use '@core/styles/tokens';
 @use '@core/styles/variables' as variables;
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   width: 32px;
   height: 32px;
   padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: rgba(0, 0, 0, 0.65);
-  font-size: 20px;
+  border: 1px solid rgba(variables.$primary-gray, 0.22);
+  border-radius: 8px;
+  background-color: white;
+  color: variables.$primary-gray;
   line-height: 1;
   transition:
-    color 0.15s,
+    border-color 0.15s,
     background-color 0.15s;
+
   &:disabled {
-    color: rgba(0, 0, 0, 0.25);
+    border-color: rgba(variables.$primary-gray, 0.08);
+    color: rgba(variables.$disabled-gray, 0.68);
+    background-color: rgba(variables.$backgroundColor, 0.64);
+    cursor: not-allowed;
   }
+
   &:enabled {
     cursor: pointer;
+
+    &:hover {
+      border-color: variables.$secondary-gray;
+      background-color: variables.$backgroundColor;
+    }
+
+    &:active {
+      border-color: variables.$tertiary-gray;
+      background-color: tokens.$neutral-button-pressed-bg;
+    }
   }
-  &:enabled:hover {
-    color: #1677ff;
-    background: #f0f7ff;
+
+  &:focus-visible {
+    outline: 2px solid variables.$primary-gray;
+    outline-offset: 2px;
   }
-  &:enabled:active {
-    color: #0958d9;
-    background: #e6f4ff;
-  }
-  &:enabled:focus-visible {
-    outline: 2px solid variables.$focus-edge-color;
-    outline-offset: -2px;
-  }
+
   &.mobile {
     min-width: 44px;
     min-height: 44px;
   }
+
   @media (max-width: 600px) {
     width: 44px;
     height: 44px;
   }
 }
 
-.trash {
-  font-size: 18px;
+.icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
 }

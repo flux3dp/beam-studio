@@ -88,14 +88,25 @@ describe('test MonitorTabExtraContent', () => {
     expect(upload()).toBeDisabled();
     expect(download()).toBeDisabled();
     expect(del()).toBeDisabled();
+
+    fireEvent.click(upload());
+    expect(mockShowUploadDialog).not.toHaveBeenCalled();
   });
 
-  it('enables only Upload when a folder is selected', () => {
-    renderWith({ highlightedItem: { name: 'test', type: ItemType.FOLDER } });
+  it.each([
+    ['nothing', {}],
+    ['a folder', { name: 'test', type: ItemType.FOLDER }],
+  ])('enables only Upload inside a directory when %s is selected', (_, highlightedItem) => {
+    renderWith({ highlightedItem });
 
     expect(upload()).toBeEnabled();
     expect(download()).toBeDisabled();
     expect(del()).toBeDisabled();
+
+    fireEvent.click(download());
+    fireEvent.click(del());
+    expect(mockOnDownload).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('delete-modal')).not.toBeInTheDocument();
   });
 
   it('enables all three when a listed file is selected', () => {
