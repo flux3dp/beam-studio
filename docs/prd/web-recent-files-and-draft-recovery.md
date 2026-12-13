@@ -86,6 +86,8 @@ Code references were checked at `5e5168a7e` on `r5/prd`. Core paths below are re
 1. In the editor, edit a local or bound cloud project and open a second project in My Cloud. Cancel or fail the save. The editor keeps the first project. A successful save or explicit discard permits the replacement if the document has not since changed. The loaded document starts clean.
 2. Change accounts in a second tab while downloading, decoding, converting a workarea or editing a name. The previous account's list must close. Its pending result must neither install the scene nor rename or detach an unrelated tab. Repeat with a missing-file response after the tab has changed. A late 404 must not detach the new project.
 3. Open from Welcome while the new tab is still initializing. A matching login permits the open. Failed initialization or another account cancels the handoff. After switching accounts, Save and Rename cannot overwrite the original cloud project. Explicit Save to Cloud under a new name can create a separate copy.
+4. Refresh the file list while duplicating a project. Complete the older request last. The new row and its edit selection remain. Change sort order during loading or rename, then confirm that the displayed order matches the final selection. A failed refresh keeps loaded rows. A dismissed list cannot close a replacement dialog.
+5. Press Enter and leave the name field before the network replies. Only one rename request is sent. Starting to edit a second row during that request must leave the second edit active.
 
 **D1 — desktop: recover an auto-save backup**
 
@@ -139,6 +141,7 @@ Planned shared touchpoints and direct production callers follow. The new databas
 | `helpers/api/flux-id/index.ts` | Welcome cloud handoff via `helpers/fileImportHelper.ts` — wait for the existing startup lookup when necessary. Ordinary startup still calls init once. |
 | `app/svgedit/currentFileManager.ts` | `helpers/file/export/handlers/cloud.ts` — retain the owner of a bound UUID in memory. Local saves and explicit new cloud copies can still change ownership. |
 | `helpers/api/cloudFile.ts` | `app/components/beambox/TopBar/tabs/Tabs.tsx` — a delayed prompt or response must respect the originally selected document and account. Local rename still clears its old path. |
+| `app/contexts/MyCloudContext.tsx` | Welcome `TabMyCloud.tsx` and editor `MyCloud.tsx` — apply the latest list in current sort order without mutating response objects. Preserve single-click handoff on Welcome, double-click open in the editor and the retry state when no list exists. |
 | Same API | `app/components/dialogs/myCloud/MyCloud.tsx` and `app/contexts/MyCloudContext.tsx` — retire the previous account's list and prevent pending downloads, duplicates and deletes from affecting a different account. |
 | Same binary reader | `helpers/menubar/exampleFiles.ts` — binary examples still load as newly named projects. |
 | Same binary reader | `helpers/projectTemplates/openTemplate.ts` — accept complete native template variants before applying the template title. |
@@ -387,7 +390,7 @@ Desktop recovery (D1), unit coverage as built: the record (add, refresh, two tab
 
 | Criteria | Verification |
 | --- | --- |
-| W5 | Delay GET, rename, account initialization and BEAM apply in `helpers/api/cloudFile.open.spec.ts`, `cloudFile.spec.ts`, `helpers/beam-file-helper.spec.ts`, `app/components/beambox/TopBar/tabs/Tabs.spec.tsx` and `helpers/file/export/handlers/cloud.spec.ts`. Exercise sign-out in `MyCloud.spec.tsx`. |
+| W5 | Delay GET, rename, account initialization and BEAM apply in `helpers/api/cloudFile.open.spec.ts`, `cloudFile.spec.ts`, `helpers/beam-file-helper.spec.ts`, `app/components/beambox/TopBar/tabs/Tabs.spec.tsx` and `helpers/file/export/handlers/cloud.spec.ts`. Exercise sign-out in `MyCloud.spec.tsx` and concurrent list operations in `app/contexts/MyCloudContext.spec.tsx`. |
 | W1 | Exercise first edit, layer/image changes, Undo/Redo, intentional empty, direct reload, hard process exit, deferred recovery and first Save. Compare restored geometry, embedded bytes and work area to a manually saved control file. |
 | W2 | Exercise Open, drop, recent, .bvg conversion, two identical names, Save/cancel/Save As, unavailable originals, cloud/local transitions and corrupt load. Verify identities and dirty state after each. |
 | W3 | Test opt-out from first use, cancel then confirm both deletion scopes and app reset. Suspend a tab mid-write, clear in a second tab, resume and inspect the store after restart. |

@@ -1,6 +1,6 @@
 /* eslint-disable reactRefresh/only-export-components */
 import type { Dispatch, SetStateAction } from 'react';
-import React, { createContext, useEffect, useState } from 'react';
+import React, { createContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import cloudFile from '@core/helpers/api/cloudFile';
 import type { IFile } from '@core/interfaces/IMyCloud';
@@ -67,97 +67,66 @@ export function MyCloudProvider({
   const [editingId, setEditingId] = useState<null | string>(null);
   const [selectedId, setSelectedId] = useState<null | string>(null);
 
-  const sortAndSetFiles = (newFiles: IFile[] | undefined = files) => {
-    if (!newFiles) {
-      return;
-    }
+  const mounted = useRef(false);
+  const pendingList = useRef<null | symbol>(null);
+  const renaming = useRef(new Set<string>());
+  const sortedFiles = useMemo(() => {
+    if (!files) return undefined;
 
-    newFiles.sort((a: IFile, b: IFile) => {
-      if (sortBy === 'old') {
-        if (a.last_modified_at < b.last_modified_at) {
-          return -1;
-        }
+    const byName = sortBy === 'a2z' || sortBy === 'z2a';
+    const ascending = sortBy === 'old' || sortBy === 'a2z';
 
-        if (a.last_modified_at > b.last_modified_at) {
-          return 1;
-        }
+    return [...files].sort((a, b) => {
+      const left = byName ? a.name : a.last_modified_at;
+      const right = byName ? b.name : b.last_modified_at;
 
-        return 0;
-      }
+      if (left === right) return 0;
 
-      if (sortBy === 'a2z') {
-        if (a.name < b.name) {
-          return -1;
-        }
-
-        if (a.name > b.name) {
-          return 1;
-        }
-
-        return 0;
-      }
-
-      if (sortBy === 'z2a') {
-        if (a.name > b.name) {
-          return -1;
-        }
-
-        if (a.name < b.name) {
-          return 1;
-        }
-
-        return 0;
-      }
-
-      // sortBy === 'recent'
-      if (a.last_modified_at > b.last_modified_at) {
-        return -1;
-      }
-
-      if (a.last_modified_at < b.last_modified_at) {
-        return 1;
-      }
-
-      return 0;
+      return left < right === ascending ? -1 : 1;
     });
-    setFiles([...newFiles]);
-  };
+  }, [files, sortBy]);
 
-  const getFileList = async (): Promise<IFile[] | undefined> => {
-    // Without a list on screen the failure is shown in its place; with one, it stays and a popup explains
+  const refresh = async () => {
+    if (!mounted.current) return;
+
+    const request = Symbol();
+
+    pendingList.current = request;
+    setIsLoadFailed(false);
+
+    // On the first load the panel displays the error. During a refresh the previous rows stay visible.
     const { data, res, shouldCloseModal } = await cloudFile.list({ silent: files === undefined });
+
+    if (pendingList.current !== request) return;
+
+    pendingList.current = null;
 
     if (shouldCloseModal) {
       onClose();
 
-      return [];
+      return;
     }
 
     setIsLoadFailed(!res);
 
-    return data ?? undefined;
-  };
-
-  const refresh = async () => {
-    setIsLoadFailed(false);
-
-    const newFiles = await getFileList();
-
-    sortAndSetFiles(newFiles);
+    if (res && data) setFiles(data);
   };
 
   useEffect(() => {
-    refresh();
+    mounted.current = true;
+    void refresh();
+
+    return () => {
+      mounted.current = false;
+      pendingList.current = null;
+    };
     // eslint-disable-next-line hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    sortAndSetFiles();
-    // eslint-disable-next-line hooks/exhaustive-deps
-  }, [sortBy]);
-
   const openFile = async (file: IFile) => {
     const { shouldCloseModal } = await (fromWelcomePage ? cloudFile.openFileInAnotherTab : cloudFile.openFile)(file);
+
+    if (!mounted.current) return;
 
     if (shouldCloseModal) {
       onClose();
@@ -166,6 +135,8 @@ export function MyCloudProvider({
 
   const duplicateFile = async (file: IFile) => {
     const { data, res, shouldCloseModal } = await cloudFile.duplicateFile(file.uuid);
+
+    if (!mounted.current) return;
 
     if (shouldCloseModal) {
       onClose();
@@ -184,8 +155,19 @@ export function MyCloudProvider({
   };
 
   const renameFile = async (file: IFile, newName: string) => {
-    if (newName && file.name !== newName) {
-      const { res, shouldCloseModal } = await cloudFile.renameFile(file.uuid, newName);
+    const { uuid } = file;
+
+    // Enter followed by blur can submit the same field twice.
+    if (renaming.current.has(uuid)) return;
+
+    renaming.current.add(uuid);
+
+    try {
+      if (!newName || file.name === newName) return;
+
+      const { res, shouldCloseModal } = await cloudFile.renameFile(uuid, newName);
+
+      if (!mounted.current) return;
 
       if (shouldCloseModal) {
         onClose();
@@ -194,16 +176,22 @@ export function MyCloudProvider({
       }
 
       if (res) {
-        file.name = newName;
-        sortAndSetFiles();
-      }
-    }
+        setFiles((rows) => rows?.map((row) => (row.uuid === uuid ? { ...row, name: newName } : row)));
 
-    setEditingId(null);
+        // A list requested before the rename may still have the previous name.
+        if (pendingList.current) void refresh();
+      }
+    } finally {
+      renaming.current.delete(uuid);
+
+      if (mounted.current) setEditingId((id) => (id === uuid ? null : id));
+    }
   };
 
   const deleteFile = async (file: IFile) => {
     const { shouldCloseModal } = await cloudFile.deleteFile(file.uuid);
+
+    if (!mounted.current) return;
 
     if (shouldCloseModal) {
       onClose();
@@ -225,7 +213,7 @@ export function MyCloudProvider({
           open: openFile,
           rename: renameFile,
         },
-        files,
+        files: sortedFiles,
         isLoadFailed,
         onClose,
         opensOnClick: fromWelcomePage,
