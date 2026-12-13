@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import { queryRequired } from '@mocks/queryRequired';
+
 import SidePanel from './SidePanel';
 
 let mockModel = 'fbb2';
@@ -203,7 +205,7 @@ describe('side panel test', () => {
 
     expect(container).toMatchSnapshot();
 
-    const button = container.querySelector('.ant-btn-default');
+    const button = queryRequired(container, '.ant-btn-default');
 
     fireEvent.click(button);
     expect(mockTogglePathPreview).toHaveBeenCalledTimes(1);
@@ -252,7 +254,7 @@ describe('side panel test', () => {
         'Travel (laser off)',
         'Head position in preview',
       ]);
-      expect(container.querySelector('.buttons').previousElementSibling).toContainElement(list);
+      expect(queryRequired(container, '.buttons').previousElementSibling).toContainElement(list);
       container.querySelectorAll('.swatch').forEach((swatch) => expect(swatch).toHaveAttribute('aria-hidden', 'true'));
       expect(container.querySelector('.legend')).toMatchSnapshot();
     });

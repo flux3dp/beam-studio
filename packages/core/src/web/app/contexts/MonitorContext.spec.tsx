@@ -776,7 +776,16 @@ describe('test MonitorContextProvider onPlay', () => {
 
   describe('both run observers', () => {
     it('keeps the last report through an incomplete reconnect reply', async () => {
-      const report = { error: [], prog: 0.42, st_id: DeviceConstants.status.RUNNING };
+      const report: IReport = {
+        Beam_Air: 0,
+        error: [],
+        laser_pwr: 0,
+        prog: 0.42,
+        raw_laser: 0,
+        st_id: DeviceConstants.status.RUNNING,
+        st_label: 'RUNNING',
+        traveled: 0,
+      };
       const provider = createPlayProvider({ isConnectionLost: true, mode: Mode.WORKING, report });
 
       await provider.processReport({} as IReport);
@@ -784,7 +793,7 @@ describe('test MonitorContextProvider onPlay', () => {
       expect(provider.state.report).toBe(report);
       expect(mockObserveReport).not.toHaveBeenCalled();
 
-      await provider.processReport(report as IReport);
+      await provider.processReport(report);
       expect(provider.state.isConnectionLost).toBe(false);
     });
 

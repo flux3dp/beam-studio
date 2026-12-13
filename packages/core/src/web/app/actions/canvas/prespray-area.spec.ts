@@ -1,3 +1,5 @@
+import { queryRequired } from '@mocks/queryRequired';
+
 const mockGetState = jest.fn();
 
 jest.mock('@core/app/stores/documentStore', () => ({
@@ -92,11 +94,11 @@ describe('test canvas/prespray-area', () => {
 
   test('generate prespray area for PRINTER', () => {
     presprayArea.generatePresprayArea();
-    expect(document.getElementById('fixedSizeSvg').innerHTML).toMatchSnapshot();
+    expect(queryRequired(document, '#fixedSizeSvg').innerHTML).toMatchSnapshot();
     expect(document.getElementById('presprayAreaImage')).not.toBeNull();
     expect(document.getElementById('presprayAreaRect')).not.toBeNull();
-    expect(document.getElementById('presprayAreaImage').getAttribute('display')).not.toBe('none');
-    expect(document.getElementById('presprayAreaRect').getAttribute('display')).toBe('none');
+    expect(queryRequired(document, '#presprayAreaImage').getAttribute('display')).not.toBe('none');
+    expect(queryRequired(document, '#presprayAreaRect').getAttribute('display')).toBe('none');
   });
 
   test('generate prespray area for PRINTER_4C', () => {
@@ -110,8 +112,8 @@ describe('test canvas/prespray-area', () => {
     presprayArea.generatePresprayArea();
     expect(document.getElementById('presprayAreaImage')).not.toBeNull();
     expect(document.getElementById('presprayAreaRect')).not.toBeNull();
-    expect(document.getElementById('presprayAreaImage').getAttribute('display')).toBe('none');
-    expect(document.getElementById('presprayAreaRect').getAttribute('display')).not.toBe('none');
+    expect(queryRequired(document, '#presprayAreaImage').getAttribute('display')).toBe('none');
+    expect(queryRequired(document, '#presprayAreaRect').getAttribute('display')).not.toBe('none');
   });
 
   test('hide prespray area when rotary mode is on', () => {
@@ -123,8 +125,8 @@ describe('test canvas/prespray-area', () => {
     presprayArea.generatePresprayArea();
     expect(document.getElementById('presprayAreaImage')).not.toBeNull();
     expect(document.getElementById('presprayAreaRect')).not.toBeNull();
-    expect(document.getElementById('presprayAreaImage').getAttribute('display')).toBe('none');
-    expect(document.getElementById('presprayAreaRect').getAttribute('display')).toBe('none');
+    expect(queryRequired(document, '#presprayAreaImage').getAttribute('display')).toBe('none');
+    expect(queryRequired(document, '#presprayAreaRect').getAttribute('display')).toBe('none');
   });
 
   test('toggle prespray area', () => {
@@ -133,15 +135,15 @@ describe('test canvas/prespray-area', () => {
     expect(document.getElementById('presprayAreaRect')).not.toBeNull();
     setHasModuleLayer(null);
     presprayArea.togglePresprayArea();
-    expect(document.getElementById('presprayAreaImage').getAttribute('display')).toBe('none');
-    expect(document.getElementById('presprayAreaRect').getAttribute('display')).toBe('none');
+    expect(queryRequired(document, '#presprayAreaImage').getAttribute('display')).toBe('none');
+    expect(queryRequired(document, '#presprayAreaRect').getAttribute('display')).toBe('none');
   });
 
   test('checkMouseTarget', () => {
     presprayArea.generatePresprayArea();
 
-    const imageTarget = document.getElementById('presprayAreaImage');
-    const rectTarget = document.getElementById('presprayAreaRect');
+    const imageTarget = queryRequired(document, '#presprayAreaImage');
+    const rectTarget = queryRequired(document, '#presprayAreaRect');
 
     expect(presprayArea.checkMouseTarget(imageTarget)).toBe(true);
     expect(presprayArea.checkMouseTarget(rectTarget)).toBe(true);
@@ -204,9 +206,9 @@ describe('test canvas/prespray-area', () => {
     test('draws the layer print icon in the area, above its label', () => {
       presprayArea.generatePresprayArea();
 
-      const container = document.getElementById('presprayAreaRect');
-      const icon = document.getElementById('presprayAreaIcon');
-      const text = container.querySelector('text');
+      const container = queryRequired(document, '#presprayAreaRect');
+      const icon = queryRequired(document, '#presprayAreaIcon');
+      const text = queryRequired(container, 'text');
 
       expect(icon.parentElement).toBe(container);
       expect(icon.tagName).toBe('svg');
@@ -244,8 +246,8 @@ describe('test canvas/prespray-area', () => {
       mockGetHeight.mockReturnValue(2000);
       presprayArea.togglePresprayArea();
 
-      const iconTop = Number(document.getElementById('presprayAreaIcon').getAttribute('y'));
-      const labelCenter = Number(document.querySelector('#presprayAreaRect text').getAttribute('y'));
+      const iconTop = Number(queryRequired(document, '#presprayAreaIcon').getAttribute('y'));
+      const labelCenter = Number(queryRequired(document, '#presprayAreaRect text').getAttribute('y'));
 
       expect((iconTop + 2 * labelCenter - (iconTop + 103)) / 2).toBeCloseTo(1000, 0);
       setHasModuleLayer(null);

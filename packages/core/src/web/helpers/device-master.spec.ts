@@ -670,7 +670,7 @@ describe('deviceMaster.doCalibration', () => {
     jest.clearAllMocks();
     deviceMaster.currentDevice = { info: { version: '5.0.0' } } as typeof deviceMaster.currentDevice;
     jest.spyOn(deviceMaster, 'stop').mockResolvedValue(undefined);
-    jest.spyOn(deviceMaster, 'go').mockResolvedValue(undefined);
+    jest.spyOn(deviceMaster, 'go').mockResolvedValue(null);
     jest.spyOn(deviceMaster, 'waitTillStatusPredicate').mockResolvedValue(null);
   });
 
@@ -1093,8 +1093,8 @@ describe('deviceMaster.select with a cancellable connection wait', () => {
 
     second.resolve(goodSocket);
     await expect(retry).resolves.toEqual({ isDeviceChanged: true, success: true });
-    expect(deviceMaster.currentDevice.info.uuid).toBe('uuid-b');
-    expect(deviceMaster.currentDevice.control).toBe(goodSocket);
+    expect(deviceMaster.currentDevice?.info.uuid).toBe('uuid-b');
+    expect(deviceMaster.currentDevice?.control).toBe(goodSocket);
     expect(goodSocket.killSelf).not.toHaveBeenCalled();
   });
 
