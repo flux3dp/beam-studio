@@ -14,6 +14,7 @@ import selectionManager from '@core/app/svgedit/selection';
 import { renderAllParamsLabels } from '@core/app/svgedit/text/paramsLabel';
 import textActions from '@core/app/svgedit/text/textactions';
 import textedit from '@core/app/svgedit/text/textedit';
+import { restoreExportChanges } from '@core/helpers/file/export/utils/withExportChanges';
 import type { HistoryActionOptions, IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
@@ -265,17 +266,6 @@ export const convertAllTextToPath = async ({ pathPerChar = false }: { pathPerCha
   // 1. Create a master command to record all changes.
   const batchCmd = new BatchCommand('Convert All Text to Path');
 
-  // Temporary trigger for refreshing parameter labels.
-  // TODO: Move this to the common export flow.
-  renderAllParamsLabels({ parentCmd: batchCmd });
-
-  const texts = [
-    ...document.querySelectorAll(`#svgcontent g.layer${getCanvasLayerSelector()}:not([display="none"]) text`),
-    ...document.querySelectorAll('#svg_defs text'),
-  ] as SVGElement[];
-
-  let isAnyFontUnsupported = false;
-
   /**
    * Reverts the conversion from text to paths.
    */
@@ -288,38 +278,55 @@ export const convertAllTextToPath = async ({ pathPerChar = false }: { pathPerCha
     });
   };
 
-  for (const element of texts) {
-    const { status } = await convertTextToPath(element, { parentCmd: batchCmd, pathPerChar });
+  try {
+    // Temporary trigger for refreshing parameter labels.
+    // TODO: Move this to the common export flow.
+    renderAllParamsLabels({ parentCmd: batchCmd });
 
-    // cancelling midway leaves the already-converted elements behind, so revert what batchCmd holds
-    if (status === ConvertResult.CANCEL_OPERATION) {
-      return { revert, success: false };
+    const texts = [
+      ...document.querySelectorAll(`#svgcontent g.layer${getCanvasLayerSelector()}:not([display="none"]) text`),
+      ...document.querySelectorAll('#svg_defs text'),
+    ] as SVGElement[];
+
+    let isAnyFontUnsupported = false;
+
+    for (const element of texts) {
+      const { status } = await convertTextToPath(element, { parentCmd: batchCmd, pathPerChar });
+
+      // cancelling midway leaves the already-converted elements behind, so revert what batchCmd holds
+      if (status === ConvertResult.CANCEL_OPERATION) {
+        return { revert, success: false };
+      }
+
+      if (status === ConvertResult.UNSUPPORT) isAnyFontUnsupported = true;
     }
 
-    if (status === ConvertResult.UNSUPPORT) isAnyFontUnsupported = true;
-  }
-
-  if (isAnyFontUnsupported && !alertConfig.read('skip_check_thumbnail_warning')) {
-    await new Promise<void>((resolve) => {
-      alertCaller.popUp({
-        callbacks: () => resolve(),
-        checkbox: {
-          callbacks: () => {
-            alertConfig.write('skip_check_thumbnail_warning', true);
-            resolve();
+    if (isAnyFontUnsupported && !alertConfig.read('skip_check_thumbnail_warning')) {
+      await new Promise<void>((resolve) => {
+        alertCaller.popUp({
+          callbacks: () => resolve(),
+          checkbox: {
+            callbacks: () => {
+              alertConfig.write('skip_check_thumbnail_warning', true);
+              resolve();
+            },
+            text: i18n.lang.alert.dont_show_again,
           },
-          text: i18n.lang.alert.dont_show_again,
-        },
-        message: i18n.lang.beambox.object_panels.text_to_path.check_thumbnail_warning,
-        type: alertConstants.SHOW_POPUP_WARNING,
+          message: i18n.lang.beambox.object_panels.text_to_path.check_thumbnail_warning,
+          type: alertConstants.SHOW_POPUP_WARNING,
+        });
       });
-    });
-  }
+    }
 
-  return {
-    revert,
-    success: true,
-  };
+    return {
+      revert,
+      success: true,
+    };
+  } catch (error) {
+    // A caller cannot undo an incomplete batch until we have returned its revert function.
+    restoreExportChanges([revert]);
+    throw error;
+  }
 };
 
 /** Warning: This is a dispatcher only. Each converter has its own options and return type. */

@@ -25,6 +25,7 @@ import { getDocumentLensProfile } from '@core/helpers/device/promark/lens-profil
 import deviceMaster from '@core/helpers/device-master';
 import { withTextDetail } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
+import { withExportChanges } from '@core/helpers/file/export/utils/withExportChanges';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
 import updateImagesResolution from '@core/helpers/image/updateImagesResolution';
@@ -58,6 +59,7 @@ import {
 import { annotateLayerBBox } from './export/annotateLayerBBox';
 import { annotateLayerDpmm } from './export/annotateLayerDpmm';
 import generateThumbnail from './export/generate-thumbnail';
+import { withTaskScene } from './export/withTaskScene';
 
 let svgCanvas: ISVGCanvas;
 
@@ -100,7 +102,9 @@ export const wrapUploadFile = async (
   const blob = new Blob([thumbnail, svgString], { type: 'application/octet-stream' });
   const reader = new FileReader();
 
-  return new Promise<IWrappedTaskFile>((resolve) => {
+  return new Promise<IWrappedTaskFile>((resolve, reject) => {
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read the export file'));
+    reader.onabort = () => reject(new DOMException('Cancelled', 'AbortError'));
     reader.onload = () => {
       // not sure whether all para is needed
       resolve({
@@ -155,55 +159,27 @@ interface Scene {
 }
 
 /** Prepare the current canvas as the parser's upload file; null when the text conversion failed */
-const prepareCanvasScene = async (device: IDeviceInfo | null): Promise<null | Scene> => {
-  svgCanvas.removeUnusedDefs();
-  SymbolMaker.switchImageSymbolForAll(false);
-  Progress.openNonstopProgress({
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    id: 'fetch-task-code',
-    message: i18n.lang.beambox.bottom_right_panel.convert_text_to_path_before_export,
-    showTips: true,
-  });
+const prepareCanvasScene = (device: IDeviceInfo | null): Promise<null | Scene> =>
+  withTaskScene(svgCanvas, async (register) => {
+    Progress.update('fetch-task-code', {
+      caption: i18n.lang.beambox.popup.progress.calculating,
+      message: 'Generating Thumbnail',
+    });
 
-  const revertFunctions: Array<() => void> = [];
-  const { revert: revertConvertTextToPath, success } = await convertAllTextToPath();
+    const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
 
-  revertFunctions.push(revertConvertTextToPath);
-
-  if (!success) {
-    Progress.popById('fetch-task-code');
-    SymbolMaker.switchImageSymbolForAll(true);
-
-    return null;
-  }
-
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Generating Thumbnail',
-  });
-
-  const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
-
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Splitting Full color layer',
-  });
-  annotateLayerDpmm(device);
-  annotateCurveEngravingZSpeed(device);
-
-  revertFunctions.push(removeCurveEngravingZSpeedAnnotation);
-
-  const cleanUp = () => {
-    revertFunctions.toReversed().forEach((revert) => revert());
-    SymbolMaker.switchImageSymbolForAll(true);
-  };
-
-  try {
-    revertFunctions.push(await updateImagesResolution());
-    revertFunctions.push(await convertShapeToBitmap());
-    revertFunctions.push(annotatePrintingColor());
-    revertFunctions.push(await tempSplitFullColorLayers());
-    revertFunctions.push(annotateLayerBBox());
+    Progress.update('fetch-task-code', {
+      caption: i18n.lang.beambox.popup.progress.calculating,
+      message: 'Splitting Full color layer',
+    });
+    annotateLayerDpmm(device);
+    register(removeCurveEngravingZSpeedAnnotation);
+    annotateCurveEngravingZSpeed(device);
+    register(await updateImagesResolution());
+    register(await convertShapeToBitmap());
+    register(annotatePrintingColor());
+    register(await tempSplitFullColorLayers());
+    register(annotateLayerBBox());
 
     Progress.update('fetch-task-code', {
       caption: i18n.lang.beambox.popup.progress.calculating,
@@ -213,11 +189,7 @@ const prepareCanvasScene = async (device: IDeviceInfo | null): Promise<null | Sc
     const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
 
     return { thumbnail, thumbnailBlobURL, uploadFile };
-  } finally {
-    cleanUp();
-    Progress.popById('fetch-task-code');
-  }
-};
+  });
 
 // Send svg string calculate taskcode, output Fcode in default
 const fetchTaskCode = async (
@@ -729,27 +701,22 @@ export default {
     return res.metadata;
   },
   openTaskInDeviceMonitor,
-  prepareFileWrappedFromSvgStringAndThumbnail: async (): Promise<{
-    thumbnailBlobURL: string;
-    uploadFile: IWrappedTaskFile;
-  }> => {
-    const { revert } = await convertAllTextToPath();
+  prepareFileWrappedFromSvgStringAndThumbnail: () =>
+    withExportChanges(async (register) => {
+      const { revert, success } = await convertAllTextToPath();
 
-    const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
+      register(revert);
 
-    let revertUpdateImagesResolution: (() => void) | undefined;
+      if (!success) return undefined;
 
-    try {
-      revertUpdateImagesResolution = await updateImagesResolution();
+      const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
+
+      register(await updateImagesResolution());
 
       const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
 
       return { thumbnailBlobURL, uploadFile };
-    } finally {
-      revertUpdateImagesResolution?.();
-      revert();
-    }
-  },
+    }),
   uploadFcode: async (device: IDeviceInfo, autoStart?: boolean): Promise<void> => {
     const { convertEngine } = getConvertEngine(device);
     const jobSource = getPreparedJobSource('job');
@@ -769,9 +736,11 @@ export default {
       SymbolMaker.switchImageSymbolForAll(false);
 
       try {
-        const { revert } = await convertAllTextToPath();
+        const { revert, success } = await convertAllTextToPath();
 
         try {
+          if (!success) return;
+
           ({ thumbnail, thumbnailBlobURL } = await generateThumbnail());
         } finally {
           revert();

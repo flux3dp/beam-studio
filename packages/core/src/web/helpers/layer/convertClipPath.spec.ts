@@ -325,6 +325,60 @@ describe('convertClipPath', () => {
     });
   });
 
+  test('restores removed originals if a later clip cannot be processed', async () => {
+    // Conversion works backwards, so the outside path has already been removed when the
+    // second lookup hits an invalid selector.
+    buildDom({
+      content: `<path clip-path="url(#1)" d="M0 0L1 1"/>
+                <path id="outside" clip-path="url(#def1)" d="M200 200L300 300" fill="none"/>`,
+    });
+
+    const outside = document.getElementById('outside');
+    const before = document.body.innerHTML;
+
+    await expect(convertClipPath()).rejects.toThrow();
+    expect(document.getElementById('outside')).toBe(outside);
+    expect(document.body.innerHTML).toBe(before);
+  });
+
+  test('a failed image decode waits for sibling symbol clipping before restoring that symbol', async () => {
+    buildDom({
+      clipPath: '<rect x="0" y="0" width="5" height="5"/>',
+      content: `<g clip-path="url(#def1)">
+        <image width="10" height="10" xlink:href="broken"/>
+        <use xlink:href="#s"/>
+      </g>`,
+    });
+    document
+      .getElementById('svg_defs')!
+      .insertAdjacentHTML('beforeend', '<symbol id="s"><image width="10" height="10" xlink:href="slow"/></symbol>');
+
+    const original = document.getElementById('s');
+    const failed = document.createElement('img');
+    const slow = document.createElement('img');
+    const images = jest
+      .spyOn(window, 'Image')
+      .mockImplementationOnce(() => failed)
+      .mockImplementationOnce(() => slow);
+    const rejected = jest.fn();
+
+    jest.useFakeTimers();
+    try {
+      void convertClipPath().catch(rejected);
+      expect(images).toHaveBeenCalledTimes(2);
+      failed.dispatchEvent(new Event('error'));
+      await jest.advanceTimersByTimeAsync(0);
+      expect(rejected).not.toHaveBeenCalled();
+      slow.dispatchEvent(new Event('load'));
+      await jest.advanceTimersByTimeAsync(0);
+      expect(rejected).toHaveBeenCalledWith(expect.any(Error));
+      expect(document.getElementById('s')).toBe(original);
+    } finally {
+      images.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
   test('should restore the original document on revert', async () => {
     buildDom({
       content: `<g clip-path="url(#def1)"><path id="target" d="${CIRCLE + TAIL}" fill="none" stroke="#000000"/></g>`,

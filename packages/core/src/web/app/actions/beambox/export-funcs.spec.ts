@@ -80,7 +80,7 @@ jest.mock('@core/helpers/log-memory', () => jest.fn());
 const mockRevertText = jest.fn();
 
 jest.mock('@core/helpers/path/convertToPath', () => ({
-  convertAllTextToPath: () => ({ revert: mockRevertText, success: true }),
+  convertAllTextToPath: jest.fn(() => ({ revert: mockRevertText, success: true })),
 }));
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
@@ -92,7 +92,7 @@ jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ switchImageSymbolF
 
 jest.mock('@core/helpers/variableText', () => ({
   extractVariableText: jest.fn(),
-  hasVariableText: () => false,
+  hasVariableText: jest.fn(() => false),
   withVariableTextOnly: jest.fn(),
   withVariableTextRemoved: (fn: () => any) => fn(),
 }));
@@ -108,13 +108,19 @@ jest.mock('./export/annotateLayerBBox', () => ({ annotateLayerBBox: jest.fn(() =
 jest.mock('./export/annotateLayerDpmm', () => ({ annotateLayerDpmm: jest.fn() }));
 jest.mock('./export/generate-thumbnail', () => jest.fn(() => ({ thumbnail: 'thumb', thumbnailBlobURL: 'blob:thumb' })));
 
+import Progress from '@core/app/actions/progress-caller';
 import { Mode } from '@core/app/constants/monitor-constants';
-import i18n from '@core/helpers/i18n';
-
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { KerfError } from '@core/app/svgedit/kerf/error';
+import i18n from '@core/helpers/i18n';
+import updateImagesResolution from '@core/helpers/image/updateImagesResolution';
+import { convertAllTextToPath } from '@core/helpers/path/convertToPath';
+import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
+import { hasVariableText } from '@core/helpers/variableText';
+
+import generateThumbnail from './export/generate-thumbnail';
 import exportFuncs from './export-funcs';
 
 const taskCodeBlob = new Blob(['task']);
@@ -130,6 +136,91 @@ describe('export-funcs', () => {
       taskCodeBlob,
       thumbnail: 'thumbnail',
       thumbnailBlobURL: 'blob:thumbnail',
+    });
+  });
+
+  describe('temporary scene changes', () => {
+    const original = useGlobalPreferenceStore.getState()['path-engine'];
+
+    beforeEach(() => {
+      useGlobalPreferenceStore.setState({ 'path-engine': 'fluxghost' });
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+      useGlobalPreferenceStore.setState({ 'path-engine': original });
+    });
+
+    it('undoes text converted before a font substitution was cancelled', async () => {
+      jest.mocked(convertAllTextToPath).mockResolvedValueOnce({ revert: mockRevertText, success: false });
+
+      await expect(exportFuncs.getFcode()).resolves.toEqual({ fcodeBlob: undefined, fileTimeCost: 0 });
+      expect(mockRevertText).toHaveBeenCalledTimes(1);
+      expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenLastCalledWith(true);
+      expect(Progress.popById).toHaveBeenCalledWith('fetch-task-code');
+      expect(generateThumbnail).not.toHaveBeenCalled();
+      expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+    });
+
+    it('restores text, symbols and progress when thumbnail rendering fails', async () => {
+      const error = new Error('thumbnail');
+
+      jest.mocked(generateThumbnail).mockRejectedValueOnce(error);
+      await expect(exportFuncs.getFcode()).rejects.toBe(error);
+      expect(mockRevertText).toHaveBeenCalledTimes(1);
+      expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenLastCalledWith(true);
+      expect(Progress.popById).toHaveBeenCalledWith('fetch-task-code');
+      expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+    });
+
+    it('restores wrapped-scene text on thumbnail failure and skips wrapping on cancellation', async () => {
+      const error = new Error('thumbnail');
+
+      jest.mocked(generateThumbnail).mockRejectedValueOnce(error);
+      await expect(exportFuncs.prepareFileWrappedFromSvgStringAndThumbnail()).rejects.toBe(error);
+      expect(mockRevertText).toHaveBeenCalledTimes(1);
+
+      jest.mocked(convertAllTextToPath).mockResolvedValueOnce({ revert: mockRevertText, success: false });
+      await expect(exportFuncs.prepareFileWrappedFromSvgStringAndThumbnail()).resolves.toBeUndefined();
+      expect(mockRevertText).toHaveBeenCalledTimes(2);
+      expect(generateThumbnail).toHaveBeenCalledTimes(1);
+      expect(mockGetSvgString).not.toHaveBeenCalled();
+    });
+
+    it('keeps the original error and restores earlier changes if a cleanup throws', async () => {
+      const error = new Error('serialization');
+      const restoreImages = jest.fn(() => {
+        throw new Error('resolution rollback');
+      });
+
+      jest.mocked(updateImagesResolution).mockResolvedValueOnce(restoreImages);
+      mockGetSvgString.mockImplementationOnce(() => {
+        throw error;
+      });
+
+      await expect(exportFuncs.getFcode()).rejects.toBe(error);
+      expect(restoreImages).toHaveBeenCalledTimes(1);
+      expect(mockRevertText).toHaveBeenCalledTimes(1);
+      expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenLastCalledWith(true);
+      expect(Progress.popById).toHaveBeenCalledWith('fetch-task-code');
+      expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+    });
+
+    it('rejects a failed file read and releases the scene instead of waiting for onload', async () => {
+      jest.useFakeTimers();
+      jest.spyOn(FileReader.prototype, 'readAsArrayBuffer').mockImplementation(function (this: FileReader) {
+        this.dispatchEvent(new ProgressEvent('error'));
+      });
+
+      const finished = jest.fn();
+      const preparation = exportFuncs.getFcode().then(finished, finished);
+
+      await jest.advanceTimersByTimeAsync(0);
+      expect(finished).toHaveBeenCalledWith(expect.any(Error));
+      await preparation;
+      expect(mockRevertText).toHaveBeenCalledTimes(1);
+      expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
     });
   });
 
@@ -197,6 +288,18 @@ describe('export-funcs', () => {
 
   describe('uploadFcode', () => {
     const device = { model: 'fpm1', serial: 'serial-failed', source: 'swiftray' } as any;
+
+    test('stops when the operator cancels outlining the variable-text thumbnail', async () => {
+      jest.mocked(hasVariableText).mockReturnValueOnce(true);
+      jest.mocked(convertAllTextToPath).mockResolvedValueOnce({ revert: mockRevertText, success: false });
+
+      await exportFuncs.uploadFcode(device);
+      expect(mockRevertText).toHaveBeenCalledTimes(1);
+      expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenLastCalledWith(true);
+      expect(generateThumbnail).not.toHaveBeenCalled();
+      expect(mockSelect).not.toHaveBeenCalled();
+      expect(mockPopUp).not.toHaveBeenCalled();
+    });
 
     test('does not open the dashboard when the connection fails', async () => {
       mockSelect.mockResolvedValue({ success: false });

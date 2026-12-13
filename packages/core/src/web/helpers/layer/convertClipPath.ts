@@ -4,6 +4,7 @@ import { CanvasElements } from '@core/app/constants/canvasElements';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { getTransformList } from '@core/app/svgedit/transform/transformlist';
 import { findDefs } from '@core/app/svgedit/utils/findDef';
+import { restoreExportChanges } from '@core/helpers/file/export/utils/withExportChanges';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
@@ -221,12 +222,23 @@ interface ClipContext {
   selector: string;
 }
 
+type Original = { elem: Element; nextSibling: ChildNode | null; parentElement: Element | null };
+
+// A child can replace a live symbol after its image decodes. No sibling may still be running
+// when the caller begins restoring originals.
+const waitForClips = async (pending: Array<Promise<void>>) => {
+  const results = await Promise.allSettled(pending);
+
+  for (const result of results) {
+    if (result.status === 'rejected') throw result.reason;
+  }
+};
+
 // Note:
 // When importing svg files, fluxsvg only handles clip-path attributes with url and ignore those with basic shapes
 // Image is clipped once impoerted; however, passthrough may create a rect clip-path to image elems
 // Clip path loop will cause error and stop at importing step
-const convertClipPath = async (scene?: Element): Promise<() => void> => {
-  let revert = () => {};
+const applyClips = async (oldElems: Original[], newElems: Element[], scene?: Element): Promise<void> => {
   // another canvas of a multi-canvas document is not part of the job: leave its clip paths alone
   const canvasLayer = `#svgcontent > g.layer${getCanvasLayerSelector()}`;
   const clippedElems = Array.from(
@@ -239,12 +251,8 @@ const convertClipPath = async (scene?: Element): Promise<() => void> => {
         ),
   );
 
-  if (clippedElems.length === 0) {
-    return revert;
-  }
+  if (clippedElems.length === 0) return;
 
-  const newElems: Element[] = [];
-  const oldElems: Array<{ elem: Element; nextSibling: ChildNode | null; parentElement: Element | null }> = [];
   // null marks a clip path we cannot resolve: the referencing elements are then left unclipped
   const clipPathMap: { [key: string]: ClipContext | null } = {};
 
@@ -301,7 +309,7 @@ const convertClipPath = async (scene?: Element): Promise<() => void> => {
 
         promises.push(p);
       });
-      await Promise.all(promises);
+      await waitForClips(promises);
     } else if (CanvasElements.basicPaths.includes(elem.tagName)) {
       const { isAllFilled } = svgCanvas.calcElemFilledInfo(elem);
 
@@ -458,8 +466,9 @@ const convertClipPath = async (scene?: Element): Promise<() => void> => {
 
       const img = new Image();
 
-      await new Promise<void>((resolve) => {
+      await new Promise<void>((resolve, reject) => {
         img.onload = () => resolve();
+        img.onerror = () => reject(new Error('Failed to decode a clipped image'));
         img.src = imgSrc;
       });
       ctx.save();
@@ -543,7 +552,7 @@ const convertClipPath = async (scene?: Element): Promise<() => void> => {
 
         promises.push(p);
       });
-      await Promise.all(promises);
+      await waitForClips(promises);
 
       const { nextSibling, parentElement } = symbol;
 
@@ -635,10 +644,12 @@ const convertClipPath = async (scene?: Element): Promise<() => void> => {
     oldElems.unshift({ elem: clipPathElem, nextSibling, parentElement });
     clipPathElem.remove();
   }
+};
 
-  if (scene) return revert;
-
-  revert = () => {
+const convertClipPath = async (scene?: Element): Promise<() => void> => {
+  const newElems: Element[] = [];
+  const oldElems: Original[] = [];
+  const revert = () => {
     oldElems.forEach(({ elem, nextSibling, parentElement }) => {
       if (!parentElement) {
         return;
@@ -651,16 +662,21 @@ const convertClipPath = async (scene?: Element): Promise<() => void> => {
         p = findDefs();
       }
 
-      if (nextSibling) {
-        p.insertBefore(elem, nextSibling);
-      } else {
-        p.appendChild(elem);
-      }
+      p.insertBefore(elem, nextSibling?.parentNode === p ? nextSibling : null);
     });
     newElems.forEach((elem) => elem.remove());
   };
 
-  return revert;
+  try {
+    await applyClips(oldElems, newElems, scene);
+  } catch (error) {
+    if (!scene) restoreExportChanges([revert]);
+
+    throw error;
+  }
+
+  // Detached job copies keep their clipped geometry. Only live changes must be undone.
+  return scene ? () => {} : revert;
 };
 
 export default convertClipPath;

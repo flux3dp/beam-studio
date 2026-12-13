@@ -23,23 +23,35 @@ export async function getSvgContentActualBBox(
     ),
   );
 
-  passThroughElements.forEach((elem) => elem.setAttribute('display', 'none'));
+  const displays = passThroughElements.map((elem) => elem.getAttribute('display'));
+  let bbox: DOMRect;
 
-  // the editor shows one canvas at a time: measure the requested one as if it were shown
-  const { canvases } = useCanvasesStore.getState();
-  const bbox = withCanvasMask(getCanvasMaskCss(canvasId, canvases[0].id, canvases.length > 1), () =>
-    svgcontent.getBBox(),
-  );
+  try {
+    passThroughElements.forEach((elem) => elem.setAttribute('display', 'none'));
 
-  passThroughElements.forEach((elem) => elem.removeAttribute('display'));
+    // The editor shows one canvas at a time. Measure the requested one as if it were shown.
+    const { canvases } = useCanvasesStore.getState();
+
+    bbox = withCanvasMask(getCanvasMaskCss(canvasId, canvases[0].id, canvases.length > 1), () => svgcontent.getBBox());
+  } finally {
+    passThroughElements.forEach((elem, index) => {
+      const display = displays[index];
+
+      if (display === null) elem.removeAttribute('display');
+      else elem.setAttribute('display', display);
+    });
+  }
 
   if (passThroughElements.length > 0) {
     const { height, minY, width } = workareaManager;
     const svgDefs = findDefs();
 
-    if (shouldSwitchSymbol) symbolMaker.switchImageSymbolForAll(false);
+    let svgString: string;
 
-    const svgString = `
+    try {
+      if (shouldSwitchSymbol) symbolMaker.switchImageSymbolForAll(false);
+
+      svgString = `
       <svg
         width="${width}"
         height="${height}"
@@ -51,8 +63,9 @@ export async function getSvgContentActualBBox(
         ${svgDefs.outerHTML}
         ${passThroughElements.map((el) => el.outerHTML).join('')}
       </svg>`;
-
-    if (shouldSwitchSymbol) symbolMaker.switchImageSymbolForAll(true);
+    } finally {
+      if (shouldSwitchSymbol) symbolMaker.switchImageSymbolForAll(true);
+    }
 
     const canvas = await svgStringToCanvas(svgString, width, height);
     const ctx = canvas.getContext('2d');

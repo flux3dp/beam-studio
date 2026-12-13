@@ -23,6 +23,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { getDefaultFileName, switchSymbolWrapper } from '../utils/common';
 import { checkNounProjectElements, removeNPElementsWrapper } from '../utils/nounProject';
+import { withExportChanges } from '../utils/withExportChanges';
 
 let svgCanvas: ISVGCanvas;
 
@@ -77,38 +78,48 @@ export const exportAsSVG = async (): Promise<void> => {
   selectionManager.clearSelection();
   svgCanvas.removeUnusedDefs();
 
-  const getContent = async () => {
-    const reverts: Array<(() => void) | null | undefined> = [];
-    const layers = Array.from(document.querySelectorAll<SVGGElement>('#svgcontent g.layer'));
-    const clipPaths = layers.map((layer) => layer.getAttribute('clip-path'));
+  // Both save dialogs write any returned string, including an empty one. Abort their content
+  // callback on font cancellation and only swallow this specific cancellation at the boundary.
+  const cancelled = new DOMException('Cancelled', 'AbortError');
+  const getContent = () =>
+    withExportChanges(async (register) => {
+      register(await convertVariableText());
 
-    try {
-      reverts.push(await convertVariableText(), (await convertAllTextToPath()).revert);
-      layers.forEach((layer) => layer.removeAttribute('clip-path'));
+      const { revert, success } = await convertAllTextToPath();
+
+      register(revert);
+
+      if (!success) throw cancelled;
+
+      const layers = Array.from(document.querySelectorAll<SVGGElement>('#svgcontent g.layer'));
+
+      for (const layer of layers) {
+        const clipPath = layer.getAttribute('clip-path');
+
+        if (clipPath === null) continue;
+
+        register(() => layer.setAttribute('clip-path', clipPath));
+        layer.removeAttribute('clip-path');
+      }
 
       // the canvas being edited of a multi-canvas document; BVG export keeps the whole document
-      return await removeNPElementsWrapper(() =>
+      return removeNPElementsWrapper(() =>
         switchSymbolWrapper(() =>
           svgCanvas.getSvgString({ canvasId: useCanvasesStore.getState().activeCanvasId, unit: 'mm' }),
         ),
       );
-    } finally {
-      layers.forEach((layer, index) => {
-        const clipPath = clipPaths[index];
-
-        if (clipPath === null) layer.removeAttribute('clip-path');
-        else layer.setAttribute('clip-path', clipPath);
-      });
-      reverts.toReversed().forEach((revert) => revert?.());
-    }
-  };
+    });
   const defaultFileName = getDefaultFileName();
   const langFile = i18n.lang.topmenu.file;
 
-  await dialog.writeFileDialog(getContent, langFile.save_svg, defaultFileName, [
-    { extensions: ['svg'], name: isMac() ? `${langFile.svg_files} (*.svg)` : langFile.svg_files },
-    { extensions: ['*'], name: langFile.all_files },
-  ]);
+  try {
+    await dialog.writeFileDialog(getContent, langFile.save_svg, defaultFileName, [
+      { extensions: ['svg'], name: isMac() ? `${langFile.svg_files} (*.svg)` : langFile.svg_files },
+      { extensions: ['*'], name: langFile.all_files },
+    ]);
+  } catch (error) {
+    if (error !== cancelled) throw error;
+  }
 };
 
 export const exportAsImage = async (type: 'jpg' | 'png'): Promise<void> => {

@@ -9,10 +9,13 @@ import { getSvgContentActualBBox } from '@core/helpers/file/export/utils/getBBox
 /** The width the 2D path caps its thumbnail at; the 3D one matches it so both look the same size. */
 const MAX_THUMBNAIL_SIZE = 500;
 
-const toUrls = async (canvas: HTMLCanvasElement): Promise<string[]> =>
-  new Promise<string[]>((resolve) => {
-    canvas.toBlob((blob) => resolve([canvas.toDataURL(), URL.createObjectURL(blob!)]));
-  });
+const toUrls = async (canvas: HTMLCanvasElement): Promise<string[]> => {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
+
+  if (!blob) throw new Error('Failed to encode the task thumbnail');
+
+  return [canvas.toDataURL(), URL.createObjectURL(blob)];
+};
 
 const fetchThumbnail = async (): Promise<string[]> => {
   // the job's own canvas is the 3D one: svgcontent holds only the flat projection rects, and a
@@ -57,10 +60,11 @@ const fetchThumbnail = async (): Promise<string[]> => {
     const modifiedSvg = cloneAndModifySvg(svg);
     const svgString = modifiedSvg.outerHTML;
 
-    const image = await new Promise<HTMLImageElement>((resolve) => {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
       const img = new Image();
 
       img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Failed to render the task thumbnail'));
       img.src = `data:image/svg+xml; charset=utf8, ${encodeURIComponent(svgString)}`;
     });
 

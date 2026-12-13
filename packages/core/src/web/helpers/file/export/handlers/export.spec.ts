@@ -17,10 +17,9 @@ jest.mock('@core/helpers/file/recentFiles', () => ({
 }));
 jest.mock('@core/helpers/image/svgStringToCanvas', () => jest.fn());
 jest.mock('@core/helpers/image/webFontFaceCss', () => ({}));
-jest.mock('@core/helpers/layer/layer-config-helper', () => ({}));
 jest.mock('@core/helpers/layer/layersToA4Base64', () => ({}));
 jest.mock('@core/helpers/path/convertToPath', () => ({
-  convertAllTextToPath: async () => ({ revert: jest.fn(), success: true }),
+  convertAllTextToPath: jest.fn(async () => ({ revert: jest.fn(), success: true })),
 }));
 
 const mockGetSvgString = jest.fn((..._args: unknown[]) => '<svg />');
@@ -47,6 +46,8 @@ jest.mock('../utils/nounProject', () => ({
 }));
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { convertAllTextToPath } from '@core/helpers/path/convertToPath';
+import { convertVariableText } from '@core/helpers/variableText';
 
 import { exportAsBVG, exportAsSVG } from './export';
 
@@ -81,6 +82,36 @@ describe('exportAsBVG', () => {
 });
 
 describe('exportAsSVG', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockWriteFileDialog.mockImplementation(async (getContent: () => Promise<string>) => getContent());
+  });
+
+  test('restores variable text if outlining rejects before it can supply a revert', async () => {
+    const restoreVariables = jest.fn();
+    const failure = new Error('outline');
+
+    jest.mocked(convertVariableText).mockResolvedValueOnce(restoreVariables);
+    jest.mocked(convertAllTextToPath).mockRejectedValueOnce(failure);
+    await expect(exportAsSVG()).rejects.toBe(failure);
+    expect(restoreVariables).toHaveBeenCalledTimes(1);
+    expect(mockGetSvgString).not.toHaveBeenCalled();
+  });
+
+  test('cancelling a font substitution restores outlines before variables without writing a partial SVG', async () => {
+    const restored: string[] = [];
+    const write = jest.fn();
+
+    mockWriteFileDialog.mockImplementationOnce(async (getContent: () => Promise<string>) => write(await getContent()));
+    jest.mocked(convertVariableText).mockResolvedValueOnce(() => restored.push('variables'));
+    jest.mocked(convertAllTextToPath).mockResolvedValueOnce({ revert: () => restored.push('text'), success: false });
+
+    await expect(exportAsSVG()).resolves.toBeUndefined();
+    expect(restored).toEqual(['text', 'variables']);
+    expect(write).not.toHaveBeenCalled();
+    expect(mockGetSvgString).not.toHaveBeenCalled();
+  });
+
   test('writes the canvas being edited of a multi-canvas document', async () => {
     useCanvasesStore.setState({
       activeCanvasId: 'c-back',
@@ -89,8 +120,6 @@ describe('exportAsSVG', () => {
         { id: 'c-back', name: 'Back' },
       ],
     });
-    mockWriteFileDialog.mockImplementation(async (getContent: () => Promise<string>) => getContent());
-
     await exportAsSVG();
 
     expect(mockGetSvgString).toHaveBeenCalledWith({ canvasId: 'c-back', unit: 'mm' });

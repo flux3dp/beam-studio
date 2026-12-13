@@ -363,6 +363,30 @@ describe('convertToPath', () => {
       expect(mockRenderText).toHaveBeenCalledWith('a', 'b');
     });
 
+    test('undoes an incomplete batch when measuring an outlined path throws before returning a revert', async () => {
+      seedCanvasWithTexts(2);
+
+      const path = makePath();
+      const error = new Error('path measurement failed');
+
+      path.getBBox = () => {
+        throw error;
+      };
+      mockFontFuncsConvertTextToPath
+        .mockResolvedValueOnce({
+          command: new FakeBatchCommand('first'),
+          path: makePath(),
+          status: ConvertResult.CONTINUE,
+        })
+        .mockResolvedValueOnce({ command: new FakeBatchCommand('second'), path, status: ConvertResult.CONTINUE });
+
+      await expect(convertAllTextToPath()).rejects.toBe(error);
+
+      const { parentCmd } = mockHandleHistoryActionOptions.mock.calls[0][1];
+
+      expect(parentCmd.unapply).toHaveBeenCalledTimes(1);
+    });
+
     test('bails out early with success=false when a conversion is cancelled', async () => {
       seedCanvasWithTexts(3);
 

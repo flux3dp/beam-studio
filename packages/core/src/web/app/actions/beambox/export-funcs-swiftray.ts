@@ -31,10 +31,7 @@ import convertBitmapToInfilledRect from '@core/helpers/layer/convertBitmapToInfi
 import convertClipPath from '@core/helpers/layer/convertClipPath';
 import convertShapeToBitmap from '@core/helpers/layer/convertShapeToBitmap';
 import { tempSplitFullColorLayers } from '@core/helpers/layer/full-color/splitFullColorLayer';
-import { convertAllTextToPath } from '@core/helpers/path/convertToPath';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
-import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
-import { convertVariableText } from '@core/helpers/variableText';
 import VersionChecker from '@core/helpers/version-checker';
 import type { SwiftrayConvertType } from '@core/interfaces/IControlSocket';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
@@ -50,6 +47,7 @@ import { annotateLayerDpmm } from './export/annotateLayerDpmm';
 import generateThumbnail from './export/generate-thumbnail';
 import getPointCloudObjects from './export/getPointCloudObjects';
 import getStlObjects from './export/getStlObjects';
+import { withTaskScene } from './export/withTaskScene';
 
 let svgCanvas: ISVGCanvas;
 
@@ -172,7 +170,6 @@ const uploadToParser = async (uploadFile: IWrappedSwiftrayTaskFile): Promise<boo
   let isCanceled = false;
 
   // Fetching task code
-  Progress.popById('fetch-task-code');
   Progress.openSteppingProgress({
     caption: i18n.lang.beambox.popup.progress.calculating,
     id: 'upload-scene',
@@ -264,109 +261,68 @@ const fetchTaskCodeSwiftray = async (
 > => {
   let isCanceled = false;
 
-  svgCanvas.removeUnusedDefs();
-  SymbolMaker.switchImageSymbolForAll(false);
-  Progress.openNonstopProgress({
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    id: 'fetch-task-code',
-    message: i18n.lang.beambox.bottom_right_panel.convert_text_to_path_before_export,
-    showTips: true,
-  });
-
-  const revertFunctions: Array<() => void> = [];
-  // Convert text to path
-  const { revert, success } = await convertAllTextToPath();
-
-  revertFunctions.push(revert);
-
-  if (!success) {
-    Progress.popById('fetch-task-code');
-    SymbolMaker.switchImageSymbolForAll(true);
-
-    return {};
-  }
-
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Generating Thumbnail',
-  });
-
-  // Generate Thumbnail
-  const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
-  let pointCloudObjects: Awaited<ReturnType<typeof getPointCloudObjects>>;
-
-  try {
-    pointCloudObjects = await getPointCloudObjects();
-  } catch (error) {
-    // a photo-to-3D cloud that could not be brought up to date (too many points for the current
-    // spacing or size, say), or a point-cloud projection without its store object: the canvas has
-    // already been prepared for export (text outlined, image symbols swapped), so put it back before
-    // giving up
-    console.error('Failed to collect point-cloud objects', error);
-    revertFunctions.toReversed().forEach((revert) => revert());
-    SymbolMaker.switchImageSymbolForAll(true);
-    Progress.popById('fetch-task-code');
-
-    if (!(error instanceof PhotoTo3dCancelledError)) alertPhotoTo3dError(error);
-
-    return {};
-  }
-
-  // Plain photos remain SVG images and are marked for Swiftray's 3D photo path. Generated point
-  // clouds use temporary typed placeholders; directly imported ones already have typed rects.
-  // Both resolve their geometry through the separate BSPC payload collected above.
-  revertFunctions.push(preparePhotoPlaneElementsForExport());
-
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Splitting Full color layer',
-  });
-  annotateLayerDpmm(device);
-  annotateCurveEngravingZSpeed(device);
-
-  const clipJob = needsJobClip();
-
-  // Prepare for Printing task & clean up temp modification
-  revertFunctions.push(removeCurveEngravingZSpeedAnnotation);
-
-  const cleanUpTempModification = async () => {
-    revertFunctions.toReversed().forEach((revert) => revert());
-    SymbolMaker.switchImageSymbolForAll(true);
-  };
-
-  let uploadFile: IWrappedSwiftrayTaskFile;
-
-  try {
-    revertFunctions.push(await updateImagesResolution());
-    revertFunctions.push(await convertShapeToBitmap());
-    revertFunctions.push(annotatePrintingColor());
-    revertFunctions.push(await tempSplitFullColorLayers());
-
-    if (!clipJob) revertFunctions.push(await convertClipPath());
-
-    revertFunctions.push(annotateLayerBBox());
-
+  const scene = await withTaskScene(svgCanvas, async (register) => {
     Progress.update('fetch-task-code', {
       caption: i18n.lang.beambox.popup.progress.calculating,
-      message: 'Generating Upload File',
+      message: 'Generating Thumbnail',
     });
 
-    uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { clipJob, pointCloudObjects });
-  } catch (error) {
-    Progress.popById('fetch-task-code');
+    const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
+    let pointCloudObjects: Awaited<ReturnType<typeof getPointCloudObjects>>;
 
-    if (error instanceof KerfError) {
-      error.reportOnce((message) => Alert.popUpError({ message }));
-      throw error;
+    try {
+      pointCloudObjects = await getPointCloudObjects();
+    } catch (error) {
+      if (!(error instanceof PhotoTo3dCancelledError)) alertPhotoTo3dError(error);
+
+      return null;
     }
 
-    popupError(error instanceof Error ? error.message : String(error));
+    // Collect the cloud payload before substituting the temporary projection rectangles.
+    register(preparePhotoPlaneElementsForExport());
+    Progress.update('fetch-task-code', {
+      caption: i18n.lang.beambox.popup.progress.calculating,
+      message: 'Splitting Full color layer',
+    });
+    annotateLayerDpmm(device);
+    register(removeCurveEngravingZSpeedAnnotation);
+    annotateCurveEngravingZSpeed(device);
 
-    return {};
-  } finally {
-    await cleanUpTempModification();
-  }
+    const clipJob = needsJobClip();
 
+    try {
+      register(await updateImagesResolution());
+      register(await convertShapeToBitmap());
+      register(annotatePrintingColor());
+      register(await tempSplitFullColorLayers());
+
+      if (!clipJob) register(await convertClipPath());
+
+      register(annotateLayerBBox());
+
+      Progress.update('fetch-task-code', {
+        caption: i18n.lang.beambox.popup.progress.calculating,
+        message: 'Generating Upload File',
+      });
+
+      const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { clipJob, pointCloudObjects });
+
+      return { thumbnail, thumbnailBlobURL, uploadFile };
+    } catch (error) {
+      if (error instanceof KerfError) {
+        error.reportOnce((message) => Alert.popUpError({ message }));
+        throw error;
+      }
+
+      popupError(error instanceof Error ? error.message : String(error));
+
+      return null;
+    }
+  });
+
+  if (!scene) return {};
+
+  const { thumbnail, thumbnailBlobURL, uploadFile } = scene;
   const didUpload = await uploadToParser(uploadFile);
 
   if (!didUpload) {
@@ -483,71 +439,44 @@ const fetchFramingTaskCode = async (hull: boolean): Promise<null | string> => {
   }
 
   let isCanceled = false;
-  const revertVariableText = await convertVariableText();
+  const uploadFile = await withTaskScene(
+    svgCanvas,
+    async (register) => {
+      Progress.update('fetch-task-code', {
+        caption: i18n.lang.beambox.popup.progress.calculating,
+        message: 'Simplifying bitmap',
+      });
 
-  svgCanvas.removeUnusedDefs();
-  SymbolMaker.switchImageSymbolForAll(false);
-  Progress.openNonstopProgress({
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    id: 'fetch-task-code',
-    message: i18n.lang.beambox.bottom_right_panel.convert_text_to_path_before_export,
-    showTips: true,
-  });
+      register(preparePhotoPlaneElementsForExport());
+      register(convertBitmapToInfilledRect());
 
-  // Convert text to path
-  const { revert, success } = await convertAllTextToPath({ pathPerChar: hull });
+      Progress.update('fetch-task-code', {
+        caption: i18n.lang.beambox.popup.progress.calculating,
+        message: 'Calculating clip path',
+      });
 
-  if (!success) {
-    Progress.popById('fetch-task-code');
-    SymbolMaker.switchImageSymbolForAll(true);
-    revertVariableText?.();
+      const clipJob = needsJobClip();
 
-    return null;
-  }
+      if (!clipJob) register(await convertClipPath());
 
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Simplifying bitmap',
-  });
+      Progress.update('fetch-task-code', {
+        caption: i18n.lang.beambox.popup.progress.calculating,
+        message: 'Generating Upload File',
+      });
 
-  const restorePhotoPlanes = preparePhotoPlaneElementsForExport();
-  const revertBitmap = convertBitmapToInfilledRect();
+      // Framing only needs the outline of the projection rects, never the meshes themselves.
+      try {
+        return await generateUploadFile('', '', { clipJob, withStlObjects: false });
+      } catch (error) {
+        popupError(error instanceof Error ? error.message : String(error));
 
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Calculating clip path',
-  });
+        return null;
+      }
+    },
+    { hull },
+  );
 
-  const clipJob = needsJobClip();
-  const revertClipPath = clipJob ? undefined : await convertClipPath();
-
-  const cleanUpTempModification = async () => {
-    revertClipPath?.();
-    revertBitmap();
-    restorePhotoPlanes();
-    revert();
-    SymbolMaker.switchImageSymbolForAll(true);
-    revertVariableText?.();
-  };
-
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Generating Upload File',
-  });
-
-  // framing only needs the outline of the projection rects, never the meshes themselves
-  let uploadFile: IWrappedSwiftrayTaskFile;
-
-  try {
-    uploadFile = await generateUploadFile('', '', { clipJob, withStlObjects: false });
-  } catch (error) {
-    Progress.popById('fetch-task-code');
-    popupError(error instanceof Error ? error.message : String(error));
-
-    return null;
-  } finally {
-    await cleanUpTempModification();
-  }
+  if (!uploadFile) return null;
 
   const didUpload = await uploadToParser(uploadFile);
 
