@@ -43,3 +43,39 @@ declare module '@core/helpers/path-preview/draw-commands/GcodePreview' {
     ): void;
   }
 }
+
+// Renderer contracts used by the path view. Buffers and textures belong to a single GL context.
+declare module '@core/helpers/path-preview/draw-commands' {
+  import type { mat4 } from 'gl-matrix';
+
+  interface Texture {
+    height: number;
+    texture: WebGLTexture;
+    width: number;
+  }
+
+  export interface FrameBuffer {
+    resize(width: number, height: number): void;
+    texture: Texture;
+  }
+
+  export class DrawCommands {
+    constructor(gl: WebGLRenderingContext);
+    readonly gl: WebGLRenderingContext;
+    basic(options: {
+      color: number[];
+      count: number;
+      offset: number;
+      perspective: mat4;
+      position: Float32Array;
+      primitive: number;
+      scale: number[];
+      translate: number[];
+      view: mat4;
+    }): void;
+    createFrameBuffer(width: number, height: number): FrameBuffer;
+    destroy(): void;
+    image(options: { perspective: mat4; selected: boolean; texture: Texture; transform2d: number[]; view: mat4 }): void;
+    useFrameBuffer(frameBuffer: FrameBuffer, draw: () => void): void;
+  }
+}

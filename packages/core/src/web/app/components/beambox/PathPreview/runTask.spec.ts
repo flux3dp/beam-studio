@@ -7,7 +7,7 @@ jest.mock('./createTaskWorker', () => ({ createTaskWorker: jest.fn() }));
 const input: TaskInput = { blob: new Blob(['task']), dpmm: 10, kind: 'fcode', spinning: null };
 
 describe('path preparation worker', () => {
-  const worker = { onmessage: jest.fn(), postMessage: jest.fn(), terminate: jest.fn() };
+  const worker = { onerror: jest.fn(), onmessage: jest.fn(), postMessage: jest.fn(), terminate: jest.fn() };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -38,6 +38,24 @@ describe('path preparation worker', () => {
 
     worker.onmessage({ data: { error: 'parse error' } });
     await expect(job).rejects.toThrow('parse error');
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles worker startup failures without leaking an unhandled error to the editor', async () => {
+    const job = runTask(input, new AbortController().signal);
+    const event = new ErrorEvent('error', { cancelable: true, message: 'Worker blocked' });
+
+    worker.onerror(event);
+    await expect(job).rejects.toThrow('Worker blocked');
+    expect(event.defaultPrevented).toBe(true);
+    expect(worker.terminate).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects an invalid response and releases the worker instead of hanging preparation', async () => {
+    const job = runTask(input, new AbortController().signal);
+
+    worker.onmessage({ data: null });
+    await expect(job).rejects.toThrow('Invalid path preview response');
     expect(worker.terminate).toHaveBeenCalledTimes(1);
   });
 

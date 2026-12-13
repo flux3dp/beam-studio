@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render, screen } from '@testing-library/react';
 
+import i18n from '@core/helpers/i18n';
+
 import ProgressBar from './ProgressBar';
 
 test('should render correctly', () => {
@@ -16,10 +18,12 @@ test('should render correctly', () => {
     />,
   );
 
-  expect(container).toMatchSnapshot();
-  expect(screen.getByRole('slider', { name: 'Timeline' })).toHaveAttribute('aria-valuetext', '1 m 0 s of 1 m 27 s');
+  const timeline = screen.getByRole('slider', { name: i18n.lang.beambox.path_preview.timeline });
 
-  fireEvent.change(container.querySelector('input.slider'), {
+  expect(container).toMatchSnapshot();
+  expect(timeline).toHaveAttribute('aria-valuetext', '1 m 0 s of 1 m 27 s');
+
+  fireEvent.change(timeline, {
     target: { value: 0.7 },
   });
   expect(handleSimTimeChange).toHaveBeenCalledTimes(1);

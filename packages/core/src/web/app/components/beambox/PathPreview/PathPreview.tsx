@@ -1,10 +1,9 @@
-/* eslint-disable no-prototype-builtins */
-/* eslint-disable ts/no-unused-vars */
 import React from 'react';
 
 import { Spin } from 'antd';
 import { mat4, vec3 } from 'gl-matrix';
 import { funnel } from 'remeda';
+import { shallow } from 'zustand/shallow';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
@@ -36,7 +35,7 @@ import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
 import isDev from '@core/helpers/is-dev';
 import getJobOrigin from '@core/helpers/job-origin';
-import { DrawCommands } from '@core/helpers/path-preview/draw-commands';
+import { DrawCommands, type FrameBuffer } from '@core/helpers/path-preview/draw-commands';
 import { GcodePreview } from '@core/helpers/path-preview/draw-commands/GcodePreview';
 import units from '@core/helpers/units';
 import {
@@ -59,7 +58,7 @@ import { PlayState } from './playState';
 import Pointable from './Pointable';
 import { type TaskInput, unpackTask } from './prepareTask';
 import ProgressBar from './ProgressBar';
-import { runTask } from './runTask';
+import { PathWorkerError, runTask } from './runTask';
 import { getSendState, isSendEnabled } from './sendState';
 import type { SendState } from './sendState';
 import SidePanel from './SidePanel';
@@ -67,9 +66,7 @@ import { sliceFcode } from './sliceFcode';
 import type { FcodeTask } from './sliceFcode';
 
 const TOOLS_PANEL_HEIGHT = 100;
-const MAJOR_GRID_SPACING = 50;
-const MINOR_GRID_SPACING = 10;
-const m4Identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const m4Identity = mat4.create();
 
 const SIM_TIME = 0.1; // sec
 const SIM_TIME_MINUTE = units.convertTimeUnit(SIM_TIME, 'm');
@@ -81,219 +78,9 @@ const canvasEventEmitter = eventEmitterFactory.createEventEmitter('canvas');
 const pointerFocusGuard = createPointerFocusGuard();
 const zoomBlockEventEmitter = eventEmitterFactory.createEventEmitter('zoom-block');
 
-//
-// creates a shader of the given type, uploads the source and
-// compiles it.
-//
-function loadShader(
-  gl: {
-    COMPILE_STATUS: any;
-    compileShader: (arg0: any) => void;
-    createShader: (arg0: any) => any;
-    deleteShader: (arg0: any) => void;
-    getShaderInfoLog: (arg0: any) => any;
-    getShaderParameter: (arg0: any, arg1: any) => any;
-    shaderSource: (arg0: any, arg1: any) => void;
-  },
-  type: any,
-  source: any,
-) {
-  const shader = gl.createShader(type);
-
-  // Send the source to the shader object
-
-  gl.shaderSource(shader, source);
-
-  // Compile the shader program
-
-  gl.compileShader(shader);
-
-  // See if it compiled successfully
-
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
-    console.error(`An error occurred compiling the shaders: ${gl.getShaderInfoLog(shader)}`);
-    gl.deleteShader(shader);
-
-    return null;
-  }
-
-  return shader;
-}
-
-//
-// 初始化 shader 來告知WebGL怎麼畫
-//
-function initShaderProgram(
-  gl: {
-    attachShader: (arg0: any, arg1: any) => void;
-    createProgram: () => any;
-    FRAGMENT_SHADER: any;
-    getProgramInfoLog: (arg0: any) => any;
-    getProgramParameter: (arg0: any, arg1: any) => any;
-    LINK_STATUS: any;
-    linkProgram: (arg0: any) => void;
-    VERTEX_SHADER: any;
-  },
-  vsSource: string,
-  fsSource: string,
-) {
-  const vertexShader = loadShader(gl, gl.VERTEX_SHADER, vsSource);
-  const fragmentShader = loadShader(gl, gl.FRAGMENT_SHADER, fsSource);
-
-  // 建立 shader 程式
-  const shaderProgram = gl.createProgram();
-
-  gl.attachShader(shaderProgram, vertexShader);
-  gl.attachShader(shaderProgram, fragmentShader);
-  gl.linkProgram(shaderProgram);
-
-  // 錯誤處理
-  if (!gl.getProgramParameter(shaderProgram, gl.LINK_STATUS)) {
-    console.error(`Unable to initialize the shader program: ${gl.getProgramInfoLog(shaderProgram)}`);
-
-    return null;
-  }
-
-  return shaderProgram;
-}
-
-const defaultVsSource = `
-  attribute vec4 aVertexPosition;
-
-  uniform mat4 uModelViewMatrix;
-  uniform mat4 uProjectionMatrix;
-
-  void main() {
-    gl_Position = uProjectionMatrix * uModelViewMatrix * aVertexPosition;
-  }
-`;
-
-const defaultFsSource = `
-  precision mediump float;
-  uniform bool isInverting;
-  void main() {
-    if (isInverting) {
-      gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0);
-    } else {
-      gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
-    }
-  }
-`;
-
-const generateProgramInfo = (
-  gl: null | WebGLRenderingContext,
-  vsSource = defaultVsSource,
-  fsSource = defaultFsSource,
-) => {
-  const shaderProgram = initShaderProgram(gl, vsSource, fsSource);
-  const programInfo = {
-    attribLocations: {
-      vertexPosition: gl.getAttribLocation(shaderProgram, 'aVertexPosition'),
-    },
-    program: shaderProgram,
-    uniformLocations: {
-      isInverting: gl.getUniformLocation(shaderProgram, 'isInverting'),
-      modelViewMatrix: gl.getUniformLocation(shaderProgram, 'uModelViewMatrix'),
-      projectionMatrix: gl.getUniformLocation(shaderProgram, 'uProjectionMatrix'),
-      showRemaining: gl.getUniformLocation(shaderProgram, 'showRemaining'),
-      showTraversal: gl.getUniformLocation(shaderProgram, 'showTraversal'),
-    },
-  };
-
-  return programInfo;
-};
-
 function dist(x1: number, y1: number, x2: number, y2: number) {
   return Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1));
 }
-
-function initBuffers(
-  gl: null | WebGLRenderingContext,
-  width: number,
-  height: number,
-  offset?: { x: number; y: number },
-) {
-  // 建立一個 buffer 來儲存正方形的座標
-
-  const positionBuffer = gl.createBuffer();
-
-  // Select the positionBuffer as the one to apply buffer
-  // operations to from here out.
-
-  gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
-
-  // Now create an array of positions for the square.
-  const { x = 0, y = 0 } = offset || {};
-  const positions = [-x, y, width - x, y, -x, -height + y, width - x, -height + y];
-
-  // Now pass the list of positions into WebGL to build the
-  // shape. We do this by creating a Float32Array from the
-  // JavaScript array, then use it to fill the current buffer.
-
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(positions), gl.STATIC_DRAW);
-
-  return {
-    position: positionBuffer,
-  };
-}
-
-// Draw white square
-function drawScene(
-  gl: null | WebGLRenderingContext,
-  programInfo: { attribLocations: any; program: any; uniformLocations: any },
-  buffers: { position: any },
-  camera: { fovy?: any; perspective: any; scale?: number; view: any; viewInv?: mat4 },
-  isInverting: boolean,
-  showTraversal: boolean,
-  showRemaining: boolean,
-) {
-  gl.enable(gl.DEPTH_TEST); // Enable 深度測試
-  gl.depthFunc(gl.ALWAYS); // Near things obscure far things
-
-  // Tell WebGL how to pull out the positions from the position
-  // buffer into the vertexPosition attribute.
-  {
-    const numComponents = 2; // pull out 2 values per iteration
-    const type = gl.FLOAT; // the data in the buffer is 32bit floats
-    const normalize = false; // don't normalize
-    const stride = 0; // how many bytes to get from one set of values to the next
-    // 0 = use type and numComponents above
-    const offset = 0; // how many bytes inside the buffer to start from
-
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffers.position);
-    gl.vertexAttribPointer(programInfo.attribLocations.vertexPosition, numComponents, type, normalize, stride, offset);
-    gl.enableVertexAttribArray(programInfo.attribLocations.vertexPosition);
-  }
-
-  // Tell WebGL to use our program when drawing
-
-  gl.useProgram(programInfo.program);
-
-  gl.uniformMatrix4fv(programInfo.uniformLocations.projectionMatrix, false, camera.perspective);
-  gl.uniformMatrix4fv(programInfo.uniformLocations.modelViewMatrix, false, camera.view);
-  gl.uniform1i(programInfo.uniformLocations.isInverting, isInverting);
-  gl.uniform1i(programInfo.uniformLocations.showTraversal, showTraversal);
-  gl.uniform1i(programInfo.uniformLocations.showRemaining, showRemaining);
-
-  {
-    const offset = 0;
-    const vertexCount = 4;
-
-    gl.drawArrays(gl.TRIANGLE_STRIP, offset, vertexCount);
-  }
-}
-
-const settings = {
-  machineBeamDiameter: 0.2,
-  machineBottomLeftX: 0,
-  machineBottomLeftY: 0,
-  machineHeight: 200,
-  machineWidth: 300,
-  showMachine: false,
-  toolDisplayCache: false,
-  toolGridMajorSpacing: 50,
-  toolGridMinorSpacing: 10,
-};
 
 const defaultWorkspace = {
   cursorPos: [0, 0, 0],
@@ -309,268 +96,145 @@ const defaultWorkspace = {
   simTime: 0,
 };
 
-const defaultCamera = {
-  center: [150, -105, 0],
-  eye: [150, -105, 300],
-  fovy: Math.PI / 2.6,
-  showPerspective: false,
-  up: [0, 1, 0],
-};
-
 const dimensions = {
   height: 400,
   width: 400,
 };
 
-function calcCamera({
-  center,
-  eye,
-  far,
-  fovy,
-  machineX,
-  machineY,
-  near,
-  showPerspective,
-  up,
-  viewportHeight,
-  viewportWidth,
-}) {
-  let perspective;
-  // @ts-ignore
-  let view = mat4.lookAt([], eye, center, up);
-
-  // @ts-ignore
-  view = mat4.translate([], view, [-machineX, -machineY, 0]);
-
+function calcCamera({ center, eye, fovy, showPerspective, up }: State['camera'], width: number, height: number) {
+  const view = mat4.lookAt(mat4.create(), eye, center, up);
   const yBound = vec3.distance(eye, center) * Math.tan(fovy / 2);
-  const scale = viewportHeight / (2 * yBound);
+  const xBound = yBound * (width / height);
+  const scale = height / (2 * yBound);
+  const perspective = mat4.create();
 
   if (showPerspective) {
-    perspective = mat4.perspective(new Float32Array(), fovy, viewportWidth / viewportHeight, near, far);
+    mat4.perspective(perspective, fovy, width / height, 0.1, 2000);
   } else {
-    // @ts-ignore
-    perspective = mat4.identity([]);
-    // @ts-ignore
-    view = mat4.mul(
-      // @ts-ignore
-      [],
-      // @ts-ignore
-      // -viewportWidth , viewportWidth, -viewportHeight, viewportHeight, near, far),
-      mat4.ortho(
-        [],
-        -yBound * (viewportWidth / viewportHeight),
-        yBound * (viewportWidth / viewportHeight),
-        -yBound,
-        yBound,
-        near,
-        far,
-      ),
-      view,
-    );
-    fovy = 0;
+    mat4.mul(view, mat4.ortho(mat4.create(), -xBound, xBound, -yBound, yBound, 0.1, 2000), view);
   }
 
-  // @ts-ignore
-  const viewInv = mat4.invert([], view);
+  return { perspective, scale, view };
+}
 
-  return {
-    fovy,
-    perspective,
-    scale,
-    view,
-    viewInv,
+type Camera = ReturnType<typeof calcCamera>;
+
+interface CachedDrawing {
+  args?: {
+    arrayVersion: number;
+    g0Rate: number;
+    height: number;
+    isInverting: boolean;
+    perspective: mat4;
+    rotaryScale: number;
+    showRemaining: boolean;
+    showTraversal: boolean;
+    simTime: number;
+    view: mat4;
+    width: number;
   };
+  frameBuffer?: FrameBuffer;
 }
 
-function objectHasMatchingFields(
-  obj: { [x: string]: any },
-  fields: { [x: string]: any; hasOwnProperty: (arg0: string) => any },
-) {
-  for (const key in fields) {
-    if (fields.hasOwnProperty(key) && obj[key] !== fields[key]) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-function sameArrayContent(a: any[], b: any[] | Float32Array<ArrayBufferLike> | string) {
-  return a.length === b.length && a.every((v: any, i: number | string) => v === b[i]);
-}
-
-function cacheDrawing(
-  fn: { (): void; (arg0: any): void },
-  state: { [x: string]: any; frameBuffer: { resize: (arg0: any, arg1: any) => void; texture: any } },
-  args: {
-    [x: string]: any;
-    arrayVersion?: any;
-    drawCommands?: any;
-    g0Rate?: any;
-    hasOwnProperty?: any;
-    height?: any;
+const drawTaskPreview = (
+  taskPreview: GcodePreview,
+  cache: CachedDrawing,
+  { height, width }: HTMLCanvasElement,
+  drawCommands: DrawCommands,
+  { g0Rate, rotaryScale, simTime }: State['workspace'],
+  { perspective, view }: Camera,
+  {
+    isInverting = false,
+    showRemaining = false,
+    showTraversal = false,
+  }: {
     isInverting?: boolean;
-    perspective?: any;
-    rotaryScale?: any;
     showRemaining?: boolean;
     showTraversal?: boolean;
-    simTime?: any;
-    view?: any;
-    width?: any;
   },
-) {
-  const { drawCommands, height, width } = args;
+) => {
+  const args = {
+    arrayVersion: taskPreview.arrayVersion,
+    g0Rate,
+    height,
+    isInverting,
+    perspective,
+    rotaryScale,
+    showRemaining,
+    showTraversal,
+    simTime,
+    view,
+    width,
+  };
 
-  if (!objectHasMatchingFields(state, args)) {
-    for (const key in args) {
-      if (args.hasOwnProperty(key)) {
-        state[key] = args[key];
-      }
-    }
+  if (!cache.frameBuffer || !shallow(cache.args, args)) {
+    if (!cache.frameBuffer) cache.frameBuffer = drawCommands.createFrameBuffer(width, height);
+    else cache.frameBuffer.resize(width, height);
 
-    if (!state.frameBuffer) {
-      state.frameBuffer = drawCommands.createFrameBuffer(width, height);
-    } else {
-      state.frameBuffer.resize(width, height);
-    }
+    drawCommands.useFrameBuffer(cache.frameBuffer, () => {
+      const { gl } = drawCommands;
 
-    drawCommands.useFrameBuffer(state.frameBuffer, () => {
-      drawCommands.gl.clearColor(1, 1, 1, 0);
-      drawCommands.gl.clear(drawCommands.gl.COLOR_BUFFER_BIT | drawCommands.gl.DEPTH_BUFFER_BIT);
-      fn(args);
+      gl.clearColor(1, 1, 1, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      taskPreview.draw(
+        drawCommands,
+        perspective,
+        view,
+        g0Rate,
+        simTime,
+        rotaryScale,
+        isInverting,
+        showTraversal,
+        showRemaining,
+      );
     });
+    cache.args = args;
   }
 
   drawCommands.image({
     perspective: m4Identity,
     selected: false,
-    texture: state.frameBuffer.texture,
+    texture: cache.frameBuffer.texture,
     transform2d: [2 / width, 0, 0, -2 / height, -1, 1],
     view: m4Identity,
   });
-}
-
-const drawTaskPreview = (
-  taskPreview: GcodePreview,
-  cachedDrawState: {},
-  canvas: HTMLCanvasElement,
-  drawCommands: any,
-  workspace: {
-    cursorPos?: number[];
-    g0Rate: any;
-    rotaryScale: any;
-    showCursor?: boolean;
-    showGcode?: boolean;
-    showRotary?: boolean;
-    showTraversal?: boolean;
-    simTime: any;
-  },
-  camera: { fovy?: any; perspective: any; scale?: number; view: any; viewInv?: mat4 },
-  drawingArgs: { isInverting?: boolean; showRemaining?: boolean; showTraversal?: boolean },
-) => {
-  const { isInverting = false, showRemaining = false, showTraversal = false } = drawingArgs;
-  const draw = () => {
-    taskPreview.draw(
-      drawCommands,
-      camera.perspective,
-      camera.view,
-      workspace.g0Rate,
-      workspace.simTime,
-      workspace.rotaryScale,
-      isInverting,
-      showTraversal,
-      showRemaining,
-    );
-  };
-
-  cacheDrawing(draw, cachedDrawState, {
-    arrayVersion: taskPreview.arrayVersion,
-    drawCommands,
-    g0Rate: workspace.g0Rate,
-    height: canvas.height,
-    isInverting,
-    perspective: camera.perspective,
-    rotaryScale: workspace.rotaryScale,
-    showRemaining,
-    showTraversal,
-    simTime: workspace.simTime,
-    view: camera.view,
-    width: canvas.width,
-  });
 };
 
+// Reuse the renderer’s existing solid-color program and buffer for both the bed and its border.
+// Compiling shaders and allocating an untracked buffer on every animation frame exhausts WebGL resources.
 class Grid {
-  private maingrid: any;
-
-  private origin: any;
-
-  private width: any;
-
-  private height: any;
-
-  private origincount: any;
+  private width = 0;
+  private height = 0;
+  private bed = new Float32Array();
+  private border = new Float32Array();
 
   draw(
-    drawCommands: {
-      basic: (arg0: {
-        color: number[];
-        count: any;
-        offset: number;
-        perspective: any;
-        position: any;
-        primitive: any;
-        scale: number[];
-        translate: number[];
-        view: any;
-      }) => void;
-      gl: { LINES: any };
-    },
-    {
-      height,
-      major = MAJOR_GRID_SPACING,
-      minor = MINOR_GRID_SPACING,
-      offset = { x: 0, y: 0 },
-      perspective,
-      view,
-      width,
-    }: {
-      height: number;
-      major: number;
-      minor: number;
-      offset: undefined | { x: number; y: number };
-      perspective: any;
-      view: any;
-      width: number;
-    },
+    commands: DrawCommands,
+    { perspective, view }: Camera,
+    width: number,
+    height: number,
+    { x, y } = { x: 0, y: 0 },
+    isInverting = false,
   ) {
-    if (!this.maingrid || !this.origin || this.width !== width || this.height !== height) {
+    if (this.width !== width || this.height !== height) {
       this.width = width;
       this.height = height;
-
-      const c = [];
-
-      c.push(0, 0, 0, this.width, 0, 0);
-      c.push(0, -this.height, 0, this.width, -this.height, 0);
-      c.push(0, -this.height, 0, 0, 0, 0);
-      c.push(this.width, -this.height, 0, this.width, 0, 0);
-
-      this.origin = new Float32Array(c);
-      this.origincount = c.length / 3;
+      this.bed = new Float32Array([0, 0, 0, width, 0, 0, 0, -height, 0, width, -height, 0]);
+      this.border = new Float32Array([0, 0, 0, width, 0, 0, width, -height, 0, 0, -height, 0]);
     }
 
-    const { x, y } = offset;
+    const { gl } = commands;
+    const options = { count: 4, offset: 0, perspective, scale: [1, 1, 1], translate: [-x, y, 0], view };
 
-    drawCommands.basic({
-      color: [0, 0, 0, 1],
-      count: this.origincount,
-      offset: 0,
-      perspective,
-      position: this.origin,
-      primitive: drawCommands.gl.LINES,
-      scale: [1, 1, 1],
-      translate: [-x, y, 0],
-      view,
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.ALWAYS);
+    commands.basic({
+      ...options,
+      color: isInverting ? [0, 0, 0, 1] : [1, 1, 1, 1],
+      position: this.bed,
+      primitive: gl.TRIANGLE_STRIP,
     });
+    commands.basic({ ...options, color: [0, 0, 0, 1], position: this.border, primitive: gl.LINE_LOOP });
   }
 }
 
@@ -582,11 +246,11 @@ interface Props {
 
 interface State {
   camera: {
-    center: number[];
-    eye: number[];
+    center: vec3;
+    eye: vec3;
     fovy: number;
     showPerspective: boolean;
-    up: number[];
+    up: vec3;
   };
   height: number; // height of canvas
   isInverting: boolean;
@@ -608,9 +272,11 @@ interface State {
 }
 
 class PathPreview extends React.Component<Props, State> {
-  private camera: any;
-  private canvas: HTMLCanvasElement;
-  private drawCommands: any;
+  private camera: Camera;
+  private canvas: HTMLCanvasElement | null = null;
+  private drawCommands: DrawCommands | null = null;
+  private machineHeight = workareaManager.maxY / constant.dpmm;
+  private machineWidth = workareaManager.width / constant.dpmm;
   private grid: Grid;
   private fingers: any;
   private pointers: any;
@@ -623,7 +289,7 @@ class PathPreview extends React.Component<Props, State> {
   private simTimeMax: number;
   private timeDisplayRatio: number;
   private simInterval?: NodeJS.Timeout;
-  private drawGcodeState: any;
+  private drawGcodeState: CachedDrawing = {};
   private gcodeString: string = '';
   private gcodeSource: Blob | null = null;
   private taskController = new AbortController();
@@ -637,43 +303,25 @@ class PathPreview extends React.Component<Props, State> {
   // Which path legend entries the parsed task needs (laser on / printing).
   private legendContent: PathLegendContent = { hasLaser: false, hasPrint: false };
   private fastGradientGcodeString?: string;
-  private isUpdating: boolean = false;
   private spaceKey: boolean = false;
   private jobOrigin?: { x: number; y: number };
   private resizeHandler: () => void;
 
   constructor(props: Props) {
     super(props);
-    // TODO: make config interface
-    this.canvas = null;
     this.position = [0, 0];
-    this.positionA = 0;
     this.grid = new Grid();
 
-    let { width } = workareaManager;
-    const { maxY, model } = workareaManager;
-    const { dpmm } = constant;
-    const height = maxY / dpmm;
+    const { machineHeight, machineWidth } = this;
+    const camera: State['camera'] = {
+      center: [machineWidth / 2, machineHeight / 2, 0],
+      eye: [machineWidth / 2, machineHeight / 2, 300],
+      fovy: Math.PI / 2.6,
+      showPerspective: false,
+      up: [0, 1, 0],
+    };
 
-    width /= dpmm;
-
-    defaultCamera.eye = [width / 2, height / 2, 300];
-    defaultCamera.center = [width / 2, height / 2, 0];
-    settings.machineWidth = width;
-    settings.machineHeight = height;
-    this.camera = calcCamera({
-      center: defaultCamera.center,
-      eye: defaultCamera.eye,
-      far: 2000,
-      fovy: defaultCamera.fovy,
-      machineX: settings.machineBottomLeftX,
-      machineY: settings.machineBottomLeftY,
-      near: 0.1,
-      showPerspective: defaultCamera.showPerspective,
-      up: defaultCamera.up,
-      viewportHeight: dimensions.height,
-      viewportWidth: dimensions.width,
-    });
+    this.camera = calcCamera(camera, dimensions.width, dimensions.height);
     this.pointers = [];
     this.moveStarted = false;
     this.adjustingCamera = false;
@@ -681,10 +329,8 @@ class PathPreview extends React.Component<Props, State> {
     this.simTimeMax = 1;
     this.timeDisplayRatio = 1;
 
-    this.drawGcodeState = {};
-
     this.state = {
-      camera: defaultCamera,
+      camera,
       height: Math.max(dimensions.height, window.innerHeight - layoutConstants.topBarHeight - TOOLS_PANEL_HEIGHT),
       isInverting: false,
       playState: PlayState.STOP,
@@ -701,6 +347,19 @@ class PathPreview extends React.Component<Props, State> {
   }
 
   componentDidMount(): void {
+    // The toolbar's WebGL check is cached. The actual canvas can still fail to acquire a context.
+    if (!this.drawCommands) {
+      this.exitUnavailable(i18n.lang.support.no_webgl);
+
+      return;
+    }
+
+    if (typeof Worker !== 'function') {
+      this.exitUnavailable(i18n.lang.beambox.preview_modes?.path_error ?? i18n.lang.alert.error);
+
+      return;
+    }
+
     window.addEventListener('keydown', this.windowKeyDown);
     window.addEventListener('keyup', this.windowKeyUp);
     window.addEventListener('resize', this.resizeHandler);
@@ -718,6 +377,7 @@ class PathPreview extends React.Component<Props, State> {
       nextState.sending !== sending ||
       nextState.width !== width ||
       nextState.height !== height ||
+      nextState.workspace.g0Rate !== workspace.g0Rate ||
       nextState.workspace.cursorPos !== workspace.cursorPos ||
       nextState.workspace.simTime !== workspace.simTime ||
       nextState.workspace.showTraversal !== workspace.showTraversal ||
@@ -728,11 +388,30 @@ class PathPreview extends React.Component<Props, State> {
     );
   }
 
+  componentDidUpdate() {
+    const { canvas, drawCommands } = this;
+
+    if (!canvas || !drawCommands || this.frame !== undefined) return;
+
+    // Camera updates run in setState callbacks. Coalesce them into a single draw after this commit.
+    this.frame = requestAnimationFrame(() => {
+      if (drawCommands !== this.drawCommands) return;
+
+      this.frame = undefined;
+      try {
+        this.drawFlat(canvas, drawCommands);
+      } catch (error) {
+        console.error('Path preview render failed', error);
+        this.onContextLost();
+      }
+    });
+  }
+
   componentWillUnmount() {
     this.taskController.abort();
     clearInterval(this.simInterval);
 
-    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.setCanvas(null);
 
     window.removeEventListener('keydown', this.windowKeyDown);
     window.removeEventListener('keyup', this.windowKeyUp);
@@ -741,18 +420,12 @@ class PathPreview extends React.Component<Props, State> {
     canvasEventEmitter.off('canvas-change', this.onDeviceChange);
   }
 
-  setCameraAttrs = (attrs: {
-    center: number[] | number[] | vec3;
-    eye: number[] | number[] | vec3;
-    fovy?: number;
-    showPerspective?: boolean;
-    up?: number[];
-  }) => {
+  setCameraAttrs = (attrs: Partial<State['camera']>) => {
     const { camera, height, width } = this.state;
 
     this.setState(
       {
-        camera: this.boundCamera({ ...camera, ...attrs } as State['camera'], width, height),
+        camera: this.boundCamera({ ...camera, ...attrs }, width, height),
       },
       this.setCamera,
     );
@@ -764,10 +437,10 @@ class PathPreview extends React.Component<Props, State> {
    */
   boundCamera = (camera: State['camera'], width: number, height: number): State['camera'] => {
     const { center, eye, fovy } = camera;
-    const distance = vec3.distance(eye as vec3, center as vec3);
+    const distance = vec3.distance(eye, center);
     const scale = height / (2 * distance * Math.tan(fovy / 2));
     const [x, y] = clampCameraCenter({
-      bed: getPreviewBed(settings.machineWidth, settings.machineHeight, this.jobOrigin),
+      bed: getPreviewBed(this.machineWidth, this.machineHeight, this.jobOrigin),
       center: [center[0], center[1]],
       scale,
       viewport: { height, width },
@@ -784,38 +457,18 @@ class PathPreview extends React.Component<Props, State> {
     };
   };
 
-  // fixed
   setCamera() {
     const { camera, height, width } = this.state;
-    const newCamera = calcCamera({
-      center: camera.center,
-      eye: camera.eye,
-      far: 2000,
-      fovy: camera.fovy,
-      machineX: settings.machineBottomLeftX,
-      machineY: settings.machineBottomLeftY,
-      near: 0.1,
-      showPerspective: camera.showPerspective,
-      up: camera.up,
-      viewportHeight: height,
-      viewportWidth: width,
-    });
+    const next = calcCamera(camera, width, height);
+    const zoomChanged = next.scale !== this.camera.scale;
 
-    if (this.camera) {
-      if (sameArrayContent(this.camera.perspective, newCamera.perspective)) {
-        newCamera.perspective = this.camera.perspective;
-      }
+    if (mat4.exactEquals(this.camera.perspective, next.perspective)) next.perspective = this.camera.perspective;
 
-      if (sameArrayContent(this.camera.view, newCamera.view)) {
-        newCamera.view = this.camera.view;
-      }
+    if (mat4.exactEquals(this.camera.view, next.view)) next.view = this.camera.view;
 
-      if (newCamera.scale !== this.camera.scale) {
-        zoomBlockEventEmitter.emit('UPDATE_ZOOM_BLOCK');
-      }
-    }
+    this.camera = next;
 
-    this.camera = newCamera;
+    if (zoomChanged) zoomBlockEventEmitter.emit('UPDATE_ZOOM_BLOCK');
   }
 
   private getGcodeSource = async (signal: AbortSignal) => {
@@ -857,7 +510,11 @@ class PathPreview extends React.Component<Props, State> {
       this.fcodeTask = null;
       this.gcodeSource = null;
       this.isTaskLoaded = false;
-      this.handleStop();
+      this.legendContent = { hasLaser: false, hasPrint: false };
+      this.position = [0, 0];
+      this.positionA = 0;
+      clearInterval(this.simInterval);
+      this.setState(({ workspace }) => ({ playState: PlayState.STOP, workspace: { ...workspace, simTime: 0 } }));
       this.forceUpdate();
     }
 
@@ -944,6 +601,19 @@ class PathPreview extends React.Component<Props, State> {
     } catch (error) {
       if (signal.aborted) return;
 
+      if (error instanceof PathWorkerError) {
+        this.exitUnavailable(i18n.lang.beambox.preview_modes?.path_error ?? i18n.lang.alert.error);
+
+        return;
+      }
+
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        if (this.props.localOnly) this.props.onLocalError?.();
+        else useCanvasStore.getState().togglePathPreview();
+
+        return;
+      }
+
       if (error instanceof KerfError) {
         if (this.props.localOnly) this.props.onLocalError?.();
         else useCanvasStore.getState().togglePathPreview();
@@ -1012,30 +682,27 @@ class PathPreview extends React.Component<Props, State> {
     }
   };
 
-  private drawFlat = (canvas: HTMLCanvasElement, gl: null | WebGLRenderingContext) => {
+  private drawFlat = (canvas: HTMLCanvasElement, commands: DrawCommands) => {
     const { isInverting, workspace } = this.state;
-    const programInfo = generateProgramInfo(gl);
-    const showRemaining = false;
-    const buffer = initBuffers(gl, settings.machineWidth, settings.machineHeight, this.jobOrigin);
+    const { gl } = commands;
 
-    drawScene(gl, programInfo, buffer, this.camera, isInverting, workspace.showTraversal, showRemaining);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clearColor(0.94, 0.94, 0.94, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.enable(gl.BLEND);
 
-    this.grid.draw(this.drawCommands, {
-      height: settings.machineHeight,
-      major: Math.max(settings.toolGridMajorSpacing, 1),
-      minor: Math.max(settings.toolGridMinorSpacing, 0.1),
-      offset: this.jobOrigin,
-      perspective: this.camera.perspective,
-      view: this.camera.view,
-      width: settings.machineWidth,
-    });
-    drawTaskPreview(this.gcodePreview, this.drawGcodeState, canvas, this.drawCommands, workspace, this.camera, {
+    this.grid.draw(commands, this.camera, this.machineWidth, this.machineHeight, this.jobOrigin, isInverting);
+
+    if (!this.isTaskLoaded) return;
+
+    drawTaskPreview(this.gcodePreview, this.drawGcodeState, canvas, commands, workspace, this.camera, {
       isInverting,
       showTraversal: workspace.showTraversal,
     });
 
     if (this.position[0] !== 0 && this.position[1] !== 0) {
-      const crossPoints = [];
+      const crossPoints: number[] = [];
       const crossValue = 10 / this.camera.scale;
       // rotary tasks draw content at y + a * rotaryScale (see the gcode shader);
       // place the cross with the same offset so it tracks the displayed path
@@ -1046,13 +713,13 @@ class PathPreview extends React.Component<Props, State> {
 
       const crossPosition = new Float32Array(crossPoints);
 
-      this.drawCommands.basic({
+      commands.basic({
         color: [0, 0.7, 0, 1],
         count: 4,
         offset: 0,
         perspective: this.camera.perspective,
         position: crossPosition,
-        primitive: this.drawCommands.gl.LINES,
+        primitive: gl.LINES,
         scale: [1, 1, 1],
         translate: [0, 0, 0],
         view: this.camera.view,
@@ -1085,7 +752,7 @@ class PathPreview extends React.Component<Props, State> {
   resetView = (): void => {
     const { height, width } = this.state;
     const { x: jobOriginX = 0, y: jobOriginY = 0 } = this.jobOrigin || {};
-    const { machineHeight, machineWidth } = settings;
+    const { machineHeight, machineWidth } = this;
     // Fit the bed below the floating controls, including when the canvas picker
     // wraps onto a second row. Inner engraving has no preview navigation.
     const navigation = document.getElementById('preview-navigation');
@@ -1103,76 +770,66 @@ class PathPreview extends React.Component<Props, State> {
     });
   };
 
-  setCanvas = (canvas: HTMLCanvasElement): void => {
-    if (this.canvas === canvas) {
-      return;
-    }
+  private exitUnavailable = (message: string) => {
+    this.taskController.abort();
+    clearInterval(this.simInterval);
+    this.setCanvas(null);
+
+    if (this.props.localOnly) this.props.onLocalError?.();
+    else useCanvasStore.getState().togglePathPreview();
+
+    alertCaller.popUpError({ message });
+  };
+
+  private onContextLost = () => {
+    this.exitUnavailable(i18n.lang.support.no_webgl);
+  };
+
+  setCanvas = (canvas: HTMLCanvasElement | null): void => {
+    if (this.canvas === canvas) return;
 
     if (this.frame !== undefined) cancelAnimationFrame(this.frame);
 
+    this.frame = undefined;
+    this.canvas?.removeEventListener('webglcontextlost', this.onContextLost);
+    this.drawCommands?.destroy();
+    this.drawCommands = null;
+    this.drawGcodeState = {};
     this.canvas = canvas;
 
-    if (this.drawCommands) {
-      this.drawCommands.destroy();
-      this.drawCommands = null;
+    if (!canvas) return;
+
+    try {
+      const gl = canvas.getContext('webgl', {
+        alpha: true,
+        depth: true,
+        preserveDrawingBuffer: true,
+      });
+
+      if (!gl) return;
+
+      canvas.addEventListener('webglcontextlost', this.onContextLost);
+      this.drawCommands = new DrawCommands(gl);
+      this.drawFlat(canvas, this.drawCommands);
+    } catch (error) {
+      console.error('Path preview initialization failed', error);
+      this.setCanvas(null);
     }
-
-    if (!canvas) {
-      return;
-    }
-
-    if (!this.camera) {
-      return;
-    }
-
-    const gl = canvas.getContext('webgl', {
-      alpha: true,
-      depth: true,
-      preserveDrawingBuffer: true,
-    });
-
-    this.drawCommands = new DrawCommands(gl);
-
-    const draw = () => {
-      if (!this.canvas) {
-        return;
-      }
-
-      if (settings.toolDisplayCache) {
-        if (this.isUpdating) {
-          this.isUpdating = false;
-        } else {
-          this.frame = requestAnimationFrame(draw);
-
-          return;
-        }
-      }
-
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0.94, 0.94, 0.94, 1);
-
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.enable(gl.BLEND);
-
-      this.drawFlat(canvas, gl);
-
-      this.frame = requestAnimationFrame(draw);
-    };
-
-    draw();
   };
 
-  private handleSpeedLevelChange = (speedLevel: string) => {
+  private handleSpeedLevelChange = (speedLevel: number) => {
     this.setState({ speedLevel });
   };
 
   onDeviceChange = (): void => {
+    if (!this.drawCommands) return;
+
     const workarea: WorkAreaModel = workareaManager.model;
     const { height, width } = getWorkarea(workarea);
 
-    settings.machineWidth = width;
-    settings.machineHeight = height;
+    this.machineWidth = width;
+    this.machineHeight = height;
+    this.resetView();
 
     if (promarkModels.has(workarea)) {
       this.setState(({ workspace }) => ({ workspace: { ...workspace, g0Rate: 240000 } }));
@@ -1334,7 +991,6 @@ class PathPreview extends React.Component<Props, State> {
   };
 
   wheel = (e: { ctrlKey: any; deltaX: number; deltaY: number; pageX: number; pageY: number }) => {
-    // @ts-ignore
     const p = {
       left: document.getElementById('path-preview-panel')!.offsetLeft,
       top: document.getElementById('path-preview-panel')!.offsetTop,
@@ -1368,7 +1024,6 @@ class PathPreview extends React.Component<Props, State> {
 
     const { camera } = this.state;
     const r = this.canvas.getBoundingClientRect();
-    // @ts-ignore
     const cameraHeight = vec3.distance(camera.eye, camera.center);
     let newFovy = 2 * Math.atan(r.height / (2 * cameraHeight * scale));
 
@@ -1384,13 +1039,14 @@ class PathPreview extends React.Component<Props, State> {
   private playerIntervalHandler = () => {
     const { speedLevel, workspace } = this.state;
 
-    if (workspace.simTime >= this.simTimeMax) {
-      this.handleSimTimeChange(this.simTimeMax);
+    const next = Math.min(this.simTimeMax, workspace.simTime + SIM_TIME_MINUTE * speedRatio[speedLevel]);
+
+    this.handleSimTimeChange(next);
+
+    if (next >= this.simTimeMax) {
       clearInterval(this.simInterval);
       this.simInterval = undefined;
       this.setState({ playState: PlayState.STOP });
-    } else {
-      this.handleSimTimeChange(workspace.simTime + SIM_TIME_MINUTE * speedRatio[speedLevel]);
     }
   };
 
@@ -1425,17 +1081,11 @@ class PathPreview extends React.Component<Props, State> {
   };
 
   private handleSimTimeChange = (value: number) => {
-    const { workspace } = this.state;
-    const simTimeInfo = this.gcodePreview.getSimTimeInfo(Number(value));
+    const simTimeInfo = this.gcodePreview.getSimTimeInfo(value);
 
     this.position = simTimeInfo.position;
     this.positionA = simTimeInfo.a ?? 0;
-    this.setState({
-      workspace: {
-        ...workspace,
-        simTime: Number(value),
-      },
-    });
+    this.setState(({ workspace }) => ({ workspace: { ...workspace, simTime: value } }));
   };
 
   private renderPlayButtons = () => {
@@ -1460,17 +1110,15 @@ class PathPreview extends React.Component<Props, State> {
   };
 
   private renderSize = () => {
-    if (
-      Number.isNaN(this.gcodePreview.maxX) ||
-      this.gcodePreview.maxX - this.gcodePreview.minX < 0 ||
-      this.gcodePreview.maxY - this.gcodePreview.minY < 0
-    ) {
+    const { array, maxX, maxY, minX, minY } = this.gcodePreview;
+
+    // A single waypoint has no segments or bounds. Never display bounds left over from the previous task.
+    if (array === null || ![maxX, maxY, minX, minY].every(Number.isFinite) || maxX < minX || maxY < minY) {
       return '0 x 0 mm';
     }
 
     // A ceiling can hide sub-millimeter changes from kerf compensation in local simulation.
     const dimension = (mm: number) => (this.props.localOnly ? Number(mm.toFixed(3)) : Math.ceil(mm));
-    const { maxX, maxY, minX, minY } = this.gcodePreview;
 
     return `${dimension(maxX - minX)} x ${dimension(maxY - minY)} mm`;
   };
@@ -1619,7 +1267,7 @@ class PathPreview extends React.Component<Props, State> {
     }
 
     const currentWorkarea = workareaManager.model;
-    const allowedWorkareas = constant.allowedWorkarea[device.model];
+    const allowedWorkareas: ReadonlyArray<string> = constant.allowedWorkarea[device.model];
     const documentState = useDocumentStore.getState();
 
     if (currentWorkarea && allowedWorkareas) {
@@ -1651,7 +1299,7 @@ class PathPreview extends React.Component<Props, State> {
 
     const generateTaskThumbnail = async () => {
       const canvas = document.createElement('canvas');
-      const { machineHeight, machineWidth } = settings;
+      const { machineHeight, machineWidth } = this;
 
       canvas.width = machineWidth;
       canvas.height = machineHeight;
@@ -1661,60 +1309,62 @@ class PathPreview extends React.Component<Props, State> {
         depth: true,
         preserveDrawingBuffer: true,
       });
+
+      if (!gl) throw new Error('WebGL unavailable for thumbnail');
+
       const drawCommands = new DrawCommands(gl);
 
-      drawCommands.createFrameBuffer(600, 400);
+      try {
+        const cameraHeight = 300;
+        const fovy = 2 * Math.atan(canvas.height / (2 * cameraHeight));
+        const { x, y } = this.jobOrigin ?? { x: 0, y: 0 };
+        const camera = calcCamera(
+          {
+            center: [machineWidth / 2 - x, -machineHeight / 2 + y, 0],
+            eye: [machineWidth / 2 - x, -machineHeight / 2 + y, cameraHeight],
+            fovy,
+            showPerspective: false,
+            up: [0, 1, 0],
+          },
+          canvas.width,
+          canvas.height,
+        );
 
-      const cameraHeight = 300;
-      const fovy = 2 * Math.atan(canvas.height / (2 * cameraHeight));
-      const { x, y } = this.jobOrigin ?? { x: 0, y: 0 };
-      const camera = calcCamera({
-        center: [machineWidth / 2 - x, -machineHeight / 2 + y, 0],
-        eye: [machineWidth / 2 - x, -machineHeight / 2 + y, cameraHeight],
-        far: 2000,
-        fovy,
-        machineX: 0,
-        machineY: 0,
-        near: 0.1,
-        showPerspective: false,
-        up: [0, 1, 0],
-        viewportHeight: canvas.height,
-        viewportWidth: canvas.width,
-      });
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.clearColor(0.94, 0.94, 0.94, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.enable(gl.BLEND);
 
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.clearColor(0.94, 0.94, 0.94, 1);
+        this.grid.draw(drawCommands, camera, machineWidth, machineHeight, this.jobOrigin);
+        drawTaskPreview(this.gcodePreview, {}, canvas, drawCommands, workspace, camera, {
+          showRemaining: true,
+        });
 
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.enable(gl.BLEND);
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
 
-      const programInfo = generateProgramInfo(gl);
-      const buffer = initBuffers(gl, settings.machineWidth, settings.machineHeight, this.jobOrigin);
+        if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
 
-      drawScene(gl, programInfo, buffer, camera, false, false, true);
-      this.grid.draw(drawCommands, {
-        height: machineHeight,
-        major: Math.max(settings.toolGridMajorSpacing, 1),
-        minor: Math.max(settings.toolGridMinorSpacing, 0.1),
-        offset: this.jobOrigin,
-        perspective: camera.perspective,
-        view: camera.view,
-        width: machineWidth,
-      });
-      drawTaskPreview(this.gcodePreview, {}, canvas, drawCommands, workspace, camera, {
-        showRemaining: true,
-      });
+        if (!blob) throw new Error('Thumbnail encoding failed');
 
-      const blob = await new Promise<Blob>((resolve) => canvas.toBlob(resolve));
-      const url = URL.createObjectURL(blob);
-
-      return {
-        base64: canvas.toDataURL(),
-        url,
-      };
+        return { base64: canvas.toDataURL(), url: URL.createObjectURL(blob) };
+      } finally {
+        drawCommands.destroy();
+      }
     };
-    const { base64: thumbnail, url: thumbnailUrl } = await generateTaskThumbnail();
+    let thumbnail: string;
+    let thumbnailUrl: string;
+
+    try {
+      ({ base64: thumbnail, url: thumbnailUrl } = await generateTaskThumbnail());
+    } catch (error) {
+      if (signal.aborted) return;
+
+      console.error(error);
+      alertCaller.popUpError({ message: i18n.lang.beambox.path_preview.prepare_from_here_failed });
+
+      return;
+    }
 
     if (signal.aborted) {
       URL.revokeObjectURL(thumbnailUrl);
@@ -1906,6 +1556,8 @@ class PathPreview extends React.Component<Props, State> {
               if (fastGradientGcodeList[i].includes('F16 1')) {
                 const res = fastGradientGcodeList[i].match(/F16 1 ([H|M|L])/);
 
+                if (!res) throw new Error('Missing raster resolution');
+
                 switch (res[1]) {
                   case 'H':
                     resolution = 0.05;
@@ -1936,6 +1588,9 @@ class PathPreview extends React.Component<Props, State> {
 
                 if (y === targetY) {
                   const matchX = fastGradientGcodeList[i].match(/X([0-9.]*)/);
+
+                  if (!matchX) throw new Error('Missing raster start');
+
                   const x = Number(matchX[1]);
 
                   cacheIndex = i;
@@ -1960,6 +1615,8 @@ class PathPreview extends React.Component<Props, State> {
                   const paddingEmptyBytes = Math.floor(distBytesCalculation);
 
                   if (engravingLineCount > distBytesCalculation) {
+                    if (!prefix) throw new Error('Missing raster prefix');
+
                     modifiedGcodeList = prefix;
 
                     const { F, U, Z } = this.searchParams(fastGradientGcodeList, cacheIndex);
@@ -1986,6 +1643,9 @@ class PathPreview extends React.Component<Props, State> {
 
                     const fixedIndex = startBytesIndex + paddingEmptyBytes;
                     const matchByteInfo = fastGradientGcodeList[fixedIndex].match(/F16 3 ([-0-9]*)/);
+
+                    if (!matchByteInfo) throw new Error('Missing raster data');
+
                     const bytesInfo = Number.parseInt(matchByteInfo[1], 10);
                     const smallDist = Math.floor((distBytesCalculation - Math.floor(distBytesCalculation)) * 32);
                     let bitwiseOperand = '';
@@ -2106,30 +1766,23 @@ class PathPreview extends React.Component<Props, State> {
     const r = this.canvas.getBoundingClientRect();
     const { camera } = this.state;
     const newFovy = Math.max(0.1, Math.min(Math.PI - 0.1, camera.fovy * amount));
-    // @ts-ignore
     const oldScale = (vec3.distance(camera.eye, camera.center) * Math.tan(camera.fovy / 2)) / (r.height / 2);
-    // @ts-ignore
     const newScale = (vec3.distance(camera.eye, camera.center) * Math.tan(newFovy / 2)) / (r.height / 2);
     const dx = Math.round(pageX - (r.left + r.right) / 2) * (newScale - oldScale);
     const dy = Math.round(-pageY + (r.top + r.bottom) / 2) * (newScale - oldScale);
     const scaledPanX = panX * newScale;
     const scaledPanY = panY * newScale;
-    // @ts-ignore
     const adjX = vec3.scale(
-      [],
-      vec3.cross([], vec3.normalize([], vec3.sub([], camera.center, camera.eye)), camera.up),
+      [0, 0, 0],
+      vec3.cross([0, 0, 0], vec3.normalize([0, 0, 0], vec3.sub([0, 0, 0], camera.center, camera.eye)), camera.up),
       -dx - scaledPanX,
     );
-    // @ts-ignore
-    const adjY = vec3.scale([], camera.up, -dy - scaledPanY);
-    // @ts-ignore
-    const adj = vec3.add([], adjX, adjY);
-    // @ts-ignore
-    const newEye = vec3.add([], camera.eye, adj);
+    const adjY = vec3.scale([0, 0, 0], camera.up, -dy - scaledPanY);
+    const adj = vec3.add([0, 0, 0], adjX, adjY);
+    const newEye = vec3.add([0, 0, 0], camera.eye, adj);
 
     this.setCameraAttrs({
-      // @ts-ignore
-      center: vec3.add([], camera.center, adj),
+      center: vec3.add([0, 0, 0], camera.center, adj),
       eye: newEye,
       fovy: newFovy,
     });
@@ -2137,41 +1790,35 @@ class PathPreview extends React.Component<Props, State> {
 
   private pan(dx: number, dy: number) {
     const { camera, height, width } = this.state;
-    const { view } = calcCamera({
-      center: [0, 0, 0],
-      // @ts-ignore
-      eye: [0, 0, vec3.distance(camera.eye, camera.center)],
-      far: 2000,
-      fovy: camera.fovy,
-      machineX: settings.machineBottomLeftX,
-      machineY: settings.machineBottomLeftY,
-      near: 0.1,
-      showPerspective: false,
-      up: [0, 1, 0],
-      viewportHeight: height,
-      viewportWidth: width,
-    });
+    const { view } = calcCamera(
+      {
+        center: [0, 0, 0],
+        eye: [0, 0, vec3.distance(camera.eye, camera.center)],
+        fovy: camera.fovy,
+        showPerspective: false,
+        up: [0, 1, 0],
+      },
+      width,
+      height,
+    );
     const scale = 2 / width / view[0];
     const scaledDx = dx * scale;
     const scaledDy = dy * scale;
-    // @ts-ignore
-    const n = vec3.normalize([], vec3.cross([], camera.up, vec3.sub([], camera.eye, camera.center)));
+    const n = vec3.normalize(
+      [0, 0, 0],
+      vec3.cross([0, 0, 0], camera.up, vec3.sub([0, 0, 0], camera.eye, camera.center)),
+    );
 
-    // console.log(camera);
     this.setCameraAttrs({
-      // @ts-ignore
       center: vec3.add(
-        [],
+        [0, 0, 0],
         camera.center,
-        // @ts-ignore
-        vec3.add([], vec3.scale([], n, -scaledDx), vec3.scale([], camera.up, -scaledDy)),
+        vec3.add([0, 0, 0], vec3.scale([0, 0, 0], n, -scaledDx), vec3.scale([0, 0, 0], camera.up, -scaledDy)),
       ),
-      // @ts-ignore
       eye: vec3.add(
-        [],
+        [0, 0, 0],
         camera.eye,
-        // @ts-ignore
-        vec3.add([], vec3.scale([], n, -scaledDx), vec3.scale([], camera.up, -scaledDy)),
+        vec3.add([0, 0, 0], vec3.scale([0, 0, 0], n, -scaledDx), vec3.scale([0, 0, 0], camera.up, -scaledDy)),
       ),
     });
   }
@@ -2250,7 +1897,7 @@ class PathPreview extends React.Component<Props, State> {
                       id="speed"
                       max={4}
                       min={0}
-                      onChange={(e) => this.handleSpeedLevelChange(e.target.value)}
+                      onChange={(e) => this.handleSpeedLevelChange(e.target.valueAsNumber)}
                       step="1"
                       type="range"
                       value={speedLevel}

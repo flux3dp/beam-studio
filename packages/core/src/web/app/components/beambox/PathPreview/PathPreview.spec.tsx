@@ -5,20 +5,42 @@ const mockSimulate = jest.fn();
 
 jest.mock('./localPathOptions', () => ({ prepareLocalPaths: (...args: unknown[]) => mockSimulate(...args) }));
 
-jest.mock('./runTask', () => ({ runTask: (...args: unknown[]) => mockRunTask(...args) }));
+jest.mock('./createTaskWorker', () => ({ createTaskWorker: jest.fn() }));
+jest.mock('./runTask', () => ({
+  ...jest.requireActual('./runTask'),
+  runTask: (...args: unknown[]) => mockRunTask(...args),
+}));
 
 const mockGetDevice = jest.fn();
 const mockUploadFcode = jest.fn();
 const mockCheckBlockedSerial = jest.fn();
+const mockDraw = jest.fn();
+const mockBasic = jest.fn();
+const mockDestroy = jest.fn();
+const mockCreateFrameBuffer = jest.fn();
 
 jest.mock('@core/helpers/path-preview/draw-commands', () => ({
-  DrawCommands: jest.fn(() => ({ createFrameBuffer: () => ({}), image: jest.fn(), useFrameBuffer: jest.fn() })),
+  DrawCommands: jest.fn((gl: WebGLRenderingContext) => ({
+    basic: mockBasic,
+    createFrameBuffer: mockCreateFrameBuffer,
+    destroy: mockDestroy,
+    gl,
+    image: jest.fn(),
+    useFrameBuffer: (_buffer: unknown, draw: () => void) => draw(),
+  })),
 }));
 jest.mock('@core/helpers/path-preview/draw-commands/GcodePreview', () => ({
   GcodePreview: class {
+    arrayVersion = 0;
+    draw = mockDraw;
     g0Time = 0.5;
     g1Time = 0.5;
-    getSimTimeInfo = () => ({ a: 0, index: 0, next: [0, 0], position: [0, 0] });
+    getSimTimeInfo = (time: number) => ({
+      a: 0,
+      index: 0,
+      next: [0, 0],
+      position: time < this.g0Time + this.g1Time ? [12, 20] : [0, 0],
+    });
   },
 }));
 jest.mock(
@@ -43,7 +65,9 @@ jest.mock('@core/app/components/common/ZoomBlock', () => () => null);
 const mockTogglePathPreview = jest.fn();
 
 jest.mock('@core/app/stores/canvas/canvasStore', () => ({
-  useCanvasStore: { getState: () => ({ togglePathPreview: mockTogglePathPreview }) },
+  useCanvasStore: Object.assign(() => mockTogglePathPreview, {
+    getState: () => ({ togglePathPreview: mockTogglePathPreview }),
+  }),
 }));
 
 const mockShowUnavailableWorkareaAlert = jest.fn();
@@ -70,14 +94,19 @@ const mockMeetRequirement = jest.fn();
 jest.mock('@core/helpers/version-checker', () => () => ({ meetRequirement: mockMeetRequirement }));
 jest.mock('@core/implementations/dialog', () => ({}));
 
-import { waitFor } from '@testing-library/react';
+import React from 'react';
+
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
 import { KerfError } from '@core/app/svgedit/kerf/error';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import i18n from '@core/helpers/i18n';
 
+import { createTaskWorker } from './createTaskWorker';
 import PathPreview from './PathPreview';
 import { PlayState } from './playState';
 
@@ -98,6 +127,16 @@ const createPreview = (simTime: number, playState = PlayState.STOP): Internals =
 
   return preview;
 };
+
+const webgl = () =>
+  new Proxy(
+    { createProgram: jest.fn(() => ({})), TRIANGLE_STRIP: 5 },
+    { get: (target, key) => Reflect.get(target, key) ?? (() => true) },
+  );
+
+beforeEach(() => {
+  mockCreateFrameBuffer.mockImplementation(() => ({ resize: jest.fn(), texture: {} }));
+});
 
 describe('PathPreview send to machine', () => {
   beforeEach(() => {
@@ -225,6 +264,75 @@ describe('PathPreview send to machine', () => {
     expect(alertCaller.popUpError).toHaveBeenCalledTimes(outcome === 'reject' ? 1 : 0);
   });
 
+  it.each(['context', 'image'])(
+    'reports a missing thumbnail %s without converting or leaving the canvas locked',
+    async (missing) => {
+      const gl = missing === 'context' ? null : webgl();
+      const createObjectURL = URL.createObjectURL;
+
+      URL.createObjectURL = jest.fn((value) => {
+        if (!value) throw new TypeError('Cannot create an object URL without an image');
+
+        return 'blob:thumbnail';
+      });
+      jest
+        .spyOn(HTMLCanvasElement.prototype, 'getContext')
+        .mockReturnValue(gl as unknown as null | WebGLRenderingContext);
+      jest.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => callback(null));
+
+      try {
+        await createPreview(1).handleStartHere();
+        expect(alertCaller.popUpError).toHaveBeenCalledWith({
+          message: i18n.lang.beambox.path_preview.prepare_from_here_failed,
+        });
+        expect(mockConvert).not.toHaveBeenCalled();
+        expect(mockUploadFcode).not.toHaveBeenCalled();
+        expect(isCanvasSwitchLocked()).toBe(false);
+        expect(URL.createObjectURL).not.toHaveBeenCalled();
+        expect(mockDestroy).toHaveBeenCalledTimes(missing === 'context' ? 0 : 1);
+      } finally {
+        URL.createObjectURL = createObjectURL;
+        jest.restoreAllMocks();
+      }
+    },
+  );
+
+  it('discards a cancelled thumbnail before creating an object URL or invoking conversion', async () => {
+    const createObjectURL = URL.createObjectURL;
+    const revokeObjectURL = URL.revokeObjectURL;
+    const ready = Promise.withResolvers<Parameters<HTMLCanvasElement['toBlob']>[0]>();
+
+    URL.createObjectURL = jest.fn(() => 'blob:thumbnail');
+    URL.revokeObjectURL = jest.fn();
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(webgl() as unknown as WebGLRenderingContext);
+    jest.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((callback) => ready.resolve(callback));
+    jest.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,AA==');
+
+    try {
+      const preview = createPreview(1);
+      const controller = new AbortController();
+
+      Object.assign(preview, { taskController: controller });
+
+      const sending = preview.handleStartHere();
+      const complete = await ready.promise;
+
+      controller.abort();
+      complete(new Blob());
+      await sending;
+      expect(HTMLCanvasElement.prototype.toDataURL).not.toHaveBeenCalled();
+      expect(URL.createObjectURL).not.toHaveBeenCalled();
+      expect(mockDestroy).toHaveBeenCalledTimes(1);
+      expect(mockConvert).not.toHaveBeenCalled();
+      expect(alertCaller.popUpError).not.toHaveBeenCalled();
+      expect(isCanvasSwitchLocked()).toBe(false);
+    } finally {
+      URL.createObjectURL = createObjectURL;
+      URL.revokeObjectURL = revokeObjectURL;
+      jest.restoreAllMocks();
+    }
+  });
+
   it('ignores a second activation while sending', async () => {
     let resolveDevice: (value: unknown) => void = () => {};
 
@@ -343,6 +451,36 @@ describe('PathPreview preparation lifetime', () => {
     },
   );
 
+  it('does not retry through another planner when the shared playback worker is blocked', async () => {
+    const onPrepareTask = jest.fn();
+    const onLocalError = jest.fn();
+    const preview = new PathPreview({ localOnly: true, onLocalError, onPrepareTask });
+
+    mockSimulate.mockResolvedValueOnce(new Blob());
+    mockRunTask.mockImplementationOnce(jest.requireActual('./runTask').runTask);
+    jest.mocked(createTaskWorker).mockImplementationOnce(() => {
+      throw new DOMException('Blocked by browser', 'SecurityError');
+    });
+    await preview.updateTaskCode();
+
+    expect(onPrepareTask).not.toHaveBeenCalled();
+    expect(onLocalError).toHaveBeenCalledTimes(1);
+    expect(alertCaller.popUpError).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry a cancelled local preparation while the view is still mounted', async () => {
+    const onPrepareTask = jest.fn();
+    const onLocalError = jest.fn();
+    const preview = new PathPreview({ localOnly: true, onLocalError, onPrepareTask });
+
+    mockSimulate.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'));
+    await preview.updateTaskCode();
+
+    expect(onPrepareTask).not.toHaveBeenCalled();
+    expect(onLocalError).toHaveBeenCalledTimes(1);
+    expect(alertCaller.popUpError).not.toHaveBeenCalled();
+  });
+
   it('does not retry a failed kerf offset through another engine', async () => {
     const onPrepareTask = jest.fn();
     const onLocalError = jest.fn();
@@ -432,5 +570,203 @@ describe('PathPreview preparation lifetime', () => {
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockCheckBlockedSerial).not.toHaveBeenCalled();
     expect(mockUploadFcode).not.toHaveBeenCalled();
+  });
+});
+
+describe('PathPreview renderer lifetime', () => {
+  const savedWorker = globalThis.Worker;
+  const labels = i18n.lang.beambox.path_preview;
+  const result = {
+    gcode: null,
+    legend: { hasLaser: true, hasPrint: false },
+    preview: { g0Time: 0, g1Time: 0.2 / 60, maxX: 21, maxY: 24, minX: 0, minY: 0 },
+    task: null,
+  };
+  const canvasEvents = eventEmitterFactory.createEventEmitter('canvas');
+  const frame = () => act(() => jest.advanceTimersByTime(16));
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    globalThis.Worker = jest.fn() as unknown as typeof Worker;
+    jest.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(webgl() as unknown as WebGLRenderingContext);
+    mockGetFcode.mockResolvedValue({ fcodeBlob: new Blob(['task']), fileTimeCost: 1 });
+    mockRunTask.mockResolvedValue(result);
+    mockSimulate.mockResolvedValue(new Blob());
+  });
+
+  afterEach(() => {
+    globalThis.Worker = savedWorker;
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  it.each(['webgl', 'worker'])('exits before starting preparation without %s', async (missing) => {
+    if (missing === 'worker') globalThis.Worker = undefined as unknown as typeof Worker;
+    else jest.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
+
+    await act(async () => {
+      render(<PathPreview />);
+    });
+
+    expect(mockGetFcode).not.toHaveBeenCalled();
+    expect(mockRunTask).not.toHaveBeenCalled();
+    expect(mockTogglePathPreview).toHaveBeenCalledTimes(1);
+    expect(alertCaller.popUpError).toHaveBeenCalledWith({
+      message: missing === 'webgl' ? i18n.lang.support.no_webgl : i18n.lang.beambox.preview_modes?.path_error,
+    });
+    expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
+  it('stops an outstanding local calculation on WebGL loss and ignores late errors after reopening', async () => {
+    const onPrepareTask = jest.fn();
+    const onLocalError = jest.fn();
+    const pending = Promise.withResolvers<Blob>();
+
+    mockSimulate.mockReturnValueOnce(pending.promise);
+
+    const first = render(<PathPreview localOnly onLocalError={onLocalError} onPrepareTask={onPrepareTask} />);
+    const canvas = first.container.querySelector('canvas')!;
+
+    fireEvent(canvas, new Event('webglcontextlost'));
+    expect(mockSimulate.mock.calls[0][0].aborted).toBe(true);
+    expect(onLocalError).toHaveBeenCalledTimes(1);
+    expect(mockDestroy).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    const second = render(<PathPreview />);
+
+    expect(await second.findByRole('slider', { name: labels.timeline })).toBeVisible();
+    pending.reject(new Error('Late failure'));
+    await act(async () => {});
+    fireEvent(canvas, new Event('webglcontextlost'));
+
+    expect(mockDestroy).toHaveBeenCalledTimes(1);
+    expect(onPrepareTask).not.toHaveBeenCalled();
+    expect(onLocalError).toHaveBeenCalledTimes(1);
+    expect(mockTogglePathPreview).not.toHaveBeenCalled();
+    expect(alertCaller.popUpError).toHaveBeenCalledTimes(1);
+    expect(second.getByRole('slider', { name: labels.timeline })).toBeVisible();
+  });
+
+  it('ignores a late result from an earlier canvas with the same task duration', async () => {
+    const pending = Promise.withResolvers<typeof result>();
+
+    mockRunTask.mockReturnValueOnce(pending.promise);
+
+    const { findByText, queryByText, rerender } = render(<PathPreview key="first" localOnly />);
+
+    await waitFor(() => expect(mockRunTask).toHaveBeenCalledTimes(1));
+    rerender(<PathPreview key="second" localOnly />);
+    expect(await findByText('21 x 24 mm')).toBeVisible();
+    expect(mockRunTask.mock.calls[0][1].aborted).toBe(true);
+    await act(async () => pending.resolve({ ...result, preview: { ...result.preview, maxX: 48 } }));
+    expect(queryByText('48 x 24 mm')).toBeNull();
+    expect(queryByText('21 x 24 mm')).toBeVisible();
+    expect(mockTogglePathPreview).not.toHaveBeenCalled();
+  });
+
+  it('keeps GPU resources on their own canvas and stops drawing when detached', () => {
+    const gl = webgl();
+
+    jest.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(gl as unknown as WebGLRenderingContext);
+
+    const preview = new PathPreview({});
+    const first = document.createElement('canvas');
+    const second = document.createElement('canvas');
+
+    Object.assign(preview, { isTaskLoaded: true });
+    preview.setCanvas(first);
+
+    const programs = gl.createProgram.mock.calls.length;
+
+    frame();
+    frame();
+    expect(gl.createProgram).toHaveBeenCalledTimes(programs);
+    preview.setCanvas(second);
+    expect(mockCreateFrameBuffer).toHaveBeenCalledTimes(2);
+    expect(mockDestroy).toHaveBeenCalledTimes(1);
+    preview.componentWillUnmount();
+    expect(mockDestroy).toHaveBeenCalledTimes(2);
+
+    const count = mockBasic.mock.calls.length;
+
+    frame();
+    expect(mockBasic).toHaveBeenCalledTimes(count);
+  });
+
+  it('redraws the bed and paths on display changes without reloading the task', async () => {
+    const { findByRole, getByRole } = render(<PathPreview />);
+    const timeline = await findByRole('slider', { name: labels.timeline });
+
+    frame();
+    expect(mockBasic).toHaveBeenCalledWith(expect.objectContaining({ color: [1, 1, 1, 1], primitive: 5 }));
+    mockBasic.mockClear();
+    mockDraw.mockClear();
+    fireEvent.change(timeline, { target: { value: '100' } });
+    fireEvent.click(getByRole('switch', { name: labels.invert }));
+    fireEvent.click(getByRole('switch', { name: labels.travel_path }));
+    frame();
+    expect(mockBasic).toHaveBeenCalledWith(expect.objectContaining({ color: [0, 0, 0, 1], primitive: 5 }));
+    expect(mockDraw).toHaveBeenCalledTimes(1);
+    expect(mockDraw.mock.lastCall?.slice(4)).toEqual([0.1 / 60, 1, true, false, false]);
+
+    frame();
+    expect(mockDraw).toHaveBeenCalledTimes(1);
+    expect(mockRunTask).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops exactly at the end even when a high-speed tick would overshoot', async () => {
+    const { findByRole, getByRole } = render(<PathPreview />);
+    const timeline = await findByRole('slider', { name: labels.timeline });
+
+    fireEvent.change(getByRole('slider', { name: labels.play_speed }), { target: { value: '4' } });
+    fireEvent.click(getByRole('button', { name: labels.play }));
+    act(() => jest.advanceTimersByTime(100));
+
+    expect(timeline).toHaveStyle({ '--percentage': '100%' });
+    expect(getByRole('button', { name: labels.play })).toBeEnabled();
+    expect(getByRole('button', { name: labels.stop })).toBeDisabled();
+  });
+
+  it('discards the previous dimensions for a task with no playable segments', async () => {
+    const { findByText, getByRole, queryByText } = render(<PathPreview />);
+
+    expect(await findByText('21 x 24 mm')).toBeVisible();
+    mockRunTask.mockResolvedValueOnce({
+      ...result,
+      preview: { array: null, g0Time: 0, g1Time: 0 },
+    });
+    await act(async () => {
+      canvasEvents.emit('canvas-change');
+    });
+    expect(queryByText('21 x 24 mm')).toBeNull();
+    expect(await findByText('0 x 0 mm')).toBeVisible();
+    expect(getByRole('button', { name: labels.start_here })).toBeDisabled();
+  });
+
+  it('clears the previous cursor and drawing during recalculation and shows the replacement at the same duration', async () => {
+    const pending = Promise.withResolvers<typeof result>();
+    const { findByRole, getByText, queryByRole, queryByText } = render(<PathPreview />);
+    const timeline = await findByRole('slider', { name: labels.timeline });
+
+    fireEvent.change(timeline, { target: { value: '100' } });
+    expect(getByText('12, 20 mm')).toBeVisible();
+    frame();
+    mockDraw.mockClear();
+    mockRunTask.mockReturnValueOnce(pending.promise);
+    await act(async () => {
+      canvasEvents.emit('canvas-change');
+    });
+    frame();
+    expect(queryByRole('slider', { name: labels.timeline })).toBeNull();
+    expect(queryByText('12, 20 mm')).toBeNull();
+    expect(mockDraw).not.toHaveBeenCalled();
+
+    await act(async () => pending.resolve({ ...result, preview: { ...result.preview, maxX: 48 } }));
+    frame();
+    expect(await findByRole('slider', { name: labels.timeline })).toBeVisible();
+    expect(getByText('48 x 24 mm')).toBeVisible();
+    expect(mockDraw).toHaveBeenCalledTimes(1);
   });
 });
