@@ -596,6 +596,55 @@ describe('opening a project over existing work', () => {
     expectUnchanged();
   });
 
+  test('drops a cloud project if its account changes while decoding the detached SVG', async () => {
+    const beam = beamFileHelper.generateBeamBuffer(scene, { 123: source });
+    const canApply = jest.fn(() => true);
+
+    mockUpdateImageDisplay.mockImplementationOnce(() => canApply.mockReturnValue(false));
+    await expect(beamFileHelper.readBeam(projectFile(beam), canApply)).resolves.toBe(false);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:project-source');
+    expectUnchanged();
+  });
+
+  test('rechecks a cloud open after the workarea dialog and before swapping SVG', async () => {
+    const canApply = jest.fn(() => true);
+    const install = jest.fn();
+
+    mockImportBvgString.mockImplementationOnce(
+      async (_text: string, { beforeInstall }: { beforeInstall: () => void }) => {
+        canApply.mockReturnValue(false);
+        beforeInstall();
+        install();
+
+        return true;
+      },
+    );
+
+    const file = projectFile(beamFileHelper.generateSvgOnlyBeamBuffer(scene));
+
+    await expect(beamFileHelper.readBeam(file, canApply)).resolves.toBe(false);
+    expect(install).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(isCapturePaused()).toBe(false);
+  });
+
+  test('unwinds an unpublished cloud project when the account changes during image conversion', async () => {
+    const original = document.getElementById('svgcontent')!;
+    const canApply = jest.fn(() => true);
+
+    mockImportBvgString.mockImplementationOnce(convertPrintingLayer);
+    mockUnapply.mockImplementationOnce(() => document.body.replaceChildren(original));
+    mockUpdateImageDisplay
+      .mockResolvedValueOnce(undefined)
+      .mockImplementationOnce(() => canApply.mockReturnValue(false));
+    await expect(beamFileHelper.readBeam(projectFile(printingScene(false)), canApply)).resolves.toBe(false);
+    expect(document.getElementById('svgcontent')).toBe(original);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(mockLoadCurveData).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
+    expect(isCapturePaused()).toBe(false);
+  });
+
   test('unwinds a failure after the SVG was installed without publishing an undo step', async () => {
     const original = document.getElementById('svgcontent')!;
 

@@ -677,10 +677,14 @@ const readFileBytes = async (file: File): Promise<Buffer> => {
 const applyBeam = async (
   { data, depths, meshes, points, project, text }: ReturnType<typeof readBlocks>,
   urls: Map<SVGImageElement, string>,
+  canApply: () => boolean,
 ): Promise<boolean> => {
   const command = new history.BatchCommand('Load Beam File');
   let resumeCapture: (() => void) | undefined;
   const beforeInstall = () => {
+    // The workarea prompt can outlive the cloud account that requested this scene.
+    if (!canApply()) throw new Error('Project open cancelled before installation');
+
     resumeCapture = pauseCapture();
   };
   const previousStl = useStlStore.getState();
@@ -695,6 +699,9 @@ const applyBeam = async (
     if (!applied) return false;
 
     await restoreImages(urls);
+
+    // The SVG swap is still reversible until the history command is published below.
+    if (!canApply()) throw new Error('Project open cancelled during installation');
 
     readStlSource(meshes, objects);
     readPointCloudSource(points, objects);
@@ -741,7 +748,7 @@ const applyBeam = async (
 };
 
 /** Validate the entire file and decode its image sources before replacing any editor state. */
-const readBeam = async (file: File): Promise<boolean> => {
+const readBeam = async (file: File, canApply: () => boolean = () => true): Promise<boolean> => {
   const revision = currentFileManager.getRevision();
   const urls = new Map<SVGImageElement, string>();
   let loaded = false;
@@ -751,9 +758,9 @@ const readBeam = async (file: File): Promise<boolean> => {
 
     await prepareImages(blocks.project, blocks.images, urls);
 
-    if (currentFileManager.getRevision() !== revision) return false;
+    if (currentFileManager.getRevision() !== revision || !canApply()) return false;
 
-    loaded = await applyBeam(blocks, urls);
+    loaded = await applyBeam(blocks, urls, canApply);
   } catch (error) {
     console.error('Failed to read the project', error);
   } finally {
