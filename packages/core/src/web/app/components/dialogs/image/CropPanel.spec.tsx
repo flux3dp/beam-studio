@@ -3,6 +3,7 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { setStorage } from '@core/app/stores/storageStore';
+import { queryRequired } from '@mocks/queryRequired';
 
 const mockCropper = jest.fn();
 
@@ -54,9 +55,7 @@ jest.mock('helpers/image-edit-panel/preprocess', () => ({
 
 const mockRevokeObjectURL = jest.fn();
 
-const mockImage = {
-  getAttribute: jest.fn(),
-};
+let image: SVGImageElement;
 const mockOnClose = jest.fn();
 
 import CropPanel from './CropPanel';
@@ -86,38 +85,22 @@ describe('test CropPanel', () => {
 
   beforeEach(() => {
     global.URL.revokeObjectURL = mockRevokeObjectURL;
-    mockImage.getAttribute.mockImplementation((key) => {
-      if (key === 'data-shading') {
-        return 'true';
-      }
-
-      if (key === 'data-threshold') {
-        return '125';
-      }
-
-      if (key === 'data-fullcolor') {
-        return null;
-      }
-
-      if (key === 'width') {
-        return '200';
-      }
-
-      if (key === 'height') {
-        return '200';
-      }
-
-      if (key === 'x') {
-        return '100';
-      }
-
-      if (key === 'y') {
-        return '100';
-      }
-
-      return undefined;
-    });
+    image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+    image.setAttribute('data-shading', 'true');
+    image.setAttribute('data-threshold', '125');
+    image.setAttribute('width', '200');
+    image.setAttribute('height', '200');
+    image.setAttribute('x', '100');
+    image.setAttribute('y', '100');
   });
+
+  const getLoadedPreview = async (baseElement: HTMLElement) => {
+    const img = queryRequired(baseElement, 'img');
+
+    await waitFor(() => expect(img).toHaveAttribute('src', 'mock-base64-1'));
+
+    return img;
+  };
 
   it('should render correctly', async () => {
     mockPreprocessByUrl.mockResolvedValue({
@@ -128,12 +111,9 @@ describe('test CropPanel', () => {
     });
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-1');
 
-    const { baseElement } = render(
-      <CropPanel image={mockImage as unknown as SVGImageElement} onClose={mockOnClose} src="mock-src" />,
-    );
+    const { baseElement } = render(<CropPanel image={image} onClose={mockOnClose} src="mock-src" />);
 
     await waitFor(() => {
-      mockImage.getAttribute.mockReturnValueOnce('true');
       expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(1);
       expect(mockOpenNonstopProgress).toHaveBeenLastCalledWith({
         id: 'photo-edit-processing',
@@ -157,44 +137,10 @@ describe('test CropPanel', () => {
       originalHeight: 200,
       originalWidth: 200,
     });
-    mockImage.getAttribute.mockReset();
-    mockImage.getAttribute.mockImplementation((key) => {
-      if (key === 'data-shading') {
-        return 'true';
-      }
-
-      if (key === 'data-threshold') {
-        return '125';
-      }
-
-      if (key === 'data-fullcolor') {
-        return '1';
-      }
-
-      if (key === 'width') {
-        return '200';
-      }
-
-      if (key === 'height') {
-        return '200';
-      }
-
-      if (key === 'x') {
-        return '100';
-      }
-
-      if (key === 'y') {
-        return '100';
-      }
-
-      return undefined;
-    });
-
+    image.setAttribute('data-fullcolor', '1');
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-1');
 
-    const { baseElement } = render(
-      <CropPanel image={mockImage as unknown as SVGImageElement} onClose={mockOnClose} src="mock-src" />,
-    );
+    const { baseElement } = render(<CropPanel image={image} onClose={mockOnClose} src="mock-src" />);
 
     await waitFor(() => {
       expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(1);
@@ -227,9 +173,7 @@ describe('test CropPanel', () => {
     });
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-1');
 
-    const { baseElement } = render(
-      <CropPanel image={mockImage as unknown as SVGImageElement} onClose={mockOnClose} src="mock-src" />,
-    );
+    const { baseElement } = render(<CropPanel image={image} onClose={mockOnClose} src="mock-src" />);
 
     await waitFor(() => {
       expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(1);
@@ -258,14 +202,13 @@ describe('test CropPanel', () => {
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-1').mockResolvedValueOnce('mock-base64-2');
 
     const { baseElement, getByText, unmount } = render(
-      <CropPanel image={mockImage as unknown as SVGImageElement} onClose={mockOnClose} src="mock-src" />,
+      <CropPanel image={image} onClose={mockOnClose} src="mock-src" />,
     );
 
     await waitFor(() => {
       expect(mockPopById).toHaveBeenCalledTimes(1);
       expect(mockPopById).toHaveBeenLastCalledWith('photo-edit-processing');
     });
-    await new Promise((r) => setTimeout(r));
 
     const mockCropperInstance = {
       destroy: jest.fn(),
@@ -275,7 +218,7 @@ describe('test CropPanel', () => {
     mockCropper.mockImplementation(() => mockCropperInstance);
 
     // apply
-    const img = baseElement.querySelector('img');
+    const img = await getLoadedPreview(baseElement);
 
     fireEvent.load(img);
     expect(mockCropper).toHaveBeenCalledTimes(1);
@@ -302,10 +245,8 @@ describe('test CropPanel', () => {
     mockCropperInstance.getData.mockReturnValue({ height: 80, width: 80, x: 10, y: 10 });
     act(() => mockCropper.mock.lastCall[1].cropend());
     mockCropImage.mockResolvedValueOnce('mock-url-2');
-    await act(async () => {
-      fireEvent.click(getByText('Crop and Continue'));
-      await new Promise((r) => setTimeout(r));
-    });
+    fireEvent.click(getByText('Crop and Continue'));
+    await waitFor(() => expect(img).toHaveAttribute('src', 'mock-base64-2'));
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(2);
     expect(mockCropImage).toHaveBeenCalledTimes(1);
     expect(mockCropImage).toHaveBeenLastCalledWith('mock-url-1', 10, 10, 80, 80);
@@ -336,17 +277,15 @@ describe('test CropPanel', () => {
     mockCropperInstance.getData.mockReturnValue({ height: 60, width: 60, x: 10, y: 10 });
     mockCropImage.mockResolvedValueOnce('mock-url-3');
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-3');
-    await act(async () => {
-      fireEvent.click(getByText('OK'));
-      await new Promise((r) => setTimeout(r));
-    });
+    fireEvent.click(getByText('OK'));
+    await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(3);
     expect(mockCropImage).toHaveBeenCalledTimes(2);
     expect(mockCropImage).toHaveBeenLastCalledWith('mock-src', 40, 40, 120, 120);
     expect(mockCalculateBase64).toHaveBeenCalledTimes(3);
     expect(mockCalculateBase64).toHaveBeenLastCalledWith('mock-url-3', true, 125, false);
     expect(mockHandleFinish).toHaveBeenCalledTimes(1);
-    expect(mockHandleFinish).toHaveBeenLastCalledWith(mockImage, 'mock-url-3', 'mock-base64-3', {
+    expect(mockHandleFinish).toHaveBeenLastCalledWith(image, 'mock-url-3', 'mock-base64-3', {
       height: 120,
       width: 120,
       x: 140,
@@ -370,14 +309,13 @@ describe('test CropPanel', () => {
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-1').mockResolvedValueOnce('mock-base64-2');
 
     const { baseElement, getByText, unmount } = render(
-      <CropPanel image={mockImage as unknown as SVGImageElement} onClose={mockOnClose} src="mock-src" />,
+      <CropPanel image={image} onClose={mockOnClose} src="mock-src" />,
     );
 
     await waitFor(() => {
       expect(mockPopById).toHaveBeenCalledTimes(1);
       expect(mockPopById).toHaveBeenLastCalledWith('photo-edit-processing');
     });
-    await new Promise((r) => setTimeout(r));
 
     const mockCropperInstance = {
       destroy: jest.fn(),
@@ -387,7 +325,7 @@ describe('test CropPanel', () => {
     mockCropper.mockImplementation(() => mockCropperInstance);
 
     // apply
-    const img = baseElement.querySelector('img');
+    const img = await getLoadedPreview(baseElement);
 
     fireEvent.load(img);
     expect(mockCropper).toHaveBeenCalledTimes(1);
@@ -414,10 +352,8 @@ describe('test CropPanel', () => {
     mockCropperInstance.getData.mockReturnValue({ height: 80, width: 80, x: 10, y: 10 });
     act(() => mockCropper.mock.lastCall[1].cropend());
     mockCropImage.mockResolvedValueOnce('mock-url-2');
-    await act(async () => {
-      fireEvent.click(getByText('Crop and Continue'));
-      await new Promise((r) => setTimeout(r));
-    });
+    fireEvent.click(getByText('Crop and Continue'));
+    await waitFor(() => expect(img).toHaveAttribute('src', 'mock-base64-2'));
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(2);
     expect(mockCropImage).toHaveBeenCalledTimes(1);
     expect(mockCropImage).toHaveBeenLastCalledWith('mock-url-1', 10, 10, 80, 80);
@@ -427,10 +363,8 @@ describe('test CropPanel', () => {
 
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-1');
     expect(mockRevokeObjectURL).not.toHaveBeenCalled();
-    await act(async () => {
-      fireEvent.click(getByText('Undo Crop'));
-      await new Promise((r) => setTimeout(r));
-    });
+    fireEvent.click(getByText('Undo Crop'));
+    await waitFor(() => expect(img).toHaveAttribute('src', 'mock-base64-1'));
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(3);
     expect(mockRevokeObjectURL).toHaveBeenCalledTimes(1);
     expect(mockRevokeObjectURL).toHaveBeenLastCalledWith('mock-url-2');
@@ -455,14 +389,13 @@ describe('test CropPanel', () => {
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-1').mockResolvedValueOnce('mock-base64-2');
 
     const { baseElement, getByText, unmount } = render(
-      <CropPanel image={mockImage as unknown as SVGImageElement} onClose={mockOnClose} src="mock-src" />,
+      <CropPanel image={image} onClose={mockOnClose} src="mock-src" />,
     );
 
     await waitFor(() => {
       expect(mockPopById).toHaveBeenCalledTimes(1);
       expect(mockPopById).toHaveBeenLastCalledWith('photo-edit-processing');
     });
-    await new Promise((r) => setTimeout(r));
 
     const mockCropperInstance = {
       destroy: jest.fn(),
@@ -471,7 +404,7 @@ describe('test CropPanel', () => {
 
     mockCropper.mockImplementation(() => mockCropperInstance);
 
-    const img = baseElement.querySelector('img');
+    const img = await getLoadedPreview(baseElement);
 
     fireEvent.load(img);
     expect(mockCropper).toHaveBeenCalledTimes(1);
@@ -488,7 +421,7 @@ describe('test CropPanel', () => {
     );
     expect(mockCropperInstance.destroy).not.toHaveBeenCalled();
 
-    const ratioSelect = baseElement.querySelector('.ant-select-selector');
+    const ratioSelect = queryRequired(baseElement, '.ant-select-selector');
 
     expect(ratioSelect).toHaveTextContent('Free');
     fireEvent.mouseDown(ratioSelect);
@@ -527,33 +460,21 @@ describe('test CropPanel', () => {
   });
 
   const setupLoadedPanel = async (elemWidth = '200', elemHeight = '200') => {
-    mockImage.getAttribute.mockImplementation((key) => {
-      if (key === 'data-shading') return 'true';
-
-      if (key === 'data-threshold') return '125';
-
-      if (key === 'width') return elemWidth;
-
-      if (key === 'height') return elemHeight;
-
-      if (key === 'x' || key === 'y') return '0';
-
-      return null;
-    });
+    image.setAttribute('width', elemWidth);
+    image.setAttribute('height', elemHeight);
+    image.setAttribute('x', '0');
+    image.setAttribute('y', '0');
     mockCalculateBase64.mockResolvedValueOnce('mock-base64-1').mockResolvedValueOnce('mock-base64-2');
 
-    const rendered = render(
-      <CropPanel image={mockImage as unknown as SVGImageElement} onClose={mockOnClose} src="mock-src" />,
-    );
+    const rendered = render(<CropPanel image={image} onClose={mockOnClose} src="mock-src" />);
 
     await waitFor(() => expect(mockPopById).toHaveBeenCalledTimes(1));
-    await new Promise((r) => setTimeout(r));
 
     const mockCropperInstance = { destroy: jest.fn(), getData: jest.fn() };
 
     mockCropper.mockImplementation(() => mockCropperInstance);
 
-    const img = rendered.baseElement.querySelector('img');
+    const img = await getLoadedPreview(rendered.baseElement);
 
     fireEvent.load(img);
 
@@ -568,7 +489,7 @@ describe('test CropPanel', () => {
       originalWidth: 200,
     });
 
-    const { baseElement, getByRole, getByText, img, mockCropperInstance } = await setupLoadedPanel();
+    const { getByRole, getByText, img, mockCropperInstance } = await setupLoadedPanel();
     const naturalWidth = jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(100);
     const naturalHeight = jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(100);
 
@@ -580,7 +501,7 @@ describe('test CropPanel', () => {
     naturalWidth.mockReturnValue(80);
     naturalHeight.mockReturnValue(80);
     fireEvent.load(img);
-    fireEvent.mouseDown(baseElement.querySelector('.ant-select-selector'));
+    fireEvent.mouseDown(getByRole('combobox', { name: 'Aspect Ratio' }));
     fireEvent.click(getByText('4:3'));
 
     const box = { height: 30.375, width: 40.5, x: 11.25, y: 8.5 };
@@ -615,10 +536,10 @@ describe('test CropPanel', () => {
 
     const { baseElement, getByRole, getByText } = await setupLoadedPanel();
     const topButtons = baseElement.querySelector('.top-buttons');
-    const footer = baseElement.querySelector('.ant-modal-footer');
+    const footer = queryRequired(baseElement, '.ant-modal-footer');
 
     expect(topButtons).toHaveTextContent('Undo CropCrop and Continue');
-    expect(topButtons.nextElementSibling.querySelector('img')).toBeInTheDocument();
+    expect(baseElement.querySelector('.top-buttons + .stage img')).toBeInTheDocument();
     expect(Array.from(footer.querySelectorAll('button')).map((btn) => btn.textContent)).toEqual(['Cancel', 'OK']);
     expect(getByRole('button', { name: 'Undo Crop' })).toBeDisabled();
     // the whole image is selected until the box changes
@@ -641,7 +562,7 @@ describe('test CropPanel', () => {
     jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(100);
     jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(100);
 
-    const ratioSelect = baseElement.querySelector('.ant-select-selector');
+    const ratioSelect = queryRequired(baseElement, '.ant-select-selector');
 
     fireEvent.mouseDown(ratioSelect);
     fireEvent.click(getByText('4:3'));
@@ -652,10 +573,8 @@ describe('test CropPanel', () => {
     expect(getByRole('button', { name: 'Crop and Continue' })).toBeEnabled();
 
     mockCropImage.mockResolvedValueOnce('mock-url-2');
-    await act(async () => {
-      fireEvent.click(getByRole('button', { name: 'Crop and Continue' }));
-      await new Promise((r) => setTimeout(r));
-    });
+    fireEvent.click(getByRole('button', { name: 'Crop and Continue' }));
+    await waitFor(() => expect(img).toHaveAttribute('src', 'mock-base64-2'));
     expect(mockCropImage).toHaveBeenLastCalledWith('mock-url-1', 10, 20, 80, 60);
     expect(ratioSelect).toHaveTextContent('Free');
     expect(getByRole('button', { name: 'Undo Crop' })).toBeEnabled();
@@ -680,11 +599,8 @@ describe('test CropPanel', () => {
     act(() => mockCropper.mock.lastCall[1].cropend());
     mockCropImage.mockRejectedValueOnce(new Error('failed'));
     jest.spyOn(console, 'error').mockImplementationOnce(() => {});
-    await act(async () => {
-      fireEvent.click(getByRole('button', { name: 'Crop and Continue' }));
-      await new Promise((r) => setTimeout(r));
-    });
-    expect(mockPopById).toHaveBeenCalledTimes(2);
+    fireEvent.click(getByRole('button', { name: 'Crop and Continue' }));
+    await waitFor(() => expect(mockPopById).toHaveBeenCalledTimes(2));
     expect(getByRole('button', { name: 'Undo Crop' })).toBeDisabled();
     expect(getByRole('button', { name: 'Crop and Continue' })).toBeEnabled();
   });

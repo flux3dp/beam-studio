@@ -1,14 +1,14 @@
 import React, { forwardRef } from 'react';
 
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import presets from '@core/app/constants/presets';
+import i18n from '@core/helpers/i18n';
 import * as presetHelper from '@core/helpers/presets/preset-helper';
 import type { Preset } from '@core/interfaces/ILayerConfig';
 
 import PresetsManagementPanel from './PresetsManagementPanel';
-import i18n from '@mocks/@core/helpers/i18n';
 
 const mockPopUp = jest.fn();
 const mockPopUpError = jest.fn();
@@ -161,15 +161,15 @@ describe('test PresetsManagementPanel', () => {
       <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
     );
 
-    const powerInput = getByTestId('power') as HTMLInputElement;
+    const powerInput = getByTestId('power');
 
     fireEvent.change(powerInput, { target: { value: '10' } });
-    expect(powerInput.value).toBe('10');
+    expect(powerInput).toHaveValue('10');
 
-    const speedInput = getByTestId('speed') as HTMLInputElement;
+    const speedInput = getByTestId('speed');
 
     fireEvent.change(speedInput, { target: { value: '20' } });
-    expect(speedInput.value).toBe('20');
+    expect(speedInput).toHaveValue('20');
   });
 
   it('should render correctly with print module', () => {
@@ -191,7 +191,7 @@ describe('test PresetsManagementPanel', () => {
 
     mockUseWorkarea.mockReturnValue('ado1');
 
-    const { baseElement } = render(
+    const { findByText, getByTitle } = render(
       <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
     );
 
@@ -201,11 +201,9 @@ describe('test PresetsManagementPanel', () => {
       { key: 'key2', module: LayerModule.LASER_20W_DIODE, name: 'name2' },
       { key: 'key3', module: LayerModule.LASER_20W_DIODE, name: 'name3' },
     ]);
-    fireEvent.click(baseElement.querySelector('button[title="Import"]'));
+    fireEvent.click(getByTitle('Import'));
     expect(mockImportPresets).toHaveBeenCalledTimes(1);
-    await waitFor(async () => {
-      expect(baseElement.querySelector('#key3')).toBeTruthy();
-    });
+    expect(await findByText('name3')).toHaveAttribute('id', 'key3');
   });
 
   test('export', () => {
@@ -218,17 +216,17 @@ describe('test PresetsManagementPanel', () => {
 
     mockUseWorkarea.mockReturnValue('ado1');
 
-    const { baseElement, getByTestId } = render(
+    const { getByTestId, getByTitle } = render(
       <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
     );
 
-    mockExportPresets.mockReturnValue(null);
+    mockExportPresets.mockResolvedValue(undefined);
 
-    const powerInput = getByTestId('power') as HTMLInputElement;
+    const powerInput = getByTestId('power');
 
     fireEvent.change(powerInput, { target: { value: '10' } });
-    expect(powerInput.value).toBe('10');
-    fireEvent.click(baseElement.querySelector('button[title="Export"]'));
+    expect(powerInput).toHaveValue('10');
+    fireEvent.click(getByTitle('Export'));
     expect(mockExportPresets).toHaveBeenCalledTimes(1);
     expect(mockExportPresets).toHaveBeenLastCalledWith([
       { key: 'key1', module: LayerModule.LASER_20W_DIODE, name: 'name1', power: 10 },
@@ -261,14 +259,14 @@ describe('test PresetsManagementPanel', () => {
 
     mockUseWorkarea.mockReturnValue('ado1');
 
-    const { baseElement, getByTestId } = render(
+    const { getByRole, getByTestId } = render(
       <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
     );
-    const powerInput = getByTestId('power') as HTMLInputElement;
+    const powerInput = getByTestId('power');
 
     fireEvent.change(powerInput, { target: { value: '10' } });
-    expect(powerInput.value).toBe('10');
-    fireEvent.click(baseElement.querySelector('#footer-save'));
+    expect(powerInput).toHaveValue('10');
+    fireEvent.click(getByRole('button', { name: 'handleSave' }));
     expect(mockSavePresetList).toHaveBeenCalledTimes(1);
     expect(mockSavePresetList).toHaveBeenLastCalledWith([
       { key: 'key1', module: LayerModule.LASER_20W_DIODE, name: 'name1', power: 10 },
@@ -289,11 +287,11 @@ describe('test PresetsManagementPanel', () => {
     mockUseWorkarea.mockReturnValue('ado1');
     mockPopUp.mockImplementation(({ onConfirm }) => onConfirm());
 
-    const { baseElement } = render(
+    const { getByRole } = render(
       <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
     );
 
-    fireEvent.click(baseElement.querySelector('#footer-reset'));
+    fireEvent.click(getByRole('button', { name: 'handleReset' }));
     expect(mockPopUp).toHaveBeenCalledTimes(1);
     expect(mockPopUp).toHaveBeenLastCalledWith({
       buttonType: 'CONFIRM_CANCEL',
@@ -309,11 +307,11 @@ describe('test PresetsManagementPanel', () => {
   test('close', () => {
     mockUseWorkarea.mockReturnValue('ado1');
 
-    const { baseElement } = render(
+    const { getByRole } = render(
       <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
     );
 
-    fireEvent.click(baseElement.querySelector('#footer-close'));
+    fireEvent.click(getByRole('button', { name: 'onClose' }));
     expect(mockPostPresetChange).not.toHaveBeenCalled();
     expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
@@ -348,25 +346,25 @@ describe('test PresetsManagementPanel', () => {
     });
 
     test('explain read-only state and offer duplicate', () => {
-      const { baseElement, getByTestId, getByText, queryByTestId, queryByText } = render(
+      const { getByRole, getByTestId, getByText, queryByTestId, queryByText } = render(
         <PresetsManagementPanel currentModule={LayerModule.LASER_UNIVERSAL} onClose={mockOnClose} />,
       );
 
       const text = getByText(readOnlyText);
 
       expect(getByTestId('duplicate')).toHaveTextContent(tManagement.duplicate_as_custom);
-      expect(baseElement.querySelector('[role="group"]')).toHaveAttribute('aria-describedby', text.id);
+      expect(getByRole('group')).toHaveAttribute('aria-describedby', text.id);
 
       // the diode preset keeps the explanation but cannot be copied
-      fireEvent.click(baseElement.querySelector('#stainless_steel_bw_engraving_diode'));
+      fireEvent.click(getByText('Metal - Engraving (Diode)'));
       expect(getByText(readOnlyText)).toBeInTheDocument();
       expect(queryByTestId('duplicate')).not.toBeInTheDocument();
 
       // a custom preset has neither
-      fireEvent.click(baseElement.querySelector('#custom1'));
+      fireEvent.click(getByText('custom1'));
       expect(queryByText(readOnlyText)).not.toBeInTheDocument();
       expect(queryByTestId('duplicate')).not.toBeInTheDocument();
-      expect(baseElement.querySelector('[role="group"]')).not.toHaveAttribute('aria-describedby');
+      expect(getByRole('group')).not.toHaveAttribute('aria-describedby');
     });
 
     test('duplicate rejects blank and used names', () => {
@@ -395,7 +393,7 @@ describe('test PresetsManagementPanel', () => {
 
     test('duplicate copies the displayed values into an editable custom preset', async () => {
       const mockSavePresetList = jest.spyOn(presetHelper, 'savePresetList');
-      const { baseElement, getByTestId, queryByText } = render(
+      const { findByText, getByRole, getByTestId, queryByText } = render(
         <PresetsManagementPanel currentModule={LayerModule.LASER_UNIVERSAL} onClose={mockOnClose} />,
       );
 
@@ -404,19 +402,18 @@ describe('test PresetsManagementPanel', () => {
       const { onYes } = mockPromptDialog.mock.calls[0][0];
 
       expect(onYes('  my copy ')).toBe(true);
-      await waitFor(() => expect(baseElement.querySelector('#my\\ copy')).toBeTruthy());
-      expect(baseElement.querySelector('#my\\ copy')).toHaveAttribute('data-selected', 'true');
+      expect(await findByText('my copy', { selector: '[data-selected]' })).toHaveAttribute('data-selected', 'true');
       expect(queryByText(i18n.lang.beambox.right_panel.laser_panel.do_not_adjust_default_para)).toBeNull();
       // the fbm1 values of pre1, without the built-in identity
       expect(queryByText(`preset: ${JSON.stringify({ name: 'my copy', power: 30, speed: 30 })}`)).toBeTruthy();
 
-      const powerInput = getByTestId('power') as HTMLInputElement;
+      const powerInput = getByTestId('power');
 
       fireEvent.change(powerInput, { target: { value: '30' } });
-      expect(powerInput.value).toBe('30');
+      expect(powerInput).toHaveValue('30');
       // nothing is stored until Save and Exit
       expect(mockSavePresetList).not.toHaveBeenCalled();
-      fireEvent.click(baseElement.querySelector('#footer-save'));
+      fireEvent.click(getByRole('button', { name: 'handleSave' }));
       expect(mockSavePresetList).toHaveBeenLastCalledWith([...builtIns(), { name: 'my copy', power: 30, speed: 30 }]);
     });
 
@@ -455,12 +452,12 @@ describe('test PresetsManagementPanel', () => {
 
     test('an edit asks before Cancel drops it', () => {
       const mockSavePresetList = jest.spyOn(presetHelper, 'savePresetList');
-      const { baseElement, getByTestId } = render(
+      const { getByRole, getByTestId } = render(
         <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
       );
 
       fireEvent.change(getByTestId('power'), { target: { value: '10' } });
-      fireEvent.click(baseElement.querySelector('#footer-close'));
+      fireEvent.click(getByRole('button', { name: 'onClose' }));
       expect(mockOnClose).not.toHaveBeenCalled();
       expect(mockPopUp).toHaveBeenCalledTimes(1);
       expect(mockPopUp).toHaveBeenLastCalledWith({
@@ -477,10 +474,10 @@ describe('test PresetsManagementPanel', () => {
 
       callbacks[1]();
       expect(mockOnClose).not.toHaveBeenCalled();
-      expect((getByTestId('power') as HTMLInputElement).value).toBe('10');
+      expect(getByTestId('power')).toHaveValue('10');
 
       // the close button asks too; Discard closes without saving
-      fireEvent.click(baseElement.querySelector('.ant-modal-close'));
+      fireEvent.click(getByRole('button', { name: 'Close' }));
       expect(mockPopUp).toHaveBeenCalledTimes(2);
       mockPopUp.mock.calls[1][0].callbacks[0]();
       expect(mockOnClose).toHaveBeenCalledTimes(1);
@@ -488,30 +485,30 @@ describe('test PresetsManagementPanel', () => {
     });
 
     test('a reverted edit closes directly', () => {
-      const { baseElement, getByTestId } = render(
+      const { getByRole, getByTestId } = render(
         <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
       );
 
       fireEvent.change(getByTestId('power'), { target: { value: '10' } });
       fireEvent.change(getByTestId('power'), { target: { value: '15' } });
       // back to the stored value: nothing to lose
-      fireEvent.click(baseElement.querySelector('#footer-close'));
+      fireEvent.click(getByRole('button', { name: 'onClose' }));
       expect(mockPopUp).not.toHaveBeenCalled();
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
 
     test('the eye counts, unless toggled back', () => {
-      const { baseElement } = render(
+      const { getByRole, getByText } = render(
         <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
       );
 
-      fireEvent.click(baseElement.querySelector('#name2 #hide'));
-      fireEvent.click(baseElement.querySelector('#footer-close'));
+      fireEvent.click(within(getByText('name2')).getByRole('button', { name: 'hide' }));
+      fireEvent.click(getByRole('button', { name: 'onClose' }));
       expect(mockPopUp).toHaveBeenCalledTimes(1);
       expect(mockOnClose).not.toHaveBeenCalled();
 
-      fireEvent.click(baseElement.querySelector('#name2 #hide'));
-      fireEvent.click(baseElement.querySelector('#footer-close'));
+      fireEvent.click(within(getByText('name2')).getByRole('button', { name: 'hide' }));
+      fireEvent.click(getByRole('button', { name: 'onClose' }));
       expect(mockPopUp).toHaveBeenCalledTimes(1);
       expect(mockOnClose).toHaveBeenCalledTimes(1);
       // the draft did not touch the stored list
@@ -519,23 +516,23 @@ describe('test PresetsManagementPanel', () => {
     });
 
     test('selecting and deleting', () => {
-      const { baseElement, getByText } = render(
+      const { getByRole, getByText } = render(
         <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
       );
 
-      fireEvent.click(baseElement.querySelector('#name2'));
-      fireEvent.click(baseElement.querySelector('#footer-close'));
+      fireEvent.click(getByText('name2'));
+      fireEvent.click(getByRole('button', { name: 'onClose' }));
       expect(mockPopUp).not.toHaveBeenCalled();
       expect(mockOnClose).toHaveBeenCalledTimes(1);
 
       fireEvent.click(getByText('Delete'));
-      fireEvent.click(baseElement.querySelector('#footer-close'));
+      fireEvent.click(getByRole('button', { name: 'onClose' }));
       expect(mockPopUp).toHaveBeenCalledTimes(1);
     });
 
     test('Import sets a new baseline', async () => {
       const mockImportPresets = jest.spyOn(presetHelper, 'importPresets').mockResolvedValue(true);
-      const { baseElement, getByTestId } = render(
+      const { findByText, getByRole, getByTestId, getByTitle } = render(
         <PresetsManagementPanel currentModule={LayerModule.LASER_20W_DIODE} onClose={mockOnClose} />,
       );
 
@@ -543,10 +540,10 @@ describe('test PresetsManagementPanel', () => {
       jest
         .spyOn(presetHelper, 'getAllPresets')
         .mockReturnValue([...customs(), { module: LayerModule.LASER_20W_DIODE, name: 'name3' }]);
-      fireEvent.click(baseElement.querySelector('button[title="Import"]'));
+      fireEvent.click(getByTitle('Import'));
       expect(mockImportPresets).toHaveBeenCalledTimes(1);
-      await waitFor(() => expect(baseElement.querySelector('#name3')).toBeTruthy());
-      fireEvent.click(baseElement.querySelector('#footer-close'));
+      expect(await findByText('name3')).toBeInTheDocument();
+      fireEvent.click(getByRole('button', { name: 'onClose' }));
       expect(mockPopUp).not.toHaveBeenCalled();
       expect(mockOnClose).toHaveBeenCalledTimes(1);
     });

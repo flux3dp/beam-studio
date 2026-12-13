@@ -39,8 +39,8 @@ describe('test UnitInput', () => {
   });
 
   test('onChange without fireOnChage', () => {
-    const { container } = render(<UnitInput id="test" onChange={mockOnChange} value={0} />);
-    const input = container.querySelector('input');
+    const { getByRole } = render(<UnitInput id="test" onChange={mockOnChange} value={0} />);
+    const input = getByRole('spinbutton');
 
     fireEvent.change(input, { target: { value: '1' } });
     expect(mockOnChange).not.toHaveBeenCalled();
@@ -50,8 +50,8 @@ describe('test UnitInput', () => {
   });
 
   test('onChange with fireOnChage', () => {
-    const { container } = render(<UnitInput fireOnChange id="test" onChange={mockOnChange} value={0} />);
-    const input = container.querySelector('input');
+    const { getByRole } = render(<UnitInput fireOnChange id="test" onChange={mockOnChange} value={0} />);
+    const input = getByRole('spinbutton');
 
     fireEvent.change(input, { target: { value: '1' } });
     expect(mockOnChange).toHaveBeenCalledTimes(1);
@@ -59,8 +59,8 @@ describe('test UnitInput', () => {
   });
 
   test('inch conversion', () => {
-    const { container } = render(<UnitInput id="test" isInch onChange={mockOnChange} precision={0} value={25.4} />);
-    const input = container.querySelector('input');
+    const { getByRole } = render(<UnitInput id="test" isInch onChange={mockOnChange} precision={0} value={25.4} />);
+    const input = getByRole('spinbutton');
 
     expect(input).toHaveValue('1');
     fireEvent.change(input, { target: { value: '2' } });
@@ -103,8 +103,8 @@ describe('test UnitInput', () => {
   });
 
   test('clip min', () => {
-    const { container } = render(<UnitInput clipValue id="test" min={10} onChange={mockOnChange} value={0} />);
-    const input = container.querySelector('input');
+    const { getByRole } = render(<UnitInput clipValue id="test" min={10} onChange={mockOnChange} value={0} />);
+    const input = getByRole('spinbutton');
 
     fireEvent.change(input, { target: { value: '1' } });
     fireEvent.blur(input);
@@ -113,8 +113,8 @@ describe('test UnitInput', () => {
   });
 
   test('clip max', () => {
-    const { container } = render(<UnitInput clipValue id="test" max={10} onChange={mockOnChange} value={0} />);
-    const input = container.querySelector('input');
+    const { getByRole } = render(<UnitInput clipValue id="test" max={10} onChange={mockOnChange} value={0} />);
+    const input = getByRole('spinbutton');
 
     fireEvent.change(input, { target: { value: '11' } });
     fireEvent.blur(input);
@@ -124,8 +124,8 @@ describe('test UnitInput', () => {
 
   describe('allowExpression', () => {
     test('evaluates arithmetic on Enter', () => {
-      const { container } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={0} />);
-      const input = container.querySelector('input');
+      const { getByRole } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={0} />);
+      const input = getByRole('spinbutton');
 
       fireEvent.change(input, { target: { value: '50+10' } });
       fireEvent.keyDown(input, { key: 'Enter' });
@@ -134,10 +134,10 @@ describe('test UnitInput', () => {
     });
 
     test('evaluates in the displayed unit, then converts inches to mm', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput allowExpression id="test" isInch onChange={mockOnChange} precision={0} value={25.4} />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       fireEvent.change(input, { target: { value: '1+1' } });
       fireEvent.blur(input);
@@ -146,8 +146,8 @@ describe('test UnitInput', () => {
     });
 
     test('clips the result to min and max', () => {
-      const { container } = render(<UnitInput allowExpression id="test" max={100} onChange={mockOnChange} value={0} />);
-      const input = container.querySelector('input');
+      const { getByRole } = render(<UnitInput allowExpression id="test" max={100} onChange={mockOnChange} value={0} />);
+      const input = getByRole('spinbutton');
 
       fireEvent.change(input, { target: { value: '60*2' } });
       fireEvent.blur(input);
@@ -155,8 +155,8 @@ describe('test UnitInput', () => {
     });
 
     test('a number with a unit written after it reads as the number, as without expressions', () => {
-      const { container } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={0} />);
-      const input = container.querySelector('input');
+      const { getByRole } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={0} />);
+      const input = getByRole('spinbutton');
 
       fireEvent.change(input, { target: { value: '100mm' } });
       fireEvent.keyDown(input, { key: 'Enter' });
@@ -165,8 +165,8 @@ describe('test UnitInput', () => {
     });
 
     test('invalid input restores the previous value without onChange', () => {
-      const { container } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={10} />);
-      const input = container.querySelector('input');
+      const { getByRole } = render(<UnitInput allowExpression id="test" onChange={mockOnChange} value={10} />);
+      const input = getByRole('spinbutton');
 
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: '5/0' } });
@@ -176,8 +176,8 @@ describe('test UnitInput', () => {
     });
 
     test('is off by default: only the leading number is read', () => {
-      const { container } = render(<UnitInput id="test" onChange={mockOnChange} value={0} />);
-      const input = container.querySelector('input');
+      const { getByRole } = render(<UnitInput id="test" onChange={mockOnChange} value={0} />);
+      const input = getByRole('spinbutton');
 
       fireEvent.change(input, { target: { value: '50+10' } });
       fireEvent.keyDown(input, { key: 'Enter' });
@@ -191,8 +191,8 @@ describe('test UnitInput', () => {
     beforeEach(() => mockOnOutOfRange.mockClear());
 
     test('without the props an untouched blur still commits the shown value, as before', () => {
-      const { container } = render(<UnitInput id="test" max={100} onChange={mockOnChange} value={5} />);
-      const input = container.querySelector('input');
+      const { getByRole } = render(<UnitInput id="test" max={100} onChange={mockOnChange} value={5} />);
+      const input = getByRole('spinbutton');
 
       fireEvent.focus(input);
       fireEvent.blur(input);
@@ -201,10 +201,10 @@ describe('test UnitInput', () => {
     });
 
     test('clamp: commits the bound and reports it once for Enter then blur', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput id="test" max={100} onChange={mockOnChange} onOutOfRange={mockOnOutOfRange} value={50} />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       fireEvent.change(input, { target: { value: '120' } });
       fireEvent.keyDown(input, { key: 'Enter' });
@@ -216,10 +216,10 @@ describe('test UnitInput', () => {
     });
 
     test('clamp: reports the minimum even when the value already sits on it', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput id="test" min={1} onChange={mockOnChange} onOutOfRange={mockOnOutOfRange} value={1} />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: '0' } });
@@ -228,7 +228,7 @@ describe('test UnitInput', () => {
     });
 
     test('reject: commits nothing, shows the previous value and reports once', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput
           id="test"
           max={100}
@@ -238,7 +238,7 @@ describe('test UnitInput', () => {
           value={25}
         />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: '250' } });
@@ -251,7 +251,7 @@ describe('test UnitInput', () => {
     });
 
     test('reject: a value inside the range is committed silently', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput
           id="test"
           max={100}
@@ -261,7 +261,7 @@ describe('test UnitInput', () => {
           value={25}
         />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       fireEvent.change(input, { target: { value: '60' } });
       fireEvent.blur(input);
@@ -270,10 +270,10 @@ describe('test UnitInput', () => {
     });
 
     test('text that is not a number keeps the previous value and reports invalid', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput id="test" max={100} onChange={mockOnChange} onOutOfRange={mockOnOutOfRange} value={10} />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       fireEvent.focus(input);
       fireEvent.change(input, { target: { value: 'abc' } });
@@ -284,10 +284,10 @@ describe('test UnitInput', () => {
     });
 
     test('an untouched field commits and reports nothing', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput id="test" max={100} onChange={mockOnChange} onOutOfRange={mockOnOutOfRange} value={5} />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       fireEvent.focus(input);
       fireEvent.keyDown(input, { key: 'Enter' });
@@ -297,7 +297,7 @@ describe('test UnitInput', () => {
     });
 
     test('compares as displayed: the shown inch bound is inside the range', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput
           id="test"
           isInch
@@ -308,7 +308,7 @@ describe('test UnitInput', () => {
           value={254}
         />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       // 400 mm/s shows as 15.75 in/s, which is 400.05 mm/s
       fireEvent.change(input, { target: { value: '15.75' } });
@@ -318,7 +318,7 @@ describe('test UnitInput', () => {
     });
 
     test('checks the result of an expression', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput
           allowExpression
           id="test"
@@ -329,7 +329,7 @@ describe('test UnitInput', () => {
           value={10}
         />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       fireEvent.change(input, { target: { value: '60*2' } });
       fireEvent.blur(input);
@@ -339,10 +339,10 @@ describe('test UnitInput', () => {
   });
   describe('displayMultiValue with the range props (opt-in)', () => {
     test('a typed value equal to the hidden one is still applied, also after an earlier commit', () => {
-      const { container, rerender } = render(
+      const { getByRole, rerender } = render(
         <UnitInput displayMultiValue id="test" max={100} onChange={mockOnChange} onOutOfRange={jest.fn()} value={15} />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       expect(input).toHaveValue('-');
       fireEvent.change(input, { target: { value: '15' } });
@@ -360,10 +360,10 @@ describe('test UnitInput', () => {
     });
 
     test('arrow keys do nothing on a mixed field', () => {
-      const { container } = render(
+      const { getByRole } = render(
         <UnitInput displayMultiValue id="test" max={100} onChange={mockOnChange} onOutOfRange={jest.fn()} value={15} />,
       );
-      const input = container.querySelector('input');
+      const input = getByRole('spinbutton');
 
       fireEvent.keyDown(input, { key: 'ArrowUp' });
       fireEvent.blur(input);
@@ -372,8 +372,8 @@ describe('test UnitInput', () => {
     });
 
     test('without the range props, arrow keys on a mixed field step as before', () => {
-      const { container } = render(<UnitInput displayMultiValue id="test" onChange={mockOnChange} value={15} />);
-      const input = container.querySelector('input');
+      const { getByRole } = render(<UnitInput displayMultiValue id="test" onChange={mockOnChange} value={15} />);
+      const input = getByRole('spinbutton');
 
       fireEvent.keyDown(input, { key: 'ArrowUp' });
       expect(mockOnChange).toHaveBeenCalledWith(16);

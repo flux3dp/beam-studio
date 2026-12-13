@@ -20,7 +20,7 @@ describe('test SettingUnitInput', () => {
   });
 
   test('shows the allowed range under the field and describes the field with it', () => {
-    const { container, getByText } = render(
+    const { getByRole, getByText } = render(
       <SettingUnitInput
         aria-describedby="row-description"
         fieldLabel="Loop Compensation"
@@ -33,9 +33,10 @@ describe('test SettingUnitInput', () => {
       />,
     );
     // the range itself is one unbreakable piece, so "mm" never ends up alone on a line
-    const range = getByText('0–20 mm').parentElement;
-    const input = container.querySelector('input');
+    const range = getByText('Allowed range:');
+    const input = getByRole('spinbutton');
 
+    expect(range).toContainElement(getByText('0–20 mm'));
     expect(range).toHaveTextContent('Allowed range: 0–20 mm');
     expect(input).toHaveAttribute('aria-describedby', `row-description ${range.id}`);
     expect(input).toHaveAttribute('aria-label', 'Loop Compensation');
@@ -67,7 +68,7 @@ describe('test SettingUnitInput', () => {
   });
 
   test('says what a typed value was corrected to, until the field is edited again', () => {
-    const { container, getByRole } = render(
+    const { getByRole } = render(
       <SettingUnitInput
         fieldLabel="Loop Compensation"
         max={20}
@@ -78,7 +79,7 @@ describe('test SettingUnitInput', () => {
         value={1}
       />,
     );
-    const input = container.querySelector('input');
+    const input = getByRole('spinbutton');
 
     fireEvent.change(input, { target: { value: '999' } });
     fireEvent.keyDown(input, { key: 'Enter' });
@@ -90,9 +91,7 @@ describe('test SettingUnitInput', () => {
     expect(getByRole('status')).toHaveTextContent('Loop Compensation: Set to the maximum, 20 mm.');
     expect(getByRole('status').querySelector('span:last-child span')).toHaveTextContent(/^20 mm$/);
     expect(mockReportCorrection).toHaveBeenCalledTimes(1);
-    expect(input.getAttribute('aria-describedby')).toContain(
-      container.querySelector('[role="status"] span:last-child').id,
-    );
+    expect(input).toHaveAccessibleDescription(/Set to the maximum, 20 mm/);
 
     fireEvent.change(input, { target: { value: '-3' } });
     expect(getByRole('status')).toBeEmptyDOMElement();
@@ -107,10 +106,10 @@ describe('test SettingUnitInput', () => {
   });
 
   test('says a value that is not a number left the field unchanged', () => {
-    const { container, getByRole } = render(
+    const { getByRole } = render(
       <SettingUnitInput fieldLabel="Autosave Interval" max={60} min={1} onChange={mockOnChange} value={5} />,
     );
-    const input = container.querySelector('input');
+    const input = getByRole('spinbutton');
 
     fireEvent.change(input, { target: { value: 'abc' } });
     fireEvent.blur(input);
@@ -120,8 +119,8 @@ describe('test SettingUnitInput', () => {
   });
 
   test('says nothing for a value within the range', () => {
-    const { container, getByRole } = render(<SettingUnitInput max={60} min={1} onChange={mockOnChange} value={5} />);
-    const input = container.querySelector('input');
+    const { getByRole } = render(<SettingUnitInput max={60} min={1} onChange={mockOnChange} value={5} />);
+    const input = getByRole('spinbutton');
 
     fireEvent.change(input, { target: { value: '30' } });
     fireEvent.blur(input);
