@@ -1,6 +1,7 @@
 import electron from 'electron';
 
 import { SvgEvents } from '@core/app/constants/ipcEvents';
+import { previewPngUrl } from '@core/helpers/symbol-helper/previewPng';
 
 const main = async () => {
   const { ipcRenderer: ipc } = electron;
@@ -35,10 +36,7 @@ const main = async () => {
 
       outCtx.drawImage(imgCanvas, 0, 0, outCanvas.width, outCanvas.height);
 
-      const imageBase64 = outCanvas.toDataURL('image/png');
-      const res = await fetch(imageBase64);
-      const imageBlob = await res.blob();
-      const imageUrl = URL.createObjectURL(imageBlob);
+      const imageUrl = await previewPngUrl(outCanvas);
 
       ipc.send(SvgEvents.SvgUrlToImgUrlDone, { id, imageUrl, senderId });
     };

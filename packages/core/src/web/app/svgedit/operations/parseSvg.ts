@@ -131,6 +131,29 @@ const parseSvg = (
       use.setAttributeNS(NS.XLINK, 'xlink:href', `#${id}`);
     }
 
+    // Flat divider output can be partitioned in order without cloning the entire
+    // drawing for every color. Nested groups still need their per-color ancestry.
+    const children = Array.from(root.children);
+
+    if (children.every((child) => geometry.has(child.tagName))) {
+      const groups = new Map<string, SVGGElement>();
+
+      for (const child of children) {
+        const color = getMainColorOfElement(child);
+        let group = groups.get(color);
+
+        if (!group) {
+          group = document.createElementNS(NS.SVG, 'g');
+          group.setAttribute('data-color', color);
+          groups.set(color, group);
+        }
+
+        group.appendChild(child);
+      }
+
+      return Array.from(groups.values(), (group) => makeSymbol([group], 'color'));
+    }
+
     const colors = new Set<string>();
 
     function visit(node: Element, filter?: string) {

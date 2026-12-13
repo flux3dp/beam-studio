@@ -182,7 +182,7 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
   await Progress.openNonstopProgress({
     caption: lang.popup.loading_image,
     id: 'loading_image',
-    showTips: isSceneFile(fileType),
+    showTips: isSceneFile(fileType) || fileType === 'svg',
   });
 
   if (!isSceneFile(fileType) && !isCurrent()) {

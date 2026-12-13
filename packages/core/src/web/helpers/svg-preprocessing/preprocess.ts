@@ -25,6 +25,21 @@ async function prepare(source: string, resolve: ResolveFont) {
 
 const reserved = new Set(['bitmap', 'bitmapOffset', 'constructor', '__proto__', 'prototype']);
 
+// Uint8Array.from(string, map) materializes an array of individual characters first.
+// Keep older browsers on a single, fixed-size byte buffer too.
+function decodePng(value: string): Uint8Array<ArrayBuffer> {
+  const bytes = Uint8Array as typeof Uint8Array & { fromBase64?: (input: string) => Uint8Array<ArrayBuffer> };
+
+  if (bytes.fromBase64) return bytes.fromBase64(value);
+
+  const raw = atob(value);
+  const output = new Uint8Array(raw.length);
+
+  for (let i = 0; i < raw.length; i += 1) output[i] = raw.charCodeAt(i);
+
+  return output;
+}
+
 export async function preprocessSvg(source: string, byLayer: boolean, resolve: ResolveFont): Promise<Result> {
   try {
     const prepared = await prepare(source, resolve);
@@ -58,7 +73,7 @@ export async function preprocessSvg(source: string, byLayer: boolean, resolve: R
         throw new Error('invalid-bitmap');
       }
 
-      parts.bitmap = new Blob([Uint8Array.from(atob(pngBase64), (ch) => ch.charCodeAt(0))], { type: 'image/png' });
+      parts.bitmap = new Blob([decodePng(pngBase64)], { type: 'image/png' });
       parts.bitmapOffset = offset;
     }
 

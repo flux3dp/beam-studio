@@ -97,3 +97,19 @@ it.each(['layer', 'nolayer', 'image-trace', 'color'])('leaves %s definitions-onl
   expect(parseSvg(batch, svg, type).symbols).toHaveLength(0);
   expect(makeSymbol).not.toHaveBeenCalled();
 });
+
+it('partitions a flat trace once, retaining the first color order and the path order within each color', () => {
+  const svg = fixture('<path id="a" stroke="red"/><path id="b" fill="blue"/><path id="c" stroke="red"/>');
+  const original = svg.querySelector('#a');
+  const { symbols } = parseSvg(batch, svg, 'color');
+
+  expect(symbols.map((symbol) => symbol.querySelector('g[data-color]')?.getAttribute('data-color'))).toEqual([
+    'red',
+    'blue',
+  ]);
+  expect(symbols.map((symbol) => Array.from(symbol.querySelectorAll('path'), (path) => path.id))).toEqual([
+    ['a', 'c'],
+    ['b'],
+  ]);
+  expect(symbols[0].querySelector('#a')).toBe(original);
+});

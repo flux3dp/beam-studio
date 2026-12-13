@@ -115,11 +115,16 @@ export async function processOutputData(
 
   for (const { layerName, source } of prepared) {
     // A later part may still be destined for the default layer and its existing settings.
-    elements.push(...(await importSvgString(source, { ...elementOptions, layerName, removeDefaultLayer: false })));
+    const imported = await importSvgString(source, { ...elementOptions, layerName, removeDefaultLayer: false });
 
     if (!isCurrent()) return [];
 
-    svgCanvas.svgToString($('#svgcontent')[0], 0);
+    // Keep the serializer's attribute cleanup local to the new placements. Serializing
+    // the whole live drawing after each part also modified unrelated artwork.
+    for (const element of imported) {
+      svgCanvas.cleanupElement(element);
+      elements.push(element);
+    }
   }
 
   return elements.filter(Boolean);

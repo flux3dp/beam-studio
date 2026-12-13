@@ -107,6 +107,7 @@ export default interface ISVGCanvas {
   opacityAnimation: SVGAnimateElement;
   open: () => void;
   pathActions: IPathActions;
+  prepareDividedSvg: (newDoc: Document, isCurrent: () => boolean) => Promise<void>;
   prepareSvg: (newDoc: Document) => void;
   pushGroupProperties: (g: SVGGElement, undoable: boolean) => IBatchCommand;
   randomizeIds(enableRandomization: boolean): string;

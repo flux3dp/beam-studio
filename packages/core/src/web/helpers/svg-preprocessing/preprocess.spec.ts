@@ -104,3 +104,32 @@ it.each([
   expect(resolve).not.toHaveBeenCalled();
   expect(divide).not.toHaveBeenCalled();
 });
+
+it('preserves the high bytes of a large encoded PNG payload', async () => {
+  const prefix = atob('iVBORw0KGgo=');
+  const data = prefix + '\x00\x7F\x80\xFF'.repeat(65536);
+  const bitmap = { offset: [0, 0] as [number, number], pngBase64: btoa(data) };
+
+  jest.mocked(divide).mockResolvedValue({ ...success, bitmap });
+
+  const result = await preprocessSvg('<svg/>', false, resolve);
+
+  if (result.engine !== 'wasm') throw new Error(result.reason);
+
+  const reader = new FileReader();
+  const bytes = await new Promise<ArrayBuffer>((resolveRead, reject) => {
+    reader.onload = () => resolveRead(reader.result as ArrayBuffer);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsArrayBuffer(result.parts.bitmap);
+  });
+
+  expect(bytes.byteLength).toBe(data.length);
+  expect(new Uint8Array(bytes).slice(-4)).toEqual(new Uint8Array([0, 127, 128, 255]));
+});
+
+it('falls back on an invalid bitmap even if vectors are available', async () => {
+  const bitmap = { offset: [0, 0] as [number, number], pngBase64: 'iVBORw0KGgo$' };
+
+  jest.mocked(divide).mockResolvedValue({ ...success, bitmap });
+  await expect(preprocessSvg('<svg/>', false, resolve)).resolves.toMatchObject({ engine: 'fallback' });
+});

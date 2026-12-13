@@ -76,7 +76,13 @@ const importSvgString = async (
 
   const newDoc = typeof source === 'string' ? svgedit.utilities.text2xml(source) : source;
 
-  svgCanvas.prepareSvg(newDoc);
+  if (typeof source === 'string') {
+    svgCanvas.prepareSvg(newDoc);
+  } else {
+    await svgCanvas.prepareDividedSvg(newDoc, isCurrent);
+
+    if (!isCurrent()) return [];
+  }
 
   const svg = document.adoptNode(newDoc.documentElement);
 

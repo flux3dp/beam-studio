@@ -9,10 +9,12 @@ import importSvgString from '../../importSvgString';
 
 import { processOutputData } from './processOutputData';
 
+const mockCleanup = jest.fn();
+
 jest.mock('../../importSvgString', () => jest.fn(async () => []));
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
-  getSVGAsync: (callback) => callback({ Canvas: { svgToString: jest.fn() } }),
+  getSVGAsync: (callback) => callback({ Canvas: { cleanupElement: (element: Element) => mockCleanup(element) } }),
   getSVGEdit: () => ({
     utilities: { text2xml: (xml: string) => new DOMParser().parseFromString(xml, 'image/svg+xml') },
   }),
@@ -55,6 +57,23 @@ test.each(['color', 'nolayer', 'layer'] as const)(
     expect(params.layerName).toBe(type === 'layer' ? 'Artwork' : undefined);
   },
 );
+
+test('cleans each new placement once without serializing the live document', async () => {
+  const a = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  const b = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+
+  jest.mocked(importSvgString).mockResolvedValueOnce([a]).mockResolvedValueOnce([b]);
+
+  const result = await processOutputData(
+    { a: svgBlob(stroke), b: svgBlob(stroke) },
+    original,
+    options('layer'),
+    'layer',
+  );
+
+  expect(result).toEqual([a, b]);
+  expect(mockCleanup.mock.calls).toEqual([[a], [b]]);
+});
 
 test('a failed read of a later part leaves earlier layers uninserted', async () => {
   const broken = Object.assign(new Blob(), {

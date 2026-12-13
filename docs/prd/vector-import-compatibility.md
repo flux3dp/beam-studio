@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented locally, 536 targeted Jest tests passed on 2026-12-13 |
+| Status | Implemented locally. Large SVG imports checked in production web on 2026-12-13. Desktop runtime measurements remain open. |
 | Author | Codex |
 | Created | 2026-12-12 |
 | Target product | Beam Studio desktop and web |
@@ -54,6 +54,19 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 
 ## Must not change
 
+- `@core/helpers/symbol-helper/updateImageSymbol.ts` — `symbolMaker.ts` receives a PNG object URL for the latest preview, with the same bounds, color treatment and stroke margin. Keep the Safari path and discard stale results.
+- `apps/app/src/shadow-window.ts` — `apps/app/src/node/electron-main.ts` receives the same sender ID, request ID and image URL for desktop preview completion.
+- `../svgcanvas.ts` and `@core/interfaces/ISVGCanvas.ts` — `import/setSvgContent.ts` keeps synchronous project preparation and editable corner metadata.
+- Same canvas methods — `import/importStl/importSvgFile.ts` keeps synchronous preparation for 3D conversion.
+- Same canvas methods — `import/importSvgString.ts` sanitizes all documents before processing paths. Generated strings retain their synchronous preparation. A divided document can yield while detached and must still belong to the original destination before adoption.
+- `@core/helpers/svg-preprocessing/preprocess.ts` — `import/importSvg/utils/uploadAndDivideSvg.ts` keeps the PNG bytes, offsets and whole-file compatibility fallback for an invalid worker response.
+- `@core/helpers/image-data.ts` — `import/readBitmapFile.ts` keeps EXIF orientation, grayscale, alpha and preview size.
+- Same image helper — `@core/helpers/image-edit.ts` keeps full resolution and independent pixel data for image edits.
+- Same image helper — `@core/helpers/image-edit-panel/calculate-base64.ts` keeps the encoded preview and callbacks.
+- Same image helper — `@core/helpers/image/updateImageDisplay.ts` retains success and failure callbacks.
+- Same image helper — `@core/helpers/image/updateImagesResolution.ts` keeps the requested display resolution.
+- Same image helper — `clipboard/helpers/pasteEvent.ts` keeps pasted bitmap dimensions.
+- Same image helper — `@core/app/components/dialogs/PuzzleGenerator/geometry/svgExport.ts` retains the puzzle bitmap and full-color handling.
 - `import/handleImportFile.ts` — `packages/core/src/web/app/actions/beambox/svg-editor.ts` retains file dispatch, accepted mode changes, local and connected conversion, and one completed artwork notification per successful import.
 - `import/importSvgString.ts` — `import/importSvg/utils/processOutputData.ts` shares layer identities across parts. Only the complete import removes the empty default layer.
 - `import/importSvgString.ts` — `packages/core/src/web/app/components/boxgen/ExportButton.tsx` keeps the generator's layer names and parent history commands.
@@ -113,6 +126,10 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 
 ## Design
 
+**Large divided drawings.** `../svgcanvas.ts` sanitizes the detached document before either path conversion. `import/vectorImport/preparePaths.ts` handles absolute move, line, cubic and close commands with a single positive axis-aligned scaling matrix and coordinates below the editor rounding precision. It retains explicit closing segments and uses the editor's point transform. Relative commands, high precision coordinates, editable corners, rotation and unsupported syntax continue through the standard conversion. Yield between paths after about 16 ms and verify the active destination before adoption. Individual long paths and browser layout can still exceed that interval.
+
+For a flat set of shapes, `parseSvg.ts` moves geometry into first-seen color groups in one pass. Nested content retains the existing clone and filter logic. `import/importSvg/utils/processOutputData.ts` cleans only newly placed references. The previous whole-canvas serialization discarded the output and could mutate unrelated artwork. PNG previews now use a blob directly. Grayscale import reuses the EXIF orientation and canvas pixel buffer. No new compression or resolution setting is applied to the user's source.
+
 Compare the document generation, SVG root and active canvas ID before publishing asynchronous results. File > New reuses the root. File > Open can replace it before the file identity changes. Keep the SVG command batch private until all parts are ready. A replaced drawing can remain in Open's undo history, so discard staged insertions from that detached drawing. Register each preview in its owner's batch when appended, before another worker can introduce a sibling.
 
 A measurement with the local divider and a [CorelDRAW X8 export](https://gist.github.com/gagadagatika/ca8f64c9d2da30c373a36aaf53d17372) showed a 500 × 100 mm page becoming a 600 × 120 mm background. Correct only direct untransformed rectangles with the divider's fill syntax and exact four-sided 10% margin. Use the paired stroke viewport for precision if the fill surface was truncated to integer dimensions.
@@ -133,7 +150,29 @@ SVG preflight retains proceed, source and complexity counts and may provide a no
 
 ## Performance and packaging
 
+**Dense drawing acceptance.** Generate the stress files with `node tools/svg-preprocessing/generate-stress.mjs <empty-directory>`. Use the SVG picker in the production web build with local preprocessing enabled. Choose color separation for the 12,000-path map, source layers for the 24 contour bands, and single layer otherwise. Compare final geometry, layer order, bitmap bounds and preview bytes to a baseline. Time import after confirming the mode through the first frames with artwork and decoded previews. Record long tasks and compatibility results separately. Validate that the list opens, Undo removes the complete import, and Redo restores it. Retain warning thresholds, original files and converter limits. No simplification of paths or additional downsampling.
+
 Reuse browser XML and decoding APIs. Keep local DXF conversion and the shared web and Electron library. Do not load external SVG resources for preflight. Use small, authored regression cases so automated tests run offline.
+
+**Production web measurements, 2026-12-13.** Apple M2, Chrome 159 headless, 1280 × 800, fresh context per file. Durations in ms from accepting the import mode to canvas content, cleared loading overlay and bitmap href if present, plus two animation frames. The last column measures the longest main-thread task reported by the browser. For repeated measurements both columns use medians. The runs include worker startup and normal browser scheduling variability. The large-file confirmation and Trace itself are excluded.
+
+| Generated SVG | Runs per build | Import before → after | Longest task before → after |
+|---|---:|---:|---:|
+| 01-coast-3000.svg | 3 | 4211 → 2141 | 2637 → 112 |
+| 02-map-12000.svg | 3 | 4326 → 2321 | 2811 → 417 |
+| 03-spiral-200000.svg | 1 | 115744 → 121529 | 749 → 683 |
+| 04-topography-24-layers.svg | 1 | 2559 → 1985 | 93 → 103 |
+| 05-tiles-4096.svg | 1 | 1932 → 2026 | 1182 → 212 |
+| 06-terrain-8190-jpeg.svg | 1 | 12507 → 12457 | 137 → 136 |
+| 07-alpha-4095-png.svg | 3 | 2542 → 2028 | 216 → 116 |
+| 08-mixed-atlas.svg | 1 | 13138 → 13600 | 617 → 121 |
+| 09-spiral-120000.svg | 1 | 938 → 524 | 445 → 75 |
+| 10-mixed-local.svg | 3 | 3004 → 2068 | 588 → 113 |
+| 11-wall-map-1200mm.svg | 1 | 2393 → 946 | 1331 → 95 |
+
+The local Swiftray 2.3.0 worker handled eight files. Files 03, 06 and 08 went to the installed FLUXGhost 2.5.8 service on loopback. Files 06 and 08 were retested separately from parallel work. The single 200,000-vertex path still spends about two minutes in compatibility conversion. The repeated tiles test reduced the longest task while total time increased slightly. Single runs indicate the scale of the cost, not a reliable timing delta.
+
+All 11 files matched baseline hashes of ordered path data, transforms, stroke and fill, placement bounds, bitmap preview data and layer titles. The list opened for every file. The six-color map, 24-layer contours and mixed local atlas each undid in one step and restored the same item IDs and dimensions. The web SVG layering Cypress suite passed all six cases. The Electron shadow renderer compiled, with desktop timing still pending.
 
 ## Rollout
 
@@ -156,6 +195,7 @@ FLUXGhost owns rendering of styles, fonts and raster effects. Unimplemented CAD 
 3. Jest real converter and dialog integration using old code pages, Unicode, padded groups, unit overrides and cancellation, plus clipboard regressions. In `import/importDxf.spec.ts`, compare the same byte pair across versions and check that a literal U+FFFD survives while malformed input adds no history.
 4. Jest real block, array and invalid-geometry cases. Recheck existing SVG/3D and file routing tests in band.
 5. Exercise cancellation, document replacement and private rollback in the import specs. Check the Illustrator push handler with a mocked socket and exercise successful, stale and failed preview workers in `helpers/symbol-helper/symbolMaker.spec.ts`.
+6. Run `import/vectorImport/preparePaths.spec.ts`, `parseSvg.spec.ts`, `import/importSvg/utils/processOutputData.spec.ts` and `@core/helpers/svg-preprocessing/preprocess.spec.ts` with the import suites. For the dense fixtures compare path data and transforms, paint, use and image bounds, image href data and layer titles. In the editor, open the object list, then undo and redo the color map, contour bands and mixed drawing.
 
 ### Local verification on 2026-12-13
 

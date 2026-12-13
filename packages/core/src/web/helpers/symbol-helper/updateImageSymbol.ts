@@ -8,6 +8,8 @@ import communicator from '@core/implementations/communicator';
 import { getBrowser } from '../browser';
 import isWeb from '../is-web';
 
+import { previewPngUrl } from './previewPng';
+
 interface BoundingBox {
   height: number;
   width: number;
@@ -105,12 +107,7 @@ const svgToImgUrl = async (data: SvgToImageUrlData) =>
         outCtx.putImageData(imageData, 0, 0);
       }
 
-      const imageBase64 = outCanvas.toDataURL('image/png');
-      const res = await fetch(imageBase64);
-      const imageBlob = await res.blob();
-      const imageUrl = URL.createObjectURL(imageBlob);
-
-      resolve(imageUrl);
+      resolve(previewPngUrl(outCanvas));
     };
     img.src = svgUrl;
 

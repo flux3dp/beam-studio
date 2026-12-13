@@ -8,6 +8,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => {
       callback({
         Canvas: {
           call: jest.fn(),
+          cleanupElement: jest.fn(),
           getHref: (element: SVGUseElement) => element.getAttribute('xlink:href'),
           getNextId: () => {
             id += 1;
@@ -15,8 +16,8 @@ jest.mock('@core/helpers/svg-editor-helper', () => {
             return `svg_${id}`;
           },
           handleGenerateSensorArea: jest.fn(),
+          prepareDividedSvg: jest.fn(),
           prepareSvg: jest.fn(),
-          svgToString: jest.fn(),
         },
       }),
     getSVGEdit: () => ({

@@ -97,6 +97,7 @@ import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
 import setSvgContent from './operations/import/setSvgContent';
+import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
 import { makeSameSize } from './operations/makeSameSize';
 import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
@@ -944,31 +945,30 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     };
   })(canvas);
 
-  // Function: canvas.prepareSvg
-  // Runs the SVG Document through the sanitizer and then updates its paths.
-  //
-  // Parameters:
-  // newDoc - The SVG DOM document
-  this.prepareSvg = function (newDoc) {
+  const sanitizeDocument = (newDoc: Document) => {
     this.sanitizeSvg(newDoc.documentElement);
     detachFileNotes(newDoc.documentElement);
     detachAssemblies(newDoc.documentElement);
 
-    // convert paths into absolute commands
-    const paths = newDoc.getElementsByTagNameNS(NS.SVG, 'path');
-
-    for (let i = 0; i < paths.length; ++i) {
-      const path = paths[i];
-
-      if (!readCorners(path)) {
-        path.removeAttribute(cornerAttribute);
-        path.setAttribute('d', pathActions.convertPath(path));
-        pathActions.fixEnd(path);
-      }
-
-      recalculateDimensions(path);
-    }
+    return newDoc.getElementsByTagNameNS(NS.SVG as string, 'path') as HTMLCollectionOf<SVGPathElement>;
   };
+
+  const preparePath = (path: SVGPathElement) => {
+    if (!readCorners(path)) {
+      path.removeAttribute(cornerAttribute);
+      path.setAttribute('d', pathActions.convertPath(path));
+      pathActions.fixEnd(path);
+    }
+
+    recalculateDimensions(path);
+  };
+
+  this.prepareSvg = function (newDoc) {
+    for (const path of sanitizeDocument(newDoc)) preparePath(path);
+  };
+
+  this.prepareDividedSvg = (newDoc: Document, isCurrent: () => boolean) =>
+    prepareDividedPaths(sanitizeDocument(newDoc), preparePath, isCurrent, svgedit.math.transformPoint);
 
   // Function: ffClone
   // Hack for Firefox bugs where text element features aren't updated or get

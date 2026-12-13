@@ -155,10 +155,14 @@ export const imageData = async (
         height: opts.height || e.target.naturalHeight,
         width: opts.width || e.target.naturalWidth,
       };
-      let imageBinary: Uint8ClampedArray;
-      const response = await fetch(img.src);
-      const arrayBuffer = await response.arrayBuffer();
-      const rotationFlag = getExifRotationFlag(arrayBuffer);
+      // The bitmap importer already inspected the original file before decoding.
+      let { rotationFlag } = opts;
+
+      if (rotationFlag === undefined) {
+        const response = await fetch(img.src);
+
+        rotationFlag = getExifRotationFlag(await response.arrayBuffer());
+      }
 
       // DownSampling
       if (!opts.isFullResolution) {
@@ -234,13 +238,9 @@ export const imageData = async (
       ctx.drawImage(img, -size.width / 2, -size.height / 2, size.width, size.height);
       ctx.restore();
 
-      const imageData = ctx.createImageData(w, h);
-
-      imageBinary = ctx.getImageData(0, 0, w, h).data;
-
-      if (typeof opts.grayscale !== 'undefined') {
-        imageBinary = grayScale(imageBinary, opts.grayscale) as unknown as Uint8ClampedArray;
-      }
+      const imageData = ctx.getImageData(0, 0, w, h);
+      const gray = grayScale(imageData.data, opts.grayscale);
+      const imageBinary = new Uint8ClampedArray(gray.buffer, gray.byteOffset, gray.byteLength);
 
       imageData.data.set(imageBinary);
 
