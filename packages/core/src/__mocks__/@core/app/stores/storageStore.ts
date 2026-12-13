@@ -41,6 +41,11 @@ const state: StorageStoreState = {
   dockviewLayout: 'default',
   'elements-history': [],
   'enable-sentry': null,
+  'error-report-cooldown': {},
+  'error-report-counter': { counts: {}, date: '' },
+  'error-report-install-id': '',
+  'error-report-upload': null,
+  'flux-101': {},
   'flux-rsa-key': 'fluxRsaKey',
   'font-history': [],
   /** font name to display name */
@@ -57,6 +62,7 @@ const state: StorageStoreState = {
   'maintenance-records': {},
   'new-user': false,
   notification: false,
+  'pnc-offset-store': {},
   'poke-ip-addr': '127.0.0.1',
   /** For version > 2.3.9, replace 'customizedLaserConfigs' & 'defaultLaserConfigsInUse' */
   presets: [],
