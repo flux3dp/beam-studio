@@ -1,78 +1,13 @@
 import type { ReactNode } from 'react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 import type Konva from 'konva';
 import { Image, Transformer } from 'react-konva';
-import useImage from 'use-image';
-
-import NS from '@core/app/constants/namespaces';
-import { setRotationAngle } from '@core/app/svgedit/transform/rotation';
-import findDefs from '@core/app/svgedit/utils/findDef';
-import updateElementColor from '@core/helpers/color/updateElementColor';
-import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
-import { buildWebFontFaceCss } from '@core/helpers/image/webFontFaceCss';
-import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 
 import type { ImageDimension } from './dimension';
 
-const getImageUrl = async (
-  element: SVGElement,
-  bbox: { height: number; width: number; x: number; y: number },
-): Promise<string> => {
-  const svgDefs = findDefs();
-  const { height, width, x, y } = bbox;
-  const svgContent = document.getElementById('svgcontent') as unknown as SVGSVGElement;
-  const clonedSvgContent = svgContent.cloneNode(true) as SVGSVGElement;
-
-  clonedSvgContent.setAttribute('width', (width + 2).toString());
-  clonedSvgContent.setAttribute('height', (height + 2).toString());
-  clonedSvgContent.setAttribute('viewBox', `${x - 1} ${y - 1} ${width + 2} ${height + 2}`);
-
-  const elementId = element.getAttribute('id')!;
-  const clonedElement = clonedSvgContent.getElementById(elementId)!;
-
-  setRotationAngle(clonedElement as SVGElement, 0);
-
-  // keep title, filter and selected element, remove other elements
-  const elementsToDelete = clonedSvgContent.querySelectorAll(`g.layer > *:not(filter):not(title):not(#${elementId})`);
-
-  elementsToDelete.forEach((e) => e.remove());
-
-  const defs = document.createElementNS(NS.SVG, 'defs');
-
-  clonedSvgContent.appendChild(defs);
-
-  const useElements =
-    clonedElement.tagName === 'use' ? [clonedElement as SVGUseElement] : [...clonedElement.querySelectorAll('use')];
-
-  useElements.forEach((useElement) => {
-    symbolMaker.switchImageSymbol(useElement, false);
-
-    const href = useElement.getAttribute('href') || useElement.getAttribute('xlink:href')!;
-    const symbol = svgDefs.querySelector(href);
-
-    if (!symbol) {
-      return;
-    }
-
-    const clonedSymbol = symbol.cloneNode(true) as SVGSymbolElement;
-
-    defs.appendChild(clonedSymbol);
-    updateElementColor(useElement);
-  });
-
-  const fontFaceCss = await buildWebFontFaceCss([clonedSvgContent]);
-  const svgStr = new XMLSerializer()
-    .serializeToString(clonedSvgContent)
-    .replace(/<svg[^>]*>/, (svgTag) => svgTag + fontFaceCss);
-  const canvas = await svgStringToCanvas(svgStr, width + 2, height + 2);
-
-  return canvas.toDataURL();
-};
-
 interface Props {
-  element: SVGElement;
-  elementBBox: { height: number; width: number; x: number; y: number };
+  image: HTMLCanvasElement;
   initDimension: ImageDimension;
   isDragging: boolean;
   onChange: (imageDimension: Partial<ImageDimension>) => void;
@@ -82,8 +17,7 @@ interface Props {
 }
 
 const KonvaImage = ({
-  element,
-  elementBBox,
+  image,
   initDimension,
   isDragging,
   onChange,
@@ -91,27 +25,13 @@ const KonvaImage = ({
   onMouseLeave,
   ref: imageRef,
 }: Props): ReactNode => {
-  const [imageUrl, setImageUrl] = useState<null | string>(null);
-  const [image, status] = useImage(imageUrl ?? '');
-  const transformerInited = useRef(false);
   const transformerRef = useRef<Konva.Transformer>(null);
 
   useEffect(() => {
-    getImageUrl(element, elementBBox).then(setImageUrl);
-  }, [element, elementBBox]);
-
-  useEffect(() => {
-    if (!transformerInited.current && imageRef.current && transformerRef.current) {
-      transformerRef.current.nodes([imageRef.current]);
-      transformerInited.current = true;
-    }
-  });
+    if (imageRef.current) transformerRef.current?.nodes([imageRef.current]);
+  }, [image, imageRef]);
 
   const { height, rotation, width, x, y } = initDimension;
-
-  if (!image || status !== 'loaded') {
-    return null;
-  }
 
   return (
     <>

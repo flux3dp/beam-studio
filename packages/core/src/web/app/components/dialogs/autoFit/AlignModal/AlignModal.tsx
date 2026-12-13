@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { Button, Modal } from 'antd';
+import { Button, Modal, Spin } from 'antd';
 import classNames from 'classnames';
 import type Konva from 'konva';
 import { Image as KonvaBgImage, Layer, Path, Stage } from 'react-konva';
@@ -18,7 +18,9 @@ import OpacitySlider from '../AutoFitPanel/OpacitySlider';
 
 import styles from './AlignModal.module.scss';
 import Controls from './Controls';
+import controlStyles from './Controls.module.scss';
 import type { ImageDimension } from './dimension';
+import { getArtworkCanvas } from './getArtworkCanvas';
 import KonvaImage from './KonvaImage';
 
 interface Props {
@@ -39,7 +41,7 @@ const AlignModal = ({ contour, element, imageUrl, onApply, onClose }: Props): Re
   // for display konva stage scale
   const [zoomScale, setZoomScale] = useState(1);
   const [isMouseOnImage, setIsMouseOnImage] = useState(false);
-  const [bgImage] = useImage(imageUrl);
+  const [bgImage, bgStatus] = useImage(imageUrl);
   const [bgOpacity, setBgOpacity] = useState(0.5);
   const { dpmm } = constant;
 
@@ -106,6 +108,32 @@ const AlignModal = ({ contour, element, imageUrl, onApply, onClose }: Props): Re
 
     return { elemAngle: angle, elemBBox: bbox };
   }, [element]);
+  const [preview, setPreview] = useState<{ canvas: HTMLCanvasElement | null; element: SVGElement }>();
+  const artwork = preview?.element === element ? preview.canvas : undefined;
+  const failed = artwork === null || bgStatus === 'failed' || !imageUrl || !element.isConnected;
+  const ready = Boolean(!failed && artwork && bgImage && bgStatus === 'loaded');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const render = async () => {
+      try {
+        const canvas = await getArtworkCanvas(element, elemBBox);
+
+        if (!cancelled) setPreview({ canvas, element });
+      } catch {
+        if (!cancelled) setPreview({ canvas: null, element });
+      }
+    };
+
+    setPreview(undefined);
+    void render();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [element, elemBBox]);
+
   const initDimension = useMemo(() => {
     const { bbox, center } = contour;
     const [centerX, centerY] = center;
@@ -150,6 +178,14 @@ const AlignModal = ({ contour, element, imageUrl, onApply, onClose }: Props): Re
   }, [contour]);
 
   const handleApply = () => {
+    if (!ready) return;
+
+    if (!element.isConnected) {
+      setPreview({ canvas: null, element });
+
+      return;
+    }
+
     onApply(initDimension, imageDimension);
     onClose?.();
   };
@@ -160,7 +196,7 @@ const AlignModal = ({ contour, element, imageUrl, onApply, onClose }: Props): Re
       footer={
         <div className={styles.footer}>
           <Button onClick={onClose}>{tGlobal.back}</Button>
-          <Button onClick={handleApply} type="primary">
+          <Button disabled={!ready} onClick={handleApply} type="primary">
             {tGlobal.apply}
           </Button>
         </div>
@@ -172,13 +208,19 @@ const AlignModal = ({ contour, element, imageUrl, onApply, onClose }: Props): Re
       width={700}
     >
       <div className={styles.container}>
-        <Controls
-          contour={contour}
-          dimension={imageDimension}
-          imageRef={imageRef}
-          initDimension={initDimension}
-          setDimension={setImageDimension}
-        />
+        {ready ? (
+          <Controls
+            contour={contour}
+            dimension={imageDimension}
+            imageRef={imageRef}
+            initDimension={initDimension}
+            setDimension={setImageDimension}
+          />
+        ) : (
+          <div className={controlStyles.container}>
+            {failed ? <div role="alert">{lang.beambox.ai_generate.upload.read_failed}</div> : <Spin />}
+          </div>
+        )}
         <div
           className={classNames(styles.canvas, {
             [styles.dragging]: isDragging,
@@ -199,16 +241,17 @@ const AlignModal = ({ contour, element, imageUrl, onApply, onClose }: Props): Re
                   />
                 )}
                 <Path data={pathD} stroke="#9babba" />
-                <KonvaImage
-                  element={element}
-                  elementBBox={elemBBox}
-                  initDimension={initDimension}
-                  isDragging={isDragging}
-                  onChange={(newDimension) => setImageDimension((cur) => ({ ...cur, ...newDimension }))}
-                  onMouseEnter={() => setIsMouseOnImage(true)}
-                  onMouseLeave={() => setIsMouseOnImage(false)}
-                  ref={imageRef}
-                />
+                {artwork && (
+                  <KonvaImage
+                    image={artwork}
+                    initDimension={initDimension}
+                    isDragging={isDragging}
+                    onChange={(newDimension) => setImageDimension((cur) => ({ ...cur, ...newDimension }))}
+                    onMouseEnter={() => setIsMouseOnImage(true)}
+                    onMouseLeave={() => setIsMouseOnImage(false)}
+                    ref={imageRef}
+                  />
+                )}
               </Layer>
             </Stage>
           </div>
