@@ -1,6 +1,7 @@
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { fullColorModules } from '@core/app/constants/layer-module/layer-modules';
 import { normalizeDividedDashes } from '@core/app/svgedit/dashes/importDashes';
+import selectionManager from '@core/app/svgedit/selection';
 import { getSVGAsync, getSVGEdit } from '@core/helpers/svg-editor-helper';
 import fileSystem from '@core/implementations/fileSystem';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -8,6 +9,7 @@ import type { ImportType } from '@core/interfaces/ImportSvg';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import importSvgString from '../../importSvgString';
+import { captureImportDestination } from '../../vectorImport/destination';
 import { normalizeDividedBackground } from '../../vectorImport/svgViewport';
 
 let svgCanvas: ISVGCanvas;
@@ -54,6 +56,7 @@ export async function processOutputData(
   elementOptions: { parentCmd: IBatchCommand; targetModule: LayerModuleType; type: ImportType },
   importType: ImportType,
 ): Promise<SVGUseElement[]> {
+  const { isCurrent } = captureImportDestination();
   const divided = ['color', 'layer', 'nolayer'].includes(importType);
   const parts: Array<{ input: Blob; layerName?: string }> = [];
 
@@ -106,8 +109,16 @@ export async function processOutputData(
 
   const elements: SVGUseElement[] = [];
 
+  if (!isCurrent()) return [];
+
+  if (prepared.length || outputData.bitmap?.size) selectionManager.clearSelection();
+
   for (const { layerName, source } of prepared) {
-    elements.push(...(await importSvgString(source, { ...elementOptions, layerName })));
+    // A later part may still be destined for the default layer and its existing settings.
+    elements.push(...(await importSvgString(source, { ...elementOptions, layerName, removeDefaultLayer: false })));
+
+    if (!isCurrent()) return [];
+
     svgCanvas.svgToString($('#svgcontent')[0], 0);
   }
 

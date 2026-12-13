@@ -4,8 +4,10 @@
  */
 import tabController from '@core/app/actions/tabController';
 import initState from '@core/app/components/beambox/RightPanel/ConfigPanel/initState';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import importSvg from '@core/app/svgedit/operations/import/importSvg';
+import { captureImportDestination } from '@core/app/svgedit/operations/import/vectorImport/destination';
 import { writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import Websocket from '@core/helpers/websocket';
 
@@ -19,7 +21,12 @@ const init = (): { connection: any } => {
     },
     onMessage: async (data: { layerData: string; svg: string }) => {
       if (data.svg) {
-        await importSvg(new Blob([data.svg], { type: 'text/plain' }), { importType: 'layer' });
+        const { isCurrent } = captureImportDestination();
+        const elements = await withCanvasLocked(() =>
+          importSvg(new Blob([data.svg], { type: 'text/plain' }), { importType: 'layer' }),
+        );
+
+        if (!elements?.length || !isCurrent()) return;
 
         if (data.layerData) {
           const layerDataJSON = JSON.parse(data.layerData) as Record<
@@ -53,9 +60,7 @@ const init = (): { connection: any } => {
     onFatal: (response) => {
       events.onFatal(response);
     },
-    onMessage: (data) => {
-      events.onMessage(data);
-    },
+    onMessage: (data) => events.onMessage(data),
     onOpen: () => {
       console.log('AI extension connected');
 

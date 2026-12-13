@@ -1,4 +1,5 @@
 import progressCaller from '@core/app/actions/progress-caller';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
 
 import importDxf from './importDxf';
 
@@ -36,7 +37,7 @@ export const importDxfFromText = async (text: string): Promise<boolean> => {
   importing = true;
 
   try {
-    const result = await importDxf(text, { silent: true });
+    const result = await withCanvasLocked(() => importDxf(text, { silent: true }));
 
     return result !== 'failed';
   } catch (error) {

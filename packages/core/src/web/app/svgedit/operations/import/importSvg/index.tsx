@@ -18,10 +18,12 @@ import selectionManager from '@core/app/svgedit/selection';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import alertConfig from '@core/helpers/api/alert-config';
 import i18n from '@core/helpers/i18n';
+import { removeDefaultLayerIfEmpty } from '@core/helpers/layer/deleteLayer';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ILang } from '@core/interfaces/ILang';
 import type { ImportType } from '@core/interfaces/ImportSvg';
 
+import { captureImportDestination } from '../vectorImport/destination';
 import { prepareLayerTransforms } from '../vectorImport/layerTransforms';
 import { prepareSvg } from '../vectorImport/prepareSvg';
 
@@ -204,6 +206,7 @@ function finalizeImport(
   batchCmd: IBatchCommand,
   parentCmd: IBatchCommand | undefined,
 ): void {
+  removeDefaultLayerIfEmpty({ parentCmd: batchCmd });
   presprayArea.togglePresprayArea();
   progressCaller.popById('loading_image');
 
@@ -228,8 +231,9 @@ function finalizeImport(
     selectionManager.multiSelect(elements);
   }
 
-  if (!parentCmd && !batchCmd.isEmpty()) {
-    undoManager.addCommandToHistory(batchCmd);
+  if (!batchCmd.isEmpty()) {
+    if (parentCmd) parentCmd.addSubCommand(batchCmd);
+    else undoManager.addCommandToHistory(batchCmd);
   }
 }
 
@@ -250,22 +254,22 @@ const importSvg = async (
   }> = {},
 ): Promise<SVGUseElement[] | undefined> => {
   const { lang } = i18n;
+  const { discardDetached, isCurrent } = captureImportDestination();
   const preCheckResult = await performSvgPreChecks(blob, lang);
 
-  if (!preCheckResult.proceed) {
+  if (!preCheckResult.proceed || !isCurrent()) {
     return; // Stop import based on pre-check results
   }
 
-  const batchCmd = parentCmd ?? new history.BatchCommand('Import SVG');
   const hasModule = modelsWithModules.has(useDocumentStore.getState().workarea);
 
   targetModule = await determineTargetModule(targetModule, hasModule, lang);
 
-  if (!targetModule) return; // Early exit if no module selected
+  if (!targetModule || !isCurrent()) return;
 
   importType = await determineImportType(importType, targetModule, skipByLayer, lang, preCheckResult.source);
 
-  if (!importType) return; // Early exit if no import type selected
+  if (!importType || !isCurrent()) return;
 
   // This function is the heavy part of the import process,
   // mainly on the division of the SVG into elements
@@ -273,14 +277,34 @@ const importSvg = async (
     importType === 'layer' ? (preCheckResult.byLayer ?? preCheckResult.normalized) : preCheckResult.normalized;
   const outputData = await uploadAndDivideSvg(blob, importType, lang, source);
 
-  if (!outputData) return; // Early exit if upload and divide failed
+  if (!outputData || !isCurrent()) return;
 
+  // Keep staged parts private until the bitmap, if present, has decoded successfully.
+  const batchCmd = new history.BatchCommand('Import SVG');
+  const currentLayer = layerManager.getCurrentLayerName();
+  const selectedLayers = layerManager.getSelectedLayers();
   const elementOptions = { parentCmd: batchCmd, targetModule, type: importType };
   let processedElements: SVGUseElement[];
 
   try {
     processedElements = await processOutputData(outputData, blob, elementOptions, importType);
+
+    if (!isCurrent()) return;
+
+    const bitmap = await handleBitmapImport(outputData, targetModule, batchCmd, processedElements.length > 0, lang);
+
+    if (!isCurrent()) return;
+
+    if (bitmap) processedElements.push(bitmap);
   } catch (error) {
+    if (!isCurrent()) return;
+
+    if (!batchCmd.isEmpty()) {
+      batchCmd.unapply();
+      layerManager.resync();
+      layerManager.setSelectedLayers(selectedLayers, currentLayer);
+    }
+
     progressCaller.popById('loading_image');
     console.error('Failed to import divided SVG:', error);
     alertCaller.popUpError({
@@ -291,11 +315,9 @@ const importSvg = async (
     });
 
     return;
+  } finally {
+    discardDetached(batchCmd);
   }
-
-  const bitmap = await handleBitmapImport(outputData, targetModule, batchCmd, processedElements.length > 0, lang);
-
-  if (bitmap) processedElements.push(bitmap);
 
   if (!processedElements.length) {
     progressCaller.popById('loading_image');

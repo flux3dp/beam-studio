@@ -7,15 +7,31 @@ jest.mock('@core/helpers/svg-editor-helper', () => {
     getSVGAsync: (callback: (global: unknown) => void) =>
       callback({
         Canvas: {
+          call: jest.fn(),
+          getHref: (element: SVGUseElement) => element.getAttribute('xlink:href'),
           getNextId: () => {
             id += 1;
 
             return `svg_${id}`;
           },
+          handleGenerateSensorArea: jest.fn(),
+          prepareSvg: jest.fn(),
+          svgToString: jest.fn(),
         },
       }),
+    getSVGEdit: () => ({
+      utilities: { text2xml: (text: string) => new DOMParser().parseFromString(text, 'image/svg+xml') },
+    }),
   };
 });
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
+jest.mock('@core/app/svgedit/stl/sync', () => ({ collectStlObjects: () => [] }));
+jest.mock('@core/app/svgedit/utils/getBBox', () => ({ getBBox: () => ({ height: 10, width: 20, x: 0, y: 0 }) }));
+jest.mock('@core/app/svgedit/operations/parseSvg', () => () => ({
+  symbols: [Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'symbol'), { id: 'piece' })],
+}));
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ makeImageSymbol: async () => null }));
 jest.mock('@core/helpers/layer/full-color/toggleFullColorLayer', () => jest.fn());
 jest.mock('@core/helpers/presets/preset-helper', () => ({ getAllPresets: jest.fn(), getDefaultPreset: jest.fn() }));
 jest.unmock('@core/helpers/layer/layer-config-helper');
@@ -30,13 +46,17 @@ const mockCreateLayer = jest.fn((name: string, { parentCmd }: any) => {
 
 jest.mock('@core/helpers/layer/layer-helper', () => ({
   createLayer: (...args: [string, any]) => mockCreateLayer(...args),
+  getObjectLayer: (element: SVGUseElement) => ({ elem: element.closest('g.layer') }),
 }));
 
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { BatchCommand } from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 
 import appendUseElement from './appendUseElement';
+import { processOutputData } from './importSvg/utils/processOutputData';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -72,6 +92,33 @@ describe('appendUseElement on a multi-canvas document', () => {
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  test('a later part named Layer 1 reuses the empty configured layer on Back', async () => {
+    setUp();
+    window.svgedit.transformlist ??= { removeElementFromListMap: jest.fn() };
+
+    const firstLayer = layerManager.getLayerByDisplayName('Layer 1')!.getGroup();
+    const parentCmd = new BatchCommand('Import');
+    const part = Object.assign(new Blob(), {
+      text: async () => '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 2h3"/></svg>',
+    });
+
+    firstLayer.setAttribute('data-speed', '42');
+    await processOutputData(
+      { Cut: part, 'Layer 1': part },
+      part,
+      { parentCmd, targetModule: LayerModule.LASER_10W_DIODE, type: 'layer' },
+      'layer',
+    );
+    expect(firstLayer.isConnected).toBe(true);
+    expect(firstLayer.getAttribute('data-speed')).toBe('42');
+    expect(firstLayer.querySelectorAll('use')).toHaveLength(1);
+    expect(layerManager.getCanvasLayers('c0')[0].getGroup().querySelector('use')).toBeNull();
+    parentCmd.unapply();
+    expect(firstLayer.querySelector('use')).toBeNull();
+    parentCmd.apply();
+    expect(firstLayer.querySelectorAll('use')).toHaveLength(1);
+  });
 
   test.each([
     ['Draw#P15S30', '15', '30'],

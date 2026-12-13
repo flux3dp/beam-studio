@@ -282,7 +282,70 @@ describe('handleImportFile', () => {
     expect(isCanvasSwitchLocked()).toBe(false);
   });
 
+  it.each(['drawing.pdf', 'drawing.ai'])('discards a converted %s when another project opened', async (name) => {
+    document.body.innerHTML = '<svg id="svgcontent"><g class="layer"><title>Cut</title></g></svg>';
+    mockPdfToSvgBlob.mockImplementationOnce(async () => {
+      // A local open can replace the entire drawing without changing its first canvas ID or layer titles.
+      document.body.innerHTML = '<svg id="svgcontent"><g class="layer"><title>Cut</title></g></svg>';
+      currentFileManager.setLocalFile('/work/Next.beam');
+
+      return { blob: new Blob(['<svg/>']) };
+    });
+    mockImportSvg.mockResolvedValue([document.createElementNS('http://www.w3.org/2000/svg', 'use')]);
+
+    await handleImportFile(makeFile(name));
+
+    expect(mockImportSvg).not.toHaveBeenCalled();
+    expect(mockPopById).toHaveBeenCalledWith('loading_image');
+    expect(mockAddImage).not.toHaveBeenCalled();
+    expect(currentFileManager.getName()).toBe('Next');
+    expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+    expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
+  it('does not name a new blank document after a late SVG result', async () => {
+    mockImportSvg.mockImplementationOnce(async () => {
+      currentFileManager.clear();
+
+      return [document.createElementNS('http://www.w3.org/2000/svg', 'use')];
+    });
+
+    await handleImportFile(makeFile('logo.svg'));
+
+    expect(currentFileManager.getName()).toBeNull();
+    expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+    expect(mockAddImage).not.toHaveBeenCalled();
+    expect(isCanvasSwitchLocked()).toBe(false);
+  });
+
   describe('adding artwork without options (Open, drop, paste)', () => {
+    it.each([
+      ['corrupt.png', mockImportBitmap],
+      ['broken.dxf', mockImportDxf],
+      ['failed.svg', mockImportSvg],
+      ['invalid.pdf', mockPdfToSvgBlob],
+    ] as const)(
+      'handles an unexpected rejection for %s and releases progress and the canvas lock',
+      async (name, load) => {
+        load.mockRejectedValueOnce(new Error('could not decode'));
+
+        const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+        try {
+          await handleImportFile(makeFile(name, name.endsWith('.png') ? 'image/png' : ''));
+
+          expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ type: AlertConstants.SHOW_POPUP_ERROR }));
+          expect(mockPopById).toHaveBeenCalledWith('loading_image');
+          expect(mockAddImage).not.toHaveBeenCalled();
+          expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
+          expect(currentFileManager.getName()).toBeNull();
+          expect(isCanvasSwitchLocked()).toBe(false);
+        } finally {
+          error.mockRestore();
+        }
+      },
+    );
+
     it('imports a bitmap without the unsaved changes prompt', async () => {
       currentFileManager.setHasUnsavedChanges(true);
 
@@ -331,6 +394,8 @@ describe('handleImportFile', () => {
 
       await handleImportFile(makeFile(name, name.endsWith('.svg') ? 'image/svg+xml' : ''));
 
+      expect(mockClearSelection).not.toHaveBeenCalled();
+      expect(mockAddImage).not.toHaveBeenCalled();
       expect(currentFileManager.getName()).toBeNull();
       expect(currentFileManager.getHasUnsavedChanges()).toBe(false);
       expect(isFreshDocument()).toBe(true);

@@ -13,6 +13,8 @@ jest.mock('@core/app/actions/progress-caller', () => ({
   popById: (id: string) => mockPopById(id),
 }));
 
+import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
+
 import { importDxfFromText, looksLikeDxfText } from './importDxfFromClipboard';
 
 // A minimal AutoCAD-style DXF: right-justified group codes, CRLF line endings.
@@ -70,9 +72,14 @@ describe('importDxfFromText', () => {
   });
 
   it('reports a cancelled unit dialog as handled, so no paste-failed alert follows', async () => {
-    mockImportDxf.mockResolvedValue('cancelled');
+    mockImportDxf.mockImplementationOnce(async () => {
+      expect(isCanvasSwitchLocked()).toBe(true);
+
+      return 'cancelled';
+    });
 
     expect(await importDxfFromText(DXF_TEXT)).toBe(true);
+    expect(isCanvasSwitchLocked()).toBe(false);
     expect(mockPopById).toHaveBeenCalledWith('loading_image');
   });
 

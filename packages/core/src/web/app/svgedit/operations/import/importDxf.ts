@@ -7,6 +7,7 @@ import NS from '@core/app/constants/namespaces';
 import history from '@core/app/svgedit/history/history';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import selectionManager from '@core/app/svgedit/selection';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import alertConfig from '@core/helpers/api/alert-config';
@@ -22,6 +23,7 @@ import undoManager from '../../history/undoManager';
 import { getBBox } from '../../utils/getBBox';
 import { setHref } from '../../utils/href';
 
+import { captureImportDestination } from './vectorImport/destination';
 import { readDxf } from './vectorImport/readDxf';
 
 interface DxfDrawing {
@@ -71,12 +73,15 @@ const importDxf = async (
   const unsupported = (types: Iterable<string>) =>
     [t.not_support_object_type, Array.from(types).sort().join(', ')].join('\n');
 
+  const { discardDetached, isCurrent } = captureImportDestination();
   const Dxf2Svg: DxfConverter = await requirejsHelper('dxf2svg');
   let parsed: DxfDrawing | null;
   let version: string | undefined;
 
   try {
     const drawing = await readDxf(source);
+
+    if (!isCurrent()) return 'cancelled';
 
     version = drawing.version;
     parsed = Dxf2Svg.parseString(drawing.text);
@@ -124,7 +129,7 @@ const importDxf = async (
     insunits: insunits === undefined || insunits === null ? undefined : Number(insunits),
   });
 
-  if (!unitLength) {
+  if (!unitLength || !isCurrent()) {
     return 'cancelled';
   }
 
@@ -179,6 +184,8 @@ const importDxf = async (
     });
   }
 
+  selectionManager.clearSelection();
+
   const batchCmd = HistoryCommandFactory.createBatchCommand('Import DXF');
   // the layers that took the parts, by key, for the selection
   const importedLayers: string[] = [];
@@ -209,6 +216,7 @@ const importDxf = async (
     symbol.setAttribute('overflow', 'visible');
     symbol.id = id;
     findDefs().appendChild(symbol);
+    batchCmd.addSubCommand(new history.InsertElementCommand(symbol));
     symbol.innerHTML = layer.paths.join('');
     for (let j = symbol.childNodes.length - 1; j >= 0; j -= 1) {
       const child = symbol.childNodes[j] as unknown as SVGElement;
@@ -245,21 +253,24 @@ const importDxf = async (
     useElem.setAttribute('data-ratiofixed', 'true');
     useElem.setAttribute('data-xform', xform);
 
-    promises.push(
-      // eslint-disable-next-line no-async-promise-executor
-      new Promise<void>(async (resolve) => {
-        const imageSymbol = await SymbolMaker.makeImageSymbol(symbol);
+    const renderPreview = async () => {
+      const imageSymbol = await SymbolMaker.makeImageSymbol(symbol, { parentCmd: batchCmd });
 
-        if (imageSymbol) {
-          setHref(useElem, `#${imageSymbol.id}`);
-          svgCanvas.updateElementColor(useElem);
-        }
+      if (imageSymbol && isCurrent()) {
+        setHref(useElem, `#${imageSymbol.id}`);
+        svgCanvas.updateElementColor(useElem);
+      }
+    };
 
-        resolve();
-      }),
-    );
+    promises.push(renderPreview());
   }
   await Promise.all(promises);
+
+  if (!isCurrent()) {
+    discardDetached(batchCmd);
+
+    return 'cancelled';
+  }
 
   removeDefaultLayerIfEmpty({ parentCmd: batchCmd });
   layerManager.setSelectedLayers(importedLayers);

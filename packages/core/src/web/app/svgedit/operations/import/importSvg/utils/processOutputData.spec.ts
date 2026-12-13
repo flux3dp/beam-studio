@@ -1,4 +1,7 @@
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import selectionManager from '@core/app/svgedit/selection';
+import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ImportType } from '@core/interfaces/ImportSvg';
 
@@ -7,6 +10,7 @@ import importSvgString from '../../importSvgString';
 import { processOutputData } from './processOutputData';
 
 jest.mock('../../importSvgString', () => jest.fn(async () => []));
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback) => callback({ Canvas: { svgToString: jest.fn() } }),
   getSVGEdit: () => ({
@@ -63,6 +67,33 @@ test('a failed read of a later part leaves earlier layers uninserted', async () 
     processOutputData({ art: svgBlob(stroke), second: broken }, original, options('layer'), 'layer'),
   ).rejects.toThrow('read failed');
   expect(importSvgString).not.toHaveBeenCalled();
+  expect(selectionManager.clearSelection).not.toHaveBeenCalled();
+});
+
+test('ignores the divider output when a new document opens while reading the last layer', async () => {
+  const slow = Object.assign(new Blob(), {
+    text: async () => {
+      notifyDocumentReplaced();
+
+      return svgBlob(stroke).text();
+    },
+  });
+
+  await processOutputData({ art: svgBlob(stroke), second: slow }, original, options('layer'), 'layer');
+  expect(importSvgString).not.toHaveBeenCalled();
+  expect(selectionManager.clearSelection).not.toHaveBeenCalled();
+});
+
+test('does not put the second part on a different canvas after rendering the first', async () => {
+  jest.mocked(importSvgString).mockImplementationOnce(async () => {
+    useCanvasesStore.setState({ activeCanvasId: 'c-back' });
+
+    return [];
+  });
+
+  await processOutputData({ art: svgBlob(stroke), second: svgBlob(stroke) }, original, options('layer'), 'layer');
+  expect(importSvgString).toHaveBeenCalledTimes(1);
+  expect(selectionManager.clearSelection).toHaveBeenCalledTimes(1);
 });
 
 test('invalid XML in a later part prevents partial insertion', async () => {

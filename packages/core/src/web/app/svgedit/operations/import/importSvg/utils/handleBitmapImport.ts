@@ -1,6 +1,5 @@
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
-import { removeDefaultLayerIfEmpty } from '@core/helpers/layer/deleteLayer';
 import { writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -18,7 +17,9 @@ export async function handleBitmapImport(
   if (outputData.bitmap?.size > 0) {
     const isPrinting = printingModules.has(targetModule);
 
-    if (!isPrinting || !hasExistingElements) {
+    const beforeInsert = () => {
+      if (isPrinting && hasExistingElements) return;
+
       const layerName = lang.beambox.right_panel.layer_panel.layer_bitmap;
       const { layer } = createLayer(layerName, { initConfig: true, parentCmd: batchCmd });
 
@@ -26,17 +27,14 @@ export async function handleBitmapImport(
         writeDataLayer(layer, 'module', targetModule);
         writeDataLayer(layer, 'fullcolor', true);
       }
-    }
+    };
 
-    const imageElement = await readBitmapFile(outputData.bitmap, {
+    return readBitmapFile(outputData.bitmap, {
+      beforeInsert,
       gray: !isPrinting,
       offset: outputData.bitmapOffset,
       parentCmd: batchCmd,
     });
-
-    removeDefaultLayerIfEmpty({ parentCmd: batchCmd });
-
-    return imageElement;
   }
 
   return null;

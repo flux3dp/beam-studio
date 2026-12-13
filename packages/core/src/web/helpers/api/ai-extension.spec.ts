@@ -22,6 +22,10 @@ const mockInitState = jest.fn();
 
 jest.mock('@core/app/components/beambox/RightPanel/ConfigPanel/initState', () => mockInitState);
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
+import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
+
 import aiExtension from './ai-extension';
 
 const mockOnFocused = jest.fn();
@@ -36,10 +40,42 @@ const mockSend = jest.fn();
 describe('test ai-extension', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockImportSvg.mockResolvedValue([document.createElementNS('http://www.w3.org/2000/svg', 'use')]);
     mockWebsocket.mockReturnValue({
       send: mockSend,
     });
   });
+
+  test.each(['cancelled', 'empty', 'replaced', 'switched'])(
+    'ignores layer settings for a %s import',
+    async (outcome) => {
+      aiExtension.init();
+
+      const { onMessage } = mockWebsocket.mock.calls[0][0];
+
+      mockGetLayerByDisplayName.mockReturnValue({
+        getGroup: () => document.createElementNS('http://www.w3.org/2000/svg', 'g'),
+      });
+      mockImportSvg.mockImplementationOnce(async () => {
+        if (outcome === 'cancelled') return undefined;
+
+        if (outcome === 'empty') return [];
+
+        if (outcome === 'replaced') notifyDocumentReplaced();
+
+        if (outcome === 'switched') useCanvasesStore.setState({ activeCanvasId: 'c-back' });
+
+        return [document.createElementNS('http://www.w3.org/2000/svg', 'use')];
+      });
+
+      await onMessage({ layerData: '{"Cut":{"name":"Cut","speed":"10","power":"20"}}', svg: '<svg/>' });
+      expect(mockImportSvg).toHaveBeenCalledTimes(1);
+      expect(mockGetLayerByDisplayName).not.toHaveBeenCalled();
+      expect(mockWriteDataLayer).not.toHaveBeenCalled();
+      expect(mockInitState).not.toHaveBeenCalled();
+      expect(isCanvasSwitchLocked()).toBe(false);
+    },
+  );
 
   test('set_handler', () => {
     aiExtension.init();

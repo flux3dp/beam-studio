@@ -14,6 +14,7 @@ import importStl from '@core/app/svgedit/operations/import/importStl';
 import importSvgFileAsStl from '@core/app/svgedit/operations/import/importStl/importSvgFile';
 import importSvg from '@core/app/svgedit/operations/import/importSvg';
 import { ensureModeForImport } from '@core/app/svgedit/operations/import/innerEngravingGate';
+import { captureImportDestination } from '@core/app/svgedit/operations/import/vectorImport/destination';
 import selectionManager from '@core/app/svgedit/selection';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import BeamFileHelper from '@core/helpers/beam-file-helper';
@@ -74,6 +75,68 @@ const canAddToCurrentCanvas = (fileType: ImportFileType): boolean => {
   return requiredMode === undefined || requiredMode === isInnerEngravingActive();
 };
 
+const importArtwork = async (
+  file: File,
+  type: 'ai' | 'bitmap' | 'dxf' | 'pdf' | 'svg',
+  isCurrent: () => boolean,
+): Promise<boolean> => {
+  const lang = i18n.lang.beambox;
+
+  try {
+    if (type === 'bitmap') {
+      await importBitmap(file);
+
+      return true;
+    }
+
+    if (type === 'dxf') return (await importDxf(file)) === 'imported';
+
+    if (type === 'svg') {
+      const load = async () => {
+        if (isInnerEngravingActive()) return importSvgFileAsStl(file);
+
+        return Boolean((await importSvg(file))?.length);
+      };
+
+      // With local division the connection gate belongs to the compatibility branch only.
+      return Boolean(await (isSvgPreprocessingEnabled() ? load() : webNeedConnectionWrapper(load)));
+    }
+
+    const { blob, errorMessage } = await pdfHelper.pdfToSvgBlob(file);
+
+    if (!isCurrent()) return false;
+
+    if (!blob) {
+      Alert.popUp({
+        message: errorMessage || lang.popup.pdf2svg.error_when_converting_pdf,
+        type: AlertConstants.SHOW_POPUP_ERROR,
+      });
+
+      return false;
+    }
+
+    Object.assign(blob, { name: file.name });
+
+    return Boolean((await importSvg(blob, { skipByLayer: true }))?.length);
+  } catch (error) {
+    console.error('Failed to import artwork', error);
+
+    const messages = {
+      ai: lang.popup.pdf2svg.error_when_converting_pdf,
+      bitmap: lang.ai_generate.upload.read_failed,
+      dxf: lang.popup.import_dxf.parse_error,
+      pdf: lang.popup.pdf2svg.error_when_converting_pdf,
+      svg: lang.popup.failed_to_load_svg,
+    };
+
+    if (isCurrent()) Alert.popUp({ message: messages[type], type: AlertConstants.SHOW_POPUP_ERROR });
+
+    return false;
+  } finally {
+    Progress.popById('loading_image');
+  }
+};
+
 /**
  * Open or import a file picked, dropped or pasted on the editor. Scene files (.beam / .bvg)
  * replace the document, after the unsaved changes prompt; everything else is added to it.
@@ -113,13 +176,23 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
     return;
   }
 
+  // An accepted mode change starts a new document. Capture its destination after that change.
+  const { isCurrent } = captureImportDestination();
+
   await Progress.openNonstopProgress({
     caption: lang.popup.loading_image,
     id: 'loading_image',
     showTips: isSceneFile(fileType),
   });
 
-  if (!isSceneFile(fileType)) selectionManager.clearSelection();
+  if (!isSceneFile(fileType) && !isCurrent()) {
+    Progress.popById('loading_image');
+
+    return;
+  }
+
+  // 2D vector imports clear selection only after their last cancellable dialog and validation.
+  if (!isSceneFile(fileType) && !['ai', 'dxf', 'pdf', 'svg'].includes(fileType)) selectionManager.clearSelection();
 
   // Whether artwork reached the canvas: a cancelled dialog (SVG layering, DXF unit, the too-large
   // warning) or a file that could not be read leaves the document's name and unsaved state alone
@@ -138,26 +211,12 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
         if (!isSceneLoaded || fileType === 'bvg') Progress.popById('loading_image');
       }
       break;
-    case 'svg': {
-      const load = async () => {
-        if (isInnerEngravingActive()) return importSvgFileAsStl(file);
-
-        return Boolean((await importSvg(file))?.length);
-      };
-
-      // With local division the connection gate belongs to the compatibility branch only.
-      isArtworkAdded = Boolean(await (isSvgPreprocessingEnabled() ? load() : webNeedConnectionWrapper(load)));
-      Progress.popById('loading_image');
-      break;
-    }
+    case 'svg':
     case 'bitmap':
-      await importBitmap(file);
-      isArtworkAdded = true;
-      Progress.popById('loading_image');
-      break;
     case 'dxf':
-      isArtworkAdded = (await importDxf(file)) === 'imported';
-      Progress.popById('loading_image');
+    case 'pdf':
+    case 'ai':
+      isArtworkAdded = await importArtwork(file, fileType, isCurrent);
       break;
     case 'stl':
       // STL imports currently assume millimetres and Z-up; Blender commonly exports Y-up.
@@ -165,21 +224,6 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
       Progress.popById('loading_image');
       await importStl(file);
       break;
-    case 'pdf':
-    case 'ai': {
-      const { blob, errorMessage } = await pdfHelper.pdfToSvgBlob(file);
-
-      if (blob) {
-        Object.assign(blob, { name: file.name });
-        isArtworkAdded = Boolean((await importSvg(blob as File, { skipByLayer: true }))?.length);
-        Progress.popById('loading_image');
-      } else {
-        Progress.popById('loading_image');
-        Alert.popUp({ message: errorMessage!, type: AlertConstants.SHOW_POPUP_ERROR });
-      }
-
-      break;
-    }
     case 'js':
       importJsScript(file);
       break;
@@ -239,7 +283,7 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
     case 'bitmap':
     case 'pdf':
     case 'ai':
-      if (!isArtworkAdded) break;
+      if (!isArtworkAdded || !isCurrent()) return;
 
       if (!currentFileManager.getName()) {
         currentFileManager.setFileName(file.name, { extractFromPath: true });

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented locally, 350 targeted Jest tests passed on 2026-12-13 |
+| Status | Implemented locally, 536 targeted Jest tests passed on 2026-12-13 |
 | Author | Codex |
 | Created | 2026-12-12 |
 | Target product | Beam Studio desktop and web |
@@ -36,6 +36,7 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 2. Import a file with multiple local references in different positions and a shared style or clipping definition.
 3. Import or paste DXF drawing text with non-ASCII layers or an atypical header.
 4. Open CAD drawings that use repeated blocks, unusual dimensions or unsupported objects.
+5. Cancel an import, replace the document while conversion is pending, or undo a completed import.
 
 ## Acceptance criteria
 
@@ -43,14 +44,30 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 2. Select each layering mode on artwork containing CSS in CDATA, a shared definition and SVG 2 href instances. Both instances retain their coordinates, presentation and transforms. Drawing definitions must never become extra visible paths. Preserve local gradient, clip and mask references. An unsupported external use must never become a local link. A classic Illustrator switch must retain the SVG fallback. Import a full-page 20 × 10 mm gradient rectangle and verify 20 × 10 mm, even when the divider represents it with a 24 × 12 mm overscan rectangle. A user-defined oversize rectangle, transformed shape or path remains unchanged. With a 72 × 36 viewport, import a path starting at x=1 in named group A inside an anonymous translate(5 0) group and a sibling reference path starting at x=40. The separation must be 34 drawing units in By source layer and By color, including after the editor moves the selection to the origin. Keep relative image resolution and cancellation working.
 3. Select Import on an R12 or R2004 code-page drawing or a modern UTF-8 drawing. Verify the original layer name and the preview in selected units. For [INSUNITS codes 8 through 14](https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-DXF/files/GUID-A85E8E67-27CD-4C59-BE61-4DC9FADBE74A.htm), verify that Custom is prefilled in millimetres per unit and can be overridden. For instance, 1000 mils must preview at 25.4 mm. Whitespace or case differences in section markers and header keys must leave the preview intact. An AC number in an ordinary name must not trigger a version warning. Cancel leaves history untouched. Repeat with DXF clipboard text.
 4. Import a block with a nonzero base, rotation, scales and a repeated row or column. Measure both the size and the distance between copies. Confirm that layers with valid paths still load alongside a reported unsupported entity. A binary, unreadable, circular or wholly unsupported drawing should report failure and add no history or layer. Measuring an ordinary drawing still allows the user to override scale.
+5. Select an object, start a 2D SVG, PDF, AI or DXF import and cancel the module, layering, size or unit dialog. The selection, name, dirty flag and history stay unchanged. While an import is waiting for conversion, a preview or image decode, open another project with the same canvas and layer names. The new project keeps its own artwork and settings. Undoing Open must not recover partially inserted artwork. A failed bitmap in a mixed SVG leaves no staged vectors. Undo and redo a successful DXF or SVG with several previews and verify its source and preview symbols follow the artwork.
 
 ### Source layer parameters and encoding
 
 - Scenario 2. On a Beambox canvas, import an SVG by source layer with `Draw#P15S30`. The new layer must show 15% power and 30 mm/s. Round to one decimal place and clamp power to 0–100% and speed to the work area limits. Preserve explicit zero power. Change the values manually and repeat the import. All parts must reuse the layer without overwriting the edits.
+- Scenario 2. On the second canvas, set a speed on the empty default layer. Import an SVG whose first part names another layer and whose last part names that default layer. Keep the original layer and speed. A layer with the same display name on the first canvas stays untouched.
 - Scenario 3. Import an AC1018 file declaring ANSI_950 with bytes `C3 B8` in a layer name. Select the layer named 繪. The same bytes in AC1021 or later, or with a UTF-8 BOM, mean ø. Pasting the Unicode text ø with the AC1018 header must preserve ø. Accept a valid UTF-8 layer name containing U+FFFD. Reject invalid UTF-8 in a modern file before the unit dialog or any canvas mutation.
 
 ## Must not change
 
+- `import/handleImportFile.ts` — `packages/core/src/web/app/actions/beambox/svg-editor.ts` retains file dispatch, accepted mode changes, local and connected conversion, and one completed artwork notification per successful import.
+- `import/importSvgString.ts` — `import/importSvg/utils/processOutputData.ts` shares layer identities across parts. Only the complete import removes the empty default layer.
+- `import/importSvgString.ts` — `packages/core/src/web/app/components/boxgen/ExportButton.tsx` keeps the generator's layer names and parent history commands.
+- `import/importSvgString.ts` — `packages/core/src/web/app/components/dialogs/CodeGenerator/svgOperation.ts` keeps hidden placement and grouped history.
+- `import/importSvgString.ts` — `packages/core/src/web/app/components/dialogs/PuzzleGenerator/geometry/svgExport.ts` keeps named-layer placement.
+- `import/readBitmapFile.ts` — `import/importBitmap.ts` retains grayscale and full-color choices, image scale and selection.
+- `import/readBitmapFile.ts` — `import/importSvg/utils/handleBitmapImport.ts` keeps bitmap offsets and printing layers.
+- `import/readBitmapFile.ts` — `import/importPhotoPlane.ts` waits for processed texture data before creating a photo plane.
+- `import/readBitmapFile.ts` — `import/importStl/importSvgFile.ts` preserves the placement of the bitmap relative to the extrusion.
+- `packages/core/src/web/helpers/symbol-helper/symbolMaker.ts` — `import/importDxf.ts` retains the source path data when a preview worker fails.
+- `packages/core/src/web/helpers/symbol-helper/symbolMaker.ts` — `import/importSvgString.ts` retains vector dashes and full-color display choices.
+- `packages/core/src/web/helpers/symbol-helper/symbolMaker.ts` — `clipboard/helpers/paste.ts` still owns the pasted preview's history.
+- `packages/core/src/web/helpers/symbol-helper/symbolMaker.ts` — `reRenderImageSymbol` refreshes existing previews without adding history.
+- `packages/core/src/web/helpers/api/ai-extension.ts` — `packages/core/src/web/app/actions/beambox/beambox-init.ts` keeps the push-studio connection and focus handler. Apply settings only after a successful import on its original canvas.
 - `import/getImportFileType.ts` — `import/handleImportFile.ts` retains file type dispatch and developer-only script restrictions.
 - `import/importSvg/index.tsx` — `import/handleImportFile.ts` keeps SVG selection, cancellation and PDF/AI single or color import. The same source guides, warning thresholds and existing error dialogs remain available.
 - `import/importSvg/index.tsx` — `packages/core/src/web/helpers/api/ai-extension.ts` can still choose by-layer without a new dialog.
@@ -96,6 +113,8 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 
 ## Design
 
+Compare the document generation, SVG root and active canvas ID before publishing asynchronous results. File > New reuses the root. File > Open can replace it before the file identity changes. Keep the SVG command batch private until all parts are ready. A replaced drawing can remain in Open's undo history, so discard staged insertions from that detached drawing. Register each preview in its owner's batch when appended, before another worker can introduce a sibling.
+
 A measurement with the local divider and a [CorelDRAW X8 export](https://gist.github.com/gagadagatika/ca8f64c9d2da30c373a36aaf53d17372) showed a 500 × 100 mm page becoming a 600 × 120 mm background. Correct only direct untransformed rectangles with the divider's fill syntax and exact four-sided 10% margin. Use the paired stroke viewport for precision if the fill surface was truncated to integer dimensions.
 
 The [Illustrator gradient fixture](https://gist.github.com/dirkschulze/cf6be96f3ef54f3cffbef8efca789f3c) produced zero fill paths on the local divider. Changing only the case of the referenced paint IDs brought back all three. Use lowercase paint aliases linked to the original gradients so CSS selectors and ID case remain intact.
@@ -136,10 +155,11 @@ FLUXGhost owns rendering of styles, fonts and raster effects. Unimplemented CAD 
 2. Jest local reuse, geometry and style cases. Check the stored power and speed on new and reused groups in `import/appendUseElement.spec.ts`. Exercise layering and relative placement through the running app. Run `apps/web/cypress/e2e/right-panel/svg-pdf-ai.spec.ts` with a live divider for uppercase gradient IDs, physical dimensions and grouped styles and layers alongside the three existing scenarios.
 3. Jest real converter and dialog integration using old code pages, Unicode, padded groups, unit overrides and cancellation, plus clipboard regressions. In `import/importDxf.spec.ts`, compare the same byte pair across versions and check that a literal U+FFFD survives while malformed input adds no history.
 4. Jest real block, array and invalid-geometry cases. Recheck existing SVG/3D and file routing tests in band.
+5. Exercise cancellation, document replacement and private rollback in the import specs. Check the Illustrator push handler with a mocked socket and exercise successful, stale and failed preview workers in `helpers/symbol-helper/symbolMaker.spec.ts`.
 
 ### Local verification on 2026-12-13
 
-- All 350 tests in 27 Jest suites passed with `--runInBand` across the import folder, `parseSvg`, `DxfUnitDialog` and `layer-config-helper`. This checks SVG layer attributes and DXF selection through the bundled converter. No machine job was sent.
+- All 536 tests in 43 Jest suites passed with `--runInBand` across the import folder, `parseSvg`, `DxfUnitDialog`, layer helpers, related generators, clipboard, SVG preprocessing, extension and preview handling. The tests used the bundled DXF converter and simulated worker and socket responses. No machine job was sent.
 
 ### Local verification on 2026-12-12
 

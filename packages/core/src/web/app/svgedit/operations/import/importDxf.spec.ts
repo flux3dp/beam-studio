@@ -22,10 +22,9 @@ jest.mock('@core/app/actions/progress-caller', () => ({
   popById: (...args: unknown[]) => mockProgressPopById(...args),
 }));
 
-jest.mock('@core/app/svgedit/history/history', () => ({ InsertElementCommand: jest.fn() }));
-jest.mock('@core/app/svgedit/history/HistoryCommandFactory', () => ({
-  createBatchCommand: () => ({ addSubCommand: jest.fn() }),
-}));
+const mockClearSelection = jest.fn();
+
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: () => mockClearSelection() }));
 
 const mockSetSelectedLayers = jest.fn();
 
@@ -69,7 +68,12 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     callback({ Canvas: { getNextId: () => `svg_${(id += 1)}`, updateElementColor: jest.fn() } });
   },
 }));
-jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ makeImageSymbol: async () => null }));
+
+const mockMakeImageSymbol = jest.fn();
+
+jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({
+  makeImageSymbol: (...args: unknown[]) => mockMakeImageSymbol(...args),
+}));
 
 const mockAddCommandToHistory = jest.fn();
 
@@ -78,6 +82,10 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
 }));
 jest.mock('@core/app/svgedit/utils/getBBox', () => ({ getBBox: () => ({ height: 0, width: 0, x: 0, y: 0 }) }));
 jest.mock('@core/app/svgedit/utils/href', () => ({ setHref: jest.fn() }));
+
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
+import type { BatchCommand } from '@core/app/svgedit/history/history';
 
 import importDxf from './importDxf';
 import { importDxfFromText } from './importDxfFromClipboard';
@@ -95,6 +103,9 @@ describe('test importDxf', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockDxf2Svg = mockFakeDxf2Svg;
+    mockMakeImageSymbol.mockResolvedValue(null);
+    mockDefs.replaceChildren();
+    mockLayer.replaceChildren();
     mockReadAlertConfig.mockReturnValue(true);
     mockToSVG.mockReturnValue({ bbox: { height: 10, width: 20 }, outputLayers: { Cut: convertedLayer } });
   });
@@ -137,6 +148,38 @@ describe('test importDxf', () => {
     expect(mockToSVG).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
     expect(mockPopUpError).not.toHaveBeenCalled();
+    expect(mockClearSelection).not.toHaveBeenCalled();
+  });
+
+  it.each(['document', 'canvas'])('discards a pending unit choice after the %s changes', async (kind) => {
+    mockParseString.mockReturnValue(parsedWithUnit(4));
+    mockShowDxfDpiSelector.mockImplementationOnce(async () => {
+      if (kind === 'document') notifyDocumentReplaced();
+      else useCanvasesStore.setState({ activeCanvasId: 'c-back' });
+
+      return 1;
+    });
+
+    expect(await importDxf(makeDxfBlob())).toBe('cancelled');
+    expect(mockLayer.childElementCount).toBe(0);
+    expect(mockDefs.childElementCount).toBe(0);
+    expect(mockClearSelection).not.toHaveBeenCalled();
+    expect(mockSetSelectedLayers).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  it('does not finalize a pending preview against the next document', async () => {
+    mockParseString.mockReturnValue(parsedWithUnit(4));
+    mockShowDxfDpiSelector.mockResolvedValue(1);
+    mockMakeImageSymbol.mockImplementationOnce(async () => {
+      notifyDocumentReplaced();
+
+      return null;
+    });
+
+    expect(await importDxf(makeDxfBlob())).toBe('cancelled');
+    expect(mockSetSelectedLayers).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 
   it('shows the translated progress caption while converting', async () => {
@@ -252,6 +295,27 @@ describe('test importDxf', () => {
     const block = '0\nBLOCK\n2\nPart\n10\n3\n20\n2\n0\nLINE\n8\n0\n10\n3\n20\n2\n11\n5\n21\n3\n0\nENDBLK\n';
     const drawing = (entities: string, blocks = block) =>
       new Blob([`0\nSECTION\n2\nBLOCKS\n${blocks}0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities}0\nENDSEC\n0\nEOF`]);
+
+    it('undo and redo include the DXF source and keep unrelated definitions', async () => {
+      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockDefs.innerHTML = '<symbol id="existing"/>';
+      expect(await importDxf(new Blob([LINE_2_BY_1]))).toBe('imported');
+      expect(mockDefs.childElementCount).toBe(2);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+
+      const batch: BatchCommand = mockAddCommandToHistory.mock.calls[0][0];
+      const beforeUndo = mockDefs.innerHTML;
+
+      expect(mockMakeImageSymbol).toHaveBeenCalledWith(mockDefs.lastElementChild, { parentCmd: batch });
+      batch.unapply();
+      expect(mockLayer.childElementCount).toBe(0);
+      expect(mockDefs.childElementCount).toBe(1);
+      expect(mockDefs.firstElementChild?.id).toBe('existing');
+      batch.apply();
+      expect(mockDefs.innerHTML).toBe(beforeUndo);
+      expect(mockLayer.querySelectorAll('use')).toHaveLength(1);
+      expect(mockClearSelection).toHaveBeenCalledTimes(1);
+    });
 
     it('recognizes padded sections, comments, CR line endings and case-insensitive header keys', async () => {
       const text = (header('AC1027') + LINE_2_BY_1)

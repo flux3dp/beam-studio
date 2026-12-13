@@ -15,6 +15,8 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { getBBox } from '../../utils/getBBox';
 
+import { captureImportDestination } from './vectorImport/destination';
+
 let svgedit: any;
 let svgCanvas: ISVGCanvas;
 
@@ -52,6 +54,7 @@ const importSvgString = async (
     type?: ImportType;
   },
 ): Promise<SVGUseElement[]> => {
+  const { discardDetached, isCurrent } = captureImportDestination();
   const batchCmd = new history.BatchCommand('Import Image');
 
   function setDataXform(use_el: SVGUseElement, isImageTrace: boolean) {
@@ -83,11 +86,9 @@ const importSvgString = async (
   const { symbols } = parseSvg(batchCmd, svg, type);
   const layerNames = getImportLayerNames(parentCmd ?? batchCmd);
 
-  const results = (
-    await Promise.all(
-      symbols.map(async (symbol) => appendUseElement(symbol, { hidden, layerName, layerNames, targetModule, type })),
-    )
-  ).filter((res) => res?.element) as Array<{ command: ICommand; element: SVGUseElement }>;
+  const results = symbols
+    .map((symbol) => appendUseElement(symbol, { hidden, layerName, layerNames, targetModule, type }))
+    .filter((res): res is { command: ICommand; element: SVGUseElement } => Boolean(res));
 
   const commands = results.map(({ command }) => command);
 
@@ -113,14 +114,21 @@ const importSvgString = async (
       const layer = getObjectLayer(element as SVGUseElement)?.elem;
       const imageSymbol = await symbolMaker.makeImageSymbol(symbol, {
         fullColor: layer?.getAttribute('data-fullcolor') === '1',
+        parentCmd: batchCmd,
       });
 
-      if (imageSymbol) {
+      if (imageSymbol && isCurrent()) {
         svgCanvas.setHref(element, `#${imageSymbol.id}`);
         updateElementColor(element);
       }
     }),
   );
+
+  if (!isCurrent()) {
+    discardDetached(batchCmd);
+
+    return [];
+  }
 
   if (useElements.length > 0 && removeDefaultLayer) {
     removeDefaultLayerIfEmpty({ parentCmd: batchCmd });
