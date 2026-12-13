@@ -1,11 +1,11 @@
 import React, { useLayoutEffect, useRef } from 'react';
 
-import { Spin } from 'antd';
+import { Button, Spin } from 'antd';
 
 import useI18n from '@core/helpers/useI18n';
 
 import type { BeamySession } from '../useBeamyStore';
-import { isBusy } from '../useBeamyStore';
+import { isBusy, useBeamyStore } from '../useBeamyStore';
 
 import BeamyAvatar from './BeamyAvatar';
 import styles from './Conversation.module.scss';
@@ -21,10 +21,11 @@ interface ConversationProps {
   describedBy: string;
   machine: string;
   onAsk: (question: string) => void;
+  online: boolean;
   session?: BeamySession;
 }
 
-const Conversation = ({ describedBy, machine, onAsk, session }: ConversationProps): React.JSX.Element => {
+const Conversation = ({ describedBy, machine, onAsk, online, session }: ConversationProps): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beamy;
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -60,7 +61,7 @@ const Conversation = ({ describedBy, machine, onAsk, session }: ConversationProp
     <ul aria-label={label} className={styles.chips}>
       {questions.map((question) => (
         <li key={question}>
-          <button className={styles.chip} disabled={busy} onClick={() => onAsk(question)} type="button">
+          <button className={styles.chip} disabled={busy || !online} onClick={() => onAsk(question)} type="button">
             {question}
           </button>
         </li>
@@ -83,7 +84,16 @@ const Conversation = ({ describedBy, machine, onAsk, session }: ConversationProp
             <span>{t.connecting}</span>
           </div>
         )}
-        {!isLoading && messages.length === 0 && (
+        {session?.history === 'failed' && (
+          <div className={styles.welcome}>
+            <h3 className={styles['welcome-title']}>{t.conversation}</h3>
+            <p className={styles['welcome-text']}>{t.error_network}</p>
+            <Button disabled={!online} onClick={() => useBeamyStore.getState().open(machine)}>
+              {lang.alert.retry}
+            </Button>
+          </div>
+        )}
+        {session?.history === 'done' && messages.length === 0 && (
           <div className={styles.welcome}>
             <BeamyAvatar size="large" />
             <h3 className={styles['welcome-title']}>{t.greeting_title}</h3>
@@ -92,7 +102,7 @@ const Conversation = ({ describedBy, machine, onAsk, session }: ConversationProp
           </div>
         )}
         {messages.map((message) => (
-          <Message key={message.key} machine={machine} message={message} />
+          <Message key={message.key} machine={machine} message={message} retryDisabled={busy || !online} />
         ))}
         {lastMessage?.status === 'done' && followUps.length > 0 && (
           <div className={styles['follow-ups']}>{renderChips(followUps, t.follow_ups)}</div>

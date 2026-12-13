@@ -85,7 +85,8 @@ const fetchPassport = (): Promise<string> => {
     }
 
     if (!response.ok) {
-      throw new BeamyRequestError(`passport → ${response.status}`, 'unavailable', response.status);
+      // Keep the passport endpoint's status in the log only. It cannot invalidate a conversation.
+      throw new BeamyRequestError(`passport → ${response.status}`, 'unavailable');
     }
 
     const { access_token: passport } = (await response.json()) as { access_token?: string };

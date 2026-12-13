@@ -37,8 +37,6 @@ jest.mock('./api/difyClient', () => {
   };
 });
 
-jest.mock('@core/helpers/i18n', () => ({ getActiveLang: () => 'zh-tw' }));
-
 const { BeamyRequestError } = jest.requireMock('./api/difyClient');
 
 const CODE = 'beamo II';
@@ -81,7 +79,7 @@ describe('useBeamyStore', () => {
     expect(mockStreamChat).toHaveBeenCalledWith(
       expect.objectContaining({
         conversationId: undefined,
-        inputs: { language: 'zh-tw', machine: 'beamo II' },
+        inputs: { language: 'en', machine: 'beamo II' },
         query: 'How do I focus?',
       }),
     );
@@ -211,22 +209,67 @@ describe('useBeamyStore', () => {
     expect(mockFetchHistory).toHaveBeenCalledTimes(1);
   });
 
-  it('forgets a conversation the server no longer has, but keeps it after a network failure', async () => {
+  it.each([401, 404])('forgets a conversation after a final HTTP %i', async (status) => {
     mockGetStoredConversation.mockReturnValue('gone');
-    mockFetchHistory.mockRejectedValueOnce(new BeamyRequestError('404', 'unavailable', 404));
+    mockFetchHistory.mockRejectedValueOnce(new BeamyRequestError('gone', 'unavailable', status));
     useBeamyStore.getState().open(CODE);
     await flush();
 
     expect(session()).toMatchObject({ conversationId: undefined, history: 'done', messages: [] });
     expect(mockSetStoredConversation).toHaveBeenCalledWith(CODE, undefined);
+  });
 
-    useBeamyStore.setState({ sessions: {} });
+  it('keeps a conversation after a network failure', async () => {
     mockGetStoredConversation.mockReturnValue('later');
     mockFetchHistory.mockRejectedValueOnce(new BeamyRequestError('offline', 'network'));
     useBeamyStore.getState().open(CODE);
     await flush();
 
-    expect(session()).toMatchObject({ conversationId: 'later', history: 'done' });
+    expect(session()).toMatchObject({ conversationId: 'later', history: 'failed' });
+  });
+
+  it.each([429, 503])('retains the link after HTTP %i and restores it on retry', async (status) => {
+    mockGetStoredConversation.mockReturnValue('saved');
+    mockFetchHistory.mockRejectedValueOnce(new BeamyRequestError('later', 'unavailable', status));
+    useBeamyStore.getState().open(CODE);
+    await flush();
+
+    expect(session()).toMatchObject({ conversationId: 'saved', history: 'failed' });
+    expect(mockSetStoredConversation).not.toHaveBeenCalled();
+    await useBeamyStore.getState().send(CODE, 'Hidden history');
+    expect(mockStreamChat).not.toHaveBeenCalled();
+
+    mockFetchHistory.mockResolvedValueOnce([{ answer: 'A', id: 'm', query: 'Q' }]);
+    useBeamyStore.getState().open(CODE);
+    await flush();
+    expect(mockFetchHistory).toHaveBeenLastCalledWith('saved');
+    expect(session().messages[0].answer).toBe('A');
+  });
+
+  it('ignores history that arrives after starting a new conversation', async () => {
+    mockGetStoredConversation.mockReturnValue('old');
+    mockFetchHistory.mockResolvedValueOnce([{ answer: 'Old', id: 'm', query: 'Q' }]);
+    useBeamyStore.getState().open(CODE);
+    useBeamyStore.getState().newChat(CODE);
+    await flush();
+
+    expect(session()).toMatchObject({ conversationId: undefined, history: 'done', messages: [] });
+  });
+
+  it('guards both send and retry while offline', async () => {
+    mockStreamChat.mockRejectedValueOnce(new BeamyRequestError('offline', 'network'));
+    await useBeamyStore.getState().send(CODE, 'Q');
+
+    const online = jest.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+
+    try {
+      await useBeamyStore.getState().send(CODE, 'Another question');
+      await useBeamyStore.getState().retry(CODE, session().messages[0].key);
+      expect(mockStreamChat).toHaveBeenCalledTimes(1);
+      expect(session().messages[0].status).toBe('error');
+    } finally {
+      online.mockRestore();
+    }
   });
 
   it('rates an answer and reverts the rating when saving fails', async () => {

@@ -13,9 +13,7 @@ import { getBeamyMachine } from './bots';
 import Composer from './components/Composer';
 import Conversation from './components/Conversation';
 import styles from './index.module.scss';
-import { isBusy, useBeamyStore } from './useBeamyStore';
-
-const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+import { isBusy, isOffline, useBeamyStore } from './useBeamyStore';
 
 const UnmemorizedChat = () => {
   const t = useI18n().beamy;
@@ -29,7 +27,9 @@ const UnmemorizedChat = () => {
   const hasMessages = !!session?.messages.length;
 
   // Each machine family has its own conversation: Dify keeps a conversation's machine input
-  useEffect(() => useBeamyStore.getState().open(machine), [machine]);
+  useEffect(() => {
+    if (online || !useBeamyStore.getState().sessions[machine]) useBeamyStore.getState().open(machine);
+  }, [machine, online]);
 
   useEffect(() => {
     const handleOnline = () => setOnline(true);
@@ -63,7 +63,7 @@ const UnmemorizedChat = () => {
           <Button
             aria-label={t.new_chat}
             className={styles['new-chat']}
-            disabled={!hasMessages}
+            disabled={!hasMessages && !session?.conversationId}
             icon={<FormOutlined />}
             onClick={() => useBeamyStore.getState().newChat(machine)}
             size="small"
@@ -71,7 +71,7 @@ const UnmemorizedChat = () => {
           />
         </Tooltip>
       </div>
-      <Conversation describedBy={scopeId} machine={machine} onAsk={send} session={session} />
+      <Conversation describedBy={scopeId} machine={machine} onAsk={send} online={online} session={session} />
       <div className={styles.footer}>
         <div className={styles.column}>
           {/* Always rendered so the notice is announced when it appears */}
@@ -80,7 +80,7 @@ const UnmemorizedChat = () => {
           </div>
           <Composer
             busy={busy}
-            disabled={!online || session?.history === 'loading'}
+            disabled={!online || session?.history !== 'done'}
             onSend={send}
             onStop={() => useBeamyStore.getState().stop(machine)}
           />

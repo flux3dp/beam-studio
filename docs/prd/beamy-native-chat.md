@@ -67,10 +67,10 @@ Entry points: the editor's left toolbar "Ask Beamy (AI assistant)" button or Hel
 | 3 | Click a starter question | It is sent exactly as shown | Starters disappear once the conversation has a message |
 | 4 | After an answer, for a bot with follow-ups on | Up to three follow-up questions appear under the last answer; clicking one sends it | Bots with the feature off show none; a failed fetch shows none and logs to console |
 | 5 | While an answer streams, click the stop button (send turns into stop) | Streaming ends at once, the partial answer stays with a "Stopped" note, the composer is usable | Stop before the first token: the turn shows "Stopped" with no text |
-| 6 | Close the drawer, reopen; or reload the app | The same messages are shown (last 20 turns fetched from Dify), and a new question continues the same conversation | Conversation deleted or token rejected (401/404): starts fresh silently. Switching machine family switches to that bot's own conversation |
+| 6 | Close the drawer, reopen; or reload the app | The same messages are shown (last 20 turns fetched from Dify), and a new question continues the same conversation | Conversation deleted or token rejected (401/404): starts fresh silently. Network errors, 429 and 5xx keep the link. Show Retry in place of the greeting and allow New chat even while restoring. Switching machine family switches to that bot's own conversation |
 | 7 | Click New chat in the model row | Messages clear, greeting and starters return, next question starts a new Dify conversation | Disabled while nothing to clear; while streaming it stops the answer first |
 | 8 | Click 👍 / 👎 under an answer; click again to undo | Button shows the pressed state (`aria-pressed`), feedback is sent to Dify | Rating fails: state reverts. Copy shows "Copied" briefly |
-| 9 | Go offline (DevTools offline / airplane mode) | Offline notice in the status row, send disabled; back online re-enables it | Going offline mid-stream ends the turn with the network error |
+| 9 | Go offline (DevTools offline / airplane mode) | Offline notice in the status row. Disable send, starters, follow-ups and retry. Reconnect restores pending history before enabling send | Going offline mid-stream ends the turn with the network error |
 | 10 | Dify unreachable / 5xx / bot workflow fails / empty answer | Beamy's bubble shows "Beamy can't answer right now. Please try again later." (or the network text) with Retry and Visit Help Center | Retry re-sends the same question in the same conversation. Raw provider error only in the console |
 | 11 | Phone width (≤ 600 px) | Same chat full-screen; touch targets ≥ 40 px on touch screens (`pointer: coarse`) | The on-screen keyboard is not checked by the preview |
 | 12 | Welcome page Beamy tab on a wide window | Conversation column is centred and capped at a readable width | — |
@@ -201,7 +201,7 @@ One PR from `simon-beamy-chat`: PRD, client and parser with specs, store with sp
 | 2, 5, 10 | `Chat/api/parseSse.spec.ts`, `Chat/useBeamyStore.spec.ts` — chunked SSE, replace, end, error event, failed workflow, empty stream, abort/stop, 401 retry |
 | 2 (IME) | `Chat/components/Composer.spec.tsx` — Enter, Shift+Enter, Enter while composing |
 | 2 (Markdown) | `Chat/utils/markdown.spec.tsx` — each block/inline form, unsafe link schemes dropped |
-| 4, 6, 8 | `Chat/useBeamyStore.spec.ts` — follow-ups, history restore and 404 fallback, feedback revert |
+| 4, 6, 8 | `Chat/useBeamyStore.spec.ts` — follow-ups, history restore, transient failures and 401/404 fallback, feedback revert |
 | 9, 11, 12 | Manual in the web preview (phone and wide Welcome layouts), offline via DevTools |
 | End to end | Manual against Dify once the bots answer again (see §13) |
 

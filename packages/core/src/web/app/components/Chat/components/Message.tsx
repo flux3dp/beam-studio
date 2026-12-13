@@ -28,9 +28,10 @@ const COPIED_MS = 1500;
 interface MessageProps {
   machine: string;
   message: BeamyMessage;
+  retryDisabled: boolean;
 }
 
-const Message = ({ machine, message }: MessageProps): React.JSX.Element => {
+const Message = ({ machine, message, retryDisabled }: MessageProps): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beamy;
   const [copied, setCopied] = useState(false);
@@ -84,7 +85,11 @@ const Message = ({ machine, message }: MessageProps): React.JSX.Element => {
             <div className={styles.error}>
               <p>{error === 'network' ? t.error_network : t.error_unavailable}</p>
               <div className={styles['error-actions']}>
-                <Button onClick={() => useBeamyStore.getState().retry(machine, key)} size="small">
+                <Button
+                  disabled={retryDisabled}
+                  onClick={() => useBeamyStore.getState().retry(machine, key)}
+                  size="small"
+                >
                   {lang.alert.retry}
                 </Button>
                 <Button

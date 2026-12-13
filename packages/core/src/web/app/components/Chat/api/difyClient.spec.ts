@@ -74,6 +74,12 @@ describe('difyClient', () => {
     expect(fetchSpy.mock.calls[2][1].headers['X-App-Passport']).toBe('new');
   });
 
+  it('does not report a missing passport endpoint as a missing conversation', async () => {
+    fetchSpy.mockResolvedValueOnce(jsonResponse({}, 404));
+
+    await expect(fetchHistory('saved')).rejects.toMatchObject({ kind: 'unavailable', status: undefined });
+  });
+
   it('reports a server failure as unavailable with its status, and a failed request as a network failure', async () => {
     storePassport('p');
     fetchSpy

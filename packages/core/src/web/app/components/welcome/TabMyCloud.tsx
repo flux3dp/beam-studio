@@ -80,7 +80,7 @@ const MyCloudContent = ({ user }: Props) => {
 
 const TabMyCloud = ({ user }: Props) =>
   user ? (
-    <MyCloudProvider fromWelcomePage onClose={() => {}}>
+    <MyCloudProvider fromWelcomePage key={user.email} onClose={() => {}}>
       <MyCloudContent user={user} />
     </MyCloudProvider>
   ) : (

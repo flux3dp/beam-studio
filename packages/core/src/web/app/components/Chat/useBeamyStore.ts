@@ -35,7 +35,7 @@ export interface BeamySession {
   conversationId?: string;
   followUps: string[];
   followUpsEnabled: boolean;
-  history: 'done' | 'loading';
+  history: 'done' | 'failed' | 'loading';
   messages: BeamyMessage[];
   taskId?: string;
 }
@@ -70,6 +70,10 @@ export const isBusy = (session?: BeamySession): boolean => {
 
   return last?.status === 'pending' || last?.status === 'streaming';
 };
+
+export const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+const canAsk = (session?: BeamySession) => !isOffline() && !isBusy(session) && (!session || session.history === 'done');
 
 export const useBeamyStore = create<BeamyState>((set, get) => {
   const patchSession = (machine: string, patch: (session: BeamySession) => Partial<BeamySession>) =>
@@ -192,20 +196,25 @@ export const useBeamyStore = create<BeamyState>((set, get) => {
       if (isBusy(get().sessions[machine])) get().stop(machine);
 
       setConversation(machine, undefined);
-      patchSession(machine, () => ({ followUps: [], messages: [] }));
+      patchSession(machine, () => ({ followUps: [], history: 'done', messages: [] }));
     },
 
     open: (machine) => {
-      if (get().sessions[machine]) return;
+      const current = get().sessions[machine];
 
-      const conversationId = getStoredConversation(machine);
+      if (current && current.history !== 'failed') return;
+
+      const conversationId = current?.conversationId ?? getStoredConversation(machine);
+      const history = conversationId ? (isOffline() ? 'failed' : 'loading') : 'done';
 
       set((state) => ({
         sessions: {
           ...state.sessions,
-          [machine]: { ...emptySession(), conversationId, history: conversationId ? 'loading' : 'done' },
+          [machine]: { ...emptySession(), conversationId, history },
         },
       }));
+
+      if (history === 'failed') return;
 
       fetchBotSettings()
         .then(({ followUps }) => patchSession(machine, () => ({ followUpsEnabled: followUps })))
@@ -213,9 +222,14 @@ export const useBeamyStore = create<BeamyState>((set, get) => {
 
       if (!conversationId) return;
 
+      // New chat can discard the conversation before this request settles.
+      const stillRestoring = () => get().sessions[machine]?.conversationId === conversationId;
+
       fetchHistory(conversationId)
-        .then((history) => {
-          const messages: BeamyMessage[] = history.map((item) => ({
+        .then((items) => {
+          if (!stillRestoring()) return;
+
+          const messages: BeamyMessage[] = items.map((item) => ({
             answer: item.answer ?? '',
             error: item.status === 'error' || !item.answer ? 'unavailable' : undefined,
             feedback: item.feedback?.rating ?? null,
@@ -228,12 +242,15 @@ export const useBeamyStore = create<BeamyState>((set, get) => {
           patchSession(machine, (session) => ({ history: 'done', messages: [...messages, ...session.messages] }));
         })
         .catch((error) => {
+          if (!stillRestoring()) return;
+
           logFailure('could not restore the conversation', error);
 
-          // Deleted or foreign conversation: start a new one. A network failure keeps it to continue later.
-          if (error instanceof BeamyRequestError && error.kind === 'unavailable') setConversation(machine, undefined);
-
-          patchSession(machine, () => ({ history: 'done' }));
+          if (error instanceof BeamyRequestError && (error.status === 401 || error.status === 404)) {
+            get().newChat(machine);
+          } else {
+            patchSession(machine, () => ({ history: 'failed' }));
+          }
         });
     },
 
@@ -258,7 +275,7 @@ export const useBeamyStore = create<BeamyState>((set, get) => {
       const session = get().sessions[machine];
       const message = session?.messages.find((item) => item.key === key);
 
-      if (!message || isBusy(session)) return;
+      if (!message || !canAsk(session)) return;
 
       patchMessage(machine, key, () => ({ answer: '', error: undefined, id: null, status: 'pending' }));
       patchSession(machine, () => ({ followUps: [] }));
@@ -269,7 +286,7 @@ export const useBeamyStore = create<BeamyState>((set, get) => {
       const query = rawQuery.trim();
       const session = get().sessions[machine];
 
-      if (!query || isBusy(session) || session?.history === 'loading') return;
+      if (!query || !canAsk(session)) return;
 
       const key = nextKey();
 

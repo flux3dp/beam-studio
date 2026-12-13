@@ -127,12 +127,59 @@ describe('Chat', () => {
     expect(screen.getByRole('status')).toHaveTextContent('You’re offline. Reconnect to use Beamy.');
     expect(screen.getByRole('textbox')).toBeDisabled();
 
+    const starter = screen.getByRole('button', { name: /How do I focus/ });
+
+    expect(starter).toBeDisabled();
+    fireEvent.click(starter);
+    expect(mockStreamChat).not.toHaveBeenCalled();
+
     onLineSpy.mockReturnValue(true);
     act(() => {
       window.dispatchEvent(new Event('online'));
     });
     expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(screen.getByRole('textbox')).toBeEnabled();
+  });
+
+  it('restores saved history on reconnect and offers a new chat while offline', async () => {
+    onLineSpy.mockReturnValue(false);
+    mockGetStoredConversation.mockReturnValue('saved');
+    mockFetchHistory.mockResolvedValueOnce([{ answer: 'A', id: 'm', query: 'Earlier question' }]);
+    render(<Chat />);
+
+    expect(screen.getByRole('button', { name: 'New chat' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled();
+    expect(screen.queryByRole('list', { name: 'Suggested questions' })).toBeNull();
+    expect(mockFetchHistory).not.toHaveBeenCalled();
+
+    onLineSpy.mockReturnValue(true);
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    expect(await screen.findByText('Earlier question')).toBeInTheDocument();
+    expect(mockFetchHistory).toHaveBeenCalledWith('saved');
+    expect(screen.getByRole('textbox')).toBeEnabled();
+  });
+
+  it('lets the user retry failed history before sending', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    try {
+      mockGetStoredConversation.mockReturnValue('saved');
+      mockFetchHistory
+        .mockRejectedValueOnce(new Error('offline'))
+        .mockResolvedValueOnce([{ answer: 'A', id: 'm', query: 'Earlier question' }]);
+      render(<Chat />);
+
+      const retry = await screen.findByRole('button', { name: 'Retry' });
+
+      expect(screen.getByRole('textbox')).toBeDisabled();
+      fireEvent.click(retry);
+      expect(await screen.findByText('Earlier question')).toBeInTheDocument();
+      expect(mockFetchHistory).toHaveBeenCalledTimes(2);
+    } finally {
+      warn.mockRestore();
+    }
   });
 
   it('keeps keys and copy inside the chat away from the editor', () => {

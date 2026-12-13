@@ -25,7 +25,7 @@ describe('test TabMyCloud', () => {
   });
 
   it('should render correctly', () => {
-    mockContext.value.files = [{}, {}];
+    mockContext.value.files = [{ uuid: 'a' }, { uuid: 'b' }];
 
     const { container } = render(<TabMyCloud user={mockUser} />);
 
