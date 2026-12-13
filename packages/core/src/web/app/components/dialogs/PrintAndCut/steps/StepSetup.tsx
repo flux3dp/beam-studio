@@ -74,7 +74,14 @@ const StepSetup = (): React.JSX.Element => {
     [],
   );
 
-  useEffect(() => () => computeFunnel.cancel(), [computeFunnel]);
+  useEffect(
+    () => () => {
+      // cancel stops queued calls only. An in-flight trace must not publish into the next sheet.
+      runIdRef.current += 1;
+      computeFunnel.cancel();
+    },
+    [computeFunnel],
+  );
 
   useEffect(() => {
     if (contourSource === 'layer') {

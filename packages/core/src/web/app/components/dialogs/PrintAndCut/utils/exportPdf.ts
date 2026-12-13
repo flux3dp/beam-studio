@@ -2,24 +2,21 @@ import jsPDF from 'jspdf';
 
 import { dpmm } from '@core/app/actions/beambox/constant';
 import layerManager from '@core/app/svgedit/layer/layerManager';
-import { findDefs } from '@core/app/svgedit/utils/findDef';
-import { getDefaultFileName, switchSymbolWrapper } from '@core/helpers/file/export/utils/common';
+import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
+import { getDefaultFileName } from '@core/helpers/file/export/utils/common';
 import i18n from '@core/helpers/i18n';
-import { getOriginalImageHrefs, restoreOriginalColors } from '@core/helpers/image/originalColors';
 import { svgStringToCanvas } from '@core/helpers/image/svgStringToCanvas';
-import { buildWebFontFaceCss } from '@core/helpers/image/webFontFaceCss';
 import isWeb from '@core/helpers/is-web';
 import { isMac } from '@core/helpers/system-helper';
-import { convertVariableText } from '@core/helpers/variableText';
 import dialog from '@core/implementations/dialog';
 
 import { PDF_DPI } from '../constants';
 import { usePrintAndCutStore } from '../store';
 
-import { getContentsLayers } from './contentsLayers';
 import { getContentBBoxFromState, getGridOffsets, getPaperDimensionsMm, getPaperRect } from './layout';
 import { getMarkBaseColor } from './markBase';
 import { buildMarksSvg } from './markSvg';
+import { preparePrintArtwork } from './preparePrintArtwork';
 
 interface RenderedContent {
   base64: string;
@@ -33,8 +30,9 @@ interface RenderedContent {
 /**
  * Render only the content area (design + marks) on a transparent background.
  */
-const renderContentBase64 = async (imageHrefs: Map<string, string>): Promise<null | RenderedContent> => {
-  const state = usePrintAndCutStore.getState();
+const renderContentBase64 = async (
+  state: ReturnType<typeof usePrintAndCutStore.getState>,
+): Promise<null | RenderedContent> => {
   const paperRect = getPaperRect(state);
   const contentBBox = getContentBBoxFromState(state);
 
@@ -57,25 +55,6 @@ const renderContentBase64 = async (imageHrefs: Map<string, string>): Promise<nul
     state.contourSource === 'layer' && state.contourLayerName
       ? layerManager.getLayerElementByName(state.contourLayerName)
       : null;
-  const contentsLayers = getContentsLayers(contourLayerElement);
-  const layersHtml = contentsLayers
-    .map((layer) => {
-      const clone = layer.cloneNode(true) as SVGGElement;
-
-      clone.removeAttribute('clip-path');
-      // content layers can be hidden (tagged by Finish)
-      clone.removeAttribute('display');
-      // print the artwork with its original colors, not the layer color
-      restoreOriginalColors(clone, imageHrefs);
-
-      return clone.outerHTML;
-    })
-    .join('');
-  const fontFaceCss = await buildWebFontFaceCss(contentsLayers);
-  const defsClone = findDefs().cloneNode(true) as SVGDefsElement;
-
-  restoreOriginalColors(defsClone, imageHrefs);
-
   // the base disc keeps the mark detectable on transparent material over a dark
   // bed (white by default: white-ink printers print it, others print nothing there)
   const marksHtml = buildMarksSvg(state.markPositions, state.markType, getMarkBaseColor());
@@ -84,6 +63,7 @@ const renderContentBase64 = async (imageHrefs: Map<string, string>): Promise<nul
     .filter(({ dx, dy }) => dx !== 0 || dy !== 0)
     .map(({ dx, dy }) => `<use href="#print-and-cut-pdf-design" transform="translate(${dx}, ${dy})"/>`)
     .join('');
+  const { defsHtml, fontFaceCss, layersHtml } = await preparePrintArtwork('pdf', contourLayerElement);
   const svgString = `
     <svg
       width="${canvasWidth}"
@@ -94,7 +74,7 @@ const renderContentBase64 = async (imageHrefs: Map<string, string>): Promise<nul
       xmlns:xlink="http://www.w3.org/1999/xlink"
     >
       ${fontFaceCss}
-      ${defsClone.outerHTML}
+      ${defsHtml}
       <g id="print-and-cut-pdf-design">${layersHtml}</g>
       ${copiesHtml}
       ${marksHtml}
@@ -115,27 +95,20 @@ const renderContentBase64 = async (imageHrefs: Map<string, string>): Promise<nul
  * The offset cut paths are not included: they are only used by the laser cutter.
  * @returns true when the PDF was exported: written to the chosen file on
  * desktop, handed to the browser download on web (the web save dialog has no
- * path to return and no cancel to observe); false when the save was cancelled
+ * path to return and no cancel to observe); false on cancellation or document replacement
  * @throws when the PDF could not be built or written
  */
 export const exportPrintAndCutPdf = async (): Promise<boolean> => {
   const t = i18n.lang.topmenu.file;
 
-  const imageHrefs = await getOriginalImageHrefs();
-  // text is not converted to paths: the render inlines the webfont bytes (see buildWebFontFaceCss) and
-  // resolves local fonts exactly like the canvas does, so what prints matches the contour to be cut
-  const variableTextRevert = await convertVariableText();
-  let content: Awaited<ReturnType<typeof renderContentBase64>>;
-
-  try {
-    content = await switchSymbolWrapper(() => renderContentBase64(imageHrefs));
-  } finally {
-    variableTextRevert?.();
-  }
+  const generation = getDocumentGeneration();
+  const state = usePrintAndCutStore.getState();
+  const content = await renderContentBase64(state);
 
   if (!content) throw new Error('Print and Cut: no content to export');
 
-  const state = usePrintAndCutStore.getState();
+  if (generation !== getDocumentGeneration() || state !== usePrintAndCutStore.getState()) return false;
+
   const { heightMm, widthMm } = getPaperDimensionsMm(state);
 
   // jsPDF swaps the format dimensions when they disagree with the orientation,
@@ -151,5 +124,5 @@ export const exportPrintAndCutPdf = async (): Promise<boolean> => {
     { extensions: ['*'], name: t.all_files },
   ]);
 
-  return isWeb() || Boolean(filePath);
+  return generation === getDocumentGeneration() && (isWeb() || Boolean(filePath));
 };

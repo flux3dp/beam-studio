@@ -1,5 +1,7 @@
+import { isLayerOnCanvas } from '@core/app/svgedit/canvases/scope';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 
+import { isPrintingLayer } from './contentsLayers';
 import { measureWithLayersShown } from './measure';
 
 /**
@@ -46,10 +48,16 @@ export const snapshotElement = (
   y: Math.round(bbox.y),
 });
 
-const isUnchanged = (item: PrintingContentsElementSnapshot): boolean => {
-  const element = document.getElementById(item.id) as null | SVGElement;
+const isUnchanged = (content: null | SVGSVGElement, item: PrintingContentsElementSnapshot): boolean => {
+  const element = content?.getElementById(item.id);
+  const layer = element?.parentElement;
 
-  if (!element || element.tagName !== item.tag) return false;
+  // A recycled ID in defs, a generated cut, or a nested group is not a printable top-level item.
+  if (!(element instanceof SVGElement) || element.tagName !== item.tag || !layer?.matches('#svgcontent > g.layer')) {
+    return false;
+  }
+
+  if (!isLayerOnCanvas(layer) || !isPrintingLayer(layer, true)) return false;
 
   const { h, w, x, y } = snapshotElement(element, getBBox(element));
 
@@ -67,7 +75,8 @@ export const matchPrintingContents = (
 ): PrintingContentsMatch => {
   if (!snapshot) return { isPrintingContentsChanged: false, printingContentsElementIds: null };
 
-  const isPrintingContentsChanged = measureWithLayersShown(() => !snapshot.every(isUnchanged));
+  const content = document.querySelector<SVGSVGElement>('svg#svgcontent');
+  const isPrintingContentsChanged = measureWithLayersShown(() => !snapshot.every((item) => isUnchanged(content, item)));
 
   return {
     isPrintingContentsChanged,

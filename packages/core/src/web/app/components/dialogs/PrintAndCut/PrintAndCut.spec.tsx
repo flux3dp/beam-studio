@@ -138,6 +138,43 @@ describe('test PrintAndCut export step', () => {
     expect(getNextButton()).toBeEnabled();
   });
 
+  it('does not finish or unlock a new run when a previous dialog finishes saving', async () => {
+    let finish = (_value: boolean) => {};
+
+    mockExportPrintAndCutPdf.mockReturnValueOnce(
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    const previous = render(<PrintAndCut onClose={jest.fn()} />);
+
+    fireEvent.click(getExportButton());
+    previous.unmount();
+    usePrintAndCutStore.getState().init({ ...contents, printingContentsElements: [] });
+    usePrintAndCutStore.setState({ isProcessing: true, step: 'export' });
+
+    await act(async () => finish(true));
+
+    expect(usePrintAndCutStore.getState()).toMatchObject({ isProcessing: true, pdfExported: false });
+  });
+
+  it('keeps the export pending when the sheet changes during the save dialog', async () => {
+    mockExportPrintAndCutPdf.mockImplementationOnce(async () => {
+      usePrintAndCutStore.getState().setGrid({ gridRows: 2 });
+
+      return true;
+    });
+    render(<PrintAndCut onClose={jest.fn()} />);
+
+    await act(async () => {
+      fireEvent.click(getExportButton());
+    });
+
+    expect(getExportButton()).toHaveClass('ant-btn-primary');
+    expect(getNextButton()).toBeEnabled();
+  });
+
   it('asks for the export again after a change to the sheet', async () => {
     mockExportPrintAndCutPdf.mockResolvedValue(true);
     render(<PrintAndCut onClose={jest.fn()} />);

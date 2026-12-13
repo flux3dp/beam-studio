@@ -1,4 +1,5 @@
 import NS from '@core/app/constants/namespaces';
+import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 
 import type { BBox } from '../store';
@@ -26,7 +27,7 @@ export const getPathBBox = (d: string): BBox | null => {
  * painted and the document is never left modified.
  */
 export const measureWithLayersShown = <T>(measure: () => T): T => {
-  const hidden = [...document.querySelectorAll<SVGGElement>('#svgcontent > g.layer[display="none"]')];
+  const hidden = filterCanvasLayers(document.querySelectorAll<SVGGElement>('#svgcontent > g.layer[display="none"]'));
 
   hidden.forEach((layer) => layer.removeAttribute('display'));
 

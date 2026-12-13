@@ -1,19 +1,16 @@
 import { dpmm } from '@core/app/actions/beambox/constant';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
-import { findDefs } from '@core/app/svgedit/utils/findDef';
 import getOpenCV from '@core/helpers/api/open-cv';
 import ClipperBase from '@core/helpers/clipper/clipper';
 import getClipperLib from '@core/helpers/clipper/getClipperLib';
 import { buildSvgPathD } from '@core/helpers/clipper/offset/buildSvgPathD';
 import type { Path } from '@core/helpers/clipper/offset/constants';
 import { ARC_TOLERANCE, MITER_LIMIT, SCALE_FACTOR } from '@core/helpers/clipper/offset/constants';
-import { switchSymbolWrapper } from '@core/helpers/file/export/utils/common';
 import { svgStringToCanvas } from '@core/helpers/image/svgStringToCanvas';
-import { buildWebFontFaceCss } from '@core/helpers/image/webFontFaceCss';
 import getMaxStrokeWidth from '@core/helpers/symbol-helper/getMaxStrokeWidth';
-import { convertVariableText } from '@core/helpers/variableText';
 
 import { getContentsLayers } from './contentsLayers';
+import { preparePrintArtwork } from './preparePrintArtwork';
 
 interface BBox {
   height: number;
@@ -81,47 +78,21 @@ export const clearRasterCache = (): void => {
 const rasterizeDesign = async (rasterBBox: BBox): Promise<Blob | null> => {
   const width = Math.max(1, Math.ceil(rasterBBox.width));
   const height = Math.max(1, Math.ceil(rasterBBox.height));
-  // serialization must happen inside switchSymbolWrapper: image symbols use blob
-  // urls that cannot load in a standalone svg string, so uses are switched to the
-  // original vector symbols while the string is built
-  const canvas = await switchSymbolWrapper(async () => {
-    const revertVariableText = await convertVariableText();
-
-    try {
-      const contentsLayers = getContentsLayers();
-      // the traced silhouette becomes the cut path, so the raster has to use the same faces the
-      // canvas does: the isolated <img> render cannot see the app document's webfonts
-      const fontFaceCss = await buildWebFontFaceCss(contentsLayers);
-      const layersHtml = contentsLayers
-        .map((layerGroup) => {
-          const clone = layerGroup.cloneNode(true) as SVGGElement;
-
-          clone.removeAttribute('clip-path');
-          // content layers can be hidden (tagged by Finish)
-          clone.removeAttribute('display');
-
-          return clone.outerHTML;
-        })
-        .join('');
-      const svgString = `
-      <svg
-        width="${width}"
-        height="${height}"
-        viewBox="${rasterBBox.x} ${rasterBBox.y} ${width} ${height}"
-        xmlns:svg="http://www.w3.org/2000/svg"
-        xmlns="http://www.w3.org/2000/svg"
-        xmlns:xlink="http://www.w3.org/1999/xlink"
-      >
-        ${fontFaceCss}
-        ${findDefs().outerHTML}
-        ${layersHtml}
-      </svg>`;
-
-      return await svgStringToCanvas(svgString, width, height);
-    } finally {
-      revertVariableText?.();
-    }
-  });
+  const { defsHtml, fontFaceCss, layersHtml } = await preparePrintArtwork('contour');
+  const svgString = `
+    <svg
+      width="${width}"
+      height="${height}"
+      viewBox="${rasterBBox.x} ${rasterBBox.y} ${width} ${height}"
+      xmlns:svg="http://www.w3.org/2000/svg"
+      xmlns="http://www.w3.org/2000/svg"
+      xmlns:xlink="http://www.w3.org/1999/xlink"
+    >
+      ${fontFaceCss}
+      ${defsHtml}
+      ${layersHtml}
+    </svg>`;
+  const canvas = await svgStringToCanvas(svgString, width, height);
 
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
 };
@@ -132,7 +103,9 @@ const rasterizeDesign = async (rasterBBox: BBox): Promise<Blob | null> => {
  */
 const traceDesignContours = async (printingContentsBBox: BBox): Promise<Array<Array<[number, number]>>> => {
   // getBBox ignores strokes, so pad by half the widest one or edge strokes get clipped
-  const pad = Math.ceil(Math.max(0, ...getContentsLayers().map(getMaxStrokeWidth)) / 2);
+  // getMaxStrokeWidth consolidates use transforms, which would rewrite the original transform list.
+  const widths = getContentsLayers().map((layer) => getMaxStrokeWidth(layer.cloneNode(true) as SVGGElement));
+  const pad = Math.ceil(Math.max(0, ...widths) / 2);
   const rasterBBox = {
     height: printingContentsBBox.height + 2 * pad,
     width: printingContentsBBox.width + 2 * pad,

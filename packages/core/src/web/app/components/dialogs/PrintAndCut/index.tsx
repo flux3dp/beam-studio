@@ -5,6 +5,7 @@ import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/
 import { isMultiCanvasDocument } from '@core/app/stores/canvases/canvasesStore';
 import selectionManager from '@core/app/svgedit/selection';
 import { checkOpenCvSupport } from '@core/helpers/api/open-cv';
+import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -23,25 +24,39 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
 });
 
-export const showPrintAndCut = async (): Promise<void> => {
+const canOpen = (): boolean => {
   // the calibration borrows this dialog's store, so the two cannot coexist
-  if (isIdExist(PRINT_AND_CUT_DIALOG_ID) || isIdExist(PRINT_AND_CUT_CALIBRATION_DIALOG_ID)) return;
+  if (isIdExist(PRINT_AND_CUT_DIALOG_ID) || isIdExist(PRINT_AND_CUT_CALIBRATION_DIALOG_ID)) return false;
 
   // one saved alignment belongs to one design: a multi-canvas document is told so before anything
   // (Start Over, Finish) can change a layer (docs/prd/multi-canvas.md, decision 3)
   if (isMultiCanvasDocument()) {
     alertCaller.popUp({ message: i18n.lang.beambox.right_panel.canvas_panel.print_and_cut_single_canvas });
 
-    return;
+    return false;
   }
+
+  return true;
+};
+
+export const showPrintAndCut = async (): Promise<void> => {
+  if (!canOpen()) return;
 
   // the desktop app bundles its own fluxghost; the web version talks to the
   // machine's, which may predate the opencv commands the whole flow relies on
   // (image_contour and detect_blobs ship together, so one probe covers both)
-  if (isWeb() && !(await checkOpenCvSupport('imageContour'))) {
-    alertCaller.popUpError({ message: i18n.lang.print_and_cut.backend_outdated });
+  if (isWeb()) {
+    const generation = getDocumentGeneration();
+    const supported = await checkOpenCvSupport('imageContour');
 
-    return;
+    // The probe can finish after a different file, canvas or dialog has taken over.
+    if (generation !== getDocumentGeneration() || !canOpen()) return;
+
+    if (!supported) {
+      alertCaller.popUpError({ message: i18n.lang.print_and_cut.backend_outdated });
+
+      return;
+    }
   }
 
   // deselect so multi-selected elements leave the temp group and are collected

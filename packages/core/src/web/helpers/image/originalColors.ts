@@ -1,5 +1,4 @@
-import NS from '@core/app/constants/namespaces';
-import { BITMAP_USE, bitmapSource, imageForUse, setHref } from '@core/app/svgedit/bitmapInstances/model';
+import { getSymbolImage, href, imageForUse, isBitmapUse, setHref } from '@core/app/svgedit/bitmapInstances/model';
 import { referencedBitmapImages } from '@core/app/svgedit/bitmapInstances/scene';
 
 /**
@@ -30,13 +29,13 @@ export const blobUrlToDataUrl = async (url: string): Promise<string> => {
  * Map image element id → original image as data url, for contexts where blob
  * urls cannot load (an svg string rendered through an <img> element).
  */
-export const getOriginalImageHrefs = async (): Promise<Map<string, string>> => {
+export const getOriginalImageHrefs = async (artwork?: SVGSVGElement): Promise<Map<string, string>> => {
   const result = new Map<string, string>();
   const content = document.getElementById('svgcontent');
-  const images = [
-    ...document.querySelectorAll('#svgcontent g.layer image'),
-    ...(content ? referencedBitmapImages(content) : []),
-  ];
+  // A prepared print scene carries its own definitions and only the layers on this sheet.
+  const images = artwork
+    ? [...artwork.querySelectorAll('image')]
+    : [...document.querySelectorAll('#svgcontent g.layer image'), ...(content ? referencedBitmapImages(content) : [])];
 
   await Promise.all(
     images.map(async (image) => {
@@ -55,6 +54,22 @@ export const getOriginalImageHrefs = async (): Promise<Map<string, string>> => {
   return result;
 };
 
+/** A fragment is a literal ID. A detached scene can own a different symbol with the same ID. */
+export const restoreOriginalSymbol = (use: Element, symbols?: Map<string, Element>): void => {
+  const ref = href(use);
+
+  if (!ref.startsWith('#') || ref.length === 1) return;
+
+  const symbol = symbols?.get(ref) ?? use.ownerDocument.getElementById(ref.slice(1));
+  const originId = symbol?.tagName === 'symbol' && symbol.getAttribute('data-origin-symbol');
+
+  if (!originId) return;
+
+  const origin = symbols?.get('#' + originId) ?? use.ownerDocument.getElementById(originId);
+
+  if (origin?.tagName === 'symbol') setHref(use, '#' + originId);
+};
+
 /**
  * Restore original colors inside a cloned subtree (layers or defs):
  * - remove the layer color filter from images
@@ -63,35 +78,39 @@ export const getOriginalImageHrefs = async (): Promise<Map<string, string>> => {
  * - point uses at their vector origin symbol instead of the tinted bitmap symbol
  */
 export const restoreOriginalColors = (root: Element, imageHrefs?: Map<string, string>): void => {
-  root.querySelectorAll(BITMAP_USE).forEach((use) => {
-    const source = bitmapSource(use);
-    const image = imageForUse(use, source);
+  const symbols = new Map(Array.from(root.querySelectorAll('symbol[id]'), (symbol) => ['#' + symbol.id, symbol]));
 
-    if (!source || !image) return;
-
-    const original = imageHrefs?.get(source.id) ?? (!imageHrefs && source.getAttribute('origImage'));
-
-    if (original) setHref(image, original);
-
-    image.removeAttribute('filter');
-    use.replaceWith(image);
-  });
+  // Restore existing images before expanding uses. A placement's original is keyed by
+  // the source image ID, not by the placement ID.
   root.querySelectorAll('image').forEach((image) => {
     image.removeAttribute('filter');
 
     const original = imageHrefs ? imageHrefs.get(image.id) : image.getAttribute('origImage');
 
-    if (original) image.setAttributeNS(NS.XLINK, 'xlink:href', original);
+    if (original) setHref(image, original);
   });
 
   root.querySelectorAll('use').forEach((use) => {
-    const href = use.getAttribute('xlink:href') || use.getAttribute('href');
+    if (!isBitmapUse(use)) {
+      restoreOriginalSymbol(use, symbols);
 
-    if (!href) return;
+      return;
+    }
 
-    const symbol = root.querySelector(href) ?? document.querySelector(href);
-    const originId = symbol?.getAttribute('data-origin-symbol');
+    const ref = href(use);
 
-    if (originId) use.setAttribute('xlink:href', `#${originId}`);
+    if (!ref.startsWith('#') || ref.length === 1) return;
+
+    const source = getSymbolImage(symbols.get(ref) ?? use.ownerDocument.getElementById(ref.slice(1)));
+    const image = imageForUse(use, source);
+
+    if (!source || !image) return;
+
+    const original = imageHrefs ? imageHrefs.get(source.id) : source.getAttribute('origImage');
+
+    if (original) setHref(image, original);
+
+    image.removeAttribute('filter');
+    use.replaceWith(image);
   });
 };

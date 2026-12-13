@@ -12,6 +12,12 @@ export const getGeneratedCutLayers = (root: Document | Element = document): SVGG
   ...root.querySelectorAll<SVGGElement>(`g.layer[${PRINT_AND_CUT_LAYER_ATTR}]`),
 ];
 
+// Resume identifies the printed elements by snapshot even if the user has since hidden a layer.
+export const isPrintingLayer = (group: Element, isResume = false): boolean =>
+  (isResume || group.getAttribute('display') !== 'none' || group.hasAttribute(PRINT_AND_CUT_HIDDEN_ATTR)) &&
+  !group.hasAttribute(PRINT_AND_CUT_LAYER_ATTR) &&
+  getData(group, 'module') === LayerModule.UV_PRINT;
+
 /**
  * UV Print layer groups holding the user's design: visible ones plus those a
  * previous Finish hid and tagged; a user-hidden layer has no tag and stays
@@ -23,10 +29,4 @@ export const getContentsLayers = (exclude?: null | SVGGElement): SVGGElement[] =
   layerManager
     .getAllLayers()
     .map((layer) => layer.getGroup())
-    .filter(
-      (group) =>
-        (group.getAttribute('display') !== 'none' || group.hasAttribute(PRINT_AND_CUT_HIDDEN_ATTR)) &&
-        group !== exclude &&
-        !group.hasAttribute(PRINT_AND_CUT_LAYER_ATTR) &&
-        getData(group, 'module') === LayerModule.UV_PRINT,
-    );
+    .filter((group) => group !== exclude && isPrintingLayer(group));

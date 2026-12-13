@@ -69,14 +69,20 @@ const StepExport = (): React.JSX.Element => {
 
     setIsProcessing(true);
     setIsFailed(false);
+
+    const sheet = usePrintAndCutStore.getState();
+
     try {
-      // a cancelled save leaves the emphasis as it was
-      if (await exportPrintAndCutPdf()) setPdfExported(true);
+      // The user can close this dialog or change the mark base while the file dialog is open.
+      if ((await exportPrintAndCutPdf()) && usePrintAndCutStore.getState() === sheet) setPdfExported(true);
     } catch (error) {
       console.error('Failed to export the Print and Cut PDF', error);
       setIsFailed(true);
     } finally {
-      setIsProcessing(false);
+      // Fresh runs collect a new snapshot array. Never unlock a new run's pending operation.
+      if (usePrintAndCutStore.getState().printingContentsElements === sheet.printingContentsElements) {
+        setIsProcessing(false);
+      }
     }
   };
 
