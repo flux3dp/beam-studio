@@ -1,4 +1,4 @@
-import React, { use, useMemo } from 'react';
+import React, { use, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { Button, Modal, Space } from 'antd';
 import classNames from 'classnames';
@@ -8,8 +8,9 @@ import { MyCloudContext, MyCloudProvider } from '@core/app/contexts/MyCloudConte
 import FluxIcons from '@core/app/icons/flux/FluxIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
-import { getCurrentUser } from '@core/helpers/api/flux-id';
+import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import useI18n from '@core/helpers/useI18n';
+import type { IUser } from '@core/interfaces/IUser';
 
 import FreeFileQuota from './FreeFileQuota';
 import GridFile from './GridFile';
@@ -20,8 +21,7 @@ interface Props {
   onClose: () => void;
 }
 
-const MyCloudModal = (): React.JSX.Element => {
-  const user = getCurrentUser();
+const MyCloudModal = ({ user }: { user: IUser }): React.JSX.Element => {
   const LANG = useI18n();
   const lang = LANG.my_cloud;
   const isMobile = useIsMobile();
@@ -88,10 +88,27 @@ const MyCloudModal = (): React.JSX.Element => {
   );
 };
 
-const MyCloud = ({ onClose }: Props): React.JSX.Element => (
-  <MyCloudProvider onClose={onClose}>
-    <MyCloudModal />
-  </MyCloudProvider>
-);
+const subscribeUser = (refresh: () => void) => {
+  fluxIDEvents.on('update-user', refresh);
+
+  return () => fluxIDEvents.off('update-user', refresh);
+};
+
+const MyCloud = ({ onClose }: Props): null | React.JSX.Element => {
+  const user = useSyncExternalStore(subscribeUser, getCurrentUser);
+  const [owner] = useState(user?.email);
+  const canShowFiles = user && user.email === owner;
+
+  useEffect(() => {
+    if (!canShowFiles) onClose();
+  }, [canShowFiles, onClose]);
+
+  // Another tab can sign out or switch accounts while a private list is visible or still loading.
+  return canShowFiles ? (
+    <MyCloudProvider onClose={onClose}>
+      <MyCloudModal user={user} />
+    </MyCloudProvider>
+  ) : null;
+};
 
 export default MyCloud;

@@ -23,12 +23,14 @@ jest.mock('@core/app/actions/progress-caller', () => ({
 }));
 
 const mockSetCloudUUID = jest.fn();
+const mockOwnsCloudFile = jest.fn();
 const mockSetFileName = jest.fn();
 const mockSetHasUnsavedChanges = jest.fn();
 let mockRevision = 0;
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({
   getRevision: () => mockRevision,
+  ownsCloudFile: (uuid: string, account: string) => mockOwnsCloudFile(uuid, account),
   setCloudUUID: (...args: any[]) => mockSetCloudUUID(...args),
   setFileName: (...args: any[]) => mockSetFileName(...args),
   setHasUnsavedChanges: (...args: any[]) => mockSetHasUnsavedChanges(...args),
@@ -89,6 +91,7 @@ describe('saveToCloud', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockRevision = 0;
+    mockOwnsCloudFile.mockReturnValue(true);
     mockGetCurrentUser.mockReturnValue({ email: 'test@flux3dp.com' });
     mockGetDefaultHeader.mockReturnValue({ 'X-CSRFToken': 'token' });
     mockOpenNonstopProgress.mockResolvedValue(undefined);
@@ -136,6 +139,30 @@ describe('saveToCloud', () => {
     expect(mockRetireAfterCloudSave).not.toHaveBeenCalled();
   });
 
+  test('does not upload an open cloud project under a different account', async () => {
+    mockOwnsCloudFile.mockReturnValue(false);
+    mockGetCurrentUser.mockReturnValue({ email: 'other@example.com' });
+
+    expect(await saveToCloud('private')).toBe(false);
+    expect(mockOwnsCloudFile).toHaveBeenCalledWith('private', 'other@example.com');
+    expect(mockPopUpError).toHaveBeenCalled();
+    expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+    expect(mockPut).not.toHaveBeenCalled();
+    expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
+    expect(mockSetCloudUUID).not.toHaveBeenCalled();
+  });
+
+  test('an explicit new cloud copy is bound to the newly signed-in account', async () => {
+    mockOwnsCloudFile.mockReturnValue(false);
+    mockGetCurrentUser.mockReturnValue({ email: 'other@example.com' });
+    mockSaveToCloudDialog.mockResolvedValueOnce({ fileName: 'copy' });
+    mockPost.mockResolvedValueOnce({ data: { new_file: 'new-id', status: 'ok' }, status: 200 });
+
+    expect(await saveToCloud()).toBe(true);
+    expect(mockPut).not.toHaveBeenCalled();
+    expect(mockSetCloudUUID).toHaveBeenCalledWith('new-id', 'other@example.com');
+  });
+
   test('save without uuid asks for a name and POSTs a new file (save-as)', async () => {
     mockSaveToCloudDialog.mockResolvedValueOnce({ fileName: 'new-scene', isCancelled: false });
     mockPost.mockResolvedValueOnce({ data: { new_file: 'uuid-new', status: 'ok' }, status: 200 });
@@ -157,7 +184,7 @@ describe('saveToCloud', () => {
     expect(form.get('workarea')).toBe('ado1');
 
     // The newly created cloud uuid becomes the current file.
-    expect(mockSetCloudUUID).toHaveBeenCalledWith('uuid-new');
+    expect(mockSetCloudUUID).toHaveBeenCalledWith('uuid-new', 'test@flux3dp.com');
     expect(mockSetHasUnsavedChanges).toHaveBeenCalledWith(false, false);
     expect(result).toBe(true);
     // the local document's web draft retires only after the server accepted it

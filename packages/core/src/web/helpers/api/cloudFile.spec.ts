@@ -35,22 +35,27 @@ const mockSetFileName = jest.fn();
 const mockSetCloudUUID = jest.fn();
 const mockGetPath = jest.fn();
 const mockGetRevision = jest.fn(() => 0);
+const mockOwnsCloudFile = jest.fn();
 const mockIsCloudFile = jest.fn(() => false);
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({
+  getHasUnsavedChanges: () => false,
   getPath: (...args: any[]) => mockGetPath(...args),
   getRevision: () => mockGetRevision(),
   get isCloudFile() {
     return mockIsCloudFile();
   },
+  ownsCloudFile: (...args: unknown[]) => mockOwnsCloudFile(...args),
   setCloudFile: (...args: any[]) => mockSetCloudFile(...args),
   setCloudUUID: (...args: any[]) => mockSetCloudUUID(...args),
   setFileName: (...args: any[]) => mockSetFileName(...args),
+  setHasUnsavedChanges: jest.fn(),
 }));
 
 const mockReadBeam = jest.fn();
 
 jest.mock('@core/helpers/beam-file-helper', () => ({ readBeam: (...args: any[]) => mockReadBeam(...args) }));
+jest.mock('@core/helpers/file/export/utils/common', () => ({ toggleUnsavedChangedDialog: jest.fn() }));
 
 const mockSetFileInAnotherTab = jest.fn();
 
@@ -79,7 +84,7 @@ import {
   openFileInAnotherTab,
   renameFile,
 } from './cloudFile';
-import { getDefaultHeader } from './flux-id';
+import { getCurrentUser, getDefaultHeader } from './flux-id';
 // The central i18n mock resolves to the real en.ts, so referencing keys from it keeps
 // assertions pinned to "the right lang key was used" without breaking on copy edits.
 import langEn from '@core/app/lang/en';
@@ -99,6 +104,8 @@ describe('helpers/api/cloudFile', () => {
     jest.clearAllMocks();
     __setMockOS('MacOS');
     mockIsCloudFile.mockReturnValue(false);
+    mockOwnsCloudFile.mockReturnValue(true);
+    jest.mocked(getCurrentUser).mockReturnValue({ email: 'owner@example.com' });
     jest.mocked(getDefaultHeader).mockReturnValue({ 'X-CSRFToken': 'token' });
     mockOpenNonstopProgress.mockResolvedValue(undefined);
   });
@@ -228,7 +235,7 @@ describe('helpers/api/cloudFile', () => {
 
   describe('openFile', () => {
     test('does not replace work edited during a cloud download', async () => {
-      mockGetRevision.mockReturnValueOnce(1).mockReturnValueOnce(2);
+      mockGetRevision.mockReturnValueOnce(1).mockReturnValueOnce(1).mockReturnValueOnce(2);
       mockGet.mockResolvedValueOnce({ data: new Blob(['scene']), status: 200 });
 
       expect((await openFile(mockFile)).res).toBe(false);
@@ -260,8 +267,8 @@ describe('helpers/api/cloudFile', () => {
         timeout: 120000,
         withCredentials: true,
       });
-      expect(mockReadBeam).toHaveBeenCalledWith(blobData);
-      expect(mockSetCloudFile).toHaveBeenCalledWith(mockFile);
+      expect(mockReadBeam).toHaveBeenCalledWith(blobData, expect.any(Function));
+      expect(mockSetCloudFile).toHaveBeenCalledWith(mockFile, 'owner@example.com');
       expect(result.res).toBe(true);
       expect(result.data).toBe(blobData);
       expect(result.shouldCloseModal).toBe(true);
@@ -299,12 +306,32 @@ describe('helpers/api/cloudFile', () => {
     test('delegates to setFileInAnotherTab and returns res true', async () => {
       const result = await openFileInAnotherTab(mockFile);
 
-      expect(mockSetFileInAnotherTab).toHaveBeenCalledWith({ file: mockFile, type: 'cloud' });
+      expect(mockSetFileInAnotherTab).toHaveBeenCalledWith({
+        account: 'owner@example.com',
+        file: mockFile,
+        type: 'cloud',
+      });
       expect(result).toEqual({ data: null, res: true });
+    });
+
+    test('does not hand a signed-out user’s private file to another tab', async () => {
+      jest.mocked(getCurrentUser).mockReturnValue(null);
+      expect((await openFileInAnotherTab(mockFile)).res).toBe(false);
+      expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
     });
   });
 
   describe('duplicateFile', () => {
+    test('skips a duplicate requested before an account switch while progress was opening', async () => {
+      mockOpenNonstopProgress.mockImplementationOnce(async () => {
+        jest.mocked(getCurrentUser).mockReturnValue({ email: 'other@example.com' });
+      });
+
+      expect((await duplicateFile('uuid-1')).res).toBe(false);
+      expect(mockPut).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledWith('duplicate-cloud-file');
+    });
+
     test('puts duplicate operation with headers and returns data', async () => {
       mockPut.mockResolvedValueOnce({ data: { new_file: 'uuid-2', status: 'ok' }, status: 200 });
 
@@ -333,6 +360,18 @@ describe('helpers/api/cloudFile', () => {
   });
 
   describe('downloadFile', () => {
+    test('does not write the previous account’s file after sign-out', async () => {
+      mockGet.mockImplementationOnce(async () => {
+        jest.mocked(getCurrentUser).mockReturnValue(null);
+
+        return { data: new Blob(['private']), status: 200 };
+      });
+
+      await downloadFile(mockFile);
+      expect(mockWriteFileDialog).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledWith('download-cloud-file');
+    });
+
     test('success writes file dialog with beam extension (MacOS naming)', async () => {
       const content = new Blob(['data']);
 
@@ -399,6 +438,37 @@ describe('helpers/api/cloudFile', () => {
       expect(result).toEqual({ data: null, res: false });
     });
 
+    test('preserves the HTTP status from the FLUX ID interceptor for a deleted file', async () => {
+      mockPut.mockResolvedValueOnce({ error: { response: { status: 404 } } });
+
+      expect(await renameFile('uuid-1', 'new-name')).toMatchObject({ res: false, status: 404 });
+      expect(mockSetFileName).not.toHaveBeenCalled();
+    });
+
+    test('a rename requested before sign-out cannot change the active title', async () => {
+      mockIsCloudFile.mockReturnValue(true);
+      mockGetPath.mockReturnValue('uuid-1');
+      mockPut.mockImplementationOnce(async () => {
+        jest.mocked(getCurrentUser).mockReturnValue(null);
+
+        return { data: { status: 'ok' }, status: 200 };
+      });
+
+      expect((await renameFile('uuid-1', 'new-name')).res).toBe(false);
+      expect(mockSetFileName).not.toHaveBeenCalled();
+    });
+
+    test('blocks rename of a bound cloud document after account switch', async () => {
+      mockIsCloudFile.mockReturnValue(true);
+      mockGetPath.mockReturnValue('uuid-1');
+      mockOwnsCloudFile.mockReturnValue(false);
+
+      expect((await renameFile('uuid-1', 'new-name')).res).toBe(false);
+      expect(mockPut).not.toHaveBeenCalled();
+      expect(mockPopUpError).toHaveBeenCalled();
+      expect(mockSetFileName).not.toHaveBeenCalled();
+    });
+
     test('success updates current file name when it is the open cloud file', async () => {
       mockIsCloudFile.mockReturnValue(true);
       mockGetPath.mockReturnValue('uuid-1');
@@ -438,6 +508,19 @@ describe('helpers/api/cloudFile', () => {
   });
 
   describe('deleteFile', () => {
+    test('does not unlink the current project after an account change during deletion', async () => {
+      mockIsCloudFile.mockReturnValue(true);
+      mockGetPath.mockReturnValue('uuid-1');
+      mockDelete.mockImplementationOnce(async () => {
+        jest.mocked(getCurrentUser).mockReturnValue({ email: 'other@example.com' });
+
+        return { data: { status: 'ok' }, status: 200 };
+      });
+
+      expect((await deleteFile('uuid-1')).res).toBe(false);
+      expect(mockSetCloudUUID).not.toHaveBeenCalled();
+    });
+
     test('success deletes and clears cloud uuid for the open file', async () => {
       mockIsCloudFile.mockReturnValue(true);
       mockGetPath.mockReturnValue('uuid-1');

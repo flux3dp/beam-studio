@@ -1,8 +1,9 @@
 import React from 'react';
 
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import { MyCloudContext } from '@core/app/contexts/MyCloudContext';
+import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import type { IFile } from '@core/interfaces/IMyCloud';
 import { useScreenStore } from '@core/app/stores/screenStore';
 
@@ -55,11 +56,7 @@ const mockUser = {
   },
 };
 
-const getCurrentUser = jest.fn();
-
-jest.mock('@core/helpers/api/flux-id', () => ({
-  getCurrentUser: () => getCurrentUser(),
-}));
+const mockGetCurrentUser = jest.mocked(getCurrentUser);
 
 const open = jest.fn();
 const mockRefresh = jest.fn();
@@ -94,7 +91,7 @@ describe('test MyCloud', () => {
   });
 
   test('should offer a retry when the list could not be loaded', () => {
-    getCurrentUser.mockReturnValue(mockUser);
+    mockGetCurrentUser.mockReturnValue(mockUser);
     mockContextOverride = { files: undefined, isLoadFailed: true };
 
     const { getByText, queryByText } = render(<MyCloud onClose={mockOnClose} />);
@@ -106,7 +103,7 @@ describe('test MyCloud', () => {
   });
 
   test('should rendered correctly', () => {
-    getCurrentUser.mockReturnValue(mockUser);
+    mockGetCurrentUser.mockReturnValue(mockUser);
 
     const { baseElement, getByText } = render(<MyCloud onClose={mockOnClose} />);
 
@@ -122,7 +119,7 @@ describe('test MyCloud', () => {
   });
 
   test('should rendered correctly when user is subscribed', () => {
-    getCurrentUser.mockReturnValue({
+    mockGetCurrentUser.mockReturnValue({
       email: 'test123@gmail.com',
       info: {
         subscription: {
@@ -137,7 +134,7 @@ describe('test MyCloud', () => {
   });
 
   test('should rendered correctly in mobile', () => {
-    getCurrentUser.mockReturnValue(mockUser);
+    mockGetCurrentUser.mockReturnValue(mockUser);
     useScreenStore.setState({ isMobile: true });
 
     const { container } = render(<MyCloud onClose={mockOnClose} />);
@@ -148,5 +145,21 @@ describe('test MyCloud', () => {
 
     fireEvent.click(button);
     waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
+  });
+
+  test.each([null, { email: 'other@example.com' }])('hides the private list on account change (%p)', (user) => {
+    mockGetCurrentUser.mockReturnValue(mockUser);
+
+    const { getByText, queryByText } = render(<MyCloud onClose={mockOnClose} />);
+
+    expect(getByText(/mock-uuid-1111/)).toBeInTheDocument();
+
+    const subscription = jest.mocked(fluxIDEvents.on).mock.calls.find(([event]) => event === 'update-user');
+
+    expect(subscription).toBeDefined();
+    mockGetCurrentUser.mockReturnValue(user);
+    act(() => subscription![1](user));
+    expect(queryByText(/mock-uuid-1111/)).toBeNull();
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
   });
 });

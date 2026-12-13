@@ -81,6 +81,12 @@ Code references were checked at `5e5168a7e` on `r5/prd`. Core paths below are re
 7. Open a valid project A. Try opening B with a truncated image ID, bad image bytes, an unknown block or an invalid embedded 3D payload. A must keep its canvas, file identity, undo history and unsaved state. No recent for B appears. Repeat with a valid numeric image ID and with a legacy header that uses free-form metadata. Both projects should open with their expected artwork.
 8. Save a color photo in an Ador printing layer. Repeat with two copies sharing one bitmap. Open each project on a workarea without printing and decline the switch to Ador. The converted images must display in grayscale, retain their original source and survive saving and reopening. Accept the switch in a fresh editor and verify that both projects remain in color. A failed conversion leaves the previous document intact.
 
+**W5 — Cloud operations across edits and account changes**
+
+1. In the editor, edit a local or bound cloud project and open a second project in My Cloud. Cancel or fail the save. The editor keeps the first project. A successful save or explicit discard permits the replacement if the document has not since changed. The loaded document starts clean.
+2. Change accounts in a second tab while downloading, decoding, converting a workarea or editing a name. The previous account's list must close. Its pending result must neither install the scene nor rename or detach an unrelated tab. Repeat with a missing-file response after the tab has changed. A late 404 must not detach the new project.
+3. Open from Welcome while the new tab is still initializing. A matching login permits the open. Failed initialization or another account cancels the handoff. After switching accounts, Save and Rename cannot overwrite the original cloud project. Explicit Save to Cloud under a new name can create a separate copy.
+
 **D1 — desktop: recover an auto-save backup**
 
 Setup: the desktop app, with Preferences > Auto Save on and **Save Every** set to 1 minute so a backup arrives quickly. “Force quit” below means ending the app without its close question: Force Quit on macOS, End task in Task Manager on Windows, `kill -9`, or cutting the power.
@@ -129,7 +135,11 @@ Planned shared touchpoints and direct production callers follow. The new databas
 | `app/svgedit/operations/import/setSvgContent.ts` | `importBvg.ts` — keep SVG sanitization, layer restoration and the undoable replacement of prior content. |
 | Same SVG replacement | `app/svgedit/svgcanvas.ts` — retain the `setSvgString` entry point. |
 | `helpers/beam-file-helper.ts`, forward the applied/failed result from readBeam | `handleImportFile.ts` — wait for the complete scene before marking a local open successful. |
-| Same binary reader | `helpers/api/cloudFile.ts` — cloud opens continue to load server bytes before binding the UUID. |
+| Same binary reader | `helpers/api/cloudFile.ts` — cloud opens validate owner and generation through decoding and conversion. Other callers use the normal revision checks without needing an account. |
+| `helpers/api/flux-id/index.ts` | Welcome cloud handoff via `helpers/fileImportHelper.ts` — wait for the existing startup lookup when necessary. Ordinary startup still calls init once. |
+| `app/svgedit/currentFileManager.ts` | `helpers/file/export/handlers/cloud.ts` — retain the owner of a bound UUID in memory. Local saves and explicit new cloud copies can still change ownership. |
+| `helpers/api/cloudFile.ts` | `app/components/beambox/TopBar/tabs/Tabs.tsx` — a delayed prompt or response must respect the originally selected document and account. Local rename still clears its old path. |
+| Same API | `app/components/dialogs/myCloud/MyCloud.tsx` and `app/contexts/MyCloudContext.tsx` — retire the previous account's list and prevent pending downloads, duplicates and deletes from affecting a different account. |
 | Same binary reader | `helpers/menubar/exampleFiles.ts` — binary examples still load as newly named projects. |
 | Same binary reader | `helpers/projectTemplates/openTemplate.ts` — accept complete native template variants before applying the template title. |
 | Same binary reader | `helpers/browserCopies/openCopy.ts` — only a complete load may replace the local writer and adopt the source draft or recent. |
@@ -336,6 +346,10 @@ Rules: an entry is added or replaced only by its owner, after the file is on dis
 
 On a cold launch, an explicit local open or download in `helpers/browserCopies/localFiles.ts` can start before the initial preference read. With Keep enabled after an earlier Clear, the first file still belongs in Recents. Verify this in a fresh tab with a nonzero persisted generation. A concurrent clear, Skip or replacement of the active document must still fence off stale work.
 
+### Account-bound handoff
+
+The cloud variant of `FileData` carries the initiating account email across the existing in-memory Web or Electron tab handoff. Only the live file manager retains the owner of the open cloud UUID. No new field enters URLs, recent-file records, browser drafts or BEAM bytes. Requests already accepted by the server may complete. The renderer ignores stale results and rolls back an incomplete scene install.
+
 ## Performance / packaging
 
 Ship the UI and storage adapter with the web build. One serialization at a time per editor, at most one latest pending revision. Reuse the completed save Blob when possible. Skip unchanged revisions and lazy-load thumbnails outside the initial list read. Bench a simple two-layer vector and an image-heavy 40 MiB fixture while typing, panning and saving. Record commit latency, longest main-thread stall and peak bytes on a classroom tablet before approving the default limits. No measured times are claimed.
@@ -373,6 +387,7 @@ Desktop recovery (D1), unit coverage as built: the record (add, refresh, two tab
 
 | Criteria | Verification |
 | --- | --- |
+| W5 | Delay GET, rename, account initialization and BEAM apply in `helpers/api/cloudFile.open.spec.ts`, `cloudFile.spec.ts`, `helpers/beam-file-helper.spec.ts`, `app/components/beambox/TopBar/tabs/Tabs.spec.tsx` and `helpers/file/export/handlers/cloud.spec.ts`. Exercise sign-out in `MyCloud.spec.tsx`. |
 | W1 | Exercise first edit, layer/image changes, Undo/Redo, intentional empty, direct reload, hard process exit, deferred recovery and first Save. Compare restored geometry, embedded bytes and work area to a manually saved control file. |
 | W2 | Exercise Open, drop, recent, .bvg conversion, two identical names, Save/cancel/Save As, unavailable originals, cloud/local transitions and corrupt load. Verify identities and dirty state after each. |
 | W3 | Test opt-out from first use, cancel then confirm both deletion scopes and app reset. Suspend a tab mid-write, clear in a second tab, resume and inspect the store after restart. |

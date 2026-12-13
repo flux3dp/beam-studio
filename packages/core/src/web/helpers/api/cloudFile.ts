@@ -5,7 +5,8 @@ import progressCaller from '@core/app/actions/progress-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import beamFileHelper from '@core/helpers/beam-file-helper';
-import { cancelDiscardIntent } from '@core/helpers/browserCopies/signals';
+import { cancelDiscardIntent, getDocumentGeneration } from '@core/helpers/browserCopies/signals';
+import { toggleUnsavedChangedDialog } from '@core/helpers/file/export/utils/common';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
@@ -13,7 +14,7 @@ import dialog from '@core/implementations/dialog';
 import type { IFile } from '@core/interfaces/IMyCloud';
 
 import type { ResponseWithError } from './flux-id';
-import { axiosFluxId, getDefaultHeader } from './flux-id';
+import { axiosFluxId, getCurrentUser, getDefaultHeader, waitForInitialization } from './flux-id';
 
 /**
  * @typedef {Object} CheckResponseResult
@@ -51,7 +52,9 @@ export const checkResp = async (
     return { res: false };
   }
 
-  const { error, status: statusCode } = resp;
+  const { error } = resp;
+  // The FLUX ID interceptor returns only { error } on a failed HTTP request.
+  const statusCode = error?.response?.status ?? resp.status;
 
   if (error) {
     if (!error.response) {
@@ -113,12 +116,71 @@ interface OperationResult<T = null> extends CheckResponseResult {
   data: null | T;
 }
 
-export const openFile = async (file: IFile): Promise<OperationResult<Blob>> => {
-  const id = 'open-cloud-file';
-  const revision = currentFileManager.getRevision();
+const isOpenCloudFile = (uuid: string) => currentFileManager.isCloudFile && currentFileManager.getPath() === uuid;
 
-  await progressCaller.openNonstopProgress({ id, message: i18n.lang.my_cloud.loading_file });
+// A file selected in My Cloud need not be open. When it is, its binding also identifies the owner.
+const getOperationAccount = (uuid: string): null | string => {
+  const account = getCurrentUser()?.email;
+
+  if (!account || (isOpenCloudFile(uuid) && !currentFileManager.ownsCloudFile(uuid, account))) {
+    alertCaller.popUpError({ message: i18n.lang.beambox.popup.ai_credit.relogin_to_use });
+
+    return null;
+  }
+
+  return account;
+};
+
+export const openFile = async (file: IFile, account = getCurrentUser()?.email): Promise<OperationResult<Blob>> => {
+  const id = 'open-cloud-file';
+  const generation = getDocumentGeneration();
+  const canApply = () => account === getCurrentUser()?.email && generation === getDocumentGeneration();
+  const cancelled = { data: null, res: false, shouldCloseModal: false };
+
+  if (!account) return cancelled;
+
+  // A new Electron tab can receive the Welcome handoff before FLUX ID finishes initializing.
+  if (!getCurrentUser()) {
+    try {
+      await waitForInitialization();
+    } catch {
+      alertCaller.popUpError({ message: i18n.lang.flux_id_login.connection_fail });
+
+      return cancelled;
+    }
+  }
+
+  if (!canApply()) return cancelled;
+
+  if (currentFileManager.getHasUnsavedChanges()) {
+    const promptRevision = currentFileManager.getRevision();
+
+    if (!(await toggleUnsavedChangedDialog())) return cancelled;
+
+    // Save advances the revision and leaves a clean document. Don't Save covers only the
+    // edits in the document that was on screen when the question opened.
+    if (
+      !canApply() ||
+      (currentFileManager.getRevision() !== promptRevision && currentFileManager.getHasUnsavedChanges())
+    ) {
+      cancelDiscardIntent();
+
+      return cancelled;
+    }
+  }
+
+  const revision = currentFileManager.getRevision();
+  const isStale = () => !canApply() || currentFileManager.getRevision() !== revision;
+
   try {
+    await progressCaller.openNonstopProgress({ id, message: i18n.lang.my_cloud.loading_file });
+
+    if (isStale()) {
+      cancelDiscardIntent();
+
+      return cancelled;
+    }
+
     const resp = await axiosFluxId.get(`/api/beam-studio/cloud/file/${file.uuid}`, {
       responseType: 'blob',
       timeout: 120000,
@@ -128,13 +190,15 @@ export const openFile = async (file: IFile): Promise<OperationResult<Blob>> => {
 
     if (checkRespResult.res) {
       // The response may belong to a document replaced or edited during the download.
-      if (currentFileManager.getRevision() !== revision || !(await beamFileHelper.readBeam(resp.data))) {
+      if (isStale() || !(await beamFileHelper.readBeam(resp.data, canApply))) {
         cancelDiscardIntent();
 
-        return { data: null, res: false, shouldCloseModal: false };
+        return cancelled;
       }
 
-      currentFileManager.setCloudFile(file);
+      currentFileManager.setCloudFile(file, account);
+      // Loading publishes a history command. It is the saved baseline for this cloud document.
+      currentFileManager.setHasUnsavedChanges(false);
     } else {
       cancelDiscardIntent();
     }
@@ -152,22 +216,33 @@ export const openFile = async (file: IFile): Promise<OperationResult<Blob>> => {
 };
 
 export const openFileInAnotherTab = async (file: IFile): Promise<OperationResult<null>> => {
-  setFileInAnotherTab({ file, type: 'cloud' });
+  const account = getCurrentUser()?.email;
+
+  if (!account) return { data: null, res: false };
+
+  setFileInAnotherTab({ account, file, type: 'cloud' });
 
   return { data: null, res: true };
 };
 
 export const duplicateFile = async (uuid: string): Promise<OperationResult<{ new_file: string }>> => {
   const id = 'duplicate-cloud-file';
+  const account = getOperationAccount(uuid);
+
+  if (!account) return { data: null, res: false };
 
   await progressCaller.openNonstopProgress({ id, message: i18n.lang.general.processing });
   try {
+    if (getCurrentUser()?.email !== account) return { data: null, res: false };
+
     const resp = await axiosFluxId.put(
       `/api/beam-studio/cloud/file/operation/${uuid}`,
       { method: 'duplicate' },
       { headers: getDefaultHeader(), withCredentials: true },
     );
     const checkRespResult = await checkResp(resp);
+
+    if (getCurrentUser()?.email !== account) return { data: null, res: false };
 
     return { ...checkRespResult, data: resp.data };
   } catch (e) {
@@ -182,12 +257,17 @@ export const duplicateFile = async (uuid: string): Promise<OperationResult<{ new
 
 export const downloadFile = async (file: IFile): Promise<void> => {
   const id = 'download-cloud-file';
+  const account = getOperationAccount(file.uuid);
+
+  if (!account) return;
 
   await progressCaller.openNonstopProgress({ id, message: i18n.lang.my_cloud.loading_file });
 
   const langFile = i18n.lang.topmenu.file;
 
   try {
+    if (getCurrentUser()?.email !== account) return;
+
     const resp = await axiosFluxId.get(`/api/beam-studio/cloud/file/${file.uuid}`, {
       responseType: 'blob',
       timeout: 120000,
@@ -195,7 +275,7 @@ export const downloadFile = async (file: IFile): Promise<void> => {
     });
     const checkRespResult = await checkResp(resp);
 
-    if (!checkRespResult.res) {
+    if (!checkRespResult.res || getCurrentUser()?.email !== account) {
       return;
     }
 
@@ -229,8 +309,16 @@ export const renameFile = async (uuid: string, newName: string): Promise<Operati
   const id = 'rename-cloud-file';
 
   if (newName) {
+    const account = getOperationAccount(uuid);
+    const isBound = isOpenCloudFile(uuid);
+    const revision = currentFileManager.getRevision();
+
+    if (!account) return { data: null, res: false };
+
     await progressCaller.openNonstopProgress({ id, message: i18n.lang.general.processing });
     try {
+      if (account !== getCurrentUser()?.email) return { data: null, res: false };
+
       const resp = await axiosFluxId.put(
         `/api/beam-studio/cloud/file/operation/${uuid}`,
         { data: newName, method: 'rename' },
@@ -238,10 +326,10 @@ export const renameFile = async (uuid: string, newName: string): Promise<Operati
       );
       const checkRespResult = await checkResp(resp);
 
-      if (checkRespResult.res) {
-        if (currentFileManager.isCloudFile && currentFileManager.getPath() === uuid) {
-          currentFileManager.setFileName(newName);
-        }
+      if (account !== getCurrentUser()?.email) return { data: null, res: false };
+
+      if (checkRespResult.res && isBound && revision === currentFileManager.getRevision()) {
+        currentFileManager.setFileName(newName);
       }
 
       return { ...checkRespResult, data: null };
@@ -260,16 +348,23 @@ export const renameFile = async (uuid: string, newName: string): Promise<Operati
 
 export const deleteFile = async (uuid: string): Promise<OperationResult> => {
   const id = 'delete-cloud-file';
+  const account = getOperationAccount(uuid);
+
+  if (!account) return { data: null, res: false };
 
   await progressCaller.openNonstopProgress({ id, message: i18n.lang.general.processing });
   try {
+    if (getCurrentUser()?.email !== account) return { data: null, res: false };
+
     const resp = await axiosFluxId.delete(`/api/beam-studio/cloud/file/${uuid}`, {
       headers: getDefaultHeader(),
       withCredentials: true,
     });
     const checkRespResult = await checkResp(resp);
 
-    if (checkRespResult.res && currentFileManager.isCloudFile && currentFileManager.getPath() === uuid) {
+    if (getCurrentUser()?.email !== account) return { data: null, res: false };
+
+    if (checkRespResult.res && isOpenCloudFile(uuid) && currentFileManager.ownsCloudFile(uuid, account)) {
       currentFileManager.setCloudUUID(null);
     }
 

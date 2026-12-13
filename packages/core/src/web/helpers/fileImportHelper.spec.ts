@@ -87,7 +87,7 @@ import { isFreshDocument, markFreshDocument } from '@core/app/svgedit/freshDocum
 import { checkTabCount, importFileInCurrentTab, setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 
 const mockFiles: any = {
-  cloud: { file: { uuid: 'mock-uuid' }, type: 'cloud' },
+  cloud: { account: 'first@example.com', file: { uuid: 'mock-uuid' }, type: 'cloud' },
   example: { key: 'IMPORT_EXAMPLE', type: 'example' },
   normal: {
     data: {
@@ -248,7 +248,7 @@ describe('test fileImportHelper', () => {
 
     test('type is cloud', async () => {
       await importFileInCurrentTab(mockFiles.cloud);
-      expect(mockOpenFile).toHaveBeenCalledWith(mockFiles.cloud.file);
+      expect(mockOpenFile).toHaveBeenCalledWith(mockFiles.cloud.file, mockFiles.cloud.account);
     });
 
     test('type is recent', async () => {

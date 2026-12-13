@@ -34,9 +34,9 @@ type FileMeta = {
 export type FileData =
   // web: a draft or recent copy kept in this browser, by record id (see helpers/browserCopies)
   | (BrowserCopyRequest & { type: 'browser-copy' })
+  | { account: string; file: IFile; type: 'cloud' }
   | { data: File; type: 'normal' }
   | { data: FileMeta; type: 'path' }
-  | { file: IFile; type: 'cloud' }
   | { filePath: string; type: 'open' }
   | { filePath: string; type: 'recent' }
   // Add a new type for opening files from a path
@@ -133,7 +133,7 @@ export const importFileInCurrentTab = async (importingFile: FileData): Promise<v
       await svgEditor.handleFile(file);
     })
     .with({ type: 'cloud' }, async (importingFile) => {
-      await cloudFile.openFile(importingFile.file);
+      await cloudFile.openFile(importingFile.file, importingFile.account);
     })
     .with({ type: 'recent' }, async (importingFile) => {
       // Not updating recent files when trigger by home page

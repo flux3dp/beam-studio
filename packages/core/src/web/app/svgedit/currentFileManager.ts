@@ -16,6 +16,8 @@ class CurrentFileManager {
   hasConfirmedLocalName = false;
   private name: null | string = null;
   private path: null | string = null;
+  // Renderer-only. A sign-in change must not upload an open project's bytes under another account.
+  private cloudAccount: null | string = null;
   private hasUnsavedChanges = false;
   // A slow open may outlive the document the user agreed to replace. Count repeated edits
   // even when the dirty flag was already true.
@@ -26,6 +28,9 @@ class CurrentFileManager {
   getName = (): null | string => this.name;
 
   getPath = (): null | string => this.path;
+
+  ownsCloudFile = (uuid: string, account: string): boolean =>
+    this.isCloudFile && this.path === uuid && this.cloudAccount === account;
 
   getHasUnsavedChanges = (): boolean => this.hasUnsavedChanges;
 
@@ -83,26 +88,29 @@ class CurrentFileManager {
     this.name = fileName;
     this.path = filepath;
     this.isCloudFile = false;
+    this.cloudAccount = null;
     this.hasConfirmedLocalName = false;
     retireFreshDocument();
     this.updateTitle();
   };
 
-  setCloudFile = (file: IFile) => {
+  setCloudFile = (file: IFile, account: null | string = null) => {
     // the cloud document has replaced whatever was open (web drafts follow the document generation)
     notifyDocumentReplaced();
     this.revision += 1;
     this.name = file.name;
     this.path = file.uuid;
+    this.cloudAccount = account;
     this.isCloudFile = true;
     this.hasConfirmedLocalName = false;
     retireFreshDocument();
     this.updateTitle();
   };
 
-  setCloudUUID = (uuid: null | string) => {
+  setCloudUUID = (uuid: null | string, account: null | string = null) => {
     this.revision += 1;
     this.path = uuid;
+    this.cloudAccount = uuid ? account : null;
     this.isCloudFile = !!uuid;
     // update cloud icon
     this.updateTitle();
@@ -114,6 +122,7 @@ class CurrentFileManager {
     this.name = null;
     this.path = null;
     this.isCloudFile = false;
+    this.cloudAccount = null;
     this.hasConfirmedLocalName = false;
     this.updateTitle();
     this.setHasUnsavedChanges(false);

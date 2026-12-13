@@ -58,6 +58,24 @@ describe('test currentFileManager', () => {
     expect(mockUpdateTitle).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps an account binding only for the exact cloud file opened or saved', () => {
+    const owner = 'a@example.com';
+    const other = 'b@example.com';
+
+    currentFileManager.setCloudFile({ name: 'test', uuid: '123' } as IFile, owner);
+    expect(currentFileManager.ownsCloudFile('123', owner)).toBe(true);
+    expect(currentFileManager.ownsCloudFile('123', other)).toBe(false);
+    expect(currentFileManager.ownsCloudFile('other', owner)).toBe(false);
+    currentFileManager.setCloudUUID('456', other);
+    expect(currentFileManager.ownsCloudFile('456', other)).toBe(true);
+    expect(currentFileManager.ownsCloudFile('456', owner)).toBe(false);
+    currentFileManager.setCloudUUID(null);
+    expect(currentFileManager.ownsCloudFile('456', other)).toBe(false);
+    currentFileManager.setCloudUUID('456', other);
+    currentFileManager.setLocalFile('456');
+    expect(currentFileManager.ownsCloudFile('456', other)).toBe(false);
+  });
+
   it('should clear', () => {
     currentFileManager.setFileName('test');
     expect(mockUpdateTitle).toHaveBeenCalledTimes(1);

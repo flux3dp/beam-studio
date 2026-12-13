@@ -36,6 +36,15 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
 
   // Sign-in can change from another tab while naming, exporting or uploading.
   const account = user.email;
+
+  // A new, explicitly named copy belongs to the signed-in user. Only the original
+  // account may overwrite a project that is already bound to My Cloud.
+  if (uuid && !currentFileManager.ownsCloudFile(uuid, account)) {
+    Alert.popUpError({ message: lang.beambox.popup.ai_credit.relogin_to_use });
+
+    return false;
+  }
+
   const isCurrent = (revision: number) =>
     currentFileManager.getRevision() === revision && getCurrentUser()?.email === account;
   let fileName: string | undefined;
@@ -135,7 +144,7 @@ export const saveToCloud = async (uuid?: string): Promise<boolean> => {
       if (fileName) currentFileManager.setFileName(fileName);
 
       if (newUuid) {
-        currentFileManager.setCloudUUID(newUuid);
+        currentFileManager.setCloudUUID(newUuid, account);
       }
 
       currentFileManager.setHasUnsavedChanges(false, false);

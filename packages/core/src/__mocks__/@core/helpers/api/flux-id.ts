@@ -96,6 +96,7 @@ export const recordMachines = jest.fn(async () => undefined);
 
 // Init function
 export const init = jest.fn(async () => undefined);
+export const waitForInitialization = jest.fn(async () => undefined);
 
 export const submitRating = jest.fn(async (_ratingData: any) => ({
   status: 'ok',
