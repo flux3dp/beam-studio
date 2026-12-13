@@ -8,7 +8,15 @@ import { outlineText, type ResolveFont } from './text';
 export type SvgPart = Blob & { texts?: TextPlacement[] };
 export type Parts = Record<string, SvgPart> & { bitmapOffset?: [number, number] };
 type Result =
-  | { empty?: true; engine: 'wasm'; parts: Parts; rasterized?: true; tracedText?: true }
+  | {
+      empty?: true;
+      engine: 'wasm';
+      estimatedViewport?: true;
+      incompleteGeometry?: true;
+      parts: Parts;
+      rasterized?: true;
+      tracedText?: true;
+    }
   | { engine: 'fallback'; reason: string };
 
 async function prepare(source: string, resolve: ResolveFont, editable: boolean, local2D: boolean) {
@@ -145,6 +153,8 @@ export async function preprocessSvg(
     }
 
     if (!result.shapeCount && !result.bitmap) {
+      if (result.incompleteGeometry) return { empty: true, engine: 'wasm', incompleteGeometry: true, parts };
+
       if (!isBlank(source)) throw new Error('empty');
 
       return { empty: true, engine: 'wasm', parts };
@@ -153,6 +163,8 @@ export async function preprocessSvg(
     return {
       engine: 'wasm',
       parts,
+      ...(result.incompleteGeometry && { incompleteGeometry: true as const }),
+      ...(result.estimatedViewport && { estimatedViewport: true as const }),
       ...(prepared.tracedText && { tracedText: true as const }),
       ...(prepared.rasterized && { rasterized: true as const }),
     };

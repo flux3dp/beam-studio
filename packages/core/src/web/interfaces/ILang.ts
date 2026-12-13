@@ -734,9 +734,11 @@ export interface ILang {
       still_continue: string;
       successfully_uploaded: string;
       svg_1_1_waring: string;
+      svg_geometry_incomplete?: string;
       svg_image_path_waring: string;
       svg_images_skipped?: string;
       svg_references_skipped?: string;
+      svg_viewport_estimated?: string;
       text_to_path: {
         caption: string;
         message: string;
@@ -1363,6 +1365,22 @@ export interface ILang {
           warp: string;
         };
         subtract: string;
+        text_curve: {
+          arc: string;
+          diameter: string;
+          down: string;
+          empty: string;
+          guide: string;
+          layer: string;
+          linked: string;
+          locked: string;
+          minimum: string;
+          paths: string;
+          short: string;
+          title: string;
+          unsupported: string;
+          up: string;
+        };
         top_align: string;
         ungroup: string;
         union: string;

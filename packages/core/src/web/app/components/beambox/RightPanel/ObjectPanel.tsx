@@ -1,4 +1,4 @@
-import React, { memo, use } from 'react';
+import React, { lazy, memo, Suspense, use, useState } from 'react';
 
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
@@ -40,6 +40,8 @@ import ObjectPanelItem from './ObjectPanelItem';
 import OptionsPanel from './OptionsPanel';
 import { convertAndBooleanOperate } from './utils/convertAndBooleanOperate';
 
+const TextCurve = lazy(() => import('./TextCurve'));
+
 let svgCanvas: ISVGCanvas;
 let svgEditor: ISVGEditor;
 
@@ -56,6 +58,7 @@ interface Props {
 function ObjectPanel({ dockGeometry, hide }: Props): React.JSX.Element {
   const lang = useI18n();
   const tObjectPanel = lang.beambox.right_panel.object_panel;
+  const [curveText, setCurveText] = useState<null | SVGTextElement>(null);
   const draft = useWarpDraft((s) => s.draft);
   const isMobile = useIsMobile();
   const { isPathEditing } = use(CanvasContext);
@@ -388,12 +391,26 @@ function ObjectPanel({ dockGeometry, hide }: Props): React.JSX.Element {
         <ActionsPanelStl ids={stlIds} />
       </>
     ) : (
-      <ActionsPanel dockGeometry={dockGeometry} elem={elem as SVGElement} />
+      <ActionsPanel
+        dockGeometry={dockGeometry}
+        elem={elem as SVGElement}
+        onCurveText={() => setCurveText(elem as SVGTextElement)}
+      />
     );
 
   // the tool row is entirely about arranging several objects relative to each other — align,
   // distribute, group, boolean — and none of it applies to STL objects: group and boolean are
   // 2D-only, and they would move projection rects that the 3D objects do not follow
+  if (curveText && (elem !== curveText || hide || draft)) setCurveText(null);
+
+  if (curveText && elem === curveText && !hide && !draft) {
+    return (
+      <Suspense fallback={null}>
+        <TextCurve mobile={isMobile} onClose={() => setCurveText(null)} text={curveText} />
+      </Suspense>
+    );
+  }
+
   if (draft) return <div id="warp-properties" ref={setWarpPanelHost} />;
 
   const contents = isMobile ? (

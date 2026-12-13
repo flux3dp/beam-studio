@@ -167,3 +167,15 @@ it('disposes failed compatibility sessions and keeps successful sessions for reu
   expect(progressCaller.popById).toHaveBeenCalledTimes(2);
   expect(alertCaller.popUpError).toHaveBeenCalledTimes(2);
 });
+
+it('warns for an estimated page and an incomplete contour without calling the server', async () => {
+  mockPreprocess.mockResolvedValue({ engine: 'wasm', estimatedViewport: true, incompleteGeometry: true, parts });
+  expect(await uploadAndDivideSvg(file, 'color', en, xml)).toBe(parts);
+  expect(messageCaller.openMessage).toHaveBeenCalledWith(
+    expect.objectContaining({ content: en.beambox.popup.svg_viewport_estimated }),
+  );
+  expect(messageCaller.openMessage).toHaveBeenCalledWith(
+    expect.objectContaining({ content: en.beambox.popup.svg_geometry_incomplete }),
+  );
+  expect(mockConnect).not.toHaveBeenCalled();
+});

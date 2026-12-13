@@ -14,7 +14,8 @@ import importSvgString from '../../importSvgString';
 import { captureImportDestination } from '../../vectorImport/destination';
 import { normalizeDividedBackground } from '../../vectorImport/svgViewport';
 
-import { insertText } from './insertText';
+import { insertGuideSource, insertText } from './insertText';
+import { takeGuideSources } from './textGuideSources';
 
 let svgCanvas: ISVGCanvas;
 
@@ -85,6 +86,7 @@ export async function processOutputData(
   const prepared: Array<{ layerName?: string; source: Document; texts?: TextPlacement[] }> = [];
 
   let strokes: Element | undefined;
+  let marked = false;
 
   for (const { input, layerName } of parts) {
     const xml = preprocessSvgString(
@@ -108,12 +110,18 @@ export async function processOutputData(
       normalizeDividedDashes(source.documentElement);
     }
 
+    if (divided && xml.includes('data-guide-index=')) marked = true;
+
     prepared.push({ layerName, source, texts: input.texts });
   }
 
   const elements: SVGElement[] = [];
 
   if (!isCurrent()) return [];
+
+  const sources = marked ? takeGuideSources(prepared, !fullColorModules.has(elementOptions.targetModule)) : null;
+  const ids = new Map<number, string>();
+  const links: Array<{ element: SVGElement; index: number }> = [];
 
   if (prepared.length || outputData.bitmap?.size) selectionManager.clearSelection();
 
@@ -130,9 +138,30 @@ export async function processOutputData(
       elements.push(element);
     }
 
-    for (const placement of texts ?? []) {
-      elements.push(insertText(placement, { ...elementOptions, layerName }));
+    const options = { ...elementOptions, layerName };
+
+    for (const guide of sources?.get(source) ?? []) {
+      const path = insertGuideSource(guide, options);
+
+      ids.set(guide.index, path.id);
+      elements.push(path);
     }
+
+    for (const placement of texts ?? []) {
+      const element = insertText(placement, options);
+      const index = placement.guide?.index;
+
+      if (index !== undefined) links.push({ element, index });
+
+      elements.push(element);
+    }
+  }
+
+  // A source can follow its labels, including across layer and color parts.
+  for (const { element, index } of links) {
+    const id = ids.get(index);
+
+    if (id) element.querySelector('path')?.setAttribute('data-text-guide', id);
   }
 
   return elements.filter(Boolean);

@@ -2,10 +2,11 @@
 // placement boundary: create fresh text and tspan elements from primitive data.
 export interface TextPlacement {
   anchor: 'end' | 'middle' | 'start';
+  decoration?: string;
   family: string;
   fill: string;
   fillOpacity: number;
-  guide?: { d: string; offset: number; percent: boolean };
+  guide?: { d: string; index?: number; offset: number; percent: boolean };
   italic: boolean;
   lineSpacing: number;
   matrix: [number, number, number, number, number, number];
@@ -25,9 +26,14 @@ export function validPlacement(item: TextPlacement) {
   const paint = /^(?:none|rgb\([\d.]+%, [\d.]+%, [\d.]+%\))$/;
 
   return (
+    (item.decoration === undefined ||
+      (typeof item.decoration === 'string' &&
+        /^(?:underline|overline|line-through)(?: (?:underline|overline|line-through)){0,2}$/.test(item.decoration))) &&
     (!item.guide ||
       (typeof item.guide.d === 'string' &&
         /^M[\d\s.,+eEMmLlCcSsHhVvAaQqTtZz-]+$/.test(item.guide.d) &&
+        (item.guide.index === undefined ||
+          (Number.isInteger(item.guide.index) && item.guide.index > 0 && item.guide.index < 60000)) &&
         Number.isFinite(item.guide.offset) &&
         typeof item.guide.percent === 'boolean')) &&
     typeof item.value === 'string' &&
@@ -67,8 +73,6 @@ const unsupported = [
   '[clip-path]:not([clip-path="none"])',
   '[mask]:not([mask="none"])',
   '[filter]:not([filter="none"])',
-  '[text-decoration]:not([text-decoration="none"])',
-  '[text-decoration-line]:not([text-decoration-line="none"])',
   '[writing-mode]:not([writing-mode="horizontal-tb"])',
   '[direction]:not([direction="ltr"])',
   '[baseline-shift]',

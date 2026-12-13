@@ -2,18 +2,18 @@
 
 | Field | Value |
 | --- | --- |
-| Status | 2.6.0 tested in Chrome and Cypress Electron on 2026-12-14. Signed installers and physical devices remain untested. |
+| Status | 2.7.0 tested in Chrome and 2.6.0 in Cypress Electron on 2026-12-14. Signed installers and physical devices remain untested. |
 | Author | Codex |
 | Created | 2026-12-12 |
 | Target product | Beam Studio Web and Electron |
 | Owner area | Import and Path Preview |
 | Related code | `packages/core/src/web/app/svgedit/operations/import/`, `packages/core/src/web/helpers/svg-preprocessing/`, `packages/core/src/web/app/components/beambox/PathPreview/`, `apps/web/webpack.prod.js` |
-| Companion PRDs | [Preference and migration](svg-preprocessing-preference.md), [corpus](svg-preprocessing-corpus.md), Swiftray `docs/prd/svg-preprocessing-v2.md` |
-| External repos | Swiftray 2.6.0 based on [f867a526ab57](https://github.com/flux3dp/swiftray/commit/f867a526ab57d60f780d63e07c35c63f53eb505c) on `codex/svg-preprocessing-v2`, FLUXGhost and FluxSVG unchanged |
+| Companion PRDs | [SVG sizing, decorations and partial paths](svg-import-geometry.md), [Preference and migration](svg-preprocessing-preference.md), [corpus](svg-preprocessing-corpus.md), Swiftray `docs/prd/svg-preprocessing-v2.md` |
+| External repos | Swiftray 2.7.0 based on [7430d139446d](https://github.com/flux3dp/swiftray/commit/7430d139446dcd47746283cfeff98498b0a2c365) on `codex/svg-preprocessing-v2`, FLUXGhost and FluxSVG unchanged |
 
 ## Summary
 
-See [the 2.6.0 compatibility inventory](../analysis/svg-wasm-2.6-compatibility.md), [template and printing verification](../analysis/wasm-template-verification.md), [measurements and compatibility](../analysis/svg-preprocessing-comparison.md) and [test and packaging tools](../../tools/svg-preprocessing/README.md).
+See [the 2.7.0 compatibility changes](svg-import-geometry.md), [the 2.6.0 compatibility inventory](../analysis/svg-wasm-2.6-compatibility.md), [template and printing verification](../analysis/wasm-template-verification.md), [measurements and compatibility](../analysis/svg-preprocessing-comparison.md) and [test and packaging tools](../../tools/svg-preprocessing/README.md).
 
 Provide local SVG division and a cut, engraving and flat print preview using Swiftray WebAssembly. Keep the editable paths, physical placement, bitmap offsets and grouping choices of the existing editor. Enable local preprocessing by default on both platforms and preserve explicit preferences. Compare results and latency to the deployed divider.
 
@@ -167,7 +167,7 @@ Since 2.4.0, accept 32 MiB of UTF-8 import XML, including embedded Base64. SVG 2
 
 The checked-in engine is built separately from Swiftray with a pinned Emscripten and Qt kit, copied by both existing assets pipelines. Exclude it from Workbox precaching and cache on first use. Bound input, geometry expansion, time and idle memory. Compare the actual local baseline with the new worker, separately reporting first-use transfer, warm latency and compatibility fallback.
 
-Version 2.6.0, revision `90290433235f60c79b6f`, uses Qt 6.12.1 single-thread and Emscripten 5.0.5. Binary size is 11,066,338 bytes. Binary and loader total 3,348,158 bytes after gzip level 9, excluding worker and fonts. The enabled Web editor preloads the worker in the background. Electron loads it on demand. It serializes requests, times out after 30 seconds per request and releases its heap after 60 seconds idle. Web delivery requires JavaScript MIME for .mjs and application/wasm for .wasm. Electron reads local binary data. Shared XML preflight and bounded CSS, font and scene preparation still use the renderer. Geometry conversion, PNG composition, ordering and playback preparation run off the renderer thread.
+Version 2.7.0, revision `f607636226c7aa99d3b1`, uses Qt 6.12.1 single-thread and Emscripten 5.0.5. Binary size is 11,086,703 bytes. Binary and loader total 3,351,453 bytes after gzip level 9, excluding worker and fonts. The enabled Web editor preloads the worker in the background. Electron loads it on demand. It serializes requests, times out after 30 seconds per request and releases its heap after 60 seconds idle. Web delivery requires JavaScript MIME for .mjs and application/wasm for .wasm. Electron reads local binary data. Shared XML preflight and bounded CSS, font and scene preparation still use the renderer. Geometry conversion, PNG composition, ordering and playback preparation run off the renderer thread.
 
 The simulation uses the user's genetic or greedy ordering preference through 512 subpaths per layer, then greedy through 12,288. A larger layer, a flat path above 65,536 segments or a job over 1,800,000 playback records stops the estimate. It models a flat drawing with layer resolution, kerf, clip bounds, loop compensation, speed limits and final travel home. It includes standard flat fast-gradient engraving at 5, 10 and 20 dots/mm. It excludes device-specific acceleration, offsets, automatic erosion, special textures and firmware behavior.
 
@@ -215,6 +215,10 @@ A mixed Beambox document with six box outlines and one filled compound path prev
 - Swiftray divider, bitmap factory, workspace and common utilities — see companion contract. The generated revision and sync guard must stay tied to the compiled version.
 
 **Design and rollout.** Use the native Qt monochrome paint operation and scanline helpers for both builds. Keep a separate speed for filled artwork and apply the vector cap only to actual outlines. Bound surface allocations, output records and component work. On failure, defer the entire document to the existing recovery path. Ship with the existing preference. Run native and WASM tests, the ten captured vector comparisons and a real browser with the original file before packaging.
+
+### 2.7.0 verification on 2026-12-14
+
+The [standalone page, text decoration and partial path scenarios](svg-import-geometry.md) add six local W3C results. Chrome 159 handled 512 nonempty documents locally, recognized one empty page and reported 13 compatibility cases in both the linked-resource and standalone runs. All 41 Swiftray worker tests passed against the synced bundle.
 
 ### 2.6.0 verification on 2026-12-14
 

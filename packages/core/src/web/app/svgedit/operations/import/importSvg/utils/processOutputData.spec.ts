@@ -2,16 +2,18 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import selectionManager from '@core/app/svgedit/selection';
 import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
+import type { TextPlacement } from '@core/helpers/svg-preprocessing/editableText';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ImportType } from '@core/interfaces/ImportSvg';
 
 import importSvgString from '../../importSvgString';
 
+import { insertGuideSource, insertText } from './insertText';
 import { processOutputData } from './processOutputData';
 
 const mockCleanup = jest.fn();
 
-jest.mock('./insertText', () => ({ insertText: jest.fn() }));
+jest.mock('./insertText', () => ({ insertGuideSource: jest.fn(), insertText: jest.fn() }));
 jest.mock('../../importSvgString', () => jest.fn(async () => []));
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
@@ -193,4 +195,63 @@ test.each([
   const doc = jest.mocked(importSvgString).mock.calls[0][0] as Document;
 
   expect(rectSize(doc)).toEqual(rectSize(parse(`<svg>${body}</svg>`)));
+});
+
+const guidePlacement = { guide: { d: 'M0 0H100', index: 6, offset: 0, percent: true } } as TextPlacement;
+const markedPath =
+  '<path data-guide-index="6" fill="none" stroke="rgb(100%, 0%, 0%)" d="M0 0H10" transform="scale(10)"/>';
+
+test('keeps a single editable path when multiple labels precede their source layer', async () => {
+  jest.mocked(insertText).mockImplementation(() => {
+    const label = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+    label.innerHTML = '<path display="none"/><text><textPath>Label</textPath></text>';
+
+    return label;
+  });
+
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+  path.id = 'generated-source';
+  jest.mocked(insertGuideSource).mockReturnValue(path);
+
+  const labels = Object.assign(svgBlob(''), { texts: [guidePlacement, guidePlacement] });
+  const result = await processOutputData(
+    { Labels: labels, Lines: svgBlob(markedPath + '<path d="M0 0H100"/>') },
+    original,
+    options('layer'),
+    'layer',
+  );
+
+  expect(result).toHaveLength(3);
+  expect(insertGuideSource).toHaveBeenCalledTimes(1);
+  expect(insertGuideSource).toHaveBeenCalledWith(
+    expect.objectContaining({ d: guidePlacement.guide!.d, stroke: 'rgb(100%, 0%, 0%)' }),
+    expect.objectContaining({ layerName: 'Lines' }),
+  );
+  for (const label of result.slice(0, 2)) {
+    expect(label.querySelector('path')?.getAttribute('data-text-guide')).toBe(path.id);
+  }
+
+  const drawing = jest.mocked(importSvgString).mock.calls[1][0] as Document;
+
+  expect(drawing.querySelectorAll('path')).toHaveLength(1);
+  expect(drawing.querySelector('path')?.getAttribute('d')).toBe('M0 0H100');
+});
+
+test.each([
+  ['print', LayerModule.PRINTER, markedPath],
+  ['composite', LayerModule.LASER_10W_DIODE, '<g clip-path="url(#clip)">' + markedPath + '</g>'],
+  ['unrelated', LayerModule.LASER_10W_DIODE, markedPath.replace('index="6"', 'index="8"')],
+  ['gradient', LayerModule.LASER_10W_DIODE, markedPath.replace('rgb(100%, 0%, 0%)', 'url(#color)')],
+] as const)('keeps the %s path inside its symbol and strips the import marker', async (_, targetModule, xml) => {
+  const strokes = Object.assign(svgBlob(xml), { texts: [guidePlacement] });
+
+  jest.mocked(insertText).mockReturnValue(document.createElementNS('http://www.w3.org/2000/svg', 'g'));
+  await processOutputData({ strokes }, original, { ...options('color'), targetModule }, 'color');
+
+  const source = jest.mocked(importSvgString).mock.calls[0][0] as Document;
+
+  expect(source.querySelector('path')?.hasAttribute('data-guide-index')).toBe(false);
+  expect(insertGuideSource).not.toHaveBeenCalled();
 });

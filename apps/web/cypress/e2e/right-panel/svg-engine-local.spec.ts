@@ -149,6 +149,76 @@ describe('Local SVG division and unified Paths', () => {
     cy.then(() => expect(workers).to.have.length(0));
   });
 
+  it('previews an arc, cancels cleanly and exposes its guide at zero power only on Edit Path', () => {
+    openOffline('svg-preprocessing/worker.mjs');
+    cy.clickToolBtn('Text');
+    cy.get('#svgcontent').realClick({ x: 150, y: 150 });
+    cy.get('#svgcontent text').should('exist');
+    cy.inputText('Curve');
+    cy.showPanel('objects');
+    cy.get('#curve-text').click();
+    cy.get('#text-curve-preview textPath').should('have.text', 'Curve');
+    cy.contains('#text-curve-panel button', 'Cancel').click();
+    cy.get('#text-curve-preview, #svgcontent textPath').should('not.exist');
+    cy.get('#curve-text').click();
+    cy.contains('#text-curve-panel button', 'Down').click();
+    cy.get('#curve-diameter').clear().type('125{enter}');
+    cy.contains('#text-curve-panel button', 'Apply').click();
+    cy.get('#svgcontent textPath').should('have.text', 'Curve');
+    cy.get('[data-text-guide-layer]').should('not.exist');
+    cy.get('#edit_path').click();
+    cy.get('[data-text-guide-layer]').should('have.attr', 'data-strength', '0');
+    cy.get('[data-text-guide-layer] path').should('have.length', 1);
+    cy.get('[title^="Undo ("]').click();
+    cy.get('[data-text-guide-layer]').should('not.exist');
+    cy.get('#svgcontent textPath').should('have.text', 'Curve');
+  });
+
+  it('keeps two labels linked to one visible path across SVG source layers and history', () => {
+    openOffline('svg-preprocessing/worker.mjs');
+    importSource(`<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="160mm" viewBox="0 0 2100 1600">
+      <g id="Labels" font-family="Lobster" text-anchor="middle" font-size="145">
+        <text text-decoration="underline"><textPath href="#curve" startOffset="25%">One</textPath></text>
+        <text><textPath href="#curve" startOffset="75%">Two</textPath></text>
+      </g>
+      <g id="Lines"><path stroke="red" fill="none" id="curve" d="M200 900Q1000 40 1900 900"/></g>
+    </svg>`);
+    const check = () => {
+      cy.get('#svgcontent textPath').should('have.length', 2);
+      cy.get('#svgcontent [text-decoration="underline"]').should('have.length', 1);
+      cy.get('#svgcontent [data-guide-index], #svgcontent use[data-svg], [data-text-guide-layer]').should('not.exist');
+      cy.document().should((doc) => {
+        const guides = doc.querySelectorAll('#svgcontent path[data-text-guide]');
+        const path = doc.getElementById(guides[0]?.getAttribute('data-text-guide') || '');
+
+        expect(guides).to.have.length(2);
+        expect(path?.localName).to.equal('path');
+        expect(path?.getAttribute('display')).not.to.equal('none');
+        for (const guide of Array.from(guides)) {
+          expect(guide.getAttribute('data-text-guide')).to.equal(path?.id);
+          expect(guide.getAttribute('d')).to.equal(path?.getAttribute('d'));
+        }
+      });
+    };
+
+    check();
+    cy.get('[title^="Undo ("]').click();
+    cy.get('#svgcontent textPath, #svgcontent path[data-text-guide]').should('not.exist');
+    cy.get('[title^="Redo ("]').click();
+    check();
+  });
+
+  it('warns about estimated sizes and incomplete geometry while retaining usable local artwork', () => {
+    openOffline('svg-preprocessing/worker.mjs');
+    importSource(`<svg xmlns="http://www.w3.org/2000/svg" width="50%" height="25%">
+      <path stroke="red" fill="none" d="M5 10L50 15L30"/>
+      <rect x="5" y="5" width="24" height="12"/>
+    </svg>`);
+    cy.contains('600 × 375 mm').should('be.visible');
+    cy.contains('Some paths or polygons have invalid coordinates').should('be.visible');
+    cy.get('#svgcontent use[data-svg]').should('exist');
+  });
+
   it('keeps the text guide and rasterizes only the patterned artwork through undo and redo', () => {
     openOffline('svg-preprocessing/worker.mjs');
     importSource(`<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="105mm" viewBox="0 0 160 105">

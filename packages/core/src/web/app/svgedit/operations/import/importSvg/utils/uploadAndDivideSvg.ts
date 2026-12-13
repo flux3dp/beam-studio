@@ -80,6 +80,24 @@ export async function uploadAndDivideSvg(
   );
 
   if (result.engine === 'wasm') {
+    if (result.incompleteGeometry) {
+      void messageCaller.openMessage({
+        content: lang.beambox.popup.svg_geometry_incomplete ?? en.beambox.popup.svg_geometry_incomplete!,
+        duration: 15,
+        key: 'svg-geometry-incomplete',
+        level: MessageLevel.WARNING,
+      });
+    }
+
+    if (result.estimatedViewport) {
+      void messageCaller.openMessage({
+        content: lang.beambox.popup.svg_viewport_estimated ?? en.beambox.popup.svg_viewport_estimated!,
+        duration: 12,
+        key: 'svg-viewport-estimated',
+        level: MessageLevel.WARNING,
+      });
+    }
+
     if (result.empty) {
       progressCaller.popById('loading_image');
       alertCaller.popUp({

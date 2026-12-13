@@ -35,6 +35,7 @@ import type { GeneralFont, GoogleFont, IFontQuery } from '@core/interfaces/IFont
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { appendDecorationPaths, type DecorationAdvance, decorationLines } from './font-decorations';
 import { getGlyphCharRanges, loadGoogleFont, loadWebFont, memoize, pickFontDisplayName } from './font-funcs.util';
 import {
   checkMissingGlyphs as checkMissingGlyphsWithLoader,
@@ -330,7 +331,8 @@ export const convertTextToPathByFontkit = (
     const isSingleLine = isSingleLineFont(textElem);
     const closeGap = fontSize * CLOSE_GAP_RATIO;
     const toSvg = (path: fontkit.Path) => (isSingleLine ? pathToOpenSvg(path, closeGap) : path.toSVG());
-    let d: string[] = [];
+    const lines = decorationLines(textElem.getAttribute('text-decoration'), fontObj, fontSize * glyphScaleY);
+    const d: string[] = [];
     const textPaths = textElem.querySelectorAll('textPath');
 
     textPaths.forEach((textPath) => {
@@ -371,6 +373,7 @@ export const convertTextToPathByFontkit = (
       }
 
       const charRanges = getGlyphCharRanges(glyphs);
+      const advances = lines.length ? Array.from<DecorationAdvance | undefined>({ length: glyphs.length }) : undefined;
 
       d.push(
         ...glyphs.map((char, idx) => {
@@ -387,6 +390,9 @@ export const convertTextToPathByFontkit = (
           }
 
           const rot = (textPath.getRotationOfChar(firstChar) / 180) * Math.PI;
+
+          if (advances) advances[idx] = { angle: rot, end, start };
+
           // The glyph is drawn from its leading edge: `start` in ltr, `end` in rtl. Decide per
           // character, since bidi can flip direction mid-run; on a path the advance is rotated.
           const advance = (end.x - start.x) * Math.cos(rot) + (end.y - start.y) * Math.sin(rot);
@@ -402,6 +408,12 @@ export const convertTextToPathByFontkit = (
           );
         }),
       );
+
+      if (advances) {
+        const aligned = lines.map(({ offset, width }) => ({ offset: offset + alignOffset * glyphScaleY, width }));
+
+        appendDecorationPaths(d, advances, aligned, pathPerChar, isSingleLine);
+      }
     });
 
     const tSpans = textElem.querySelectorAll('tspan');
@@ -432,6 +444,7 @@ export const convertTextToPathByFontkit = (
       }
 
       const charRanges = getGlyphCharRanges(glyphs);
+      const advances = lines.length ? Array.from<DecorationAdvance | undefined>({ length: glyphs.length }) : undefined;
 
       d.push(
         ...glyphs.map((char, idx) => {
@@ -442,6 +455,9 @@ export const convertTextToPathByFontkit = (
           const pos = positions[idx];
           const start = tspan.getStartPositionOfChar(firstChar);
           const end = tspan.getEndPositionOfChar(lastChar);
+
+          if (advances) advances[idx] = { angle: 0, end, start };
+
           // The glyph is drawn from its left edge. Decide per character rather than per run: the
           // browser has resolved bidi, so a latin word or digit run inside rtl text runs the other way.
           const { x, y } = start.x > end.x ? end : start;
@@ -454,6 +470,8 @@ export const convertTextToPathByFontkit = (
           );
         }),
       );
+
+      if (advances) appendDecorationPaths(d, advances, lines, pathPerChar, isSingleLine);
     });
 
     return { d: pathPerChar ? d : d.join(' '), transform: textElem.getAttribute('transform') };
@@ -827,8 +845,9 @@ const convertTextToPath = async (
 
     let res: IConvertInfo = null;
     const isSingleLine = isSingleLineFont(textElement);
-    // fluxsvg closes every contour, so a single-line font always goes through fontkit.
-    let preferGhost = !pathPerChar && !isSingleLine && globalPreference['font-convert'] === '1.0';
+    const decorated = /\b(?:underline|overline|line-through)\b/.test(textElement.getAttribute('text-decoration') ?? '');
+    // FluxSVG closes open strokes and its text payload lacks decoration geometry.
+    let preferGhost = !decorated && !pathPerChar && !isSingleLine && globalPreference['font-convert'] === '1.0';
 
     if (preferGhost && fontObj) {
       try {
@@ -860,6 +879,9 @@ const convertTextToPath = async (
       res =
         (await convertTextToPathByGhost(textElement, isFilled, font)) ||
         convertTextToPathByFontkit(textElement, fontObj, pathPerChar);
+    } else if (decorated) {
+      // A failed local conversion must surface a font error instead of losing the lines.
+      res = convertTextToPathByFontkit(textElement, fontObj, pathPerChar);
     } else {
       res =
         convertTextToPathByFontkit(textElement, fontObj, pathPerChar) ||

@@ -1,0 +1,85 @@
+@use '@core/styles/variables' as variables;
+
+.panel,
+.mobile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  padding: 16px 12px;
+  font-size: 13px;
+  line-height: 20px;
+  outline: none;
+  overflow-wrap: anywhere;
+
+  strong {
+    font-size: 15px;
+    line-height: 24px;
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px;
+  gap: 4px;
+  background: transparent;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+  cursor: pointer;
+  color: inherit;
+
+  &:hover {
+    border-color: variables.$secondary-gray;
+  }
+
+  &[aria-pressed='true'] {
+    background: var(--bs-surface-raised, white);
+    color: var(--bs-text, variables.$primary-gray);
+    border-color: currentColor;
+    font-weight: 600;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: 2px;
+  }
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hint {
+  padding-top: 12px;
+  border-top: 1px solid variables.$panelBorderColor;
+  color: var(--bs-text-secondary, variables.$tertiary-gray);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.mobile {
+  position: fixed;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  left: 8px;
+  right: 8px;
+  z-index: 5;
+  max-height: 50dvh;
+  overflow: auto;
+  background: var(--bs-surface-panel, variables.$backgroundColor);
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+
+  .pair > button {
+    min-height: 44px;
+  }
+}

@@ -15,6 +15,8 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { selectImportLayer } from '../../appendUseElement';
 import { getImportLayerNames } from '../../importSvgString';
 
+import type { GuideSource } from './textGuideSources';
+
 let svgCanvas: ISVGCanvas;
 
 getSVGAsync(({ Canvas }) => {
@@ -26,6 +28,28 @@ interface Options {
   parentCmd: IBatchCommand;
   targetModule: LayerModuleType;
   type: ImportType;
+}
+
+export function insertGuideSource({ d, fill, fillRule, stroke }: GuideSource, options: Options) {
+  const { parentCmd } = options;
+
+  selectImportLayer(parentCmd, stroke === 'none' ? fill : stroke, {
+    ...options,
+    layerNames: getImportLayerNames(parentCmd),
+  });
+
+  const path = document.createElementNS(NS.SVG, 'path');
+
+  path.id = svgCanvas.getNextId();
+  path.setAttribute('d', d);
+  path.setAttribute('fill', fill);
+  path.setAttribute('fill-rule', fillRule);
+  path.setAttribute('stroke', stroke);
+  layerManager.getCurrentLayer()!.appendChildren([path]);
+  parentCmd.addSubCommand(new history.InsertElementCommand(path));
+  updateElementColor(path);
+
+  return path;
 }
 
 export function insertText(item: TextPlacement, options: Options): SVGGElement | SVGTextElement {
@@ -76,6 +100,7 @@ export function insertText(item: TextPlacement, options: Options): SVGGElement |
     'stroke-opacity': item.strokeOpacity,
     'stroke-width': item.strokeWidth * scale,
     'text-anchor': item.anchor,
+    ...(item.decoration && { 'text-decoration': item.decoration }),
     x,
     y,
   };
@@ -85,7 +110,7 @@ export function insertText(item: TextPlacement, options: Options): SVGGElement |
 
   if (item.guide) {
     // The divider has already transformed the guide into canvas coordinates.
-    // The visible source curve, if any, remains independent vector artwork.
+    // Bind directly editable sources after all layers of the import are available.
     const group = document.createElementNS(NS.SVG, 'g');
     const guide = document.createElementNS(NS.SVG, 'path');
     const label = document.createElementNS(NS.SVG, 'textPath');

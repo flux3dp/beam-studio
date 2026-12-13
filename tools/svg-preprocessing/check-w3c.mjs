@@ -15,6 +15,8 @@ const cases = {
   conditional:
     '<switch><rect requiredExtensions="urn:unknown" width="4" height="4" fill="red"/><rect x="2" y="2" width="4" height="4"/></switch>',
   'css-vars': '<style>g{--ink:#e03} g > rect{fill:var(--ink)}</style><g><rect width="4" height="8"/></g>',
+  'decorated-label':
+    '<style>text {text-decoration:underline}</style><text x="3" y="7" font-size="4" font-family="Arial">Beam</text>',
   'path-label':
     '<defs><path id="curve" d="M0 10H35"/></defs><text font-family="Arial" font-size="4"><textPath href="#curve" startOffset="15%">Beam</textPath></text>',
   label: '<style>text {font: italic bold 4px Arial;fill:#E34}</style><text x="3" y="7">Beam</text>',
@@ -78,7 +80,12 @@ async function check({ xml, visual, reference, linked }) {
     : undefined;
   const { source, skipped, references } = await window.resolveLinkedImages(normalized, read);
   const result = await window.preprocessSvg(source, false, true);
-  const extra = { references: references?.length ?? 0, rasterized: Boolean(result.rasterized) };
+  const extra = {
+    references: references?.length ?? 0,
+    rasterized: Boolean(result.rasterized),
+    estimatedViewport: result.estimatedViewport,
+    incompleteGeometry: result.incompleteGeometry,
+  };
   if (result.engine === 'fallback') return { reason: result.reason, detail: window.lastReason, skipped, ...extra };
   if (result.empty) return { reason: 'empty', skipped };
   const texts = Object.values(result.parts).reduce((sum, part) => sum + (part.texts?.length ?? 0), 0);
@@ -105,6 +112,7 @@ async function check({ xml, visual, reference, linked }) {
         'font-size': item.size,
         transform: 'matrix(' + item.matrix.join(' ') + ')',
         'text-anchor': item.anchor,
+        ...(item.decoration && { 'text-decoration': item.decoration }),
       };
       for (const [key, value] of Object.entries(attrs)) text.setAttribute(key, String(value));
       for (const [i, value] of item.value.split('\n').entries()) {

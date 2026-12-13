@@ -30,6 +30,7 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import { autoFit } from '@core/app/svgedit/operations/autoFit';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import selectionManager from '@core/app/svgedit/selection';
+import { supportsCurve } from '@core/app/svgedit/text/curve/model';
 import textEdit from '@core/app/svgedit/text/textedit';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
 import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
@@ -76,6 +77,7 @@ interface Props {
   dockGeometry?: DockHintGeometry;
   elem: SVGElement;
   is3d?: boolean;
+  onCurveText?: () => void;
   typeOverride?: string;
 }
 
@@ -99,7 +101,7 @@ interface Section {
   title?: string;
 }
 
-const ActionsPanel = ({ dockGeometry, elem, is3d, typeOverride }: Props): React.JSX.Element => {
+const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: Props): React.JSX.Element => {
   const i18n = useI18n();
   const forceUpdate = useForceUpdate();
   const tab = i18n.tab_panel.title;
@@ -481,12 +483,29 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, typeOverride }: Props): React.
     const tooltipIfDisabled = lang.disabled_by_variable_text;
     // welding unites filled areas, which open single-line strokes do not have
     const isSingleLine = isSingleLineFont(elem);
+    const curve = i18n.beambox.right_panel.object_panel.text_curve;
 
     return [
       {
         buttons: [
           renderOffsetButton(),
           renderArrayButton(),
+          ...(is3d || !onCurveText
+            ? []
+            : [
+                renderButtons(
+                  'curve-text',
+                  curve.title,
+                  onCurveText,
+                  <ActionPanelIcons.CreateTextpath />,
+                  <ActionPanelIcons.CreateTextpath />,
+                  {
+                    autoClose: false,
+                    isDisabled: isVariableText || !supportsCurve(elem),
+                    tooltipIfDisabled: curve.unsupported,
+                  },
+                ),
+              ]),
           renderButtons(
             'weld',
             lang.weld_text,
@@ -495,7 +514,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, typeOverride }: Props): React.
             <ActionPanelIcons.WeldText />,
             {
               isDisabled: isVariableText || isSingleLine,
-              isFullLine: true,
+              isFullLine: !onCurveText,
               tooltipIfDisabled: isVariableText ? tooltipIfDisabled : lang.disabled_by_single_line_font,
             },
           ),
@@ -538,7 +557,9 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, typeOverride }: Props): React.
             const { path, text } = textPathEdit.detachText(elem as SVGGElement);
 
             textEdit.renderText(text);
-            selectionManager.multiSelect([text, path]);
+
+            if (path) selectionManager.multiSelect([text, path]);
+            else selectionManager.selectOnly([text], true);
           },
           <ActionPanelIcons.DecomposeTextpath />,
           <ActionPanelIcons.DecomposeTextpath />,

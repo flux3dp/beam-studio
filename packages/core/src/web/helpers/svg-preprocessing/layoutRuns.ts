@@ -1,6 +1,8 @@
 import NS from '@core/app/constants/namespaces';
 import { parseViewBox } from '@core/app/svgedit/operations/import/vectorImport/svgViewport';
 
+import { importViewport } from './importViewport';
+
 // Browser metrics are needed for relative shifts, anchors, bidi and per-glyph
 // positioning. Rebuild only inert text attributes. No user DOM, style sheet,
 // URLs, markup or event handlers enter the measurement tree.
@@ -35,12 +37,10 @@ export function layoutRuns(text: Element) {
   if (
     typeof SVGTextContentElement === 'undefined' ||
     !document.body ||
-    text.closest(
-      '[fill*="url("],[stroke*="url("],clipPath,mask,pattern,[clip-path],[filter],[mask],[text-decoration],[text-decoration-line]',
-    ) ||
+    text.closest('[fill*="url("],[stroke*="url("],clipPath,mask,pattern,[clip-path],[filter],[mask]') ||
     (text.hasAttribute('textLength') && text.childElementCount > 0) ||
     text.querySelector(
-      '[fill*="url("],[stroke*="url("],[opacity],[textLength],[lengthAdjust],[filter],[mask],[clip-path],[text-decoration],[transform],[display]',
+      '[fill*="url("],[stroke*="url("],[opacity],[textLength],[lengthAdjust],[filter],[mask],[clip-path],[transform],[display]',
     ) ||
     text.querySelectorAll('*').length > 256 ||
     (text.textContent?.length ?? 0) > 4096
@@ -52,13 +52,15 @@ export function layoutRuns(text: Element) {
   const host = document.createElement('div');
   const svg = document.createElementNS(NS.SVG, 'svg');
   const measured = document.createElementNS(NS.SVG, 'text');
-  const box = parseViewBox(text.closest('svg')?.getAttribute('viewBox') ?? null);
+  const viewport = text.closest('svg');
+  const box = parseViewBox(viewport?.getAttribute('viewBox') ?? null);
+  const page = !box && viewport && !viewport.parentElement ? importViewport(viewport) : undefined;
 
   host.style.cssText =
     'all:initial;position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;contain:strict;width:1px;height:1px';
   host.attachShadow({ mode: 'closed' }).appendChild(svg);
-  svg.setAttribute('width', String(box?.[2] ?? 300));
-  svg.setAttribute('height', String(box?.[3] ?? 150));
+  svg.setAttribute('width', String(box?.[2] ?? page?.width ?? 300));
+  svg.setAttribute('height', String(box?.[3] ?? page?.height ?? 150));
   svg.appendChild(measured);
   copy(text, measured, typography, true);
   copy(text, measured, positions);
@@ -168,6 +170,22 @@ export function layoutRuns(text: Element) {
 
       if (!style.fontSize || style.fontVariantCaps !== 'normal') return false;
 
+      // A span's own decoration adds to the lines on its ancestors.
+      // Decorations above <text> remain in place for the worker.
+      const lines = new Set<string>();
+
+      for (
+        let current: Element | null = node;
+        current && current !== text.parentElement;
+        current = current.parentElement
+      ) {
+        const value = current.getAttribute('text-decoration-line') ?? current.getAttribute('text-decoration');
+
+        if (value) {
+          for (const line of value.trim().split(/\s+/)) lines.add(line);
+        }
+      }
+
       let run: Element | undefined;
       let end: DOMPoint | undefined;
       let previousAngle = 0;
@@ -182,6 +200,9 @@ export function layoutRuns(text: Element) {
         if (!run || !end || angle || previousAngle || Math.hypot(end.x - point.x, end.y - point.y) > 0.02) {
           run = doc.createElementNS(NS.SVG, 'text');
           copy(node, run, paints, true);
+
+          if (lines.size) run.setAttribute('text-decoration', [...lines].join(' '));
+
           for (const key of ['font-size', 'font-family', 'font-style', 'font-weight', 'letter-spacing']) {
             run.setAttribute(key, style.getPropertyValue(key));
           }

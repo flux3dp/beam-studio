@@ -7,7 +7,9 @@ export type Division =
   | Failure
   | {
       bitmap?: { offset: [number, number]; pngBase64: string };
+      estimatedViewport?: true;
       height: number;
+      incompleteGeometry?: true;
       ok: true;
       parts: Array<{ name: string; svg: string; texts?: TextPlacement[] }>;
       shapeCount: number;

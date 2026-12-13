@@ -164,6 +164,7 @@ it('keeps labels in the correct part without resolving fonts and refuses invalid
   const xml = '<svg xmlns="http://www.w3.org/2000/svg"><text x="7" y="4">A</text></svg>';
   const label: TextPlacement = {
     anchor: 'start',
+    decoration: 'underline overline',
     family: 'Arial',
     fill: 'rgb(0%, 0%, 0%)',
     fillOpacity: 1,
@@ -189,8 +190,21 @@ it('keeps labels in the correct part without resolving fonts and refuses invalid
   expect(resolve).not.toHaveBeenCalled();
   expect(divide).toHaveBeenCalledWith(expect.stringContaining('<text'), false, true);
   expect(result.engine === 'wasm' && result.parts.colors.texts).toEqual([label]);
-  jest.mocked(divide).mockResolvedValue({ ...success, parts: [{ ...part, texts: [{ ...label, size: Number.NaN }] }] });
-  expect(await preprocessSvg(xml, false, resolve, true)).toEqual({ engine: 'fallback', reason: 'invalid-text' });
+  for (const index of [0, -1, 2.1, 60000]) {
+    const invalid = { ...label, guide: { d: 'M0 0L1 2', index, offset: 0, percent: false } };
+
+    jest.mocked(divide).mockResolvedValue({ ...success, parts: [{ ...part, texts: [invalid] }] });
+    expect(await preprocessSvg(xml, false, resolve, true)).toEqual({ engine: 'fallback', reason: 'invalid-text' });
+  }
+
+  for (const invalid of [
+    { size: Number.NaN },
+    { decoration: 'underline url(#paint)' },
+    { guide: { d: 'M0 0L2 2', index: -1, offset: 0, percent: false } },
+  ]) {
+    jest.mocked(divide).mockResolvedValue({ ...success, parts: [{ ...part, texts: [{ ...label, ...invalid }] }] });
+    expect(await preprocessSvg(xml, false, resolve, true)).toEqual({ engine: 'fallback', reason: 'invalid-text' });
+  }
 });
 
 it('retries composited instances locally with outlines before considering a backend', async () => {
@@ -198,3 +212,35 @@ it('retries composited instances locally with outlines before considering a back
   expect((await preprocessSvg('<svg/>', true, resolve, true)).engine).toBe('wasm');
   expect(divide).toHaveBeenLastCalledWith('<svg/>', true, false);
 });
+
+it('forwards local page and geometry warnings even when the only contour is unusable', async () => {
+  const xml = '<svg><path d="L4 8"/></svg>';
+
+  jest.mocked(divide).mockResolvedValue({ ...success, estimatedViewport: true, incompleteGeometry: true });
+  expect(await preprocessSvg(xml, false, resolve, true)).toMatchObject({
+    engine: 'wasm',
+    estimatedViewport: true,
+    incompleteGeometry: true,
+  });
+  jest
+    .mocked(divide)
+    .mockResolvedValue({ ...success, estimatedViewport: true, incompleteGeometry: true, shapeCount: 0 });
+  expect(await preprocessSvg(xml, false, resolve, true)).toEqual({
+    empty: true,
+    engine: 'wasm',
+    incompleteGeometry: true,
+    parts: expect.anything(),
+  });
+});
+
+it.each(['underline', 'line-through overline', 'underline overline line-through'])(
+  'keeps solid text decoration %s editable',
+  async (decoration) => {
+    jest.mocked(divide).mockResolvedValue(success);
+
+    const xml = '<svg xmlns="http://www.w3.org/2000/svg"><text text-decoration="' + decoration + '">Hi</text></svg>';
+
+    expect(await preprocessSvg(xml, false, resolve, true)).toMatchObject({ engine: 'wasm' });
+    expect(divide).toHaveBeenCalledWith(expect.stringContaining('text-decoration="' + decoration + '"'), false, true);
+  },
+);

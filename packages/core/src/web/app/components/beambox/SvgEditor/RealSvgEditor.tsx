@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import React, { memo, useEffect, useRef } from 'react';
 
+import { observeTextGuides } from '@core/app/svgedit/text/curve/sync';
 import workareaManager from '@core/app/svgedit/workarea';
 import { notifySVGEditorAttached } from '@core/helpers/svg-editor-helper';
 
@@ -38,7 +39,10 @@ const SvgEditor = (): ReactNode => {
 
     moveEditorIn(elem);
 
+    const stopObserving = observeTextGuides(elem);
+
     return () => {
+      stopObserving();
       moveEditorOut(elem);
     };
   }, []);

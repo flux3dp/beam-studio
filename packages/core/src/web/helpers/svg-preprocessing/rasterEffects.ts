@@ -1,5 +1,6 @@
 import NS from '@core/app/constants/namespaces';
-import { parseViewBox } from '@core/app/svgedit/operations/import/vectorImport/svgViewport';
+
+import { importViewport } from './importViewport';
 
 const definitions = new Set([
   'clipPath',
@@ -18,29 +19,10 @@ const definitions = new Set([
 const paint = (value: string) => value.match(/^url\(\s*['"]?#([^\s"')]+)['"]?\s*\)/)?.[1];
 const drawn = new Set(['circle', 'ellipse', 'image', 'line', 'path', 'polygon', 'polyline', 'rect', 'text', 'use']);
 
-function length(raw: null | string, fallback: number) {
-  if (!raw || raw === 'auto' || raw === '100%') return fallback;
-
-  const parts = raw.trim().match(/^([.\d+e-]+)\s*(px|mm|cm|in|pt|pc|%)?$/i);
-  const units: Record<string, number> = {
-    '%': fallback / 100,
-    cm: 72 / 2.54,
-    in: 72,
-    mm: 72 / 25.4,
-    pc: 12,
-    pt: 1,
-    px: 1,
-  };
-
-  return parts ? Number(parts[1]) * units[parts[2]?.toLowerCase() ?? 'px'] : Number.NaN;
-}
-
 // Map a document-space PNG back through the worker's root viewport. Preserve
 // the 72 dpi import convention, including aspect-ratio offsets and viewBox origins.
 function frame(root: Element) {
-  const view = parseViewBox(root.getAttribute('viewBox'));
-  const width = length(root.getAttribute('width'), view?.[2] ?? 0);
-  const height = length(root.getAttribute('height'), view?.[3] ?? 0);
+  const { height, view, width } = importViewport(root);
   const [x, y, w, h] = view ?? [0, 0, width, height];
   const [fit, mode] = (root.getAttribute('preserveAspectRatio') ?? 'xMidYMid').trim().split(/\s+/);
   const ratio =

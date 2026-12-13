@@ -2,6 +2,7 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
 import selectionManager from '@core/app/svgedit/selection';
+import { resolveGuide } from '@core/app/svgedit/text/curve/sync';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { HistoryActionOptions, IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -131,12 +132,19 @@ function detachText(
   isSubCmd = false,
 ): {
   cmd?: IBatchCommand;
-  path: SVGPathElement;
+  path: null | SVGPathElement;
   text: SVGTextElement;
 } {
   const batchCmd = new history.BatchCommand('Detatch');
   const text = element.querySelector('text')!;
-  const path = element.querySelector('path')!;
+  const path = resolveGuide(element);
+  const privateGuide = path && element.contains(path) && path.getAttribute('display') === 'none';
+
+  if (privateGuide) {
+    batchCmd.addSubCommand(new history.RemoveElementCommand(path, path.nextSibling, path.parentNode!));
+    path.remove();
+  }
+
   const originalX = text.getAttribute('data-origx')!;
   const originalY = text.getAttribute('data-origy')!;
 
@@ -178,16 +186,33 @@ function detachText(
       undoManager.addCommandToHistory(batchCmd);
     }
 
-    return { path, text };
+    return { path: privateGuide || path?.closest('defs') ? null : path, text };
   }
 
   return { cmd: batchCmd, path, text };
 }
 
-function editPath(element: SVGGElement): void {
-  const path = element.querySelector('path')!;
+async function editPath(element: SVGGElement): Promise<void> {
+  const path = resolveGuide(element);
 
-  svgCanvas.pathActions.toEditMode(path);
+  if (!path) return;
+
+  if (
+    element.contains(path) &&
+    !path.closest('defs') &&
+    path.getAttribute('display') !== 'none' &&
+    !path.hasAttribute('data-text-guide')
+  ) {
+    svgCanvas.pathActions.toEditMode(path);
+
+    return;
+  }
+
+  const { selectGuide } = await import('@core/app/svgedit/text/curve/commands');
+
+  if (element.isConnected && selectionManager.getSelectedElements()[0] === element) {
+    selectGuide(element, path, svgCanvas.getNextId);
+  }
 }
 
 const getStartOffset = (elem: SVGTextPathElement): number => {

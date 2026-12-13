@@ -90,6 +90,17 @@ function merge(style: CSSStyleDeclaration, cascade: Cascade, specificity: number
     if (/^(?:cursor|animation|transition)(?:-|$)/.test(name)) continue;
 
     if (!supported.has(name) && !name.startsWith('--')) {
+      // CSSOM expands even a plain underline into these default longhands.
+      const value = style.getPropertyValue(name);
+
+      if (
+        (name === 'text-decoration-color' && ['currentcolor', 'initial'].includes(value)) ||
+        (name === 'text-decoration-style' && ['initial', 'solid'].includes(value)) ||
+        (name === 'text-decoration-thickness' && ['auto', 'initial'].includes(value))
+      ) {
+        continue;
+      }
+
       if (name === 'font-size-adjust' && style.getPropertyValue(name) === 'none') continue;
 
       if (/^(?:font-|line-height$)/.test(name) && /^(?:normal|auto|initial|100%)$/.test(style.getPropertyValue(name))) {
