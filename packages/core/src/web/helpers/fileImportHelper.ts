@@ -1,4 +1,3 @@
-// Add this import at the top of the file
 import path from 'path';
 
 import { match } from 'ts-pattern';
@@ -11,7 +10,6 @@ import { retireFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import cloudFile from '@core/helpers/api/cloudFile';
 import type { BrowserCopyRequest } from '@core/helpers/browserCopies/openCopy';
 import { openBrowserCopy } from '@core/helpers/browserCopies/openCopy';
-import { updateRecentFiles } from '@core/helpers/file/recentFiles';
 import { hashMap } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import isWeb from '@core/helpers/is-web';
@@ -69,45 +67,54 @@ export const setFileInAnotherTab = async (importingFile: FileData): Promise<void
   } else {
     if (!checkTabCount()) return;
 
-    progressCaller.openNonstopProgress({ id, message: i18n.lang.message.opening_in_new_tab });
+    progressCaller.openNonstopProgress({ id, message: i18n.lang.message.opening_in_new_tab, showTips: true });
 
-    let data = importingFile;
+    try {
+      let data = importingFile;
 
-    if (importingFile.type === 'normal') {
-      const filePath = fileSystem.getPathForFile(importingFile.data);
+      if (importingFile.type === 'normal') {
+        const filePath = fileSystem.getPathForFile(importingFile.data);
 
-      if (!filePath) {
-        progressCaller.popById(id);
-        throw new Error('Failed to load file path');
+        if (!filePath) {
+          alertCaller.popUp({ message: i18n.lang.project_templates.open_failed });
+
+          return;
+        }
+
+        data = {
+          data: {
+            name: importingFile.data.name,
+            path: filePath,
+            type: importingFile.data.type,
+          },
+          type: 'path',
+        };
       }
 
-      data = {
-        data: {
-          name: importingFile.data.name,
-          path: filePath,
-          type: importingFile.data.type,
-        },
-        type: 'path',
-      };
-    } else if (importingFile.type === 'recent') {
-      // Update recent files storage before new tab is opened, to make the menu more responsive
-      updateRecentFiles(importingFile.filePath);
-    }
+      const delivered = await communicator.invoke(TabEvents.ImportFileInTab, data);
 
-    const currentTabIds = tabController.getAllTabs().map((tab) => tab.id);
-    const handler = () => {
-      tabController.offBlurred(handler);
+      if (!delivered && checkTabCount()) alertCaller.popUp({ message: i18n.lang.project_templates.open_failed });
+    } catch (error) {
+      console.error('Could not open a project in another tab', error);
+      alertCaller.popUp({ message: i18n.lang.project_templates.open_failed });
+    } finally {
       progressCaller.popById(id);
+    }
+  }
+};
 
-      const targetTab = tabController.getAllTabs().find((tab) => !currentTabIds.includes(tab.id));
+// A file selected in another renderer can disappear before this editor finishes starting.
+const readNativeFile = ({ name, path: filePath, type }: FileMeta): File | null => {
+  try {
+    const content = fileSystem.readFile(filePath);
+    const bytes = typeof content === 'string' ? content : new Uint8Array(content);
 
-      if (targetTab) {
-        communicator.send(TabEvents.ImportFileInTab, data);
-      }
-    };
+    return Object.assign(new File([bytes], name, { type }), { path: filePath });
+  } catch (error) {
+    console.error('Could not read the project in its new tab', error);
+    alertCaller.popUp({ message: i18n.lang.project_templates.open_failed });
 
-    tabController.onBlurred(handler);
-    tabController.addNewTab();
+    return null;
   }
 };
 
@@ -123,21 +130,21 @@ export const importFileInCurrentTab = async (importingFile: FileData): Promise<v
     .with({ type: 'normal' }, async (importingFile) => {
       await svgEditor.handleFile(importingFile.data);
     })
-    .with({ type: 'path' }, async (importingFile) => {
-      const data = importingFile.data;
-      const fileContent = fileSystem.readFile(data.path);
-      const file = new File([fileContent], data.name, data);
+    .with({ type: 'path' }, { type: 'open' }, async (request) => {
+      const file = readNativeFile(
+        request.type === 'path'
+          ? request.data
+          : { name: path.basename(request.filePath), path: request.filePath, type: '' },
+      );
 
-      (file as any).path = data.path;
-
-      await svgEditor.handleFile(file);
+      if (file) await svgEditor.handleFile(file);
     })
     .with({ type: 'cloud' }, async (importingFile) => {
       await cloudFile.openFile(importingFile.file, importingFile.account);
     })
     .with({ type: 'recent' }, async (importingFile) => {
-      // Not updating recent files when trigger by home page
-      await recentMenuUpdater.openRecentFiles(importingFile.filePath, { shouldUpdate: false });
+      // Only the reader knows whether opening the recent file actually succeeded.
+      await recentMenuUpdater.openRecentFiles(importingFile.filePath);
     })
     .with({ type: 'example' }, async (importingFile) => {
       await loadExampleFile(importingFile.key);
@@ -149,18 +156,5 @@ export const importFileInCurrentTab = async (importingFile: FileData): Promise<v
       // the editor holds nothing yet: no unsaved-changes question
       await openBrowserCopy({ id, kind, revision }, { askUnsaved: false });
     })
-    .with({ type: 'open' }, async (importingFile) => {
-      const { filePath } = importingFile;
-      const fileName = path.basename(filePath);
-      const fileContent = fileSystem.readFile(filePath);
-
-      if (fileContent) {
-        const file = new File([fileContent], fileName);
-
-        // Storing the path on the file object is useful for other parts of the app
-        (file as any).path = filePath;
-        await svgEditor.handleFile(file);
-      }
-    })
-    .otherwise(() => {});
+    .exhaustive();
 };

@@ -88,10 +88,17 @@ const WebContentsViewMock = jest.fn().mockImplementation(() => {
 type IpcHandler = (event: any, ...args: any[]) => void;
 
 const ipcHandlers: Record<string, IpcHandler[]> = {};
+const invokeHandlers: Record<string, (event: { sender: { id: number } }, data: unknown) => Promise<boolean>> = {};
 
 const ipcMainMock = {
+  handle: jest.fn((event: string, handler: (typeof invokeHandlers)[string]) => {
+    invokeHandlers[event] = handler;
+  }),
   on: jest.fn((event: string, handler: IpcHandler) => {
     (ipcHandlers[event] ||= []).push(handler);
+  }),
+  removeHandler: jest.fn((event: string) => {
+    delete invokeHandlers[event];
   }),
   removeListener: jest.fn((event: string, handler: IpcHandler) => {
     ipcHandlers[event] = (ipcHandlers[event] || []).filter((h) => h !== handler);
@@ -208,6 +215,7 @@ describe('TabManager', () => {
     nextWebContentsId = 1;
     createdViews.length = 0;
     Object.keys(ipcHandlers).forEach((k) => delete ipcHandlers[k]);
+    Object.keys(invokeHandlers).forEach((k) => delete invokeHandlers[k]);
 
     mainWindow = makeMainWindow();
     manager = new TabManager(mainWindow as any);
@@ -323,6 +331,127 @@ describe('TabManager', () => {
       expect(getPrivate(manager).tabsList).toHaveLength(TabConstants.maxTab);
       // At the limit, no spare preloaded tab should be created.
       expect(getPrivate(manager).preloadedTab).toBeNull();
+    });
+  });
+
+  describe('opening files from Welcome', () => {
+    const recent = { filePath: '/work/box.beam', type: 'recent' };
+    const request = (id: number, data: unknown = recent) =>
+      invokeHandlers[TabEvents.ImportFileInTab]({ sender: { id } }, data);
+
+    it('does not forward a late blur message into an unrelated focused document', () => {
+      const [home, existing] = addTabs(manager, 2);
+      const editor = getPrivate(manager).tabsMap[existing].view as FakeView;
+
+      emitIpc(MiscEvents.FrontendReady, editor.webContents);
+      manager.addNewTab();
+      manager.focusTab(existing);
+      emitIpc(TabEvents.ImportFileInTab, { id: home }, recent);
+      expect(editor.webContents.send).not.toHaveBeenCalledWith(TabEvents.ImportFileInTab, recent);
+    });
+
+    it('routes overlapping opens to their own editors, even if focus moves and readiness arrives out of order', async () => {
+      const [home, existing] = addTabs(manager, 2);
+      const state = getPrivate(manager);
+      const first = request(home);
+      const a = state.tabsList.at(-1);
+      const other = { filePath: '/other/box.beam', type: 'recent' };
+      const second = request(home, other);
+      const b = state.tabsList.at(-1);
+
+      expect(a).not.toBe(b);
+      manager.focusTab(existing);
+      emitIpc(MiscEvents.FrontendReady, { id: b });
+      emitIpc(MiscEvents.FrontendReady, { id: a });
+      emitIpc(MiscEvents.FrontendReady, { id: b });
+      await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+
+      const importsFor = (id: number) => {
+        const { webContents } = state.tabsMap[id].view as FakeView;
+
+        return webContents.send.mock.calls.filter(([event]) => event === TabEvents.ImportFileInTab);
+      };
+
+      expect(importsFor(a)).toEqual([[TabEvents.ImportFileInTab, recent]]);
+      expect(importsFor(b)).toEqual([[TabEvents.ImportFileInTab, other]]);
+      expect(importsFor(existing)).toEqual([]);
+      expect(state.focusedId).toBe(existing);
+    });
+
+    it('dispatches directly to a ready spare editor and refuses a request after the limit is reached', async () => {
+      const [home] = addTabs(manager, 1);
+      const spare = getPrivate(manager).preloadedTab.view as FakeView;
+
+      emitIpc(MiscEvents.FrontendReady, spare.webContents);
+      await expect(request(home)).resolves.toBe(true);
+      expect(spare.webContents.send).toHaveBeenCalledWith(TabEvents.ImportFileInTab, recent);
+      addTabs(manager, TabConstants.maxTab - 2);
+      await expect(request(home)).resolves.toBe(false);
+      expect(getPrivate(manager).tabsList).toHaveLength(TabConstants.maxTab);
+    });
+
+    it('does not redirect a pending open when its editor is closed before it is ready', async () => {
+      const [home] = addTabs(manager, 1);
+      const pending = request(home);
+      const target = getPrivate(manager).tabsList.at(-1);
+      const view = getPrivate(manager).tabsMap[target].view as FakeView;
+
+      await manager.closeTab(target);
+      emitIpc(MiscEvents.FrontendReady, { id: target });
+      await expect(pending).resolves.toBe(false);
+      expect(view.webContents.send).not.toHaveBeenCalledWith(TabEvents.ImportFileInTab, recent);
+      expect(getPrivate(manager).tabsList).toEqual([home]);
+    });
+
+    test.each(['did-fail-load', 'render-process-gone', 'destroyed', 'window-closed'])(
+      'settles a failed startup on %s without sending the file to a late renderer',
+      async (event) => {
+        const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const [home] = addTabs(manager, 1);
+        const pending = request(home);
+        const target = getPrivate(manager).tabsMap[getPrivate(manager).tabsList.at(-1)];
+        const { webContents } = target.view as FakeView;
+
+        try {
+          if (event === 'window-closed') {
+            mainWindow.windowListeners.closed.forEach((close) => close());
+            expect(invokeHandlers[TabEvents.ImportFileInTab]).toBeUndefined();
+          } else {
+            const listener = webContents.on.mock.calls.find(([name]) => name === event)?.[1];
+
+            expect(listener).toEqual(expect.any(Function));
+            listener({}, -6, 'load failed', '', true);
+          }
+
+          expect(target.finishImportWait).toBeUndefined();
+          await expect(pending).resolves.toBe(false);
+          emitIpc(MiscEvents.FrontendReady, webContents);
+          expect(webContents.send).not.toHaveBeenCalledWith(TabEvents.ImportFileInTab, recent);
+          expect(getPrivate(manager).focusedId).toBe(home);
+        } finally {
+          log.mockRestore();
+        }
+      },
+    );
+
+    it('releases a stalled startup and ignores a late readiness message', async () => {
+      jest.useFakeTimers();
+      try {
+        const [home] = addTabs(manager, 1);
+        const pending = request(home);
+        const state = getPrivate(manager);
+        const target = state.tabsMap[state.tabsList.at(-1)];
+        const { webContents } = target.view as FakeView;
+
+        await jest.advanceTimersByTimeAsync(30000);
+        expect(target.finishImportWait).toBeUndefined();
+        await expect(pending).resolves.toBe(false);
+        emitIpc(MiscEvents.FrontendReady, webContents);
+        expect(webContents.send).not.toHaveBeenCalledWith(TabEvents.ImportFileInTab, recent);
+        expect(state.focusedId).toBe(home);
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 
@@ -536,8 +665,6 @@ describe('TabManager', () => {
   });
 
   describe('tab close / cleanup', () => {
-    // The manager arms a 10s fallback setTimeout per close that it never clears.
-    // Fake timers keep that timer from leaking as an open handle after the run.
     beforeEach(() => jest.useFakeTimers());
     afterEach(() => {
       jest.runOnlyPendingTimers();
@@ -618,6 +745,43 @@ describe('TabManager', () => {
 
       expect(res).toBe(false);
       expect(getPrivate(manager).tabsMap[welcome]).toBeDefined();
+    });
+
+    test('a save prompt cancels the deadline, and declining it releases both IPC listeners', async () => {
+      const [home, editor] = addTabs(manager, 2);
+      const tab = getPrivate(manager).tabsMap[editor].view as FakeView;
+
+      emitIpc(MiscEvents.FrontendReady, tab.webContents);
+
+      const closing = manager.closeTab(editor);
+
+      emitIpc(MiscEvents.SaveDialogPopped, tab.webContents);
+      await jest.advanceTimersByTimeAsync(11000);
+      expect(tab.webContents.close).not.toHaveBeenCalled();
+      approveClose(manager, editor, false);
+      await expect(closing).resolves.toBe(false);
+      expect(ipcHandlers[MiscEvents.CloseReply]).toEqual([]);
+      expect(ipcHandlers[MiscEvents.SaveDialogPopped]).toEqual([]);
+
+      const nextClose = manager.closeTab(editor);
+
+      approveClose(manager, editor);
+      await expect(nextClose).resolves.toBe(true);
+      expect(tab.webContents.close).toHaveBeenCalledTimes(1);
+      expect(getPrivate(manager).tabsList).toEqual([home]);
+    });
+
+    test('an unresponsive renderer times out only once and ignores late replies', async () => {
+      const [home] = addTabs(manager, 1);
+      const view = getPrivate(manager).tabsMap[home].view as FakeView;
+      const closing = manager.closeTab(home, { allowEmpty: true });
+
+      await jest.advanceTimersByTimeAsync(10000);
+      await expect(closing).resolves.toBe(true);
+      emitIpc(MiscEvents.CloseReply, view.webContents, true);
+      expect(view.webContents.close).toHaveBeenCalledTimes(1);
+      expect(ipcHandlers[MiscEvents.CloseReply]).toEqual([]);
+      expect(ipcHandlers[MiscEvents.SaveDialogPopped]).toEqual([]);
     });
 
     test('closeAllTabs tears down every tab', async () => {

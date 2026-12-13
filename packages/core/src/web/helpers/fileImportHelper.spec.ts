@@ -12,16 +12,10 @@ jest.mock('@core/app/actions/progress-caller', () => ({
   popById: mockPopById,
 }));
 
-const mockAddNewTab = jest.fn();
 const mockGetAllTabs = jest.fn();
-const mockOffBlurred = jest.fn();
-const mockOnBlurred = jest.fn();
 
 jest.mock('@core/app/actions/tabController', () => ({
-  addNewTab: mockAddNewTab,
   getAllTabs: mockGetAllTabs,
-  offBlurred: mockOffBlurred,
-  onBlurred: mockOnBlurred,
 }));
 
 const mockOpenFile = jest.fn();
@@ -62,11 +56,9 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
   waitForSVGEditor: (...args: unknown[]) => mockWaitForSVGEditor(...args),
 }));
 
-const mockSend = jest.fn();
+const mockUpdateRecentFiles = jest.fn();
 
-jest.mock('@core/implementations/communicator', () => ({
-  send: mockSend,
-}));
+jest.mock('@core/helpers/file/recentFiles', () => ({ updateRecentFiles: mockUpdateRecentFiles }));
 
 const mockGetPathForFile = jest.fn();
 const mockReadFile = jest.fn();
@@ -85,6 +77,7 @@ jest.mock('@core/implementations/recentMenuUpdater', () => ({
 import { TabEvents } from '@core/app/constants/ipcEvents';
 import { isFreshDocument, markFreshDocument } from '@core/app/svgedit/freshDocumentStore';
 import { checkTabCount, importFileInCurrentTab, setFileInAnotherTab } from '@core/helpers/fileImportHelper';
+import communicator from '@core/implementations/communicator';
 
 const mockFiles: any = {
   cloud: { account: 'first@example.com', file: { uuid: 'mock-uuid' }, type: 'cloud' },
@@ -149,6 +142,7 @@ describe('test fileImportHelper', () => {
   describe('setFileInAnotherTab', () => {
     beforeEach(() => {
       jest.resetAllMocks();
+      jest.mocked(communicator.invoke).mockResolvedValue(true);
       mockGetAllTabs.mockReturnValue([{ id: 'tab1' }]);
     });
 
@@ -159,43 +153,59 @@ describe('test fileImportHelper', () => {
       expect(window.location.hash).toBe('#/studio/beambox');
     });
 
-    test('in desktop', () => {
-      setFileInAnotherTab(mockFiles.cloud);
+    test('in desktop', async () => {
+      await setFileInAnotherTab(mockFiles.cloud);
       expect(mockOpenNonstopProgress).toHaveBeenCalledWith({
         id: 'import-file-in-another-tab',
         message: 'Opening in a new tab…',
+        showTips: true,
       });
       expect(mockGetPathForFile).not.toHaveBeenCalled();
-      expect(mockGetAllTabs).toHaveBeenCalledTimes(2);
-      expect(mockOnBlurred).toHaveBeenCalled();
-      expect(mockAddNewTab).toHaveBeenCalled();
-
-      mockGetAllTabs.mockReturnValue([{ id: 'tab1' }, { id: 'tab2' }]);
-      mockOnBlurred.mock.calls[0][0]();
-      expect(mockOffBlurred).toHaveBeenCalled();
+      expect(mockGetAllTabs).toHaveBeenCalledTimes(1);
       expect(mockPopById).toHaveBeenCalledWith('import-file-in-another-tab');
-      expect(mockGetAllTabs).toHaveBeenCalledTimes(3);
-      expect(mockSend).toHaveBeenCalledWith(TabEvents.ImportFileInTab, mockFiles.cloud);
+      expect(communicator.invoke).toHaveBeenCalledWith(TabEvents.ImportFileInTab, mockFiles.cloud);
     });
 
-    test('in desktop and type is normal', () => {
+    test('in desktop and type is normal', async () => {
       mockGetPathForFile.mockReturnValue('/path/to/file');
-      setFileInAnotherTab(mockFiles.normal);
+      await setFileInAnotherTab(mockFiles.normal);
       expect(mockOpenNonstopProgress).toHaveBeenCalledWith({
         id: 'import-file-in-another-tab',
         message: 'Opening in a new tab…',
+        showTips: true,
       });
       expect(mockGetPathForFile).toHaveBeenCalled();
-      expect(mockGetAllTabs).toHaveBeenCalledTimes(2);
-      expect(mockOnBlurred).toHaveBeenCalled();
-      expect(mockAddNewTab).toHaveBeenCalled();
-
-      mockGetAllTabs.mockReturnValue([{ id: 'tab1' }, { id: 'tab2' }]);
-      mockOnBlurred.mock.calls[0][0]();
-      expect(mockOffBlurred).toHaveBeenCalled();
+      expect(mockGetAllTabs).toHaveBeenCalledTimes(1);
       expect(mockPopById).toHaveBeenCalledWith('import-file-in-another-tab');
-      expect(mockGetAllTabs).toHaveBeenCalledTimes(3);
-      expect(mockSend).toHaveBeenCalledWith(TabEvents.ImportFileInTab, mockFiles.path);
+      expect(communicator.invoke).toHaveBeenCalledWith(TabEvents.ImportFileInTab, mockFiles.path);
+    });
+
+    test('leaves recents untouched and clears progress when main cannot open the target', async () => {
+      jest.mocked(communicator.invoke).mockResolvedValueOnce(false);
+      await setFileInAnotherTab(mockFiles.recent);
+      expect(mockUpdateRecentFiles).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledWith('import-file-in-another-tab');
+      expect(mockPopUp).toHaveBeenCalledWith({ message: "Couldn't open this project." });
+    });
+
+    test('clears progress if the native picker provides no path', async () => {
+      await setFileInAnotherTab(mockFiles.normal);
+      expect(communicator.invoke).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledWith('import-file-in-another-tab');
+      expect(mockPopUp).toHaveBeenCalledWith({ message: "Couldn't open this project." });
+    });
+
+    test('clears progress and reports a failed IPC handoff', async () => {
+      const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      try {
+        jest.mocked(communicator.invoke).mockRejectedValueOnce(new Error('renderer gone'));
+        await setFileInAnotherTab(mockFiles.recent);
+        expect(mockPopById).toHaveBeenCalledWith('import-file-in-another-tab');
+        expect(mockPopUp).toHaveBeenCalledWith({ message: "Couldn't open this project." });
+      } finally {
+        log.mockRestore();
+      }
     });
   });
 
@@ -246,6 +256,29 @@ describe('test fileImportHelper', () => {
       expect(file.type).toBe(mockFiles.path.data.type);
     });
 
+    test.each([mockFiles.path, { filePath: '/work/scene.beam', type: 'open' }])(
+      'reports a file removed after the $type handoff without invoking the editor',
+      async (request) => {
+        mockReadFile.mockImplementationOnce(() => {
+          throw new Error('ENOENT');
+        });
+        await importFileInCurrentTab(request);
+        expect(mockEditor.handleFile).not.toHaveBeenCalled();
+        expect(mockPopUp).toHaveBeenCalledWith({ message: "Couldn't open this project." });
+      },
+    );
+
+    test('passes the original native path from an OS open to the reader', async () => {
+      const filePath = '/work/A%20B#1.beam';
+
+      mockReadFile.mockReturnValue('file-content');
+      await importFileInCurrentTab({ filePath, type: 'open' });
+      expect(mockReadFile).toHaveBeenCalledWith(filePath);
+      expect(mockEditor.handleFile).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'A%20B#1.beam', path: filePath }),
+      );
+    });
+
     test('type is cloud', async () => {
       await importFileInCurrentTab(mockFiles.cloud);
       expect(mockOpenFile).toHaveBeenCalledWith(mockFiles.cloud.file, mockFiles.cloud.account);
@@ -253,7 +286,7 @@ describe('test fileImportHelper', () => {
 
     test('type is recent', async () => {
       await importFileInCurrentTab(mockFiles.recent);
-      expect(mockOpenRecentFiles).toHaveBeenCalledWith(mockFiles.recent.filePath, { shouldUpdate: false });
+      expect(mockOpenRecentFiles).toHaveBeenCalledWith(mockFiles.recent.filePath);
     });
 
     test('type is example', async () => {

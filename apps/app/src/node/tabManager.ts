@@ -21,8 +21,10 @@ import initStore from './helpers/initStore';
 // names a tab across launches: the renderer stamps its auto-save backups with it to tell the backups
 // of a run that never closed normally from those of the tabs that are open now.
 const sessionId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+const IMPORT_STARTUP_TIMEOUT_MS = 30_000;
 
 interface Tab extends Omit<FrontendTab, 'id'> {
+  finishImportWait?: (ready: boolean) => void;
   // machine selected in the tab, reported by the renderer for the Machines menu
   selectedDevice?: SelectedDeviceRef;
   view: WebContentsView;
@@ -199,11 +201,46 @@ class TabManager {
         this.sendToView(id, id === this.focusedId ? TabEvents.TabFocused : TabEvents.TabBlurred);
         this.sendToView(id, MiscEvents.WindowFullscreen, this.mainWindow.isFullScreen());
         this.notifyTabUpdated();
+        tab.finishImportWait?.(true);
       }
     });
 
-    ipcMain.on(TabEvents.ImportFileInTab, (_e, data) => {
-      this.sendToFocusedView(TabEvents.ImportFileInTab, data);
+    // Create and address the destination together. Neither focus nor renderer startup order
+    // identifies which tab belongs to an open request.
+    ipcMain.handle(TabEvents.ImportFileInTab, async ({ sender }, data: unknown) => {
+      if (!this.tabsList.includes(sender.id)) return false;
+
+      const target = this.addNewTab();
+
+      if (!target) return false;
+
+      const { webContents } = target.view;
+      const { id } = webContents;
+
+      if (target.isLoading) {
+        const ready = await new Promise<boolean>((resolve) => {
+          // A failed renderer can remain alive without mounting React. The file read itself
+          // is not timed: this deadline ends as soon as the renderer signals FrontendReady.
+          const timer = setTimeout(() => target.finishImportWait?.(false), IMPORT_STARTUP_TIMEOUT_MS);
+
+          target.finishImportWait = (loaded) => {
+            clearTimeout(timer);
+            delete target.finishImportWait;
+
+            if (!loaded && this.focusOnReadyId === id) this.focusOnReadyId = -1;
+
+            resolve(loaded);
+          };
+        });
+
+        if (!ready) return false;
+      }
+
+      if (webContents.isDestroyed() || this.tabsMap[id] !== target) return false;
+
+      webContents.send(TabEvents.ImportFileInTab, data);
+
+      return true;
     });
 
     ipcMain.on(TabEvents.GlobalPreferenceChanged, (e, key, value) => {
@@ -235,8 +272,12 @@ class TabManager {
     this.mainWindow.on('maximize', handleWindowSizeChanged);
     this.mainWindow.on('unmaximize', handleWindowSizeChanged);
     this.mainWindow.on('closed', () => {
+      ipcMain.removeHandler(TabEvents.ImportFileInTab);
       this.tabsList.forEach((id) => {
-        this.tabsMap[id]?.view?.webContents?.close();
+        const tab = this.tabsMap[id];
+
+        tab?.finishImportWait?.(false);
+        tab?.view?.webContents?.close();
       });
     });
   };
@@ -349,9 +390,15 @@ class TabManager {
     });
     // Log why a renderer died (oom / crashed / killed ...) — invaluable when diagnosing white-screen crashes
     webContents.on('render-process-gone', (_event, details) => {
+      tab.finishImportWait?.(false);
       console.error(`Tab ${webContents.id} render process gone:`, JSON.stringify(details));
     });
+    webContents.on('did-fail-load', (_event, _code, _description, _url, isMainFrame) => {
+      if (isMainFrame) tab.finishImportWait?.(false);
+    });
     webContents.on('destroyed', () => {
+      tab.finishImportWait?.(false);
+
       const { id } = webContents;
 
       if (tabView === this.preloadedTab?.view) {
@@ -394,7 +441,7 @@ class TabManager {
     return this.focusedId === this.welcomeTabId;
   }
 
-  addNewTab = (): void => {
+  addNewTab = (): Tab | undefined => {
     if (!hasRoomForProject(this.serializeTabs())) return;
 
     if (this.preloadedTab) this.preloadedTab.view.webContents.send(TabEvents.ReloadSettings);
@@ -421,6 +468,8 @@ class TabManager {
     }
 
     this.notifyTabUpdated();
+
+    return newTab;
   };
 
   focusTab = (id: number): void => {
@@ -555,6 +604,8 @@ class TabManager {
     }
 
     if (isClosable) {
+      tabsMap[id].finishImportWait?.(false);
+
       const res = await this.closeWebContentsView(
         tabsMap[id]?.view,
         tabsMap[id].isLoading || tabsMap[id] === this.preloadedTab,
