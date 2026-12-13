@@ -31,6 +31,8 @@ jest.mock('@core/app/stores/globalPreferenceStore', () => ({
   useGlobalPreferenceStore: { getState: () => ({ show_rulers: mockShowRulers }) },
 }));
 
+import { BatchCommand } from '@core/app/svgedit/history/history';
+
 import { CASCADE_STEP, computePlacement, placeNewContent, resetPlacementSequence } from './placeNewContent';
 
 const bed = { maxX: 3000, maxY: 2100, minX: 0, minY: 0 };
@@ -107,7 +109,13 @@ describe('placeNewContent', () => {
   let elem: SVGGraphicsElement;
   // scene (0, 0) shows at client (-100, -50), 0.2 px per scene unit
   const matrix = { a: 0.2, b: 0, c: 0, d: 0.2, e: -100, f: -50 };
-  const newBatch = () => ({ addSubCommand: jest.fn(), isEmpty: () => false });
+  const newBatch = () => {
+    const batch = new BatchCommand();
+
+    jest.spyOn(batch, 'addSubCommand');
+
+    return batch;
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();

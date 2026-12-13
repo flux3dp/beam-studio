@@ -191,6 +191,7 @@ describe('should render correctly', () => {
           dimensionValues: {
             rx: 1,
           },
+          dimensionValuesRef: { current: { rx: 1 } },
           getDimensionValues: jest.fn(),
           polygonSides: 5,
           updateActiveKey: jest.fn(),
@@ -221,6 +222,7 @@ describe('should render correctly', () => {
             dimensionValues: {
               rx: 1,
             },
+            dimensionValuesRef: { current: { rx: 1 } },
             getDimensionValues: jest.fn(),
             polygonSides: 5,
             updateActiveKey: jest.fn(),
@@ -335,6 +337,7 @@ describe('should render correctly', () => {
             dimensionValues: {
               rx: 1,
             },
+            dimensionValuesRef: { current: { rx: 1 } },
             getDimensionValues: jest.fn(),
             polygonSides: 5,
             updateActiveKey: jest.fn(),
@@ -369,6 +372,7 @@ describe('should render correctly', () => {
             dimensionValues: {
               rx: 1,
             },
+            dimensionValuesRef: { current: { rx: 1 } },
             getDimensionValues: jest.fn(),
             polygonSides: 5,
             updateActiveKey: jest.fn(),
@@ -426,6 +430,7 @@ describe('should render correctly', () => {
             dimensionValues: {
               rx: 1,
             },
+            dimensionValuesRef: { current: { rx: 1 } },
             getDimensionValues: jest.fn(),
             polygonSides: 5,
             updateActiveKey: jest.fn(),
@@ -458,6 +463,7 @@ describe('should render correctly in mobile', () => {
           dimensionValues: {
             rx: 1,
           },
+          dimensionValuesRef: { current: { rx: 1 } },
           getDimensionValues: jest.fn(),
           polygonSides: 5,
           updateActiveKey: jest.fn(),
@@ -489,6 +495,7 @@ describe('should render correctly in mobile', () => {
             dimensionValues: {
               rx: 1,
             },
+            dimensionValuesRef: { current: { rx: 1 } },
             getDimensionValues: jest.fn(),
             polygonSides: 5,
             updateActiveKey: jest.fn(),
@@ -529,6 +536,7 @@ describe('should render correctly in mobile', () => {
             dimensionValues: {
               rx: 1,
             },
+            dimensionValuesRef: { current: { rx: 1 } },
             getDimensionValues: jest.fn(),
             polygonSides: 5,
             updateActiveKey: jest.fn(),
@@ -565,6 +573,7 @@ describe('should render correctly in mobile', () => {
             dimensionValues: {
               rx: 1,
             },
+            dimensionValuesRef: { current: { rx: 1 } },
             getDimensionValues: jest.fn(),
             polygonSides: 5,
             updateActiveKey: jest.fn(),
@@ -619,6 +628,7 @@ describe('should render correctly in mobile', () => {
             dimensionValues: {
               rx: 1,
             },
+            dimensionValuesRef: { current: { rx: 1 } },
             getDimensionValues: jest.fn(),
             polygonSides: 5,
             updateActiveKey: jest.fn(),
@@ -646,6 +656,7 @@ describe('empty state hint', () => {
           value={{
             activeKey: null,
             dimensionValues: { rx: 1 },
+            dimensionValuesRef: { current: { rx: 1 } },
             getDimensionValues: jest.fn(),
             polygonSides: 5,
             updateActiveKey: jest.fn(),

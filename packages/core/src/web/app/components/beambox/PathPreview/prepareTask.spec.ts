@@ -1,4 +1,3 @@
-import { Blob } from 'node:buffer';
 import { MessageChannel, receiveMessageOnPort } from 'node:worker_threads';
 
 import { GcodePreview } from '@core/helpers/path-preview/draw-commands/GcodePreview';
@@ -47,6 +46,17 @@ const readBytes = (blob: globalThis.Blob) =>
     reader.readAsArrayBuffer(blob);
   });
 
+// jsdom's Blob lacks these readers. Keep the browser Blob contract for worker inputs.
+class InputBlob extends Blob {
+  override async arrayBuffer() {
+    return (await readBytes(this)).slice().buffer;
+  }
+
+  override async text() {
+    return new TextDecoder().decode(await this.arrayBuffer());
+  }
+}
+
 const buildFcode = () => {
   const float = (n: number) => Array.from(new Uint8Array(new Float32Array([n]).buffer));
   const script = [
@@ -90,7 +100,7 @@ describe('task preparation transfer', () => {
     const records = new Float64Array([
       0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, -4, 0, 0, 7500, 0, 0, 0, 1, 6, -8, 0, 0, 1200, 0, 1, 0,
     ]);
-    const { result, transfer } = await prepareTask({ blob: new Blob([records]), dpmm: 10, kind: 'simulation' });
+    const { result, transfer } = await prepareTask({ blob: new InputBlob([records]), dpmm: 10, kind: 'simulation' });
     const output = roundTrip(result, transfer);
 
     expect(output.preview.g0DistReal).toBeCloseTo(5);
@@ -162,7 +172,7 @@ describe('task preparation transfer', () => {
 
   it('keeps print channels visible while charging only the physical sweep', async () => {
     const records = printSweep();
-    const { result, transfer } = await prepareTask({ blob: new Blob([records]), dpmm: 10, kind: 'simulation' });
+    const { result, transfer } = await prepareTask({ blob: new InputBlob([records]), dpmm: 10, kind: 'simulation' });
     const { legend, preview, task } = roundTrip(result, transfer);
 
     expect(legend).toEqual({ hasLaser: false, hasPrint: true });
@@ -178,7 +188,7 @@ describe('task preparation transfer', () => {
 
   it('resumes laser motion at the head position after printing', async () => {
     const records = new Float64Array([...printSweep(), 1, 9, -4, 0, 0, 1200, 0, 1, 0]);
-    const { result } = await prepareTask({ blob: new Blob([records]), dpmm: 10, kind: 'simulation' });
+    const { result } = await prepareTask({ blob: new InputBlob([records]), dpmm: 10, kind: 'simulation' });
 
     expect(result.legend).toEqual({ hasLaser: true, hasPrint: true });
     expect(result.preview.g1DistReal).toBeCloseTo(5);
@@ -194,7 +204,7 @@ describe('task preparation transfer', () => {
     const records = printSweep();
 
     records[index * 9 + field] = value;
-    await expect(prepareTask({ blob: new Blob([records]), dpmm: 10, kind: 'simulation' })).rejects.toThrow(
+    await expect(prepareTask({ blob: new InputBlob([records]), dpmm: 10, kind: 'simulation' })).rejects.toThrow(
       'Invalid simulation',
     );
   });
@@ -203,7 +213,7 @@ describe('task preparation transfer', () => {
     const invalid = new Float64Array(27);
 
     invalid[19] = Number.NaN;
-    await expect(prepareTask({ blob: new Blob([invalid]), dpmm: 10, kind: 'simulation' })).rejects.toThrow(
+    await expect(prepareTask({ blob: new InputBlob([invalid]), dpmm: 10, kind: 'simulation' })).rejects.toThrow(
       'Invalid simulation',
     );
   });
@@ -213,7 +223,12 @@ describe('task preparation transfer', () => {
   });
 
   it('interpolates the first segment and skips instantaneous records at exact boundaries', async () => {
-    const { result } = await prepareTask({ blob: new Blob([buildFcode()]), dpmm: 10, kind: 'fcode', spinning: null });
+    const { result } = await prepareTask({
+      blob: new InputBlob([buildFcode()]),
+      dpmm: 10,
+      kind: 'fcode',
+      spinning: null,
+    });
     const playback = Object.assign(new GcodePreview(), result.preview);
     const [first] = playback.timeInterval;
     const start = playback.getSimTimeInfo(first / 2);
@@ -239,7 +254,7 @@ describe('task preparation transfer', () => {
   it('retains machine coordinates, rotary offsets, slices and timing', async () => {
     const bytes = buildFcode();
     const { result, transfer } = await prepareTask({
-      blob: new Blob([bytes]),
+      blob: new InputBlob([bytes]),
       dpmm: 10,
       kind: 'fcode',
       spinning: { axisY: 5, ratio: 2, v2: false },
@@ -277,7 +292,7 @@ describe('task preparation transfer', () => {
     const text =
       ';CONFIG RESET\n;CONFIG INNER_ENGRAVING=1\nG90\nT10\nM3S0\nG1F240000X10Y20S0\nF1200S150\nX10.02\nX10.07\nM2';
     const { result, transfer } = await prepareTask({
-      blob: new Blob([text]),
+      blob: new InputBlob([text]),
       dpmm: 10,
       kind: 'gcode',
       rotaryRatio: 2,

@@ -7,7 +7,7 @@ const mockShowChangLog = jest.fn(({ callback }: { callback: () => void }) => cal
 const mockShowMediaTutorial = jest.fn();
 
 jest.mock('@core/app/actions/dialog-caller', () => ({
-  showChangLog: (...args: any[]) => mockShowChangLog(...args),
+  showChangLog: (...args: Parameters<typeof mockShowChangLog>) => mockShowChangLog(...args),
   showMediaTutorial: (...args: any[]) => mockShowMediaTutorial(...args),
 }));
 jest.mock('@core/app/actions/tabController', () => ({ getIsWelcomeTab: () => false }));

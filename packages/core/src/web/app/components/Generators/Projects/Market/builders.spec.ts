@@ -16,6 +16,9 @@ import { projects } from './catalog';
 jest.mock('../../../beambox/PathPreview/AssemblyLab/view', () => ({ createView: jest.fn() }));
 
 const face = create(readFileSync(resolve(__dirname, '../../../../../assets/assets/fonts/Montserrat-Medium.ttf')));
+
+if (!('layout' in face)) throw new Error('Expected a single Montserrat font');
+
 const build = (id: ProjectId, patch: Record<string, number> = {}, text?: string) => {
   const project = projects.find((p) => p.id === id)!;
   const defaults = Object.fromEntries(project.fields.map(({ initial, key }) => [key, initial]));

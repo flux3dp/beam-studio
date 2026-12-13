@@ -22,7 +22,7 @@ const values = (patch: Partial<CoasterValues> = {}): CoasterValues => ({
 const build = (patch: Partial<CoasterValues> = {}, text: null | string = null) => {
   const result = buildCoasterGeometry(values(patch), text);
 
-  if (!result.ok) throw new Error(JSON.stringify(result.issues));
+  if (result.ok === false) throw new Error(JSON.stringify(result.issues));
 
   return result.build;
 };

@@ -179,7 +179,9 @@ describe('test BasePreviewManager', () => {
       const basePreviewManager = new BasePreviewManager(mockDeviceInfo);
 
       mockTakeOnePicture.mockResolvedValue(undefined);
-      await expect(basePreviewManager.getPhotoFromMachine()).rejects.toThrow(lang.message.camera.ws_closed_unexpectly);
+      await expect(basePreviewManager.getPhotoFromMachine()).rejects.toThrow(
+        lang.message.camera.ws_closed_unexpectedly,
+      );
     });
 
     test('getPhotoFromMachine with alert continue', async () => {

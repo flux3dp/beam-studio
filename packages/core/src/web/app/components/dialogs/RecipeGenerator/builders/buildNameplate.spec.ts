@@ -20,7 +20,7 @@ const values = (patch: Partial<NameplateValues> = {}): NameplateValues => ({
 const build = (patch: Partial<NameplateValues> = {}, text = TEXT) => {
   const result = buildNameplateGeometry(values(patch), text);
 
-  if (!result.ok) throw new Error(JSON.stringify(result.issues));
+  if (result.ok === false) throw new Error(JSON.stringify(result.issues));
 
   return result.build;
 };

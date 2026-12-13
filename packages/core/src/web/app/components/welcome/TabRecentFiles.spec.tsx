@@ -60,13 +60,14 @@ jest.mock('@core/implementations/recentMenuUpdater', () => ({
 
 jest.mock('@core/app/components/welcome/GridFileLocal', () => ({
   __esModule: true,
-  default: ({ file, onRemove }) => (
-    <mock-grid-file status={file.status} uuid={file.uuid}>
+  default: ({ file, onRemove }) =>
+    React.createElement(
+      'mock-grid-file',
+      { status: file.status, uuid: file.uuid },
       <button data-recent-focus onClick={() => onRemove(file.uuid)} type="button">
         remove {file.uuid}
-      </button>
-    </mock-grid-file>
-  ),
+      </button>,
+    ),
   RECENT_FOCUS_ATTR: 'data-recent-focus',
 }));
 jest.mock('@core/app/components/welcome/GridNew', () => 'mock-grid-new');

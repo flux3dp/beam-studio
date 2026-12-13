@@ -215,7 +215,7 @@ test('should render correctly', async () => {
 });
 
 test('marks only the generated No / Cancel / lone OK as the button Esc presses', () => {
-  let stack: Array<{ buttons?: Array<{ isDismiss?: boolean; label?: string }> }> = [];
+  let stack: React.ContextType<typeof AlertProgressContext>['alertProgressStack'] = [];
   const Spy = () => {
     stack = React.use(AlertProgressContext).alertProgressStack;
 
@@ -228,7 +228,8 @@ test('marks only the generated No / Cancel / lone OK as the button Esc presses',
   );
   const popUp = (args: Record<string, unknown>) =>
     act(() => void eventEmitter.emit('POP_UP', { message: '', ...args }));
-  const dismissLabels = () => stack.map(({ buttons }) => buttons!.filter((b) => b.isDismiss).map((b) => b.label));
+  const dismissLabels = () =>
+    stack.map((entry) => ('buttons' in entry ? entry.buttons?.filter((b) => b.isDismiss).map((b) => b.label) : []));
 
   popUp({ buttonType: AlertConstants.YES_NO });
   popUp({ buttonType: AlertConstants.CONFIRM_CANCEL });

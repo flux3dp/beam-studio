@@ -134,23 +134,24 @@ test('a temporary multi-selection restores both layers and sibling order through
   const ids = () => objects.map((element) => [element.id, element.parentElement!.id, element.nextElementSibling?.id]);
   const layers = ids();
 
-  manager.init(
-    {
-      addCommandToHistory: (command) => undoManager.addCommandToHistory(command),
-      addSvgElementFromJson: ({ attr }) => {
-        const group = document.createElementNS(svg.namespaceURI!, 'g') as SVGGElement;
+  type Canvas = Parameters<SelectionManager['init']>[0];
 
-        Object.entries(attr).forEach(([key, value]) => group.setAttribute(key, String(value)));
-        group.getBBox = () => ({ height: 60, width: 80, x: 10, y: 15 }) as DOMRect;
+  const canvas: Partial<Canvas> = {
+    addCommandToHistory: (command) => undoManager.addCommandToHistory(command),
+    addSvgElementFromJson: <T>({ attr }: { attr: Record<string, unknown> }) => {
+      const group = document.createElementNS(svg.namespaceURI!, 'g') as SVGGElement;
 
-        return group;
-      },
-      call: jest.fn(),
-      getNextId: () => 'selection',
-      pushGroupProperties: jest.fn(),
-    } as Parameters<SelectionManager['init']>[0],
-    {} as Parameters<SelectionManager['init']>[1],
-  );
+      Object.entries(attr).forEach(([key, value]) => group.setAttribute(key, String(value)));
+      group.getBBox = () => ({ height: 60, width: 80, x: 10, y: 15 }) as DOMRect;
+
+      return group as T;
+    },
+    call: jest.fn(),
+    getNextId: () => 'selection',
+    pushGroupProperties: jest.fn(),
+  };
+
+  manager.init(canvas as Canvas, {} as Parameters<SelectionManager['init']>[1]);
   manager.multiSelect(objects);
   jest
     .mocked(selectionManager.getSelectedElements)

@@ -41,13 +41,13 @@ jest.mock(
       mockGetDevice(...args),
 );
 
-const mockIsIdExist = jest.fn(() => false);
+const mockIsIdExist = jest.fn((_id: string) => false);
 const mockAddDialogComponent = jest.fn();
 const mockPopDialogById = jest.fn();
 
 jest.mock('@core/app/actions/dialog-controller', () => ({
   addDialogComponent: (...args: unknown[]) => mockAddDialogComponent(...args),
-  isIdExist: (...args: unknown[]) => mockIsIdExist(...args),
+  isIdExist: (id: string) => mockIsIdExist(id),
   popDialogById: (...args: unknown[]) => mockPopDialogById(...args),
 }));
 jest.mock('@core/helpers/hashHelper', () => ({ checkIsAtEditor: () => true, isAtPage: () => true }));

@@ -10,7 +10,10 @@ test('should render correctly', () => {
   const { container } = render(
     <DialogContext
       value={{
-        dialogComponents: [{ component: <div>Hello World</div> }, { component: <span>Hello Flux</span> }],
+        dialogComponents: [
+          { component: <div>Hello World</div>, id: 'world' },
+          { component: <span>Hello Flux</span>, id: 'flux' },
+        ],
       }}
     >
       <Dialog className="flux" />

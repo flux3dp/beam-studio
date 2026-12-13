@@ -285,7 +285,7 @@ describe('getStarterExampleKey', () => {
     [LaserType.UV, null],
   ])('Promark on desktop with laser type %s → %s', (laserType, expected) => {
     mockIsWeb.mockReturnValue(false);
-    setPromarkInfo({ laserType, watt: 20 });
+    setPromarkInfo(laserType === LaserType.UV ? { laserType, watt: 5 } : { laserType, watt: 20 });
 
     expect(getStarterExampleKey('fpm1')).toBe(expected);
   });

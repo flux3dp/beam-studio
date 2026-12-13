@@ -24,6 +24,8 @@ const makeFont = (extra = '') => ({
   hasGlyphForCodePoint: (codePoint: number) => codePoint <= 0x7f || extra.includes(String.fromCodePoint(codePoint)),
 });
 
+const arimo = { family: 'Arimo', italic: false, postscriptName: 'Arimo', style: 'Regular', weight: 400 };
+
 describe('missingGlyphs', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -66,11 +68,9 @@ describe('missingGlyphs', () => {
   test('checkMissingGlyphs returns null when the font cannot be read', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
 
-    const font = { family: 'Arimo', postscriptName: 'Arimo' };
-
-    expect(await checkMissingGlyphs(font, 'Hello 雷射', async () => undefined)).toBeNull();
+    expect(await checkMissingGlyphs(arimo, 'Hello 雷射', async () => undefined)).toBeNull();
     expect(
-      await checkMissingGlyphs(font, 'Hello 雷射', async () => {
+      await checkMissingGlyphs(arimo, 'Hello 雷射', async () => {
         throw new Error('network');
       }),
     ).toBeNull();
@@ -79,13 +79,12 @@ describe('missingGlyphs', () => {
   test('checkMissingGlyphs returns the verified list or nothing for exemptions', async () => {
     const loader = jest.fn(async () => makeFont());
 
-    expect(await checkMissingGlyphs({ family: 'Arimo', postscriptName: 'Arimo' }, 'Hello 雷射', loader)).toEqual([
-      '雷',
-      '射',
-    ]);
-    expect(await checkMissingGlyphs({ family: 'Arimo', postscriptName: 'Arimo' }, 'Hello', loader)).toEqual([]);
-    expect(await checkMissingGlyphs({ family: '標楷體', postscriptName: 'DFKaiShu' }, '雷射', loader)).toEqual([]);
-    expect(await checkMissingGlyphs({ family: 'Arimo', postscriptName: 'Arimo' }, '', loader)).toEqual([]);
+    expect(await checkMissingGlyphs(arimo, 'Hello 雷射', loader)).toEqual(['雷', '射']);
+    expect(await checkMissingGlyphs(arimo, 'Hello', loader)).toEqual([]);
+    expect(
+      await checkMissingGlyphs({ ...arimo, family: '標楷體', postscriptName: 'DFKaiShu' }, '雷射', loader),
+    ).toEqual([]);
+    expect(await checkMissingGlyphs(arimo, '', loader)).toEqual([]);
     expect(loader).toHaveBeenCalledTimes(1);
   });
 

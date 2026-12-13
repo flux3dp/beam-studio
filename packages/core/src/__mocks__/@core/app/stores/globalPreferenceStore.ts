@@ -58,6 +58,7 @@ const state: GlobalPreference = {
   standard_toolbar: false,
   'use-real-boundary': false,
   'use-union-boundary': true,
+  use_ga_reorder: true,
   use_layer_color: true,
   vector_speed_constraint: true,
   work_manager_max_files: 30,

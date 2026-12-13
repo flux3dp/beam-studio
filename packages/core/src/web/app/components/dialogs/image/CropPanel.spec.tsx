@@ -712,14 +712,14 @@ describe('test CropPanel', () => {
     expect(output).toHaveAttribute('aria-label', 'Width 50.00 mm, Height 50.00 mm');
     expect(baseElement.querySelector('[role="status"]')).toHaveTextContent('Width 50.00 mm, Height 50.00 mm');
 
-    setStorage('isInch', true);
+    setStorage('default-units', 'inches');
 
     try {
       // re-render through a new crop measurement
       act(() => mockCropper.mock.lastCall[1].ready());
       expect(output).toHaveTextContent('1.9685 × 1.9685 in');
     } finally {
-      setStorage('isInch', false);
+      setStorage('default-units', 'mm');
     }
   });
 });

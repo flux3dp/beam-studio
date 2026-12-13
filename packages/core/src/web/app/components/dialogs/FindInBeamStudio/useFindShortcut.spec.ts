@@ -21,7 +21,7 @@ const mockIsMobile = jest.fn(() => false);
 
 jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => mockIsMobile() }));
 
-const mockIsAtPage = jest.fn(() => true);
+const mockIsAtPage = jest.fn((_page: string) => true);
 
 jest.mock('@core/helpers/hashHelper', () => ({ isAtPage: (page: string) => mockIsAtPage(page) }));
 
