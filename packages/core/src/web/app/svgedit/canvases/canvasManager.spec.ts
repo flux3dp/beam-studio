@@ -58,6 +58,9 @@ jest.mock('@core/app/svgedit/autoAlign', () => ({ collectAlignPoints: jest.fn() 
 jest.mock('@core/app/svgedit/text/textactions', () => ({ isEditing: false, toSelectMode: jest.fn() }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => false }));
 jest.mock('@core/helpers/layer/check-vector', () => () => false);
+jest.mock('@core/helpers/layer/full-color/toggleFullColorLayer', () => jest.fn());
+jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({}));
+jest.mock('@core/helpers/presets/preset-helper', () => ({}));
 jest.mock('@core/app/svgedit/currentFileManager', () => ({ setHasUnsavedChanges: jest.fn() }));
 jest.mock('@core/helpers/shortcuts', () => ({ isFocusingOnInputs: () => false, isInBaseScope: () => true }));
 jest.mock('@core/app/components/dialogs/PrintAndCut/resumeConfigStore', () => ({
@@ -91,6 +94,7 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import { redo, undo } from '@core/app/svgedit/history/utils';
 import { layerManager } from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
+import { deleteLayerByName } from '@core/helpers/layer/deleteLayer';
 
 import {
   addCanvas,
@@ -746,6 +750,43 @@ describe('canvasManager', () => {
     ]);
     expect(useCanvasesStore.getState().activeCanvasId).toBe(back);
     expect(svgContent.querySelector('circle')).not.toBeNull();
+  });
+
+  test.each(['canvas', 'layer'])('deleting a %s releases just its own symbols and restores them in order', (kind) => {
+    setUpDocument(['Cut']);
+    document.body.insertAdjacentHTML(
+      'afterbegin',
+      '<svg id="svg_defs"><defs><symbol id="unique"/><symbol id="art" data-image-symbol="preview"/>' +
+        '<symbol id="preview" data-origin-symbol="art"/><symbol id="end"/></defs></svg>',
+    );
+    layerManager.getCurrentLayerElement()!.insertAdjacentHTML('beforeend', '<use href="#art"/>');
+
+    const back = addCanvas()!;
+    const group = layerManager.getCurrentLayerElement()!;
+
+    group.insertAdjacentHTML('beforeend', '<g><use href="#preview"/><use href="#unique"/></g>');
+
+    if (kind === 'canvas') switchCanvas('c0');
+
+    const unique = document.getElementById('unique')!;
+    const defs = document.querySelector('defs')!;
+    const before = defs.innerHTML;
+
+    if (kind === 'canvas') expect(deleteCanvas(back)).toBe(true);
+    else expect(deleteLayerByName(layerManager.getCurrentLayerName()!)).toBeTruthy();
+
+    expect(group.isConnected).toBe(false);
+    expect(unique.isConnected).toBe(false);
+    expect(document.getElementById('art')).toBeTruthy();
+    expect(document.getElementById('preview')).toBeTruthy();
+    undo();
+    expect(group.isConnected).toBe(true);
+    expect(document.getElementById('unique')).toBe(unique);
+    expect(defs.innerHTML).toBe(before);
+    redo();
+    expect(group.isConnected).toBe(false);
+    expect(unique.isConnected).toBe(false);
+    expect(document.getElementById('art')).toBeTruthy();
   });
 
   test('deleting the first canvas makes the next one own the untagged layers', () => {

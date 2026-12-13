@@ -1,11 +1,10 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
-import { releaseBitmaps } from '@core/app/svgedit/bitmapInstances/changes';
-import { BITMAP_USE } from '@core/app/svgedit/bitmapInstances/model';
 import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { releaseUseReferences } from '@core/app/svgedit/operations/releaseUseReferences';
 import selectionManager from '@core/app/svgedit/selection';
 import { collectStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
@@ -26,17 +25,19 @@ export const deleteLayerByName = (
 
   // The mesh is outside the SVG DOM, so removing the layer group cannot remove it by itself. Keep
   // the objects for undo, then mirror whether their projection rects are currently in the document.
-  const stlObjects = collectStlObjects([layer.getGroup()]);
   const group = layer.getGroup();
-  const removal = group.querySelector(BITMAP_USE) ? new BatchCommand('Delete Layer') : null;
+  const stlObjects = collectStlObjects([group]);
+  const removal = group.querySelector('use') ? new BatchCommand('Delete Layer') : null;
   const cmd = layerManager.removeLayerByName(layerName, removal ? { parentCmd: removal } : opts);
 
-  if (cmd && removal) {
-    releaseBitmaps([group], removal);
+  if (!cmd) return null;
+
+  if (removal) {
+    releaseUseReferences([group], removal);
     handleHistoryActionOptions(removal, opts);
   }
 
-  if (cmd && stlObjects.length) {
+  if (stlObjects.length) {
     syncStlObjectsWithDom(stlObjects);
     cmd.onAfter = () => syncStlObjectsWithDom(stlObjects);
   }
@@ -92,8 +93,9 @@ export const removeDefaultLayerIfEmpty = ({ parentCmd }: { parentCmd?: IBatchCom
   const layerCount = layerManager.getNumLayers();
 
   if (layer && layerCount > 1) {
+    const definitions: ReadonlyArray<string> = CanvasElements.defElems;
     const childNodes = Array.from(layer.childNodes);
-    const isEmpty = childNodes.every((node) => CanvasElements.defElems.includes((node as Element).tagName));
+    const isEmpty = childNodes.every((node) => definitions.includes((node as Element).tagName));
 
     if (isEmpty) {
       return deleteLayerByName(defaultLayer!.getName(), { parentCmd });

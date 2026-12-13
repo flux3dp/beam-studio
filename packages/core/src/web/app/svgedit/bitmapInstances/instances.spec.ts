@@ -340,3 +340,42 @@ test('a complete job cannot borrow missing definitions from the editor, even wit
   expect(bitmapScene(content, 'first', true).querySelector(BITMAP_USE)).toBeNull();
   expect(content.querySelectorAll(BITMAP_USE)).toHaveLength(2);
 });
+
+test('editing a bitmap leaves sources referenced by other definitions in place', () => {
+  const copy = copied().paste(new BatchCommand(), 'b');
+  const pixels = bitmapSource(copy);
+  const holder = document.createElementNS(NS.SVG, 'symbol');
+  const owner = document.createElementNS(NS.SVG, 'use');
+
+  holder.id = 'another';
+  setHref(owner, href(copy));
+  holder.appendChild(owner);
+  defs.appendChild(holder);
+  currentBitmap(source).remove();
+
+  const edit = new BatchCommand();
+
+  writableBitmap(copy, edit);
+  expect(pixels?.isConnected).toBe(true);
+  edit.unapply();
+  expect(bitmapSource(copy)).toBe(pixels);
+});
+
+test('undoing the final placement edit restores the exact definition order', () => {
+  const copy = copied().paste(new BatchCommand(), 'b');
+  const pixels = bitmapSource(copy);
+
+  defs.appendChild(document.createElementNS(NS.SVG, 'symbol'));
+  currentBitmap(source).remove();
+
+  const before = document.body.innerHTML;
+  const last = new BatchCommand();
+
+  writableBitmap(copy, last);
+  expect(pixels?.isConnected).toBe(false);
+  last.unapply();
+  expect(document.body.innerHTML).toBe(before);
+  expect(bitmapSource(copy)).toBe(pixels);
+  last.apply();
+  expect(pixels?.isConnected).toBe(false);
+});

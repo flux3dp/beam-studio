@@ -9,12 +9,12 @@ import { layerColorPalette } from '@core/app/constants/layerColorPalette';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
-import { releaseBitmaps } from '@core/app/svgedit/bitmapInstances/changes';
 import { remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager, { formatDefaultCanvasName } from '@core/app/svgedit/layer/layerManager';
 import { remapOriginalLayers, toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
+import { releaseUseReferences } from '@core/app/svgedit/operations/releaseUseReferences';
 import selectionManager from '@core/app/svgedit/selection';
 import textActions from '@core/app/svgedit/text/textactions';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
@@ -331,12 +331,10 @@ export const deleteCanvas = (canvasId: string): boolean => {
 
   if (activeId === canvasId) prepareCanvasChange();
 
-  layerManager.getCanvasLayers(canvasId).forEach((layer) => {
-    const group = layer.getGroup();
+  const groups = layerManager.getCanvasLayers(canvasId).map((layer) => layer.getGroup());
 
-    removeCanvasElement(group, batchCmd);
-    releaseBitmaps([group], batchCmd);
-  });
+  groups.forEach((group) => removeCanvasElement(group, batchCmd));
+  releaseUseReferences(groups, batchCmd);
   // deleting the first row makes the next one the owner of untagged layers
   rebaseFirstCanvas(canvases[0].id, records[0].id, batchCmd);
   writeCanvasRecords(records, batchCmd);

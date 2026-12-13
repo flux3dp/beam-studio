@@ -1,16 +1,14 @@
-import { releaseBitmaps } from '@core/app/svgedit/bitmapInstances/changes';
-import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import history from '@core/app/svgedit/history/history';
+import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import selector from '@core/app/svgedit/selector';
 import { collectStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
-import findDefs from '@core/app/svgedit/utils/findDef';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { HistoryActionOptions, IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
-import { handleHistoryActionOptions } from '../history/utils/handleHistoryActionOptions';
+import { releaseUseReferences } from './releaseUseReferences';
 
 const { svgedit } = window;
 
@@ -20,59 +18,32 @@ getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
 
-/**
- * deleteUseRef
- * check if the ref of the use element is not used by other use elements, if not, delete the ref
- * called after deleting a use element
- * @param use UseElement
- */
+/** Pass-through removes its entire source layer before enlisting these references in its batch. */
 export const deleteUseRef = (use: SVGUseElement, opts?: HistoryActionOptions): { cmd: IBatchCommand } => {
-  const refId = svgCanvas.getHref(use);
-  const svgcontent = document.getElementById('svgcontent')!;
-  const isReferred = svgcontent.querySelector(`use[*|href="${refId}"]`);
   const batchCmd = new history.BatchCommand(`Delete Use ${use.id} Ref`);
 
-  if (!isReferred) {
-    const defs = findDefs();
-    const refElement = defs.querySelector(refId);
-
-    if (refElement) {
-      let { nextSibling, parentNode } = refElement;
-
-      parentNode?.removeChild(refElement);
-      batchCmd.addSubCommand(new history.RemoveElementCommand(refElement, nextSibling!, parentNode!));
-
-      const relatedIds = [refElement.getAttribute('data-image-symbol'), refElement.getAttribute('data-origin-symbol')];
-
-      relatedIds.forEach((id) => {
-        const element = id ? document.getElementById(id) : null;
-
-        if (element) {
-          ({ nextSibling, parentNode } = element);
-          parentNode?.removeChild(element);
-          batchCmd.addSubCommand(new history.RemoveElementCommand(element, nextSibling!, parentNode!));
-        }
-      });
-    }
-  }
-
+  releaseUseReferences([use], batchCmd);
   handleHistoryActionOptions(batchCmd, opts);
 
   return { cmd: batchCmd };
 };
 
 export const deleteElements = (elems: Element[], isSub = false): IBatchCommand => {
-  const selectorManager = selector.getSelectorManager();
   const batchCmd = new history.BatchCommand('Delete Elements');
+  // A conversion may finish after a document replacement that reused the same IDs.
+  const content = document.getElementById('svgcontent');
+  const targets = elems.filter((elem) => elem?.tagName && elem !== content && content?.contains(elem));
+
+  if (!targets.length) return batchCmd;
+
+  const selectorManager = selector.getSelectorManager();
   const deletedElems = [];
   // collected before the rects leave the DOM, and kept for undo: the meshes live outside the DOM,
   // so nothing else would take them off the 3D canvas or put them back
-  const stlObjects = collectStlObjects(elems);
+  const stlObjects = collectStlObjects(targets);
 
-  for (const elem of elems) {
-    if (!elem || !elem?.tagName) {
-      break;
-    }
+  for (const elem of targets) {
+    if (!content?.contains(elem)) continue;
 
     // this will unselect the element and remove the selectedOutline
     selectorManager.releaseSelector(elem);
@@ -97,13 +68,9 @@ export const deleteElements = (elems: Element[], isSub = false): IBatchCommand =
       deletedElems.push(elem); // for the copy
       batchCmd.addSubCommand(new history.RemoveElementCommand(elemToRemove, nextSibling!, parent));
     }
-
-    if (elem.tagName === 'use' && !isBitmapUse(elem)) {
-      deleteUseRef(elem as SVGUseElement, { parentCmd: batchCmd });
-    }
   }
 
-  releaseBitmaps(deletedElems, batchCmd);
+  releaseUseReferences(deletedElems, batchCmd);
 
   if (stlObjects.length) {
     syncStlObjectsWithDom(stlObjects);
