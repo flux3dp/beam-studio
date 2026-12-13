@@ -5,6 +5,7 @@ import progressCaller from '@core/app/actions/progress-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import beamFileHelper from '@core/helpers/beam-file-helper';
+import { cancelDiscardIntent } from '@core/helpers/browserCopies/signals';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { getOS } from '@core/helpers/getOS';
 import i18n from '@core/helpers/i18n';
@@ -114,6 +115,7 @@ interface OperationResult<T = null> extends CheckResponseResult {
 
 export const openFile = async (file: IFile): Promise<OperationResult<Blob>> => {
   const id = 'open-cloud-file';
+  const revision = currentFileManager.getRevision();
 
   await progressCaller.openNonstopProgress({ id, message: i18n.lang.my_cloud.loading_file });
   try {
@@ -125,12 +127,21 @@ export const openFile = async (file: IFile): Promise<OperationResult<Blob>> => {
     const checkRespResult = await checkResp(resp);
 
     if (checkRespResult.res) {
-      await beamFileHelper.readBeam(resp.data);
+      // The response may belong to a document replaced or edited during the download.
+      if (currentFileManager.getRevision() !== revision || !(await beamFileHelper.readBeam(resp.data))) {
+        cancelDiscardIntent();
+
+        return { data: null, res: false, shouldCloseModal: false };
+      }
+
       currentFileManager.setCloudFile(file);
+    } else {
+      cancelDiscardIntent();
     }
 
     return { ...checkRespResult, data: resp.data, shouldCloseModal: checkRespResult.res };
   } catch (e) {
+    cancelDiscardIntent();
     console.error(e);
     alertCaller.popUpError({ message: `Error: ${i18n.lang.my_cloud.action.open}` });
 

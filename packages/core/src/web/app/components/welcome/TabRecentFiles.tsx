@@ -50,7 +50,7 @@ const readRecentFile = async (filePath: string): Promise<RecentFile> => {
     // from the work area (a Promark UV file is not necessarily an inner engraving one)
     let innerEngraving = false;
 
-    const isBeam = filePath.endsWith('.beam');
+    const isBeam = filePath.toLowerCase().endsWith('.beam');
 
     if (isBeam) {
       try {
@@ -98,6 +98,7 @@ const TabRecentFiles = () => {
   const [selectedId, setSelectedId] = useState<null | string>(null);
   // false until the first pass over the list is done: an empty list is only "no files" after that
   const [isLoaded, setIsLoaded] = useState(false);
+  const scanVersion = useRef(0);
   const needUpdate = useRef(true);
   const isFirstLoad = useRef(true);
 
@@ -106,11 +107,13 @@ const TabRecentFiles = () => {
     setRecentFiles(files);
   }, []);
 
-  const getRecentFiles = async () => {
+  const getRecentFiles = useCallback(async () => {
     // A drive coming back (or going away) changes no stored path: compare what is on disk with the cards
     if (
       !needUpdate.current &&
-      recentFilesRef.current.some(({ status, uuid }) => (status === 'missing') === fileSystem.exists(uuid))
+      recentFilesRef.current.some(
+        ({ status, uuid }) => status === 'unavailable' || (status === 'missing') === fileSystem.exists(uuid),
+      )
     ) {
       needUpdate.current = true;
     }
@@ -119,11 +122,14 @@ const TabRecentFiles = () => {
 
     needUpdate.current = false;
 
+    const version = ++scanVersion.current;
     const filePaths = getStoredPaths();
     const fileInfos: RecentFile[] = [];
 
     for (const filePath of filePaths) {
       fileInfos.push(await readRecentFile(filePath));
+
+      if (version !== scanVersion.current) return;
 
       // Every file is read whole for its thumbnail: on the first pass show each card as it is ready,
       // not all of them after the last one. A later refresh swaps the list in one go instead.
@@ -132,7 +138,7 @@ const TabRecentFiles = () => {
     isFirstLoad.current = false;
     updateRecentFiles(keepStored(fileInfos));
     setIsLoaded(true);
-  };
+  }, [updateRecentFiles]);
 
   const onMissing = useCallback(
     (path: string) => {
@@ -183,10 +189,12 @@ const TabRecentFiles = () => {
     tabController.onFocused(getRecentFiles);
 
     return () => {
+      scanVersion.current += 1;
+      needUpdate.current = true;
       communicator.off(TabEvents.UpdateRecentFiles, onRecentFilesUpdate);
       tabController.offFocused(getRecentFiles);
     };
-  }, []);
+  }, [getRecentFiles]);
 
   return (
     <div>

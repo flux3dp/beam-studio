@@ -32,10 +32,12 @@ const mockSetCloudFile = jest.fn();
 const mockSetFileName = jest.fn();
 const mockSetCloudUUID = jest.fn();
 const mockGetPath = jest.fn();
+const mockGetRevision = jest.fn(() => 0);
 const mockIsCloudFile = jest.fn(() => false);
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({
   getPath: (...args: any[]) => mockGetPath(...args),
+  getRevision: () => mockGetRevision(),
   get isCloudFile() {
     return mockIsCloudFile();
   },
@@ -239,7 +241,28 @@ describe('helpers/api/cloudFile', () => {
   });
 
   describe('openFile', () => {
+    test('does not replace work edited during a cloud download', async () => {
+      mockGetRevision.mockReturnValueOnce(1).mockReturnValueOnce(2);
+      mockGet.mockResolvedValueOnce({ data: new Blob(['scene']), status: 200 });
+
+      expect((await openFile(mockFile)).res).toBe(false);
+      expect(mockReadBeam).not.toHaveBeenCalled();
+      expect(mockSetCloudFile).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledWith('open-cloud-file');
+    });
+
+    test('does not bind the cloud id after a rejected scene', async () => {
+      mockGet.mockResolvedValueOnce({ data: new Blob(['bad']), status: 200 });
+      mockReadBeam.mockResolvedValueOnce(false);
+
+      expect(await openFile(mockFile)).toEqual({ data: null, res: false, shouldCloseModal: false });
+      expect(mockSetCloudFile).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledWith('open-cloud-file');
+    });
+
     test('success reads beam, sets cloud file and returns data', async () => {
+      mockReadBeam.mockResolvedValueOnce(true);
+
       const blobData = new Blob(['beam-content']);
 
       mockGet.mockResolvedValueOnce({ data: blobData, status: 200 });

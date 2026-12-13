@@ -1,10 +1,9 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
-import { useDocumentStore } from '@core/app/stores/documentStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
-import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
 import beamFileHelper from '@core/helpers/beam-file-helper';
+import { applyProject } from '@core/helpers/file/applyProject';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { checkIsAtEditor } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
@@ -13,6 +12,7 @@ import { loadExampleFile } from '@core/helpers/menubar/exampleFiles';
 import { gunzip, isGzip, readBundledAsset, sha256Hex } from './assets';
 import { resolveLaunchRequest } from './catalog';
 import { loadAssembly } from './loadAssembly';
+import { prepareTemplateLayers } from './scoreLayers';
 import { getTemplateTitle } from './text';
 import type { AuthoredTemplate, TemplateLaunchRequest, TemplateVariant } from './types';
 
@@ -28,14 +28,18 @@ const showOpenFailed = (onRetry?: () => void) =>
  * Reads, checks and imports one listed variant. The bytes must be the ones the catalog records (and
  * QA signed off, for an approved variant); anything else leaves the document as it was.
  */
-const readAuthoredVariant = async (item: AuthoredTemplate, variant: TemplateVariant): Promise<void> => {
+const readAuthoredVariant = async (
+  item: AuthoredTemplate,
+  variant: TemplateVariant,
+  revision: number,
+): Promise<void> => {
   let data: ArrayBuffer;
 
   try {
     data = await readBundledAsset(variant.scene);
   } catch (error) {
     console.error('Failed to read the project template', variant.scene, error);
-    showOpenFailed(() => readAuthoredVariant(item, variant));
+    showOpenFailed(() => readAuthoredVariant(item, variant, revision));
 
     return;
   }
@@ -62,12 +66,10 @@ const readAuthoredVariant = async (item: AuthoredTemplate, variant: TemplateVari
     return;
   }
 
-  if (useDocumentStore.getState().workarea !== variant.workarea) changeWorkarea(variant.workarea);
+  let drawing: null | string = null;
 
-  if (variant.scene.endsWith('.beam')) {
-    await beamFileHelper.readBeam(new File([scene], variant.scene.split('/').pop()!));
-  } else {
-    let drawing = Buffer.from(scene).toString();
+  if (!variant.scene.endsWith('.beam')) {
+    drawing = Buffer.from(scene).toString();
 
     try {
       const { withAssembly } = await loadAssembly();
@@ -75,9 +77,21 @@ const readAuthoredVariant = async (item: AuthoredTemplate, variant: TemplateVari
       drawing = withAssembly(drawing, item.id, variant.checksum, getTemplateTitle(item));
     } catch (error) {
       console.warn('Template assembly unavailable', error);
-    }
 
-    await importBvgString(drawing);
+      if (/score/i.test(drawing)) drawing = new XMLSerializer().serializeToString(prepareTemplateLayers(drawing).root);
+    }
+  }
+
+  const result = await applyProject(revision, variant.workarea, () =>
+    drawing === null
+      ? beamFileHelper.readBeam(new File([scene], variant.scene.split('/').pop()!))
+      : importBvgString(drawing),
+  );
+
+  if (result !== 'loaded') {
+    if (result === 'failed') showOpenFailed();
+
+    return;
   }
 
   // a fresh, named local copy: no path, no cloud file, nothing to save until it is edited
@@ -110,5 +124,5 @@ export const openTemplateInCurrentTab = async (request: null | TemplateLaunchReq
 
   if (!(await toggleUnsavedChangedDialog())) return;
 
-  await readAuthoredVariant(entry.item, entry.variant);
+  await readAuthoredVariant(entry.item, entry.variant, currentFileManager.getRevision());
 };

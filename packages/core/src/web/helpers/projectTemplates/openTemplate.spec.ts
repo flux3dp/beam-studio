@@ -44,7 +44,9 @@ const mockResolveLaunchRequest = jest.fn();
 
 jest.mock('./catalog', () => ({ resolveLaunchRequest: (...args: unknown[]) => mockResolveLaunchRequest(...args) }));
 
-jest.mock('./loadAssembly', () => ({ loadAssembly: async () => jest.requireActual('./assembly') }));
+const mockLoadAssembly = jest.fn();
+
+jest.mock('./loadAssembly', () => ({ loadAssembly: () => mockLoadAssembly() }));
 
 const mockGunzip = jest.fn();
 const mockReadBundledAsset = jest.fn();
@@ -99,9 +101,50 @@ describe('openTemplateInCurrentTab', () => {
     jest.clearAllMocks();
     useDocumentStore.setState({ workarea: 'fbm1' });
     mockToggleUnsavedChangedDialog.mockResolvedValue(true);
+    mockImportBvgString.mockResolvedValue(true);
+    mockReadBeam.mockResolvedValue(true);
+    mockLoadAssembly.mockResolvedValue(jest.requireActual('./assembly'));
     mockReadBundledAsset.mockResolvedValue(new TextEncoder().encode('<svg></svg>').buffer);
     mockSha256Hex.mockResolvedValue('c0ffee');
     currentFileManager.setLocalFile('/Users/me/Documents/order.beam');
+  });
+
+  test('asks again when the receiving document is edited during a download', async () => {
+    mockResolveLaunchRequest.mockReturnValue(templateEntry);
+    mockToggleUnsavedChangedDialog.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    currentFileManager.setHasUnsavedChanges(true);
+    mockReadBundledAsset.mockImplementationOnce(async () => {
+      currentFileManager.setHasUnsavedChanges(true);
+
+      return new TextEncoder().encode('<svg/>').buffer;
+    });
+    await openTemplateInCurrentTab(templateRequest);
+    expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(2);
+    expect(mockImportBvgString).not.toHaveBeenCalled();
+    expect(mockChangeWorkarea).not.toHaveBeenCalled();
+    expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+  });
+
+  test.each(['beam', 'bvg'])('keeps the original identity and work area on a rejected %s', async (ext) => {
+    const unapply = jest.fn();
+
+    mockChangeWorkarea.mockReturnValueOnce({ unapply });
+    mockResolveLaunchRequest.mockReturnValue({ ...templateEntry, variant: { ...variant, scene: 'example.' + ext } });
+    mockImportBvgString.mockResolvedValue(false);
+    mockReadBeam.mockResolvedValue(false);
+    await openTemplateInCurrentTab(templateRequest);
+    expect(unapply).toHaveBeenCalledTimes(1);
+    expect(currentFileManager.getPath()).toBe('/Users/me/Documents/order.beam');
+  });
+
+  test('keeps Score Only when optional assembly data fails to load', async () => {
+    mockResolveLaunchRequest.mockReturnValue(templateEntry);
+    mockLoadAssembly.mockRejectedValueOnce(new Error('offline'));
+    mockReadBundledAsset.mockResolvedValueOnce(
+      new TextEncoder().encode('<svg><g class="layer"><title>Score</title></g></svg>').buffer,
+    );
+    await openTemplateInCurrentTab(templateRequest);
+    expect(mockImportBvgString).toHaveBeenCalledWith(expect.stringContaining('data-template-score="1"'));
   });
 
   test('an unknown or retired request fails closed with a message', async () => {

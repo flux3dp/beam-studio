@@ -3,6 +3,7 @@ import { cutAttribute, recipeSheets, recordRecipeKit } from '@core/helpers/gener
 
 import kits from './assemblies.json';
 import layouts from './assemblyLayouts.json';
+import { prepareTemplateLayers } from './scoreLayers';
 
 type KitId = keyof typeof kits;
 
@@ -18,13 +19,7 @@ export function withAssembly(scene: string, id: string, checksum: string, title:
 
   if (!layout && !/score/i.test(scene)) return scene;
 
-  const root = new DOMParser().parseFromString(scene, 'image/svg+xml').documentElement;
-  const layers = Array.from(root.querySelectorAll<SVGGElement>(':scope > g.layer'));
-  const operation = (layer: SVGGElement) => layer.querySelector('title')?.textContent?.split('@@')[0].trim();
-
-  for (const layer of layers) {
-    if (operation(layer)?.toLowerCase() === 'score') layer.setAttribute('data-template-score', '1');
-  }
+  const { layers, operation, root } = prepareTemplateLayers(scene);
 
   if (!layout) return new XMLSerializer().serializeToString(root);
 

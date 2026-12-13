@@ -113,7 +113,7 @@ describe('importBvg result', () => {
   it('passes the result of a .bvg open on', async () => {
     await expect(importBvg(new Blob(['<svg>']))).resolves.toBe(false);
 
-    expect(mockSetHasUnsavedChanges).toHaveBeenCalledWith(false);
+    expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
   });
 });
 

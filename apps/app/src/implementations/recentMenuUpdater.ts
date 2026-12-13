@@ -49,32 +49,38 @@ const openRecentFiles = async (
   const res = await toggleUnsavedChangedDialog();
 
   if (res) {
+    const revision = currentFileManager.getRevision();
+
     Alert.popUp({
       id: 'load-recent',
       message: i18n.lang.beambox.popup.loading_image,
     });
-    currentFileManager.setLocalFile(filePath);
-
-    if (shouldUpdate) updateRecentFiles(filePath);
-
     try {
+      const extension = filePath.split('.').pop()?.toLowerCase();
+
+      if (extension !== 'beam' && extension !== 'bvg') return;
+
+      const resp = await fetch(filePath.replaceAll('#', '%23'));
+
+      if (!resp.ok) throw new Error('Could not read the recent file');
+
+      const blob = await resp.blob();
+
+      if (currentFileManager.getRevision() !== revision) return;
+
       selectionManager.clearSelection();
 
-      const fetchPath = filePath.replaceAll('#', '%23');
+      const loaded = extension === 'beam' ? await BeamFileHelper.readBeam(blob as File) : await importBvg(blob);
 
-      if (filePath.endsWith('beam')) {
-        const resp = await fetch(fetchPath);
-        const blob = await resp.blob();
+      if (!loaded) return;
 
-        await BeamFileHelper.readBeam(blob as File);
-      } else if (filePath.endsWith('bvg')) {
-        const resp = await fetch(fetchPath);
-        const blob = await resp.blob();
-
-        importBvg(blob);
-      }
-
+      currentFileManager.setLocalFile(filePath);
       currentFileManager.setHasUnsavedChanges(false);
+
+      if (shouldUpdate) updateRecentFiles(filePath);
+    } catch (error) {
+      console.error('Opening a recent project failed', error);
+      Alert.popUp({ message: i18n.lang.project_templates.open_failed, type: AlertConstants.SHOW_POPUP_ERROR });
     } finally {
       Alert.popById('load-recent');
     }

@@ -349,18 +349,15 @@ const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<
 
 /** Open a .bvg; resolves whether its scene was applied */
 const importBvg = async (file: Blob): Promise<boolean> => {
-  const isApplied = await new Promise<boolean>((resolve) => {
+  const text = await new Promise<null | string>((resolve) => {
     const reader = new FileReader();
 
-    reader.onloadend = async (evt) => {
-      const str = evt.target?.result;
-
-      resolve(await importBvgString(str as string));
-    };
+    reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
     reader.readAsText(file);
   });
+  const isApplied = text !== null && (await importBvgString(text));
 
-  currentFileManager.setHasUnsavedChanges(false);
+  if (isApplied) currentFileManager.setHasUnsavedChanges(false);
 
   return isApplied;
 };

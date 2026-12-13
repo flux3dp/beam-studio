@@ -654,6 +654,9 @@ const readBlocks = async (
     const svgString = buf.toString('utf-8', currentOffset, currentOffset + value);
 
     result.isSvgApplied = await importBvgString(svgString, { parentCmd: command });
+
+    if (!result.isSvgApplied) return -1;
+
     currentOffset += value;
   } else if (blockType === 2) {
     // image source
@@ -751,6 +754,35 @@ const readBeam = async (file: File): Promise<boolean> => {
   }
 };
 
+// Walk block boundaries before applying the SVG. A zero inside a thumbnail or mesh is
+// not the terminator. Skip length-prefixed extensions without decoding their payloads.
+const hasCompleteBlocks = (buf: Buffer): boolean => {
+  if (buf.length < 7 || buf.toString('utf8', 0, 4) !== 'Beam') return false;
+
+  try {
+    const header = readVInt(buf, 5);
+    let offset = header.offset + header.value;
+    let hasSvg = false;
+
+    while (offset < buf.length) {
+      const type = buf.readUInt8(offset++);
+
+      if (type === 0) return hasSvg && offset === buf.length;
+
+      const length = readVInt(buf, offset);
+
+      if (type === 1 && length.value > 0) hasSvg = true;
+
+      offset = length.offset + length.value;
+    }
+  } catch {
+    // A VINT was cut short.
+    return false;
+  }
+
+  return false;
+};
+
 const readBeamContent = async (file: File): Promise<boolean> => {
   const data = await new Promise<ArrayBuffer>((resolve) => {
     const fr = new FileReader();
@@ -761,6 +793,8 @@ const readBeamContent = async (file: File): Promise<boolean> => {
     fr.readAsArrayBuffer(file);
   });
   const buf = Buffer.from(data);
+
+  if (!hasCompleteBlocks(buf)) return false;
 
   let offset = 0;
   const signatureBuffer = buf.subarray(offset, 5);
@@ -790,6 +824,8 @@ const readBeamContent = async (file: File): Promise<boolean> => {
   while (offset > 0) {
     offset = await readBlocks(buf, offset, command, stlObjects, pointCloudObjects, result);
   }
+
+  if (!result.isSvgApplied) return false;
 
   const photoObjects = readPhotoPlaneObjects();
 

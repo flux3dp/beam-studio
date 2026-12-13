@@ -161,6 +161,8 @@ describe('beam-file-helper point cloud block', () => {
       image.setAttribute(POINT_CLOUD_ATTR.marker, '1');
       image.setAttribute('data-stl-transform', JSON.stringify(transform));
       document.getElementById('svgcontent')!.appendChild(image);
+
+      return true;
     });
 
     const beam = beamFileHelper.generateBeamBuffer('<svg/>', {}, undefined, {}, { photo: pointCloud });
@@ -227,6 +229,8 @@ describe('beam-file-helper point cloud block', () => {
       image.setAttribute(PHOTO_TO_3D_ATTR.marker, '1');
       image.setAttribute('data-stl-transform', JSON.stringify(transform));
       document.getElementById('svgcontent')!.appendChild(image);
+
+      return true;
     });
     document.body.innerHTML = '<svg id="svgcontent"></svg>';
     await beamFileHelper.readBeam(new File([beam], 'relief.beam'));
@@ -239,6 +243,8 @@ describe('beam-file-helper point cloud block', () => {
   test('does not materialize binary 3D data after the SVG projections were downgraded to 2D', async () => {
     mockImportBvgString.mockImplementation(async () => {
       document.body.innerHTML = '<svg id="svgcontent"><rect id="mesh" fill="none" /></svg>';
+
+      return true;
     });
 
     const pointCloud = encodePointCloud(new Float32Array([0, 0, 0]));
@@ -260,6 +266,7 @@ describe('beam-file-helper point cloud block', () => {
 describe('beam-file-helper generateSvgOnlyBeamBuffer', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockImportBvgString.mockResolvedValue(true);
   });
 
   test('writes only the svg, empty image source and misc blocks, and reads back the svg', async () => {
@@ -329,5 +336,33 @@ describe('beam-file-helper readBeam result', () => {
       beamFileHelper.readBeam(new File([beamFileHelper.generateSvgOnlyBeamBuffer(svgString)], 'card.beam')),
     ).resolves.toBe(false);
     expect(isCapturePaused()).toBe(false);
+    expect(mockSyncStlObjectsWithDom).not.toHaveBeenCalled();
+    expect(mockLoadCurveData).not.toHaveBeenCalled();
   });
+});
+
+test('rejects a .beam interrupted at a 0 byte inside its thumbnail', async () => {
+  jest.clearAllMocks();
+  mockImportBvgString.mockResolvedValue(true);
+
+  const svg = '<svg id="svgcontent"></svg>';
+
+  document.body.innerHTML = svg;
+
+  const beam = beamFileHelper.generateBeamBuffer(
+    svg,
+    {},
+    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13]).buffer,
+  );
+  const cut = beam.indexOf(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0])) + 9;
+
+  expect(cut).toBeGreaterThan(9);
+
+  const part = beam.subarray(0, cut);
+
+  expect(part[part.length - 1]).toBe(0);
+
+  const ok = await beamFileHelper.readBeam(new File([part], 'interrupted.beam'));
+
+  expect([ok, mockImportBvgString.mock.calls.length, mockLoadCurveData.mock.calls.length]).toEqual([false, 0, 0]);
 });

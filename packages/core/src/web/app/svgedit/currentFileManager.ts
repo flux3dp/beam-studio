@@ -17,6 +17,11 @@ class CurrentFileManager {
   private name: null | string = null;
   private path: null | string = null;
   private hasUnsavedChanges = false;
+  // A slow open may outlive the document the user agreed to replace. Count repeated edits
+  // even when the dirty flag was already true.
+  private revision = 0;
+
+  getRevision = (): number => this.revision;
 
   getName = (): null | string => this.name;
 
@@ -29,6 +34,7 @@ class CurrentFileManager {
   };
 
   setHasUnsavedChanges = (val: boolean, shouldClearTimeEst = true) => {
+    this.revision += 1;
     this.hasUnsavedChanges = val;
 
     // a changed document is no longer an untouched blank one (clearing the flag never restores it)
@@ -60,6 +66,7 @@ class CurrentFileManager {
     const { clearPath = false, extractFromPath = false } = opts;
     const name = extractFromPath ? this.extractFileName(fileName) : fileName;
 
+    this.revision += 1;
     this.name = name;
     // a named document (opened, saved, renamed) is no longer a fresh blank one
     retireFreshDocument();
@@ -72,6 +79,7 @@ class CurrentFileManager {
   setLocalFile = (filepath: string) => {
     const fileName = this.extractFileName(filepath);
 
+    this.revision += 1;
     this.name = fileName;
     this.path = filepath;
     this.isCloudFile = false;
@@ -83,6 +91,7 @@ class CurrentFileManager {
   setCloudFile = (file: IFile) => {
     // the cloud document has replaced whatever was open (web drafts follow the document generation)
     notifyDocumentReplaced();
+    this.revision += 1;
     this.name = file.name;
     this.path = file.uuid;
     this.isCloudFile = true;
@@ -92,6 +101,7 @@ class CurrentFileManager {
   };
 
   setCloudUUID = (uuid: null | string) => {
+    this.revision += 1;
     this.path = uuid;
     this.isCloudFile = !!uuid;
     // update cloud icon

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 const mockFetch = jest.fn().mockResolvedValue({ blob: async () => 'mockBlob' });
 
@@ -84,6 +84,43 @@ describe('test TabRecentFiles', () => {
     mockReadBvgFileInfo.mockResolvedValue({});
   });
 
+  it('newly restored file permissions should let its card reopen on focus', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    mockGet.mockReturnValue(['a.beam']);
+    mockFetch.mockRejectedValueOnce(new Error('EACCES'));
+
+    const { container } = render(<TabRecentFiles />);
+
+    await waitFor(() => expect(container.querySelector('mock-grid-file')).toHaveAttribute('status', 'unavailable'));
+    await act(async () => await mockOnFocused.mock.calls[0][0]());
+    expect(container.querySelector('mock-grid-file')).toHaveAttribute('status', 'ok');
+    log.mockRestore();
+  });
+  it('a slow older scan cannot drop a more recent card', async () => {
+    let finish!: () => void;
+    let paths = ['a.beam'];
+
+    mockGet.mockImplementation(() => paths);
+    mockFetch.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ blob: async () => 'slow' });
+        }),
+    );
+
+    const { container } = render(<TabRecentFiles />);
+
+    paths = ['b.beam', 'a.beam'];
+    mockCommunicator[TabEvents.UpdateRecentFiles]({});
+    await act(async () => await mockOnFocused.mock.calls[0][0]());
+    expect(container.querySelectorAll('mock-grid-file')).toHaveLength(2);
+    await act(async () => {
+      finish();
+    });
+    await act(async () => await mockOnFocused.mock.calls[0][0]());
+    expect(Array.from(container.querySelectorAll('mock-grid-file'), (el) => el.getAttribute('uuid'))).toEqual(paths);
+  });
   it('should keep cards for files that are missing, unreadable or without a preview', async () => {
     jest.spyOn(console, 'error').mockImplementation(() => {});
     mockGet.mockReturnValue(['gone.beam', 'broken.beam', 'plain.beam', 'fine.beam']);

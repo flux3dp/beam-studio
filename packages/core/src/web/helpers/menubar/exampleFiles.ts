@@ -7,10 +7,10 @@ import { LaserType, promarkExampleParams } from '@core/app/constants/promark-con
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
-import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
 import beamFileHelper from '@core/helpers/beam-file-helper';
 import { getPromarkInfo } from '@core/helpers/device/promark/promark-info';
+import { applyProject } from '@core/helpers/file/applyProject';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { checkIsAtEditor, isAtPage } from '@core/helpers/hashHelper';
@@ -101,7 +101,12 @@ const applyPromarkExampleParams = () => {
 export const getExampleFileUrl = (path: string): string =>
   isWeb() ? `https://beam-studio-web.s3.ap-northeast-1.amazonaws.com/${path}` : path;
 
-const downloadExampleFile = (key: ExampleFileKey, path: string, workarea?: WorkAreaModel): void => {
+const downloadExampleFile = (
+  key: ExampleFileKey,
+  path: string,
+  workarea: undefined | WorkAreaModel,
+  revision: number,
+): void => {
   const oReq = new XMLHttpRequest();
 
   // Retry downloads the same file again; the unsaved-changes question was already answered
@@ -109,7 +114,7 @@ const downloadExampleFile = (key: ExampleFileKey, path: string, workarea?: WorkA
     alertCaller.popUp({
       buttonType: alertConstants.RETRY_CANCEL,
       message: i18n.lang.message.example_download_failed,
-      onRetry: () => downloadExampleFile(key, path, workarea),
+      onRetry: () => downloadExampleFile(key, path, workarea, revision),
     });
   };
 
@@ -127,24 +132,26 @@ const downloadExampleFile = (key: ExampleFileKey, path: string, workarea?: WorkA
 
     const resp = oReq.response;
 
-    // Opened for another model (project templates): the document takes that work area once the
-    // bytes are here, so a failed download leaves it as it was
-    if (workarea && useDocumentStore.getState().workarea !== workarea) changeWorkarea(workarea);
+    let drawing: null | string = null;
 
-    if (path.endsWith('.beam')) {
-      // .beam is a binary scene bundle (used for examples that embed raster images).
-      await beamFileHelper.readBeam(new File([resp], path.split('/').pop()!));
-    } else {
-      const buf = Buffer.from(await new Response(resp).arrayBuffer());
-      let string = buf.toString();
+    if (!path.endsWith('.beam')) {
+      drawing = Buffer.from(await new Response(resp).arrayBuffer()).toString();
 
       if (i18n.getActiveLang() !== 'en') {
-        const LANG = i18n.lang.beambox.right_panel.layer_panel;
+        const labels = i18n.lang.beambox.right_panel.layer_panel;
 
-        string = string.replace(/Engraving/g, LANG.layer_engraving).replace(/Cutting/g, LANG.layer_cutting);
+        drawing = drawing.replace(/Engraving/g, labels.layer_engraving).replace(/Cutting/g, labels.layer_cutting);
       }
+    }
 
-      await importBvgString(string);
+    const result = await applyProject(revision, workarea, () =>
+      drawing === null ? beamFileHelper.readBeam(new File([resp], path.split('/').pop()!)) : importBvgString(drawing),
+    );
+
+    if (result !== 'loaded') {
+      if (result === 'failed') handleFailure();
+
+      return;
     }
 
     if (promarkEngravingExampleKeys.includes(key)) {
@@ -189,5 +196,5 @@ export const loadExampleFile = async (key: ExampleFileKey, { workarea }: { worka
     return;
   }
 
-  downloadExampleFile(key, path, workarea);
+  downloadExampleFile(key, path, workarea, currentFileManager.getRevision());
 };

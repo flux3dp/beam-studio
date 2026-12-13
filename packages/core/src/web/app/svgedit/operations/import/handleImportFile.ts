@@ -127,16 +127,13 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
 
   switch (fileType) {
     case 'bvg':
-      isSceneLoaded = await importBvg(file);
-      Progress.popById('loading_image');
-      break;
     case 'beam':
-      // awaited, so the document's identity and clean state are set after the scene is complete
       try {
-        isSceneLoaded = await BeamFileHelper.readBeam(file);
+        isSceneLoaded = fileType === 'beam' ? await BeamFileHelper.readBeam(file) : await importBvg(file);
       } catch (error) {
-        console.error('Failed to read the .beam file', error);
-        Progress.popById('loading_image');
+        console.error('Failed to read the project', error);
+      } finally {
+        if (!isSceneLoaded || fileType === 'bvg') Progress.popById('loading_image');
       }
       break;
     case 'svg': {
@@ -202,7 +199,11 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
     case 'bvg':
     case 'beam':
       // a failed load did not replace the document: an earlier Don't Save does not retire its draft
-      if (!isSceneLoaded) cancelDiscardIntent();
+      if (!isSceneLoaded) {
+        cancelDiscardIntent();
+
+        return;
+      }
 
       if (path) {
         currentFileManager.setLocalFile(path);
@@ -216,7 +217,7 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
       currentFileManager.setHasUnsavedChanges(false);
 
       // web: a completed local open becomes a reopenable browser copy (when the user keeps them)
-      if (isSceneLoaded && !path) {
+      if (!path) {
         recordLocalOpen({ file, isBvg: fileType === 'bvg', name: currentFileManager.getName() ?? '' }).catch((error) =>
           console.warn('Failed to keep a browser copy of the opened file', error),
         );

@@ -234,6 +234,8 @@ describe('handleImportFile', () => {
     });
 
     it('keeps a failed load out of the browser copies', async () => {
+      currentFileManager.setCloudFile({ name: 'Original', uuid: 'cloud-id' } as IFile);
+      currentFileManager.setHasUnsavedChanges(true);
       mockReadBeam.mockResolvedValueOnce(false);
       await handleImportFile(makeFile('broken.beam'));
 
@@ -243,6 +245,9 @@ describe('handleImportFile', () => {
       mockImportBvg.mockResolvedValueOnce(false);
       await handleImportFile(makeFile('broken.bvg'));
 
+      expect(currentFileManager.getPath()).toBe('cloud-id');
+      expect(currentFileManager.getName()).toBe('Original');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
       expect(mockRecordLocalOpen).not.toHaveBeenCalled();
       // a thrown read still closes the spinner
       expect(mockPopById).toHaveBeenCalledWith('loading_image');

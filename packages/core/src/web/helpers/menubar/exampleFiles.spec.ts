@@ -77,6 +77,7 @@ describe('loadExampleFile', () => {
     MockXhr.instances = [];
     window.XMLHttpRequest = MockXhr as any;
     mockToggleUnsavedChangedDialog.mockResolvedValue(true);
+    mockImportBvgString.mockResolvedValue(true);
     currentFileManager.setLocalFile('/Users/me/Documents/previous.beam');
     jest.clearAllMocks();
   });
@@ -125,6 +126,23 @@ describe('loadExampleFile', () => {
     expect(mockClear).not.toHaveBeenCalled();
     expect(currentFileManager.getName()).toBe('previous');
     expect(currentFileManager.getPath()).toBe('/Users/me/Documents/previous.beam');
+  });
+
+  it('keeps the current file when an example download completes but its scene is rejected', async () => {
+    mockImportBvgString.mockResolvedValueOnce(false);
+    await loadExampleFile('IMPORT_EXAMPLE');
+    await MockXhr.instances[0].onload!();
+
+    expect(mockClear).not.toHaveBeenCalled();
+    expect(currentFileManager.getPath()).toBe('/Users/me/Documents/previous.beam');
+  });
+
+  it('ignores a stale download after a new clean document has opened', async () => {
+    await loadExampleFile('IMPORT_EXAMPLE');
+    currentFileManager.clear();
+    await MockXhr.instances[0].onload!();
+    expect(mockImportBvgString).not.toHaveBeenCalled();
+    expect(currentFileManager.getName()).toBeNull();
   });
 
   it('opens the example as a new document named after its menu item', async () => {
