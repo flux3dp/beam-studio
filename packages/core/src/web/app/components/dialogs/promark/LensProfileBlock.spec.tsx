@@ -10,7 +10,7 @@ const mockOnChange = jest.fn();
 const mockOnSetDefault = jest.fn();
 const mockOnUseCloud = jest.fn();
 
-const uvInfo = { laserType: LaserType.UV, watt: 5 };
+const uvInfo = { laserType: LaserType.UV, watt: 5 } as const;
 
 const renderBlock = (props: Partial<React.ComponentProps<typeof LensProfileBlock>> = {}) =>
   render(

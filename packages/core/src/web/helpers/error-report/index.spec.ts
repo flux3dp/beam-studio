@@ -30,7 +30,7 @@ const mockAppend = jest.fn();
 
 jest.mock('@core/helpers/logger', () => () => ({ append: (...args: any[]) => mockAppend(...args) }));
 
-import { __setMockOS } from '@core/helpers/getOS';
+import { __setMockOS } from '@mocks/@core/helpers/getOS';
 
 import { ERROR_REPORT_ENDPOINT, MAX_BUG_REPORT_LENGTH, uploadErrorReport } from './index';
 

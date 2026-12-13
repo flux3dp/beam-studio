@@ -114,7 +114,7 @@ describe('registerCanvasShortcuts', () => {
   });
 
   test('nothing fires outside the draw mode', () => {
-    mockGetState.mockReturnValue({ mode: CanvasMode.Preview, toggleDrawerMode: mockToggleDrawerMode });
+    mockGetState.mockReturnValue({ mode: CanvasMode.PathPreview, toggleDrawerMode: mockToggleDrawerMode });
 
     handlers.m();
     handlers.v();

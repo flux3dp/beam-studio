@@ -1,6 +1,8 @@
 import React from 'react';
 import { render } from '@testing-library/react';
 
+import type { IAlert } from '@core/interfaces/IAlert';
+
 const mockGetUploadBlock = jest.fn();
 const mockUploadErrorReport = jest.fn();
 
@@ -37,7 +39,7 @@ jest.mock('@core/helpers/logger', () => () => ({ append: (...args: any[]) => moc
 
 import { withErrorReportConsent } from './consent';
 
-const alert = () => ({ buttonType: 'RETRY_CANCEL', message: '#802 backend down', onRetry: jest.fn() });
+const alert = (): IAlert => ({ buttonType: 'RETRY_CANCEL', message: '#802 backend down', onRetry: jest.fn() });
 const options = { errorCode: '#802' };
 
 describe('withErrorReportConsent', () => {

@@ -46,8 +46,8 @@ const mockParams = {
     [0, 1, 0],
     [0, 0, 1],
   ],
-  rvec: [0, 0, 0],
-  tvec: [0, 0, 0],
+  rvec: [[0, 0, 0]],
+  tvec: [[0, 0, 0]],
 };
 
 const mockCreateObjectURL = jest.fn();

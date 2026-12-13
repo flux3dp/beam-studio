@@ -43,10 +43,8 @@ describe('test MonitorControl', () => {
             isFramingTask={false}
             isOnPlaying={false}
             isPromark={false}
-            setEstimateTaskTime={jest.fn()}
             setIsFramingTask={jest.fn()}
             setIsOnPlaying={jest.fn()}
-            setUseEstTime={jest.fn()}
           />
         </MonitorContext>,
       );
@@ -73,10 +71,8 @@ describe('test MonitorControl', () => {
             isFramingTask={false}
             isOnPlaying={false}
             isPromark={false}
-            setEstimateTaskTime={jest.fn()}
             setIsFramingTask={jest.fn()}
             setIsOnPlaying={jest.fn()}
-            setUseEstTime={jest.fn()}
           />
         </MonitorContext>,
       );
@@ -101,10 +97,8 @@ describe('test MonitorControl', () => {
             isFramingTask={false}
             isOnPlaying={false}
             isPromark={false}
-            setEstimateTaskTime={jest.fn()}
             setIsFramingTask={jest.fn()}
             setIsOnPlaying={jest.fn()}
-            setUseEstTime={jest.fn()}
           />
         </MonitorContext>,
       );
@@ -128,10 +122,8 @@ describe('test MonitorControl', () => {
             isFramingTask={false}
             isOnPlaying={false}
             isPromark={false}
-            setEstimateTaskTime={jest.fn()}
             setIsFramingTask={jest.fn()}
             setIsOnPlaying={jest.fn()}
-            setUseEstTime={jest.fn()}
           />
         </MonitorContext>,
       );
@@ -160,10 +152,8 @@ describe('test MonitorControl', () => {
             isFramingTask={false}
             isOnPlaying={false}
             isPromark={false}
-            setEstimateTaskTime={jest.fn()}
             setIsFramingTask={jest.fn()}
             setIsOnPlaying={jest.fn()}
-            setUseEstTime={jest.fn()}
           />
         </MonitorContext>,
       );
@@ -190,10 +180,8 @@ describe('test MonitorControl', () => {
             isFramingTask={false}
             isOnPlaying={false}
             isPromark={false}
-            setEstimateTaskTime={jest.fn()}
             setIsFramingTask={jest.fn()}
             setIsOnPlaying={jest.fn()}
-            setUseEstTime={jest.fn()}
           />
         </MonitorContext>,
       );
@@ -218,10 +206,8 @@ describe('test MonitorControl', () => {
             isFramingTask={false}
             isOnPlaying={false}
             isPromark={false}
-            setEstimateTaskTime={jest.fn()}
             setIsFramingTask={jest.fn()}
             setIsOnPlaying={jest.fn()}
-            setUseEstTime={jest.fn()}
           />
         </MonitorContext>,
       );
@@ -245,10 +231,8 @@ describe('test MonitorControl', () => {
             isFramingTask={false}
             isOnPlaying={false}
             isPromark={false}
-            setEstimateTaskTime={jest.fn()}
             setIsFramingTask={jest.fn()}
             setIsOnPlaying={jest.fn()}
-            setUseEstTime={jest.fn()}
           />
         </MonitorContext>,
       );
@@ -275,10 +259,8 @@ describe('test MonitorControl', () => {
           isFramingTask={false}
           isOnPlaying={false}
           isPromark={false}
-          setEstimateTaskTime={jest.fn()}
           setIsFramingTask={jest.fn()}
           setIsOnPlaying={jest.fn()}
-          setUseEstTime={jest.fn()}
         />
       </MonitorContext>,
     );
@@ -307,10 +289,8 @@ describe('test MonitorControl', () => {
           isFramingTask={false}
           isOnPlaying={false}
           isPromark={false}
-          setEstimateTaskTime={jest.fn()}
           setIsFramingTask={jest.fn()}
           setIsOnPlaying={jest.fn()}
-          setUseEstTime={jest.fn()}
         />
       </MonitorContext>,
     );

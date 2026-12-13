@@ -8,7 +8,7 @@ import { crc32 } from './crc32';
 
 const encoder = new TextEncoder();
 
-const u32 = (value: number): Uint8Array => {
+const u32 = (value: number): Uint8Array<ArrayBuffer> => {
   const bytes = new Uint8Array(4);
 
   new DataView(bytes.buffer).setUint32(0, value, true);
@@ -16,7 +16,7 @@ const u32 = (value: number): Uint8Array => {
   return bytes;
 };
 
-const concat = (...parts: Uint8Array[]): Uint8Array => {
+const concat = (...parts: Uint8Array[]): Uint8Array<ArrayBuffer> => {
   const out = new Uint8Array(parts.reduce((sum, p) => sum + p.length, 0));
   let offset = 0;
 
@@ -45,10 +45,15 @@ const readFile = (bytes: Uint8Array) => {
   const view = new DataView(bytes.buffer, bytes.byteOffset);
   const length = view.getUint32(12, true);
   const json = bytes.subarray(16, 16 + length);
+  const metadata: unknown = JSON.parse(new TextDecoder().decode(json));
+
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    throw new Error('Expected a FILE metadata object');
+  }
 
   return {
     crcMatches: view.getUint32(16 + length, true) === crc32(json),
-    metadata: JSON.parse(new TextDecoder().decode(json)),
+    metadata,
     rest: bytes.subarray(20 + length),
     tag: new TextDecoder().decode(bytes.subarray(8, 12)),
   };

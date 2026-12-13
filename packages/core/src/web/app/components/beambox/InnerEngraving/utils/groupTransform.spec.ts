@@ -9,6 +9,7 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
   addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
 }));
 
+import type { EngravableBox } from './engravable';
 import type { GroupDelta } from './groupTransform';
 import {
   applyGroupTransform,
@@ -209,11 +210,13 @@ describe('applyGroupTransform', () => {
 
 describe('placing the selection in the engravable area', () => {
   const storedObjects = () => Object.values(useStlStore.getState().objects);
-  const box = {
-    center: [500, 400, 300] as [number, number, number],
+  const box: EngravableBox = {
+    center: [500, 400, 300],
     depth: 200,
     height: 100,
     isValid: true,
+    max: [650, 500, 350],
+    min: [350, 300, 250],
     width: 300,
   };
 

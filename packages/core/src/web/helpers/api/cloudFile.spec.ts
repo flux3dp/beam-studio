@@ -1,4 +1,6 @@
 import type { IFile } from '@core/interfaces/IMyCloud';
+import { axiosFluxId } from '@mocks/@core/helpers/api/flux-id';
+import { __setMockOS } from '@mocks/@core/helpers/getOS';
 
 const mockPopUpError = jest.fn();
 const mockPopUp = jest.fn();
@@ -56,34 +58,16 @@ jest.mock('@core/helpers/fileImportHelper', () => ({
   setFileInAnotherTab: (...args: any[]) => mockSetFileInAnotherTab(...args),
 }));
 
-const mockGetOS = jest.fn(() => 'MacOS');
-
-jest.mock('@core/helpers/getOS', () => ({
-  getOS: (...args: any[]) => mockGetOS(...args),
-}));
-
 const mockWriteFileDialog = jest.fn();
 
 jest.mock('@core/implementations/dialog', () => ({
   writeFileDialog: (...args: any[]) => mockWriteFileDialog(...args),
 }));
 
-// Transport: inline-mock flux-id to avoid pulling in the heavy real module chain
-// (device-master -> p-queue ESM). This overrides the central __mocks__, which the
-// unit-test skill (§Pattern 10) permits for API-transport tests.
-const mockGet = jest.fn();
-const mockPut = jest.fn();
-const mockDelete = jest.fn();
-const mockGetDefaultHeader = jest.fn(() => undefined);
+// cloudFile imports flux-id by its relative path, so point it at the shared API mock.
+jest.mock('./flux-id', () => jest.requireActual('@mocks/@core/helpers/api/flux-id'));
 
-jest.mock('./flux-id', () => ({
-  axiosFluxId: {
-    delete: (...args: any[]) => mockDelete(...args),
-    get: (...args: any[]) => mockGet(...args),
-    put: (...args: any[]) => mockPut(...args),
-  },
-  getDefaultHeader: (...args: any[]) => mockGetDefaultHeader(...args),
-}));
+const { delete: mockDelete, get: mockGet, put: mockPut } = axiosFluxId;
 
 import {
   checkResp,
@@ -95,6 +79,7 @@ import {
   openFileInAnotherTab,
   renameFile,
 } from './cloudFile';
+import { getDefaultHeader } from './flux-id';
 // The central i18n mock resolves to the real en.ts, so referencing keys from it keeps
 // assertions pinned to "the right lang key was used" without breaking on copy edits.
 import langEn from '@core/app/lang/en';
@@ -112,8 +97,9 @@ const mockFile: IFile = {
 describe('helpers/api/cloudFile', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    __setMockOS('MacOS');
     mockIsCloudFile.mockReturnValue(false);
-    mockGetDefaultHeader.mockReturnValue({ 'X-CSRFToken': 'token' });
+    jest.mocked(getDefaultHeader).mockReturnValue({ 'X-CSRFToken': 'token' });
     mockOpenNonstopProgress.mockResolvedValue(undefined);
   });
 
@@ -348,8 +334,6 @@ describe('helpers/api/cloudFile', () => {
 
   describe('downloadFile', () => {
     test('success writes file dialog with beam extension (MacOS naming)', async () => {
-      mockGetOS.mockReturnValue('MacOS');
-
       const content = new Blob(['data']);
 
       mockGet.mockResolvedValueOnce({ data: content, status: 200 });
@@ -374,7 +358,7 @@ describe('helpers/api/cloudFile', () => {
     });
 
     test('Linux appends .beam to default file name', async () => {
-      mockGetOS.mockReturnValue('Linux');
+      __setMockOS('Linux');
       mockGet.mockResolvedValueOnce({ data: new Blob(['data']), status: 200 });
 
       await downloadFile(mockFile);

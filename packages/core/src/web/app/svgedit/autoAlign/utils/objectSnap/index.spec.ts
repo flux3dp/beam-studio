@@ -23,8 +23,8 @@ describe('wrapDeg', () => {
 });
 
 describe('getRotationCandidates', () => {
-  const angles = (rect: ReturnType<typeof rect>) =>
-    getRotationCandidates(rect)
+  const angles = (rectangle: ReturnType<typeof rect>) =>
+    getRotationCandidates(rectangle)
       .map((c) => Math.round(c.angle * 10) / 10)
       .sort((a, b) => a - b);
 

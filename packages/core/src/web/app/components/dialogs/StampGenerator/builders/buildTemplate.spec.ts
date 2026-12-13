@@ -12,6 +12,12 @@ const parse = (id: string, override: Partial<StampTemplate> = {}) => {
   return parseTemplate(project, { ...template, ...override });
 };
 
+const outlineArea = (outline: paper.PathItem) => {
+  if (!(outline instanceof paper.Path)) throw new Error('Expected a single border outline');
+
+  return Math.abs(outline.area);
+};
+
 // A dashed ring (three dash segments as one compound frame) under an explicit cut circle.
 const DASHED_WITH_CUT = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 150">
 <path d="M5 75A70 70 0 1 1 145 75A70 70 0 1 1 5 75Z" stroke="#722ED1" fill="none"/>
@@ -38,7 +44,7 @@ describe('parseTemplate', () => {
     expect(outline.bounds.width).toBeCloseTo(100, 3);
     expect(outline.bounds.center.x).toBeCloseTo(75, 3);
     expect(outline.bounds.center.y).toBeCloseTo(75, 3);
-    expect(Math.abs(outline.area)).toBeCloseTo(roundedRectArea(100, 10), 0);
+    expect(outlineArea(outline)).toBeCloseTo(roundedRectArea(100, 10), 0);
   });
 
   it('uses an explicit cut path as the outline and keeps the dashes as frames', () => {
@@ -58,7 +64,7 @@ describe('parseTemplate', () => {
     expect(frames).toHaveLength(2);
     expect(outline.bounds.width).toBeCloseTo(142.72, 3);
     // paper draws ellipses as 4 béziers, 0.03% off a true circle.
-    expect(Math.abs(outline.area) / (Math.PI * 71.36 ** 2)).toBeCloseTo(1, 3);
+    expect(outlineArea(outline) / (Math.PI * 71.36 ** 2)).toBeCloseTo(1, 3);
   });
 
   it('uses an ellipse as the outline of an oval border template', () => {
@@ -67,6 +73,6 @@ describe('parseTemplate', () => {
     expect(frames).toHaveLength(2);
     expect(outline.bounds.width).toBeCloseTo(142.4, 3);
     expect(outline.bounds.height).toBeCloseTo(94.14, 3);
-    expect(Math.abs(outline.area) / (Math.PI * 71.2 * 47.07)).toBeCloseTo(1, 3);
+    expect(outlineArea(outline) / (Math.PI * 71.2 * 47.07)).toBeCloseTo(1, 3);
   });
 });

@@ -8,6 +8,12 @@ import { parseTemplate } from './buildTemplate';
 jest.mock('./buildText', () => ({ buildTextPaths: jest.fn() }));
 jest.mock('./buildElement', () => ({ buildElementPaths: jest.fn().mockResolvedValue({}) }));
 
+const absoluteArea = (item: paper.PathItem) => {
+  if (!(item instanceof paper.Path || item instanceof paper.CompoundPath)) throw new Error('Expected a path');
+
+  return Math.abs(item.area);
+};
+
 const square = (side: number, center = 50) =>
   new paper.Path.Rectangle(new paper.Point(center - side / 2, center - side / 2), new paper.Size(side, side));
 
@@ -30,7 +36,7 @@ describe('invertFace', () => {
 
     const face = invertFace(outline, [frame, glyph]);
 
-    expect(Math.abs(face.area)).toBeCloseTo(100 * 100 - 1500 - 300, 3);
+    expect(absoluteArea(face)).toBeCloseTo(100 * 100 - 1500 - 300, 3);
     // The engraved items were consumed into the face.
     expect(frame.parent).toBeNull();
     expect(glyph.parent).toBeNull();
@@ -43,7 +49,7 @@ describe('invertFace', () => {
     const cut = (outer.children as paper.Path[])
       .reduce((a, b) => (Math.abs(b.area) > Math.abs(a.area) ? b : a))
       .clone({ insert: false });
-    const engravedArea = parsed.frames.reduce((sum, f) => sum + Math.abs(f.area), 0);
+    const engravedArea = parsed.frames.reduce((sum, f) => sum + absoluteArea(f), 0);
 
     const face = invertFace(
       cut,
@@ -51,9 +57,9 @@ describe('invertFace', () => {
     );
 
     // outline minus the ring band minus both thin arcs
-    expect(Math.abs(face.area)).toBeCloseTo(Math.abs(cut.area) - engravedArea, 2);
+    expect(absoluteArea(face)).toBeCloseTo(Math.abs(cut.area) - engravedArea, 2);
     // ring inner edge (now the boundary) + the two arcs; the coincident outer edge was dropped
-    expect((face as paper.CompoundPath).children).toHaveLength(parsed.frames.length);
+    expect(face.children).toHaveLength(parsed.frames.length);
   });
 });
 
@@ -79,7 +85,7 @@ describe('knockoutText', () => {
     const glyph = new paper.Path.Circle({ center: [50, 15], radius: 5 });
     const [result] = knockoutText([band], glyph)!;
 
-    expect(Math.abs(result.area)).toBeCloseTo(3000 - Math.PI * 25, 0);
+    expect(absoluteArea(result)).toBeCloseTo(3000 - Math.PI * 25, 0);
     expect(result.contains(new paper.Point(50, 15))).toBe(false);
     expect(result.contains(new paper.Point(10, 15))).toBe(true);
   });

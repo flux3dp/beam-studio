@@ -1,5 +1,8 @@
 import { CanvasMode } from '@core/app/constants/canvasMode';
+import { useDocumentStore } from '@core/app/stores/documentStore';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import type { BackgroundContext } from '@core/helpers/device/background/types';
+import i18n from '@core/helpers/i18n';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 const mockSetup = jest.fn();
@@ -16,10 +19,10 @@ jest.mock('@core/app/actions/camera/preview-helper/Beamo2PreviewManager', () =>
   })),
 );
 
-const mockDrawFullWorkarea = jest.fn((_url: string, callback: () => void) => callback());
+const mockDrawFullWorkarea = jest.fn((_url: string, callback: () => void, _capturedAt: number) => callback());
 
 jest.mock('@core/app/actions/beambox/preview-mode-background-drawer', () => ({
-  drawFullWorkarea: (...args) => mockDrawFullWorkarea(...args),
+  drawFullWorkarea: (...args: Parameters<typeof mockDrawFullWorkarea>) => mockDrawFullWorkarea(...args),
 }));
 
 const mockGetWideAngleCameraData = jest.fn();
@@ -36,16 +39,8 @@ jest.mock('@core/app/actions/message-caller', () => ({
   MessageLevel: { SUCCESS: 'success' },
 }));
 
-const mockGlobalPreference = { 'auto-full-area-preview': true };
-const mockDocument = { 'enable-job-origin': false };
 const mockCanvas = { mouseMode: 'select' };
 
-jest.mock('@core/app/stores/globalPreferenceStore', () => ({
-  useGlobalPreferenceStore: { getState: () => mockGlobalPreference, subscribe: jest.fn() },
-}));
-jest.mock('@core/app/stores/documentStore', () => ({
-  useDocumentStore: { getState: () => mockDocument, subscribe: jest.fn() },
-}));
 jest.mock('@core/app/stores/canvas/canvasStore', () => ({
   useCanvasStore: { getState: () => mockCanvas },
 }));
@@ -92,12 +87,6 @@ jest.mock('@core/helpers/device-master', () => ({
   takeOnePicture: (...args) => mockTakeOnePicture(...args),
 }));
 
-jest.mock('@core/helpers/i18n', () => ({
-  lang: {
-    message: { auto_preview: { abort_to_continue: 'abort?', prefix: 'Auto: ' }, preview: { succeeded: 'done' } },
-  },
-}));
-
 import autoFullAreaPreview, { pickPhoto, registerAutoFullAreaPreview } from './autoFullAreaPreview';
 
 const fbm2 = { model: 'fbm2' } as IDeviceInfo;
@@ -109,8 +98,8 @@ describe('autoFullAreaPreview', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
-    mockGlobalPreference['auto-full-area-preview'] = true;
-    mockDocument['enable-job-origin'] = false;
+    useGlobalPreferenceStore.getState().set('auto-full-area-preview', true);
+    useDocumentStore.getState().set('enable-job-origin', false);
     mockCanvas.mouseMode = 'select';
     mockDeviceMaster.currentControlMode = '';
     mockIsCurrent.mockReturnValue(true);
@@ -137,12 +126,12 @@ describe('autoFullAreaPreview', () => {
     });
 
     test('off for each failing requirement', () => {
-      expect(autoFullAreaPreview.isEnabled({ ...ctx, mode: CanvasMode.Preview })).toBe(false);
+      expect(autoFullAreaPreview.isEnabled({ ...ctx, mode: CanvasMode.PathPreview })).toBe(false);
       expect(autoFullAreaPreview.isEnabled({ ...ctx, workarea: 'fbb2' })).toBe(false);
-      mockDocument['enable-job-origin'] = true;
+      useDocumentStore.getState().set('enable-job-origin', true);
       expect(autoFullAreaPreview.isEnabled(ctx)).toBe(false);
-      mockDocument['enable-job-origin'] = false;
-      mockGlobalPreference['auto-full-area-preview'] = false;
+      useDocumentStore.getState().set('enable-job-origin', false);
+      useGlobalPreferenceStore.getState().set('auto-full-area-preview', false);
       expect(autoFullAreaPreview.isEnabled(ctx)).toBe(false);
     });
   });
@@ -161,7 +150,7 @@ describe('autoFullAreaPreview', () => {
       await cycle(2000, 500);
       expect(mockSetup).not.toHaveBeenCalled();
       await wait(1000);
-      expect(mockSetup).toHaveBeenCalledWith({ messagePrefix: 'Auto: ', silent: true });
+      expect(mockSetup).toHaveBeenCalledWith({ messagePrefix: i18n.lang.message.auto_preview.prefix, silent: true });
       expect(mockPreviewFullWorkarea).toHaveBeenCalledTimes(1);
       expect(mockEnd).toHaveBeenCalledTimes(1);
       expect(autoFullAreaPreview.isBusy()).toBe(false);
@@ -395,7 +384,11 @@ describe('autoFullAreaPreview', () => {
       expect(mockDrawFullWorkarea).toHaveBeenCalledTimes(1);
       expect(drawn).toBe('url5');
       expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(drawn);
-      expect(mockOpenMessage).toHaveBeenCalledWith(expect.objectContaining({ content: 'Auto: done' }));
+      expect(mockOpenMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: i18n.lang.message.auto_preview.prefix + i18n.lang.message.preview.succeeded,
+        }),
+      );
       expect(mockDisconnectCamera).toHaveBeenCalled();
       expect(autoFullAreaPreview.isBusy()).toBe(false);
     });

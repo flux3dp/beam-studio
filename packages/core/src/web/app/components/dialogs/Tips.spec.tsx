@@ -38,11 +38,17 @@ describe('test Tips', () => {
     const disconnect = jest.fn();
     const offsetWidth = jest.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(0);
 
-    global.ResizeObserver = jest.fn((callback) => {
-      resize = callback;
+    const originalObserver = Object.getOwnPropertyDescriptor(global, 'ResizeObserver');
 
-      return { disconnect, observe: jest.fn(), unobserve: jest.fn() };
-    }) as unknown as typeof ResizeObserver;
+    global.ResizeObserver = class {
+      disconnect = disconnect;
+      observe = jest.fn();
+      unobserve = jest.fn();
+
+      constructor(callback: ConstructorParameters<typeof ResizeObserver>[0]) {
+        resize = () => callback([], this);
+      }
+    };
 
     try {
       const { container } = render(<Tips />);
@@ -59,8 +65,9 @@ describe('test Tips', () => {
       expect(disconnect).toHaveBeenCalled();
     } finally {
       offsetWidth.mockRestore();
-      // @ts-expect-error jsdom has no ResizeObserver
-      delete global.ResizeObserver;
+
+      if (originalObserver) Object.defineProperty(global, 'ResizeObserver', originalObserver);
+      else Reflect.deleteProperty(global, 'ResizeObserver');
     }
   });
 

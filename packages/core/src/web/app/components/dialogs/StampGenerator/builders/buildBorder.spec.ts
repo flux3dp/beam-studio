@@ -60,8 +60,12 @@ describe('buildBorder', () => {
   it('style: a portrait box is laid out landscape and turned, and a tiny stamp caps the corner cells', () => {
     const tall = { bounds: { height: 140, width: 52.2, x: 48.9, y: 5 } };
     const floral = buildBorder(tall, { dashed: false, lineWidth: 2, style: 'floral' }, 52.2 / 18) as paper.CompoundPath;
+    const contours = floral.children;
+
+    if (!contours.every((child) => child instanceof paper.Path)) throw new Error('Expected floral path contours');
+
     // The design's long straight lines run along the long (vertical) sides after the turn.
-    const longest = floral.children.reduce((a, b) => (b.length > a.length ? b : a));
+    const longest = contours.reduce((a, b) => (b.length > a.length ? b : a));
 
     expect(longest.bounds.height).toBeGreaterThan(longest.bounds.width * 10);
     expect(toRect(tall.bounds).contains(floral.bounds)).toBe(true);
@@ -169,6 +173,8 @@ describe('buildBorder', () => {
     const ring = buildBorder(border, { dashed: false, lineWidth: 2, style: 'stroke' }, 3);
     const outer = Math.abs(roundedRect(border.bounds, 3.4).area);
     const inner = Math.abs(roundedRect({ height: 48.08, width: 135.62, x: 7.19, y: 50.96 }, 1.4).area);
+
+    if (!(ring instanceof paper.CompoundPath)) throw new Error('Expected a compound border ring');
 
     expect(ring.bounds.width).toBeCloseTo(139.62, 3);
     expect(Math.abs(ring.area)).toBeCloseTo(outer - inner, 1);

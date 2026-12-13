@@ -1,12 +1,12 @@
 const mockAddCommandToHistory = jest.fn();
-const mockGetMatrix = jest.fn(() => ({ matrix: true }));
+const mockGetMatrix = jest.fn((_object: StlObject) => ({ matrix: true }));
 const mockUpdateProjectionRect = jest.fn();
 
 jest.mock('@core/app/components/beambox/InnerEngraving/utils/projection', () => ({
   updateProjectionRect: (...args: unknown[]) => mockUpdateProjectionRect(...args),
 }));
 jest.mock('@core/app/components/beambox/InnerEngraving/utils/transform', () => ({
-  getMatrix: (...args: unknown[]) => mockGetMatrix(...args),
+  getMatrix: (object: StlObject) => mockGetMatrix(object),
 }));
 jest.mock('@core/app/svgedit/history/undoManager', () => ({
   addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
@@ -14,19 +14,19 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
 
 import { PlaneGeometry } from 'three';
 
-import type { StlObject } from '@core/app/stores/stlStore';
+import type { StlObject, StlTransform } from '@core/app/stores/stlStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 
 import { PHOTO_3D_ATTR, POINT_CLOUD_ATTR } from './constants';
 import { encodePointCloud } from './pointCloud';
 import { applyPhotoPointCloud, type PhotoPointCloudCommand } from './photoPointCloud';
 
-const transform = {
+const transform: StlTransform = {
   flip: [false, false, false],
   position: [100, 200, 30],
   rotation: [0, 0, 0],
   scale: [1, 1, 1],
-} as const;
+};
 
 describe('photoPointCloud', () => {
   let photo: StlObject;

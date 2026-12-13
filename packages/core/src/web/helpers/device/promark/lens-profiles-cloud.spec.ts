@@ -10,7 +10,6 @@ import {
   uploadLensCloudData,
 } from './lens-profiles-cloud';
 
-jest.mock('@core/app/stores/documentStore', () => ({ useDocumentStore: { getState: () => ({}) } }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => false }));
 
 const mockReadCloudConfigs = jest.fn();
@@ -159,7 +158,7 @@ describe('test lens-profiles-cloud', () => {
   });
 
   test('uploads the profiles and laser source in one request, never the legacy set', async () => {
-    const info = { laserType: LaserType.UV, watt: 5 };
+    const info = { laserType: LaserType.UV, watt: 5 } as const;
 
     mockUpdateCloudConfigs.mockResolvedValue(true);
     expect(await uploadLensCloudData({ hash: 'hash', info, model: 'fpm1', serial: 'serial', store })).toBe(true);

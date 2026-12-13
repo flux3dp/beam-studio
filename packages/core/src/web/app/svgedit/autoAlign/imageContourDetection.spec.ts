@@ -1,4 +1,6 @@
-import { mockSubscribe, useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
+import i18n from '@core/helpers/i18n';
+import { mockSubscribe } from '@mocks/@core/app/stores/globalPreferenceStore';
 
 const mockGetCanvasCrop = jest.fn();
 const mockIsPolygonCutByPreviewEdge = jest.fn();
@@ -28,11 +30,6 @@ jest.mock('@core/app/actions/message-caller', () => ({
     openMessage: (...args: unknown[]) => mockOpenMessage(...args),
   },
   MessageLevel: { INFO: 'info', LOADING: 'loading', SUCCESS: 'success', WARNING: 'warning' },
-}));
-jest.mock('@core/helpers/i18n', () => ({
-  lang: {
-    message: { detecting_objects: 'detecting', object_detection_failed: 'failed', objects_detected: 'detected' },
-  },
 }));
 jest.mock('@core/app/svgedit/workarea', () => ({ modelHeight: 3000, width: 4000, zoomRatio: 1 }));
 
@@ -225,7 +222,9 @@ describe('ImageContourDetector', () => {
     await flush();
     expect(detector.contours).toEqual([]);
     expect(mockCloseMessage).toHaveBeenCalledWith('snap-to-object-center');
-    expect(mockOpenMessage).not.toHaveBeenCalledWith(expect.objectContaining({ content: 'failed' }));
+    expect(mockOpenMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ content: i18n.lang.message.object_detection_failed }),
+    );
 
     mockIsOnnxAvailable = true;
     canvasEventEmitter.emit('preview-background-updated');
@@ -247,7 +246,7 @@ describe('ImageContourDetector', () => {
 
     onProgress(30, 75);
     expect(mockOpenMessage).toHaveBeenLastCalledWith(
-      expect.objectContaining({ content: 'detecting 40%', level: 'loading' }),
+      expect.objectContaining({ content: `${i18n.lang.message.detecting_objects} 40%`, level: 'loading' }),
     );
 
     detector.clear();

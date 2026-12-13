@@ -3,7 +3,7 @@ const mockGetContours = jest.fn();
 let mockHasSwiftray = true;
 let mockIsWeb = false;
 let mockVersion = '1.4.11';
-let mockReadyState = WebSocket.OPEN;
+let mockReadyState: WebSocket['readyState'] = WebSocket.OPEN;
 
 jest.mock('@core/helpers/api/swiftray-client', () => ({
   get hasSwiftray() {

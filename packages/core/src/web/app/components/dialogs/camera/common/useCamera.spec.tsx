@@ -133,7 +133,7 @@ describe('test useCamera', () => {
     render(
       <MockComponent
         handleImg={mockHandleImg}
-        options={{ firstImageArgs: { shouldFindCorners: false }, source: 'usb' }}
+        options={{ firstImageArgs: { shouldFindCorners: false }, rotate180: false, source: 'usb' }}
       />,
     );
     await waitFor(() => expect(mockHandleImg).toHaveBeenCalledWith('mock-blob', { shouldFindCorners: false }));
@@ -209,7 +209,7 @@ describe('test useCamera', () => {
     render(
       <MockComponent
         handleImg={mockHandleImg}
-        options={{ firstImageArgs: { shouldFindCorners: false }, source: 'usb' }}
+        options={{ firstImageArgs: { shouldFindCorners: false }, rotate180: false, source: 'usb' }}
       />,
     );
     await waitFor(() => expect(mockHandleImg).toHaveBeenCalledWith('mock-blob', { shouldFindCorners: false }));

@@ -1,3 +1,5 @@
+import type { CreateExtrusionSourceOptions, ExtrusionSource } from '@core/app/svgedit/stl/extrusionSource';
+
 const mockGetEngravableBox = jest.fn(() => ({
   center: [350, 350, 50],
   depth: 700,
@@ -12,26 +14,29 @@ jest.mock('@core/app/components/beambox/InnerEngraving/utils/engravable', () => 
   getEngravableBox: () => mockGetEngravableBox(),
 }));
 
-const mockBuildExtrusion = jest.fn(() => ({ buffer: new ArrayBuffer(8), geometry: { id: 'geometry' } }));
+const mockBuildExtrusion = jest.fn((_source: ExtrusionSource) => ({
+  buffer: new ArrayBuffer(8),
+  geometry: { id: 'geometry' },
+}));
 const mockCreateExtrusionSource = jest.fn(
-  (_elem: SVGElement, { depth = 1, unit = 'mm' }: { depth?: number; unit?: 'mm' | 'scene' } = {}) => ({
+  (_elem: SVGElement, { depth = 1, unit = 'mm' }: CreateExtrusionSourceOptions = {}) => ({
     depth,
     markup: '<rect height="250" width="500" />',
     scale: unit === 'scene' ? 0.1 : 1,
     type: 'svg' as const,
   }),
 );
-const mockGetExtrusionSize = jest.fn((source: { scale: number }) => ({
+const mockGetExtrusionSize = jest.fn((source: ExtrusionSource) => ({
   x: 500 * source.scale,
   y: 250 * source.scale,
 }));
-const mockSerializeExtrusionSource = jest.fn(() => 'serialized-source');
+const mockSerializeExtrusionSource = jest.fn((_source: ExtrusionSource) => 'serialized-source');
 
 jest.mock('@core/app/svgedit/stl/extrusionSource', () => ({
-  buildExtrusion: (...args: unknown[]) => mockBuildExtrusion(...args),
-  createExtrusionSource: (...args: unknown[]) => mockCreateExtrusionSource(...args),
-  getExtrusionSize: (...args: unknown[]) => mockGetExtrusionSize(...args),
-  serializeExtrusionSource: (...args: unknown[]) => mockSerializeExtrusionSource(...args),
+  buildExtrusion: (...args: Parameters<typeof mockBuildExtrusion>) => mockBuildExtrusion(...args),
+  createExtrusionSource: (...args: Parameters<typeof mockCreateExtrusionSource>) => mockCreateExtrusionSource(...args),
+  getExtrusionSize: (...args: Parameters<typeof mockGetExtrusionSize>) => mockGetExtrusionSize(...args),
+  serializeExtrusionSource: (source: ExtrusionSource) => mockSerializeExtrusionSource(source),
 }));
 
 const mockInsertStlGeometry = jest.fn();

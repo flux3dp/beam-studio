@@ -29,8 +29,14 @@ describe('determineImportType export guide', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockShowRadioSelectDialog.mockResolvedValue('layer');
-    useGlobalPreferenceStore.getState().set('1-import-type', 'color');
+
+    // The dialog stores its selection under a dynamic key outside the fixed preference schema.
+    const preferences = { ...useGlobalPreferenceStore.getState(), '1-import-type': 'color' } as const;
+
+    jest.spyOn(useGlobalPreferenceStore, 'getState').mockReturnValue(preferences);
   });
+
+  afterEach(() => jest.restoreAllMocks());
 
   test.each<[SvgSource, string, string]>([
     ['illustrator', 'Adobe Illustrator', '4405279401487'],
