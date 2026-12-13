@@ -42,16 +42,17 @@ it('reuses worker results until a layer or referenced symbol changes', async () 
   const finish = jest.fn();
 
   scan.mockResolvedValue([{} as Source]);
-  worker.mockImplementation(
-    () =>
-      ({
-        onmessage: (_event: { data: Part[] }) => {},
-        postMessage() {
-          this.onmessage({ data: parts });
-        },
-        terminate: finish,
-      }) as unknown as Worker,
-  );
+  worker.mockImplementation(() => {
+    const simulatedWorker = {
+      onmessage: (_event: { data: Part[] }) => {},
+      postMessage() {
+        simulatedWorker.onmessage({ data: parts });
+      },
+      terminate: finish,
+    };
+
+    return simulatedWorker as unknown as Worker;
+  });
   try {
     expect(await catalogFor(svg, ['a'], signal)).toBe(parts);
     expect(await catalogFor(svg, ['a'], signal)).toBe(parts);

@@ -238,9 +238,20 @@ describe('project template catalog', () => {
         if (!text.includes(`data-workarea="${variant.workarea}"`)) problems.push(`${item.id}/${variant.id}: workarea`);
 
         const registry = text.match(/<metadata class="beam-canvases">([^<]*)<\/metadata>/);
-        const canvases = registry
-          ? JSON.parse(registry[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&')).canvases
-          : [];
+        const metadata = registry
+          ? JSON.parse(registry[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'))
+          : { canvases: [] };
+
+        if (
+          !metadata ||
+          typeof metadata !== 'object' ||
+          !('canvases' in metadata) ||
+          !Array.isArray(metadata.canvases)
+        ) {
+          throw new Error(`Invalid canvas list for ${item.id}/${variant.id}`);
+        }
+
+        const { canvases } = metadata;
 
         if ((variant.sheets ?? 1) > 1 ? canvases.length !== variant.sheets : registry) {
           problems.push(`${item.id}/${variant.id}: ${canvases.length} canvases for ${variant.sheets ?? 1} sheets`);

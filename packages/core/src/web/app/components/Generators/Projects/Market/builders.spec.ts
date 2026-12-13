@@ -181,7 +181,7 @@ describe('Craft, shop and game plans', () => {
 
       return halves.join('-');
     });
-    const expected = [];
+    const expected: string[] = [];
 
     for (let a = 0; a <= 9; a++) {
       for (let b = a; b <= 9; b++) expected.push(`${a}-${b}`);

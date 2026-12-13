@@ -161,6 +161,6 @@ describe('difyClient', () => {
 
     expect(getStoredConversation('beamo II')).toBeUndefined();
     expect(getStoredConversation('Ador')).toBe('c2');
-    expect(JSON.parse(window.localStorage.getItem('beamy-chat')!).passport).toBe('p');
+    expect(JSON.parse(window.localStorage.getItem('beamy-chat') ?? 'null')).toMatchObject({ passport: 'p' });
   });
 });

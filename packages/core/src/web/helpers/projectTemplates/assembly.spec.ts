@@ -100,8 +100,7 @@ const newTemplates = new Map([
   ['winter-wonderland-village', 47],
 ]);
 
-const partCount = (id: keyof typeof kits) =>
-  kits[id].parts.reduce((n, part) => n + ('panels' in part ? part.panels.length : 1), 0);
+const partCount = (id: keyof typeof kits) => kits[id].parts.reduce((n, part) => n + (part.panels?.length ?? 1), 0);
 
 it('maps every supported machine for the new assemblies', () => {
   for (const [id, count] of newTemplates) {

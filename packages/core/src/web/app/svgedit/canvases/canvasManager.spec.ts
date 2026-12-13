@@ -571,7 +571,7 @@ describe('canvasManager', () => {
     expect(svgContent.querySelector('g[data-canvas-id]')).toBeNull();
     expect(layerNames()).toEqual([`Layer 1@@${back}`]);
     // a sole canvas that is not the implicit default keeps its record
-    expect(JSON.parse(metadataText()!).canvases).toEqual([{ id: back, name: 'Canvas 2' }]);
+    expect(JSON.parse(metadataText() ?? 'null')).toMatchObject({ canvases: [{ id: back, name: 'Canvas 2' }] });
   });
 
   test('duplicate copies every layer with its eye after the source and shows the copy; undo removes it', () => {
