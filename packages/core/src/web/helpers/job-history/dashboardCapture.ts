@@ -25,7 +25,8 @@ const getReplayBlock = (task: SentPreviewTask): ReplayBlockReason | undefined =>
 
   if (task.metadata?.['3D_CURVE_TASK'] === '1') return 'curve';
 
-  if (task.jobSource?.rotary) return 'rotary';
+  // A legacy cache entry has no evidence that it is safe to run without a rotary setup.
+  if (!task.jobSource || task.jobSource.rotary) return 'rotary';
 
   return undefined;
 };

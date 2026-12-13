@@ -31,7 +31,16 @@ jest.mock('@core/helpers/api/machine-linking', () => ({
 }));
 jest.mock('@core/helpers/check-software', () => () => true);
 jest.mock('@core/helpers/error-report/consent', () => ({ withErrorReportConsent: (alert: unknown) => alert }));
-jest.mock('./api/camera', () => ({}));
+
+const mockNewCamera = jest.fn();
+
+jest.mock(
+  './api/camera',
+  () =>
+    function () {
+      return mockNewCamera();
+    },
+);
 jest.mock('./api/discover', () => ({ discoverManager: { register: jest.fn() } }));
 jest.mock('./api/swiftray-client', () => ({}));
 jest.mock('./api/swiftray-control', () => ({}));
@@ -1104,5 +1113,63 @@ describe('deviceMaster.select with a cancellable connection wait', () => {
       linkPromptShown: true,
       success: true,
     });
+  });
+});
+
+describe('deviceMaster.goFromFile', () => {
+  it.each([true, false])('checks the original session after selecting the file (valid %s)', async (valid) => {
+    let current = true;
+    const control = {
+      addTask: jest.fn((task: () => Promise<unknown>) => task()),
+      select: jest.fn(async () => {
+        current = valid;
+
+        return { status: 'ok' };
+      }),
+      start: jest.fn(async () => ({ status: 'ok' })),
+    };
+
+    deviceMaster.currentDevice = { control } as unknown as typeof deviceMaster.currentDevice;
+
+    const result = await deviceMaster.goFromFile('SD/Recent', 'A.fc', () => current);
+
+    expect(control.addTask).toHaveBeenCalledTimes(1);
+    expect(control.select).toHaveBeenCalledWith(['SD/Recent'], 'A.fc');
+    expect(control.start).toHaveBeenCalledTimes(valid ? 1 : 0);
+    expect(result).toEqual({ status: valid ? 'ok' : 'error' });
+  });
+});
+
+describe('deviceMaster.streamCamera', () => {
+  it('closes only the original socket when a new stream opens before the old request settles', async () => {
+    let release!: () => void;
+    const first = {
+      closeWs: jest.fn(),
+      createWs: () =>
+        new Promise<void>((resolve) => {
+          release = resolve;
+        }),
+      getLiveStreamSource: jest.fn(),
+    };
+    const second = {
+      closeWs: jest.fn(),
+      createWs: jest.fn(),
+      getLiveStreamSource: jest.fn(() => 'current'),
+    };
+    const controller = new AbortController();
+
+    deviceMaster.currentDevice = { cameraNeedsFlip: false, info: {} } as typeof deviceMaster.currentDevice;
+    mockNewCamera.mockReturnValueOnce(first).mockReturnValueOnce(second);
+
+    const pending = deviceMaster.streamCamera(true, controller.signal);
+
+    await expect(deviceMaster.streamCamera()).resolves.toBe('current');
+    controller.abort();
+    release();
+    await expect(pending).rejects.toThrow('cancelled');
+    expect(first.closeWs).toHaveBeenCalledTimes(1);
+    expect(first.getLiveStreamSource).not.toHaveBeenCalled();
+    expect(second.closeWs).not.toHaveBeenCalled();
+    expect(deviceMaster.currentDevice?.camera).toBe(second);
   });
 });

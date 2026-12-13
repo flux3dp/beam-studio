@@ -576,12 +576,14 @@ const openTaskInDeviceMonitor = async (
   {
     autoStart = false,
     jobKind = 'job',
+    jobSource = getPreparedJobSource(jobKind),
     vtElemHandler,
     vtTaskTinfo,
   }: {
     autoStart?: boolean;
     /** job history: a remaining path from Path Preview is labeled and never started again from history */
     jobKind?: 'job' | 'remaining-path';
+    jobSource?: PreviewTask['jobSource'];
     vtElemHandler?: VariableTextElemHandler;
     vtTaskTinfo?: VariableTextTask;
   } = {},
@@ -595,7 +597,7 @@ const openTaskInDeviceMonitor = async (
   const task: PreviewTask = {
     fcodeBlob: taskInfo.blob,
     fileName,
-    jobSource: getPreparedJobSource(jobKind),
+    jobSource,
     metadata: taskInfo.metadata ?? ({} as TaskMetaData),
     taskImageURL: taskInfo.thumbnailUrl,
     taskTime: taskInfo.taskTime,
@@ -750,6 +752,7 @@ export default {
   },
   uploadFcode: async (device: IDeviceInfo, autoStart?: boolean): Promise<void> => {
     const { convertEngine } = getConvertEngine(device);
+    const jobSource = getPreparedJobSource('job');
     const res = await withVariableTextRemoved(() => convertEngine(device));
 
     if (!res) return;
@@ -799,6 +802,7 @@ export default {
         promarkTaskCache[device.serial] = {
           fcodeBlob: taskCodeBlob,
           fileName: '',
+          jobSource,
           // select applied the document's lens; a rerun from the dashboard must apply the same one
           lensProfileKey: getDocumentLensProfile(device.serial).key,
           metadata,
@@ -811,7 +815,7 @@ export default {
       await openTaskInDeviceMonitor(
         device,
         { blob: taskCodeBlob, metadata, taskTime: fileTimeCost, thumbnailUrl: thumbnailBlobURL },
-        { autoStart, vtElemHandler, vtTaskTinfo },
+        { autoStart, jobSource, vtElemHandler, vtTaskTinfo },
       );
     } catch (errMsg) {
       console.error(errMsg);

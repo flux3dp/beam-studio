@@ -299,6 +299,7 @@ describe('what the Dashboard records', () => {
   test.each([
     ['a remaining path', { jobSource: { kind: 'remaining-path' as const } }, 'remaining-path'],
     ['curve engraving', { metadata: { '3D_CURVE_TASK': '1' } }, 'curve'],
+    ['a cache entry missing its source', { jobSource: undefined }, 'rotary'],
     ['a rotary job', { jobSource: { kind: 'job' as const, rotary: true } }, 'rotary'],
   ])('%s is recorded but never started again from history', async (_, overrides, reason) => {
     await (

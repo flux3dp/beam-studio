@@ -1,3 +1,8 @@
+import React from 'react';
+
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+
+import Monitor from '@core/app/components/monitor/Monitor';
 import type { IReport } from '@core/interfaces/IDevice';
 import AlertConstants from '@core/app/constants/alert-constants';
 import DeviceConstants from '@core/app/constants/device-constants';
@@ -34,9 +39,10 @@ const mockOpenMessage = jest.fn();
 jest.mock('@core/app/actions/message-caller', () => ({
   __esModule: true,
   default: { openMessage: (...args: any[]) => mockOpenMessage(...args) },
-  MessageLevel: { ERROR: 2 },
+  MessageLevel: { ERROR: 2, LOADING: 5, SUCCESS: 1 },
 }));
 
+const mockUpload = jest.fn();
 const mockDownloadFile = jest.fn();
 const mockStop = jest.fn();
 const mockGo = jest.fn();
@@ -47,16 +53,25 @@ const mockDeleteFile = jest.fn();
 const mockFileInfo = jest.fn();
 const mockGetPreviewInfo = jest.fn();
 
+let mockConnection = { control: {}, info: { serial: 'S1', uuid: 'uuid' } };
+
 jest.mock('@core/helpers/device-master', () => ({
+  get currentDevice() {
+    return mockConnection;
+  },
   deleteFile: (...args: any[]) => mockDeleteFile(...args),
   downloadFile: (...args: any[]) => mockDownloadFile(...args),
   fileInfo: (...args: any[]) => mockFileInfo(...args),
   getPreviewInfo: (...args: any[]) => mockGetPreviewInfo(...args),
+  getReport: async () => ({ st_id: DeviceConstants.status.IDLE, st_label: 'IDLE' }),
   go: (...args: any[]) => mockGo(...args),
   goFromFile: (...args: any[]) => mockGoFromFile(...args),
+  ls: async (path: string) =>
+    path ? { directories: [], files: ['A.fc', 'B.fc'] } : { directories: ['SD'], files: [] },
   restart: (...args: any[]) => mockRestart(...args),
   resume: (...args: any[]) => mockResume(...args),
   stop: (...args: any[]) => mockStop(...args),
+  uploadToDirectory: (...args: unknown[]) => mockUpload(...args),
 }));
 
 const mockAccept = jest.fn();
@@ -290,6 +305,7 @@ describe('test MonitorContextProvider onPlay', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockConnection = { control: {}, info: { serial: 'S1', uuid: 'uuid' } };
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -336,6 +352,90 @@ describe('test MonitorContextProvider onPlay', () => {
     return provider;
   };
 
+  it('keeps one start bound to A while history is staged and B is opened', async () => {
+    const provider = await openFile(['SD']);
+    let release!: () => void;
+
+    mockStageMachineFileStart.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      return dispatchHandle();
+    });
+    mockGoFromFile.mockResolvedValue({ status: 'ok' });
+
+    const start = provider.onPlay();
+
+    provider.setMonitorMode(Mode.FILE);
+    await provider.onSelectFile('B.fc', ['B.fc', { TIME_COST: 5 }, new Blob()]);
+    await expect(provider.onPlay()).resolves.toBeNull();
+    release();
+    await expect(start).resolves.toBe(60);
+    expect(mockStageMachineFileStart).toHaveBeenCalledTimes(1);
+    expect(mockGoFromFile).toHaveBeenCalledTimes(1);
+    expect(mockGoFromFile).toHaveBeenCalledWith('SD', 'A.fc', expect.any(Function));
+    expect(getJobRunInfo('uuid')?.fileName).toBe('A.fc');
+    expect(mockAccept).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['close', 'control', 'serial', 'uuid', 'connection'])(
+    'cancels a staged file on %s change',
+    async (change) => {
+      const provider = await openFile(['SD']);
+      const start = provider.onPlay();
+
+      if (change === 'close') provider.isClosed = true;
+
+      if (change === 'control') mockConnection.control = {};
+
+      if (change === 'serial') mockConnection.info.serial = 'another';
+
+      if (change === 'uuid') mockConnection.info.uuid = 'another';
+
+      if (change === 'connection') mockConnection = { ...mockConnection };
+
+      await expect(start).resolves.toBeNull();
+      expect(mockGoFromFile).not.toHaveBeenCalled();
+      expect(mockAccept).not.toHaveBeenCalled();
+      expect(mockFail).toHaveBeenCalledTimes(1);
+      expect(onMonitorPlay).not.toHaveBeenCalled();
+    },
+  );
+
+  it('ends loading with an error when FileReader fails before upload', async () => {
+    const provider = createPlayProvider({ currentPath: ['SD'], mode: Mode.FILE });
+    const read = jest.spyOn(FileReader.prototype, 'readAsArrayBuffer').mockImplementationOnce(function (
+      this: FileReader,
+    ) {
+      this.dispatchEvent(new ProgressEvent('error'));
+    });
+
+    mockFileInfo.mockResolvedValue(null);
+    try {
+      await provider.uploadFile(new File(['bytes'], 'A.fc'));
+      expect(provider.state.uploadProgress).toBeNull();
+      expect(mockUpload).not.toHaveBeenCalled();
+      expect(mockOpenMessage).toHaveBeenLastCalledWith(expect.objectContaining({ level: 2 }));
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it.each(['empty', 'rejected', 'success'])('settles directory upload feedback for %s files', async (result) => {
+    const provider = createPlayProvider({ currentPath: ['SD'], mode: Mode.FILE });
+
+    mockFileInfo.mockResolvedValue(null);
+
+    if (result === 'rejected') mockUpload.mockRejectedValueOnce(new Error('refused'));
+
+    await provider.uploadFile(new File(result === 'empty' ? [] : ['bytes'], 'A.fc'));
+    expect(provider.state.uploadProgress).toBeNull();
+    expect(mockUpload).toHaveBeenCalledTimes(result === 'empty' ? 0 : 1);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(2);
+    expect(mockOpenMessage).toHaveBeenLastCalledWith(expect.objectContaining({ level: result === 'success' ? 1 : 2 }));
+  });
+
   it('starts the opened machine file after a trip to Camera', async () => {
     const provider = await openFile(['SD', 'Recent']);
 
@@ -348,7 +448,7 @@ describe('test MonitorContextProvider onPlay', () => {
     await expect(provider.onPlay()).resolves.toBe(60);
 
     expect(mockGoFromFile).toHaveBeenCalledTimes(1);
-    expect(mockGoFromFile).toHaveBeenCalledWith('SD/Recent', 'A.fc');
+    expect(mockGoFromFile).toHaveBeenCalledWith('SD/Recent', 'A.fc', expect.any(Function));
     expect(mockGo).not.toHaveBeenCalled();
     expect(onMonitorPlay).toHaveBeenCalledTimes(1);
   });
@@ -363,7 +463,7 @@ describe('test MonitorContextProvider onPlay', () => {
 
     await provider.onPlay();
 
-    expect(mockGoFromFile).toHaveBeenCalledWith('SD', 'A.fc');
+    expect(mockGoFromFile).toHaveBeenCalledWith('SD', 'A.fc', expect.any(Function));
   });
 
   it('never sends the canvas job while a machine file is opened', async () => {
@@ -709,5 +809,84 @@ describe('test MonitorContextProvider onPlay', () => {
 
     expect(provider.state.mode).toBe(Mode.FILE_PREVIEW);
     expect(provider.state.totalTaskTime).toBe(60);
+  });
+});
+
+jest.mock('@core/app/actions/tabController', () => ({
+  isFocused: true,
+  offBlurred: jest.fn(),
+  offFocused: jest.fn(),
+  onBlurred: jest.fn(),
+  onFocused: jest.fn(),
+}));
+jest.mock('bcp-47', () => ({ parse: () => ({}) }));
+jest.mock('@core/helpers/shortcuts', () => ({ on: jest.fn() }));
+jest.mock('@core/helpers/device/framing', () => ({
+  __esModule: true,
+  default: jest.fn().mockImplementation(() => ({ destroy: jest.fn(), on: jest.fn() })),
+  getFramingOptions: () => [],
+}));
+jest.mock('@core/app/components/monitor/MaintenanceReminder', () => () => null);
+jest.mock('@core/app/components/monitor/NotificationOffer', () => () => null);
+jest.mock('@core/app/components/monitor/MonitorCamera', () => () => null);
+jest.mock('@core/app/components/monitor/MonitorTabExtraContent', () => () => null);
+jest.mock('@core/app/components/monitor/widgets/SelectedItemRow', () => () => null);
+jest.mock('@core/app/components/JobHistory/DashboardJobActions', () => () => null);
+jest.mock('@core/app/components/JobHistory/DashboardHistoryTab', () => () => null);
+
+describe('Dashboard file start while history is pending', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    URL.createObjectURL = jest.fn(() => 'blob:img');
+    URL.revokeObjectURL = jest.fn();
+    mockConnection = { control: {}, info: { serial: 'S1', uuid: 'uuid' } };
+    mockFileInfo.mockImplementation(async (_, name) => [name, { TIME_COST: 60 }, new Blob(['img'])]);
+    mockGoFromFile.mockResolvedValue({ status: 'ok' });
+  });
+
+  it.each(['switch', 'close'])('handles %s from the open dialog', async (action) => {
+    const device = { ...mockConnection.info, model: 'fbm1', name: 'machine', version: '3.2.1' } as React.ComponentProps<
+      typeof Monitor
+    >['device'];
+    let release!: () => void;
+
+    mockStageMachineFileStart.mockImplementationOnce(async () => {
+      await new Promise<void>((resolve) => {
+        release = resolve;
+      });
+
+      return dispatchHandle();
+    });
+
+    const app = render(
+      <MonitorContextProvider device={device} mode={Mode.FILE} onClose={() => app.unmount()}>
+        <Monitor device={device} />
+      </MonitorContextProvider>,
+    );
+
+    fireEvent.doubleClick(await screen.findByText('SD'));
+    fireEvent.doubleClick(await screen.findByText('A.fc'));
+    fireEvent.click(await screen.findByRole('button', { name: /Start Job/ }));
+    await waitFor(() =>
+      expect(mockStageMachineFileStart).toHaveBeenCalledWith(device, expect.objectContaining({ fileName: 'A.fc' })),
+    );
+
+    if (action === 'switch') {
+      fireEvent.click(screen.getByRole('tab', { name: /File/ }));
+      fireEvent.doubleClick(await screen.findByRole('option', { name: /B.fc/ }));
+    } else {
+      fireEvent.click(screen.getByRole('button', { name: /close/i }));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    }
+
+    await act(async () => release());
+
+    if (action === 'switch') {
+      expect(mockGoFromFile).toHaveBeenCalledWith('SD', 'A.fc', expect.any(Function));
+      expect(mockAccept).toHaveBeenCalledTimes(1);
+    } else {
+      expect(mockGoFromFile).not.toHaveBeenCalled();
+      expect(mockFail).toHaveBeenCalledTimes(1);
+    }
   });
 });

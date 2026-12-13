@@ -44,7 +44,6 @@ const MonitorCamera = ({ device }: MonitorCameraProps): React.JSX.Element => {
   const retryRef = useRef<HTMLButtonElement>(null);
   // the current attempt's handler for a frame that was shown, which restarts the frame timeout
   const onFrameShownRef = useRef<() => void>(() => {});
-  const isMountedRef = useRef(true);
 
   const isBeamboxCamera = useMemo(() => legacyBeamSeriesModels.has(device.model), [device.model]);
 
@@ -88,19 +87,11 @@ const MonitorCamera = ({ device }: MonitorCameraProps): React.JSX.Element => {
   }, []);
 
   useEffect(() => {
-    isMountedRef.current = true;
-
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
     let subscription: Subscription | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     // false once this attempt has failed or was left (unmount / Retry)
     let isActive = true;
-    let isCurrent = true;
+    const attemptController = new AbortController();
 
     const clearImage = () => {
       const lastUrl = imageRef.current?.getAttribute('src');
@@ -118,7 +109,7 @@ const MonitorCamera = ({ device }: MonitorCameraProps): React.JSX.Element => {
       isActive = false;
       clearTimeout(timer);
       subscription?.unsubscribe();
-      DeviceMaster.disconnectCamera();
+      attemptController.abort();
       clearImage();
       setCameraState('error');
     };
@@ -139,15 +130,9 @@ const MonitorCamera = ({ device }: MonitorCameraProps): React.JSX.Element => {
       restartTimer();
 
       try {
-        const cameraStream = await DeviceMaster.streamCamera();
+        const cameraStream = await DeviceMaster.streamCamera(true, attemptController.signal);
 
-        if (!isActive) {
-          // Left or timed out while connecting: release the camera, unless a newer attempt (Retry)
-          // owns it by now.
-          if (isCurrent || !isMountedRef.current) DeviceMaster.disconnectCamera();
-
-          return;
-        }
+        if (!isActive) return;
 
         subscription = cameraStream.subscribe({
           complete: () => fail(),
@@ -162,17 +147,15 @@ const MonitorCamera = ({ device }: MonitorCameraProps): React.JSX.Element => {
     startCamera();
 
     return () => {
-      isCurrent = false;
-
       if (!isActive) return;
 
       isActive = false;
       clearTimeout(timer);
       subscription?.unsubscribe();
-      DeviceMaster.disconnectCamera();
+      attemptController.abort();
       clearImage();
     };
-  }, [attempt, processImage]);
+  }, [attempt, device.uuid, processImage]);
 
   const handleRetry = () => {
     if (cameraState !== 'error') return;

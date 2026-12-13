@@ -8,8 +8,11 @@ const mockStreamCamera = jest.fn();
 const mockDisconnectCamera = jest.fn();
 
 jest.mock('@core/helpers/device-master', () => ({
-  disconnectCamera: (...args: any[]) => mockDisconnectCamera(...args),
-  streamCamera: (...args: any[]) => mockStreamCamera(...args),
+  streamCamera: (_crop: boolean, signal: AbortSignal) => {
+    signal.addEventListener('abort', mockDisconnectCamera);
+
+    return mockStreamCamera();
+  },
 }));
 
 const mockUnsubscribe = jest.fn();
@@ -178,9 +181,14 @@ describe('test MonitorCamera', () => {
     unmount();
     expect(mockDisconnectCamera).toHaveBeenCalledTimes(1);
 
+    mockStreamCamera.mockResolvedValue({ subscribe: mockSubscribe });
+    render(<MonitorCamera device={device} />);
+    await flush();
+    expect(mockSubscribe).toHaveBeenCalledTimes(1);
+
     await act(async () => resolveStream({ subscribe: mockSubscribe }));
-    expect(mockDisconnectCamera).toHaveBeenCalledTimes(2);
-    expect(mockSubscribe).not.toHaveBeenCalled();
-    expect(screen.queryByRole('img', { hidden: true })).not.toBeInTheDocument();
+    expect(mockDisconnectCamera).toHaveBeenCalledTimes(1);
+    expect(mockSubscribe).toHaveBeenCalledTimes(1);
+    expect(mockUnsubscribe).not.toHaveBeenCalled();
   });
 });

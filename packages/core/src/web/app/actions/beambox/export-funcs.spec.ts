@@ -32,6 +32,7 @@ jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () =>
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({
   getName: () => 'file-name',
+  getPath: () => undefined,
 }));
 
 jest.mock('@core/app/svgedit/workarea', () => ({
@@ -111,6 +112,7 @@ import { Mode } from '@core/app/constants/monitor-constants';
 import i18n from '@core/helpers/i18n';
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { KerfError } from '@core/app/svgedit/kerf/error';
 import exportFuncs from './export-funcs';
@@ -237,12 +239,28 @@ describe('export-funcs', () => {
       expect(exportFuncs.getCachedPromarkTask('serial-ok')).toEqual({
         fcodeBlob: taskCodeBlob,
         fileName: '',
+        jobSource: expect.objectContaining({ kind: 'job' }),
         lensProfileKey: 'lens-key',
         metadata,
         taskImageURL: 'thumbnail',
         taskTime: 12,
         vtTaskTime: undefined,
       });
+    });
+
+    test('preserves the prepared rotary source through selection and cached reruns', async () => {
+      useDocumentStore.setState({ rotary_mode: true });
+      mockSelect.mockImplementationOnce(async () => {
+        useDocumentStore.setState({ rotary_mode: false });
+
+        return { success: true };
+      });
+      await exportFuncs.uploadFcode({ ...device, serial: 'rotary' });
+
+      const cached = exportFuncs.getCachedPromarkTask('rotary');
+
+      expect(cached?.jobSource).toBe(mockShowMonitor.mock.calls[0][2].jobSource);
+      expect(cached?.jobSource?.rotary).toBe(true);
     });
 
     test('shows an exception while opening the dashboard literally as #807', async () => {

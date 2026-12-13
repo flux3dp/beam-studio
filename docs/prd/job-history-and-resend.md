@@ -60,6 +60,12 @@ The audit's “every repeat requires reconversion” has an exception: Monitor a
 | J6 · Later, Tier 1 | Compatibility test for the next phase: on existing firmware queue two jobs for Bench B, edit the artwork, close/reopen the app, reorder, then explicitly release one while idle. | Original payload and order survive. Advancing needs an open app and operator action. Only one tab dispatches the chosen job. No run starts on idle or reconnect. Parent §7.1 **Where the queue lives** and §7.2 **Advance = manual (v1)** own this later flow. |
 | J7 · Later, Tier 2 | Contract test for the external phase: mix a legacy machine with a capable one, enqueue identical names under two IDs, close the PC, start from the panel and reconnect. Interrupt a push and overflow the history ring. | Reconcile by ID on the capable device. The legacy device retains Tier 1. A lost response cannot create a second start. A missing result stays unknown, a full queue retains local pending work, and another host's entries are read-only. |
 
+### Pending Dashboard actions
+
+- Start SD/A.fc and delay history storage. Open B.fc or click Start again before storage finishes. Exactly A starts once and its receipt, thumbnail and notifications belong to A. Close the Dashboard or replace the selected UUID, serial or control connection before start and no start command or accepted receipt follows.
+- Prepare a rotary Promark job, switch documents and rerun the cached job. History still blocks replay. A cached job with missing source information also remains unavailable.
+- Upload an empty or unreadable file or reject the transfer. Loading ends with an error. Only a completed directory upload reports success. Leave Camera during connection and return immediately. Late completion cannot release the new stream.
+
 ## 6. Must not change
 
 These are caller boundaries for this slice. The read-only views consume new local storage. Keep tracking at attributable production entry points so calibration, framing and background operations keep their existing contracts.
@@ -74,7 +80,7 @@ History tab, 2026-12-11: shared files touched `monitor/Monitor.tsx`, `monitor/Mo
 | F2 in `GoButton.tsx` → `handleExportClick` | Prepares once when allowed. Dashboard and its child dialogs retain their shortcut guards. |
 | Promark button handler → `handleExportClick(byHandler)` | Preserve hardware-specific preparation/auto-start, lens and busy guards. A hardware press cannot confirm a saved preview. |
 | `handleExportClick` → blockers, alerts, status, calibration, `exportTask` | Ordinary preparation keeps its existing ordering and progress guard. Replay uses captured job requirements, so generic status checks for camera, framing and calibration need no new abort/kick behaviour. |
-| `exportTask.ts` → `export-funcs.uploadFcode` | Preserve variable-text preparation, cancellation, per-serial cache and Go's autoStart argument. **Touched** `export-funcs.ts`: `openTaskInDeviceMonitor` adds `jobSource` (layers, source key, rotary) to the PreviewTask; `uploadFcode` itself unchanged. |
+| `exportTask.ts` → `export-funcs.uploadFcode` | Preserve variable-text preparation, cancellation, per-serial cache and Go's autoStart argument. **Touched** `export-funcs.ts`: `openTaskInDeviceMonitor` adds `jobSource` (layers, source key, rotary) to the PreviewTask; `uploadFcode` shares the same source snapshot with the Promark cache. |
 | Path Preview at timeline start → `uploadFcode` | Continues preparing the full design as today. |
 | `uploadFcode` → `openTaskInDeviceMonitor` | A prepared preview can be cancelled without recording a send. |
 | Path Preview converted remaining path → same opener | Bind that generated blob, preview and time. **Touched** `PathPreview.tsx`: both remaining-path calls pass `{ jobKind: 'remaining-path' }`; blob, image and time unchanged. |
@@ -89,9 +95,13 @@ History tab, 2026-12-11: shared files touched `monitor/Monitor.tsx`, `monitor/Mo
 | `MonitorControl` / `MonitorTask` / `MonitorTabExtraContent` → `Mode` (`constants/monitor-constants.ts`) | Their mode checks keep their meaning: History is neither Preview nor Working, so behind it they render as behind File or Camera. **Touched** 2026-12-11: `Mode.HISTORY` added; no existing value changed. |
 | `MaintenanceReminder.tsx` → its one card a day | The card is claimed only while the Job pane shows. **Touched** 2026-12-11: History hides the Job pane like File and Camera, so it does not claim it. |
 | `MonitorContext.onPlay` → `DeviceMaster.go` | Ordinary sending retains Z-speed check, lens, upload progress, variable-text advancement and error feedback. Replay uses a separate final-blob path. **Touched**: stages the exact uploaded bytes before `go` and accepts/fails the handle after it; the same around `goFromFile` (receipt only) and `restart`; `PreviewTask` gains optional `jobSource`. Replay is `job-history/resend.ts`, which calls `DeviceMaster.go` itself. |
-| `MonitorContext.startFilePreviewTarget` → `goFromFile` | Start the bound serial/path/file. Navigating elsewhere in Files cannot change it. **Touched**: takes the optional dispatch handle and settles it; the bound target is unchanged. |
+| `MonitorContext.startFilePreviewTarget` → `goFromFile` | Start the bound serial/path/file. Navigating elsewhere in Files cannot change it. **Touched**: holds the original selection and checks the session again inside the queued select and start operation. |
+| FileItem and useOpenItem → MonitorContext.onSelectFile | Browsing remains available during a staged start. |
+| MonitorFilelist and showUploadDialog → MonitorContext.uploadFile | Refresh the file list after a successful transfer. Monitor renders progress independently of the result. |
+| MonitorCamera → DeviceMaster.streamCamera | Each attempt releases its own camera. Other connectCamera callers retain their existing explicit disconnect flow. |
+| menuDeviceActions → export-funcs.getCachedPromarkTask | The original prepared source survives the lens choice. |
 | `apps/app/src/loader.ts` → Easy API | Preserve UPLOADING progress, start boolean/error and DONE/quit ordering even if recording fails. **Touched** `beam-easy-api.ts`: `start()` stages before `go` and accepts/fails after; staging never throws. |
-| `Monitor.tsx` → `MonitorTask.tsx` | Keep existing Job visibility rules outside the saved preview and leave the stop controls reachable on short screens. **Touched** `Monitor.tsx`: `JobHistory/DashboardJobActions` in the header (Resend last job… only since 2026-12-11) and, since 2026-12-11, a fourth tab item `Mode.HISTORY` (`JobHistory/DashboardHistoryTab`) after Job, File and Camera, present for every model and region; the Job, File and Camera items, their keys and their order are unchanged. The saved preview is its own dialog, so `MonitorTask`, `MonitorControl`, `MonitorFilelist`, `MonitorCamera` and `NotificationOffer` are untouched. |
+| `Monitor.tsx` → `MonitorTask.tsx` | Keep existing Job visibility rules outside the saved preview and leave the stop controls reachable on short screens. **Touched** `Monitor.tsx`: `JobHistory/DashboardJobActions` in the header (Resend last job… only since 2026-12-11) and, since 2026-12-11, a fourth tab item `Mode.HISTORY` (`JobHistory/DashboardHistoryTab`) after Job, File and Camera, present for every model and region; the Job, File and Camera items, their keys and their order are unchanged. The saved preview remains a separate dialog. MonitorCamera owns the lifetime of its stream. |
 | `Monitor.tsx` → `MonitorFilelist.tsx` | Retain selection, keyboard navigation and Promark's file-pane gate. |
 | `Monitor.tsx` → `MonitorCamera.tsx` | Camera streams only in the eligible active pane. Preserve model and region gates. |
 | `MonitorTask.tsx` → `FramingTaskManager` | Normal framing keeps live-document inputs. A history preview cannot frame from the unrelated open design. |
@@ -294,6 +304,8 @@ Recommendations drive the acceptance criteria. Parent §14 **Resolved decisions 
 - Backend queue commands, device capacities, recovery after power loss and bridge framing were checked against the two repository PRDs only. Treat them as external deliverables. Rollover in a bounded machine history can leave the outcome unknown even on a capable machine.
 
 ## 13. Test plan
+
+For pending Dashboard actions, run `MonitorContext.spec.tsx` with the real File and Job tabs and mocked device transport. Delay history, change the preview, close the dialog, replace a control connection, and exercise empty files, failed reads and rejected uploads. Run `device-master.spec.ts` for cancellation between select and start and socket ownership, and `MonitorCamera.spec.tsx` for unmount and retry. Run `export-funcs.spec.ts` and `helpers/job-history/capture.spec.ts` for the rotary snapshot and unavailable replay when source is missing.
 
 | Criteria | Verification |
 |---|---|

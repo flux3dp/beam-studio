@@ -4,7 +4,6 @@ import { CameraOutlined, FolderOutlined, LoadingOutlined, PictureOutlined } from
 import { Tabs } from 'antd';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
-import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import tabController from '@core/app/actions/tabController';
 import DashboardHistoryTab from '@core/app/components/JobHistory/DashboardHistoryTab';
 import DashboardJobActions from '@core/app/components/JobHistory/DashboardJobActions';
@@ -33,8 +32,6 @@ interface Props {
   device: IDeviceInfo;
 }
 
-const key = 'monitor.upload.file';
-
 const Monitor = ({ device }: Props): React.JSX.Element => {
   const LANG = useI18n();
   const isMobile = useIsMobile();
@@ -57,7 +54,6 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
   const idleTaskMode = filePreviewTarget ? Mode.FILE_PREVIEW : Mode.PREVIEW;
   const taskMode = report?.st_id === deviceConstants.status.IDLE && !isPromark ? idleTaskMode : Mode.WORKING;
   const monitorMode = [Mode.FILE_PREVIEW, Mode.PREVIEW, Mode.WORKING].includes(mode) ? taskMode : mode;
-  const [isUploadCompleted, setIsUploadCompleted] = React.useState(true);
 
   // A dashboard can stay open behind the Machines tab. Release its stream until this view returns.
   const [focused, setFocused] = React.useState(tabController.isFocused);
@@ -145,27 +141,6 @@ const Monitor = ({ device }: Props): React.JSX.Element => {
       ),
     },
   ].filter(Boolean) as Array<{ children: null | React.JSX.Element; key: Mode; label: React.JSX.Element }>;
-
-  useEffect(() => {
-    if (uploadProgress != null) {
-      MessageCaller.openMessage({
-        content: `${LANG.beambox.popup.progress.uploading}...`,
-        key,
-        level: MessageLevel.LOADING,
-      });
-      setIsUploadCompleted(false);
-    } else if (report && !isUploadCompleted) {
-      MessageCaller.openMessage({
-        content: LANG.beambox.popup.successfully_uploaded,
-        duration: 2,
-        key,
-        level: MessageLevel.SUCCESS,
-        onClose: () => {
-          setIsUploadCompleted(true);
-        },
-      });
-    }
-  }, [LANG, isUploadCompleted, report, uploadProgress]);
 
   const statusText = useMemo(() => {
     if (isConnectionLost) return LANG.device.reconnecting;

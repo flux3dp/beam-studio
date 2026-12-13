@@ -891,17 +891,21 @@ class DeviceMaster {
   private toStartLens = (lens?: JobLens) =>
     lens && { ...lens, laserSource: getPromarkLaserSource(getPromarkInfo().laserType) };
 
-  async goFromFile(path: string, fileName: string) {
-    const controlSocket = await this.getControl();
-    const selectResult = await controlSocket.addTask(controlSocket.select, path, fileName);
+  async goFromFile(path: string, fileName: string, isCurrent: () => boolean) {
+    const control = this.currentDevice?.control;
 
-    if (selectResult.status.toUpperCase() === DeviceConstants.OK) {
-      const startResult = await controlSocket.addTask(controlSocket.start);
+    if (!control || !isCurrent()) throw new Error('Machine file start cancelled');
 
-      return startResult;
-    }
+    // One queue entry keeps another selection from slipping between select and start.
+    return control.addTask(async () => {
+      if (!isCurrent()) throw new Error('Machine file start cancelled');
 
-    return { status: 'error' };
+      const selected = await control.select([path], fileName);
+
+      if (selected.status.toUpperCase() !== DeviceConstants.OK || !isCurrent()) return { status: 'error' };
+
+      return control.start();
+    });
   }
 
   async resume() {
@@ -1799,7 +1803,7 @@ class DeviceMaster {
     const res = await controlSocket.addTask(controlSocket.getDeviceSetting, name);
 
     // F is read from camera_offset only, so the flip does not depend on which setting a preview asked for first
-    if (currentDevice!.cameraNeedsFlip === null && name === 'camera_offset') {
+    if (currentDevice === this.currentDevice && currentDevice!.cameraNeedsFlip === null && name === 'camera_offset') {
       if (res.status === 'ok' && !currentDevice!.info.model.includes('delta-')) {
         this.checkCameraNeedFlip(res.value);
       }
@@ -1917,18 +1921,39 @@ class DeviceMaster {
   }
 
   async connectCamera(shouldCrop = true) {
+    await this.openCamera(shouldCrop);
+  }
+
+  private async openCamera(shouldCrop: boolean, signal?: AbortSignal) {
     const { currentDevice } = this;
 
-    if (currentDevice!.cameraNeedsFlip === null) {
-      if (constant.fcodeV2Models.has(currentDevice!.info.model)) {
-        currentDevice!.cameraNeedsFlip = false;
-      } else if (currentDevice!.control && currentDevice!.control.getMode() === '') {
+    if (!currentDevice) throw new Error('No device selected');
+
+    if (currentDevice.cameraNeedsFlip === null) {
+      if (constant.fcodeV2Models.has(currentDevice.info.model)) {
+        currentDevice.cameraNeedsFlip = false;
+      } else if (currentDevice.control?.getMode() === '') {
         await this.getDeviceSetting('camera_offset');
       }
     }
 
-    currentDevice!.camera = new Camera(shouldCrop, currentDevice!.cameraNeedsFlip);
-    await currentDevice!.camera.createWs(currentDevice!.info);
+    if (signal?.aborted || currentDevice !== this.currentDevice) throw new Error('Camera connection cancelled');
+
+    const camera = new Camera(shouldCrop, currentDevice.cameraNeedsFlip);
+
+    currentDevice.camera = camera;
+    signal?.addEventListener(
+      'abort',
+      () => {
+        if (currentDevice.camera === camera) currentDevice.camera = null;
+
+        camera.closeWs();
+      },
+      { once: true },
+    );
+    await camera.createWs(currentDevice.info);
+
+    return camera;
   }
 
   /**
@@ -2042,11 +2067,16 @@ class DeviceMaster {
     return null;
   }
 
-  async streamCamera(shouldCrop = true) {
-    await this.connectCamera(shouldCrop);
+  async streamCamera(shouldCrop = true, signal?: AbortSignal) {
+    const connection = this.currentDevice;
 
-    // RxJS Observable polling require_frame; unsubscribe to stop polling.
-    return this.currentDevice!.camera!.getLiveStreamSource();
+    const camera = await this.openCamera(shouldCrop, signal);
+
+    if (signal?.aborted || connection !== this.currentDevice || connection?.camera !== camera) {
+      throw new Error('Camera connection cancelled');
+    }
+
+    return camera.getLiveStreamSource();
   }
 
   disconnectCamera() {

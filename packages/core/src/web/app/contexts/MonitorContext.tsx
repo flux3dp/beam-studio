@@ -107,7 +107,7 @@ const reportStates = new Set([
 export interface PreviewTask {
   fcodeBlob: Blob;
   fileName: string;
-  /** Job history: what Go or Path Preview prepared (layers, source); absent for a cached task */
+  /** Job history: what Go or Path Preview prepared (layers, source); preserved in the Promark cache */
   jobSource?: PreparedJobSource;
   /** Promark: the lens the task was generated for */
   lensProfileKey?: LensProfileKey;
@@ -207,6 +207,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   isGettingReport: boolean;
 
   isClosed: boolean;
+  private starting = false;
 
   /** releases the canvas a variable-text job was prepared from */
   private releaseCanvas?: () => void;
@@ -931,6 +932,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   uploadFile = async (file: File): Promise<void> => {
     const { currentPath } = this.state;
     const path = currentPath.join('/');
+    const connection = DeviceMaster.currentDevice;
+    const control = connection?.control;
 
     if (!path) {
       return;
@@ -955,48 +958,64 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       }
     }
 
+    const ext = name.split('.').at(-1);
+
+    if (ext !== 'fc' && ext !== 'gcode') {
+      Alert.popUp({ message: LANG.monitor.extensionNotSupported, type: AlertConstants.SHOW_POPUP_INFO });
+
+      return;
+    }
+
+    const key = 'monitor.upload.file';
+
     this.setState({ uploadProgress: 0 });
+    MessageCaller.openMessage({ content: LANG.beambox.popup.progress.uploading, key, level: MessageLevel.LOADING });
 
-    const reader = new FileReader();
+    try {
+      const data = await new Promise<ArrayBuffer>((resolve, reject) => {
+        const reader = new FileReader();
 
-    reader.onload = async () => {
-      const fileInfo = file.name.split('.');
-      const ext = fileInfo[fileInfo.length - 1];
-      let type;
-      let isValid = false;
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.onerror = reader.onabort = () => reject(reader.error);
+        reader.readAsArrayBuffer(file);
+      });
 
-      if (ext === 'fc') {
-        type = { type: 'application/fcode' };
-        isValid = true;
-      } else if (ext === 'gcode') {
-        type = { type: 'text/gcode' };
-        isValid = true;
+      if (!data.byteLength) throw new Error('Empty file');
+
+      if (
+        this.isClosed ||
+        !connection ||
+        !control ||
+        DeviceMaster.currentDevice !== connection ||
+        connection.control !== control ||
+        connection.info.uuid !== this.props.device.uuid ||
+        connection.info.serial !== this.props.device.serial
+      ) {
+        throw new Error('Upload cancelled');
       }
 
-      if (isValid) {
-        const blob = new Blob([reader.result as ArrayBuffer], type);
+      const blob = new Blob([data], { type: ext === 'fc' ? 'application/fcode' : 'text/gcode' });
 
-        try {
-          await DeviceMaster.uploadToDirectory(blob, path, name, (progress: IProgress) => {
-            const p = Math.floor((progress.step / progress.total) * 100);
-
-            this.setState({ uploadProgress: p });
-          });
-          this.setShouldUpdateFileList(true);
-        } finally {
-          // 0 counts as uploading (`!= null`), so a failed upload must not leave it set
-          this.setState({ uploadProgress: null });
-        }
-      } else {
-        this.setState({ uploadProgress: null });
-        Alert.popUp({
-          message: LANG.monitor.extensionNotSupported,
-          type: AlertConstants.SHOW_POPUP_INFO,
-        });
-      }
-    };
-    reader.onerror = () => this.setState({ uploadProgress: null });
-    reader.readAsArrayBuffer(file);
+      await DeviceMaster.uploadToDirectory(blob, path, name, ({ step, total }: IProgress) => {
+        this.setState({ uploadProgress: Math.floor((step / total) * 100) });
+      });
+      this.setShouldUpdateFileList(true);
+      MessageCaller.openMessage({
+        content: LANG.beambox.popup.successfully_uploaded,
+        duration: 2,
+        key,
+        level: MessageLevel.SUCCESS,
+      });
+    } catch {
+      MessageCaller.openMessage({
+        content: LANG.beambox.ai_generate.upload.error,
+        duration: 3,
+        key,
+        level: MessageLevel.ERROR,
+      });
+    } finally {
+      this.setState({ uploadProgress: null });
+    }
   };
 
   showUploadDialog = async (): Promise<void> => {
@@ -1091,21 +1110,30 @@ export class MonitorContextProvider extends React.Component<Props, State> {
    * Starts the machine file bound to the Job tab by `onSelectFile`, never the folder the File tab shows now.
    * Resolves false, after telling the user, when there is no such file or the machine does not start it.
    */
-  private startFilePreviewTarget = async (dispatch?: DispatchHandle): Promise<boolean> => {
-    const { filePreviewTarget: target } = this.state;
-
+  private startFilePreviewTarget = async (
+    target: FilePreviewTarget | null,
+    dispatch: DispatchHandle,
+    isCurrent: () => boolean,
+  ): Promise<boolean> => {
     try {
-      if (!target || target.serial !== this.props.device.serial) throw new Error('No machine file opened to start');
+      if (!isCurrent() || !target || target.serial !== this.props.device.serial) {
+        throw new Error('No machine file opened to start');
+      }
 
-      const res = (await DeviceMaster.goFromFile(target.path, target.fileName)) as undefined | { status?: string };
+      const res = (await DeviceMaster.goFromFile(target.path, target.fileName, isCurrent)) as
+        | undefined
+        | { status?: string };
 
       if (String(res?.status ?? '').toLowerCase() === 'error') throw new Error(`Unable to start ${target.fileName}`);
 
-      void dispatch?.accept();
+      void dispatch.accept();
 
       return true;
     } catch (error) {
-      void dispatch?.fail(error);
+      await dispatch.fail(error);
+
+      if (this.isClosed) return false;
+
       console.error('Failed to start the machine file', error);
       Alert.popUp({ message: LANG.monitor.file_start_failed, type: AlertConstants.SHOW_POPUP_ERROR });
 
@@ -1128,13 +1156,47 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   onPlay = async (forceResend = false): Promise<null | number> => {
+    if (this.isClosed || this.starting) return null;
+
+    this.starting = true;
+
+    try {
+      return await this.startRun(forceResend);
+    } finally {
+      this.starting = false;
+    }
+  };
+
+  private startRun = async (forceResend: boolean): Promise<null | number> => {
     const { device } = this.props;
-    const { filePreviewTarget, mode, report } = this.state;
+    const { mode, report, taskImageURL } = this.state;
+    const filePreviewTarget = this.state.filePreviewTarget && { ...this.state.filePreviewTarget };
     let { totalTaskTime } = this.state;
     // a machine file opened in the Job tab wins over the canvas job: Start sends what the tab shows
     const startsMachineFile = mode === Mode.FILE_PREVIEW || (filePreviewTarget !== null && mode === Mode.PREVIEW);
 
+    const { serial, uuid } = device;
+    const connection = DeviceMaster.currentDevice;
+    const control = connection?.control;
+    const isCurrent = () =>
+      !this.isClosed &&
+      !this.state.isConnectionLost &&
+      this.props.device.uuid === uuid &&
+      this.props.device.serial === serial &&
+      !!connection &&
+      !!control &&
+      DeviceMaster.currentDevice === connection &&
+      connection.control === control &&
+      connection.info.uuid === uuid &&
+      connection.info.serial === serial;
+
     this.clearErrorPopup();
+
+    if (!isCurrent()) {
+      Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
+
+      return null;
+    }
 
     if (report.st_id === IDLE || forceResend) {
       const vc = VersionChecker(device.version);
@@ -1143,7 +1205,12 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
       if (vc.meetRequirement('RELOCATE_ORIGIN')) {
         await DeviceMaster.setOriginX(0);
+
+        if (!isCurrent()) return null;
+
         await DeviceMaster.setOriginY(0);
+
+        if (!isCurrent()) return null;
       }
 
       if (!startsMachineFile && (mode === Mode.PREVIEW || forceResend)) {
@@ -1171,7 +1238,12 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         });
 
         try {
+          if (!isCurrent()) throw new Error('Start cancelled');
+
           await this.applyTaskLens();
+
+          if (!isCurrent()) throw new Error('Start cancelled');
+
           await DeviceMaster.go(
             taskBlob,
             ({ step, total }: IProgress) => {
@@ -1213,12 +1285,12 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       } else if (startsMachineFile) {
         const dispatch = await stageMachineFileStart(device, {
           fileName: filePreviewTarget?.fileName ?? '',
-          imageUrl: this.state.taskImageURL,
+          imageUrl: taskImageURL,
           taskTime: totalTaskTime,
         });
 
         // nothing started: no PLAY / JobStarted, and never a fallback to the canvas job or a restart
-        if (!(await this.startFilePreviewTarget(dispatch))) return null;
+        if (!(await this.startFilePreviewTarget(filePreviewTarget, dispatch, isCurrent))) return null;
 
         this.recordNewRun(filePreviewTarget?.fileName, totalTaskTime);
       }
@@ -1226,12 +1298,17 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       // a restart is a new run of whatever job the machine holds: recorded without bytes of its own
       const dispatch = await stageRestart(device, {
         fileName: getJobRunInfo(device.uuid)?.fileName,
-        imageUrl: this.state.taskImageURL,
+        imageUrl: taskImageURL,
         taskTime: totalTaskTime,
       });
 
       try {
+        if (!isCurrent()) throw new Error('Restart cancelled');
+
         await this.applyTaskLens();
+
+        if (!isCurrent()) throw new Error('Restart cancelled');
+
         await DeviceMaster.restart(this.getTaskLens());
         void dispatch.accept();
       } catch (error) {
