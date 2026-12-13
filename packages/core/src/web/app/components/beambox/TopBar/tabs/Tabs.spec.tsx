@@ -3,6 +3,7 @@ import React, { act } from 'react';
 import { fireEvent, render } from '@testing-library/react';
 
 import { CanvasMode } from '@core/app/constants/canvasMode';
+import { getCurrentUser } from '@core/helpers/api/flux-id';
 import type { Tab } from '@core/interfaces/Tab';
 
 const mockIsMac = jest.fn();
@@ -57,12 +58,18 @@ jest.mock('@core/helpers/api/cloudFile', () => ({
 
 const mockGetName = jest.fn();
 const mockGetPath = jest.fn();
+const mockGetRevision = jest.fn();
+const mockIsCloudFile = jest.fn();
 const mockSetCloudUUID = jest.fn();
 const mockSetFileName = jest.fn();
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({
   getName: (...args) => mockGetName(...args),
   getPath: (...args) => mockGetPath(...args),
+  getRevision: () => mockGetRevision(),
+  get isCloudFile() {
+    return mockIsCloudFile();
+  },
   setCloudUUID: (...args) => mockSetCloudUUID(...args),
   setFileName: (...args) => mockSetFileName(...args),
 }));
@@ -133,6 +140,8 @@ const mockTabs: Tab[] = [
 describe('test Tabs', () => {
   beforeEach(() => {
     jest.resetAllMocks();
+    mockGetRevision.mockReturnValue(1);
+    jest.mocked(getCurrentUser).mockReturnValue({ email: 'owner@example.com' });
   });
 
   it('should render correctly', () => {
@@ -239,6 +248,7 @@ describe('test Tabs', () => {
     const tab1 = container.querySelectorAll('.tab')[1];
 
     mockGetName.mockReturnValue('title');
+    mockIsCloudFile.mockReturnValue(true);
     mockGetPath.mockReturnValue('cloud-path');
     mockGetPromptValue.mockReturnValue('new name');
     mockRenameFile.mockResolvedValue({ res: true });
@@ -246,6 +256,72 @@ describe('test Tabs', () => {
     expect(mockGetPromptValue).toHaveBeenCalledTimes(1);
     expect(mockRenameFile).toHaveBeenCalledTimes(1);
     expect(mockRenameFile).toHaveBeenCalledWith('cloud-path', 'new name');
+  });
+
+  test.each(['local', 'cloud'])('drops a %s rename prompt when the original document changes', async (type) => {
+    mockGetAllTabs.mockReturnValue(mockTabs);
+    mockGetCurrentId.mockReturnValue(1);
+    mockGetName.mockReturnValue('Original');
+    mockIsCloudFile.mockReturnValue(type === 'cloud');
+    mockGetPath.mockReturnValue('original-path');
+    mockRenameFile.mockResolvedValue({ res: true });
+    mockGetPromptValue.mockImplementation(async () => {
+      mockGetPath.mockReturnValue('replacement-path');
+      mockGetRevision.mockReturnValue(2);
+
+      return 'new name';
+    });
+
+    const { getByTitle } = render(<Tabs />);
+
+    act(() => mockOnTitleChange.mock.calls[0][0]('Original', type === 'cloud'));
+    await act(() => fireEvent.dblClick(getByTitle('Original')));
+    expect(mockRenameFile).not.toHaveBeenCalled();
+    expect(mockSetFileName).not.toHaveBeenCalled();
+  });
+
+  test.each([false, true])('a rename 404 only unlinks the original project (replaced: %s)', async (replaced) => {
+    mockGetAllTabs.mockReturnValue(mockTabs);
+    mockGetCurrentId.mockReturnValue(1);
+    mockGetPath.mockReturnValue('original-path');
+    mockIsCloudFile.mockReturnValue(true);
+    mockGetPromptValue.mockResolvedValue('new name');
+    mockRenameFile.mockImplementation(async () => {
+      if (replaced) {
+        mockGetPath.mockReturnValue('replacement-path');
+        mockGetRevision.mockReturnValue(2);
+      }
+
+      return { res: false, status: 404 };
+    });
+
+    const { getByTitle } = render(<Tabs />);
+
+    act(() => mockOnTitleChange.mock.calls[0][0]('Original', true));
+    await act(() => fireEvent.dblClick(getByTitle('Original')));
+    expect(mockRenameFile).toHaveBeenCalledWith('original-path', 'new name');
+
+    if (replaced) expect(mockSetCloudUUID).not.toHaveBeenCalled();
+    else expect(mockSetCloudUUID).toHaveBeenCalledWith(null);
+  });
+
+  test('ignores a cloud tab rename confirmed under another account', async () => {
+    mockGetAllTabs.mockReturnValue(mockTabs);
+    mockGetCurrentId.mockReturnValue(1);
+    mockGetPath.mockReturnValue('cloud-path');
+    mockIsCloudFile.mockReturnValue(true);
+    mockGetPromptValue.mockImplementation(async () => {
+      jest.mocked(getCurrentUser).mockReturnValue({ email: 'other@example.com' });
+
+      return 'new name';
+    });
+
+    const { getByTitle } = render(<Tabs />);
+
+    act(() => mockOnTitleChange.mock.calls[0][0]('Original', true));
+    await act(() => fireEvent.dblClick(getByTitle('Original')));
+    expect(mockRenameFile).not.toHaveBeenCalled();
+    expect(mockSetCloudUUID).not.toHaveBeenCalled();
   });
 
   describe('keyboard and names', () => {

@@ -12,6 +12,7 @@ import { hasRoomForProject } from '@core/app/constants/ipcEvents';
 import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import cloudFile from '@core/helpers/api/cloudFile';
+import { getCurrentUser } from '@core/helpers/api/flux-id';
 import useI18n from '@core/helpers/useI18n';
 import type Tab from '@core/interfaces/Tab';
 
@@ -171,23 +172,26 @@ const Tabs = ({ inverse }: Props): React.JSX.Element => {
 
   const handleRenameCurrentTab = async () => {
     const currentName = currentFileManager.getName();
-    let newName = await dialogCaller.getPromptValue({
+    const revision = currentFileManager.getRevision();
+    const { isCloudFile } = currentFileManager;
+    const path = currentFileManager.getPath();
+    const account = getCurrentUser()?.email;
+    const isCurrent = () =>
+      currentFileManager.getRevision() === revision && (!isCloudFile || getCurrentUser()?.email === account);
+    const prompted = await dialogCaller.getPromptValue({
       caption: t.rename_tab,
       defaultValue: currentName ?? '',
     });
+    const newName = prompted?.trim();
 
-    if (!newName || newName === currentName) {
-      return;
-    }
+    if (!newName || newName === currentName || !isCurrent()) return;
 
-    newName = newName.trim();
+    if (isCloudFile) {
+      if (!path) return;
 
-    if (currentTabInfo.isCloud) {
-      newName = newName.replace(/\//g, '_');
+      const { res, status } = await cloudFile.renameFile(path, newName.replace(/\//g, '_'));
 
-      const { res, status } = await cloudFile.renameFile(currentFileManager.getPath()!, newName);
-
-      if (!res && status === 404) {
+      if (!res && status === 404 && isCurrent()) {
         currentFileManager.setCloudUUID(null);
       }
     } else {
