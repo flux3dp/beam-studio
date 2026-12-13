@@ -11,6 +11,9 @@ const mockSelectOnly = jest.fn();
 const mockMultiSelect = jest.fn();
 const mockClearSelection = jest.fn();
 
+jest.mock('@core/app/svgedit/autoAlign', () => ({
+  batchSelectionChanges: (change: () => void) => change(),
+}));
 jest.mock('@core/app/svgedit/selection', () => ({
   clearSelection: (...args: unknown[]) => mockClearSelection(...args),
   getSelectedElements: () => mockGetSelectedElements(),
@@ -288,6 +291,29 @@ describe('ObjectListPanel', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Search objects' }), { target: { value: 'plate' } });
 
     expect(screen.getByText(/Selected but not in the results: 1/)).toBeInTheDocument();
+  });
+
+  test('a deep selection stays virtual and clearing a zero-result search restores the scroll position', () => {
+    const layer = element('photo').closest('g.layer')!;
+
+    layer.insertAdjacentHTML(
+      'beforeend',
+      Array.from({ length: 3000 }, (_, index) => `<path id="trace_${index}" />`).join(''),
+    );
+    renderPanel();
+    reportSelection([element('trace_0')]);
+
+    const offset = tree().scrollTop;
+    const search = screen.getByRole('textbox', { name: 'Search objects' });
+
+    expect(offset).toBeGreaterThan(90000);
+    expect(screen.getAllByRole('treeitem').length).toBeLessThanOrEqual(50);
+    expect(row(/#trace_0,/)).toHaveAttribute('aria-selected', 'true');
+    fireEvent.change(search, { target: { value: 'no such path' } });
+    expect(screen.queryByRole('tree')).toBeNull();
+    fireEvent.change(search, { target: { value: '' } });
+    expect(tree().scrollTop).toBe(offset);
+    expect(row(/#trace_0,/)).toHaveAttribute('aria-selected', 'true');
   });
 
   test('the keyboard moves focus without selecting, Enter selects, arrows never reach the canvas', () => {

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented 2026-12-11 on `simon-r2-objlist-prd` (PRs 1–5): pending visual, screen-reader and Electron/Chromium performance checks, the other 21 dictionaries, and the multi-canvas scope once that feature lands |
+| Status | Implemented 2026-12-11 on `simon-r2-objlist-prd` (PRs 1–5). Dense paths verified in production web on 2026-12-13. Pending visual, screen-reader and mixed-object Electron/Chromium checks, the other 21 dictionaries, and the multi-canvas scope once that feature lands |
 | Author | Product design (Codex) |
 | Created | 2026-12-11 |
 | Target product | Beam Studio, Electron and web, 2D drawing workspace |
@@ -131,6 +131,12 @@ Planned shared integration points for the implementation PRs are below. Keep the
 | Same move helper | `components/beambox/SvgEditor/Workarea.tsx` | The context-menu move keeps its destination, selection and history behaviour. |
 | Same move helper | `components/beambox/RightPanel/ConfigPanel/ConfigPanel.tsx` | Confirmed moves still run the supplied save-and-close callback. Cancel skips it. |
 | Same move helper | `components/beambox/LayerColorBar/utils/applySwatch.ts` | Existing-layer swatches retain their guarded move and focus. New-layer creation remains one undo step. |
+| `app/svgedit/autoAlign/index.ts` · snap collection | `components/ObjectList/selection.ts` | Before a synchronous list selection returns, refresh once using the final selection, including temporary groups and deselection. |
+| Same snap collection | `app/svgedit/selection/SelectionManager.ts` | Outside a list selection, clear and add refresh immediately, excluding selected objects. |
+| Same snap collection | `app/svgedit/canvases/canvasManager.ts` | Canvas changes collect only visible layers on that canvas. |
+| Same snap collection | `app/svgedit/history/undoManager.ts` | Committed edits refresh the snap geometry. |
+| Same snap collection | `app/svgedit/history/utils/index.ts` | Undo and redo across canvases refresh the visible targets. |
+| Same snap collection | `AutoAlignManager.init` | A boundary change includes the new workarea points. |
 
 ## Design
 
@@ -199,13 +205,29 @@ For inter-layer placement, share the printing confirmation decision in `helpers/
 
 ## Performance
 
+**Dense path regression (A10).** Put 1,000, 3,000 and 10,000 individually identified paths in one expanded layer. Traverse the entire scrollbar in five seconds and again in two seconds. The last path must be reachable without a blank list or React error. Keep the focused row and any open menu or inline edit mounted. Build the dropdown only for the open menu. From deep in the layer, search for one path, then clear. Repeat with no results. Restore the original pixel offset after the full row set returns. Click alternating paths near the end and confirm both the highlight and the canvas grips. Measure this separately from canvas-originated selection.
+
 Use one flattened virtual list of visible headers and rows. ~~`rc-virtual-list` is already a core dependency (`packages/core/package.json:51`) used by `app/components/beambox/RightPanel/OptionsBlocks/TextOptions/components/GoogleFontsPanel.tsx:410`.~~ Decided 2026-12-11: a small fixed-height window in `ObjectList/ObjectTree.tsx` instead, because every row has one height: native scrolling and scroll bar (rc-virtual-list draws its own and translates wheel events), arithmetic positions for keyboard paging and drag edge-scroll, and the focused active descendant pinned in the DOM. Use constant height per input density, measured viewport height, stable keys and a small overscan. Calculate insertion targets against the logical row sequence, including the offscreen neighbours. Scrolling and pointer movement must cost work proportional to the visible window.
 
 Index direct artwork and search text once on open. Patch changed layer membership, labels and layer flags using scoped DOM mutation records while open. Coalesce bursts from import, temporary reparenting and Undo/Redo into one post-commit update. Observe structural changes plus the attributes/text that determine rows. Ignore pan, zoom, transforms and continuous pointer motion. Use layer subscriptions and history revision (`app/svgedit/history/historyStore.ts:6`) to reconcile after a committed edit. Rebuild after document replacement or bulk import. Release observers, cached row references and queued work on close. Avoid scanning group geometry, expanding a use's symbol, decoding images or binding another handler to the canvas events.
 
 **Measured 2026-12-11 (jsdom, Jest, 20 layers × 500 direct objects of rect/text/group/image/use):** cold projection 24 ms, rebuild after an edit with the per-opening row cache 6 ms, flattening all 10,020 rows 0.3 ms, a search over them 0.7 ms (`ObjectList/projection.spec.ts`, “scale”). At most 15 visible + 2 × 4 overscan rows (plus the focused row) are mounted at the 480 px cap. jsdom is slower than Chromium for DOM reads; the Electron/Chromium trials below are still to run.
 
-**Release targets, pending measurement.** Profile a production Electron build and the web build in Chromium on the same recorded reference laptop. Use 20 layers × 500 direct objects, including text, groups, images and uses. After document load, run 20 open/search/reveal trials at a 1280 × 800 viewport.
+**Measured 2026-12-13 on Apple M2, production web, headless Chrome 159, 1280 × 800.** Insert synthetic closed SVG paths directly into one layer before opening the panel. Measure 20 trials per action with animation-frame sampling. Opening ends when the first path appears, search when only the requested ID remains, and list selection when the clicked row becomes selected. Alternate the last two paths. All times below are milliseconds. Import, tracing, and canvas-originated reveal latency are outside this measurement.
+
+| Paths | Open p95, before → after | Search p95, after | List selection median, before → after | List selection p95, before → after | Five-second scroll frame p95, after |
+|---|---|---|---|---|---|
+| 1,000 | 48.9 → 33.1 | 18.4 | 20.0 → 17.6 | 21.4 → 33.5 | 16.8 |
+| 3,000 | 49.9 → 33.2 | 16.8 | 33.9 → 21.4 | 36.7 → 27.1 | 16.7 |
+| 10,000 | 50.2 → 51.1 | 17.9 | 100.2 → 45.3 | 116.3 → 55.9 | 16.8 |
+
+The 1,000-path selection p95 varied across runs. Repeating 100 alternating selections on each build gave a median of 19.5 → 16.8 ms and a p95 of 21.1 → 18.9 ms. The slowest click took 68.0 → 80.9 ms.
+
+Before the change, a two-second traversal hit React error #185 at 3,000 and 10,000 paths. At 10,000 it also failed the five-second run. Both speeds now reach the last row at every size, with at most 23 tree items mounted and no sampled frame missing its visible row. In a second run with 200 vertices per path, the two-second traversal held a 16.7 ms frame p95 at both 3,000 and 10,000 paths. List selection p95 was 28.8 and 70.1 ms respectively. A separate canvas click revealed the last row in full at both sizes.
+
+`apps/web/cypress/e2e/left-panel/object-list.spec.ts` exercises 3,000 paths, fast scroll, searches with one and zero results, rename, Shift selection across the whole layer and return to one path. `app/svgedit/autoAlign/index.spec.ts` covers the synchronous snap refresh and scope exclusions. In the 3,000-path drawing, replacing one selected path with another reduced native `getBBox()` calls from 6,004 to 3,004.
+
+**Mixed-object release targets, pending measurement.** Profile a production Electron build and the web build in Chromium on the same recorded reference laptop. Use 20 layers × 500 direct objects, including text, groups, images and uses. After document load, run 20 open/search/reveal trials at a 1280 × 800 viewport.
 
 | Measure | Pass condition |
 |---|---|

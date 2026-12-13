@@ -1,6 +1,7 @@
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { getMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { keepFocusDuring } from '@core/app/stores/selectedElementStore';
+import autoAlign from '@core/app/svgedit/autoAlign';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
@@ -44,19 +45,21 @@ export const applySelection = (elements: SVGElement[]): boolean => {
   if (!enterSelectMode()) return false;
 
   keepFocusDuring(() => {
-    if (elements.length === 0) {
-      selectionManager.clearSelection();
-    } else if (elements.length === 1) {
-      selectionManager.selectOnly(elements, true);
+    autoAlign.batchSelectionChanges(() => {
+      if (elements.length === 0) {
+        selectionManager.clearSelection();
+      } else if (elements.length === 1) {
+        selectionManager.selectOnly(elements, true);
 
-      const layer = getObjectLayer(elements[0]);
+        const layer = getObjectLayer(elements[0]);
 
-      if (layer && layer.elem !== layerManager.getCurrentLayerElement()) {
-        layerManager.setSelectedLayers([layer.title]);
+        if (layer && layer.elem !== layerManager.getCurrentLayerElement()) {
+          layerManager.setSelectedLayers([layer.title]);
+        }
+      } else {
+        selectionManager.multiSelect(elements);
       }
-    } else {
-      selectionManager.multiSelect(elements);
-    }
+    });
   });
 
   return true;

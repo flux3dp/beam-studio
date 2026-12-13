@@ -44,10 +44,11 @@ interface RowProps<T> {
   isFocused: boolean;
   onPointerActivate: (row: T, event: React.MouseEvent) => void;
   row: T;
-  style: React.CSSProperties;
+  rowHeight: number;
+  top: number;
 }
 
-export const LayerHeading = memo(({ id, isFocused, onPointerActivate, row, style }: RowProps<LayerRow>) => {
+export const LayerHeading = memo(({ id, isFocused, onPointerActivate, row, rowHeight, top }: RowProps<LayerRow>) => {
   const { object_list: t } = useI18n();
   const objectCount = useObjectCount();
   const { layer } = row;
@@ -69,7 +70,7 @@ export const LayerHeading = memo(({ id, isFocused, onPointerActivate, row, style
       id={id}
       onClick={(event) => onPointerActivate(row, event)}
       role="treeitem"
-      style={style}
+      style={{ height: rowHeight, top }}
     >
       <RightOutlined className={classNames(styles.chevron, { [styles.open]: row.expanded })} />
       {layer.isFullColor ? (
@@ -184,7 +185,8 @@ export const ObjectItem = memo(
     onRenameEnd,
     onRenameStart,
     row,
-    style,
+    rowHeight,
+    top,
   }: ObjectItemProps) => {
     const { object_list: t } = useI18n();
     const objectCount = useObjectCount();
@@ -201,6 +203,24 @@ export const ObjectItem = memo(
     ].filter(Boolean);
     // the glyph takes the layer colour; a full-colour (printing) layer has none, so it stays neutral
     const color = layer.isFullColor ? undefined : layer.color;
+
+    const menuButton = hasMenu && !protection && !isRenaming && (
+      <button
+        aria-expanded={isMenuOpen}
+        aria-haspopup="menu"
+        aria-label={sprintf(t.actions_for, { name: shownLabel })}
+        className={styles.more}
+        onClick={(event) => {
+          event.stopPropagation();
+
+          if (!isMenuOpen) onMenuOpenChange(row, true);
+        }}
+        tabIndex={-1}
+        type="button"
+      >
+        <MoreOutlined />
+      </button>
+    );
 
     return (
       <div
@@ -229,7 +249,7 @@ export const ObjectItem = memo(
           onMenuOpenChange(row, true);
         }}
         role="treeitem"
-        style={style}
+        style={{ height: rowHeight, top }}
         title={isRenaming ? undefined : [shownLabel, details.join(' · ')].join(' — ')}
       >
         {/* the drag grip: pointer only, the row menu and Alt+Up/Down do the same from the keyboard */}
@@ -266,7 +286,8 @@ export const ObjectItem = memo(
             <EyeInvisibleOutlined className={styles.status} />
           )}
           {!protection && isSelected && <CheckOutlined className={styles.check} />}
-          {hasMenu && !protection && !isRenaming && (
+          {/* A closed Dropdown still mounts a portal with effects on every recycled row. */}
+          {menuButton && isMenuOpen ? (
             <Dropdown
               autoFocus
               menu={{
@@ -277,22 +298,14 @@ export const ObjectItem = memo(
                 },
               }}
               onOpenChange={(isOpen) => onMenuOpenChange(row, isOpen)}
-              open={isMenuOpen}
+              open
               placement="bottomRight"
               trigger={['click']}
             >
-              <button
-                aria-expanded={isMenuOpen}
-                aria-haspopup="menu"
-                aria-label={sprintf(t.actions_for, { name: shownLabel })}
-                className={styles.more}
-                onClick={(event) => event.stopPropagation()}
-                tabIndex={-1}
-                type="button"
-              >
-                <MoreOutlined />
-              </button>
+              {menuButton}
             </Dropdown>
+          ) : (
+            menuButton
           )}
         </span>
       </div>

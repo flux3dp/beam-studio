@@ -8,6 +8,9 @@ import { useLayerStore } from '@core/app/stores/layer/layerStore';
 const mockSelectOnly = jest.fn();
 const mockMultiSelect = jest.fn();
 
+jest.mock('@core/app/svgedit/autoAlign', () => ({
+  batchSelectionChanges: (change: () => void) => change(),
+}));
 jest.mock('@core/app/svgedit/selection', () => ({
   clearSelection: jest.fn(),
   getSelectedElements: () => [],

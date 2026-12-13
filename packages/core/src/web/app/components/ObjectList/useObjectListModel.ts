@@ -34,6 +34,8 @@ export interface RevealRequest {
 export interface ObjectListModel {
   /** Selected objects the search hides */
   hiddenSelectedCount: number;
+  /** Search state of the rendered rows, which can lag behind the input. */
+  isSearching: boolean;
   matchCount: number;
   /** Tell the model that the list itself is about to select `entries`, so it does not reveal them */
   noteListSelection: (entries: ObjectEntry[]) => void;
@@ -237,6 +239,7 @@ export const useObjectListModel = (isActive: boolean): ObjectListModel => {
 
   return {
     hiddenSelectedCount,
+    isSearching: Boolean(deferredQuery),
     matchCount,
     noteListSelection,
     projection,

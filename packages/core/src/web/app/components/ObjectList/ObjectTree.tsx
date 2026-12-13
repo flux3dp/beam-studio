@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
+import { flushSync } from 'react-dom';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
@@ -102,7 +103,13 @@ const ObjectTree = ({
   const focusKey = useObjectListStore((state) => state.focusKey);
   const setFocusKey = useObjectListStore((state) => state.setFocusKey);
   const toggleLayer = useObjectListStore((state) => state.toggleLayer);
-  const indexByKey = useMemo(() => new Map(rows.map((row, index) => [row.key, index])), [rows]);
+  const indexByKey = useMemo(() => {
+    const indices = new Map<string, number>();
+
+    rows.forEach((row, index) => indices.set(row.key, index));
+
+    return indices;
+  }, [rows]);
   const menuIndex = menuKey === null ? -1 : (indexByKey.get(menuKey) ?? -1);
   const renamingIndex = renamingKey === null ? -1 : (indexByKey.get(renamingKey) ?? -1);
   const lastFocusIndex = useRef(0);
@@ -149,7 +156,7 @@ const ObjectTree = ({
       if (!scroller || index < 0) return;
 
       const height = scroller.clientHeight || viewport || FALLBACK_VIEWPORT;
-      const top = index * rowHeight;
+      const top = LIST_INSET + index * rowHeight;
       const bottom = top + rowHeight;
       let next = scroller.scrollTop;
 
@@ -189,7 +196,8 @@ const ObjectTree = ({
   }, [indexByKey, reveal, scrollToIndex]);
 
   // a search starts at the top; clearing it returns to where the list was
-  const wasSearching = useRef(isSearching);
+  // A zero-result search unmounts the tree. It can remount directly with the full list.
+  const wasSearching = useRef(isSearching || useObjectListStore.getState().savedScrollTop !== null);
 
   useLayoutEffect(() => {
     if (wasSearching.current === isSearching) return;
@@ -478,7 +486,14 @@ const ObjectTree = ({
       }}
       onKeyDown={handleKeyDown}
       onPointerDown={() => setIsKeyboard(false)}
-      onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+      onScroll={(event) => {
+        const next = event.currentTarget.scrollTop;
+
+        // A scrollbar jump can skip the entire mounted window. Commit those rows before paint;
+        // small wheel and touch movements can use the overscan while React schedules the update.
+        if (Math.abs(next - scrollTop) > OVERSCAN * rowHeight) flushSync(() => setScrollTop(next));
+        else setScrollTop(next);
+      }}
       ref={setRefs}
       role="tree"
       tabIndex={0}
@@ -486,7 +501,6 @@ const ObjectTree = ({
       <div className={styles.spacer} role="presentation" style={{ height: rows.length * rowHeight }}>
         {mounted.map((index) => {
           const row = rows[index];
-          const style: React.CSSProperties = { height: rowHeight, top: index * rowHeight };
           const isFocused = hasFocus && index === focusIndex;
 
           return row.kind === 'layer' ? (
@@ -496,7 +510,8 @@ const ObjectTree = ({
               key={row.key}
               onPointerActivate={onPointerActivate}
               row={row}
-              style={style}
+              rowHeight={rowHeight}
+              top={index * rowHeight}
             />
           ) : (
             <ObjectItem
@@ -518,7 +533,8 @@ const ObjectTree = ({
               onRenameEnd={onRenameEnd}
               onRenameStart={onRenameStart}
               row={row}
-              style={style}
+              rowHeight={rowHeight}
+              top={index * rowHeight}
             />
           );
         })}

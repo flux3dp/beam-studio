@@ -14,7 +14,7 @@ import type { ActivateOptions } from './ObjectTree';
 import ObjectTree from './ObjectTree';
 import type { DropTarget } from './reorder';
 import { getStepTarget, moveAcrossLayers, planMove, restack } from './reorder';
-import { getProtection, getRange, normalizeQuery } from './rows';
+import { getProtection, getRange } from './rows';
 import { getScopeKey } from './scope';
 import { applySelection } from './selection';
 import { useObjectListStore } from './store';
@@ -53,6 +53,7 @@ const ObjectListContent = ({
   const setQuery = useObjectListStore((state) => state.setQuery);
   const {
     hiddenSelectedCount,
+    isSearching,
     matchCount,
     noteListSelection,
     projection,
@@ -62,7 +63,6 @@ const ObjectListContent = ({
     rows,
     selectedKeys,
   } = model;
-  const isSearching = Boolean(normalizeQuery(query));
   const clearSearch = useCallback(() => setQuery(''), [setQuery]);
 
   const onActivate = useCallback(
@@ -72,15 +72,18 @@ const ObjectListContent = ({
         ? { isRange: false, isToggle: false }
         : options;
       const store = useObjectListStore.getState();
-      const isListed = (key?: null | string): key is string => Boolean(key) && rows.some((item) => item.key === key);
+      const isListed = (key?: null | string): key is string =>
+        isRange && Boolean(key) && rows.some((item) => item.key === key);
       const anchor = isListed(store.anchorKey)
         ? store.anchorKey
         : isListed(fallbackAnchorKey)
           ? fallbackAnchorKey
           : null;
-      const current = [...selectedKeys]
-        .map((key) => projection.byKey.get(key))
-        .filter((entry): entry is ObjectEntry => Boolean(entry));
+      const current = isToggle
+        ? [...selectedKeys]
+            .map((key) => projection.byKey.get(key))
+            .filter((entry): entry is ObjectEntry => Boolean(entry))
+        : [];
       let next: ObjectEntry[];
 
       if (isRange && anchor) {

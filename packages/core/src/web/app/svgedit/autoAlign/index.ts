@@ -107,34 +107,68 @@ export class AutoAlignManager {
     document.querySelectorAll('[id^="align_line"], [id^="align_text"]').forEach((el) => el.remove());
   };
 
+  private batching = false;
+
+  private collectionPending = false;
+
+  /** Clear, reselect and temporary grouping can all request the same full drawing scan. */
+  batchSelectionChanges = (change: () => void): void => {
+    if (this.batching) return change();
+
+    this.batching = true;
+
+    try {
+      change();
+    } finally {
+      this.batching = false;
+
+      if (this.collectionPending) {
+        this.collectionPending = false;
+        this.collectAlignPoints();
+      }
+    }
+  };
+
   /** Rebuild the snap points/edges from unselected visible elements plus the workarea. */
   collectAlignPoints = (): void => {
-    const elements: SVGGraphicsElement[] = [];
+    if (this.batching) {
+      this.collectionPending = true;
+
+      return;
+    }
+
+    const selected = new Set(selectionManager.getSelectedElements());
+    const points: IPoint[] = [];
+    const edges: Edge[] = [];
 
     for (const layer of document.querySelectorAll('#svgcontent > g.layer')) {
       // another canvas of the document is not drawn, so it offers nothing to snap to
-      if (layer.getAttribute('display') === 'none' || !layer.childNodes.length || !isLayerOnCanvas(layer)) continue;
+      if (layer.getAttribute('display') === 'none' || !isLayerOnCanvas(layer)) continue;
 
-      elements.push(...(layer.childNodes as unknown as SVGGraphicsElement[]));
-    }
+      for (let child = layer.firstElementChild; child; child = child.nextElementSibling) {
+        const element = child as SVGGraphicsElement;
 
-    const selectedElements = selectionManager.getSelectedElements();
-    const unFlatedPoints = elements.filter((elem) => !selectedElements.includes(elem)).map(getElemAlignPoints);
-    const edges = unFlatedPoints
-      .filter(({ length }) => length === 8)
-      .flatMap((points) => {
-        const [{ x: sx, y: sy }, { x: ex, y: ey }] = [points[0], points[7]];
+        if (selected.has(element)) continue;
 
-        return [
+        const anchors = getElemAlignPoints(element);
+
+        if (anchors.length !== 8) continue;
+
+        const { x: sx, y: sy } = anchors[0];
+        const { x: ex, y: ey } = anchors[7];
+
+        points.push(...anchors);
+        edges.push(
           { x1: sx, x2: ex, y1: sy, y2: sy },
           { x1: sx, x2: sx, y1: sy, y2: ey },
           { x1: ex, x2: ex, y1: sy, y2: ey },
           { x1: sx, x2: ex, y1: ey, y2: ey },
-        ];
-      });
-    const points = [...unFlatedPoints.flat(), ...this.workareaPoints];
+        );
+      }
+    }
 
-    this.alignPoints = { x: points.toSorted((a, b) => a.x - b.x), y: points.toSorted((a, b) => a.y - b.y) };
+    points.push(...this.workareaPoints);
+    this.alignPoints = { x: points.toSorted((a, b) => a.x - b.x), y: points.sort((a, b) => a.y - b.y) };
     this.alignEdges = edges;
   };
 
