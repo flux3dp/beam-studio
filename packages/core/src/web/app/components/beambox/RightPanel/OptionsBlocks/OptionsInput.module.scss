@@ -4,5 +4,7 @@
   @include mixins.compact-value;
   width: 100%;
 
-  .input { min-width: 0; }
+  .input {
+    min-width: 0;
+  }
 }

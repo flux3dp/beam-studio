@@ -23,8 +23,7 @@
     // a little gloss along the top half
     &::after {
       background:
-        linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%),
-        var(--progress-line-stroke-color);
+        linear-gradient(rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 60%), var(--progress-line-stroke-color);
     }
   }
 

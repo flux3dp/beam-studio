@@ -1,8 +1,10 @@
+@use 'sass:map';
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
-$ink: variables.$primary-gray;
-$muted: variables.$tertiary-gray;
-$hairline: #e6ebf0;
+$ink: var(--bs-text, variables.$primary-gray);
+$muted: var(--bs-text-secondary, variables.$tertiary-gray);
+$hairline: var(--bs-divider, variables.$panelBorderColor);
 $wash: rgba(variables.$primary-blue, 0.06);
 // Beamy's avatar (28 px) plus the gap to the answer text
 $answer-indent: 36px;
@@ -90,7 +92,7 @@ $answer-indent: 36px;
   padding: 8px 12px;
   border: 1px solid $hairline;
   border-radius: 12px;
-  background: #ffffff;
+  background: var(--bs-surface-raised, white);
   box-shadow: 0 1px 2px rgba(16, 40, 72, 0.04);
   font: inherit;
   font-size: 13px;
@@ -147,7 +149,7 @@ $answer-indent: 36px;
   max-width: 100%;
   padding: 8px 12px;
   border-radius: 16px 16px 4px 16px;
-  background: linear-gradient(135deg, #eaf4ff 0%, #ddeeff 100%);
+  background: linear-gradient(135deg, rgba(variables.$primary-blue, 0.09) 0%, rgba(variables.$primary-blue, 0.15) 100%);
   font-size: 14px;
   line-height: 22px;
   color: $ink;
@@ -349,7 +351,7 @@ $answer-indent: 36px;
   code {
     padding: 0 4px;
     border-radius: 4px;
-    background: #f1f4f8;
+    background: var(--bs-surface-hover, variables.$backgroundColor);
     font-family: Menlo, Consolas, 'Liberation Mono', monospace;
     font-size: 13px;
   }
@@ -357,7 +359,7 @@ $answer-indent: 36px;
   pre {
     padding: 8px 12px;
     border-radius: 8px;
-    background: #f5f7fa;
+    background: var(--bs-surface-panel, map.get(tokens.$light-roles, surface-panel));
     overflow-x: auto;
 
     code {
@@ -411,7 +413,7 @@ $answer-indent: 36px;
   }
 
   th {
-    background: #f6f9fc;
+    background: var(--bs-surface-panel, map.get(tokens.$light-roles, surface-panel));
     font-weight: 600;
   }
 }

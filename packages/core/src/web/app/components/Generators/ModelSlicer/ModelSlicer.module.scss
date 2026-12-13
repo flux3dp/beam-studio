@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as v;
 @use '../generator';
 
@@ -45,7 +46,7 @@
   @include generator.preview;
   gap: 12px;
   padding: 12px;
-  background: linear-gradient(to bottom right, #fafafa, #f0f1f4);
+  background: linear-gradient(to bottom right, white, tokens.role(canvas-surround));
   :global(.ant-segmented) {
     flex: none;
     background: rgba(v.$primary-gray, 0.06);

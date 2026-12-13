@@ -1,7 +1,7 @@
 @use '@core/styles/variables' as variables;
 @use '@core/app/components/welcome/mixins' as welcomeMixins;
 
-$border-color: #e0e0e0;
+$border-color: variables.$panelBorderColor;
 $text-secondary: #595959;
 // FLUX picks: photo cards and the in-season wash
 $card-surface: #ffffff;
@@ -110,7 +110,7 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
   padding: 12px 16px;
   border: 1px solid $border-color;
   border-radius: 12px;
-  background-color: #ffffff;
+  background-color: $card-surface;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   color: variables.$primary-gray;
   text-align: start;
@@ -121,17 +121,17 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
     box-shadow 0.2s;
 
   &:hover {
-    border-color: #4096ff;
+    border-color: $card-hover-edge;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
 
     .action {
-      color: #4096ff;
+      color: $card-hover-edge;
     }
   }
 
   &:active:not(:disabled) {
     background-color: variables.$light-blue;
-    border-color: #1677ff;
+    border-color: $card-pressed-edge;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   }
 
@@ -182,13 +182,18 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
   .action {
     flex-shrink: 0;
     font-size: 13px;
-    color: #1677ff;
+    color: $card-pressed-edge;
   }
 }
 
 // A preview still being drawn: a slow, soft light passes over the frame and its file icon
 .pending {
-  background-image: linear-gradient(100deg, rgba(#ffffff, 0) 30%, rgba(#ffffff, 0.8) 50%, rgba(#ffffff, 0) 70%);
+  background-image: linear-gradient(
+    100deg,
+    rgba($card-surface, 0) 30%,
+    rgba($card-surface, 0.8) 50%,
+    rgba($card-surface, 0) 70%
+  );
   background-repeat: no-repeat;
   background-size: 200% 100%;
   animation: preview-sweep 1.6s ease-in-out infinite;
@@ -533,7 +538,7 @@ $season-wash: linear-gradient(115deg, #eef8f1 0%, #fbf7ee 55%, #fdf0f0 100%);
   .card {
     padding: 16px;
     flex-wrap: wrap;
-    color: #1f1f1f;
+    color: $card-text;
     .text {
       flex: 1 1 88px;
       overflow-wrap: anywhere;

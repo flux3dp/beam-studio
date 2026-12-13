@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as v;
 
 .controls {
@@ -50,7 +51,7 @@
     font-weight: 500;
     line-height: 20px;
     color: v.$tertiary-gray;
-    background: #f1f3f5;
+    background: v.$backgroundColor;
     border-radius: 12px;
     padding: 0 8px;
     font-variant-numeric: tabular-nums;
@@ -114,12 +115,12 @@
   grid-template-rows: subgrid;
   align-items: start;
   row-gap: 4px;
-  border-color: rgba(#203249, 0.12);
+  border-color: rgba(v.$primary-gray, 0.12);
   padding: 8px 8px 12px;
 
   &:hover {
     border-color: rgba(v.$primary-blue, 0.55);
-    box-shadow: 0 4px 12px rgba(#1c3650, 0.08);
+    box-shadow: 0 4px 12px rgba(v.$primary-gray, 0.08);
   }
 }
 
@@ -237,13 +238,13 @@
   height: 120px;
   padding: 8px;
   border-radius: 8px;
-  background: linear-gradient(160deg, #fafaf9, #f1f2f4);
+  background: linear-gradient(160deg, white, tokens.role(canvas-surround));
 
   img {
     display: block;
     height: 100%;
     pointer-events: none;
-    filter: drop-shadow(0 4px 4px rgba(#263543, 0.1));
+    filter: drop-shadow(0 4px 4px rgba(v.$primary-gray, 0.1));
   }
 
   @media (max-width: 360px), (max-height: 640px) {

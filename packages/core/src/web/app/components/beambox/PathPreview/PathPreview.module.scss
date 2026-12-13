@@ -1,3 +1,5 @@
+@use 'sass:map';
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .container {
@@ -21,7 +23,7 @@
     left: 16px;
     padding: 4px 8px;
     height: 32px;
-    background: #fff;
+    background: var(--bs-surface-raised, white);
     border: 1px solid variables.$panelBorderColor;
     border-radius: variables.$default-button-border-radius;
   }
@@ -33,9 +35,9 @@
   height: 100px;
   padding: 12px 20px;
   border-top: 1px solid variables.$panelBorderColor;
-  background-color: #f8f8f8;
+  background-color: var(--bs-surface-panel, map.get(tokens.$light-roles, surface-panel));
   font-size: 13px;
-  color: variables.$primary-gray;
+  color: var(--bs-text, variables.$primary-gray);
 }
 
 .preparing {
@@ -71,7 +73,7 @@
     transition: background-color 0.12s ease-out;
 
     &:first-child {
-      background: #fff;
+      background: var(--bs-surface-raised, white);
       border: 1px solid variables.$panelBorderColor;
     }
 
@@ -110,7 +112,7 @@
   gap: 12px;
 
   .label {
-    color: variables.$tertiary-gray;
+    color: var(--bs-text-secondary, variables.$tertiary-gray);
   }
 
   span {
@@ -137,7 +139,7 @@
       margin-top: -4px;
       width: 12px;
       height: 12px;
-      background-color: #fff;
+      background-color: var(--bs-surface-raised, white);
       border-radius: 50%;
       border: 2px solid variables.$primary-blue;
     }

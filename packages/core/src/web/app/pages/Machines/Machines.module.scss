@@ -1,8 +1,10 @@
+@use 'sass:map';
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 @use '@core/styles/mixins' as mixins;
 
 .page {
-  --active-tab-surface: var(--bs-surface-panel, #f8f8f8);
+  --active-tab-surface: var(--bs-surface-panel, #{map.get(tokens.$light-roles, surface-panel)});
   --active-tab-ink: var(--bs-text, #{variables.$primary-gray});
   --surface: var(--bs-surface-raised, white);
   --line: var(--bs-divider, #{variables.$panelBorderColor});

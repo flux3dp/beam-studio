@@ -35,7 +35,7 @@
   padding: 4px;
   border-radius: 12px;
   border: 1px solid rgba(0, 0, 0, 0.08);
-  background: white;
+  background: var(--bs-surface-raised, white);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 
   button {
@@ -48,7 +48,7 @@
     padding: 0 12px;
     border: 0;
     background: transparent;
-    color: #555;
+    color: var(--bs-text-secondary, variables.$tertiary-gray);
     font: inherit;
     font-size: 13px;
     font-weight: 600;
@@ -57,7 +57,7 @@
     cursor: pointer;
 
     &:hover:not(:disabled) {
-      background: #eee;
+      background: var(--bs-surface-hover, variables.$backgroundColor);
     }
 
     &[aria-pressed='true'] {
@@ -71,7 +71,7 @@
 
     &:disabled,
     &[aria-disabled='true'] {
-      color: #888;
+      color: var(--bs-text-disabled, variables.$disabled-gray);
       cursor: not-allowed;
     }
   }
@@ -79,7 +79,7 @@
 
 .canvases {
   align-items: center;
-  color: variables.$primary-gray;
+  color: var(--bs-text, variables.$primary-gray);
 
   button {
     min-width: 28px;
@@ -104,7 +104,7 @@
   font-size: 10px;
 
   &:hover {
-    background: variables.$backgroundColor;
+    background: var(--bs-surface-app, variables.$backgroundColor);
   }
 
   &:focus-within {
@@ -131,7 +131,7 @@
 }
 
 .count {
-  color: #62666b;
+  color: var(--bs-text-secondary, variables.$tertiary-gray);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -166,11 +166,11 @@
   justify-content: center;
   gap: 16px;
   font-size: 14px;
-  color: variables.$primary-gray;
+  color: var(--bs-text, variables.$primary-gray);
 
   button {
     border: 1px solid variables.$panelBorderColor;
-    background: white;
+    background: var(--bs-surface-raised, white);
     padding: 8px 20px;
     border-radius: 8px;
     cursor: pointer;

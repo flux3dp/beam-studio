@@ -323,31 +323,33 @@ Status on branch simon, 2026-12-11: step 1 **done**. Step 2 **not started**. Ste
 
 **Surfaces migrated to roles:** none. The only consumers moved are the two named in step 1, with their exact present values: the field focus edge (`$focus-edge-color`, `fieldFocusColor`) and the maintenance health ring (`Header.tsx`).
 
-**Not migrated (step 2 light review, then step 3 dark):** every row of §6 from `TopBar/TopBar.module.scss` to `monitor/MonitorCamera.module.scss`, the scoped themes of `app/constants/antd-config.ts` with their 21 callers (they keep #494949 / #cecece / #333333 inks, unreadable in Dark until each gets a role), `components/common/ThemedButton.tsx`, `settings/shared/styles/_variables.scss`, `components/Chat/index.module.scss` (its 9 prefers-color-scheme rules still follow the OS, not Appearance), the Electron renderer's pre-React spinner in `apps/app/public/index.html` (only the view background is themed), and icons with literal paint. Light role values in the manifest are the targets of step 2; adopting them changes light pixels and needs open decision 2.
+**Outstanding as of 2026-12-11 (step 2 light review, then step 3 dark):** every row of §6 from `TopBar/TopBar.module.scss` to `monitor/MonitorCamera.module.scss`, the scoped themes of `app/constants/antd-config.ts` with their 21 callers (they keep #494949 / #cecece / #333333 inks, unreadable in Dark until each gets a role), `components/common/ThemedButton.tsx`, `settings/shared/styles/_variables.scss`, `components/Chat/index.module.scss` (its 9 prefers-color-scheme rules still follow the OS, not Appearance), the Electron renderer's pre-React spinner in `apps/app/public/index.html` (only the view background is themed), and icons with literal paint. Light role values in the manifest are the targets of step 2; adopting them changes light pixels and needs open decision 2.
 
-**Literal inventory by owner** (hex colours the check allows today, from `helpers/designTokens/colourLiteralAllowances.json`; lexical counts as in §2, URL fragments and `&#…;` entities excluded, language files out of scope). 45 category rules (4 unlimited: the manifest, `_tokens.scss`, icon and illustration SVGs) and 411 per-file allowances: 143 files / 410 literals are **document** paint (canvas, generators, print, preview content), 1 / 6 **brand art** (confetti), 2 / 7 **tokens** mirrors (web entry, loading CSS), and the **legacy** UI literals below, which are the migration backlog:
+**2026-12-13 update.** Chat, generator and path preview controls now use shared colours for surfaces, text and status. Chat no longer has its own OS media rules. Light and dark visual review is still pending.
+
+**Literal inventory by owner** (hex colours the check allows today, from `helpers/designTokens/colourLiteralAllowances.json`; lexical counts as in §2, URL fragments and `&#…;` entities excluded, language files out of scope). As of 2026-12-13, 56 category rules (4 unlimited for the manifest, generated Sass, icon SVGs and illustration SVGs) and 451 per-file allowances cover 158 files / 531 literals of **document** paint (canvas, generators, print and preview content), 5 / 62 of **brand art** (confetti, material thumbnails, Beamy and project illustrations), 2 / 10 of **tokens** mirrors (web entry and loading CSS), and the **legacy** UI literals below. Generator cut strokes and legend samples match the preview artwork. Model finishes, print colours and thumbnail illustrations remain independent of the active appearance. Each new exception retains a per-file cap.
 
 | Owner | Files | Literals |
 | --- | ---: | ---: |
-| Web app global styles and entry (`apps/web/src`) | 25 | 217 |
-| Dialogs (`components/dialogs`) | 57 | 183 |
-| Right panels: layers, objects, parameters (`beambox/RightPanel`) | 36 | 151 |
-| Desktop legacy global styles (`apps/app/public/sass`) | 21 | 150 |
-| Pages: setup, Home, Welcome (`app/pages`) | 16 | 125 |
-| Other components (Generators, AiGenerate, common, …) | 22 | 71 |
-| Editor top bar and tabs (`beambox/TopBar`) | 11 | 60 |
+| Web app global styles and entry (`apps/web/src`) | 25 | 218 |
+| Dialogs (`components/dialogs`) | 70 | 230 |
+| Right panels: layers, objects, parameters (`beambox/RightPanel`) | 36 | 166 |
+| Desktop legacy global styles (`apps/app/public/sass`) | 21 | 151 |
+| Pages: setup, Home, Welcome (`app/pages`) | 14 | 107 |
+| Other components (Generators, AiGenerate, common, …) | 34 | 156 |
+| Editor top bar and tabs (`beambox/TopBar`) | 7 | 20 |
 | Widgets (`app/widgets`) | 18 | 50 |
-| Welcome page (`components/welcome`) | 10 | 43 |
-| Preferences (`components/settings`) | 9 | 32 |
-| Core actions, constants, contexts (`app/*`) | 7 | 28 |
-| Canvas chrome: zoom, DPI, time, rulers (`beambox/SvgEditor`) | 10 | 25 |
-| Path preview chrome (`beambox/PathPreview`) | 3 | 24 |
-| Chat host (`components/Chat`) | 1 | 22 |
-| Core helpers (`helpers/*`) | 6 | 17 |
-| Core Sass partial (`styles/_variables.scss`) | 1 | 15 |
-| Machine dashboard (`components/monitor`) | 5 | 10 |
+| Welcome page (`components/welcome`) | 8 | 43 |
+| Preferences (`components/settings`) | 10 | 36 |
+| Core actions, constants, contexts and icons (`app/*`) | 9 | 77 |
+| Canvas chrome: zoom, DPI, time, rulers (`beambox/SvgEditor`) | 8 | 20 |
+| Path preview chrome (`beambox/PathPreview`) | 2 | 13 |
+| Chat host (`components/Chat`) | 0 | 0 |
+| Core helpers (`helpers/*`) | 7 | 18 |
+| Core Sass partial (`styles/_variables.scss`) | 1 | 9 |
+| Machine dashboard (`components/monitor`) | 10 | 59 |
 | Mobile shell (`components/mobile`) | 2 | 7 |
-| Left toolbar (`beambox/LeftPanel`) | 3 | 6 |
+| Left toolbar (`beambox/LeftPanel`) | 2 | 9 |
 | Desktop renderer and main (`apps/app/src`) | 2 | 3 |
 
 **The literal check.** `packages/core/src/web/helpers/designTokens/colourLiterals.spec.ts` runs with the core suite and fails when a UI file has more hex colours than its allowance. After a deliberate change (for example after merging the visual-polish pass, or when a migrated file loses literals) run `UPDATE_COLOUR_ALLOWANCES=1 npx jest -c packages/core/jest.config.ts --runInBand packages/core/src/web/helpers/designTokens/colourLiterals.spec.ts` and review the JSON diff; a new document or artwork path gets a category rule with a reason. Re-run it at each migration patch and refresh the table above.

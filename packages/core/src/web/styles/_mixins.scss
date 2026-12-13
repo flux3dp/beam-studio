@@ -105,6 +105,6 @@ $supported-os: (linux, macos, windows, others); // lowercase version of getOS re
 }
 
 @mixin transparency-checkerboard {
-  background: repeating-conic-gradient(tokens.role(transparency-dark) 0 25%, tokens.role(transparency-light) 0 50%)
-    0 0 / 20px 20px;
+  background: repeating-conic-gradient(tokens.role(transparency-dark) 0 25%, tokens.role(transparency-light) 0 50%) 0
+    0 / 20px 20px;
 }

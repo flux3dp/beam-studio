@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as v;
 @use '../generator';
 
@@ -35,7 +36,7 @@
 
 .preview {
   @include generator.preview;
-  background: radial-gradient(ellipse at 50% 38%, #fff, #f3f3f2 72%, #ededec);
+  background: radial-gradient(ellipse at 50% 38%, white, tokens.role(canvas-surround));
 }
 
 .bar {
@@ -89,8 +90,8 @@
   justify-content: center;
 
   button {
-    background: #fff;
-    color: v.$primary-gray;
+    background: var(--bs-surface-raised, white);
+    color: var(--bs-text, v.$primary-gray);
     border: 1px solid v.$panelBorderColor;
     border-radius: 8px;
     display: flex;
@@ -111,7 +112,7 @@
       display: block;
       width: 42px;
       height: 30px;
-      filter: drop-shadow(0 1px 1px rgba(#1c3650, 0.2));
+      filter: drop-shadow(0 1px 1px rgba(v.$primary-gray, 0.2));
     }
   }
 }
@@ -131,14 +132,14 @@
 }
 
 .error {
-  color: #b3322a;
+  color: tokens.role(danger);
 }
 
 .nav {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: white;
+  background: var(--bs-surface-raised, white);
   padding-bottom: 8px;
   margin-bottom: -8px;
 
@@ -178,13 +179,13 @@
     place-items: center;
     gap: 4px;
     padding: 7px 4px;
-    background: white;
+    background: var(--bs-surface-raised, white);
     border-radius: 8px;
     border: 1px solid v.$panelBorderColor;
     font: inherit;
     font-size: 12px;
     line-height: 16px;
-    color: v.$primary-gray;
+    color: var(--bs-text, v.$primary-gray);
     cursor: pointer;
     text-wrap: balance;
 
@@ -289,7 +290,7 @@
     border: 1px solid v.$panelBorderColor;
     border-radius: 6px;
     padding: 2px;
-    background: white;
+    background: var(--bs-surface-raised, white);
     width: 100%;
     height: 32px;
     cursor: pointer;
@@ -482,9 +483,9 @@
   border-radius: 8px;
   padding: 6px;
   text-align: start;
-  background: white;
+  background: var(--bs-surface-raised, white);
   font: inherit;
-  color: v.$primary-gray;
+  color: var(--bs-text, v.$primary-gray);
   cursor: pointer;
   font-size: 12px;
   line-height: 17px;

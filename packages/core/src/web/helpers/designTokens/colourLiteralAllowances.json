@@ -51,6 +51,21 @@
       "reason": "Material swatch tiles: the tint of each material family stands in for a photo of the material"
     },
     {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/components/Chat/components/BeamyAvatar.module.scss",
+      "reason": "Beamy mascot illustration gradient"
+    },
+    {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/components/Generators/Projects/Browser.module.scss",
+      "reason": "Mint and apricot illustration backdrops for Layered Cutting and Model Slicer"
+    },
+    {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/components/Generators/Projects/layers.tsx",
+      "reason": "Layered Cutting and Model Slicer thumbnail illustrations"
+    },
+    {
       "category": "document",
       "prefix": "packages/core/src/web/app/svgedit/",
       "reason": "Canvas, selection, grips and guides keep their on-light reference treatment (PRD 7.2)"
@@ -239,6 +254,69 @@
       "category": "document",
       "prefix": "packages/core/src/web/helpers/path/",
       "reason": "Converted paths in the document"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/Generators/LayeredCutting/",
+      "reason": "Layer paint palettes, preview shadow and cut path stroke",
+      "suffixes": [
+        "colors.ts",
+        "Preview.tsx",
+        "Layered.module.scss"
+      ]
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/Generators/ModelSlicer/",
+      "reason": "Wood faces, cut lines and numbered slice labels in the model and its layout",
+      "suffixes": [
+        "Preview.tsx",
+        "layout.ts"
+      ]
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/Generators/Projects/",
+      "reason": "Material finishes of generated parts and the preview drawing with matching operation legend",
+      "suffixes": [
+        "builders.ts",
+        "games.ts",
+        "house.ts",
+        "stand.ts",
+        "storage.ts",
+        "workshop.ts",
+        "Drawing.tsx",
+        "ProjectDialog.module.scss"
+      ]
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/beambox/PathPreview/AssemblyLab/",
+      "reason": "Part outline and material texture paint in the assembly preview",
+      "suffixes": [
+        "Library.tsx",
+        "view.ts"
+      ]
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/beambox/PathPreview/ObjectPreview/",
+      "reason": "Stock materials, acrylic edge tint and default layer paint for the rendered object",
+      "suffixes": [
+        "materials.ts",
+        "scene.ts",
+        "snapshot.ts"
+      ]
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/beambox/PathPreview/PreviewColor.tsx",
+      "reason": "Material swatches for recolouring preview pieces"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/beambox/PathPreview/localPrint.ts",
+      "reason": "Print ink channel mapping by document colour"
     }
   ],
   "files": {
@@ -312,12 +390,28 @@
     "packages/core/src/web/app/components/AiGenerate/components/ImageHistory.module.scss": 2,
     "packages/core/src/web/app/components/AiGenerate/components/StyleSelectionPanel.module.scss": 6,
     "packages/core/src/web/app/components/AiGenerate/mobile/components/MobileStyleSelector.module.scss": 1,
-    "packages/core/src/web/app/components/Chat/index.module.scss": 20,
+    "packages/core/src/web/app/components/Chat/components/BeamyAvatar.module.scss": 2,
     "packages/core/src/web/app/components/FirstProjectGuide/Figures.module.scss": 15,
     "packages/core/src/web/app/components/FirstProjectGuide/FirstProjectGuide.module.scss": 6,
     "packages/core/src/web/app/components/FirstProjectGuide/FocusDemo.module.scss": 5,
     "packages/core/src/web/app/components/Generators/GeneratorField.module.scss": 1,
     "packages/core/src/web/app/components/Generators/Generators.module.scss": 4,
+    "packages/core/src/web/app/components/Generators/LayeredCutting/Layered.module.scss": 1,
+    "packages/core/src/web/app/components/Generators/LayeredCutting/Preview.tsx": 1,
+    "packages/core/src/web/app/components/Generators/LayeredCutting/colors.ts": 96,
+    "packages/core/src/web/app/components/Generators/ModelSlicer/Preview.tsx": 9,
+    "packages/core/src/web/app/components/Generators/ModelSlicer/layout.ts": 2,
+    "packages/core/src/web/app/components/Generators/Projects/Browser.module.scss": 4,
+    "packages/core/src/web/app/components/Generators/Projects/Drawing.tsx": 10,
+    "packages/core/src/web/app/components/Generators/Projects/Keepsakes/builders.ts": 1,
+    "packages/core/src/web/app/components/Generators/Projects/Lettering/builders.ts": 1,
+    "packages/core/src/web/app/components/Generators/Projects/Market/games.ts": 2,
+    "packages/core/src/web/app/components/Generators/Projects/ProjectDialog.module.scss": 2,
+    "packages/core/src/web/app/components/Generators/Projects/Workshop/house.ts": 1,
+    "packages/core/src/web/app/components/Generators/Projects/Workshop/stand.ts": 1,
+    "packages/core/src/web/app/components/Generators/Projects/Workshop/storage.ts": 3,
+    "packages/core/src/web/app/components/Generators/Projects/Workshop/workshop.ts": 4,
+    "packages/core/src/web/app/components/Generators/Projects/layers.tsx": 14,
     "packages/core/src/web/app/components/Generators/_generator.scss": 2,
     "packages/core/src/web/app/components/Generators/mobile/MobileGenerators.module.scss": 1,
     "packages/core/src/web/app/components/ImageEditPanel/components/Sider/PanelContent.module.scss": 2,
@@ -330,7 +424,7 @@
     "packages/core/src/web/app/components/JobHistory/JobThumbnail.module.scss": 1,
     "packages/core/src/web/app/components/ObjectList/ObjectList.module.scss": 8,
     "packages/core/src/web/app/components/ObjectList/projection.ts": 1,
-    "packages/core/src/web/app/components/ProjectTemplates/ProjectTemplates.module.scss": 20,
+    "packages/core/src/web/app/components/ProjectTemplates/ProjectTemplates.module.scss": 11,
     "packages/core/src/web/app/components/StampMakerPanel/index.module.scss": 4,
     "packages/core/src/web/app/components/TabPanel/TopBar/index.module.scss": 1,
     "packages/core/src/web/app/components/TabPanel/index.module.scss": 3,
@@ -340,13 +434,18 @@
     "packages/core/src/web/app/components/beambox/InnerEngraving/InnerEngravingCanvas.tsx": 3,
     "packages/core/src/web/app/components/beambox/InnerEngraving/constants.ts": 11,
     "packages/core/src/web/app/components/beambox/InnerEngraving/utils/useLayerColor.ts": 2,
-    "packages/core/src/web/app/components/beambox/LayerColorBar/LayerColorBar.module.scss": 4,
     "packages/core/src/web/app/components/beambox/LayerColorBar/utils/barState.ts": 1,
     "packages/core/src/web/app/components/beambox/LeftPanel/components/LeftPanelButtonGroup.module.scss": 5,
     "packages/core/src/web/app/components/beambox/LeftPanel/index.module.scss": 4,
-    "packages/core/src/web/app/components/beambox/PathPreview/PathPreview.module.scss": 3,
+    "packages/core/src/web/app/components/beambox/PathPreview/AssemblyLab/Library.tsx": 1,
+    "packages/core/src/web/app/components/beambox/PathPreview/AssemblyLab/view.ts": 6,
+    "packages/core/src/web/app/components/beambox/PathPreview/ObjectPreview/materials.ts": 16,
+    "packages/core/src/web/app/components/beambox/PathPreview/ObjectPreview/scene.ts": 1,
+    "packages/core/src/web/app/components/beambox/PathPreview/ObjectPreview/snapshot.ts": 1,
+    "packages/core/src/web/app/components/beambox/PathPreview/PreviewColor.tsx": 9,
     "packages/core/src/web/app/components/beambox/PathPreview/ProgressBar.module.scss": 4,
-    "packages/core/src/web/app/components/beambox/PathPreview/SidePanel.module.scss": 12,
+    "packages/core/src/web/app/components/beambox/PathPreview/SidePanel.module.scss": 9,
+    "packages/core/src/web/app/components/beambox/PathPreview/localPrint.ts": 6,
     "packages/core/src/web/app/components/beambox/RightPanel/AddLayerButton.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/Block.module.scss": 4,
     "packages/core/src/web/app/components/beambox/RightPanel/ColorBlock.module.scss": 3,
@@ -381,7 +480,6 @@
     "packages/core/src/web/app/components/beambox/RightPanel/OptionsBlocks/TextOptions/index.module.scss": 3,
     "packages/core/src/web/app/components/beambox/RightPanel/OptionsBlocks/ThreeDOptions.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/OptionsBlocks/VariableTextBlock.module.scss": 1,
-    "packages/core/src/web/app/components/beambox/RightPanel/OptionsPanel.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/PathEditPanel.module.scss": 3,
     "packages/core/src/web/app/components/beambox/RightPanel/RightPanel.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/_mixins.scss": 4,
@@ -402,7 +500,6 @@
     "packages/core/src/web/app/components/beambox/TopBar/StandardToolbar/StandardToolbar.module.scss": 2,
     "packages/core/src/web/app/components/beambox/TopBar/TopBar.module.scss": 5,
     "packages/core/src/web/app/components/beambox/TopBar/_mixins.scss": 7,
-    "packages/core/src/web/app/components/beambox/TopBar/tabs/Tabs.module.scss": 6,
     "packages/core/src/web/app/components/boxgen/BoxCanvas.tsx": 1,
     "packages/core/src/web/app/components/boxgen/ExportButton.tsx": 1,
     "packages/core/src/web/app/components/browserCopies/BrowserCopies.module.scss": 6,
@@ -470,13 +567,13 @@
     "packages/core/src/web/app/components/dialogs/OffsetModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/PhotoTo3dModal/PhotoTo3dModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/PresetsManagementPanel/PresetsManagementPanel.module.scss": 10,
-    "packages/core/src/web/app/components/dialogs/PrintAndCut/CanvasManager.ts": 1,
     "packages/core/src/web/app/components/dialogs/PrintAndCut/calibration/measureReading.ts": 3,
     "packages/core/src/web/app/components/dialogs/PrintAndCut/calibration/scratchTask.ts": 4,
     "packages/core/src/web/app/components/dialogs/PrintAndCut/constants.ts": 1,
     "packages/core/src/web/app/components/dialogs/PrintAndCut/index.module.scss": 5,
-    "packages/core/src/web/app/components/dialogs/PrintAndCut/utils/exportPdf.ts": 2,
     "packages/core/src/web/app/components/dialogs/PrintAndCut/utils/generateCutLayer.ts": 1,
+    "packages/core/src/web/app/components/dialogs/PrintAndCut/utils/markBase.ts": 1,
+    "packages/core/src/web/app/components/dialogs/PrintAndCut/utils/markSvg.ts": 2,
     "packages/core/src/web/app/components/dialogs/Progress.tsx": 2,
     "packages/core/src/web/app/components/dialogs/PuzzleGenerator/components/OptionsPanel.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/PuzzleGenerator/components/Preview/Preview.module.scss": 3,
@@ -572,7 +669,6 @@
     "packages/core/src/web/app/components/settings/shared/styles/shared.module.scss": 1,
     "packages/core/src/web/app/components/tutorials/InterfaceTour.module.scss": 9,
     "packages/core/src/web/app/components/tutorials/Tutorial.module.scss": 1,
-    "packages/core/src/web/app/components/welcome/Banners.module.scss": 3,
     "packages/core/src/web/app/components/welcome/GridFile.module.scss": 10,
     "packages/core/src/web/app/components/welcome/GridGuide.module.scss": 6,
     "packages/core/src/web/app/components/welcome/StartSection.module.scss": 15,
@@ -605,7 +701,9 @@
     "packages/core/src/web/app/svgedit/autoAlign/imageContourDetection.ts": 2,
     "packages/core/src/web/app/svgedit/autoAlign/index.ts": 4,
     "packages/core/src/web/app/svgedit/canvasBackground.ts": 2,
+    "packages/core/src/web/app/svgedit/dashes/jobScene.ts": 2,
     "packages/core/src/web/app/svgedit/interaction/mouse/index.ts": 3,
+    "packages/core/src/web/app/svgedit/kerf/jobScene.ts": 2,
     "packages/core/src/web/app/svgedit/layer/layerManager.ts": 1,
     "packages/core/src/web/app/svgedit/operations/booleanOperation.ts": 1,
     "packages/core/src/web/app/svgedit/operations/disassembleUse.ts": 2,
@@ -615,12 +713,13 @@
     "packages/core/src/web/app/svgedit/operations/insertKeyboardShape.ts": 1,
     "packages/core/src/web/app/svgedit/path/PathNodePoint.ts": 2,
     "packages/core/src/web/app/svgedit/path/SegmentControlPoint.ts": 2,
-    "packages/core/src/web/app/svgedit/selector.ts": 3,
+    "packages/core/src/web/app/svgedit/selector.ts": 4,
     "packages/core/src/web/app/svgedit/stl/photoPlane.ts": 1,
     "packages/core/src/web/app/svgedit/svgcanvas.ts": 6,
     "packages/core/src/web/app/svgedit/text/createNewText.ts": 1,
     "packages/core/src/web/app/svgedit/text/fitText.ts": 1,
     "packages/core/src/web/app/svgedit/text/textactions.ts": 1,
+    "packages/core/src/web/app/svgedit/warp/scene.ts": 2,
     "packages/core/src/web/app/widgets/ColorPicker.module.scss": 12,
     "packages/core/src/web/app/widgets/ColorPicker.tsx": 1,
     "packages/core/src/web/app/widgets/ColorPickerMobile.tsx": 1,

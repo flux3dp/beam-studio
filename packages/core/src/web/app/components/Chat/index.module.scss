@@ -10,8 +10,8 @@ $column-max-width: 760px;
   width: 100%;
   height: 100%;
   min-height: 0;
-  background: #ffffff;
-  color: variables.$primary-gray;
+  background: var(--bs-surface-raised, white);
+  color: var(--bs-text, variables.$primary-gray);
 }
 
 .model-row {
@@ -23,11 +23,11 @@ $column-max-width: 760px;
   min-height: 32px;
   padding: 4px 8px 4px 16px;
   box-sizing: border-box;
-  border-bottom: 1px solid #eef1f4;
-  background: linear-gradient(180deg, #f8fbff 0%, #f3f7fb 100%);
+  border-bottom: 1px solid var(--bs-divider, variables.$panelBorderColor);
+  background: linear-gradient(180deg, rgba(variables.$primary-blue, 0.03) 0%, rgba(variables.$primary-blue, 0.05) 100%);
   font-size: 12px;
   line-height: 16px;
-  color: variables.$tertiary-gray;
+  color: var(--bs-text-secondary, variables.$tertiary-gray);
 }
 
 .scope {
@@ -37,7 +37,7 @@ $column-max-width: 760px;
 
 .new-chat {
   flex: none;
-  color: variables.$tertiary-gray;
+  color: var(--bs-text-secondary, variables.$tertiary-gray);
 
   &:not(:disabled):hover {
     color: variables.$primary-blue;
@@ -56,7 +56,7 @@ $column-max-width: 760px;
 .footer {
   flex: none;
   padding: 4px 16px 8px;
-  background: #ffffff;
+  background: var(--bs-surface-raised, white);
 }
 
 .column {
@@ -72,7 +72,7 @@ $column-max-width: 760px;
   background: rgba(variables.$status-warning, 0.12);
   font-size: 12px;
   line-height: 16px;
-  color: variables.$primary-gray;
+  color: var(--bs-text, variables.$primary-gray);
 
   &:empty {
     display: none;
@@ -84,7 +84,7 @@ $column-max-width: 760px;
   font-size: 12px;
   line-height: 16px;
   text-align: center;
-  color: variables.$tertiary-gray;
+  color: var(--bs-text-secondary, variables.$tertiary-gray);
 }
 
 // The Welcome page's Beamy tab: the chat sits on the page itself, without the drawer's rows
@@ -97,15 +97,15 @@ $column-max-width: 760px;
   }
 
   // Touch screens: fingers need a 40 px target (beats antd's small icon-button size)
-@media (pointer: coarse) {
-  .model-row .new-chat:global(.ant-btn) {
-    width: 40px;
-    min-width: 40px;
-    height: 40px;
+  @media (pointer: coarse) {
+    .model-row .new-chat:global(.ant-btn) {
+      width: 40px;
+      min-width: 40px;
+      height: 40px;
+    }
   }
-}
 
-.footer {
+  .footer {
     padding-bottom: 0;
   }
 }

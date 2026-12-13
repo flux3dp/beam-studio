@@ -1,3 +1,5 @@
+@use 'sass:map';
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .composer {
@@ -5,16 +7,16 @@
   align-items: flex-end;
   gap: 8px;
   padding: 4px 4px 4px 12px;
-  border: 1px solid #e0e6ec;
+  border: 1px solid tokens.role(control-border-raised);
   border-radius: 20px;
-  background: #ffffff;
+  background: var(--bs-surface-raised, white);
   box-shadow: 0 2px 8px rgba(16, 40, 72, 0.06);
   transition:
     border-color 0.2s,
     box-shadow 0.2s;
 
   &:hover:not(.disabled) {
-    border-color: #c8d3de;
+    border-color: tokens.$field-edge-hover;
   }
 
   &:focus-within {
@@ -25,7 +27,7 @@
   }
 
   &.disabled {
-    background: #f7f8fa;
+    background: var(--bs-surface-panel, map.get(tokens.$light-roles, surface-panel));
     box-shadow: none;
   }
 }
