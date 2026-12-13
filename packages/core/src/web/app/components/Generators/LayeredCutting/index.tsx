@@ -21,7 +21,8 @@ import type { Settings } from './build';
 import ColorPanel from './ColorPanel';
 import { original, paintStack, sheetColors } from './colors';
 import type { Raster } from './contours';
-import { animalFrame, framePath } from './frames';
+import FramePicker from './FramePicker';
+import { silhouetteFrame } from './frames';
 import { labels } from './labels';
 import styles from './Layered.module.scss';
 import Preview from './Preview';
@@ -33,6 +34,7 @@ const initial = {
   ...defaults,
   animalRim: '4',
   bridge: String(defaults.bridge),
+  outlineName: '',
   pin: String(defaults.pin),
   radius: String(defaults.radius),
   rim: String(defaults.rim),
@@ -54,7 +56,7 @@ const bounds: Record<Dimension, [number, number]> = {
   width: [40, 600],
 };
 const parse = (form: Form, key: Dimension) => {
-  const value = key === 'rim' && animalFrame(form.frame) ? form.animalRim : form[key];
+  const value = key === 'rim' && silhouetteFrame(form.frame) ? form.animalRim : form[key];
   const text = value.trim().replace(',', '.');
   const n = Number(text);
   const [min, max] = bounds[key];
@@ -73,7 +75,7 @@ function useBuild(raster: Raster | undefined, form: Form, name: string) {
       const settings: Settings = {
         ...form,
         bridge: parse(form, 'bridge'),
-        pin: animalFrame(form.frame) ? 0 : parse(form, 'pin'),
+        pin: silhouetteFrame(form.frame) ? 0 : parse(form, 'pin'),
         radius: form.frame === 'rounded' ? parse(form, 'radius') : 0,
         rim: parse(form, 'rim'),
         stock: parse(form, 'stock'),
@@ -114,9 +116,10 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
   const [selected, setSelected] = useState(0);
   const [finish, setFinish] = useState(original);
   const settings = useRef<HTMLDivElement>(null);
-  const animal = animalFrame(form.frame);
+  const shaped = silhouetteFrame(form.frame);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loadingOutline, setLoadingOutline] = useState(false);
   const importing = useRef(false);
   const art = useArtwork(t);
   const raster = useMemo(
@@ -144,7 +147,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
   const error =
     art.error ||
     (typeof result === 'string'
-      ? result === 'frame' && animal
+      ? result === 'frame' && shaped
         ? t.animalError
         : t[result]
       : tooBig
@@ -164,7 +167,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
   const update = (next: Partial<Form>) => {
     setFailed(false);
 
-    setForm({ ...form, ...next });
+    setForm((previous) => ({ ...previous, ...next }));
   };
   const close = (event?: React.SyntheticEvent) => {
     if (importing.current || (event?.nativeEvent as KeyboardEvent | undefined)?.isComposing) return;
@@ -180,7 +183,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
     });
   };
   const insert = async () => {
-    if (pending || !build || tooBig || importing.current) return;
+    if (pending || loadingOutline || !build || tooBig || importing.current) return;
 
     importing.current = true;
     setBusy(true);
@@ -210,9 +213,9 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
           {...control}
           disabled={busy}
           inputMode="decimal"
-          onChange={(e) => update({ [key === 'rim' && animal ? 'animalRim' : key]: e.target.value })}
+          onChange={(e) => update({ [key === 'rim' && shaped ? 'animalRim' : key]: e.target.value })}
           suffix="mm"
-          value={key === 'rim' && animal ? form.animalRim : form[key]}
+          value={key === 'rim' && shaped ? form.animalRim : form[key]}
         />
       )}
     </GeneratorField>
@@ -226,7 +229,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
         <GeneratorFooter
           reset={
             <ResetToDefaultButton
-              disabled={!dirty || busy}
+              disabled={!dirty || busy || loadingOutline}
               iconOnly={mobile}
               onReset={() => {
                 setForm(initial);
@@ -245,7 +248,12 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
           <Button disabled={busy} onClick={() => close()}>
             {lang.global.cancel}
           </Button>
-          <Button disabled={pending || !build || tooBig || busy} loading={busy} onClick={insert} type="primary">
+          <Button
+            disabled={pending || !build || tooBig || busy || loadingOutline}
+            loading={busy}
+            onClick={insert}
+            type="primary"
+          >
             {lang.generators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>
@@ -269,6 +277,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
             mode={mode}
             onMode={setMode}
             onSelect={setSelected}
+            outline={form.outline}
             raster={art.raster}
             requested={form.layers}
             sheet={sheet}
@@ -315,31 +324,24 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
                 prompt={prompt}
                 t={t}
               />
-              <GeneratorField group id="layered-form" label={t.form}>
-                {(control) => (
-                  <div {...control} className={styles.frames} role="group">
-                    {(['rectangle', 'rounded', 'eagle', 'bear'] as const).map((frame) => (
-                      <button
-                        aria-pressed={frame === form.frame}
-                        disabled={busy || art.pending === 'generate'}
-                        key={frame}
-                        onClick={() => {
-                          update({ frame });
+              <FramePicker
+                color={colors[colors.length - 1]}
+                disabled={busy || art.pending === 'generate'}
+                frame={form.frame}
+                loading={loadingOutline}
+                name={form.outlineName}
+                onLoading={setLoadingOutline}
+                onSelect={(frame, outline, name) => {
+                  update(
+                    outline ? { frame, outline, outlineName: name, panX: 0, panY: 0, zoom: defaults.zoom } : { frame },
+                  );
 
-                          if (mode === 'source') setMode('stack');
-                        }}
-                        type="button"
-                      >
-                        <svg aria-hidden viewBox="0 0 240 160">
-                          <path d={framePath(frame)} fill={colors.at(-1)} />
-                        </svg>
-                        {t[frame]}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </GeneratorField>
-              {animal && art.raster && (
+                  if (mode === 'source') setMode('stack');
+                }}
+                outline={form.outline}
+                t={t}
+              />
+              {shaped && art.raster && (
                 <details>
                   <summary>{t.position}</summary>
                   {(['zoom', 'panX', 'panY'] as const).map((axis) => (
@@ -416,9 +418,9 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
             <>
               <div className={styles.fields}>
                 {field('rim')}
-                {!animal && field('pin')}
+                {!shaped && field('pin')}
               </div>
-              <span className={styles.hint}>{animal ? t.holesOff : t.holeHint}</span>
+              <span className={styles.hint}>{shaped ? t.holesOff : t.holeHint}</span>
               <GeneratorField group id="layered-smoothing" label={t.smoothing}>
                 {(control) => (
                   <Segmented

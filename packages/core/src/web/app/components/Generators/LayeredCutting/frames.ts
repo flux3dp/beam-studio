@@ -2,8 +2,9 @@ import { SVGPathData as SVG } from 'svg-pathdata';
 
 import type { Settings } from './build';
 import type { Raster } from './contours';
+import { type Outline, sampleOutline } from './outline';
 
-export type Frame = 'bear' | 'eagle' | 'rectangle' | 'rounded';
+export type Frame = 'bear' | 'custom' | 'eagle' | 'rectangle' | 'rounded';
 
 const width = 240;
 const height = 160;
@@ -47,9 +48,23 @@ const bear = `M0 69
   C12 106 0 91 0 69Z`;
 
 export const animalFrame = (frame: Frame) => frame === 'eagle' || frame === 'bear';
+export const silhouetteFrame = (frame: Frame) => animalFrame(frame) || frame === 'custom';
 
 /** The picker and every sheet use the same outline, in the caller's units. */
-export function framePath(frame: Frame, w = width, h = height, radius = 42): string {
+export function framePath(frame: Frame, w = width, h = height, radius = 42, outline?: null | Outline): string {
+  if (frame === 'custom') {
+    if (!outline) return '';
+
+    const scale = Math.min(w / outline.width, h / outline.height);
+
+    return new SVG(outline.d)
+      .scale(scale)
+      .translate((w - outline.width * scale) / 2, (h - outline.height * scale) / 2)
+      .round(1e8)
+      .encode()
+      .replace(/z$/, 'Z');
+  }
+
   if (animalFrame(frame)) {
     return new SVG(frame === 'bear' ? bear : eagle)
       .scale(w / width, h / height)
@@ -102,11 +117,21 @@ function animalDistances(frame: Frame) {
     }
   }
 
-  const field = new Float32Array(width * height).fill(Infinity);
+  const field = measure(points, width, height);
+
+  distances.set(frame, field);
+
+  return field;
+}
+
+// Only points close enough to the inset can affect the cut. Limit each
+// segment's distance calculation to that band, even on a detailed drawing.
+function measure(points: Array<{ x: number; y: number }>, width: number, height: number, limit = width) {
+  const field = new Float32Array(width * height).fill(limit ** 2);
   const inside = new Uint8Array(field.length);
 
-  for (let j = 1; j < points.length; j++) {
-    const a = points[j - 1];
+  for (let j = 0; j < points.length; j++) {
+    const a = points[(j || points.length) - 1];
     const b = points[j];
     const dx = b.x - a.x;
     const dy = b.y - a.y;
@@ -114,16 +139,21 @@ function animalDistances(frame: Frame) {
 
     if (!length) continue;
 
-    for (let y = 0; y < height; y++) {
+    const top = Math.max(0, Math.floor(Math.min(a.y, b.y) - limit));
+    const bottom = Math.min(height, Math.ceil(Math.max(a.y, b.y) + limit));
+    const left = Math.max(0, Math.floor(Math.min(a.x, b.x) - limit));
+    const right = Math.min(width, Math.ceil(Math.max(a.x, b.x) + limit));
+
+    for (let y = top; y < bottom; y++) {
       const v = y + 0.5 - a.y;
 
       if (a.y > y + 0.5 !== b.y > y + 0.5) {
-        const end = a.x + (v * dx) / dy;
+        const end = Math.min(width, a.x + (v * dx) / dy);
 
         for (let x = 0; x + 0.5 < end; x++) inside[y * width + x] ^= 1;
       }
 
-      for (let x = 0; x < width; x++) {
+      for (let x = left; x < right; x++) {
         const u = x + 0.5 - a.x;
         const k = y * width + x;
         const t = (u * dx + v * dy) / length;
@@ -137,16 +167,14 @@ function animalDistances(frame: Frame) {
 
   for (let i = 0; i < field.length; i++) field[i] = inside[i] ? Math.sqrt(field[i]) : 0;
 
-  distances.set(frame, field);
-
   return field;
 }
 
-// Keep foreground details and the skyline together in the broad part of
-// the silhouette. Extend the edge colours into the wings, head and feet.
+// A square poster fills the broadest part of each animal. Position its
+// horizon independently of the authored 3:2 example scenes.
 const subjects = {
-  bear: { cx: 96, cy: 59, span: 133 },
-  eagle: { cx: 118, cy: 76, span: 118 },
+  bear: { cx: 96, cy: 59, poster: 158, posterY: 64, span: 133 },
+  eagle: { cx: 118, cy: 76, poster: 156, posterY: 71, span: 118 },
 };
 
 interface Plane {
@@ -154,24 +182,101 @@ interface Plane {
   pixels: Uint8Array;
 }
 
-function placeArtwork(
-  frame: 'bear' | 'eagle',
-  source: Raster,
-  plane: Plane,
-  { panX, panY, zoom }: Settings,
-): Plane & Raster {
+interface Placement {
+  cx: number;
+  cy: number;
+  height: number;
+  scale: number;
+  width: number;
+}
+
+// Fit a tall, dark landmark such as a lighthouse inside a curved opening.
+// Only adjust the initial crop. Every sheet and subsequent manual adjustment
+// must use the same origin and scale, even when thresholds change.
+function fitPoster(source: Raster, opening: Uint8Array, placement: Placement): Placement {
+  if (!source.poster || !opening.length) return placement;
+
+  const { height: h, pixels, width: w } = source;
+  const { cx, cy, height, scale, width } = placement;
+  const skyline: Array<{ x: number; y: number }> = [];
+
+  for (let x = Math.ceil(w * 0.2); x < w * 0.8; x++) {
+    for (let y = 1; y < h * 0.36; y++) {
+      const i = y * w + x;
+
+      if (pixels[i] < 100 && pixels[i + w] < 100 && pixels[i + 1] < 100) {
+        skyline.push({ x: x - w / 2, y: y - h / 2 });
+        break;
+      }
+    }
+  }
+
+  if (skyline.length < w * 0.015 || skyline.length > w * 0.42) return placement;
+
+  let best = placement;
+  let cost = Infinity;
+  const margin = Math.ceil(height * 0.026);
+
+  for (const shrink of [0, 0.06, 0.12, 0.18]) {
+    for (const shift of [0, 0.025, 0.05, 0.075]) {
+      const size = scale * (1 - shrink);
+      const center = cy + height * shift;
+      let clipped = 0;
+
+      for (const { x, y } of skyline) {
+        const column = Math.floor(cx + x * size);
+        const row = Math.floor(center + y * size) - margin;
+
+        if (column < 0 || column >= width || row < 0 || opening[row * width + column] < 128) clipped++;
+      }
+
+      const score = clipped / skyline.length + shrink * 0.2 + shift * 0.5;
+
+      if (score === 0) return placement;
+
+      if (score < cost) {
+        cost = score;
+        best = { ...placement, cy: center, scale: size };
+      }
+    }
+  }
+
+  return best;
+}
+
+function placeArtwork(placement: Placement, source: Raster, plane: Plane, settings: Settings): Plane & Raster {
   const { height: h, width: w } = source;
-  const subject = subjects[frame];
-  const cx = subject.cx + (panX * width) / 100;
-  const cy = subject.cy + (panY * height) / 100;
-  // Fit square posters and landscape scenes to the same central band.
-  const scale = (subject.span * zoom) / (100 * Math.max(w, 1.5 * h));
+  const { height, width } = placement;
+  const { panX, panY, zoom } = settings;
+  const cx = placement.cx + (panX * width) / 100;
+  const cy = placement.cy + (panY * height) / 100;
+  const scale = (placement.scale * zoom) / 100;
   const tone = (i: number) => {
     const value = plane.field?.[i];
 
     return value !== undefined && value < 128 === !!plane.pixels[i] ? value : plane.pixels[i] ? 0 : 255;
   };
   const field = new Uint8Array(width * height);
+  // Keep the central motif proportional. If an animal's extremities extend
+  // beyond a square poster, taper the outer bands instead of copying a
+  // single edge column all the way to the tip of the wing or muzzle.
+  const columns = Float64Array.from({ length: width }, (_, x) => {
+    const offset = x + 0.5 - cx;
+    const span = offset < 0 ? cx : width - cx;
+    const half = (scale * w) / 2;
+    const inner = half * 0.6;
+    const distance = Math.abs(offset);
+    let u = offset;
+
+    if (animalFrame(settings.frame) && source.adaptive && w === h && span > half && distance > inner) {
+      const t = (distance - inner) / (span - inner);
+      const k = (half - inner) / (span - inner);
+
+      u = Math.sign(offset) * (inner + ((half - inner) * t) / (k + (1 - k) * t));
+    }
+
+    return Math.max(0, Math.min(w - 1, u / scale + (w - 1) / 2));
+  });
 
   for (let y = 0; y < height; y++) {
     const v = Math.max(0, Math.min(h - 1, (y + 0.5 - cy) / scale + (h - 1) / 2));
@@ -179,7 +284,7 @@ function placeArtwork(
     const dy = v - row;
 
     for (let x = 0; x < width; x++) {
-      const u = Math.max(0, Math.min(w - 1, (x + 0.5 - cx) / scale + (w - 1) / 2));
+      const u = columns[x];
       const column = Math.floor(u);
       const dx = u - column;
       const sample = (i: number) => (1 - dx) * tone(i) + dx * tone(column < w - 1 ? i + 1 : i);
@@ -198,20 +303,78 @@ function placeArtwork(
 const coverage = (distance: number) => Math.max(0, Math.min(255, Math.round(127.5 + 255 * (distance - 0.3))));
 
 export function frameLayout(source: Raster, settings: Settings) {
-  const { frame, radius, rim, width: widthMm } = settings;
+  const { frame, outline, radius, rim, width: widthMm } = settings;
   const { height: h, width: w } = source;
-  const animal = animalFrame(frame);
-  const scale = animal ? widthMm / width : (widthMm - 2 * rim) / w;
-  const heightMm = animal ? height * scale : h * scale + 2 * rim;
+
+  if (frame === 'custom' && outline) {
+    const grid = sampleOutline(outline);
+    const scale = widthMm / grid.width;
+    const heightMm = (widthMm * outline.height) / outline.width;
+    const placement = {
+      cx: grid.width / 2,
+      cy: grid.height / 2,
+      height: Math.ceil(grid.height),
+      scale: Math.max(grid.width / w, grid.height / h),
+      width: Math.ceil(grid.width),
+    };
+    // A narrow diagonal can have a large bounding box. Check the minimum
+    // aperture against the largest usable inscribed circle as well.
+    const minimum = Math.max(6, settings.discard ? 0 : settings.bridge * 1.5);
+    const limit = (rim + minimum) / scale;
+    const field =
+      2 * limit <= Math.min(grid.width, grid.height) + 1e-6
+        ? measure(grid.points, placement.width, placement.height, limit + 1)
+        : new Float32Array(0);
+    const opening = field.some((d) => d >= limit - 0.5)
+      ? Uint8Array.from(field, (d) => coverage(d - rim / scale - 0.25))
+      : new Uint8Array(0);
+
+    const crop = fitPoster(source, opening, placement);
+
+    return {
+      edge: 0,
+      heightMm,
+      offset: 0,
+      opening,
+      place: (plane: Plane) => placeArtwork(crop, source, plane, settings),
+      scale,
+    };
+  }
+
+  if (animalFrame(frame)) {
+    const scale = widthMm / width;
+    const subject = subjects[frame];
+    const weight = Math.max(0, Math.min(1, (3 * h) / w - 2));
+    const placement = {
+      cx: subject.cx,
+      cy: subject.cy + weight * (subject.posterY - subject.cy),
+      height,
+      scale: (subject.span + weight * (subject.poster - subject.span)) / Math.max(w, h),
+      width,
+    };
+
+    const opening = Uint8Array.from(animalDistances(frame), (d) => coverage(d - rim / scale));
+    const crop = fitPoster(source, opening, placement);
+
+    return {
+      edge: 0,
+      heightMm: height * scale,
+      offset: 0,
+      opening,
+      place: (plane: Plane) => placeArtwork(crop, source, plane, settings),
+      scale,
+    };
+  }
+
+  const scale = (widthMm - 2 * rim) / w;
+  const heightMm = h * scale + 2 * rim;
   const corner = frame === 'rounded' ? Math.min(radius, heightMm / 2, widthMm / 2) : 0;
   const inner = (corner - rim) / scale;
   // Stay halfway across the rim, including along the 45° corner bisector.
   const edge = rim / 2 + Math.max(0, corner - rim / 2) * (1 - Math.SQRT1_2);
   let opening: Uint8Array | undefined;
 
-  if (animal) {
-    opening = Uint8Array.from(animalDistances(frame), (d) => coverage(d - rim / scale));
-  } else if (inner > 0) {
+  if (inner > 0) {
     opening = Uint8Array.from({ length: w * h }, (_, i) => {
       const x = i % w;
       const y = Math.floor(i / w);
@@ -225,10 +388,9 @@ export function frameLayout(source: Raster, settings: Settings) {
   return {
     edge,
     heightMm,
-    offset: animal ? 0 : rim,
+    offset: rim,
     opening,
-    place: (plane: Plane) =>
-      animal ? placeArtwork(frame, source, plane, settings) : { ...plane, height: h, width: w },
+    place: (plane: Plane) => ({ ...plane, height: h, width: w }),
     scale,
   };
 }

@@ -108,6 +108,16 @@ describe.each(['eagle', 'bear', 'rounded'] as const)('%s cut frame', (frame) => 
 });
 
 describe.each(['bear', 'eagle'] as const)('Placement inside a %s outline', (frame) => {
+  test('uses more than a repeated edge pixel in the extended sides of a square poster', () => {
+    const art = square((x) => x);
+    const frameImage = frameLayout(art, { ...defaults, frame }).place({
+      field: art.pixels,
+      pixels: art.pixels.map((x) => Number(x < 128)),
+    });
+
+    expect(new Set(frameImage.field!.slice(195, 238)).size).toBeGreaterThan(6);
+  });
+
   test('moves the subject by a fraction of the finished width and height without resizing the frame', () => {
     const art = square((x, y) => Number(Math.abs(x - 120) < 35 && Math.abs(y - 120) < 35));
     const center = frameLayout(art, { ...defaults, frame });
@@ -158,4 +168,18 @@ describe('Rounded corners', () => {
     expect(circle.segments).toHaveLength(4);
     expect(circle.bounds.width).toBeCloseTo(120);
   });
+});
+
+test('keeps the top of a tall generated lighthouse clear of the upper bear rim', () => {
+  const art = square((x, y) => (x > 172 && x < 194 && y > 21 && y < 155 ? 12 : 255));
+  const plane = { pixels: art.pixels.map((v) => Number(v < 128)) };
+  const form = { ...defaults, frame: 'bear' as const, rim: 4 };
+  const manual = frameLayout(art, form);
+  const poster = frameLayout({ ...art, poster: true }, form);
+  const clipped = manual.place(plane).pixels.indexOf(1);
+  const placed = poster.place(plane).pixels.indexOf(1);
+
+  expect(manual.opening![clipped]).toBeLessThan(128);
+  expect(poster.opening![placed - 2 * 240]).toBeGreaterThan(128);
+  expect(poster.opening).toEqual(manual.opening);
 });

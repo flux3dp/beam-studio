@@ -103,6 +103,84 @@ describe('Layered generators', () => {
     cy.get(submit).should('be.disabled');
   });
 
+  it('keeps the village prompt identical across local frames including an uploaded shape', () => {
+    cy.intercept('POST', '**/api/ai-image/text-to-image', () => {
+      throw new Error('Frame selection must not generate a new image');
+    });
+    cy.get(search).type('layered cutting{enter}');
+    cy.contains('.ant-segmented-item', 'AI image').click();
+    cy.contains('button', 'Village').click();
+    cy.contains('summary', 'Full prompt').click();
+    cy.get('#layered-prompt')
+      .invoke('val')
+      .then((prompt) => {
+        expect(prompt).to.match(/village.*houses.*bell tower.*steeple/i);
+        expect(prompt).not.to.match(/bear|eagle|winged/i);
+        for (const shape of ['Bear', 'Eagle', 'Rounded', 'Rectangle']) {
+          cy.contains('#layered-form button', shape).click();
+          cy.get('#layered-prompt').should('have.value', prompt);
+        }
+        const upload = (d: string) =>
+          cy.get('#layered-form input[type=file]').selectFile(
+            {
+              contents: Cypress.Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><path d="' + d + '"/></svg>'),
+              fileName: 'bear.svg',
+              mimeType: 'image/svg+xml',
+            },
+            { force: true },
+          );
+        upload('M0 0h80v50h-80Z M10 10h10v10h-10z');
+        cy.contains('#layered-form button', 'bear.svg').should('have.attr', 'aria-pressed', 'true');
+        cy.get('#layered-form').should('contain.text', 'largest closed contour');
+        cy.get('#layered-prompt').should('have.value', prompt);
+        upload('M0 0L120 80');
+        cy.get('#layered-form [role=alert]').should('contain.text', 'closed vector');
+        cy.contains('#layered-form button', 'bear.svg').should('have.attr', 'aria-pressed', 'true');
+      });
+    cy.contains('.ant-segmented-item', 'Examples').click();
+    cy.get('[data-generator-project="layered-cutting"] [role=status]').should('contain.text', '148 × 92.5');
+    cy.get(submit).should('be.enabled');
+  });
+
+  it('picks an Element perimeter without inserting its source and assembles the resulting kit', () => {
+    cy.get(search).type('layered cutting{enter}');
+    cy.contains('#layered-form button', 'Canvas').click();
+    cy.get('#layered-form').should('contain.text', 'No visible vector');
+    cy.contains('#layered-form button', 'Elements').click();
+    cy.get('[data-tile-key="basic/icon-heart1"] button').first().click();
+    cy.contains('#layered-form button', 'Custom shape').should('have.attr', 'aria-pressed', 'true');
+    cy.get('[data-generator-project="layered-cutting"] [role=status]').should('contain.text', '148 × 135.3');
+    cy.contains('#layered-form button', 'Elements').click();
+    cy.get('[data-tile-key="basic/icon-hexagon"] button').first().click();
+    cy.contains('#layered-form button', 'Hexagon').should('have.attr', 'aria-pressed', 'true');
+    cy.get('#svgcontent g.layer polygon').should('not.exist');
+    cy.get(submit).should('be.enabled').click();
+    cy.get(kit).should('have.length', 5);
+    inspect(5);
+  });
+
+  it('picks a visible canvas object and preserves the original when importing', () => {
+    cy.get(search).type('{esc}');
+    cy.clickToolBtn('Rectangle');
+    cy.get('svg#svgcontent').trigger('mousedown', 100, 100, { force: true });
+    cy.get('svg#svgcontent').trigger('mousemove', 400, 300, { force: true });
+    cy.get('svg#svgcontent').trigger('mouseup', { force: true });
+    cy.get('#svg_1')
+      .invoke('attr', 'width')
+      .then((original) => {
+        cy.clickToolBtn('Generator', false);
+        cy.get(search).type('layered cutting{enter}');
+        cy.contains('#layered-form button', 'Canvas').click();
+        cy.contains('#layered-form button', 'svg_1').click();
+        cy.contains('#layered-form button', 'svg_1').should('have.attr', 'aria-pressed', 'true');
+        cy.contains('#layered-form button', 'Bear').click();
+        cy.contains('#layered-form button', 'svg_1').click();
+        cy.get(submit).should('be.enabled').click();
+        cy.get(kit).should('have.length', 5);
+        cy.get('#svg_1').should('have.attr', 'width', original);
+      });
+  });
+
   it('recolors an animal silhouette without retracing and carries the finish into the kit', () => {
     cy.get(search).type('layered cutting{enter}');
     const group = '[data-generator-project="layered-cutting"]';

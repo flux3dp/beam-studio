@@ -438,3 +438,85 @@
   height: 24px;
   accent-color: v.$primary-blue;
 }
+
+.framePicker,
+.canvasList {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  button {
+    gap: 4px;
+    padding-inline: 2px;
+    font-size: 12px;
+    &[aria-expanded='true'] {
+      color: v.$primary-blue;
+      border-color: v.$primary-blue;
+    }
+  }
+}
+.canvasList {
+  padding: 10px;
+  background: rgba(v.$primary-blue, 0.04);
+  border-radius: 8px;
+}
+.objects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-height: 203px;
+  overflow: auto;
+  gap: 6px;
+  padding: 2px;
+}
+.objects button,
+.chosen {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  border: 1px solid v.$panelBorderColor;
+  border-radius: 8px;
+  padding: 6px;
+  text-align: start;
+  background: white;
+  font: inherit;
+  color: v.$primary-gray;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 17px;
+  svg {
+    width: 100%;
+    height: 34px;
+  }
+  span,
+  small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  small {
+    font-size: 11px;
+    color: v.$tertiary-gray;
+  }
+  &:enabled:hover,
+  &[aria-pressed='true'] {
+    color: v.$primary-blue;
+    border-color: v.$primary-blue;
+    background: rgba(v.$primary-blue, 0.04);
+  }
+  &[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 1px v.$primary-blue;
+  }
+  &:focus-visible {
+    outline: 2px solid v.$focus-edge-color;
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

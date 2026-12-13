@@ -10,6 +10,7 @@ import type { Raster } from './contours';
 import { type Frame, framePath } from './frames';
 import type { Labels } from './labels';
 import styles from './Layered.module.scss';
+import type { Outline } from './outline';
 
 function Original({ raster }: { raster: Raster }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -40,6 +41,7 @@ interface PreviewProps {
   mode: string;
   onMode: (mode: string) => void;
   onSelect: (index: number) => void;
+  outline: null | Outline;
   raster?: Raster;
   requested: number;
   sheet: number;
@@ -58,6 +60,7 @@ export default function Preview({
   mode,
   onMode,
   onSelect,
+  outline,
   raster,
   requested,
   sheet,
@@ -68,6 +71,9 @@ export default function Preview({
   const count = build?.parts.length ?? 0;
   const width = (build?.widthMm ?? 0) * SCENE_PER_MM;
   const height = (build?.heightMm ?? 0) * SCENE_PER_MM;
+  const ratio = frame === 'custom' && outline ? outline.width / outline.height : 1.5;
+  const thumbW = Math.min(240, 160 * ratio);
+  const thumbH = thumbW / ratio;
   const spread = mode === 'spread';
   const paths = mode === 'paths';
   const dx = spread ? width * 0.3 : 0;
@@ -138,11 +144,16 @@ export default function Preview({
               <>
                 <svg aria-hidden viewBox="0 0 300 220">
                   {colors.map((color, i) => (
-                    <path d={framePath(frame)} fill={color} key={i} transform={`translate(${i * 12},${i * 12})`} />
+                    <path
+                      d={framePath(frame, thumbW, thumbH, 42, outline)}
+                      fill={color}
+                      key={i}
+                      transform={`translate(${i * 12 + (240 - thumbW) / 2},${i * 12 + (160 - thumbH) / 2})`}
+                    />
                   ))}
                 </svg>
                 <strong>
-                  {t[frame]} · {requested}
+                  {frame === 'custom' ? t.outline : t[frame]} · {requested}
                 </strong>
                 <span>{t.blank}</span>
               </>

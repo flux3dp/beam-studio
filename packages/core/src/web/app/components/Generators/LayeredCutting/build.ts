@@ -5,8 +5,9 @@ import { cleanup } from './cleanup';
 import { original, sheetColors } from './colors';
 import { connect, trace } from './contours';
 import type { Raster } from './contours';
-import { animalFrame, frameLayout, framePath } from './frames';
+import { frameLayout, framePath, silhouetteFrame } from './frames';
 import type { Frame } from './frames';
+import { isValidOutline, type Outline } from './outline';
 import { cutPlanes } from './tones';
 
 export const defaults = {
@@ -16,6 +17,7 @@ export const defaults = {
   frame: 'rectangle' as Frame,
   invert: false,
   layers: 5,
+  outline: null as null | Outline,
   panX: 0,
   panY: 0,
   pin: 3,
@@ -49,11 +51,12 @@ export function buildStack(
 ): 'complex' | 'flat' | 'frame' | 'size' | Stack {
   const { bridge, discard, frame, invert, layers, rim, shift, smoothing, stock, width } = settings;
   const { height: h, pixels, width: w } = raster;
-  const pin = animalFrame(frame) ? 0 : settings.pin;
+  const silhouette = silhouetteFrame(frame);
+  const pin = silhouette ? 0 : settings.pin;
   const unit = SCENE_PER_MM;
 
   if (
-    (animalFrame(frame) &&
+    (silhouette &&
       !(
         Math.abs(settings.panX) <= 20 &&
         Math.abs(settings.panY) <= 20 &&
@@ -86,7 +89,7 @@ export function buildStack(
     return 'size';
   }
 
-  if (rim - pin < 3 || width <= 2 * rim) return 'frame';
+  if (rim - pin < 3 || width <= 2 * rim || (frame === 'custom' && !isValidOutline(settings.outline))) return 'frame';
 
   const { edge, heightMm: height, offset, opening, place, scale } = frameLayout(raster, settings);
 
@@ -99,7 +102,7 @@ export function buildStack(
   const registration = pin
     ? [hole(edge * unit, edge * unit, pin * unit), hole((width - edge) * unit, (height - edge) * unit, pin * unit)]
     : [];
-  const outline = framePath(frame, width * unit, height * unit, settings.radius * unit);
+  const outline = framePath(frame, width * unit, height * unit, settings.radius * unit, settings.outline);
   const add = (loops: string[]) => {
     const paths = [...loops, ...registration, outline];
 
