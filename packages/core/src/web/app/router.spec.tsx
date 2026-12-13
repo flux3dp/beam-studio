@@ -30,6 +30,7 @@ jest.mock('@core/app/pages/InitializeMachine/Promark/PromarkSettings', () => () 
 jest.mock('@core/app/pages/InitializeMachine/Promark/SelectPromarkLaserSource', () => () => null);
 jest.mock('@core/app/pages/InitializeMachine/SelectConnectionType', () => () => null);
 jest.mock('@core/app/pages/InitializeMachine/SelectMachineModel', () => () => null);
+jest.mock('@core/app/pages/Machines', () => () => null);
 jest.mock('@core/app/pages/Welcome', () => () => null);
 jest.mock('@core/app/stores/screenStore', () => ({
   antdScreenTokens: {},
