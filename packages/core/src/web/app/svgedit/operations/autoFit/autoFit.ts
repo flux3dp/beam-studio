@@ -8,10 +8,18 @@ import type { AutoFitContour } from '@core/interfaces/IAutoFit';
 import { dataCache, setDataCache } from './dataCache';
 import { findSimilarContours } from './findSimilarContours';
 
-// TODO: add unit test
 const autoFit = async (elem: SVGElement): Promise<void> => {
-  let previewBackgroundUrl = await previewModeBackgroundDrawer.getCameraCanvasUrl();
   const lang = i18n.lang.auto_fit;
+  let previewBackgroundUrl: string;
+
+  try {
+    previewBackgroundUrl = await previewModeBackgroundDrawer.getCameraCanvasUrl();
+  } catch (error) {
+    console.error(error);
+    alertCaller.popUpError({ message: lang.preview_first });
+
+    return;
+  }
 
   if (!previewBackgroundUrl) {
     alertCaller.popUp({ message: lang.preview_first });
@@ -22,6 +30,9 @@ const autoFit = async (elem: SVGElement): Promise<void> => {
   progressCaller.openNonstopProgress({ id: 'auto-fit', message: i18n.lang.general.processing });
   try {
     const resp = await fetch(previewBackgroundUrl);
+
+    if (!resp.ok) throw new Error('Could not read camera preview');
+
     const blob = await resp.blob();
     const isSplicingImg = !previewModeBackgroundDrawer.isFullWorkareaDrawn;
     let data: AutoFitContour[][];

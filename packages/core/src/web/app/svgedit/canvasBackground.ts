@@ -2,6 +2,7 @@ import { match } from 'ts-pattern';
 
 import NS from '@core/app/constants/namespaces';
 import { isWebKit } from '@core/helpers/browser';
+import { previewCanvasBlob } from '@core/helpers/image/previewImage';
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
 
 const generateFixedSizeSvg = (dimension: number[]) => {
@@ -81,11 +82,14 @@ const createImageElement = (id: string): SVGImageElement => {
   return image;
 };
 
-let backgroundUrlCache: null | string = null;
+let backgroundUrlCache: null | { height: number; url: string; width: number } = null;
+let backgroundRevision = 0;
 
 const clearBackgroundUrlCache = () => {
+  backgroundRevision += 1;
+
   if (backgroundUrlCache) {
-    URL.revokeObjectURL(backgroundUrlCache);
+    URL.revokeObjectURL(backgroundUrlCache.url);
     backgroundUrlCache = null;
   }
 };
@@ -104,10 +108,15 @@ export const setBackgroundImage = (url: string) => {
 };
 
 export const clearBackgroundImage = () => {
-  const previewSvg = document.getElementById('previewSvg')!;
-  const images = previewSvg.querySelectorAll('image');
+  clearBackgroundUrlCache();
 
-  images.forEach((image) => image.remove());
+  const previewSvg = document.getElementById('previewSvg');
+  const maskUrl = previewSvg?.querySelector('#maskImage')?.getAttributeNS(NS.XLINK, 'href');
+
+  // The drawer owns the light exposure. Only the mask and composite belong to this module.
+  if (maskUrl) URL.revokeObjectURL(maskUrl);
+
+  previewSvg?.querySelectorAll('image').forEach((image) => image.remove());
 };
 
 type BackgroundMaskType = 'fbm2Camera';
@@ -165,9 +174,9 @@ export const setMaskImage = (url: string, maskType: BackgroundMaskType) => {
     previewSvg.appendChild(image);
   }
 
-  if (image.getAttributeNS(NS.XLINK, 'xlink:href')) {
-    URL.revokeObjectURL(image.getAttributeNS(NS.XLINK, 'xlink:href')!);
-  }
+  const previous = image.getAttributeNS(NS.XLINK, 'href');
+
+  if (previous && previous !== url) URL.revokeObjectURL(previous);
 
   createMaskElement(maskType);
   image.setAttribute('mask', `url(#${maskType})`);
@@ -180,10 +189,10 @@ export const getBackgroundUrl = async (
   height: number,
   { useCache = true }: { useCache?: boolean } = {},
 ): Promise<string> => {
-  if (useCache && backgroundUrlCache) return backgroundUrlCache;
-
-  const backgroundImage = document.getElementById('backgroundImage') as null | SVGImageElement;
-  const maskImage = document.getElementById('maskImage') as null | SVGImageElement;
+  const revision = backgroundRevision;
+  const previewSvg = document.getElementById('previewSvg');
+  const backgroundImage = previewSvg?.querySelector<SVGImageElement>('#backgroundImage');
+  const maskImage = previewSvg?.querySelector<SVGImageElement>('#maskImage');
   const backgroundImageUrl = backgroundImage?.getAttribute('xlink:href');
   const maskImageUrl = maskImage?.getAttribute('xlink:href');
 
@@ -191,16 +200,26 @@ export const getBackgroundUrl = async (
 
   if (!maskImageUrl) return backgroundImageUrl;
 
+  if (useCache && backgroundUrlCache?.width === width && backgroundUrlCache.height === height) {
+    return backgroundUrlCache.url;
+  }
+
   const resp = await fetch(maskImageUrl);
+
+  if (!resp.ok) throw new Error('Could not read camera preview mask');
+
   const maskImageBlob = await resp.blob();
-  const maskImageBase64 = await new Promise<string>((resolve) => {
+  const maskImageBase64 = await new Promise<string>((resolve, reject) => {
     const fileReader = new FileReader();
 
     fileReader.onload = () => {
-      const base64String = (fileReader.result as string).split(',')[1];
+      const base64String = typeof fileReader.result === 'string' && fileReader.result.split(',')[1];
 
-      resolve(`data:image/jpeg;base64,${base64String}`);
+      if (base64String) resolve(`data:image/jpeg;base64,${base64String}`);
+      else reject(new Error('Empty camera preview mask'));
     };
+    fileReader.onerror = () => reject(fileReader.error ?? new Error('Could not read camera preview mask'));
+    fileReader.onabort = () => reject(new Error('Camera preview mask read cancelled'));
     fileReader.readAsDataURL(maskImageBlob);
   });
 
@@ -233,20 +252,27 @@ export const getBackgroundUrl = async (
   canvas.width = width;
   canvas.height = height;
 
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
+
+  if (!ctx) throw new Error('Could not create a 2D canvas for the camera preview');
 
   ctx.drawImage(backgroundImage!, 0, 0, width, height);
   ctx.drawImage(maskImageCanvas, 0, 0, width, height);
 
-  const blob = await new Promise<Blob>((resolve) => {
-    canvas.toBlob((blob) => {
-      resolve(blob!);
-    });
-  });
+  const blob = await previewCanvasBlob(canvas);
+
+  // A newer photo can replace either exposure while the SVG renders or the PNG encodes.
+  if (revision !== backgroundRevision || !previewSvg?.isConnected) throw new Error('Camera preview changed');
+
+  if (useCache && backgroundUrlCache) {
+    if (backgroundUrlCache.width === width && backgroundUrlCache.height === height) return backgroundUrlCache.url;
+
+    URL.revokeObjectURL(backgroundUrlCache.url);
+  }
 
   const result = URL.createObjectURL(blob);
 
-  if (useCache) backgroundUrlCache = result;
+  if (useCache) backgroundUrlCache = { height, url: result, width };
 
   return result;
 };

@@ -1,10 +1,15 @@
 import React from 'react';
 
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, waitFor } from '@testing-library/react';
 
 import StepCrop from './StepCrop';
 
 const mockCropper = jest.fn();
+const mockPopUpError = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popUpError: (...args: unknown[]) => mockPopUpError(...args),
+}));
 
 jest.mock(
   'cropperjs',
@@ -41,6 +46,7 @@ const mockToBlob = jest.fn();
 describe('test StepCrop', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockToBlob.mockReset();
     mockCropper.mockImplementation(() => ({
       destroy: mockDestroy,
       getCroppedCanvas: mockGetCroppedCanvas,
@@ -64,6 +70,44 @@ describe('test StepCrop', () => {
     // @ts-expect-error mocking canvas
     HTMLCanvasElement.prototype.getContext = () => mockContext;
     HTMLCanvasElement.prototype.toBlob = mockToBlob;
+  });
+
+  test.each(['missing', 'rejected', 'decode', 'empty crop'])('closes on %s camera image', async (failure) => {
+    mockGetCoordinates.mockReturnValue({ maxX: 100, maxY: 100, minX: 0, minY: 0 });
+    mockGetCameraCanvasUrl.mockResolvedValue(failure === 'missing' ? '' : 'blob:camera');
+
+    if (failure === 'rejected') mockGetCameraCanvasUrl.mockRejectedValueOnce(new Error('bad mask'));
+
+    if (failure === 'decode') {
+      const image = document.createElement('img');
+
+      jest.spyOn(window, 'Image').mockImplementationOnce(() => image);
+      jest.spyOn(image, 'src', 'set').mockImplementationOnce(() => image.dispatchEvent(new Event('error')));
+    }
+
+    mockToBlob.mockImplementationOnce((callback) => callback(null));
+    render(<StepCrop onCancel={mockOnCancel} onCropFinish={mockOnCropFinish} />);
+    await waitFor(() => expect(mockOnCancel).toHaveBeenCalledTimes(1));
+    expect(mockPopUpError).toHaveBeenCalledTimes(1);
+    expect(mockCreateObjectURL).not.toHaveBeenCalled();
+    expect(mockOnCropFinish).not.toHaveBeenCalled();
+  });
+
+  test('discard an encode that finishes after closing the panel', async () => {
+    mockGetCoordinates.mockReturnValue({ maxX: 100, maxY: 100, minX: 0, minY: 0 });
+    mockGetCameraCanvasUrl.mockResolvedValue('blob:camera');
+
+    const { unmount } = render(<StepCrop onCancel={mockOnCancel} onCropFinish={mockOnCropFinish} />);
+
+    await waitFor(() => expect(mockToBlob).toHaveBeenCalled());
+    unmount();
+    await act(async () => mockToBlob.mock.calls[0][0](new Blob(['late'])));
+    expect(mockCreateObjectURL).not.toHaveBeenCalled();
+    expect(mockPopUpError).not.toHaveBeenCalled();
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   it('should render correctly', async () => {
@@ -123,7 +167,7 @@ describe('test StepCrop', () => {
     expect(mockGetData).toHaveBeenCalledTimes(1);
     expect(mockGetCroppedCanvas).toHaveBeenCalledTimes(1);
     expect(mockToBlob).toHaveBeenCalledTimes(2);
-    mockToBlob.mock.calls[1][0]('mock-blob2');
+    await act(async () => mockToBlob.mock.calls[1][0]('mock-blob2'));
     expect(mockCreateObjectURL).toHaveBeenCalledTimes(2);
     expect(mockCreateObjectURL).toHaveBeenLastCalledWith('mock-blob2');
     expect(mockOnCropFinish).toHaveBeenCalledTimes(1);

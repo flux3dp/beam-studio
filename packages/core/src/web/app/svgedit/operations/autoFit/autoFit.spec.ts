@@ -50,7 +50,9 @@ describe('autoFit', () => {
     mockIsFullWorkareaDrawn = true;
     setDataCache({ url: '' });
     mockGetCameraCanvasUrl.mockResolvedValue(url);
-    (global as any).fetch = jest.fn().mockResolvedValue({ blob: jest.fn().mockResolvedValue('blob-data') });
+    jest
+      .mocked(fetch)
+      .mockResolvedValue(Object.assign(new Response(), { blob: jest.fn().mockResolvedValue('blob-data') }));
   });
 
   test('alerts to preview first when no camera background url', async () => {
@@ -60,6 +62,16 @@ describe('autoFit', () => {
 
     expect(mockPopUp).toHaveBeenCalledWith({ message: i18n.lang.auto_fit.preview_first });
     expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
+    expect(mockShowAutoFitPanel).not.toHaveBeenCalled();
+  });
+
+  test('handles camera mask rejection before progress is shown', async () => {
+    mockGetCameraCanvasUrl.mockRejectedValueOnce(new Error('bad mask'));
+    await autoFit(elem);
+
+    expect(mockPopUpError).toHaveBeenCalledTimes(1);
+    expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
+    expect(mockPopById).not.toHaveBeenCalled();
     expect(mockShowAutoFitPanel).not.toHaveBeenCalled();
   });
 
@@ -126,10 +138,20 @@ describe('autoFit', () => {
     expect(mockPopById).toHaveBeenCalledWith('auto-fit');
   });
 
+  test('never sends an error response for contour detection', async () => {
+    jest.mocked(fetch).mockResolvedValueOnce(new Response('No image', { status: 404 }));
+    await autoFit(elem);
+
+    expect(mockPopUpError).toHaveBeenCalledTimes(1);
+    expect(mockPopById).toHaveBeenCalledWith('auto-fit');
+    expect(mockFindSimilarContours).not.toHaveBeenCalled();
+    expect(mockShowAutoFitPanel).not.toHaveBeenCalled();
+  });
+
   test('pops up error and still closes progress when fetch throws', async () => {
     const error = new Error('boom');
 
-    (global as any).fetch = jest.fn().mockRejectedValueOnce(error);
+    jest.mocked(fetch).mockRejectedValueOnce(error);
     jest.spyOn(console, 'error').mockImplementation(() => {});
 
     await autoFit(elem);
