@@ -6,6 +6,7 @@ import {
   retakeContourPreview,
   retryWithRemoveBackground,
 } from '@core/app/svgedit/operations/autoFit';
+import { captureAutoFitTarget } from '@core/app/svgedit/operations/autoFit/target';
 import BackButton from '@core/app/widgets/FullWindowPanel/BackButton';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
 import Header from '@core/app/widgets/FullWindowPanel/Header';
@@ -30,7 +31,6 @@ interface Props {
   onClose?: () => void;
 }
 
-// TODO: add unit test for AutoFitPanel & its components
 const AutoFitPanel = ({
   data: initialData,
   element,
@@ -40,6 +40,7 @@ const AutoFitPanel = ({
 }: Props): React.JSX.Element => {
   useNewShortcutsScope();
 
+  const isCurrent = useMemo(() => captureAutoFitTarget(element), [element]);
   const [currentData, setCurrentData] = useState(initialData);
   const [currentImageUrl, setCurrentImageUrl] = useState(initialImageUrl);
   const [isBackgroundRemoved, setIsBackgroundRemoved] = useState(false);
@@ -51,7 +52,7 @@ const AutoFitPanel = ({
   const { contours: mainContours, indices: mainIndices } = useMemo(() => {
     const indices = currentData.map((group) => {
       const angles = group.map(({ angle }) => angle);
-      const middleAngle = angles.sort()[Math.floor(angles.length / 2)];
+      const middleAngle = angles.sort((a, b) => a - b)[Math.floor(angles.length / 2)];
 
       return group.findIndex(({ angle }) => angle === middleAngle);
     });
@@ -69,11 +70,13 @@ const AutoFitPanel = ({
     buttons: tButtons,
   } = useI18n();
   const handleNext = useCallback(() => {
-    showAlignModal(element, mainContours[focusedIndex], currentImageUrl, (initD, d) => {
-      apply(element, currentData[focusedIndex], mainIndices[focusedIndex], initD, d);
+    if (isRetrying.current) return;
+
+    showAlignModal(element, mainContours[focusedIndex], currentImageUrl, async (initD, d) => {
+      await apply(element, currentData[focusedIndex], mainIndices[focusedIndex], initD, d, isCurrent);
       onClose?.();
     });
-  }, [element, currentData, currentImageUrl, focusedIndex, mainContours, mainIndices, onClose]);
+  }, [element, currentData, currentImageUrl, focusedIndex, isCurrent, mainContours, mainIndices, onClose]);
 
   const handleToggleRemoveBackground = useCallback(async () => {
     if (isBackgroundRemoved) {

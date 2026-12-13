@@ -7,19 +7,25 @@ import type { AutoFitContour } from '@core/interfaces/IAutoFit';
 
 import { dataCache, setDataCache } from './dataCache';
 import { findSimilarContours } from './findSimilarContours';
+import { captureAutoFitTarget } from './target';
 
 const autoFit = async (elem: SVGElement): Promise<void> => {
   const lang = i18n.lang.auto_fit;
+  const isCurrent = captureAutoFitTarget(elem);
   let previewBackgroundUrl: string;
 
   try {
     previewBackgroundUrl = await previewModeBackgroundDrawer.getCameraCanvasUrl();
   } catch (error) {
+    if (!isCurrent()) return;
+
     console.error(error);
     alertCaller.popUpError({ message: lang.preview_first });
 
     return;
   }
+
+  if (!isCurrent()) return;
 
   if (!previewBackgroundUrl) {
     alertCaller.popUp({ message: lang.preview_first });
@@ -34,6 +40,9 @@ const autoFit = async (elem: SVGElement): Promise<void> => {
     if (!resp.ok) throw new Error('Could not read camera preview');
 
     const blob = await resp.blob();
+
+    if (!isCurrent()) return;
+
     const isSplicingImg = !previewModeBackgroundDrawer.isFullWorkareaDrawn;
     let data: AutoFitContour[][];
 
@@ -41,10 +50,13 @@ const autoFit = async (elem: SVGElement): Promise<void> => {
       data = dataCache.data;
     } else {
       data = await findSimilarContours(blob, { isSplicingImg });
+
+      if (!isCurrent()) return;
+
       setDataCache({ data, url: previewBackgroundUrl });
     }
 
-    if (data.length === 0) {
+    if (!data.length || data.some((group) => !group.length)) {
       alertCaller.popUp({ message: lang.failed_to_find_contour });
 
       return;
@@ -54,6 +66,8 @@ const autoFit = async (elem: SVGElement): Promise<void> => {
 
     return;
   } catch (error) {
+    if (!isCurrent()) return;
+
     console.error(error);
     alertCaller.popUpError({ message: `Failed to auto fit.<br/>${error}` });
   } finally {

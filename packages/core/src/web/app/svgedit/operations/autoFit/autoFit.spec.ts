@@ -33,13 +33,33 @@ jest.mock('./findSimilarContours', () => ({
   findSimilarContours: (...args: any[]) => mockFindSimilarContours(...args),
 }));
 
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  getActiveCanvasId: () => 'front',
+  getCurrentLayerElement: () => document.getElementById('layer'),
+}));
+jest.mock('@core/app/svgedit/selection', () => ({
+  getSelectedElements: () => mockSelected,
+}));
+
+import { notifyDocumentReplaced } from '@core/helpers/browserCopies/signals';
 import i18n from '@core/helpers/i18n';
 
 import { dataCache, setDataCache } from './dataCache';
 
 import autoFit from './autoFit';
 
-const elem = { id: 'elem' } as unknown as SVGElement;
+const elem = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+const mockSelected = [elem];
+
+beforeEach(() => {
+  document.body.innerHTML = '<svg id="svgcontent"><g class="layer" id="layer"/></svg>';
+  document.getElementById('layer')!.append(elem);
+});
+afterEach(() => {
+  document.body.replaceChildren();
+  jest.restoreAllMocks();
+});
+
 const url = 'blob:preview-url';
 
 const makeContour = (): any => [{ angle: 0, bbox: [0, 0, 1, 1], center: [0, 0], contour: [[0, 0]] }];
@@ -168,5 +188,17 @@ describe('autoFit', () => {
 
     expect(mockOpenNonstopProgress).toHaveBeenCalledTimes(1);
     expect(mockPopById).toHaveBeenCalledTimes(1);
+  });
+
+  it('discards stale contour detection after the document changed and still releases progress', async () => {
+    mockFindSimilarContours.mockImplementationOnce(async () => {
+      notifyDocumentReplaced();
+
+      return [makeContour()];
+    });
+    await autoFit(elem);
+    expect(mockShowAutoFitPanel).not.toHaveBeenCalled();
+    expect(dataCache.data).toBeUndefined();
+    expect(mockPopById).toHaveBeenCalledWith('auto-fit');
   });
 });

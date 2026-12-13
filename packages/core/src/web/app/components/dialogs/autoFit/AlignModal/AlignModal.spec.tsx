@@ -153,3 +153,43 @@ it('does not apply to a replacement project reusing the same ID', async () => {
   expect(getByRole('alert')).toBeInTheDocument();
   expect(button).toBeDisabled();
 });
+
+it('waits for one Apply before closing, even if the button is pressed twice', async () => {
+  const pending = Promise.withResolvers<void>();
+  const props = propsFor('first');
+
+  props.onApply.mockReturnValue(pending.promise);
+
+  const { getByText } = render(<AlignModal {...props} />);
+
+  await act(async () => {});
+
+  const button = getByText('Apply').closest('button')!;
+
+  fireEvent.click(button);
+  fireEvent.click(button);
+  expect(props.onApply).toHaveBeenCalledTimes(1);
+  expect(props.onClose).not.toHaveBeenCalled();
+  expect(button).toBeDisabled();
+  expect(getByText('Back').closest('button')).toBeDisabled();
+  await act(async () => pending.resolve());
+  expect(props.onClose).toHaveBeenCalledTimes(1);
+});
+
+it('reports an interrupted Apply and allows a second attempt after rollback', async () => {
+  const props = propsFor('first');
+
+  props.onApply.mockImplementationOnce(() => {
+    throw new Error('paste');
+  });
+
+  const { getByRole, getByText } = render(<AlignModal {...props} />);
+
+  await act(async () => {});
+  fireEvent.click(getByText('Apply'));
+  expect(getByRole('alert')).toBeInTheDocument();
+  expect(props.onClose).not.toHaveBeenCalled();
+  fireEvent.click(getByText('Apply'));
+  expect(props.onApply).toHaveBeenCalledTimes(2);
+  expect(props.onClose).toHaveBeenCalledTimes(1);
+});

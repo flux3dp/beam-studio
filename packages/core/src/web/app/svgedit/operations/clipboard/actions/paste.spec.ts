@@ -572,3 +572,30 @@ describe('paste destination', () => {
     expect(undoManager.addCommandToHistory).not.toHaveBeenCalled();
   });
 });
+
+it('allows the caller to revert a failed paste, including the partially appended node and bitmap definition', async () => {
+  const batch = new BatchCommand();
+  const clipboard = new MemoryClipboard();
+
+  document.body.innerHTML = `<svg id="svg_defs"><defs/></svg><svg id="svgcontent"><g class="layer">
+    <rect id="a"/><image id="b" href="data:image/png;base64,AAAA" width="10" height="10"/>
+  </g></svg>`;
+  mockLayer = document.querySelector('g.layer')!;
+  mockCanvas = 'front';
+
+  const cache = (await clipboard.copyElements(Array.from(mockLayer.children)))!;
+  const before = document.body.innerHTML;
+
+  window.svgedit.utilities.getElem = (id: string) => document.getElementById(id);
+  mockAppend
+    .mockImplementationOnce((nodes: Element[]) => mockLayer.append(...nodes))
+    .mockImplementationOnce((nodes: Element[]) => {
+      mockLayer.append(...nodes);
+      throw new Error('interrupted append');
+    });
+  await expect(pasteElements({ cache, parentCmd: batch, selectElement: false, type: 'inPlace' })).rejects.toThrow(
+    'interrupted append',
+  );
+  batch.unapply();
+  expect(document.body.innerHTML).toBe(before);
+});

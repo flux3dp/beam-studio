@@ -27,7 +27,7 @@ interface Props {
   contour: AutoFitContour;
   element: SVGElement;
   imageUrl: string;
-  onApply: (initDimension: ImageDimension, imageDimension: ImageDimension) => void;
+  onApply: (initDimension: ImageDimension, imageDimension: ImageDimension) => Promise<void> | void;
   onClose?: () => void;
 }
 
@@ -177,8 +177,12 @@ const AlignModal = ({ contour, element, imageUrl, onApply, onClose }: Props): Re
       .join(' L');
   }, [contour]);
 
-  const handleApply = () => {
-    if (!ready) return;
+  const pending = useRef(false);
+  const [applying, setApplying] = useState(false);
+  const [applyFailed, setApplyFailed] = useState(false);
+
+  const handleApply = async () => {
+    if (!ready || pending.current) return;
 
     if (!element.isConnected) {
       setPreview({ canvas: null, element });
@@ -186,23 +190,44 @@ const AlignModal = ({ contour, element, imageUrl, onApply, onClose }: Props): Re
       return;
     }
 
-    onApply(initDimension, imageDimension);
+    pending.current = true;
+    setApplying(true);
+    setApplyFailed(false);
+    try {
+      const result = onApply(initDimension, imageDimension);
+
+      if (result) await result;
+    } catch (error) {
+      console.error(error);
+      pending.current = false;
+      setApplying(false);
+      setApplyFailed(true);
+
+      return;
+    }
     onClose?.();
   };
 
   return (
     <Modal
       centered
+      closable={!applying}
       footer={
         <div className={styles.footer}>
-          <Button onClick={onClose}>{tGlobal.back}</Button>
-          <Button disabled={!ready} onClick={handleApply} type="primary">
+          {applyFailed && <div role="alert">{lang.beambox.right_panel.object_panel.shape_transform.failed}</div>}
+          <Button disabled={applying} onClick={onClose}>
+            {tGlobal.back}
+          </Button>
+          <Button disabled={!ready || applying} loading={applying} onClick={handleApply} type="primary">
             {tGlobal.apply}
           </Button>
         </div>
       }
+      keyboard={!applying}
       maskClosable={false}
-      onCancel={onClose}
+      onCancel={() => {
+        if (!pending.current) onClose?.();
+      }}
       open
       title={t.title}
       width={700}

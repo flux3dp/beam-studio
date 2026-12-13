@@ -7,6 +7,77 @@ import type { ClipboardCopy, ClipboardCore, ClipboardData } from '@core/interfac
 
 import { useClipboardStore } from '../useClipboardStore';
 
+const captureRef = (useElement: SVGUseElement, refs: ClipboardCopy['refs']): void => {
+  const symbolId = href(useElement);
+
+  if (!symbolId.startsWith('#')) return;
+
+  const symbol = document.getElementById(symbolId.slice(1));
+
+  if (!symbol) return;
+
+  const originalId = symbol.getAttribute('data-origin-symbol');
+
+  refs[symbolId] = (originalId && document.getElementById(originalId)) || symbol;
+};
+
+const captureStl = (elem: Element, stl: ClipboardCopy['stl']): void => {
+  const object = useStlStore.getState().objects[elem.id];
+
+  if (object) stl[elem.id] = object;
+  else console.error(`STL projection rect ${elem.id} has no mesh in the store, it is not copied`);
+};
+
+/** Capture a local batch without publishing to the system clipboard or resetting the next paste offset. */
+export const snapshotElements = (elems: Element[]): Pick<ClipboardCopy, 'elements' | 'refs' | 'stl'> => {
+  const layerNames = new Set<string>();
+  const snapshots: Element[] = [];
+  const refs: ClipboardCopy['refs'] = {};
+  const stl: ClipboardCopy['stl'] = {};
+
+  for (const elem of elems) {
+    const temporary = elem.parentElement?.getAttribute('data-tempgroup') === 'true';
+    const layerName = temporary
+      ? elem.getAttribute('data-original-layer')
+      : elem.closest('g.layer')?.querySelector(':scope > title')?.textContent;
+
+    const bitmap = snapshotBitmaps(elem, refs);
+    // Ordinary vectors pass through snapshotBitmaps unchanged. Clipboard metadata belongs
+    // on a detached copy, and a later edit to the original must not change a memory paste.
+    const snapshot = bitmap === elem ? (elem.cloneNode(true) as Element) : bitmap;
+
+    if (temporary) {
+      // These belong to the transient selection, not to the copy in its real layer.
+      snapshot.removeAttribute('data-next-sibling');
+      snapshot.removeAttribute('visibility');
+    }
+
+    snapshots.push(snapshot);
+
+    if (layerName) {
+      snapshot.setAttribute('data-origin-layer', layerName);
+      layerNames.add(layerName);
+    }
+
+    if (elem.tagName === 'use') captureRef(elem as SVGUseElement, refs);
+    else elem.querySelectorAll('use').forEach((use) => captureRef(use, refs));
+
+    if (is3dProjection(elem)) captureStl(elem, stl);
+  }
+
+  // If there is only one layer selected, don't force user to paste on the same layer
+  if (layerNames.size <= 1) {
+    snapshots.forEach((elem) => elem.removeAttribute('data-origin-layer'));
+  }
+
+  // Bitmap sources are shared and immutable. A mutable vector symbol needs its own snapshot.
+  for (const [key, ref] of Object.entries(refs)) {
+    if (!getSymbolImage(ref)) refs[key] = ref.cloneNode(true) as Element;
+  }
+
+  return { elements: snapshots, refs, stl };
+};
+
 export class Clipboard implements ClipboardCore {
   protected pendingWrite?: Promise<Error | null>;
 
@@ -23,28 +94,11 @@ export class Clipboard implements ClipboardCore {
    */
   protected stlClipboard: Record<string, StlObject> = {};
 
-  addRefToClipboard = (useElement: SVGUseElement, refs = this.refClipboard): void => {
-    const symbolId = href(useElement);
-
-    if (!symbolId.startsWith('#')) return;
-
-    const symbol = document.getElementById(symbolId.slice(1));
-
-    if (!symbol) return;
-
-    const originalId = symbol.getAttribute('data-origin-symbol');
-
-    refs[symbolId] = (originalId && document.getElementById(originalId)) || symbol;
-  };
+  addRefToClipboard = (useElement: SVGUseElement, refs = this.refClipboard): void => captureRef(useElement, refs);
 
   getRefFromClipboard = (id: string): Element | undefined => this.refClipboard[id];
 
-  addStlToClipboard = (elem: Element, stl = this.stlClipboard): void => {
-    const object = useStlStore.getState().objects[elem.id];
-
-    if (object) stl[elem.id] = object;
-    else console.error(`STL projection rect ${elem.id} has no mesh in the store, it is not copied`);
-  };
+  addStlToClipboard = (elem: Element, stl = this.stlClipboard): void => captureStl(elem, stl);
 
   getStlFromClipboard = (id: string): StlObject | undefined => this.stlClipboard[id];
 
@@ -57,43 +111,10 @@ export class Clipboard implements ClipboardCore {
 
     const writeRequest = useClipboardStore.getState().writeRequest + 1;
     const isCurrent = () => writeRequest === useClipboardStore.getState().writeRequest;
-    const layerNames = new Set<string>();
-    const snapshots: Element[] = [];
-    const refs: ClipboardCopy['refs'] = {};
-    const stl: ClipboardCopy['stl'] = {};
 
     useClipboardStore.setState({ writeRequest });
 
-    for (const elem of elems) {
-      const layerName = elem.closest('g.layer')?.querySelector(':scope > title')?.textContent;
-
-      const bitmap = snapshotBitmaps(elem, refs);
-      // Ordinary vectors pass through snapshotBitmaps unchanged. Clipboard metadata belongs
-      // on a detached copy, and a later edit to the original must not change a memory paste.
-      const snapshot = bitmap === elem ? (elem.cloneNode(true) as Element) : bitmap;
-
-      snapshots.push(snapshot);
-
-      if (layerName) {
-        snapshot.setAttribute('data-origin-layer', layerName);
-        layerNames.add(layerName);
-      }
-
-      if (elem.tagName === 'use') this.addRefToClipboard(elem as SVGUseElement, refs);
-      else elem.querySelectorAll('use').forEach((use) => this.addRefToClipboard(use, refs));
-
-      if (is3dProjection(elem)) this.addStlToClipboard(elem, stl);
-    }
-
-    // If there is only one layer selected, don't force user to paste on the same layer
-    if (layerNames.size <= 1) {
-      snapshots.forEach((elem) => elem.removeAttribute('data-origin-layer'));
-    }
-
-    // Bitmap sources are shared and immutable. A mutable vector symbol needs its own snapshot.
-    for (const [key, ref] of Object.entries(refs)) {
-      if (!getSymbolImage(ref)) refs[key] = ref.cloneNode(true) as Element;
-    }
+    const { elements: snapshots, refs, stl } = snapshotElements(elems);
 
     // The OS can finish writes out of order. Serialize publication, keeping both the
     // previous clipboard and its references intact until the next write succeeds.

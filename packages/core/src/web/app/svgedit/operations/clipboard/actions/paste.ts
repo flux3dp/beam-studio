@@ -62,6 +62,7 @@ const showSkippedPasteAlert = ({ no2dVersion, notExtrudable, otherTab }: Skipped
 export const pasteElements = async ({
   cache,
   isSubCmd = false,
+  parentCmd,
   selectElement = true,
   type,
   x,
@@ -70,6 +71,8 @@ export const pasteElements = async ({
   /** Local copies carry their own references as well as their detached artwork. */
   cache?: Partial<Pick<ClipboardCopy, 'refs' | 'stl'>> & Pick<ClipboardCopy, 'elements' | 'isCurrent'>;
   isSubCmd?: boolean;
+  /** Enlist immediately when the caller must be able to roll back even a partially failed paste. */
+  parentCmd?: IBatchCommand;
   selectElement?: boolean;
   type: 'coordinate' | 'inPlace' | 'mouse';
   x?: number;
@@ -126,6 +129,8 @@ export const pasteElements = async ({
   const batchCmd = new history.BatchCommand('Paste elements');
   const drawing = svgCanvas.getCurrentDrawing();
 
+  parentCmd?.addSubCommand(batchCmd);
+
   for (const [index, elem] of clipboard.entries()) {
     if (!elem) continue;
 
@@ -158,7 +163,13 @@ export const pasteElements = async ({
 
     if (stlSource && !to2d) pastedStl.push({ copy: copy as unknown as SVGElement, source: stlSource });
 
-    targets[index].appendChildren([copy]);
+    try {
+      targets[index].appendChildren([copy]);
+    } catch (error) {
+      // The insertion is not in the batch until appendChildren returns.
+      copy.remove();
+      throw error;
+    }
 
     const promise = handlePastedRef(copy, { parentCmd: batchCmd, resolveRef });
 
@@ -195,7 +206,7 @@ export const pasteElements = async ({
       const object = await convertPastedTo3d(copy as unknown as SVGElement, batchCmd);
 
       if (!isCurrent()) {
-        batchCmd.unapply();
+        if (!parentCmd) batchCmd.unapply();
 
         return null;
       }
@@ -280,7 +291,7 @@ export const pasteElements = async ({
     batchCmd.onAfter = () => syncStlObjectsWithDom(objects);
   }
 
-  if (!isSubCmd) {
+  if (!isSubCmd && !parentCmd) {
     undoManager.addCommandToHistory(batchCmd);
     svgCanvas.call('changed', pasted);
   }

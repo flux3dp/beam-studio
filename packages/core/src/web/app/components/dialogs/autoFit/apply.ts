@@ -1,10 +1,14 @@
-/**
- * Apply auto fit result
- */
-import history from '@core/app/svgedit/history/history';
+import { currentBitmap } from '@core/app/svgedit/bitmapInstances/model';
+import { GROUP_ANGLES_ATTR, GROUP_IDS_ATTR, rotateWholeGroups } from '@core/app/svgedit/group/crossLayerGroup';
+import { BatchCommand, ChangeElementCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
-import { cloneElements } from '@core/app/svgedit/operations/clipboard';
+import { captureAutoFitTarget } from '@core/app/svgedit/operations/autoFit/target';
+import { pasteElements } from '@core/app/svgedit/operations/clipboard/actions/paste';
+import { snapshotElements } from '@core/app/svgedit/operations/clipboard/class/Clipboard';
+import type { Point } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
+import { normalizeAngle, rotatePoint } from '@core/app/svgedit/operations/clipboard/utils/circularArray';
 import { moveElements } from '@core/app/svgedit/operations/move';
+import { scaleFromPoint } from '@core/app/svgedit/operations/scaleFromPoint';
 import selectionManager from '@core/app/svgedit/selection';
 import { getRotationAngle, setRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
@@ -21,101 +25,133 @@ getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
 
+const centerOf = (elem: SVGElement): Point => {
+  const { height, width, x, y } = getBBox(elem);
+
+  return { x: x + width / 2, y: y + height / 2 };
+};
+
+// Keep the same pivot as the preview, even when the rotated selection has an
+// asymmetric bounding box. Only the members survive a temporary group's teardown.
+const place = (elems: SVGElement[], from: Point, to: Point, angle: number, batch: BatchCommand) => {
+  const offsets = elems.map((elem) => {
+    const pivot = centerOf(elem);
+    const target = rotatePoint(pivot, from, angle);
+
+    return { x: to.x - from.x + target.x - pivot.x, y: to.y - from.y + target.y - pivot.y };
+  });
+
+  if (angle) {
+    elems.forEach((elem) =>
+      setRotationAngle(elem, normalizeAngle(getRotationAngle(elem) + angle), { parentCmd: batch }),
+    );
+    rotateWholeGroups(elems, angle).forEach(({ elem, oldAngles, oldIds }) => {
+      batch.addSubCommand(new ChangeElementCommand(elem, { [GROUP_ANGLES_ATTR]: oldAngles, [GROUP_IDS_ATTR]: oldIds }));
+    });
+  }
+
+  const dx = offsets.map(({ x }) => x);
+  const dy = offsets.map(({ y }) => y);
+
+  if (dx.some(Boolean) || dy.some(Boolean)) {
+    const move = moveElements(dx, dy, elems, false, true);
+
+    if (move && !move.isEmpty()) batch.addSubCommand(move);
+  }
+};
+
+const validDimension = ({ height, rotation, width, x, y }: ImageDimension) =>
+  height > 0 && width > 0 && [height, rotation, width, x, y].every(Number.isFinite);
+
 const apply = async (
   element: SVGElement,
   contours: AutoFitContour[],
   mainIdx: number,
   initDimension: ImageDimension,
   imageDimension: ImageDimension,
+  isCurrent = captureAutoFitTarget(element),
 ): Promise<void> => {
+  const main = contours[mainIdx];
+
+  if (
+    !isCurrent() ||
+    !main ||
+    !validDimension(initDimension) ||
+    !validDimension(imageDimension) ||
+    contours.some(({ angle, center }) => ![angle, center[0], center[1]].every(Number.isFinite))
+  ) {
+    throw new Error('Invalid Auto Fit target');
+  }
+
   const { height, rotation, width } = imageDimension;
-  const batchCmd = new history.BatchCommand('AutoFit');
+  const box = getBBox(element);
+  const temporary = selectionManager.isTempGroup(element);
+  const sources = temporary
+    ? (Array.from(element.children).filter(
+        (child) => !child.hasAttribute('data-imageborder') && child.tagName !== 'title',
+      ) as SVGElement[])
+    : [element];
 
-  // Scale and rotate element according to konva image dimension
-  // TODO: svgCanvas.setSvgElemSize use selectedElement now, though it works now, it may cause problem in the future
-  let cmd = svgCanvas.setSvgElemSize('width', width);
-
-  if (cmd && !cmd.isEmpty()) {
-    batchCmd.addSubCommand(cmd);
+  if (!sources.length || !validDimension({ ...box, rotation }) || (temporary && element.getAttribute('transform'))) {
+    throw new Error('Invalid Auto Fit artwork');
   }
 
-  cmd = svgCanvas.setSvgElemSize('height', height);
+  const batch = new BatchCommand('AutoFit');
+  const copies: SVGElement[] = [];
 
-  if (cmd && !cmd.isEmpty()) {
-    batchCmd.addSubCommand(cmd);
+  try {
+    if (width !== box.width || height !== box.height) {
+      const resize = scaleFromPoint(element, box, width / box.width, height / box.height);
+
+      if (resize && !resize.isEmpty()) batch.addSubCommand(resize);
+    }
+
+    const initial = calculateDimensionCenter(initDimension);
+    const final = calculateDimensionCenter(imageDimension);
+    const origin = { x: main.center[0], y: main.center[1] };
+    const target = { x: origin.x + final.x - initial.x, y: origin.y + final.y - initial.y };
+
+    place(sources, centerOf(element), target, normalizeAngle(rotation - getRotationAngle(element)), batch);
+
+    if (contours.length > 1) {
+      // One local snapshot keeps each layer and group together without touching
+      // the user's clipboard. Keep the temporary selection intact until commit.
+      const cache = { ...snapshotElements(sources), isCurrent };
+
+      for (const [index, contour] of contours.entries()) {
+        if (index === mainIdx) continue;
+
+        const result = await pasteElements({ cache, parentCmd: batch, selectElement: false, type: 'inPlace' });
+
+        if (!isCurrent() || result?.elems.length !== sources.length) throw new Error('Incomplete Auto Fit paste');
+
+        const elems = result.elems as SVGElement[];
+        const angle = normalizeAngle(((contour.angle - main.angle) * 180) / Math.PI);
+        const [x, y] = contour.center;
+
+        place(elems, origin, { x, y }, angle, batch);
+        copies.push(...elems);
+      }
+    }
+  } catch (error) {
+    batch.unapply();
+    throw error;
   }
 
-  setRotationAngle(element, rotation, { parentCmd: batchCmd });
+  if (batch.isEmpty()) return;
 
-  // move the element to the main contour
-  const mainContour = contours[mainIdx];
-  const [mx, my] = mainContour.center;
-  const elemBBox = getBBox(element as SVGElement);
-  const ex = elemBBox.x + elemBBox.width / 2;
-  const ey = elemBBox.y + elemBBox.height / 2;
-
-  // calculate the offset of konva image center to contour center
-  const calculateOffset = () => {
-    const { x: centerX, y: centerY } = calculateDimensionCenter(imageDimension);
-    const { x: initCenterX, y: initCenterY } = calculateDimensionCenter(initDimension);
-
-    return {
-      offsetX: centerX - initCenterX,
-      offsetY: centerY - initCenterY,
-    };
-  };
-  const { offsetX, offsetY } = calculateOffset();
-
-  moveElements([mx + offsetX - ex], [my + offsetY - ey], [element], false);
-
-  const elemsToClone = selectionManager.getSelectedElements(true);
-  const newElements = [...elemsToClone];
-  const sources = elemsToClone.map((elem) => {
-    const bbox = getBBox(elem as SVGElement);
-
-    return {
-      angle: getRotationAngle(elem),
-      dx: bbox.x + bbox.width / 2 - mainContour.center[0],
-      dy: bbox.y + bbox.height / 2 - mainContour.center[1],
-    };
-  });
-
-  for (let j = 0; j < contours.length; j++) {
-    if (j === mainIdx) continue;
-
-    const contour = contours[j];
-    const dAngle = contour.angle - mainContour.angle;
-    const contourDx = contour.center[0] - mainContour.center[0];
-    const contourDy = contour.center[1] - mainContour.center[1];
-    const dxs = sources.map(({ dx, dy }) => contourDx + dx * Math.cos(dAngle) - dy * Math.sin(dAngle) - dx);
-    const dys = sources.map(({ dx, dy }) => contourDy + dx * Math.sin(dAngle) + dy * Math.cos(dAngle) - dy);
-
-    // One clone call per contour: the copies keep their layers and a cross-layer group comes out
-    // as one new group. Cloned one by one, every copy would land in the current layer.
-    const res = await cloneElements(elemsToClone, dxs, dys, {
-      callChangOnMove: false,
-      parentCmd: batchCmd,
-      selectElement: false,
-    });
-
-    if (!res) continue;
-
-    newElements.push(...(res.elems as SVGElement[]));
-    // the copies come back in the order of their sources
-    res.elems.forEach((newElem, i) => {
-      let newAngle = (sources[i].angle + dAngle * (180 / Math.PI)) % 360;
-
-      if (newAngle > 180) newAngle -= 360;
-
-      setRotationAngle(newElem as SVGElement, newAngle);
-    });
+  if (temporary) {
+    selectionManager.clearSelection(true);
+    // Returning a last sibling to its layer appends it. Keep copies above the
+    // originals, in the same order that the paste commands replay on redo.
+    copies.forEach((copy) => copy.parentNode!.appendChild(copy));
   }
 
-  selectionManager.multiSelect(newElements);
+  const placed = [...sources.map(currentBitmap), ...copies];
 
-  if (!batchCmd.isEmpty()) {
-    undoManager.addCommandToHistory(batchCmd);
-  }
+  undoManager.addCommandToHistory(batch);
+  selectionManager.multiSelect(placed);
+  svgCanvas.call('changed', placed);
 };
 
 export default apply;

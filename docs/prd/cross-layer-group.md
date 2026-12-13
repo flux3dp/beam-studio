@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | Implemented in PR #1085 (2026-12). Kept to one canvas when it met multi-canvas (2026-12-12, §7.9). Split-group edits isolated (2026-12-13, §7.9). Rotated selection frame for a cross-layer group not built (§10.1); follow-ups in §11. |
+| **Status** | Implemented in PR #1085 (2026-12). Kept to one canvas when it met multi-canvas (2026-12-12, §7.9). Split-group edits isolated (2026-12-13, §7.9). Auto Fit batch placement revised (2026-12-13, §7.6). Rotated selection frame for a cross-layer group not built (§10.1); follow-ups in §11. |
 | **Author** | Product with the software team |
 | **Created** | 2026-12-03 |
 | **Target product** | Beam Studio desktop (Electron) and web. All models. 2D canvas only. |
@@ -149,6 +149,12 @@ Cmd/Ctrl+G).
 **S7.** With the group selected, each of Offset, Array, Convert to Image, Smart Nest and Auto Fit
 is available and completes. Results that replace or clone members keep them in their source
 layers and keep each resulting copy grouped.
+- Auto Fit a group containing a bitmap and a vector to three contours. Resize and turn the
+  artwork, then apply twice in quick succession. Expect one set of placements. Reselect each
+  group to check its angle, including a turn from 170° to −170°. Undo once to restore the
+  originals and redo once to restore all placements, angles and shared pixels. The previous
+  clipboard and its paste offset survive. A failed placement leaves no partial copies or
+  history. Changing the selection, canvas or document invalidates the preview.
 - Distribute: three objects in a row, the middle one a group with a member rotated by 90°. The
   group is spaced by the centre of the frame shown on the canvas, in both directions.
 - Smart Nest on the whole canvas (open it, deselect, press Start) with a group that has a member
@@ -192,6 +198,8 @@ layer B, all on Front. Move layer B to Back (Layers panel, Move to Canvas).
 | `SvgNestButtons.tsx` | Elements without a group id are nested one by one as before; one undo step restores them. With nothing selected, ungrouped objects in hidden or locked layers are still left out. |
 | `helpers/layer/layer-helper.ts` `cloneLayers` | `LayerContextMenu.tsx` (Duplicate Layer): layers without group members are copied as before, in one undo step. `cloneLayer` itself is not changed, so `splitFullColorLayer.ts` still gets copies that carry the ids of the layer they replace. |
 | `canvases/canvasManager.ts` `duplicateCanvas` | Duplicate Canvas: layers, names, parameters and the single undo step are as before. Added: the copies get fresh group ids. |
+| `clipboard/class/Clipboard.ts` | Copy, Cut, Duplicate and Array retain their existing publication and reference handling. Auto Fit takes a private snapshot once, with no clipboard write. |
+| `clipboard/actions/paste.ts` | Paste, Duplicate and Array retain their own history ownership. Auto Fit must be able to undo even an interrupted paste with its outer batch. |
 | `autoFit/apply.ts` | A single element, or a selection within one layer, is cloned to the current layer at the same positions and angles as before. Changed: a multi-selection across layers now keeps each clone in its source layer (they all went to the current layer). |
 | `helpers/layer/setLayerVisibility.ts` | Toggling the current layer still clears the selection. New: any multi-selection is cleared too, whichever layer is toggled. |
 | `svgcanvas.ts` `convertToPath`, `helpers/path/convertToPath.ts` `convertTextToPath`, `disassembleUse.ts` | The new element only gains a copy of `data-group-ids`; nothing else changes. |
@@ -297,7 +305,9 @@ outermost group together, everything else alone):
   unlocked layers, and a group has to move with all of its members (§7.4).
 - Auto Fit places the whole selection rigidly per contour. It clones the selection in one call per
   contour (it used to clone element by element), so paste keeps each copy in its source layer and
-  gives the copies of a contour one new group (§7.5).
+  gives the copies of a contour one new group (§7.5). Each member turns around the same pivot
+  and each outer group records that turn once. The original move, bitmap swaps, insertions
+  and rotations share one undo step.
 - Convert to Image merges the selection into one image in the topmost layer, as it does for any
   multi-selection (`groupSelectedElements(true, { intoOneLayer: true })`).
 
@@ -415,14 +425,14 @@ One PR for the whole feature, built as commits in this order:
 - **Stale `visibility` after a crash** in autosave data, if the above is not airtight.
 - **Remembered angle after a flip.** Flipping a group does not negate its remembered angle, so
   typing 0 afterwards does not give the pre-flip orientation.
-- **Remembered angle of Auto Fit copies.** Each copy is rotated by its contour on its own, while
-  its remembered angle is the one copied from the source.
 - Files that already contain overlapping groups from earlier releases have no record of which
   side was edited. This change prevents new conflicts and does not reconstruct old edits.
 - The rotation centre argument against `display="none"` comes from reading the code, not from a
   run in the app.
 
 ## 12. Test plan
+
+- S7 Auto Fit uses the real selection, paste and history code in `autoFit/apply.spec.ts`. Exercise failed insertion, repeated application and angle wraparound as well as undo and redo.
 
 - Unit: `crossLayerGroup.ts` (id list parsing, `~=` membership, expansion into locked and hidden
   layers, remap consistency, the fewer-than-two rule).

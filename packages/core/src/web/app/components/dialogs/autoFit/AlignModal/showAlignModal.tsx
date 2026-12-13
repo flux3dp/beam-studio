@@ -10,7 +10,7 @@ const showAlignModal = (
   element: SVGElement,
   contour: AutoFitContour,
   imageUrl: string,
-  onApply: (initDimension: ImageDimension, imageDimension: ImageDimension) => void,
+  onApply: (initDimension: ImageDimension, imageDimension: ImageDimension) => Promise<void> | void,
 ): void => {
   const dialogId = 'auto-fit-align';
 
