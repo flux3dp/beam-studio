@@ -18,6 +18,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { getSVGAsync } from '../svg-editor-helper';
 
+import { createImageSymbolWorker } from './createImageSymbolWorker';
 import getMaxStrokeWidth from './getMaxStrokeWidth';
 import { symbolDisplayStyle } from './symbolDisplayStyle';
 import updateImageSymbol, { waitForImageSymbolUrl } from './updateImageSymbol';
@@ -255,19 +256,20 @@ const getStrokeWidth = (imageRatio: number, scale: number) => {
   return Math.max(4, strokeWidth);
 };
 
-const sendTaskToWorker = async (data: any) =>
-  new Promise((resolve) => {
-    const worker = new Worker(
-      new URL(/* webpackChunkName: "image-symbol.worker" */ './image-symbol.worker.ts', import.meta.url),
-    );
+const sendTaskToWorker = async (svgString: string): Promise<Blob> => {
+  const worker = createImageSymbolWorker();
 
-    worker.postMessage(data);
-    worker.onerror = (e) => console.log(e);
-    worker.onmessage = (e) => {
-      resolve(e.data);
-      worker.terminate();
-    };
-  });
+  try {
+    return await new Promise<Blob>((resolve, reject) => {
+      worker.onerror = reject;
+      worker.onmessageerror = reject;
+      worker.onmessage = (e) => resolve(e.data);
+      worker.postMessage({ svgString, type: 'svgStringToBlob' });
+    });
+  } finally {
+    worker.terminate();
+  }
+};
 
 const calculateImageRatio = (bb: { height: number; width: number; x: number; y: number }) => {
   const zoomRatio = Math.max(1, workareaManager.zoomRatio);
@@ -307,6 +309,7 @@ const makeImageSymbol = async (
     force?: boolean;
     fullColor?: boolean;
     imageSymbol?: SVGSymbolElement;
+    parentCmd?: IBatchCommand;
     scale?: number;
   } = {},
 ): Promise<null | SVGSymbolElement> => {
@@ -323,8 +326,7 @@ const makeImageSymbol = async (
   let { imageSymbol } = opts;
   const svgdoc = (document.getElementById('svgcanvas') as Element).ownerDocument;
 
-  // eslint-disable-next-line no-async-promise-executor
-  return new Promise<null | SVGSymbolElement>(async (resolve) => {
+  try {
     const generateTempSvg = () => {
       const tempSvg = svgdoc.createElementNS(NS.SVG, 'svg');
       const tempUse = svgdoc.createElementNS(NS.SVG, 'use');
@@ -375,11 +377,7 @@ const makeImageSymbol = async (
 
     const bb = calculateSvgBBox();
 
-    if (bb.width < 1 || bb.height < 1) {
-      resolve(null);
-
-      return;
-    }
+    if (bb.width < 1 || bb.height < 1) return null;
 
     const imageRatio = calculateImageRatio(bb);
     const strokeWidth = fullColor
@@ -395,9 +393,7 @@ const makeImageSymbol = async (
       imageSymbol.getAttribute('data-fullcolor') === (fullColor ? '1' : '0') &&
       !force
     ) {
-      resolve(imageSymbol);
-
-      return;
+      return imageSymbol;
     }
 
     const { tempSvg, tempSymbol, tempUse } = generateTempSvg();
@@ -431,11 +427,17 @@ const makeImageSymbol = async (
     tempUse.setAttribute('transform', `translate(${0.5 * strokeWidth}, ${0.5 * strokeWidth}) scale(${imageRatio})`);
 
     const svgString = new XMLSerializer().serializeToString(tempSvg);
-    const svgBlob = (await sendTaskToWorker({ svgString, type: 'svgStringToBlob' })) as Blob;
+    const svgBlob = await sendTaskToWorker(svgString);
+
+    // Another drawing can reuse this ID. Never replace its preview with the old worker's result.
+    if (!symbol.isConnected || !symbol.isSameNode(document.getElementById(symbol.id))) return null;
+
     let isNewImageSymbol = false;
 
     if (!imageSymbol) {
       imageSymbol = createImageSymbol(symbol);
+      // Record the insertion before another preview can become its next sibling.
+      opts.parentCmd?.addSubCommand(new history.InsertElementCommand(imageSymbol));
       isNewImageSymbol = true;
     }
 
@@ -443,8 +445,13 @@ const makeImageSymbol = async (
 
     if (isNewImageSymbol) await waitForImageSymbolUrl(imageSymbol);
 
-    resolve(imageSymbol);
-  });
+    return imageSymbol.isConnected ? imageSymbol : null;
+  } catch (error) {
+    // A failed preview can still use the source vector.
+    console.warn('Failed to render symbol preview', error);
+
+    return null;
+  }
 };
 
 const reRenderImageSymbol = async (useElement: SVGUseElement, opts: { force?: boolean } = {}): Promise<void> => {
