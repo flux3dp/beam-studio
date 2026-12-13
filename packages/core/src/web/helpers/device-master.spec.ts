@@ -84,6 +84,7 @@ jest.mock('@core/helpers/websocket', () => jest.fn());
 import i18n from '@core/helpers/i18n';
 import storage from '@core/implementations/storage';
 import Websocket from '@core/helpers/websocket';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { Option } from '@core/interfaces/WebSocket';
 
 import Control from './api/control';
@@ -122,6 +123,35 @@ describe('deviceMaster log downloads share the control queue', () => {
     jest.restoreAllMocks();
     jest.clearAllTimers();
     jest.useRealTimers();
+  });
+
+  test('a restart waiting behind a report rechecks the Dashboard before issuing the command', async () => {
+    const original = deviceMaster.currentDevice;
+
+    deviceMaster.currentDevice = { control } as unknown as typeof original;
+
+    try {
+      const report = deviceMaster.getReport();
+
+      await Promise.resolve();
+
+      let current = true;
+      const restart = deviceMaster.restart(undefined, () => current);
+
+      current = false;
+      replyToReport();
+      await report;
+      await Promise.resolve();
+
+      if (send.mock.calls.some(([command]) => command === 'play restart')) {
+        control.emit('command-message', { status: 'ok' });
+      }
+
+      await expect(restart).rejects.toThrow();
+      expect(send.mock.calls).toEqual([['play report']]);
+    } finally {
+      deviceMaster.currentDevice = original;
+    }
   });
 
   test('a report waits for the final log ok after the binary frame', async () => {
@@ -854,6 +884,62 @@ describe('deviceMaster job notifications', () => {
       expect(() => runAndEnd('run-throws', DeviceConstants.status.COMPLETED)).not.toThrow();
       expect(console.warn).toHaveBeenCalled();
     });
+  });
+});
+
+describe('deviceMaster stale connections', () => {
+  const original = deviceMaster.currentDevice;
+
+  beforeEach(() => jest.clearAllMocks());
+
+  afterEach(() => {
+    deviceMaster.currentDevice = original;
+    jest.restoreAllMocks();
+  });
+
+  test('a close from the previous socket cannot close a replacement selected for the same UUID', async () => {
+    const sockets: Option[] = [];
+    const close = jest.fn();
+
+    jest.mocked(Websocket).mockImplementation((options) => {
+      sockets.push(options);
+
+      return { close, send: jest.fn() } as unknown as ReturnType<typeof Websocket>;
+    });
+
+    const device = { model: 'fbm1', uuid: 'late-close' } as IDeviceInfo;
+    const select = async () => {
+      const selecting = deviceMaster.select(device);
+
+      sockets.at(-1)!.onMessage!({ status: 'connected' });
+      await expect(selecting).resolves.toMatchObject({ success: true });
+    };
+
+    await select();
+    deviceMaster.closeConnection(device.uuid);
+    await select();
+
+    const replacement = deviceMaster.currentDevice!.control;
+
+    close.mockClear();
+    sockets[0].onClose!(new CloseEvent('close'));
+    expect(deviceMaster.currentDevice!.control).toBe(replacement);
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  test('switching machines during socket shutdown cancels the old reconnect', async () => {
+    const select = jest.spyOn(deviceMaster, 'select').mockResolvedValue({ success: true });
+
+    deviceMaster.currentDevice = {
+      control: { killSelf: jest.fn().mockResolvedValue(null) },
+      info: { uuid: 'reconnecting' },
+    } as unknown as typeof original;
+
+    const pending = deviceMaster.reconnect();
+
+    deviceMaster.currentDevice = { info: { uuid: 'replacement' } } as typeof original;
+    await expect(pending).resolves.toMatchObject({ success: false });
+    expect(select).not.toHaveBeenCalled();
   });
 });
 

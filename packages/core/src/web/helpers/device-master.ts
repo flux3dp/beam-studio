@@ -240,7 +240,8 @@ class DeviceMaster {
 
     controlSocket.removeAllListeners('close');
     controlSocket.on('close', () => {
-      this.closeConnection(uuid);
+      // A delayed close from an old socket must not tear down its replacement.
+      if (this.deviceConnections.get(uuid)?.control === controlSocket) this.closeConnection(uuid);
     });
   }
 
@@ -835,16 +836,30 @@ class DeviceMaster {
   }
 
   async reconnect() {
-    this.deviceConnections.delete(this.currentDevice!.info.uuid);
+    const connection = this.currentDevice;
+
+    if (!connection) return { success: false };
+
+    const { control, info } = connection;
+    const { serial, uuid } = info;
+
+    this.deviceConnections.delete(uuid);
     try {
-      await this.currentDevice!.control?.killSelf();
+      await control?.killSelf();
     } catch (e) {
       console.error(`currentDevice.control.killSelf error ${e}`);
     }
 
-    const res = await this.select(this.currentDevice!.info);
+    if (
+      this.currentDevice !== connection ||
+      connection.control !== control ||
+      info.uuid !== uuid ||
+      info.serial !== serial
+    ) {
+      return { success: false };
+    }
 
-    return res;
+    return this.select(info);
   }
 
   closeConnection(uuid: string) {
@@ -955,10 +970,19 @@ class DeviceMaster {
   }
 
   /** @param lens Promark: the lens the task runs with, see `go` */
-  async restart(lens?: JobLens) {
-    const controlSocket = await this.getControl();
+  async restart(lens?: JobLens, isCurrent?: () => boolean) {
+    const controlSocket = isCurrent ? this.currentDevice?.control : await this.getControl();
+
+    if (!controlSocket || (isCurrent && !isCurrent())) throw new Error('Restart cancelled');
+
     const startLens = this.toStartLens(lens);
-    const res = await controlSocket.addTask(controlSocket.restart, startLens);
+    const res = isCurrent
+      ? await controlSocket.addTask(() => {
+          if (!isCurrent()) throw new Error('Restart cancelled');
+
+          return controlSocket.restart(startLens);
+        })
+      : await controlSocket.addTask(controlSocket.restart, startLens);
 
     assertStarted(res, startLens);
 
@@ -2039,7 +2063,7 @@ class DeviceMaster {
     const startTime = Date.now();
     const cameraFishEyeSetting = this.currentDevice!.camera?.getFisheyeSetting();
     const fisheyeRotation = this.currentDevice!.camera?.getRotationAngles();
-    let lastErr = null;
+    let lastErr: unknown = null;
 
     while (Date.now() - startTime < timeout * 1000) {
       try {

@@ -63,6 +63,11 @@ The audit's “every repeat requires reconversion” has an exception: Monitor a
 ### Pending Dashboard actions
 
 - Start SD/A.fc and delay history storage. Open B.fc or click Start again before storage finishes. Exactly A starts once and its receipt, thumbnail and notifications belong to A. Close the Dashboard or replace the selected UUID, serial or control connection before start and no start command or accepted receipt follows.
+- Delay the preview for A.fc. Open B.fc, browse elsewhere or change tabs. Only the latest preview can take the Job tab. A delayed working preview cannot replace the restored idle preview. Uploading over an existing machine file asks for confirmation.
+- While a restart is waiting for history or for a command ahead of it, close the Dashboard or change the terminal session. No restart is issued. A new busy report during an idle launch also cancels that launch.
+- Cancel variable-text conversion at Start, return an empty result or reject the launch lock. No static-only job is sent and no receipt or counter advance follows. Retry with valid text to send the combined bytes once. Auto-start stays bound to the prepared preview if the operator opens another file.
+- Close a Dashboard or select another machine while a status poll is pending. Its reply cannot count toward a run, trigger a reconnect or take down the replacement control. A live Dashboard still reconnects after a failed poll.
+- Replay the cached discovery list from before Start, then deliver a completion from another session. Neither proves completion. When a second start supersedes an unfinished run, the earlier outcome remains unknown and only the second run can earn the next completion.
 - Prepare a rotary Promark job, switch documents and rerun the cached job. History still blocks replay. A cached job with missing source information also remains unavailable.
 - Upload an empty or unreadable file or reject the transfer. Loading ends with an error. Only a completed directory upload reports success. Leave Camera during connection and return immediately. Late completion cannot release the new stream.
 
@@ -107,6 +112,12 @@ History tab, 2026-12-11: shared files touched `monitor/Monitor.tsx`, `monitor/Mo
 | `MonitorContext.startFilePreviewTarget` → `goFromFile` | Start the bound serial/path/file. Navigating elsewhere in Files cannot change it. **Touched**: holds the original selection and checks the session again inside the queued select and start operation. |
 | FileItem and useOpenItem → MonitorContext.onSelectFile | Browsing remains available during a staged start. |
 | MonitorFilelist and showUploadDialog → MonitorContext.uploadFile | Refresh the file list after a successful transfer. Monitor renders progress independently of the result. |
+| MonitorContext → DeviceMaster.restart | Guard the queued restart against a stale Dashboard. Preserve the lens, start response and error path. |
+| MonitorControl, MonitorTabExtraContent and DeleteFileModal → MonitorContext | Commands belong to the displayed machine. A different active selection cannot receive the old Dashboard's pause, stop, download or deletion. |
+| MonitorContext → applyLensProfile and beginMaintenanceRun | Keep both lens writes on the chosen target. Once a start is accepted, notifications and usage still belong to its original machine. |
+| MonitorContext, BeamPreviewManager and DeviceMaster.getControl → DeviceMaster.reconnect | A live selection can reconnect. Replacing it during shutdown cancels the old attempt. |
+| DeviceMaster.selectDeviceWithGhost, selectDeviceWithSwiftray and preview-mode-controller → setDeviceControlDefaultCloseListener | Close the originating socket only. A later socket for the same UUID remains usable. |
+| DiscoverManager.register and MonitorContext.processReport → job-history/observer | Continue observing after the Dashboard closes using fresh discovery updates. Preserve the last confirmed time and progress if the session changes. |
 | MonitorCamera → DeviceMaster.streamCamera | Each attempt releases its own camera. Other connectCamera callers retain their existing explicit disconnect flow. |
 | menuDeviceActions → export-funcs.getCachedPromarkTask | The original prepared source survives the lens choice. |
 | `apps/app/src/loader.ts` → Easy API | Preserve UPLOADING progress, start boolean/error and DONE/quit ordering even if recording fails. **Touched** `beam-easy-api.ts` publishes the calculated blob before its event. Each start uses one snapshot for staging, upload and attribution. A prepared file belongs to one parser session and model. Overlapping imports serialize their work on the live canvas. Interrupted calculations cannot replace the task held by another session. |

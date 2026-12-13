@@ -56,6 +56,9 @@ const updateLang = () => {
   LANG = i18n.lang;
 };
 
+const getErrorStatus = (error: unknown) =>
+  error && typeof error === 'object' && 'status' in error ? error.status : undefined;
+
 const getFirstBlobInArray = (array: any[]) => {
   const id = array.findIndex((elem) => elem instanceof Blob);
 
@@ -67,7 +70,7 @@ const getFirstBlobInArray = (array: any[]) => {
 };
 
 const findKeyInObjectArray = (array: any[], key: string) => {
-  const res = array.filter((o) => Object.keys(o).includes(key));
+  const res = array.filter((o) => o != null && Object.keys(o).includes(key));
 
   if (res.length > 0) {
     return res[0][key];
@@ -209,6 +212,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   isClosed: boolean;
   private starting = false;
+  private previewRevision = 0;
+  private readonly target: Pick<IDeviceInfo, 'serial' | 'uuid'>;
 
   /** releases the canvas a variable-text job was prepared from */
   private releaseCanvas?: () => void;
@@ -232,6 +237,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     this.modeBeforeCamera = mode;
     this.isClosed = false;
     this.autoStart = autoStart;
+    this.target = { serial: device.serial, uuid: device.uuid };
     this.isPromark = promarkModels.has(device.model);
     this.state = {
       currentPath: [],
@@ -259,6 +265,31 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     };
   }
 
+  private isMonitoringTarget = (): boolean => {
+    const { serial, uuid } = this.target;
+    const info = DeviceMaster.currentDevice?.info;
+
+    return (
+      !this.isClosed &&
+      !!uuid &&
+      info?.uuid === uuid &&
+      info.serial === serial &&
+      this.props.device.uuid === uuid &&
+      this.props.device.serial === serial
+    );
+  };
+
+  /** A fresh poll can use a reconnected control. A reply already in flight belongs to its original one. */
+  private bindControl = () => {
+    const connection = DeviceMaster.currentDevice;
+    const control = connection?.control;
+
+    return (allowDisconnect = false) =>
+      this.isMonitoringTarget() &&
+      DeviceMaster.currentDevice === connection &&
+      (connection?.control === control || (allowDisconnect && !connection?.control));
+  };
+
   getVariableTextTask = async (): Promise<null | VariableTextTask> => {
     if (!this.props.vtElemHandler) return null;
 
@@ -271,25 +302,30 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     return null;
   };
 
-  getTaskWithVariableText = async () => {
+  getTaskWithVariableText = async (previewTask: PreviewTask) => {
     const variableTextTask = await this.getVariableTextTask();
 
-    if (variableTextTask?.taskCodeBlob) {
+    if (this.props.vtElemHandler) {
+      // A cancelled conversion has no variable half. Never send or record only the static part.
+      if (!variableTextTask?.taskCodeBlob?.size) return null;
+
       return {
         // Note: this only works for Promark
-        taskBlob: new Blob([variableTextTask.taskCodeBlob, this.state.previewTask!.fcodeBlob]),
-        taskTime: variableTextTask.fileTimeCost + 4 + this.state.previewTask!.taskTime,
+        taskBlob: new Blob([variableTextTask.taskCodeBlob, previewTask.fcodeBlob]),
+        taskTime: variableTextTask.fileTimeCost + 4 + previewTask.taskTime,
       };
     }
 
-    return { taskBlob: this.state.previewTask!.fcodeBlob, taskTime: this.state.previewTask!.taskTime };
+    return { taskBlob: previewTask.fcodeBlob, taskTime: previewTask.taskTime };
   };
 
   // Use arrow function to bind 'this'
   onSwiftrayDisconnected = (): void => {
+    if (!this.isMonitoringTarget()) return;
+
     this.handlePromarkConnection('disconnected');
     swiftrayClient.once('reconnected', (success: boolean) => {
-      if (!this.isClosed) {
+      if (this.isMonitoringTarget()) {
         this.handlePromarkConnection('reconnected', success);
       }
     });
@@ -300,6 +336,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     if (this.props.vtElemHandler) this.releaseCanvas = acquireCanvasLock();
 
     await this.fetchInitialInfo();
+
+    if (!this.isMonitoringTarget()) return;
+
     this.startReport();
 
     const { mode } = this.state;
@@ -325,12 +364,11 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         }
       } else {
         const taskInfo = await this.getWorkingTaskInfo();
-        const { imageBlob, taskTime } = this.getTaskInfo(taskInfo);
-        let taskImageURL = null;
 
-        if (imageBlob) {
-          taskImageURL = URL.createObjectURL(imageBlob);
-        }
+        if (!taskInfo) return;
+
+        const { imageBlob, taskTime } = this.getTaskInfo(taskInfo);
+        const taskImageURL = imageBlob ? URL.createObjectURL(imageBlob) : null;
 
         this.setState({
           taskImageURL,
@@ -353,7 +391,10 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
     if (report.st_id === IDLE && this.autoStart) {
       this.autoStart = false;
-      this.onPlay();
+
+      if (this.state.mode === Mode.PREVIEW && !this.state.filePreviewTarget && previewTask === this.props.previewTask) {
+        void this.onPlay();
+      }
     }
   }
 
@@ -423,19 +464,20 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
     if (this.isClosed) return;
 
-    this.reporter = setInterval(async () => {
-      try {
-        if (this.isGettingReport) {
-          return;
-        }
+    const reporter = setInterval(async () => {
+      if (this.isGettingReport || !this.isMonitoringTarget()) return;
 
+      const isCurrent = this.bindControl();
+
+      try {
         this.isGettingReport = true;
 
         const report = await DeviceMaster.getReport();
 
-        this.processReport(report);
+        if (reporter === this.reporter && isCurrent()) await this.processReport(report);
       } catch (error) {
-        if (error && error.status === 'raw') {
+        // The close handler can clear this control before the poll rejects. Reconnect that machine only.
+        if (reporter !== this.reporter || !isCurrent(true) || getErrorStatus(error) === 'raw') {
           return;
         }
 
@@ -446,7 +488,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         const res = await DeviceMaster.reconnect();
 
-        console.log(res);
+        if (!this.isMonitoringTarget() || this.reporter) return;
 
         if (res.success) {
           this.startReport();
@@ -460,7 +502,11 @@ export class MonitorContextProvider extends React.Component<Props, State> {
                 message: LANG.monitor.ask_reconnect,
                 onCancel: () => resolve(false),
                 onRetry: async () => {
+                  if (!this.isMonitoringTarget() || this.reporter) return resolve(false);
+
                   const res2 = await DeviceMaster.reconnect();
+
+                  if (!this.isMonitoringTarget() || this.reporter) return resolve(false);
 
                   if (res2.success) {
                     Alert.popById('connection-error');
@@ -478,6 +524,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           if (!Alert.checkIdExist('monitor-reconnect')) {
             const doRetry = await askRetryReconnect();
 
+            if (!this.isMonitoringTarget() || this.reporter) return;
+
             if (doRetry) {
               this.startReport();
             } else {
@@ -489,6 +537,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         this.isGettingReport = false;
       }
     }, 1500);
+
+    this.reporter = reporter;
   }
 
   stopReport(): void {
@@ -497,14 +547,18 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   }
 
   async fetchInitialInfo(): Promise<void> {
+    if (!this.isMonitoringTarget()) return;
+
+    const isCurrent = this.bindControl();
+
     try {
       const report = await DeviceMaster.getReport();
 
-      this.processReport(report);
+      if (isCurrent()) await this.processReport(report);
     } catch (error) {
       console.log('monitor fetch initial info error:\n', error);
 
-      if (error.status === 'fatal') {
+      if (isCurrent(true) && getErrorStatus(error) === 'fatal') {
         await DeviceMaster.reconnect();
       }
     }
@@ -519,7 +573,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   async processReport(report: IReport): Promise<void> {
     // A partial response during reconnect is not a new machine state.
-    if (!Number.isFinite(report?.st_id)) return;
+    if (!this.isMonitoringTarget() || !Number.isFinite(report?.st_id)) return;
 
     const { isConnectionLost, mode, report: currentReport } = this.state;
 
@@ -583,6 +637,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       try {
         await DeviceMaster.reconnect();
       } catch (e) {
+        if (!this.isMonitoringTarget()) return;
+
         console.error('Error when reconnect in monitor', e);
 
         const { device, onClose } = this.props;
@@ -624,6 +680,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
     if (reportStates.has(report.st_id)) {
       const handleRetry = async () => {
+        if (!this.isMonitoringTarget() || this.state.report.session !== report.session) return;
+
         this.clearErrorPopup();
 
         const pauseStates = [
@@ -644,7 +702,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
       const handleReport = async () => {
         const getContent = async () => {
-          const contents = [];
+          const contents: Array<Blob | string> = [];
           const bxLogs = OutputError.getOutput();
 
           contents.push(...bxLogs);
@@ -702,7 +760,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
             withErrorReportConsent(
               {
                 buttonLabels: [LANG.alert.abort],
-                callbacks: [() => DeviceMaster.stop()],
+                callbacks: [this.onStop],
                 id: errorId,
                 message: errorMessage,
                 primaryButtonIndex: 0,
@@ -750,14 +808,19 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     }
   }
 
-  async getWorkingTaskInfo(): Promise<any> {
-    const res = await DeviceMaster.getPreviewInfo();
+  async getWorkingTaskInfo(): Promise<null | unknown[]> {
+    const revision = ++this.previewRevision;
+    const isCurrent = this.bindControl();
 
-    if (res == null) {
-      console.error('Error when getting working task info');
+    try {
+      const res = await DeviceMaster.getPreviewInfo();
+
+      return revision === this.previewRevision && isCurrent() && Array.isArray(res) ? res : null;
+    } catch (error) {
+      console.error('Error when getting working task info', error);
+
+      return null;
     }
-
-    return res;
   }
 
   getTaskInfo(info: any[]): { imageBlob: Blob; taskTime: number } {
@@ -778,7 +841,11 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     { keepTab = false }: { keepTab?: boolean } = {},
   ): Promise<void> => {
     if (!task) {
+      const previousMode = this.state.mode;
       const taskInfo = await this.getWorkingTaskInfo();
+
+      if (!taskInfo) return;
+
       const { imageBlob, taskTime: newTaskTime } = this.getTaskInfo(taskInfo);
       let { taskImageURL, taskTime, totalTaskTime } = this.state;
 
@@ -793,12 +860,13 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
       this.setState({
         // read after the wait: the user may have changed tabs meanwhile
-        mode: keepTab ? this.state.mode : Mode.WORKING,
+        mode: keepTab || this.state.mode !== previousMode ? this.state.mode : Mode.WORKING,
         taskImageURL,
         taskTime,
         totalTaskTime,
       });
     } else {
+      this.previewRevision += 1;
       this.setState({
         mode: keepTab ? this.state.mode : Mode.WORKING,
         taskImageURL: task.taskImageURL,
@@ -812,6 +880,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   showCurrentJob = (): Promise<void> => this.enterWorkingMode();
 
   exitWorkingMode = (): void => {
+    this.previewRevision += 1;
+
     const { filePreviewTarget, mode, previewTask } = this.state;
     // Camera and History stay in front; only the Job tab's task behind them changes
     const sideTab = mode === Mode.CAMERA || mode === Mode.HISTORY ? mode : null;
@@ -859,6 +929,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   onSelectFolder = (folderName: string, absolute = false): void => {
+    this.previewRevision += 1;
+
     let { currentPath } = this.state;
 
     if (!absolute) {
@@ -877,13 +949,24 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   onSelectFile = async (fileName: string, fileInfo: any): Promise<void> => {
-    const { currentPath } = this.state;
-    const path = currentPath.join('/');
-    let info = fileInfo;
+    if (!this.isMonitoringTarget()) return;
 
-    if (!info) {
-      info = await DeviceMaster.fileInfo(path, fileName);
+    const revision = ++this.previewRevision;
+    const isCurrent = this.bindControl();
+    const { currentPath, mode } = this.state;
+    const path = currentPath.join('/');
+    const isLatest = () => revision === this.previewRevision && this.state.mode === mode && isCurrent();
+    let info: unknown;
+
+    try {
+      info = fileInfo ?? (await DeviceMaster.fileInfo(path, fileName));
+    } catch (error) {
+      if (isLatest()) throw error;
+
+      return;
     }
+
+    if (!isLatest()) return;
 
     // stay in the File tab: the caller tells the user the preview could not be read
     if (!Array.isArray(info)) throw new Error(`No file info for ${path}/${fileName}`);
@@ -891,11 +974,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     console.info(info);
 
     const { imageBlob, taskTime } = this.getTaskInfo(info);
-    let taskImageURL = null;
-
-    if (imageBlob) {
-      taskImageURL = URL.createObjectURL(imageBlob);
-    }
+    const taskImageURL = imageBlob ? URL.createObjectURL(imageBlob) : null;
 
     console.log(info);
     this.setState({
@@ -913,18 +992,12 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   private doesFileExistInDirectory = async (path: string, fileName: string) => {
-    const name = fileName.replace('.gcode', '.fc');
+    const name = fileName.replace(/\.gcode$/, '.fc');
 
     try {
-      const res = (await DeviceMaster.fileInfo(path, name)) as any;
+      const res = await DeviceMaster.fileInfo(path, name);
 
-      if (!res.error || res.error.length === 0) {
-        console.log(res.error, res.error.length === 0);
-
-        return true;
-      }
-
-      return false;
+      return Array.isArray(res);
     } catch {
       return false;
     }
@@ -933,15 +1006,16 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   uploadFile = async (file: File): Promise<void> => {
     const { currentPath } = this.state;
     const path = currentPath.join('/');
-    const connection = DeviceMaster.currentDevice;
-    const control = connection?.control;
+    const isCurrent = this.bindControl();
 
-    if (!path) {
+    if (!path || !isCurrent()) {
       return;
     }
 
     const name = file.name.split(/[\\/]/).at(-1)!.replace(/ /g, '_');
     const fileExist = await this.doesFileExistInDirectory(path, name);
+
+    if (!isCurrent()) return;
 
     if (fileExist) {
       const res = await new Promise((resolve) => {
@@ -954,7 +1028,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         });
       });
 
-      if (!res) {
+      if (!res || !isCurrent()) {
         return;
       }
     }
@@ -983,15 +1057,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
       if (!data.byteLength) throw new Error('Empty file');
 
-      if (
-        this.isClosed ||
-        !connection ||
-        !control ||
-        DeviceMaster.currentDevice !== connection ||
-        connection.control !== control ||
-        connection.info.uuid !== this.props.device.uuid ||
-        connection.info.serial !== this.props.device.serial
-      ) {
+      if (!isCurrent() || !DeviceMaster.currentDevice?.control) {
         throw new Error('Upload cancelled');
       }
 
@@ -1020,15 +1086,17 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   showUploadDialog = async (): Promise<void> => {
+    const isCurrent = this.bindControl();
+    const path = this.state.currentPath.join('/');
     const file = (await dialog.getFileFromDialog({
       filters: [{ extensions: ['fc'], name: 'task' }],
     })) as File;
 
-    if (!file) {
+    if (!file || !isCurrent() || path !== this.state.currentPath.join('/')) {
       return;
     }
 
-    this.uploadFile(file);
+    await this.uploadFile(file);
   };
 
   onDownload = async (): Promise<void> => {
@@ -1039,6 +1107,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       } = this.state;
 
       if (!name) return;
+
+      if (!this.isMonitoringTarget()) throw new Error('Download cancelled');
 
       const path = currentPath.join('/');
       const file = await DeviceMaster.downloadFile(path, name, (p) => {
@@ -1069,6 +1139,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   /** Called by DeleteFileModal once the user confirms; path and name are captured when it opened. */
   onDeleteFile = async (path: string, name: string): Promise<void> => {
+    if (!this.isMonitoringTarget()) throw new Error('Delete cancelled');
+
     try {
       await DeviceMaster.deleteFile(path, name);
     } finally {
@@ -1087,12 +1159,21 @@ export class MonitorContextProvider extends React.Component<Props, State> {
    * machine cannot be trusted by then: the task may have been exported long ago, and another tab, a
    * red light preview or the settings dialog can have sent another lens since.
    */
-  private applyTaskLens = async (): Promise<void> => {
+  private applyTaskLens = async (isCurrent: () => boolean): Promise<void> => {
     if (!this.isPromark) return;
 
-    const applied = await applyLensProfile(DeviceMaster, this.props.device, {
-      key: this.state.previewTask?.lensProfileKey,
-    });
+    const applied = await applyLensProfile(
+      {
+        setField: (...args) => DeviceMaster.setField(...args),
+        setGalvoParameters: (data) => {
+          if (!isCurrent()) throw new Error('Start cancelled');
+
+          return DeviceMaster.setGalvoParameters(data);
+        },
+      },
+      this.props.device,
+      { key: this.state.previewTask?.lensProfileKey },
+    );
 
     // refused: a job is starting or running, and the machine is on some other lens
     if (!applied) throw Object.assign(new Error('LENS_REJECTED'), { error: ['LENS_REJECTED'] });
@@ -1146,10 +1227,14 @@ export class MonitorContextProvider extends React.Component<Props, State> {
    * A new run started: what its notifications say (name, elapsed time), what the notification offer
    * reads, and a new attributed run for the maintenance usage counter (never on resume).
    */
-  private recordNewRun = (fileName: string | undefined, estimate: number): void => {
-    setJobRunInfo(this.props.device.uuid, { fileName, startedAt: Date.now() });
-    this.setState({ lastRunEstimate: estimate });
-    beginMaintenanceRun(this.props.device, this.maintenanceObserverId);
+  private recordNewRun = (device: IDeviceInfo, fileName: string | undefined, estimate: number): void => {
+    const attached = this.isMonitoringTarget();
+
+    setJobRunInfo(device.uuid, { fileName, startedAt: Date.now() });
+
+    if (attached) this.setState({ lastRunEstimate: estimate });
+
+    beginMaintenanceRun(device, attached ? this.maintenanceObserverId : undefined);
   };
 
   setNotificationOfferShown = (shown: boolean): void => {
@@ -1161,20 +1246,15 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
     const { device } = this.props;
     const { filePreviewTarget, mode, previewTask, report } = this.state;
-    const { serial, uuid } = device;
-    const connection = DeviceMaster.currentDevice;
-    const control = connection?.control;
+    const isControlCurrent = this.bindControl();
+    const { session, st_id: status } = report;
     const isCurrent = () =>
-      !this.isClosed &&
+      isControlCurrent() &&
+      !!DeviceMaster.currentDevice?.control &&
       !this.state.isConnectionLost &&
-      this.props.device.uuid === uuid &&
-      this.props.device.serial === serial &&
-      !!connection &&
-      !!control &&
-      DeviceMaster.currentDevice === connection &&
-      connection.control === control &&
-      connection.info.uuid === uuid &&
-      connection.info.serial === serial;
+      // A Promark framing task can transition to idle while stopping the frame for a forced send.
+      ((forceResend && status !== IDLE && this.state.report.st_id === IDLE) ||
+        (this.state.report.st_id === status && this.state.report.session === session));
 
     this.starting = true;
 
@@ -1205,15 +1285,27 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
       if (!acquired) Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
 
+      if (result == null && this.isPromark && this.isMonitoringTarget()) promarkButtonHandler.setStatus('listening');
+
       return result ?? null;
+    } catch (error) {
+      // Preparation or the lock request failed before a dispatch handle was available.
+      console.error('Could not prepare the job for Start', error);
+
+      if (this.isPromark && this.isMonitoringTarget()) promarkButtonHandler.setStatus('listening');
+
+      if (!this.isClosed) Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
+
+      return null;
     } finally {
       this.starting = false;
     }
   };
 
   private startRun = async (forceResend: boolean, isCurrent: () => boolean): Promise<null | number> => {
-    const { device } = this.props;
-    const { mode, report, taskImageURL } = this.state;
+    // Discovery can update the selected object while an accepted start is awaiting its reply.
+    const device = { ...this.props.device };
+    const { mode, previewTask, report, taskImageURL } = this.state;
     const filePreviewTarget = this.state.filePreviewTarget && { ...this.state.filePreviewTarget };
     let { totalTaskTime } = this.state;
     // a machine file opened in the Job tab wins over the canvas job: Start sends what the tab shows
@@ -1237,10 +1329,15 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       }
 
       if (!startsMachineFile && (mode === Mode.PREVIEW || forceResend)) {
-        const { previewTask } = this.state;
-        const { taskBlob, taskTime } = await this.getTaskWithVariableText();
+        if (!previewTask) return null;
 
-        if (previewTask?.metadata['3D_CURVE_TASK'] === '1' && device.model !== 'fbm2') {
+        const prepared = await this.getTaskWithVariableText(previewTask);
+
+        if (!prepared || !isCurrent()) return null;
+
+        const { taskBlob, taskTime } = prepared;
+
+        if (previewTask.metadata['3D_CURVE_TASK'] === '1' && device.model !== 'fbm2') {
           this.stopReport();
 
           const res = await doZSpeedLimitTest(device);
@@ -1254,7 +1351,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         this.setState({ totalTaskTime });
 
         // job history: staged with the exact bytes before any of them leaves
-        const dispatch = await stagePreviewTaskSend(device, previewTask!, {
+        const dispatch = await stagePreviewTaskSend(device, previewTask, {
           lens: this.getTaskLens(),
           taskBlob,
           taskTime,
@@ -1263,7 +1360,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         try {
           if (!isCurrent()) throw new Error('Start cancelled');
 
-          await this.applyTaskLens();
+          await this.applyTaskLens(isCurrent);
 
           if (!isCurrent()) throw new Error('Start cancelled');
 
@@ -1299,13 +1396,12 @@ export class MonitorContextProvider extends React.Component<Props, State> {
               },
             ),
           );
-          promarkButtonHandler.setStatus('listening');
 
           // nothing started: no PLAY / JobStarted, which the usage tracker counts as a real run
           return null;
         }
 
-        this.recordNewRun(previewTask?.fileName, totalTaskTime);
+        this.recordNewRun(device, previewTask.fileName, totalTaskTime);
       } else if (startsMachineFile) {
         const dispatch = await stageMachineFileStart(device, {
           fileName: filePreviewTarget?.fileName ?? '',
@@ -1316,7 +1412,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         // nothing started: no PLAY / JobStarted, and never a fallback to the canvas job or a restart
         if (!(await this.startFilePreviewTarget(filePreviewTarget, dispatch, isCurrent))) return null;
 
-        this.recordNewRun(filePreviewTarget?.fileName, totalTaskTime);
+        this.recordNewRun(device, filePreviewTarget?.fileName, totalTaskTime);
+      } else {
+        return null;
       }
     } else if (MonitorStatus.isAbortedOrCompleted(report)) {
       // a restart is a new run of whatever job the machine holds: recorded without bytes of its own
@@ -1329,11 +1427,11 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       try {
         if (!isCurrent()) throw new Error('Restart cancelled');
 
-        await this.applyTaskLens();
+        await this.applyTaskLens(isCurrent);
 
         if (!isCurrent()) throw new Error('Restart cancelled');
 
-        await DeviceMaster.restart(this.getTaskLens());
+        await DeviceMaster.restart(this.getTaskLens(), isCurrent);
         void dispatch.accept();
       } catch (error) {
         void dispatch.fail(error);
@@ -1345,10 +1443,11 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       }
 
       // the same job again: keep its name, start the clock anew
-      this.recordNewRun(getJobRunInfo(device.uuid)?.fileName, totalTaskTime);
+      this.recordNewRun(device, getJobRunInfo(device.uuid)?.fileName, totalTaskTime);
+    } else if ([PAUSED, PAUSED_FROM_RUNNING, PAUSED_FROM_STARTING].includes(report.st_id)) {
+      await DeviceMaster.resume();
     } else {
-      // PAUSED
-      DeviceMaster.resume();
+      return null;
     }
 
     eventEmitter.emit('PLAY');
@@ -1358,11 +1457,13 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   };
 
   onPause = (): void => {
-    DeviceMaster.pause();
+    if (this.isMonitoringTarget()) void DeviceMaster.pause();
   };
 
   onStop = async (): Promise<void> => {
     try {
+      if (!this.isMonitoringTarget()) throw new Error('Device selection changed');
+
       await DeviceMaster.stop();
     } catch (error) {
       // never claim the job stopped: the displayed state keeps following the machine's report

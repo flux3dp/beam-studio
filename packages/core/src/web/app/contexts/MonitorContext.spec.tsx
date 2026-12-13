@@ -13,8 +13,12 @@ import { tryLaunch } from '@core/helpers/job-history/locks';
 
 import { MonitorContextProvider } from './MonitorContext';
 
-jest.mock('@core/app/actions/beambox/export-funcs', () => ({ getConvertEngine: jest.fn() }));
-jest.mock('@core/helpers/variableText', () => ({ withVariableTextOnly: jest.fn() }));
+const mockWithVariableTextOnly = jest.fn();
+
+jest.mock('@core/app/actions/beambox/export-funcs', () => ({ getConvertEngine: () => ({ convertEngine: jest.fn() }) }));
+jest.mock('@core/helpers/variableText', () => ({
+  withVariableTextOnly: (...args: unknown[]) => mockWithVariableTextOnly(...args),
+}));
 jest.mock('@core/helpers/device/doZSpeedLimitTest', () => jest.fn());
 jest.mock('@core/app/actions/progress-caller', () => ({}));
 jest.mock('@core/app/stores/variableText', () => ({
@@ -22,7 +26,13 @@ jest.mock('@core/app/stores/variableText', () => ({
   useVariableTextState: { getState: () => ({ autoAdvance: false }) },
 }));
 jest.mock('@core/helpers/api/swiftray-client', () => ({ swiftrayClient: { off: jest.fn() } }));
-jest.mock('@core/helpers/device/promark/apply-lens-profile', () => ({}));
+
+const mockApplyLensProfile = jest.fn();
+
+jest.mock('@core/helpers/device/promark/apply-lens-profile', () => ({
+  applyLensProfile: (...args: unknown[]) => mockApplyLensProfile(...args),
+  getJobLens: jest.fn(),
+}));
 jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({ setStatus: jest.fn() }));
 jest.mock('@core/helpers/device-error-handler', () => ({ escapeHtml: (s: string) => s }));
 jest.mock('@core/helpers/error-report/consent', () => ({ withErrorReportConsent: (args: any) => args }));
@@ -53,8 +63,20 @@ const mockResume = jest.fn();
 const mockDeleteFile = jest.fn();
 const mockFileInfo = jest.fn();
 const mockGetPreviewInfo = jest.fn();
+const mockSetGalvoParameters = jest.fn();
+const mockPause = jest.fn();
+const mockGetReport = jest.fn(
+  async (): Promise<Partial<IReport>> => ({
+    st_id: DeviceConstants.status.IDLE,
+    st_label: 'IDLE',
+  }),
+);
+const mockReconnect = jest.fn(async () => ({ success: true }));
 
-let mockConnection = { control: {}, info: { serial: 'S1', uuid: 'uuid' } };
+let mockConnection: { control: null | object; info: { serial: string; uuid: string } } = {
+  control: {},
+  info: { serial: 'S1', uuid: 'uuid' },
+};
 
 jest.mock('@core/helpers/device-master', () => ({
   get currentDevice() {
@@ -64,13 +86,17 @@ jest.mock('@core/helpers/device-master', () => ({
   downloadFile: (...args: any[]) => mockDownloadFile(...args),
   fileInfo: (...args: any[]) => mockFileInfo(...args),
   getPreviewInfo: (...args: any[]) => mockGetPreviewInfo(...args),
-  getReport: async () => ({ st_id: DeviceConstants.status.IDLE, st_label: 'IDLE' }),
+  getReport: () => mockGetReport(),
   go: (...args: any[]) => mockGo(...args),
   goFromFile: (...args: any[]) => mockGoFromFile(...args),
   ls: async (path: string) =>
     path ? { directories: [], files: ['A.fc', 'B.fc'] } : { directories: ['SD'], files: [] },
+  pause: () => mockPause(),
+  reconnect: () => mockReconnect(),
   restart: (...args: any[]) => mockRestart(...args),
   resume: (...args: any[]) => mockResume(...args),
+  setField: jest.fn(),
+  setGalvoParameters: (...args: unknown[]) => mockSetGalvoParameters(...args),
   stop: (...args: any[]) => mockStop(...args),
   uploadToDirectory: (...args: unknown[]) => mockUpload(...args),
 }));
@@ -113,7 +139,7 @@ jest.mock('@core/implementations/dialog', () => ({
 
 const createProvider = () => {
   const provider = new MonitorContextProvider({
-    device: { model: 'fbm1', name: 'machine', uuid: 'uuid' },
+    device: { model: 'fbm1', name: 'machine', serial: 'S1', uuid: 'uuid' },
     mode: Mode.FILE,
   } as any);
 
@@ -283,11 +309,12 @@ describe('test MonitorContextProvider onPlay', () => {
   } as any;
   const fileInfo = ['A.fc', { TIME_COST: 60 }, new Blob(['img'])];
 
-  const createPlayProvider = (state: Record<string, unknown>) => {
+  const createPlayProvider = (state: Record<string, unknown>, variableText = false) => {
     const provider = new MonitorContextProvider({
       device: { model: 'fbm1', name: 'machine', serial: 'S1', uuid: 'uuid', version: '4.0.0' },
       mode: Mode.PREVIEW,
       previewTask,
+      vtElemHandler: variableText ? { extract: jest.fn(), revert: jest.fn() } : undefined,
     } as any);
 
     provider.state = { ...provider.state, ...state };
@@ -324,6 +351,117 @@ describe('test MonitorContextProvider onPlay', () => {
     expect(onMonitorPlay).toHaveBeenCalledTimes(1);
   });
 
+  it.each(['cancelled', 'failed', 'empty'])('never sends the static half when variable text is %s', async (outcome) => {
+    const provider = createPlayProvider({ report: { st_id: IDLE } }, true);
+
+    if (outcome === 'failed') {
+      mockWithVariableTextOnly.mockRejectedValueOnce(new Error('conversion failed'));
+    } else {
+      mockWithVariableTextOnly.mockResolvedValueOnce(
+        outcome === 'empty' ? { fileTimeCost: 0, taskCodeBlob: new Blob([]) } : null,
+      );
+    }
+
+    mockGo.mockResolvedValue(null);
+    await expect(provider.onPlay()).resolves.toBeNull();
+    expect(mockStagePreviewTaskSend).not.toHaveBeenCalled();
+    expect(mockGo).not.toHaveBeenCalled();
+    expect(mockBeginRun).not.toHaveBeenCalled();
+    expect(onMonitorPlay).not.toHaveBeenCalled();
+  });
+
+  it('can retry variable text after cancellation and records the same combined blob it sends', async () => {
+    const provider = createPlayProvider({ report: { st_id: IDLE } }, true);
+    const variable = new Blob(['variable']);
+
+    mockWithVariableTextOnly
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ fileTimeCost: 2, taskCodeBlob: variable });
+    mockGo.mockResolvedValue(null);
+    await provider.onPlay();
+    await expect(provider.onPlay()).resolves.toBe(126);
+    expect(mockGo).toHaveBeenCalledTimes(1);
+
+    const combined = mockGo.mock.calls[0][0];
+
+    expect(combined.size).toBe(variable.size + taskBlob.size);
+    expect(mockStagePreviewTaskSend).toHaveBeenCalledWith(
+      provider.props.device,
+      previewTask,
+      expect.objectContaining({ taskBlob: combined, taskTime: 126 }),
+    );
+  });
+
+  it('a denied launch lock leaves Start retryable and stages nothing', async () => {
+    const provider = createPlayProvider({ report: { st_id: IDLE } });
+
+    Object.defineProperty(navigator, 'locks', {
+      configurable: true,
+      value: { request: jest.fn().mockRejectedValue(new Error('lock refused')) },
+    });
+    try {
+      await expect(provider.onPlay()).resolves.toBeNull();
+      expect(mockStagePreviewTaskSend).not.toHaveBeenCalled();
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+    } finally {
+      Reflect.deleteProperty(navigator, 'locks');
+    }
+
+    mockGo.mockResolvedValue(null);
+    await expect(provider.onPlay()).resolves.toBe(120);
+  });
+
+  it('changing machines while applying the field cannot send the lens correction to the replacement', async () => {
+    const provider = createPlayProvider({ report: { st_id: IDLE } });
+
+    provider.isPromark = true;
+    mockApplyLensProfile.mockImplementationOnce(async (target) => {
+      await target.setField(110);
+      mockConnection = { control: {}, info: { serial: 'S2', uuid: 'new' } };
+      await target.setGalvoParameters({});
+
+      return true;
+    });
+
+    await expect(provider.onPlay(true)).resolves.toBeNull();
+    expect(mockApplyLensProfile).toHaveBeenCalledTimes(1);
+    expect(mockSetGalvoParameters).not.toHaveBeenCalled();
+    expect(mockGo).not.toHaveBeenCalled();
+    expect(mockFail).toHaveBeenCalledTimes(1);
+  });
+
+  it('an accepted start is attributed to its original machine when discovery changes while waiting for the reply', async () => {
+    const provider = createPlayProvider({ report: { st_id: IDLE } });
+    const original = { ...provider.props.device };
+
+    mockGo.mockImplementationOnce(async () => {
+      provider.props.device.serial = 'S2';
+      provider.props.device.uuid = 'new';
+    });
+    await expect(provider.onPlay()).resolves.toBe(120);
+    expect(mockAccept).toHaveBeenCalledTimes(1);
+    expect(mockBeginRun).toHaveBeenCalledWith(original, undefined);
+    expect(getJobRunInfo(original.uuid)?.fileName).toBe(previewTask.fileName);
+  });
+
+  it('does not send operations meant for this Dashboard to a different machine', async () => {
+    const provider = createPlayProvider({
+      currentPath: ['SD'],
+      highlightedItem: { name: 'A.fc', type: ItemType.FILE },
+      mode: Mode.FILE,
+    });
+
+    mockConnection = { control: {}, info: { serial: 'S2', uuid: 'new' } };
+    provider.onPause();
+    await provider.onStop();
+    await expect(provider.onDeleteFile('SD', 'A.fc')).rejects.toThrow();
+    await provider.onDownload();
+    expect(mockPause).not.toHaveBeenCalled();
+    expect(mockStop).not.toHaveBeenCalled();
+    expect(mockDeleteFile).not.toHaveBeenCalled();
+    expect(mockDownloadFile).not.toHaveBeenCalled();
+  });
+
   it('shares the launch lock with resend and Easy API without blocking resume', async () => {
     const preview = createPlayProvider({ mode: Mode.PREVIEW, report: { st_id: IDLE } });
     const paused = createPlayProvider({ mode: Mode.WORKING, report: { st_id: PAUSED_FROM_RUNNING } });
@@ -351,11 +489,24 @@ describe('test MonitorContextProvider onPlay', () => {
     mockRestart.mockResolvedValue({});
     await createPlayProvider({ mode: Mode.WORKING, report: { st_id: COMPLETED } }).onPlay();
     expect(mockRestart).toHaveBeenCalledTimes(1);
+    expect(mockRestart).toHaveBeenCalledWith(undefined, expect.any(Function));
 
     await createPlayProvider({ mode: Mode.WORKING, report: { st_id: PAUSED_FROM_RUNNING } }).onPlay();
     expect(mockResume).toHaveBeenCalledTimes(1);
     expect(mockGo).not.toHaveBeenCalled();
     expect(mockGoFromFile).not.toHaveBeenCalled();
+  });
+
+  it('cancels a restart when the machine has a different completed session after staging', async () => {
+    const provider = createPlayProvider({ mode: Mode.WORKING, report: { session: 1, st_id: COMPLETED } });
+    const start = provider.onPlay();
+
+    provider.setState({ report: { session: 2, st_id: COMPLETED } as IReport });
+    await expect(start).resolves.toBeNull();
+    expect(mockRestart).not.toHaveBeenCalled();
+    expect(mockFail).toHaveBeenCalledTimes(1);
+    expect(mockAccept).not.toHaveBeenCalled();
+    expect(onMonitorPlay).not.toHaveBeenCalled();
   });
 
   const openFile = async (path: string[], state: Record<string, unknown> = {}) => {
@@ -365,6 +516,78 @@ describe('test MonitorContextProvider onPlay', () => {
 
     return provider;
   };
+
+  it('a delayed preview cannot replace the file the user opened next', async () => {
+    const provider = createPlayProvider({ currentPath: ['SD'], mode: Mode.FILE, report: { st_id: IDLE } });
+    let release!: () => void;
+
+    mockFileInfo.mockReturnValueOnce(new Promise((resolve) => (release = () => resolve(fileInfo))));
+
+    const pending = provider.onSelectFile('A.fc', undefined);
+
+    await provider.onSelectFile('B.fc', ['B.fc', { TIME_COST: 5 }, new Blob()]);
+    release();
+    await pending;
+    expect(provider.state.filePreviewTarget?.fileName).toBe('B.fc');
+    expect(provider.state.totalTaskTime).toBe(5);
+    mockGoFromFile.mockResolvedValueOnce({ status: 'ok' });
+    await provider.onPlay();
+    expect(mockGoFromFile).toHaveBeenCalledWith('SD', 'B.fc', expect.any(Function));
+  });
+
+  it.each(['folder', 'tab', 'control'])('ignores an obsolete file preview after changing %s', async (change) => {
+    const provider = createPlayProvider({ currentPath: ['SD'], mode: Mode.FILE, report: { st_id: IDLE } });
+
+    mockFileInfo.mockResolvedValueOnce(fileInfo);
+
+    const pending = provider.onSelectFile('A.fc', undefined);
+
+    if (change === 'folder') provider.onSelectFolder('USB', true);
+
+    if (change === 'tab') provider.setMonitorMode(Mode.HISTORY);
+
+    if (change === 'control') mockConnection.control = {};
+
+    await pending;
+    expect(provider.state.filePreviewTarget).toBeNull();
+    expect(provider.state.mode).toBe(change === 'tab' ? Mode.HISTORY : Mode.FILE);
+  });
+
+  it('a newly busy report during staging cancels the pending file launch', async () => {
+    const provider = await openFile(['SD']);
+    const start = provider.onPlay();
+
+    await provider.processReport({ st_id: DeviceConstants.status.RUNNING } as IReport);
+    await expect(start).resolves.toBeNull();
+    expect(mockGoFromFile).not.toHaveBeenCalled();
+    expect(mockFail).toHaveBeenCalledTimes(1);
+    expect(mockAccept).not.toHaveBeenCalled();
+  });
+
+  it('auto-start for a prepared task cannot be transferred to a later file preview', async () => {
+    const provider = await openFile(['SD']);
+
+    provider.autoStart = true;
+    provider.componentDidUpdate(provider.props, provider.state);
+    await Promise.resolve();
+    expect(provider.autoStart).toBe(false);
+    expect(mockStageMachineFileStart).not.toHaveBeenCalled();
+    expect(mockGoFromFile).not.toHaveBeenCalled();
+  });
+
+  it('auto-start still consumes the prepared preview exactly once', async () => {
+    const provider = createPlayProvider({ report: { st_id: IDLE } });
+    const play = jest.spyOn(provider, 'onPlay').mockResolvedValue(120);
+
+    try {
+      provider.autoStart = true;
+      provider.componentDidUpdate(provider.props, provider.state);
+      provider.componentDidUpdate(provider.props, provider.state);
+      expect(play).toHaveBeenCalledTimes(1);
+    } finally {
+      play.mockRestore();
+    }
+  });
 
   it('keeps one start bound to A while history is staged and B is opened', async () => {
     const provider = await openFile(['SD']);
@@ -416,6 +639,20 @@ describe('test MonitorContextProvider onPlay', () => {
       expect(onMonitorPlay).not.toHaveBeenCalled();
     },
   );
+
+  it('an existing machine file returns an info array and requires confirmation before overwrite', async () => {
+    const provider = createPlayProvider({ currentPath: ['SD'], mode: Mode.FILE });
+
+    mockFileInfo.mockResolvedValueOnce(fileInfo);
+    mockPopUp.mockImplementation(({ onNo }) => onNo());
+    try {
+      await provider.uploadFile(new File(['replacement'], 'A.fc'));
+      expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ buttonType: AlertConstants.YES_NO }));
+    } finally {
+      mockPopUp.mockReset();
+    }
+    expect(mockUpload).not.toHaveBeenCalled();
+  });
 
   it('ends loading with an error when FileReader fails before upload', async () => {
     const provider = createPlayProvider({ currentPath: ['SD'], mode: Mode.FILE });
@@ -722,6 +959,30 @@ describe('test MonitorContextProvider onPlay', () => {
 
     beforeEach(() => mockGetPreviewInfo.mockResolvedValue(runningJob));
 
+    it('ignores a late working preview after returning to the idle canvas preview', async () => {
+      const provider = createPlayProvider({ mode: Mode.HISTORY, report: { st_id: RUNNING } });
+      const pending = provider.enterWorkingMode(undefined, { keepTab: true });
+
+      await provider.processReport({ st_id: IDLE } as IReport);
+      await pending;
+      expect(provider.state.taskImageURL).toBe('blob:canvas');
+      expect(provider.state.totalTaskTime).toBe(120);
+      expect(provider.state.mode).toBe(Mode.HISTORY);
+    });
+
+    it('a failed working preview does not reject or overwrite a newer file preview', async () => {
+      const provider = createPlayProvider({ mode: Mode.HISTORY, report: { st_id: RUNNING } });
+
+      mockGetPreviewInfo.mockRejectedValueOnce(new Error('disconnected'));
+
+      const pending = provider.showCurrentJob();
+
+      await provider.onSelectFile('A.fc', fileInfo);
+      await expect(pending).resolves.toBeUndefined();
+      expect(provider.state.mode).toBe(Mode.FILE_PREVIEW);
+      expect(provider.state.totalTaskTime).toBe(60);
+    });
+
     it('stays in front while a run starts and progresses; the run is loaded behind it once', async () => {
       const provider = createPlayProvider({ mode: Mode.HISTORY, report: { st_id: IDLE } });
 
@@ -775,6 +1036,65 @@ describe('test MonitorContextProvider onPlay', () => {
   });
 
   describe('both run observers', () => {
+    it.each(['closed', 'switched', 'replaced control'])('drops a late initial report when %s', async (change) => {
+      const provider = createPlayProvider({ mode: Mode.FILE, report: { st_id: IDLE } });
+
+      mockGetReport.mockResolvedValueOnce({ st_id: COMPLETED });
+
+      const pending = provider.fetchInitialInfo();
+
+      if (change === 'closed') provider.componentWillUnmount();
+
+      if (change === 'switched') mockConnection = { control: {}, info: { serial: 'S2', uuid: 'new' } };
+
+      if (change === 'replaced control') mockConnection.control = {};
+
+      await pending;
+      expect(mockObserveReport).not.toHaveBeenCalled();
+      expect(mockObserveJobRun).not.toHaveBeenCalled();
+      expect(provider.state.report.st_id).toBe(IDLE);
+    });
+
+    it.each(['closed', 'switched', 'stopped', 'active', 'disconnected'])(
+      'a failed poll reconnects only its live Dashboard (%s)',
+      async (change) => {
+        jest.useFakeTimers();
+
+        const provider = createPlayProvider({ mode: Mode.FILE, report: { st_id: IDLE } });
+
+        try {
+          mockGetReport.mockRejectedValueOnce({ status: 'fatal' });
+          provider.startReport();
+          jest.advanceTimersByTime(1500);
+
+          if (change === 'closed') provider.componentWillUnmount();
+
+          if (change === 'switched') mockConnection = { control: {}, info: { serial: 'S2', uuid: 'new' } };
+
+          if (change === 'stopped') provider.stopReport();
+
+          if (change === 'disconnected') mockConnection.control = null;
+
+          await jest.advanceTimersByTimeAsync(0);
+
+          const live = change === 'active' || change === 'disconnected';
+
+          expect(mockReconnect).toHaveBeenCalledTimes(live ? 1 : 0);
+          expect(provider.state.isConnectionLost).toBe(live);
+
+          if (live) {
+            mockConnection.control = {};
+            await jest.advanceTimersByTimeAsync(1500);
+            expect(provider.state.isConnectionLost).toBe(false);
+            expect(mockObserveJobRun).toHaveBeenCalledTimes(1);
+          }
+        } finally {
+          provider.stopReport();
+          jest.useRealTimers();
+        }
+      },
+    );
+
     it('keeps the last report through an incomplete reconnect reply', async () => {
       const report: IReport = {
         Beam_Air: 0,
