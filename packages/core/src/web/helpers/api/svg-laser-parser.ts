@@ -8,7 +8,6 @@ import Alert from '@core/app/actions/alert-caller';
 import constant, { dpmm, modelsWithModules, modelsWithPrinter4C } from '@core/app/actions/beambox/constant';
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
-import Progress from '@core/app/actions/progress-caller';
 import { getMaterialHeightMm, getMaterialZRangeMm } from '@core/app/components/beambox/InnerEngraving/utils/material';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import AlertConstants from '@core/app/constants/alert-constants';
@@ -576,8 +575,10 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
     onError: () => {},
     onMessage: () => {},
   };
+  let onImportClose: (() => void) | undefined;
   const ws = Websocket({
     method: apiMethod,
+    onClose: () => onImportClose?.(),
     onError: (data) => events.onError(data),
 
     onFatal: (data) => {
@@ -593,6 +594,34 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
     ws.close(true);
     events.onMessage = () => {};
     events.onError = () => {};
+  };
+
+  // One command owns the parser at a time. A 1006 close also emits fatal, so detach
+  // both handlers before settling. Reconnecting cannot resume an in-flight command.
+  const watchImport = (fail: (timedOut: boolean) => void, timeout = 120_000) => {
+    const finish = () => {
+      clearTimeout(timer);
+
+      if (onImportClose === onClose) onImportClose = undefined;
+
+      if (events.onError === onClose) {
+        events.onError = () => {};
+        events.onMessage = () => {};
+      }
+    };
+    const onClose = () => {
+      finish();
+      fail(false);
+    };
+    const timer = setTimeout(() => {
+      finish();
+      fail(true);
+    }, timeout);
+
+    onImportClose = onClose;
+    events.onError = onClose;
+
+    return finish;
   };
 
   const setParameter = (key: string, value: number | string) =>
@@ -614,6 +643,7 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
     });
 
   return {
+    dispose: () => ws.close(false),
     divideSVG({ byLayer = false, scale, timeout }: { byLayer?: boolean; scale?: number; timeout?: number } = {}) {
       return new Promise<
         { data: Record<string, Blob> & { bitmapOffset?: [number, number] }; res: true } | { data: string; res: false }
@@ -629,10 +659,10 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
           args.push(String(Math.floor(scale * 100) / 100));
         }
 
-        events.onError = () => {
-          Progress.popById('loading_image');
-          resolve({ data: i18n.lang.beambox.popup.failed_to_load_svg, res: false });
-        };
+        const finish = watchImport((timedOut) => {
+          resolve({ data: timedOut ? 'timeout' : i18n.lang.beambox.popup.failed_to_load_svg, res: false });
+        }, timeout);
+
         events.onMessage = (data) => {
           if (data.name) {
             currentName = data.name;
@@ -651,19 +681,18 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
               finalBlobs[currentName] = blob;
             }
           } else if (data.status === 'ok') {
+            finish();
             resolve({ data: finalBlobs, res: true });
           } else if (data.status === 'Error' || data.status === 'error') {
-            Progress.popById('loading_image');
-            resolve({ data: data.message, res: false });
+            finish();
+            resolve({ data: data.message || i18n.lang.beambox.popup.failed_to_load_svg, res: false });
           }
         };
 
-        ws.send(args.join(' '));
-
-        if (timeout && timeout > 0) {
-          setTimeout(() => {
-            resolve({ data: 'timeout', res: false });
-          }, timeout);
+        try {
+          ws.send(args.join(' '));
+        } catch (error) {
+          events.onError(error);
         }
       });
     },
@@ -786,33 +815,6 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
     resetWebsocket,
 
     async uploadPlainSVG(file: Blob, normalized?: string) {
-      const $deferred = $.Deferred();
-      const warningCollection = [];
-
-      events.onMessage = (data) => {
-        switch (data.status) {
-          case 'continue':
-            ws.send(file);
-            break;
-          case 'ok':
-            $deferred.resolve('ok');
-            break;
-          case 'Error':
-          case 'error':
-            $deferred.resolve('failed');
-            break;
-          case 'warning':
-            warningCollection.push(data.message);
-            break;
-          default:
-            break;
-        }
-      };
-      events.onError = (data) => {
-        console.error(data);
-        $deferred.resolve('failed');
-      };
-
       const getBasename = (p?: string) => {
         if (!p) return '';
 
@@ -823,7 +825,6 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
         // Always resolve linked images against the original desktop file, even after XML normalization.
         let svgString = normalized ?? (await file.text());
         const matchImages = svgString.match(/<image[^>]+>/g);
-        let allImageValid = true;
         let hasPath = false;
 
         if (matchImages) {
@@ -874,12 +875,11 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
               }
             }
 
-            allImageValid = false;
-            $deferred.resolve('invalid_path');
+            return 'invalid_path';
           }
         }
 
-        if (allImageValid && hasPath && !AlertConfig.read('skip_image_path_warning')) {
+        if (hasPath && !AlertConfig.read('skip_image_path_warning')) {
           Alert.popUp({
             checkbox: {
               callbacks: () => AlertConfig.write('skip_image_path_warning', true),
@@ -890,19 +890,35 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
           });
         }
 
-        if (allImageValid) {
-          file = new Blob([svgString], {
-            type: 'text/plain',
-          });
-
-          ws.send(['upload_plain_svg', 'plain-svg', file.size].join(' '));
-        }
+        file = new Blob([svgString], { type: 'text/plain' });
       } catch (error) {
         console.error('Unable to prepare SVG upload:', error);
-        $deferred.resolve('failed');
+
+        return 'failed';
       }
 
-      return $deferred.promise();
+      return new Promise<'failed' | 'ok'>((resolve) => {
+        const finish = watchImport(() => resolve('failed'));
+        const send = (payload: Blob | string) => {
+          try {
+            ws.send(payload);
+          } catch (error) {
+            events.onError(error);
+          }
+        };
+
+        events.onMessage = (data) => {
+          if (data.status === 'continue') {
+            send(file);
+          } else if (data.status === 'ok') {
+            finish();
+            resolve('ok');
+          } else if (data.status === 'Error' || data.status === 'error') {
+            events.onError(data);
+          }
+        };
+        send(['upload_plain_svg', 'plain-svg', file.size].join(' '));
+      });
     },
 
     uploadPlainTextSVG(textElement: Element, bbox) {

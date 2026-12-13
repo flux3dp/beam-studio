@@ -19,8 +19,8 @@ export const looksLikeDxfText = (text: string): boolean => {
   const head = text.slice(0, 1024);
 
   return (
-    /(^|\r?\n)\s*0\r?\n\s*SECTION\r?\n/.test(head) ||
-    (head.includes('SECTION') && text.includes('ENTITIES') && text.includes('EOF'))
+    /(?:^|[\r\n])[ \t]*0+[ \t]*[\r\n]+[ \t]*SECTION[ \t]*[\r\n]/i.test(head) ||
+    (/\bSECTION\b/i.test(head) && /\bENTITIES\b/i.test(text) && /\bEOF\b/i.test(text))
   );
 };
 

@@ -41,7 +41,19 @@ The existing web connection gate lives in `handleImportFile.ts`. After preflight
 
 9. In a web profile with preprocessing enabled, open the Ador single-ink, Ador full-color and beamo II printing examples. Preview each drawing offline. The single-ink example must use magenta only. Both full-color jobs and both color charts must display CMYK. The mixed beamo II file must retain its cutting moves. Unsupported operations must never produce a partial simulation. See [print acceptance and limits](svg-preprocessing-corpus.md).
 
+- Open Paths with measured curve data or document pass-through enabled. Require full machine preparation or the existing offline unsupported state. Clearing both permits local flat estimation.
+
+10. Paste two SVG files together, cancel either one or accept both, then switch canvases. Only one layer dialog may be active. Disconnect Ghost during upload or division, or leave a stage unanswered for two minutes. The import must fail once, unlock the canvas and let the next file use a fresh connection. Text with underline or strike-through from a presentation attribute or CSS must use whole-file compatibility mode. The same applies to unsupported baseline shifts and small caps.
+
 ## Must not change
+
+- `app/actions/beambox/svg-editor.ts` — document paste keeps clipboard order and the existing HTML, DXF, and object paste paths.
+- `app/contexts/AlertProgressContext.tsx` — progress-caller and alert-caller each receive every open callback once after the stack update, including batched opens.
+- `helpers/api/svg-laser-parser.ts` — `uploadAndDivideSvg.ts` keeps layer commands and image path handling. `font-funcs.ts` keeps scale and its 15-second division timeout. Other parser operations retain their socket lifecycle.
+- `helpers/svg-preprocessing/text.ts` — `preprocess.ts` preserves plain glyph placement and never submits partial outlines.
+- `importDxfFromClipboard.ts` — native and document paste keep the duplicate guard, unit dialog and cancellation behavior for mixed-case DXF too.
+
+- `localPathOptions.ts` → `prepareLocalPaths` — keep flat settings and existing unsupported-job routing.
 
 Paths relative to `packages/core/src/web/` unless otherwise specified. Preference, language and migration changes are inventoried in the companion spec.
 
@@ -126,6 +138,10 @@ The simulation uses the user's genetic or greedy ordering preference through 512
 Font availability, linked images, SVG presentation, inexact curve flattening and legacy clipping semantics require explicit coverage. Fallback requires the normal backend. Memory and browser isolation limit WASM on small devices.
 
 ## Test plan
+
+- Scenario 10 uses batched provider callbacks, sequential paste tests, simulated socket termination and fake timers, plus direct and styled text fixtures.
+
+Check curve and pass-through flags independently in localPathOptions.
 
 - Scenarios 1–2 and 5 use preference, import adapter and Worker lifecycle tests, plus browser imports with network observation.
 - Scenario 3 uses the corpus harness and editor inspections; retain per-file data.

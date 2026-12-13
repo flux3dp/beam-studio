@@ -108,7 +108,13 @@ async function replaceText(doc: Document, resolve: ResolveFont, getLocal: typeof
   let deadline = performance.now() + 6;
   const fonts = new Map<string, Font | undefined>();
 
+  const decoration =
+    '[text-decoration]:not([text-decoration="none"]),[text-decoration-line]:not([text-decoration-line="none"])';
+
   for (const text of doc.querySelectorAll('text')) {
+    // Decorations propagate through descendants even when a child explicitly says "none".
+    if (text.closest(decoration) || text.querySelector(decoration)) throw new Error('text-decoration');
+
     // The browser default is locale dependent. Let it resolve an omitted family.
     const families = inherited(text, 'font-family', '');
 
@@ -133,6 +139,8 @@ async function replaceText(doc: Document, resolve: ResolveFont, getLocal: typeof
       numericWeight > 1000 ||
       !['italic', 'normal'].includes(style) ||
       !['end', 'middle', 'start'].includes(anchor) ||
+      inherited(text, 'font-variant', 'normal') !== 'normal' ||
+      text.closest('[baseline-shift]:not([baseline-shift="baseline"]):not([baseline-shift="0"])') ||
       inherited(text, 'direction', 'ltr') !== 'ltr' ||
       inherited(text, 'writing-mode', 'horizontal-tb') !== 'horizontal-tb' ||
       inherited(text, 'word-spacing', 'normal') !== 'normal' ||

@@ -41,6 +41,7 @@ import { importDxfFromText, looksLikeDxfText } from '@core/app/svgedit/operation
 import { ensureModeForImport } from '@core/app/svgedit/operations/import/innerEngravingGate';
 import type { HandleImportFileOptions } from '@core/app/svgedit/operations/import/handleImportFile';
 import { handleImportFile } from '@core/app/svgedit/operations/import/handleImportFile';
+import { pasteFiles } from '@core/app/svgedit/operations/import/pasteFiles';
 import { moveSelectedElements } from '@core/app/svgedit/operations/move';
 import { moveStlObjectsByCanvasDelta } from '@core/app/svgedit/stl/clipboard';
 import { changeExtrusionPolygonSides } from '@core/app/svgedit/stl/extrusionSource';
@@ -559,13 +560,7 @@ const svgEditor = (window['svgEditor'] = (function () {
         const plainText = clipboardData.types.includes('text/plain') ? clipboardData.getData('text/plain') : '';
 
         if (clipboardData.types.includes('Files')) {
-          console.log('handle clip board file');
-          for (let i = 0; i < clipboardData.files.length; i++) {
-            let file = clipboardData.files[i];
-
-            svgEditor.handleFile(file);
-            importedFromClipboard = true;
-          }
+          importedFromClipboard = await pasteFiles(clipboardData.files, svgEditor.handleFile);
         } else if (looksLikeDxfText(plainText)) {
           // same gate as a .dxf file dropped on the canvas: 2D artwork has nowhere to go in 3D
           if (isInnerEngravingActive() && !(await ensureModeForImport(false))) return;

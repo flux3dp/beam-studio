@@ -88,3 +88,19 @@ it('distinguishes a blank document from missing geometry and malformed results',
   jest.mocked(divide).mockResolvedValue({ ...success, parts: [], shapeCount: 0 });
   expect(await preprocessSvg('<svg/>', true, resolve)).toEqual({ engine: 'fallback', reason: 'invalid-parts' });
 });
+
+it.each([
+  '<text baseline-shift="20">beam</text>',
+  '<text font-variant="small-caps">beam</text>',
+  '<text text-decoration="line-through">beam</text>',
+  '<g text-decoration="underline"><text text-decoration="none">beam</text></g>',
+  '<text><tspan text-decoration-line="overline">beam</tspan></text>',
+  '<text style="text-decoration:underline">beam</text>',
+  '<style>.mark {text-decoration:line-through}</style><text class="mark">beam</text>',
+])('routes the entire file to compatibility mode for unsupported text layout %s', async (content) => {
+  const xml = `<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/>${content}</svg>`;
+
+  expect(await preprocessSvg(xml, false, resolve)).toMatchObject({ engine: 'fallback' });
+  expect(resolve).not.toHaveBeenCalled();
+  expect(divide).not.toHaveBeenCalled();
+});

@@ -1,16 +1,18 @@
 const mockSend = jest.fn();
+const mockClose = jest.fn();
 let mockSocket: {
+  onClose: (event: { code: number }) => void;
   onError: (error: unknown) => void;
+  onFatal: (error: unknown) => void;
   onMessage: (msg: { message?: string; status: string }) => void;
 };
 
 jest.mock('@core/helpers/websocket', () => (socket: typeof mockSocket) => {
   mockSocket = socket;
 
-  return { send: mockSend };
+  return { close: mockClose, send: mockSend };
 });
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: jest.fn() }));
-jest.mock('@core/app/actions/progress-caller', () => ({ popById: jest.fn() }));
 jest.mock('@core/app/actions/beambox/constant', () => ({}));
 jest.mock('@core/app/actions/canvas/curveEngravingModeController', () => ({}));
 jest.mock('@core/app/actions/canvas/prespray-area', () => ({}));
@@ -45,6 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
 });
 
@@ -93,4 +96,47 @@ it('settles rejected reads before sending the upload command', async () => {
   jest.spyOn(console, 'error').mockImplementation(() => {});
   await expect(parser.uploadPlainSVG(unreadable)).resolves.toBe('failed');
   expect(mockSend).not.toHaveBeenCalled();
+});
+
+it.each([1000, 1006])('settles upload and division once on close %i', async (code) => {
+  const parser = svgLaserParser({});
+  const upload = parser.uploadPlainSVG(source, '<svg/>');
+
+  mockSocket.onClose({ code });
+  mockSocket.onMessage({ status: 'continue' });
+  await expect(upload).resolves.toBe('failed');
+  expect(mockSend).toHaveBeenCalledTimes(1);
+
+  const divide = parser.divideSVG();
+
+  mockSocket.onClose({ code });
+
+  if (code === 1006) mockSocket.onFatal({ code });
+
+  mockSocket.onMessage({ status: 'Error' });
+  await expect(divide).resolves.toMatchObject({ res: false });
+  parser.dispose();
+  expect(mockClose).toHaveBeenCalledWith(false);
+});
+
+it('bounds both stages while retaining the font conversion timeout and scale', async () => {
+  jest.useFakeTimers();
+
+  const parser = svgLaserParser({});
+  const upload = parser.uploadPlainSVG(source, '<svg/>');
+
+  jest.advanceTimersByTime(120_000);
+  await expect(upload).resolves.toBe('failed');
+
+  const divide = parser.divideSVG({ scale: 1, timeout: 15_000 });
+
+  expect(mockSend).toHaveBeenLastCalledWith('divide_svg -s 1');
+  jest.advanceTimersByTime(15_000);
+  await expect(divide).resolves.toEqual({ data: 'timeout', res: false });
+
+  const next = parser.divideSVG();
+
+  mockSocket.onMessage({ status: 'ok' });
+  await expect(next).resolves.toMatchObject({ res: true });
+  expect(jest.getTimerCount()).toBe(0);
 });

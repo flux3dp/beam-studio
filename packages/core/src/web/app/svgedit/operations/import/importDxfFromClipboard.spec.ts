@@ -93,3 +93,9 @@ describe('importDxfFromText', () => {
     expect(mockPopById).toHaveBeenCalledWith('loading_image');
   });
 });
+
+it('recognizes lowercase group markers and mixed-case section names', () => {
+  expect(looksLikeDxfText(DXF_TEXT.toLowerCase())).toBe(true);
+  expect(looksLikeDxfText('0\rSeCtIoN \r2\rentities\r')).toBe(true);
+  expect(looksLikeDxfText('sectional entities eof')).toBe(false);
+});

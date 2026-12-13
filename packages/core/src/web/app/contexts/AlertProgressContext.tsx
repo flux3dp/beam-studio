@@ -132,14 +132,15 @@ export const AlertProgressContextProvider = ({
 
   stackRef.current = alertProgressStack;
 
-  const pendingCallbackRef = useRef<(() => void) | null>(null);
+  const pendingCallbacks = useRef<Array<() => void>>([]);
 
   useEffect(() => {
-    if (pendingCallbackRef.current) {
-      pendingCallbackRef.current();
-      pendingCallbackRef.current = null;
-    }
-  });
+    // React may commit several opens at once. Callbacks can enqueue another dialog.
+    const callbacks = pendingCallbacks.current;
+
+    pendingCallbacks.current = [];
+    callbacks.forEach((callback) => callback());
+  }, [alertProgressStack]);
 
   // Keyboard users get focus back on the control they opened an alert or progress from, when it
   // closes or is hidden (see utils/focusReturn), keyed by stack key
@@ -172,7 +173,7 @@ export const AlertProgressContextProvider = ({
 
     if (opener) openersRef.current.set(key, opener);
 
-    pendingCallbackRef.current = callback;
+    pendingCallbacks.current.push(callback);
     setAlertProgressStack((prev) => [...prev, { ...item, key }]);
   }, []);
 

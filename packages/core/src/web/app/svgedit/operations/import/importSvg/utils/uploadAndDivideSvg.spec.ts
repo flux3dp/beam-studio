@@ -1,5 +1,6 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import messageCaller from '@core/app/actions/message-caller';
+import progressCaller from '@core/app/actions/progress-caller';
 import en from '@core/app/lang/en';
 import type { ILang } from '@core/interfaces/ILang';
 
@@ -8,6 +9,7 @@ import { uploadAndDivideSvg } from './uploadAndDivideSvg';
 const mockEnabled = jest.fn();
 const mockPreprocess = jest.fn();
 const mockConnect = jest.fn();
+const mockDispose = jest.fn();
 const mockDivide = jest.fn();
 const mockUpload = jest.fn();
 
@@ -19,10 +21,11 @@ jest.mock('@core/app/actions/message-caller', () => ({
 }));
 jest.mock('@core/app/actions/progress-caller', () => ({ popById: jest.fn() }));
 jest.mock('@core/helpers/api/svg-laser-parser', () => () => ({
+  dispose: () => mockDispose(),
   divideSVG: (...args: unknown[]) => mockDivide(...args),
   uploadPlainSVG: (...args: unknown[]) => mockUpload(...args),
 }));
-jest.mock('@core/helpers/error-report/consent', () => ({}));
+jest.mock('@core/helpers/error-report/consent', () => ({ withErrorReportConsent: (data: unknown) => data }));
 jest.mock('@core/helpers/svg-preprocessing/preprocess', () => ({
   preprocessSvg: (...args: unknown[]) => mockPreprocess(...args),
 }));
@@ -91,4 +94,16 @@ it('discloses traced text on successful local imports', async () => {
     expect.objectContaining({ content: en.beambox.popup.traced_svg_text }),
   );
   expect(mockConnect).not.toHaveBeenCalled();
+});
+
+it('disposes failed compatibility sessions and keeps successful sessions for reuse', async () => {
+  mockEnabled.mockReturnValue(false);
+  mockUpload.mockResolvedValueOnce('failed');
+  mockDivide.mockResolvedValueOnce({ data: 'timeout', res: false });
+  expect(await uploadAndDivideSvg(file, 'layer', en, xml)).toBeNull();
+  expect(await uploadAndDivideSvg(file, 'layer', en, xml)).toBeNull();
+  expect(await uploadAndDivideSvg(file, 'layer', en, xml)).toBe(parts);
+  expect(mockDispose).toHaveBeenCalledTimes(2);
+  expect(progressCaller.popById).toHaveBeenCalledTimes(2);
+  expect(alertCaller.popUpError).toHaveBeenCalledTimes(2);
 });

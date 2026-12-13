@@ -11,7 +11,7 @@ import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
 import type { ILang } from '@core/interfaces/ILang';
 import type { ImportType } from '@core/interfaces/ImportSvg';
 
-let svgWebSocket: ReturnType<typeof svgLaserParser> | undefined;
+let idleParser: ReturnType<typeof svgLaserParser> | undefined;
 
 export async function uploadAndDivideSvg(
   file: Blob,
@@ -60,38 +60,49 @@ export async function uploadAndDivideSvg(
 }
 
 async function divideWithGhost(file: Blob, importType: ImportType, lang: ILang, normalized?: string) {
-  svgWebSocket ??= svgLaserParser({ type: 'svgeditor' });
+  // Ghost stores the uploaded file on the socket. Reuse only a successful,
+  // idle session, never one with pending sends or a possible late response.
+  const svgWebSocket = idleParser ?? svgLaserParser({ type: 'svgeditor' });
 
-  const uploadResult = await svgWebSocket.uploadPlainSVG(file, normalized);
+  idleParser = undefined;
 
-  if (uploadResult !== 'ok') {
-    progressCaller.popById('loading_image');
+  try {
+    const uploadResult = await svgWebSocket.uploadPlainSVG(file, normalized);
 
-    if (uploadResult === 'invalid_path') {
-      alertCaller.popUpError({ message: lang.beambox.popup.import_file_contain_invalid_path });
-    } else {
-      alertCaller.popUpError({ message: lang.beambox.popup.failed_to_load_svg });
+    if (uploadResult !== 'ok') {
+      progressCaller.popById('loading_image');
+
+      if (uploadResult === 'invalid_path') {
+        alertCaller.popUpError({ message: lang.beambox.popup.import_file_contain_invalid_path });
+      } else {
+        alertCaller.popUpError({ message: lang.beambox.popup.failed_to_load_svg });
+      }
+
+      return null;
     }
 
-    return null;
+    const output = await svgWebSocket.divideSVG({ byLayer: importType === 'layer' });
+
+    if (!output.res) {
+      progressCaller.popById('loading_image');
+      alertCaller.popUpError(
+        withErrorReportConsent(
+          { message: `#809 ${output.data}` },
+          {
+            device: null,
+            errorCode: '#809',
+            scene: () => ({ content: file, name: file instanceof File ? file.name : 'import.svg' }),
+          },
+        ),
+      );
+
+      return null;
+    }
+
+    idleParser ??= svgWebSocket;
+
+    return output.data;
+  } finally {
+    if (idleParser !== svgWebSocket) svgWebSocket.dispose();
   }
-
-  const output = await svgWebSocket.divideSVG({ byLayer: importType === 'layer' });
-
-  if (!output.res) {
-    alertCaller.popUpError(
-      withErrorReportConsent(
-        { message: `#809 ${output.data}` },
-        {
-          device: null,
-          errorCode: '#809',
-          scene: () => ({ content: file, name: file instanceof File ? file.name : 'import.svg' }),
-        },
-      ),
-    );
-
-    return null;
-  }
-
-  return output.data;
 }

@@ -472,3 +472,21 @@ describe('focus return', () => {
     unmount();
   });
 });
+
+it('acknowledges every progress opened in a single React batch exactly once', () => {
+  render(
+    <AlertProgressContextProvider messageApi={mockMessageApi as any}>
+      <Children />
+    </AlertProgressContextProvider>,
+  );
+
+  const opened = jest.fn();
+
+  act(() => {
+    for (const file of ['A.svg', 'B.svg']) {
+      eventEmitter.emit('OPEN_PROGRESS', { id: 'loading_image' }, () => opened(file));
+    }
+  });
+  act(() => progressCaller.popById('loading_image'));
+  expect(opened.mock.calls).toEqual([['A.svg'], ['B.svg']]);
+});

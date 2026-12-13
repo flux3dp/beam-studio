@@ -45,7 +45,7 @@ const supported = new Set([
   'will-change',
 ]);
 
-// CSSOM canonicalizes #E31E24 and #e31e24 to the same rgb() value. The deployed
+// CSSOM normalizes hex case when converting paint to rgb(). The deployed
 // divider compares the lowercased fill to the original stroke, so retain the
 // author's spelling for simple, unambiguous hex declarations (e.g. CorelDRAW).
 function paintTokens(body: string) {
