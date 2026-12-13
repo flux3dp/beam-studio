@@ -16,6 +16,7 @@ import {
 
 import { finishes } from '../ObjectPreview/materials';
 import type { Outline } from '../ObjectPreview/types';
+import { hasPreviewPower } from '../previewLayer';
 
 import type { Source, SurfaceArt } from './types';
 
@@ -96,6 +97,7 @@ function surfaceArt(layer: SVGGElement, canvasId: string, first: string, binding
   for (const sibling of root.children) {
     if (
       (sibling.getAttribute('data-canvas-id') || first) !== canvasId ||
+      !hasPreviewPower(sibling) ||
       sibling.matches('[transform],[data-repeat="0"]') ||
       (binding ? sibling.getAttribute(marksAttribute) !== binding : sibling.getAttribute('display') === 'none')
     ) {

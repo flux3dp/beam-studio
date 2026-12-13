@@ -1,9 +1,10 @@
-import { fullColorModules, type LayerModuleType, UVModules } from '@core/app/constants/layer-module/layer-modules';
 import { type PresetName, presetNames } from '@core/app/constants/presetNames';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { getLayerGroupDisplayName } from '@core/app/svgedit/layer/layerNames';
+
+import { hasPreviewPower, isPrintLayer } from '../previewLayer';
 
 import { defaultTint, getFinish } from './materials';
 import type { Bounds, Matrix, Outline } from './types';
@@ -44,12 +45,43 @@ function isHidden(el: SVGGraphicsElement) {
   return false;
 }
 
+// A text guide can live in defs, a hidden group or a zero-power layer. Copy only
+// geometry into the detached SVG, in the coordinate system used by textPath.
+function copyTextGuides(text: SVGGraphicsElement, guides: Map<string, SVGPathElement>) {
+  for (const label of text.querySelectorAll('textPath')) {
+    const href = label.getAttribute('href') ?? label.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
+
+    if (!href?.startsWith('#')) continue;
+
+    let guide = guides.get(href);
+
+    if (!guide) {
+      const path = document.getElementById(href.slice(1));
+
+      if (path?.localName !== 'path') continue;
+
+      guide = document.createElementNS(svgNS, 'path');
+      guide.id = 'preview-guide-' + guides.size;
+      for (const attr of ['d', 'pathLength', 'transform']) {
+        const value = path.getAttribute(attr);
+
+        if (value !== null) guide.setAttribute(attr, value);
+      }
+      guides.set(href, guide);
+    }
+
+    label.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
+    label.setAttribute('href', '#' + guide.id);
+  }
+}
+
 function textureElement(
   source: SVGGraphicsElement,
   transform: DOMMatrix,
   color: string,
   filled: boolean,
   style: CSSStyleDeclaration,
+  guides: Map<string, SVGPathElement>,
 ) {
   const copy = source.cloneNode(true) as SVGGraphicsElement;
 
@@ -64,6 +96,7 @@ function textureElement(
   }
 
   if (source.localName === 'text') {
+    copyTextGuides(copy, guides);
     copy.style.fontFamily = style.fontFamily;
     copy.style.fontSize = style.fontSize;
     copy.style.fontWeight = style.fontWeight;
@@ -92,6 +125,7 @@ export async function snapshot(signal: AbortSignal) {
   const art: Array<Blob | string> = [];
   const marks: Array<Blob | string> = [];
   const defs = new Map<string, string>();
+  const guides = new Map<string, SVGPathElement>();
   let printing = false;
   let preset: PresetName | undefined;
   let presetName = '';
@@ -101,9 +135,10 @@ export async function snapshot(signal: AbortSignal) {
   for (const layer of root.querySelectorAll(
     `g.layer${getCanvasLayerSelector()}:not([display="none"]):not([data-repeat="0"])`,
   )) {
+    if (!hasPreviewPower(layer)) continue;
+
     const config = presetNames[layer.getAttribute('data-configName') ?? ''];
-    const moduleId = Number(layer.getAttribute('data-module')) as LayerModuleType;
-    const print = config?.preset === 'printing' || fullColorModules.has(moduleId) || UVModules.has(moduleId);
+    const print = isPrintLayer(layer);
     const scoreLayer = layer.getAttribute('data-template-score') === '1';
     const name = getLayerGroupDisplayName(layer, layer.getAttribute('data-canvas-id') || 'c0');
     const color = layer.getAttribute('data-color') || '#333333';
@@ -173,7 +208,7 @@ export async function snapshot(signal: AbortSignal) {
 
       includeBounds(item, transform, bounds);
 
-      const xml = textureElement(item, transform, color, filled, style);
+      const xml = textureElement(item, transform, color, filled, style, guides);
 
       bytes += xml.length;
 
@@ -197,12 +232,14 @@ export async function snapshot(signal: AbortSignal) {
   const h = Math.max(4, height - y);
   const left = (x + width - w) / 2;
   const top = (y + height - h) / 2;
+  const guideDefs = Array.from(guides.values(), (guide) => serializer.serializeToString(guide));
   const makeTexture = (items: Array<Blob | string>, mask = false) => {
     // Eight samples per mm at normal sizes. The height field describes a soft bevel, not the color detail.
     const scale = Math.min(mask ? 0.8 : 4, (mask ? reliefLimit : textureLimit) / Math.max(w, h));
     const markup = [
       `<svg xmlns="${svgNS}" viewBox="${left} ${top} ${w} ${h}" width="${Math.ceil(w * scale)}" height="${Math.ceil(h * scale)}" preserveAspectRatio="none"><defs>`,
       ...defs.values(),
+      ...guideDefs,
       '</defs>',
       // Layer colors identify operations. Only bitmap pixels should encode grayscale depth.
       ...(mask

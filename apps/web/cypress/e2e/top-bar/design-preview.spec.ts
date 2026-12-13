@@ -5,15 +5,41 @@ describe('design and preview', () => {
         // Keep this test independent of discovery on the local network.
         win.localStorage.setItem('host', '127.0.0.1');
         win.localStorage.setItem('port', '1');
-        const prefs = JSON.parse(win.localStorage.getItem('beambox-preference') || '{}');
-
-        win.localStorage.setItem('beambox-preference', JSON.stringify({ ...prefs, 'svg-preprocessing': enabled }));
       },
+    });
+    // landingEditor restores the suite's explicit opt-out. Set the desired mode
+    // after the editor has subscribed, just as a preference change in another tab would.
+    cy.window().then((win) => {
+      const key = 'beambox-preference';
+      const prefs = JSON.parse(win.localStorage.getItem(key) || '{}');
+
+      win.localStorage.setItem(key, JSON.stringify({ ...prefs, 'svg-preprocessing': enabled }));
+      win.dispatchEvent(new win.StorageEvent('storage', { key }));
     });
     cy.document().then(function (doc) {
       if (!doc.createElement('canvas').getContext('webgl')) this.skip();
     });
   };
+
+  it('excludes zero-power laser layers in 3D and restores them when power is raised', () => {
+    openEditor();
+    cy.get('#svgcontent g.layer')
+      .first()
+      .then(($layer) => {
+        $layer[0].setAttribute('data-strength', '0.0');
+        $layer[0].insertAdjacentHTML('beforeend', '<rect id="power-mark" width="300" height="200" fill="#333" />');
+      });
+    cy.get('#topbar-path-preview').click();
+    cy.contains('No visible artwork on this canvas.').should('be.visible');
+    cy.get('#preview-thickness').should('not.exist');
+    cy.get('#topbar-design').click();
+    cy.get('#power-mark').closest('g.layer').should('have.attr', 'data-strength', '0.0');
+    cy.get('#power-mark').closest('g.layer').invoke('attr', 'data-strength', '0.1');
+    cy.get('#topbar-path-preview').click();
+    cy.get('#preview-thickness').should('be.enabled');
+    cy.get('#topbar-design').click();
+    cy.get('#power-mark').should('exist');
+  });
 
   it('shows reversible relief for filled artwork and skips a cut-only outline', () => {
     openEditor();

@@ -86,6 +86,26 @@ test('isolates playback and empty canvases while keeping the selected mode and c
   expect(getByText('Toolpath playback')).toBeVisible();
 });
 
+test('shows an empty 3D state for guides without suppressing Paths', () => {
+  const root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+  root.id = 'svgcontent';
+  root.innerHTML = '<g class="layer" data-strength="0.0"><path /></g>';
+  document.body.appendChild(root);
+  try {
+    const { getByRole, getByText, queryByText } = render(<Preview />);
+
+    expect(getByText('No visible artwork on this canvas.')).toBeVisible();
+    expect(queryByText('Local render')).toBeNull();
+    fireEvent.click(getByRole('button', { name: 'Paths' }));
+    expect(getByText('Toolpath playback')).toBeVisible();
+    fireEvent.click(getByRole('button', { name: '3D' }));
+    expect(getByText('No visible artwork on this canvas.')).toBeVisible();
+  } finally {
+    root.remove();
+  }
+});
+
 test('starts with the local model and releases the path view when switching back', async () => {
   const { findByText, getByRole, queryByText } = render(<Preview />);
 

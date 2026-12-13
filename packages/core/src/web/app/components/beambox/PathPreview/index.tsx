@@ -22,6 +22,7 @@ import ObjectPreview from './LazyObjectPreview';
 import type { Appearance } from './ObjectPreview/materials';
 import PathPreview from './PathPreview';
 import styles from './Preview.module.scss';
+import { hasPreviewPower } from './previewLayer';
 import { usePreviewMachine } from './previewMachine';
 import { useLocalPreview } from './useLocalPreview';
 import { usePreviewLabels } from './usePreviewLabels';
@@ -72,12 +73,23 @@ function Preview() {
   const [appearances] = useState(() => new Map<string, Appearance>());
   const multiple = canvases.length > 1 && !inner;
   const empty = useMemo(() => {
-    if (!multiple) return false;
+    if (inner || (mode !== '3d' && !multiple)) return false;
 
-    const layer = `#svgcontent g.layer${getCanvasLayerSelector(activeCanvasId)}:not([display="none"]):not([data-repeat="0"])`;
+    const root = document.getElementById('svgcontent');
 
-    return !document.querySelector(`${layer} :is(${dashShapes},image,text,use):not(defs *,symbol *,mask *,clipPath *)`);
-  }, [activeCanvasId, multiple]);
+    if (!root) return false;
+
+    const selector = `g.layer${getCanvasLayerSelector(activeCanvasId)}:not([display="none"]):not([data-repeat="0"])`;
+    const artwork = `:is(${dashShapes},image,text,use):not(defs *,symbol *,mask *,clipPath *)`;
+
+    for (const layer of root.querySelectorAll(selector)) {
+      if (mode === '3d' && !hasPreviewPower(layer)) continue;
+
+      if (layer.querySelector(artwork)) return false;
+    }
+
+    return true;
+  }, [activeCanvasId, inner, mode, multiple]);
 
   // A changed document may no longer have assemblable parts.
   if (mode !== requested) setMode(mode);

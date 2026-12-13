@@ -141,6 +141,7 @@ it('retains temporary selection members and distinguishes independent kit import
 
 it.each([
   'missing page',
+  'zero-power page',
   'duplicate page',
   'corrupt JSON',
   'moved hole',
@@ -153,6 +154,8 @@ it.each([
   const hole = front.querySelector('path')!;
 
   if (action === 'missing page') back.remove();
+
+  if (action === 'zero-power page') back.setAttribute('data-strength', '0');
 
   if (action === 'duplicate page') root.append(back.cloneNode(true));
 

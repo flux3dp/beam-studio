@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented locally on simon. Canvas navigation and acrylic checked in Chrome and Cypress Electron on 2026-12-13. Physical validation pending |
+| Status | Implemented locally on simon. Canvas navigation and acrylic checked in Chrome and Cypress Electron on 2026-12-13. Zero-power layer filtering verified in Chrome and Cypress Electron. Physical validation pending |
 | Author | Codex for Simon |
 | Created | 2026-12-12 |
 | Target product | Beam Studio desktop and web, non-phone editor |
@@ -33,6 +33,7 @@ Make the edit/inspect boundary visible. Reuse artwork coordinates and provide a 
 
 8. Open a multi-canvas drawing with different names, layer content and a blank canvas. Inside Preview, choose by name or step with the adjacent buttons. Keep the current preview mode, refresh the object or playback for the selected canvas, and cancel obsolete work. A blank canvas shows an empty state with navigation. Design resumes on the selected canvas without an undo step. Single-canvas and inner engraving workspaces keep their existing layout. Respect canvas locks during job preparation and transfer.
 9. Choose Acrylic in 3D. Orbit to see glossy reflections. Select a black or colored sample, then vary transparency from 0 to 100%. At maximum, show untinted clear stock with visible edges, reflections and background transmission. Keep engraving frosted white on every acrylic color with or without relief. Layer colors can temporarily override marks. Preserve the choices per canvas within this preview session. Returning to Design does not modify layer output settings.
+10. In Design, set a layer containing a large cut and a filled mark to 0% power. Enter 3D. With only this layer, show the existing empty canvas message. With a second powered layer, show only its material, dimensions, cuts, layers and relief. Text on that second layer must still follow the first layer’s path even after the guide is hidden. Return to Design, raise power above zero and reopen 3D to restore the original geometry. Assembly must omit zero-power parts and surface marks too.
 
 - Pause Paths in the first segment or exactly at a boundary. Send the remainder from the interpolated point, skipping zero-duration records. Reject unresolved targets. During a delayed GCode conversion, repeated presses and canvas switches stay blocked through completion or failure.
 
@@ -69,7 +70,15 @@ Paths below are relative to `packages/core/src/web/app/components/beambox/` unle
 - `PathPreview/PathPreview.spec.tsx` — the existing asynchronous preparation, stale response and send guard scenarios continue to exercise the class with simulated devices.
 - `.agents/skills/path-preview/SKILL.md` — keep routing and playback details current with the preview shell.
 
+- `PathPreview/index.tsx` — the editor keeps Paths eligibility, inner engraving and canvas navigation independent of the 3D power filter.
+- `PathPreview/ObjectPreview/snapshot.ts` — ObjectPreview still respects image restrictions, hidden elements, duplication through local references and the active canvas. Neither text layout nor layer visibility in Design may change.
+- `PathPreview/AssemblyLab/sources.ts` — catalogFor keeps source identity, canvas scope and existing rules for hidden kit sheets.
+- `PathPreview/AssemblyLab/recipeKit.ts` — collectSources still validates complete recipes and their geometry before using assembly poses.
+- `PathPreview/{index.spec.tsx,AssemblyLab/recipeKit.spec.ts}` and `apps/web/cypress/e2e/top-bar/design-preview.spec.ts` — preserve playback, recipe integrity and material coverage.
+
 ## Design
+
+Read explicit numeric zero from `data-strength` before walking laser geometry, picking stock or allocating textures. Missing or blank legacy values keep existing behavior. Print and UV modules use ink controls and may carry an unused power value. Resolve local text paths into geometry-only definitions on the detached texture so a reference provides layout without generating a separate cut. Keep the original layer order when assigning assembly identifiers. An incomplete kit falls back to its remaining eligible outlines.
 
 Use the existing ordered canvas registry and layer manager. Remount task and model work by stable canvas ID. Retain only small appearance values in the preview shell, never a previous canvas's GPU resources, camera result or job. Treat names as display text. Empty or muted canvases do not start an export. Use a separate preview navigation entry point while normal edit commands stay disabled. Fit the path view below the measured navigation height, including wrapped controls. On return to Design, keep the last displayed canvas.
 
@@ -107,6 +116,8 @@ Complex clipping paths, symbol instances and substituted fonts may differ from t
 
 ## Test plan
 
+For scenario 10 exercise decimal zero, missing power, ink modules, a mixed canvas, a partial kit, hidden text guides and restoration at positive power in unit tests and the editor.
+
 Exercise first, boundary and empty intervals in prepareTask and deferred conversion in PathPreview.
 
 Scenarios 8–9 use canvas manager and shell tests, material tests, browser interaction tests and rendered WebGL comparisons. Verify black, clear, partial tint, relief off, a contrasting layer color, switching in both directions, empty content and single-canvas regressions.
@@ -114,6 +125,10 @@ Scenarios 8–9 use canvas manager and shell tests, material tests, browser inte
 Map scenarios 1–2 to top bar, mode shell and path panel tests plus a desktop and web smoke run. Map 3–5 to geometry, coordinate, texture, material and contour fixtures. Map 6 to dense input, cancellation and repeated mode changes. Verify screenshots at narrow and desktop widths. Do not start a physical job.
 
 For scenario 7 use a synthetic height step, transparency and gradients in unit tests. Compare on/off captures at matching orbit and zoom in web and Electron. Check cancellation, return to Design and no switch for cut-only artwork.
+
+## Zero-power verification
+
+Chrome 159 verified an empty canvas at 0%, restoration at 0.1% and a mixed canvas. A powered text object referencing a 0% path retained identical bounds of 97.17 × 28.24 mm with the guide layer shown and hidden. Both texture passes retained 152,930 opaque pixels at 2048 × 596 and 23,051 at 778 × 226 in the mask (alpha above 127). The large reference rectangle was absent from both textures. The six Cypress Electron preview cases passed with local preview explicitly enabled or disabled after preference restoration. No job was sent.
 
 ## Verification on 2026-12-13
 

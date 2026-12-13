@@ -6,6 +6,7 @@ import { getGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 
 import { defaultTint, finishes, getFinish, tints } from '../ObjectPreview/materials';
 import type { Matrix, Outline } from '../ObjectPreview/types';
+import { hasPreviewPower } from '../previewLayer';
 
 import { readBoxKits } from './boxKit';
 import { readRecipeKits } from './recipeKit';
@@ -175,9 +176,9 @@ export async function collectSources(root: Element, canvasIds: string[], signal:
 
   const used = new Set<SVGGElement>();
   const enabled = (layer: SVGGElement) =>
-    !hidden(layer) && layer.getAttribute('data-repeat') !== '0' && Boolean(stockOf(layer));
+    hasPreviewPower(layer) && !hidden(layer) && layer.getAttribute('data-repeat') !== '0' && Boolean(stockOf(layer));
 
-  const recipes = await readRecipeKits(layers, canvasIds, async (path, layer) => {
+  const recipes = await readRecipeKits(layers.filter(hasPreviewPower), canvasIds, async (path, layer) => {
     if (!stockOf(layer) || layer.getAttribute('data-repeat') === '0') return null;
 
     const outlines: Outline[] = [];
@@ -208,7 +209,7 @@ export async function collectSources(root: Element, canvasIds: string[], signal:
     const groups = new Map<string, Source>();
     const atStart = sources.length;
 
-    for (const kit of readBoxKits(scope, canvasId)) {
+    for (const kit of readBoxKits(scope.filter(hasPreviewPower), canvasId)) {
       if (!kit.layers.some(enabled)) continue;
 
       kit.layers.forEach((layer) => used.add(layer));
