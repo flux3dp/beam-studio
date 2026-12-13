@@ -17,9 +17,9 @@ export const TabEvents = {
   CommitPendingBackups: 'commit-pending-backups',
   FocusTab: 'focus-tab',
   GetAllTabs: 'get-all-tabs',
+  GetPendingBackups: 'get-pending-backups',
   // renderer -> main (sync): an id for this run of the app, the same in every tab (tab ids start over at each launch)
   GetSessionId: 'get-session-id',
-  GetPendingBackups: 'get-pending-backups',
   GetTabId: 'get-tab-id',
   GlobalPreferenceChanged: 'global-preference-changed',
   ImportFileInTab: 'import-file-in-tab',
