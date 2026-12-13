@@ -93,25 +93,18 @@ export async function getSvgContentActualBBox(
         }
       }
 
-      if (bbox.width === 0 && bbox.height === 0) {
-        if (top !== -1 && left !== -1 && right !== -1 && bottom !== -1) {
-          bbox.x = left;
-          bbox.y = top + minY;
-          bbox.width = right - left;
-          bbox.height = bottom + minY - top;
-        }
-      } else {
-        if (top !== -1 && left !== -1 && right !== -1 && bottom !== -1) {
-          const newX = Math.min(bbox.x, left);
-          const newY = Math.min(bbox.y, top + minY);
-          const newWidth = Math.max(bbox.x + bbox.width, right) - newX;
-          const newHeight = Math.max(bbox.y + bbox.height, bottom + minY) - newY;
+      if (top !== -1) {
+        // Pixel indices denote the start of a cell. The workarea origin translates both Y edges.
+        const empty = bbox.width === 0 && bbox.height === 0;
+        const x = empty ? left : Math.min(bbox.x, left);
+        const y = empty ? top + minY : Math.min(bbox.y, top + minY);
+        const xEnd = empty ? right + 1 : Math.max(bbox.x + bbox.width, right + 1);
+        const yEnd = empty ? bottom + 1 + minY : Math.max(bbox.y + bbox.height, bottom + 1 + minY);
 
-          bbox.x = newX;
-          bbox.y = newY;
-          bbox.width = newWidth;
-          bbox.height = newHeight;
-        }
+        bbox.x = x;
+        bbox.y = y;
+        bbox.width = xEnd - x;
+        bbox.height = yEnd - y;
       }
     }
   }

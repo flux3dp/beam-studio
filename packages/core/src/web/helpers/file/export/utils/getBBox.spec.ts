@@ -8,6 +8,7 @@ import { applyCanvasMask, getAppliedCanvasMask } from '@core/app/svgedit/canvase
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 
+import workareaManager from '@core/app/svgedit/workarea';
 import { getSvgContentActualBBox } from './getBBox';
 
 describe('passthrough measurement', () => {
@@ -76,5 +77,34 @@ describe('passthrough measurement', () => {
     await expect(getSvgContentActualBBox(true, 'c0')).rejects.toThrow('serialization failed');
     expect(symbolMaker.switchImageSymbolForAll).toHaveBeenLastCalledWith(true);
     expect(svgStringToCanvas).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    { expected: { height: 1, width: 1, x: 3, y: -5 }, other: { height: 0, width: 0, x: 0, y: 0 } },
+    { expected: { height: 4, width: 3, x: 1, y: -8 }, other: { height: 2, width: 1, x: 1, y: -8 } },
+  ])('preserves the extent of the last occupied pixel in a top expansion with $other', async ({ expected, other }) => {
+    const content = document.querySelector<SVGSVGElement>('#svgcontent')!;
+    const pixels = new Uint8ClampedArray(20 * 20 * 4);
+
+    pixels[(5 * 20 + 3) * 4 + 3] = 255;
+
+    const canvas = document.createElement('canvas');
+
+    canvas.width = 20;
+    canvas.height = 20;
+    jest
+      .spyOn(canvas.getContext('2d')!, 'getImageData')
+      .mockReturnValue({ data: pixels, height: 20, width: 20 } as ImageData);
+    content.getBBox = () => ({ ...other }) as DOMRect;
+    jest.mocked(svgStringToCanvas).mockResolvedValueOnce(canvas);
+
+    const originalY = workareaManager.minY;
+
+    try {
+      workareaManager.minY = -10;
+      expect(await getSvgContentActualBBox(false, 'c0')).toMatchObject(expected);
+    } finally {
+      workareaManager.minY = originalY;
+    }
   });
 });
