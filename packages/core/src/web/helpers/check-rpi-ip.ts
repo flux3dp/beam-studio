@@ -10,10 +10,12 @@ const checkRpiIp = async (): Promise<null | string> => {
       }
     }
   } catch (e) {
-    if (e.toString().includes('ENOTFOUND')) {
+    const message = e instanceof Error ? e.toString() : typeof e === 'string' ? e : 'Unknown error';
+
+    if (message.includes('ENOTFOUND')) {
       console.log('DNS server not found raspberrypi.local');
     } else {
-      console.log(`Error when dns looking up raspberrypi:\n${e}`);
+      console.log(`Error when dns looking up raspberrypi:\n${message}`);
     }
   }
 

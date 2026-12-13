@@ -34,6 +34,13 @@ describe('test check-rpi-ip', () => {
     expect(mockDnsLookUpAll).toHaveBeenLastCalledWith('raspberrypi.local');
   });
 
+  it.each([null, undefined, Symbol('transport')])('handles a non-Error DNS rejection (%s)', async (reason) => {
+    mockDnsLookUpAll.mockRejectedValue(reason);
+
+    await expect(checkRpiIp()).resolves.toBeNull();
+    expect(mockConsoleLog).toHaveBeenCalledTimes(1);
+  });
+
   it('should return null when error occur', async () => {
     mockDnsLookUpAll.mockRejectedValue(new Error('ENOTFOUND'));
 
