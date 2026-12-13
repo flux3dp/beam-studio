@@ -7,7 +7,7 @@ import type { ClipboardElement } from '@core/interfaces/Clipboard';
 import { useClipboardStore } from '../useClipboardStore';
 
 import { MemoryClipboard } from './MemoryClipboard';
-import { NativeClipboard } from './NativeClipboard';
+import { checkNativeClipboardSupport, NativeClipboard } from './NativeClipboard';
 
 const mockUuid = jest.fn();
 
@@ -66,6 +66,80 @@ const createProjectionRect = (id: string) => {
 
   return rect;
 };
+
+describe('native clipboard support', () => {
+  const originalPermissions = Object.getOwnPropertyDescriptor(navigator, 'permissions');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.spyOn(document, 'hasFocus').mockReturnValue(true);
+    Object.defineProperty(navigator, 'permissions', {
+      configurable: true,
+      value: { query: jest.fn().mockResolvedValue({ state: 'prompt' }) },
+    });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+
+    if (originalPermissions) Object.defineProperty(navigator, 'permissions', originalPermissions);
+    else Reflect.deleteProperty(navigator, 'permissions');
+  });
+
+  it('never replaces image or rich clipboard formats with a text probe on startup', async () => {
+    // An image-only clipboard has an empty text representation. Writing that back would erase it.
+    clipboardText = '';
+
+    await expect(checkNativeClipboardSupport()).resolves.toBe(true);
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  it('does not restore stale text over a newer external copy', async () => {
+    jest.mocked(navigator.permissions.query).mockRejectedValue(new TypeError('unrecognized permission'));
+    jest.mocked(navigator.clipboard.readText).mockImplementationOnce(async () => {
+      clipboardText = 'copied in another application';
+
+      return 'older text';
+    });
+
+    await expect(checkNativeClipboardSupport()).resolves.toBe(true);
+    expect(clipboardText).toBe('copied in another application');
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  it('waits for focus in a preloaded tab and never tests a write when focus arrives', async () => {
+    jest.mocked(document.hasFocus).mockReturnValue(false);
+
+    const focus = jest.spyOn(window, 'addEventListener');
+    const result = checkNativeClipboardSupport();
+
+    // Resolve both asynchronous permission queries.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(focus).toHaveBeenCalledWith('focus', expect.any(Function), { once: true });
+    expect(navigator.clipboard.readText).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event('focus'));
+    await expect(result).resolves.toBe(true);
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  it('falls back to memory on denied reads without attempting any writes', async () => {
+    jest.mocked(navigator.clipboard.readText).mockRejectedValueOnce(new Error('no clipboard access'));
+
+    await expect(checkNativeClipboardSupport()).resolves.toBe(false);
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['denied', false],
+    ['granted', true],
+  ] as const)('respects explicit %s permissions without touching clipboard content', async (state, supported) => {
+    jest.mocked(navigator.permissions.query).mockResolvedValue({ state } as PermissionStatus);
+
+    await expect(checkNativeClipboardSupport()).resolves.toBe(supported);
+    expect(navigator.clipboard.readText).not.toHaveBeenCalled();
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+});
 
 describe('NativeClipboard', () => {
   beforeEach(() => {
@@ -318,7 +392,7 @@ describe('NativeClipboard', () => {
     await clipboard.copyElements([createProjectionRect('svg_5')]);
 
     // another tab copied a different 3D object whose rect happens to be svg_5 there too
-    const otherTabData = { ...JSON.parse(clipboardText.substring(8)), id: 'data-of-other-tab', source: '2' };
+    const otherTabData = { ...(await clipboard.getRawData()), id: 'data-of-other-tab', source: '2' };
 
     clipboardText = `BX clip:${JSON.stringify(otherTabData)}`;
 
@@ -337,7 +411,7 @@ describe('NativeClipboard', () => {
 
     expect(clipboard.getStlFromClipboard(firstPaste.id)).toBe(mockObjects.svg_5);
 
-    clipboardText = `BX clip:${JSON.stringify({ ...JSON.parse(clipboardText.substring(8)), id: 'other' })}`;
+    clipboardText = `BX clip:${JSON.stringify({ ...(await clipboard.getRawData()), id: 'other' })}`;
     await clipboard.getData();
 
     expect(clipboard.getStlFromClipboard(firstPaste.id)).toBeUndefined();

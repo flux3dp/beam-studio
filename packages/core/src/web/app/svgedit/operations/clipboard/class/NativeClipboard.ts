@@ -289,29 +289,18 @@ const checkNativeClipboardByPermissions = async (): Promise<boolean | undefined>
   }
 };
 
-const checkNativeClipboardByReadWrite = async (): Promise<boolean> => {
+// A text round trip erases images, files and rich text. It can also restore stale text over
+// another app's copy. Only an explicit user operation may write to the system clipboard.
+const checkNativeClipboardRead = async (): Promise<boolean> => {
   if (!document.hasFocus()) {
-    console.log('not focused, wait for 1000ms');
-    // If the document is not focused, we cannot access the clipboard
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    return checkNativeClipboardByReadWrite();
+    await new Promise<void>((resolve) => window.addEventListener('focus', () => resolve(), { once: true }));
   }
 
   try {
-    const origClipboard = await navigator.clipboard.readText();
+    await navigator.clipboard.readText();
 
-    await navigator.clipboard.writeText('BX Clipboard test');
-
-    const clipboardData = await navigator.clipboard.readText();
-    const res = clipboardData.startsWith('BX Clipboard test');
-
-    await navigator.clipboard.writeText(origClipboard);
-
-    return res;
-  } catch (err) {
-    console.log('Failed to access native clipboard.', err);
-
+    return true;
+  } catch {
     return false;
   }
 };
@@ -325,9 +314,13 @@ export const checkNativeClipboardSupport = async (): Promise<boolean> => {
     return false;
   }
 
+  if (typeof navigator.clipboard?.readText !== 'function' || typeof navigator.clipboard.writeText !== 'function') {
+    return false;
+  }
+
   const permissionResult = await checkNativeClipboardByPermissions();
 
   if (permissionResult !== undefined) return permissionResult;
 
-  return checkNativeClipboardByReadWrite();
+  return checkNativeClipboardRead();
 };

@@ -59,6 +59,8 @@ Use an asymmetric color PNG with transparency and recognizable corners, plus a s
 | A13 | Paste a group missing a bitmap reference into a document with a matching ID. Prepare a job missing its bitmap symbol. | Paste warns and makes no changes. Job preparation fails for an unresolved active placement even if no symbols remain. Same-document layer clones can reuse live definitions. |
 | A14 | Duplicate a mirrored photo in a full-color printing layer, leave a mono copy on a hidden layer and preview twice. Cancel or fail the second layer during color separation. Repeat with the layer menu's permanent split, then undo and redo. | A temporary split restores original layers, order, selection and all referenced definitions on completion or failure. Repeated previews resolve the same pixels and placement transforms. Temporary splits add no undo steps. A permanent split still uses one undo step. |
 | A15 | Prepare a single-color print layer with paths and a shared photo. Repeat with an unresolved placement or failed raster decode while a second layer renders. | The job keeps the shared photo separate from the converted paths. Failure rejects preparation, restores all original elements in order and releases temporary image URLs. |
+| A16 | Prepare a preview with two text objects, a clipped group and bitmaps. Cancel font substitution on the second text. Repeat with a failed thumbnail or clip conversion, including contour framing with a photo projection. | Stop before upload or writing a partial SVG. Restore editable text, variable fields, photos, bitmaps, symbols and clips in reverse order, then allow a retry. If cleanup itself fails, attempt every remaining restoration and preserve the preparation error. |
+| A17 | Simulate an SVG image decode or canvas drawing failure during print rasterization. | The render rejects so the caller can unwind its live changes. A valid image still draws once at the requested size. |
 
 ## 5. Must not change
 
@@ -72,6 +74,7 @@ These are shared integration points. Each line identifies the callers and their 
 | Same | `actions/circularArray.ts` — keep the source and independently positioned copies. |
 | `app/svgedit/operations/clipboard/class/Clipboard.ts` copy | `actions/copy.ts` — layer routing and the clipboard write signal. |
 | Same | `actions/cut.ts` — removal occurs only after capturing the selection. |
+| `class/NativeClipboard.ts` support check | `operations/clipboard/singleton.ts` — detect access without writing a probe. An image, file or formatted text copied in another app must survive launch, tab preload and focus. |
 | `class/NativeClipboard.ts` write and read | `Clipboard.copyElements` — keep the BX clip payload, reset the signature and include portable original data. |
 | Same | `actions/paste.ts` — fresh IDs and same-tab-only STL mesh association. |
 | `actions/paste.ts` | `actions/clone.ts` — duplicate offset, Alt-drag command nesting and selected results. |
@@ -135,6 +138,30 @@ These are shared integration points. Each line identifies the callers and their 
 | `helpers/image-data.ts` | Existing import, editing and display callers — retain completion callbacks, EXIF handling, CMYK and existing grayscale math. |
 | Same | `helpers/image/updateImagesResolution.ts` — image read and decode failures must reject preparation without hanging or retaining temporary data. |
 | `app/actions/beambox/export-funcs.ts` | Legacy job, preview and file wrapping — restore text, symbols, resolution and temporary layers after a failed preparation. |
+| Same | Beam Easy — keep the wrapped file shape on success and return no scene on cancellation. |
+| `app/actions/beambox/export/generate-thumbnail.ts` | `app/actions/beambox/export-funcs.ts` — keep the crop preference and both thumbnail URLs. Reject decode and encoding failures. |
+| Same | `app/actions/beambox/export-funcs-swiftray.ts` — preserve 3D preview and the existing 2D fallback. |
+| `helpers/file/export/utils/getBBox.ts` | `app/actions/beambox/export/generate-thumbnail.ts` — restore original passthrough visibility even when measurement fails. |
+| Same | `helpers/file/export/utils/beam.ts` — measure the first canvas without changing which one is active. |
+| Same | `helpers/job-origin.ts` — retain active canvas bounds and leave existing temporary symbol state intact. |
+| `helpers/image/svgStringToCanvas.ts` | `helpers/file/export/handlers/export.ts` — preserve PNG and JPEG dimensions and dismiss progress on failure. |
+| Same | `helpers/file/export/utils/getBBox.ts` — measure the passthrough raster at workarea resolution. |
+| Same | `helpers/file/export/utils/beam.ts` — keep file-cover scaling and return the PNG canvas. |
+| Same | `helpers/layer/layerToImage.ts` — render RGB and CMYK layers separately and propagate failed renders to the cleanup logic. |
+| Same | `helpers/layer/layersToA4Base64.ts` — keep the UV page dimensions. |
+| Same | `helpers/device/framing.ts` — keep framing image bounds and compositing. |
+| Same | `app/svgedit/canvasBackground.ts` — retain the mask size and alpha. |
+| Same | `app/components/dialogs/CurveEngraving/getCanvasImage.ts` — retain crop dimensions for ImageBitmap creation. |
+| Same | `app/components/dialogs/autoFit/AlignModal/KonvaImage.tsx` — preserve preview padding. |
+| Same | `app/components/pass-through/canvasManager.ts` — keep the downscaled reference image. |
+| Same | `app/components/dialogs/PrintAndCut/utils/exportPdf.ts` — preserve PDF dimensions and variable-text cleanup. |
+| Same | `app/components/dialogs/PrintAndCut/utils/computeContourPathD.ts` — preserve contour input size and cleanup on rejected renders. |
+| `helpers/path/convertToPath.ts` | `app/actions/beambox/export-funcs.ts` — keep the reversible batch and the unsupported-font warning. |
+| Same | `app/actions/beambox/export-funcs-swiftray.ts` — retain per-character outlines for hull framing. |
+| Same | `helpers/file/export/handlers/export.ts` — restore text before variable fields, including on cancellation. |
+| `helpers/file/export/handlers/export.ts` | `app/actions/beambox/menuActions.ts` — preserve active-canvas SVG units, file dialog cancellation and protected artwork filtering. |
+| `helpers/layer/convertClipPath.ts` | Swiftray export — restore live originals on failure and keep detached job clipping isolated. |
+| Same | Promark framing — restore clipped elements before reverting bitmap and photo placeholders. |
 | `helpers/image/updateImagesResolution.ts` | `app/actions/beambox/export-funcs.ts` — preserve temporary resolution and restoration for job and wrapped thumbnail exports. |
 | Same | `app/actions/beambox/export-funcs-swiftray.ts` — printing, clipping, point clouds and cleanup still run in order. |
 | `helpers/layer/annotatePrintingColor.ts` | `app/actions/beambox/export-funcs.ts` — annotate only single-color 4C layers for export, then revert. |
@@ -142,6 +169,7 @@ These are shared integration points. Each line identifies the callers and their 
 | `helpers/layer/convertShapeToBitmap.ts` | `app/actions/beambox/export-funcs.ts` — rasterize only the vector content of the designated printing layers. |
 | Same | `app/actions/beambox/export-funcs-swiftray.ts` — each existing bitmap stays separate and is processed once. |
 | `app/actions/beambox/export-funcs-swiftray.ts` | `app/actions/beambox/export-funcs.ts` — keep ordinary clip handling, phase-correct dashed clipping and rendering of each clipped bitmap. |
+| Same | `helpers/device/framing.ts` — return no contour on cancellation and preserve the existing hull/contour routing. |
 | Same | `helpers/device/framing.ts` — preserve the existing framing task path. |
 | Same | `app/components/beambox/PathPreview/PathPreview.tsx` — retain the DPI mapping. |
 | `helpers/layer/layerToImage.ts` | Full-color split and shape conversion — preserve CMYK and shapes-only behavior. |
@@ -226,6 +254,7 @@ The source and an array preview can be referenced by earlier undo commands. Repl
 | Criteria | Automated or manual check |
 | --- | --- |
 | A1–A4 | Jest snapshot and installation tests plus Cypress Duplicate, paste, group, layer, array preview and multi-canvas exercises. Check counts and ID resolution after every undo/redo cycle. |
+| A2 | With inconclusive clipboard permissions, start the editor with an image and HTML on the clipboard. No test write may occur. Change the external clipboard during the permission check and verify that the newer copy survives. A deliberate Copy may now write once. |
 | A2, A10 | Native clipboard Jest tests with a reconstructed destination and an expired source. Exercise colliding local IDs, repeated paste and the STL tests. |
 | A5–A6 | Jest geometry and materialization tests, image options, image editor and warp tests. Browser checks for resizing, edit cancellation and a committed edit followed by undo and redo. |
 | A7–A8 | Round-trip normal and background saves, count visible placements and original blocks. Delete the last use, serialize and undo. Inspect the sanitized SVG after reopening. |
@@ -234,6 +263,8 @@ The source and an array preview can be referenced by earlier undo commands. Repl
 | A14 | Run `helpers/layer/full-color/splitFullColorLayer.spec.ts` with real layer removal and history commands. Check repeated temporary separation, failure during a later layer and manual undo and redo. |
 | A15 | Run `helpers/layer/convertShapeToBitmap.spec.ts` for mixed paths, concurrent layer failures, repeated cleanup and intact bitmap references. |
 | A10 | Re-run selection, symbol-related, layer, clipboard and image regression suites in band. Inspect type checking and lint results separately from existing worktree changes. |
+| A16 | Run the export-funcs, export-funcs-swiftray, generate-thumbnail, convertToPath, convertClipPath and SVG export handler specs. Check object identity, cleanup order, progress dismissal, original error propagation and that cancellation produces no file. |
+| A17 | Run svgStringToCanvas, convertShapeToBitmap and splitFullColorLayer specs with failed and successful image events. |
 
 On 2026-12-12, the targeted core Jest run with `--runInBand` passed all 515 tests in 42 suites, including 66 snapshots. Coverage included the bitmap model and job preparation, clipboard and history commands, layer and canvas operations, selection and array previews, image tools, warp, thumbnails and the legacy exporter.
 
