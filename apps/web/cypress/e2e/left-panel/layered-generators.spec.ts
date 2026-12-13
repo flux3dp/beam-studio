@@ -82,7 +82,7 @@ describe('Layered generators', () => {
     inspect(5);
   });
 
-  it('guides a custom subject using shape and depth without submitting an image request', () => {
+  it('guides a custom subject using depth without submitting an image request', () => {
     cy.intercept('POST', '**/api/ai-image/text-to-image', () => {
       throw new Error('Editing a brief should not start a paid job');
     });
@@ -92,7 +92,7 @@ describe('Layered generators', () => {
     cy.get('#layered-subject').type('山中的一座小屋');
     cy.contains('#layered-form button', 'Eagle').click();
     cy.contains('summary', 'Full prompt').click();
-    cy.get('#layered-prompt').invoke('val').should('contain', '山中的一座小屋').and('contain', 'middle third');
+    cy.get('#layered-prompt').invoke('val').should('contain', '山中的一座小屋').and('not.contain', 'winged');
     cy.get('#layered-count').contains('3').click();
     cy.get('#layered-prompt').invoke('val').should('contain', '3 flat fills');
     cy.get('#layered-prompt').clear().type('custom silhouette');

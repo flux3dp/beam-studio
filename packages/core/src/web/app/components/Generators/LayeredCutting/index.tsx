@@ -107,7 +107,7 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
     brief.drafts[brief.theme] ??
     (brief.theme < 0 && !brief.subject.trim()
       ? ''
-      : promptFor(brief.theme, form.layers, brief.theme < 0 ? brief.subject : '', form.frame));
+      : promptFor(brief.theme, form.layers, brief.theme < 0 ? brief.subject : ''));
   const [tab, setTab] = useState<Tab>('art');
   const [mode, setMode] = useState('stack');
   const [selected, setSelected] = useState(0);

@@ -2,7 +2,6 @@ import type { GenerationRequest } from '@core/helpers/api/ai-image';
 
 import { DEFAULT_STYLE } from '../../AiGenerate/constants';
 
-import type { Frame } from './frames';
 import { sceneOrder } from './tones';
 
 const themes = [
@@ -27,13 +26,13 @@ const themes = [
     ],
   },
   {
-    name: 'a hill town at dusk',
+    name: 'a hillside village at dusk, close view of three adjoining houses with bold gable roofs and a central bell tower',
     planes: [
-      'distant ridge with a low half sun fused into the hill',
-      'a second hill sloping down from the left',
-      'a row of broad stepped rooftops on a shared hillside',
-      'a tall bell tower with one large arched opening rising from a cluster of houses on the right',
-      'foreground bridge with a single broad arch and two cypresses rooted on the left bank',
+      'distant mountains with a half sun merged into the left ridge',
+      'a smooth distant hill behind the village',
+      'sloping hillside rising on the right',
+      'a compact row of three large adjoining houses at different heights and a central steeple with one broad arched opening. Roofs, walls and the rolling hillside form a single solid silhouette',
+      'a low foreground ridge sweeping up from the lower left corner',
     ],
   },
 ];
@@ -50,14 +49,7 @@ const grays = [
 
 // Beam's customize endpoint accepts one description. Keep production directions
 // separate from the maker's subject until composing that visible description.
-export function compositionGuide(count: number, frame: Frame): string {
-  const framing = {
-    bear: 'Keep the focal shape in the middle of the wide central band. Let simple scenery extend to both sides and below. The bear outline is cut separately. Do not draw it.',
-    eagle:
-      'Center the focal shape in the middle third. Continue the scene horizontally left and right with broad shapes. Keep the corners empty of important details. The winged outline is cut separately. Do not draw it.',
-    rectangle: '',
-    rounded: 'Keep all important details away from the corners. The rounded outer border will be cut separately.',
-  };
+function compositionGuide(count: number): string {
   const depths = [
     'Make the subject one continuous black silhouette anchored to the bottom on white.',
     'Use a gray background silhouette and one black focal silhouette with a wide base.',
@@ -66,10 +58,11 @@ export function compositionGuide(count: number, frame: Frame): string {
     'Use a distant silhouette, two overlapping middle grounds, a bold focal subject and a sweeping black foreground.',
   ];
 
-  return [depths[count - 2], framing[frame]].filter(Boolean).join(' ');
+  return depths[count - 2];
 }
 
-export function promptFor(theme: number, count: number, subject = '', frame: Frame = 'rectangle'): string {
+// Never send frame names or geometry. Those are local cut decisions, independent of the illustration.
+export function promptFor(theme: number, count: number, subject = ''): string {
   const tones = Array.from({ length: count }, (_, i) => {
     const channel = Math.round(255 * (1 - i / (count - 1)))
       .toString(16)
@@ -79,10 +72,9 @@ export function promptFor(theme: number, count: number, subject = '', frame: Fra
   });
   const { name, planes } = themes[theme] ?? themes[0];
   const custom = subject.trim();
-  const layout =
-    custom || frame !== 'rectangle'
-      ? compositionGuide(count, frame)
-      : sceneOrder[count].map((i, k) => `${grays[count][k]} ${planes[i]}.`).join(' ');
+  const layout = custom
+    ? compositionGuide(count)
+    : sceneOrder[count].map((i, k) => `${grays[count][k]} ${planes[i]}.`).join(' ');
 
   return [
     `Minimalist vector poster of ${custom || name}. Full bleed square, straight-on.`,

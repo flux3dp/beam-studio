@@ -132,21 +132,22 @@ describe('Layered cutting sheets', () => {
     },
   );
 
-  test.each(['rectangle', 'rounded', 'eagle', 'bear'] as const)(
-    'guides a freeform drawing within a %s outline',
-    (frame) => {
-      const subject = '月光下的小島';
-      const prompt = promptFor(-1, 5, subject, frame);
+  test.each([2, 3, 4, 5, 6])('retains the village brief and excludes local shape metadata at %i sheets', (count) => {
+    const prompt = promptFor(2, count);
 
-      expect(prompt).toContain(subject);
-      expect(prompt).toContain('5 flat fills');
-      expect(prompt).not.toMatch(/lighthouse|fern garden|bell tower/);
+    expect(prompt).toMatch(/village.*houses.*bell tower.*steeple/);
+    expect(prompt).not.toMatch(/bear|eagle|winged|separately/i);
+    expect(imageRequest(prompt).prompt_data.inputs.description).toBe(prompt);
+  });
 
-      if (frame !== 'rectangle') expect(prompt).toContain('separately');
+  test('retains animals when the maker explicitly requests them in a freeform subject', () => {
+    const subject = '月光下的小島 with a bear and an eagle';
+    const prompt = promptFor(-1, 5, subject);
 
-      expect(imageRequest(prompt).prompt_data.inputs.description).toBe(prompt);
-    },
-  );
+    expect(prompt).toContain(subject);
+    expect(prompt).toContain('5 flat fills');
+    expect(prompt).not.toMatch(/lighthouse|fern garden|bell tower/);
+  });
 
   test('sends exactly the edited prompt and one image request, without inherited style or image inputs', () => {
     const text = promptFor(1, 4);
