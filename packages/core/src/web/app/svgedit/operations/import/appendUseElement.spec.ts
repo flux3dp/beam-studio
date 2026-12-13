@@ -16,10 +16,9 @@ jest.mock('@core/helpers/svg-editor-helper', () => {
       }),
   };
 });
-jest.mock('@core/helpers/layer/layer-config-helper', () => ({
-  getData: (group: Element) => Number(group.getAttribute('data-module') || 15),
-  writeDataLayer: jest.fn(),
-}));
+jest.mock('@core/helpers/layer/full-color/toggleFullColorLayer', () => jest.fn());
+jest.mock('@core/helpers/presets/preset-helper', () => ({ getAllPresets: jest.fn(), getDefaultPreset: jest.fn() }));
+jest.unmock('@core/helpers/layer/layer-config-helper');
 jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({ getDefaultModule: () => 15 }));
 
 const mockCreateLayer = jest.fn((name: string, { parentCmd }: any) => {
@@ -34,6 +33,7 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
 }));
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 
 import appendUseElement from './appendUseElement';
@@ -66,7 +66,52 @@ const makeSymbol = (): SVGSymbolElement => {
 };
 
 describe('appendUseElement on a multi-canvas document', () => {
-  beforeEach(() => mockCreateLayer.mockClear());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useDocumentStore.setState({ workarea: 'fbb1b' });
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  test.each([
+    ['Draw#P15S30', '15', '30'],
+    ['Draw#P0S20', '0', '20'],
+    ['Draw#s21.23p18.56', '18.6', '21.2'],
+    ['Draw#P-4S0', '0', '0.5'],
+    ['Draw#P130S301', '100', '300'],
+    ['Draw#S40', null, '40'],
+    ['Draw#P25', '25', null],
+  ])('sets the source parameters for %s on the new layer', (layerName, power, speed) => {
+    setUp();
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const { element } = appendUseElement(makeSymbol(), { layerName, type: 'layer' })!;
+    const layer = element.closest('g.layer')!;
+
+    expect(layer.getAttribute('data-strength')).toBe(power);
+    expect(layer.getAttribute('data-speed')).toBe(speed);
+  });
+
+  test('additional parts and later imports preserve the current settings of a named layer', () => {
+    setUp();
+    jest.spyOn(console, 'warn').mockImplementation(() => {});
+
+    const options = { layerName: 'Draw#P15S30', layerNames: new Map<string, string>(), type: 'layer' } as const;
+    const first = appendUseElement(makeSymbol(), options)!;
+    const layer = first.element.closest('g.layer')!;
+
+    layer.setAttribute('data-strength', '0');
+    layer.setAttribute('data-speed', '45');
+
+    const second = appendUseElement(makeSymbol(), options)!;
+    const third = appendUseElement(makeSymbol(), { ...options, layerNames: new Map() })!;
+
+    expect(mockCreateLayer).toHaveBeenCalledTimes(1);
+    expect(second.element.closest('g.layer')).toBe(layer);
+    expect(third.element.closest('g.layer')).toBe(layer);
+    expect(layer.getAttribute('data-strength')).toBe('0');
+    expect(layer.getAttribute('data-speed')).toBe('45');
+  });
 
   test('a layer name another canvas uses gets its own layer here, and every part of the import goes into it', () => {
     setUp();

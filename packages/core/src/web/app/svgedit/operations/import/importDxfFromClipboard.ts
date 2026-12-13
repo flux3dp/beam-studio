@@ -36,7 +36,7 @@ export const importDxfFromText = async (text: string): Promise<boolean> => {
   importing = true;
 
   try {
-    const result = await importDxf(new Blob([text], { type: 'application/dxf' }), { silent: true });
+    const result = await importDxf(text, { silent: true });
 
     return result !== 'failed';
   } catch (error) {

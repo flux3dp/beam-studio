@@ -114,7 +114,7 @@ const appendUseElement = (
 
           if (!Number.isNaN(parsePower)) {
             parsePower = Math.round(parsePower * 10) / 10;
-            parsePower = Math.max(100, 0);
+            parsePower = Math.max(Math.min(parsePower, 100), 0);
             writeDataLayer(newLayer, 'power', parsePower);
           }
 

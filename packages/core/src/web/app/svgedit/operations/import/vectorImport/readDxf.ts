@@ -93,19 +93,41 @@ function normalizeGroups(text: string) {
   return { codePage, text: lines.join('\n'), version };
 }
 
-export async function readDxf(file: Blob) {
-  const bytes = await readBytes(file);
+const tryDecode = (bytes: Uint8Array, encoding: string): string | undefined => {
+  try {
+    return new TextDecoder(encoding, { fatal: true }).decode(bytes);
+  } catch {
+    // Unsupported code page or invalid bytes. A literal U+FFFD is valid Unicode.
+    return undefined;
+  }
+};
 
-  // Clipboard pastes are already UTF-8, even when the original drawing declared a legacy page.
-  const text = new TextDecoder().decode(bytes);
-  const result = normalizeGroups(text);
+export async function readDxf(source: Blob | string) {
+  // Clipboard text has already been decoded, regardless of the original drawing's code page.
+  if (typeof source === 'string') return normalizeGroups(source);
 
-  if (!text.includes('\uFFFD')) return result;
+  const bytes = await readBytes(source);
+  const utf8 = tryDecode(bytes, 'utf-8');
+  // On failure only the ASCII header fields of the replacement-decoded copy are usable.
+  const result = normalizeGroups(utf8 ?? new TextDecoder().decode(bytes));
+  const hasUtf8Bom = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf;
 
-  if (result.version && Number(result.version.slice(2)) >= 1021) throw new Error('Invalid UTF-8 DXF');
+  if (hasUtf8Bom || (result.version && Number(result.version.slice(2)) >= 1021)) {
+    if (utf8 === undefined) throw new Error('Invalid UTF-8 DXF');
+
+    return result;
+  }
+
+  // A declared legacy page takes precedence for non-ASCII bytes, even if both decoders succeed.
+  if (utf8 !== undefined && (!result.codePage || utf8.length === bytes.length)) return result;
 
   const page = result.codePage || 'ANSI_1252';
   const encoding = codePages[page] ?? page.replace(/^ANSI_/, 'windows-');
+  const legacy = tryDecode(bytes, encoding);
 
-  return normalizeGroups(new TextDecoder(encoding, { fatal: true }).decode(bytes));
+  if (legacy !== undefined) return normalizeGroups(legacy);
+
+  if (utf8 !== undefined) return result;
+
+  throw new Error(`Invalid DXF encoding: ${page}`);
 }

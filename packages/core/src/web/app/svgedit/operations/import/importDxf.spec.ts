@@ -80,6 +80,7 @@ jest.mock('@core/app/svgedit/utils/getBBox', () => ({ getBBox: () => ({ height: 
 jest.mock('@core/app/svgedit/utils/href', () => ({ setHref: jest.fn() }));
 
 import importDxf from './importDxf';
+import { importDxfFromText } from './importDxfFromClipboard';
 
 const makeDxfBlob = () => new Blob(['0\nSECTION\n2\nENTITIES\n0\nLINE\n0\nENDSEC\n0\nEOF\n']);
 
@@ -97,6 +98,8 @@ describe('test importDxf', () => {
     mockReadAlertConfig.mockReturnValue(true);
     mockToSVG.mockReturnValue({ bbox: { height: 10, width: 20 }, outputLayers: { Cut: convertedLayer } });
   });
+
+  afterEach(() => jest.restoreAllMocks());
 
   it.each([1, 2, 4, 5, 6, undefined])(
     'hands $INSUNITS %s and the measured drawing to the unit dialog, then converts at its factor',
@@ -241,6 +244,11 @@ describe('test importDxf', () => {
 
     const header = (version: string) =>
       `0\nSECTION\n2\nHEADER\n9\n$ACADVER\n1\n${version}\n9\n$DWGCODEPAGE\n3\nANSI_950\n9\n$INSUNITS\n70\n1\n0\nENDSEC\n`;
+    const layerDrawing = (prefix: string, ...layer: Array<string | Uint8Array<ArrayBuffer>>) => {
+      const [before, after] = LINE_2_BY_1.replace('8\n0\n', '8\n@\n').split('@');
+
+      return new Blob([prefix, before, ...layer, after]);
+    };
     const block = '0\nBLOCK\n2\nPart\n10\n3\n20\n2\n0\nLINE\n8\n0\n10\n3\n20\n2\n11\n5\n21\n3\n0\nENDBLK\n';
     const drawing = (entities: string, blocks = block) =>
       new Blob([`0\nSECTION\n2\nBLOCKS\n${blocks}0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities}0\nENDSEC\n0\nEOF`]);
@@ -260,24 +268,72 @@ describe('test importDxf', () => {
     });
 
     it('uses the declared legacy Big5 code page and preserves escaped layer names', async () => {
-      const [before, after] = LINE_2_BY_1.replace('8\n0\n', '8\n@\\U+5C64\n').split('@');
+      const file = layerDrawing(header('AC1009'), new Uint8Array([0xb9, 0xcf]), '\\U+5C64');
 
       mockShowDxfDpiSelector.mockResolvedValue(1);
       mockReadAlertConfig.mockReturnValue(false);
-      expect(await importDxf(new Blob([header('AC1009'), before, new Uint8Array([0xb9, 0xcf]), after]))).toBe(
-        'imported',
-      );
+      expect(await importDxf(file)).toBe('imported');
       expect(mockSetSelectedLayers).toHaveBeenCalledWith(['圖層']);
       expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ id: 'skip_dxf_version_warning' }));
     });
 
     it.each([
-      ['', 'AC1234'],
-      [header('AC1027'), '設計'],
-    ])('reads a UTF-8 layer name without inferring a version from it', async (prefix, name) => {
+      ['R2004 Big5', header('AC1018'), '繪'],
+      ['R2007 UTF-8', header('AC1021'), 'ø'],
+      ['UTF-8 BOM', `\uFEFF${header('AC1018')}`, 'ø'],
+      ['headerless UTF-8', '', 'ø'],
+    ])('resolves ambiguous bytes C3 B8 as %s', async (_, prefix, name) => {
+      mockShowDxfDpiSelector.mockResolvedValue(1);
+
+      expect(await importDxf(layerDrawing(prefix, new Uint8Array([0xc3, 0xb8])))).toBe('imported');
+      expect(mockSetSelectedLayers).toHaveBeenCalledWith([name]);
+      expect(mockDefs.querySelectorAll('path')).toHaveLength(1);
+    });
+
+    it('preserves already decoded clipboard text even with an old Big5 header', async () => {
+      mockShowDxfDpiSelector.mockResolvedValue(1);
+
+      expect(await importDxfFromText(header('AC1018') + LINE_2_BY_1.replace('8\n0\n', '8\nø\n'))).toBe(true);
+      expect(mockSetSelectedLayers).toHaveBeenCalledWith(['ø']);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    });
+
+    it('retains the Windows-1252 fallback when no code page is given', async () => {
+      mockShowDxfDpiSelector.mockResolvedValue(1);
+
+      expect(await importDxf(layerDrawing('', new Uint8Array([0xe9])))).toBe('imported');
+      expect(mockSetSelectedLayers).toHaveBeenCalledWith(['é']);
+    });
+
+    it.each([
+      ['modern UTF-8', header('AC1027'), [0xb9, 0xcf]],
+      ['undecodable Big5', header('AC1018'), [0xb9]],
+      ['unknown code page', header('AC1018').replace('ANSI_950', 'UNKNOWN'), [0xb9, 0xcf]],
+    ])('rejects invalid bytes in %s before the unit dialog or canvas changes', async (_, prefix, bytes) => {
+      jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      expect(await importDxf(layerDrawing(prefix, new Uint8Array(bytes)))).toBe('failed');
+      expect(mockShowDxfDpiSelector).not.toHaveBeenCalled();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+      expect(mockDefs.children).toHaveLength(0);
+    });
+
+    it.each(['ANSI_950', 'UNKNOWN'])('keeps valid UTF-8 if the %s decoder cannot read the file', async (page) => {
+      const prefix = header('AC1018').replace('ANSI_950', page);
+
+      mockShowDxfDpiSelector.mockResolvedValue(1);
+      expect(await importDxf(layerDrawing(prefix, '圖'))).toBe('imported');
+      expect(mockSetSelectedLayers).toHaveBeenCalledWith(['圖']);
+    });
+
+    it.each([
+      ['AC1234', ''],
+      ['設計', header('AC1027')],
+      ['A\uFFFDB', header('AC1027')],
+    ])('reads UTF-8 layer name %s without inferring a version from it', async (name, prefix) => {
       mockReadAlertConfig.mockReturnValue(false);
       mockShowDxfDpiSelector.mockResolvedValue(1);
-      expect(await importDxf(new Blob([prefix, LINE_2_BY_1.replace('8\n0\n', `8\n${name}\n`)]))).toBe('imported');
+      expect(await importDxf(layerDrawing(prefix, name))).toBe('imported');
       expect(mockSetSelectedLayers).toHaveBeenCalledWith([name]);
       expect(mockPopUp).not.toHaveBeenCalled();
     });

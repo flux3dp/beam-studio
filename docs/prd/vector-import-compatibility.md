@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented locally, 252 targeted Jest tests passed on 2026-12-12 |
+| Status | Implemented locally, 350 targeted Jest tests passed on 2026-12-13 |
 | Author | Codex |
 | Created | 2026-12-12 |
 | Target product | Beam Studio desktop and web |
@@ -21,7 +21,8 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 - `import/getImportFileType.ts` relies on the SVG MIME type. The file picker can supply a filename with an empty type.
 - `import/importSvg/index.tsx` checks XML and complexity, then sends the original bytes to `import/importSvg/utils/uploadAndDivideSvg.ts`. The web and desktop client in `packages/core/src/web/helpers/api/svg-laser-parser.ts` checks linked images before upload. FLUXGhost divides by layer or by strokes and fills. `import/importSvg/utils/processOutputData.ts` prepares parts before `import/importSvgString.ts` calls the editor sanitizer and `parseSvg.ts`. The latter splits viewBox on single spaces and copies referenced shapes without their instance transforms in color mode.
 - Real examples include [Illustrator namespace entities and a switch](https://sources.debian.org/src/openclipart2/2.0%2Bdfsg-1/clipart/fattymattybrewing/fattymattybrewing_Hop_Cone_Color_Illustration_by_Fatty_Matty_Brewing.svg) and [Affinity percentage viewports and Serif attributes](https://github.com/perpetual-education/affinity-svg-export-notes). The [SVG viewport transform](https://www.w3.org/TR/SVG2/coords.html#ComputingAViewportsTransform) and [local use references](https://www.w3.org/TR/SVG2/struct.html#UseElement) define the geometry.
-- `import/importDxf.ts` reads all drawings as UTF-8 and looks for AC digits anywhere. [Older DXF versions use code pages](https://ezdxf.readthedocs.io/en/stable/dxfinternals/fileencoding.html). The shared converter in `packages/core/public/js/lib/dxf2svg.js` matches untrimmed group values, adds a block base to its insertion point and ignores row and column counts. [DXF INSERT](https://ezdxf.readthedocs.io/en/stable/blocks/insert.html) places the base point at the insertion point and can request a grid. The importer also records success when conversion produces no layers.
+- `import/appendUseElement.ts` previously replaced any power parsed from a source layer name with 100, including an explicit zero.
+- `import/importDxf.ts` calls `import/vectorImport/readDxf.ts` to read the header and normalize the drawing. [Older DXF versions use code pages](https://ezdxf.readthedocs.io/en/stable/dxfinternals/fileencoding.html). A successful UTF-8 decode alone cannot distinguish a Big5 layer name from a UTF-8 one. The shared converter in `packages/core/public/js/lib/dxf2svg.js` expands [DXF INSERT](https://ezdxf.readthedocs.io/en/stable/blocks/insert.html) using the block base, insertion point and optional grid.
 
 ## Goals and non-goals
 
@@ -43,6 +44,11 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 3. Select Import on an R12 or R2004 code-page drawing or a modern UTF-8 drawing. Verify the original layer name and the preview in selected units. For [INSUNITS codes 8 through 14](https://help.autodesk.com/cloudhelp/2026/ENU/AutoCAD-DXF/files/GUID-A85E8E67-27CD-4C59-BE61-4DC9FADBE74A.htm), verify that Custom is prefilled in millimetres per unit and can be overridden. For instance, 1000 mils must preview at 25.4 mm. Whitespace or case differences in section markers and header keys must leave the preview intact. An AC number in an ordinary name must not trigger a version warning. Cancel leaves history untouched. Repeat with DXF clipboard text.
 4. Import a block with a nonzero base, rotation, scales and a repeated row or column. Measure both the size and the distance between copies. Confirm that layers with valid paths still load alongside a reported unsupported entity. A binary, unreadable, circular or wholly unsupported drawing should report failure and add no history or layer. Measuring an ordinary drawing still allows the user to override scale.
 
+### Source layer parameters and encoding
+
+- Scenario 2. On a Beambox canvas, import an SVG by source layer with `Draw#P15S30`. The new layer must show 15% power and 30 mm/s. Round to one decimal place and clamp power to 0–100% and speed to the work area limits. Preserve explicit zero power. Change the values manually and repeat the import. All parts must reuse the layer without overwriting the edits.
+- Scenario 3. Import an AC1018 file declaring ANSI_950 with bytes `C3 B8` in a layer name. Select the layer named 繪. The same bytes in AC1021 or later, or with a UTF-8 BOM, mean ø. Pasting the Unicode text ø with the AC1018 header must preserve ø. Accept a valid UTF-8 layer name containing U+FFFD. Reject invalid UTF-8 in a modern file before the unit dialog or any canvas mutation.
+
 ## Must not change
 
 - `import/getImportFileType.ts` — `import/handleImportFile.ts` retains file type dispatch and developer-only script restrictions.
@@ -52,6 +58,9 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 - `import/importStl/importSvgFile.ts` — `import/handleImportFile.ts` keeps 3D eligibility, centering, mesh thickness and photo handling.
 - `parseSvg.ts` — `import/importSvgString.ts` keeps prepared document ownership, symbol factories, undo batches, the divider's canvas units, and image tracing.
 - `parseSvg.ts` — `import/importStl/importSvgFile.ts` retains the scale of divided parts used to generate a 3D extrusion.
+- `import/appendUseElement.ts` — `import/importSvgString.ts` retains active-canvas layer reuse, module compatibility, color presets and one undo batch across all parts.
+- `import/vectorImport/readDxf.ts` — `import/importDxf.ts` receives normalized groups, the header version and the original layer names for both files and pasted text.
+- `import/importDxfFromClipboard.ts` — `packages/core/src/web/app/actions/beambox/svg-editor.ts` retains duplicate paste suppression, cancellation, progress cleanup and fallback for unhandled text.
 - `import/importDxf.ts` — `import/handleImportFile.ts` receives the existing imported, failed or cancelled result and owns final progress dismissal.
 - `import/importDxf.ts` — `import/importDxfFromClipboard.ts` retains single-paste handling, cancellation and the existing quiet failure contract.
 - `packages/core/public/js/lib/dxf2svg.js` — `import/importDxf.ts` receives the same parsed object, dimensions, layer colors and path arrays at the chosen scale in both runtimes.
@@ -95,7 +104,9 @@ On the local FLUXGhost divider, extracting A from the example above discarded it
 
 Run compatibility checks at the native import boundary. Use the parsed document for source detection and complexity checks. Keep ordinary files unchanged and make a UTF-8 upload copy only when normalization is required. Prefer local href values, preserve referenced definitions and leave the editor sanitizer in place. Compute finite scale factors for divider output without changing the editor's canvas-unit convention.
 
-Read DXF bytes before converting to text. Normalize structural group pairs and decode escaped names before calling the bundled converter. Handle repeated insert transforms at the common geometry expansion point used for preview and import. Bound recursion and repeated expansion. Validate the final conversion before committing any layer or history.
+Apply the existing `#P…S…` name syntax only when creating a source layer. Keep the original name, including the parameters, for subsequent lookups.
+
+Pasted DXF text is already Unicode. For files, use strict UTF-8 for R2007 onward or a UTF-8 BOM. For earlier drawings, prefer a declared code page even when its bytes also form valid UTF-8. If the page is unsupported or decoding fails, accept valid UTF-8. With no declared page, retain UTF-8 followed by Windows-1252 as the fallback. Normalize structural group pairs and decode escaped names before calling the bundled converter. Handle repeated insert transforms at the common geometry expansion point used for preview and import. Bound recursion and repeated expansion. Validate the final conversion before committing any layer or history.
 
 ## Data contracts
 
@@ -122,9 +133,13 @@ FLUXGhost owns rendering of styles, fonts and raster effects. Unimplemented CAD 
 ## Test plan
 
 1. Jest classification, preflight and XML normalization tests plus ordinary SVG and source-guide tests.
-2. Jest local reuse, geometry and style cases. Exercise layering and relative placement through the running app. Run `apps/web/cypress/e2e/right-panel/svg-pdf-ai.spec.ts` with a live divider for uppercase gradient IDs, physical dimensions and grouped styles and layers alongside the three existing scenarios.
-3. Jest real converter and dialog integration using old code pages, Unicode, padded groups, unit overrides and cancellation, plus clipboard regressions.
+2. Jest local reuse, geometry and style cases. Check the stored power and speed on new and reused groups in `import/appendUseElement.spec.ts`. Exercise layering and relative placement through the running app. Run `apps/web/cypress/e2e/right-panel/svg-pdf-ai.spec.ts` with a live divider for uppercase gradient IDs, physical dimensions and grouped styles and layers alongside the three existing scenarios.
+3. Jest real converter and dialog integration using old code pages, Unicode, padded groups, unit overrides and cancellation, plus clipboard regressions. In `import/importDxf.spec.ts`, compare the same byte pair across versions and check that a literal U+FFFD survives while malformed input adds no history.
 4. Jest real block, array and invalid-geometry cases. Recheck existing SVG/3D and file routing tests in band.
+
+### Local verification on 2026-12-13
+
+- All 350 tests in 27 Jest suites passed with `--runInBand` across the import folder, `parseSvg`, `DxfUnitDialog` and `layer-config-helper`. This checks SVG layer attributes and DXF selection through the bundled converter. No machine job was sent.
 
 ### Local verification on 2026-12-12
 

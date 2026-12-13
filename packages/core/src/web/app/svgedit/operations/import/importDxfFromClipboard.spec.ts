@@ -1,6 +1,11 @@
 const mockImportDxf = jest.fn();
 
-jest.mock('./importDxf', () => (blob: Blob) => mockImportDxf(blob));
+jest.mock(
+  './importDxf',
+  () =>
+    (...args: unknown[]) =>
+      mockImportDxf(...args),
+);
 
 const mockPopById = jest.fn();
 
@@ -60,7 +65,7 @@ describe('importDxfFromText', () => {
 
     expect(result).toBe(true);
     expect(mockImportDxf).toHaveBeenCalledTimes(1);
-    expect(mockImportDxf).toHaveBeenCalledWith(expect.any(Blob));
+    expect(mockImportDxf).toHaveBeenCalledWith(DXF_TEXT, { silent: true });
     expect(mockPopById).toHaveBeenCalledWith('loading_image');
   });
 

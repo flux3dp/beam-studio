@@ -52,7 +52,10 @@ getSVGAsync((globalSVG) => {
  */
 export type ImportDxfResult = 'cancelled' | 'failed' | 'imported';
 
-const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = {}): Promise<ImportDxfResult> => {
+const importDxf = async (
+  source: Blob | string,
+  { silent = false }: { silent?: boolean } = {},
+): Promise<ImportDxfResult> => {
   const {
     alert: tAlert,
     beambox: { popup: t },
@@ -73,7 +76,7 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
   let version: string | undefined;
 
   try {
-    const drawing = await readDxf(file);
+    const drawing = await readDxf(source);
 
     version = drawing.version;
     parsed = Dxf2Svg.parseString(drawing.text);
@@ -179,7 +182,7 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
   const batchCmd = HistoryCommandFactory.createBatchCommand('Import DXF');
   // the layers that took the parts, by key, for the selection
   const importedLayers: string[] = [];
-  const promises = [];
+  const promises: Array<Promise<void>> = [];
 
   for (let i = 0; i < layerNames.length; i += 1) {
     const layerName = layerNames[i];
@@ -227,7 +230,7 @@ const importDxf = async (file: Blob, { silent = false }: { silent?: boolean } = 
 
     const bb = getBBox(useElem, { ignoreTransform: true });
 
-    const attrs = [];
+    const attrs: string[] = [];
     const keys = Object.keys(bb) as Array<keyof typeof bb>;
 
     for (let j = 0; j < keys.length; j += 1) {
