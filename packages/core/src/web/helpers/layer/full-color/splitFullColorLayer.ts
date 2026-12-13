@@ -31,12 +31,29 @@ getSVGAsync((globalSVG) => {
 
 const PROGRESS_ID = 'split-full-color';
 
-// TODO: add unit test
-const splitFullColorLayer = async (
-  layerName: string,
-  opts: { addToHistory?: boolean } = {},
-): Promise<null | { cmd: IBatchCommand; newLayers: Element[] }> => {
-  const { addToHistory = true } = opts;
+// A split can remove the last placement of a bitmap, which also removes its definition.
+// Replay all the commands in reverse so restoring a layer restores its pixels too.
+const startSplit = () => {
+  const cmd = new history.BatchCommand('Split Full Color Layer');
+  const urls: string[] = [];
+  const current = layerManager.getCurrentLayerName();
+  const selected = [...layerManager.getSelectedLayers()];
+  let reverted = false;
+
+  const revert = () => {
+    if (reverted) return;
+
+    reverted = true;
+    cmd.unapply();
+    urls.forEach((url) => URL.revokeObjectURL(url));
+    layerManager.identifyLayers();
+    layerManager.setSelectedLayers(selected, current ?? undefined);
+  };
+
+  return { cmd, revert, urls };
+};
+
+const splitLayer = async (layerName: string, operation: ReturnType<typeof startSplit>) => {
   const layer = layerManager.getLayerElementByName(layerName)!;
   const fullColor = getData(layer, 'fullcolor');
   const ref = getData(layer, 'ref');
@@ -62,25 +79,33 @@ const splitFullColorLayer = async (
     timeout: 120000,
   });
 
-  const is4c = layerModule === LayerModule.PRINTER_4C;
+  try {
+    return await createSplitLayers(layer, layerName, layerModule === LayerModule.PRINTER_4C, operation);
+  } finally {
+    progressCaller.popById(PROGRESS_ID);
+  }
+};
+
+const createSplitLayers = async (
+  layer: SVGGElement,
+  layerName: string,
+  is4c: boolean,
+  { cmd: batchCmd, urls }: ReturnType<typeof startSplit>,
+) => {
   const blendKWithCmy = getData(layer, 'blendKWithCmy');
   const uses = [...layer.querySelectorAll('use')];
+  let raster: Awaited<ReturnType<typeof layerToImage>>;
 
-  uses.forEach((use) => symbolMaker.switchImageSymbol(use as SVGUseElement, false));
-
-  const { bbox, cmykBlob, rgbBlob } = await layerToImage(layer as SVGGElement, {
-    blendKWithCmy,
-    dpmm: getLayerDpmm(layer),
-    isFullColor: true,
-  });
-
-  uses.forEach((use) => symbolMaker.switchImageSymbol(use as SVGUseElement, true));
-
-  if (!rgbBlob || bbox.width === 0 || bbox.height === 0) {
-    progressCaller.popById(PROGRESS_ID);
-
-    return null;
+  try {
+    uses.forEach((use) => symbolMaker.switchImageSymbol(use, false));
+    raster = await layerToImage(layer, { blendKWithCmy, dpmm: getLayerDpmm(layer), isFullColor: true });
+  } finally {
+    uses.forEach((use) => symbolMaker.switchImageSymbol(use, true));
   }
+
+  const { bbox, cmykBlob, rgbBlob } = raster;
+
+  if (!rgbBlob || bbox.width === 0 || bbox.height === 0) return null;
 
   const whiteInkSaturation = getData(layer, 'wInk')!;
   const includeWhite = isDev() && whiteInkSaturation > 0;
@@ -90,6 +115,7 @@ const splitFullColorLayer = async (
     const imgUrl = URL.createObjectURL(blob);
     const image = document.createElementNS(NS.SVG, 'image') as unknown as SVGImageElement;
 
+    urls.push(imgUrl);
     image.setAttribute('x', bbox.x.toString());
     image.setAttribute('y', bbox.y.toString());
     image.setAttribute('width', bbox.width.toString());
@@ -106,9 +132,8 @@ const splitFullColorLayer = async (
     return image;
   };
 
-  const batchCmd = new history.BatchCommand('Split Full Color Layer');
-  const newLayers: Array<Element | null> = [];
-  const promises = [];
+  const newLayers: SVGGElement[] = [];
+  const promises: Array<Promise<void>> = [];
   // the split layers are named after what the layer shows ("Print (C)"), not its key ("Print@@c-…")
   const displayName = toDisplayLayerName(layerName);
   // cloneLayer appends at the top and records that position; record the move so redo lands here too
@@ -158,7 +183,7 @@ const splitFullColorLayer = async (
         newLayer.appendChild(newImage);
 
         const c = colorMap[color];
-        const promise = updateImageDisplay(newImage);
+        const promise = updateImageDisplay(newImage, { rejectOnError: true });
 
         newImage.setAttribute('data-color', c);
         promises.push(promise);
@@ -178,11 +203,7 @@ const splitFullColorLayer = async (
     for (let i = 0; i < colorData.length; i++) {
       const { color, data } = colorData[i];
 
-      if (color === PrintingColors.WHITE && !includeWhite) {
-        newLayers.push(null);
-
-        continue;
-      }
+      if (color === PrintingColors.WHITE && !includeWhite) continue;
 
       const nameSuffix = colorMap[color].toUpperCase();
       const res = cloneLayer(layerName, {
@@ -224,7 +245,7 @@ const splitFullColorLayer = async (
 
       newLayer.appendChild(newImage);
 
-      const promise = updateImageDisplay(newImage);
+      const promise = updateImageDisplay(newImage, { rejectOnError: true });
 
       promises.push(promise);
     }
@@ -234,72 +255,57 @@ const splitFullColorLayer = async (
 
   deleteLayerByName(layerName, { parentCmd: batchCmd });
 
-  if (addToHistory && !batchCmd.isEmpty()) {
-    undoManager.addCommandToHistory(batchCmd);
-  }
-
   layerManager.identifyLayers();
 
-  for (const newLayer of newLayers) {
-    if (newLayer) {
-      updateLayerColor(newLayer as SVGGElement);
-    }
-  }
+  // The repaint can still be reading the temporary URLs when the caller starts cleanup.
+  await Promise.all(newLayers.map((layer) => updateLayerColor(layer)));
 
   selectionManager.clearSelection();
-  progressCaller.popById(PROGRESS_ID);
 
-  return { cmd: batchCmd, newLayers: newLayers.filter((l) => !!l) };
+  return newLayers;
+};
+
+const splitFullColorLayer = async (
+  layerName: string,
+  { addToHistory = true }: { addToHistory?: boolean } = {},
+): Promise<null | { cmd: IBatchCommand; newLayers: Element[] }> => {
+  const operation = startSplit();
+
+  try {
+    const newLayers = await splitLayer(layerName, operation);
+
+    if (!newLayers) return null;
+
+    if (addToHistory && !operation.cmd.isEmpty()) undoManager.addCommandToHistory(operation.cmd);
+
+    return { cmd: operation.cmd, newLayers };
+  } catch (error) {
+    operation.revert();
+    throw error;
+  }
 };
 
 export const tempSplitFullColorLayers = async (): Promise<() => void> => {
-  const addedLayers: Element[] = [];
-  const removedLayers: Array<{ layer: Element; nextSibling: Node | null; parentNode: Node | null }> = [];
-  const currentLayerName = layerManager.getCurrentLayerName();
-  const selectedLayers = [...layerManager.getSelectedLayers()];
+  const operation = startSplit();
+  const definitions: ReadonlyArray<string> = CanvasElements.defElems;
 
-  for (const layer of layerManager.getAllLayers()) {
-    const layerElement = layer.getGroup();
-    const fullColor = getData(layerElement, 'fullcolor');
-    const ref = getData(layerElement, 'ref');
+  try {
+    for (const layer of layerManager.getAllLayers()) {
+      const group = layer.getGroup();
 
-    if (fullColor && layerElement.getAttribute('display') !== 'none' && !ref) {
-      const { nextSibling, parentNode } = layerElement;
-      const children = [...layerElement.childNodes] as Element[];
+      if (group.getAttribute('display') === 'none' || !getData(group, 'fullcolor')) continue;
 
-      if (children.filter((c) => !CanvasElements.defElems.includes(c.tagName)).length === 0) {
-        continue;
-      }
+      if (Array.from(group.children).every((child) => definitions.includes(child.tagName))) continue;
 
-      const res = await splitFullColorLayer(layer.getName(), { addToHistory: false });
-
-      if (res) {
-        const { newLayers } = res;
-
-        addedLayers.push(...newLayers);
-        removedLayers.push({ layer: layerElement, nextSibling, parentNode });
-      }
+      await splitLayer(layer.getName(), operation);
     }
+
+    return operation.revert;
+  } catch (error) {
+    // The exporter has no cleanup callback until every layer succeeds.
+    operation.revert();
+    throw error;
   }
-
-  const revert = () => {
-    for (let i = removedLayers.length - 1; i >= 0; i -= 1) {
-      const { layer, nextSibling, parentNode } = removedLayers[i];
-
-      parentNode!.insertBefore(layer, nextSibling);
-    }
-
-    addedLayers.forEach((layer) => {
-      layer.remove();
-    });
-
-    layerManager.identifyLayers();
-    // the split dropped the original names from the selection; restore both
-    // selection and current layer now that the original groups are back
-    layerManager.setSelectedLayers(selectedLayers, currentLayerName ?? undefined);
-  };
-
-  return revert;
 };
 
 export default splitFullColorLayer;

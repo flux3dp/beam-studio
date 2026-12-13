@@ -57,6 +57,8 @@ Use an asymmetric color PNG with transparency and recognizable corners, plus a s
 | A11 | Duplicate the only PWM image and inspect Power settings. Start with fbm1 4.3.3 or Ador 5.3.3, then repeat at 4.3.4 or 5.3.4 respectively. | Advanced power stays available. The firmware alert blocks only below the threshold for a visible active-canvas layer. |
 | A12 | Mirror a rotated asymmetric copy horizontally or vertically, then Vectorize or Outline. Try Warp and Deform on a tinted copy and a printing group. | Paths follow the displayed orientation once. Vectorize removes only its target, Outline keeps it. Editor color filters work, arbitrary filters remain unsupported. |
 | A13 | Paste a group missing a bitmap reference into a document with a matching ID. Prepare a job missing its bitmap symbol. | Paste warns and makes no changes. Job preparation fails for an unresolved active placement even if no symbols remain. Same-document layer clones can reuse live definitions. |
+| A14 | Duplicate a mirrored photo in a full-color printing layer, leave a mono copy on a hidden layer and preview twice. Cancel or fail the second layer during color separation. Repeat with the layer menu's permanent split, then undo and redo. | A temporary split restores original layers, order, selection and all referenced definitions on completion or failure. Repeated previews resolve the same pixels and placement transforms. Temporary splits add no undo steps. A permanent split still uses one undo step. |
+| A15 | Prepare a single-color print layer with paths and a shared photo. Repeat with an unresolved placement or failed raster decode while a second layer renders. | The job keeps the shared photo separate from the converted paths. Failure rejects preparation, restores all original elements in order and releases temporary image URLs. |
 
 ## 5. Must not change
 
@@ -143,6 +145,9 @@ These are shared integration points. Each line identifies the callers and their 
 | Same | `helpers/device/framing.ts` — preserve the existing framing task path. |
 | Same | `app/components/beambox/PathPreview/PathPreview.tsx` — retain the DPI mapping. |
 | `helpers/layer/layerToImage.ts` | Full-color split and shape conversion — preserve CMYK and shapes-only behavior. |
+| `helpers/layer/full-color/splitFullColorLayer.ts` | `app/actions/beambox/export-funcs.ts` — temporary color separation restores each layer and its bitmap sources before the next preview. |
+| Same | `app/actions/beambox/export-funcs-swiftray.ts` — preserve the order of separation, clip conversion and export cleanup on success or failure. |
+| Same | `app/components/beambox/RightPanel/LayerPanel/useLayerMenuItems.ts` — permanent separation returns the new layers and commits one reversible operation. |
 | `helpers/image/originalColors.ts` | Print and Cut preview and PDF — remove tint on the copy only and preserve vector origin links. |
 | `helpers/device/framing.ts` and `helpers/layer/convertBitmapToInfilledRect.ts` | Contour generation and Swiftray framing — simplify to the same active-canvas bounds as images. |
 | `app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/index.spec.tsx` | Core Jest — keep the 3D texture and depth-control assertions while exercising bitmap history. |
@@ -226,6 +231,8 @@ The source and an array preview can be referenced by earlier undo commands. Repl
 | A7–A8 | Round-trip normal and background saves, count visible placements and original blocks. Delete the last use, serialize and undo. Inspect the sanitized SVG after reopening. |
 | A9 | `app/svgedit/bitmapInstances/resolution.spec.ts` covers default and low DPI, an unchanged original, 100 placements with one resampling operation, independent sizes and grayscale settings, full-resolution layers and failed decodes. Compare the expanded scene with ordinary images, including clipping, active canvas and cleanup after failure. Exercise thumbnail and Print and Cut helpers. No commands sent to physical devices. |
 | A11–A13 | Run checkExportBlockers, check-pwm-images, image-edit, warp/scene, clipboard paste and bitmapInstances specs. Check mirrored asymmetric output and undo/redo visually. |
+| A14 | Run `helpers/layer/full-color/splitFullColorLayer.spec.ts` with real layer removal and history commands. Check repeated temporary separation, failure during a later layer and manual undo and redo. |
+| A15 | Run `helpers/layer/convertShapeToBitmap.spec.ts` for mixed paths, concurrent layer failures, repeated cleanup and intact bitmap references. |
 | A10 | Re-run selection, symbol-related, layer, clipboard and image regression suites in band. Inspect type checking and lint results separately from existing worktree changes. |
 
 On 2026-12-12, the targeted core Jest run with `--runInBand` passed all 515 tests in 42 suites, including 66 snapshots. Coverage included the bitmap model and job preparation, clipboard and history commands, layer and canvas operations, selection and array previews, image tools, warp, thumbnails and the legacy exporter.
