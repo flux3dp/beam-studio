@@ -21,6 +21,25 @@ function visible(el: Element) {
   );
 }
 
+// Interpret px as user units for basic shapes without changing live artwork or shared dash geometry.
+function outlinePath(node: Element) {
+  if (!['circle', 'ellipse', 'rect'].includes(node.localName)) return shapePath(node);
+
+  let shape = node;
+
+  for (const key of ['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry']) {
+    const value = node.getAttribute(key)?.trim();
+
+    if (!value || !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?px$/i.test(value)) continue;
+
+    if (shape === node) shape = node.cloneNode(false) as Element;
+
+    shape.setAttribute(key, value.slice(0, -2));
+  }
+
+  return shapePath(shape);
+}
+
 export function outlineFromElement(root: Element, parent = new paper.Matrix()) {
   let paths = '';
   let nodes = 0;
@@ -35,7 +54,7 @@ export function outlineFromElement(root: Element, parent = new paper.Matrix()) {
     if (containers.has(node.localName)) {
       for (const child of Array.from(node.children)) visit(child, transform, depth + 1);
     } else if (supported.has(node.localName)) {
-      const d = shapePath(node);
+      const d = outlinePath(node);
 
       if (!d) return;
 
@@ -70,6 +89,7 @@ export function outlineFromSvg(text: string) {
 interface CanvasLayer {
   getDisplayName: () => string;
   getGroup: () => SVGGElement;
+  getName: () => string;
   isVisible: () => boolean;
 }
 
@@ -79,28 +99,43 @@ export function canvasObjects(layers: CanvasLayer[], selection: Element[]) {
   const rows: Array<{ layer: string; name: string; read: () => ReturnType<typeof makeOutline>; selected: boolean }> =
     [];
   const chosen = new Set(selection);
+  const visibleLayers = new Map<string, string>();
+  const visit = (node: Element, parent: paper.Matrix, ancestorSelected: boolean, label: string) => {
+    if (!visible(node) || node.getAttribute('data-imageborder') === 'true') return;
+
+    const selected = ancestorSelected || chosen.has(node);
+
+    if (containers.has(node.localName)) {
+      const matrix = elementMatrix(node, parent);
+
+      for (const child of Array.from(node.children)) visit(child, matrix, selected, label);
+    } else if (supported.has(node.localName)) {
+      const name = node.getAttribute('data-name') || node.getAttribute('aria-label') || node.id || node.localName;
+
+      rows.push({ layer: label, name, read: () => outlineFromElement(node, parent), selected });
+    }
+  };
 
   for (const layer of layers) {
-    if (!layer.isVisible()) continue;
+    if (!layer.isVisible() || !visible(layer.getGroup())) continue;
 
     const label = layer.getDisplayName();
-    const visit = (node: Element, parent: paper.Matrix, ancestorSelected: boolean) => {
-      if (!visible(node)) return;
 
-      const selected = ancestorSelected || chosen.has(node);
+    visibleLayers.set(layer.getName(), label);
+    visit(layer.getGroup(), new paper.Matrix(), false, label);
+  }
 
-      if (containers.has(node.localName)) {
-        const matrix = elementMatrix(node, parent);
+  // Multi-selection moves artwork out of its layer. Use its live transform without ungrouping it.
+  for (const group of selection) {
+    if (group.getAttribute('data-tempgroup') !== 'true' || !visible(group)) continue;
 
-        for (const child of Array.from(node.children)) visit(child, matrix, selected);
-      } else if (supported.has(node.localName)) {
-        const name = node.getAttribute('data-name') || node.getAttribute('aria-label') || node.id || node.localName;
+    const matrix = elementMatrix(group, new paper.Matrix());
 
-        rows.push({ layer: label, name, read: () => outlineFromElement(node, parent), selected });
-      }
-    };
+    for (const child of Array.from(group.children)) {
+      const label = visibleLayers.get(child.getAttribute('data-original-layer') ?? '');
 
-    visit(layer.getGroup(), new paper.Matrix(), false);
+      if (label !== undefined) visit(child, matrix, true, label);
+    }
   }
 
   return rows.sort((a, b) => Number(b.selected) - Number(a.selected));

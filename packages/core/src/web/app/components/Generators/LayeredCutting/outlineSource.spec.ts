@@ -30,6 +30,52 @@ describe('local silhouette sources', () => {
     expect(outlineFromSvg(text)).toBeNull();
   });
 
+  test.each([
+    ['<rect x="-1px" y=".5px" width="60px" height="20px"/>', 60, 20],
+    ['<ellipse cx="1px" cy="8px" rx="1e1px" ry="4px"/>', 20, 8],
+    ['<circle r="6px"/>', 12, 12],
+  ])('accepts pixel lengths in %s', (shape, width, height) => {
+    const outline = outlineFromSvg(`<svg xmlns="http://www.w3.org/2000/svg">${shape}</svg>`);
+
+    expect(outline).toMatchObject({ height, width });
+  });
+
+  test('lists temporary selection members by visible logical layer without changing selection', () => {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    svg.innerHTML = `<g><circle id="other" r="5"/></g><g/><g/>
+      <g data-tempgroup="true">
+        <g data-original-layer="B"><rect id="a" width="10px" height="20px"/></g>
+        <circle data-original-layer="A" id="b" r="5"/>
+        <rect data-original-layer="Hidden" width="1" height="1"/>
+        <rect data-original-layer="Missing" width="1" height="1"/>
+        <rect data-imageborder="true" width="1" height="1"/>
+      </g>`;
+
+    const original = svg.outerHTML;
+    const group = svg.lastElementChild!;
+    const layers = ['A', 'B', 'Hidden'].map((name, i) => ({
+      getDisplayName: () => `Layer ${name}`,
+      getGroup: () => svg.children[i] as SVGGElement,
+      getName: () => name,
+      isVisible: () => name !== 'Hidden',
+    }));
+
+    Object.defineProperty(group, 'transform', {
+      value: { baseVal: { getItem: () => ({ matrix: { a: 2, b: 0, c: 0, d: 1, e: 10, f: 5 } }), numberOfItems: 1 } },
+    });
+
+    const rows = canvasObjects(layers, [group]);
+
+    expect(rows.map(({ layer, name, selected }) => [layer, name, selected])).toEqual([
+      ['Layer B', 'a', true],
+      ['Layer A', 'b', true],
+      ['Layer A', 'other', false],
+    ]);
+    expect(rows[0].read()).toMatchObject({ height: 20, width: 20 });
+    expect(svg.outerHTML).toBe(original);
+  });
+
   test('lists selected descendants first, applies group transforms and never edits the source', () => {
     const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
@@ -43,7 +89,12 @@ describe('local silhouette sources', () => {
       value: { baseVal: { getItem: () => ({ matrix: { a: 0, b: 1, c: -1, d: 0, e: 10, f: 100 } }), numberOfItems: 1 } },
     });
 
-    const layer = { getDisplayName: () => 'My layer', getGroup: () => g, isVisible: () => true };
+    const layer = {
+      getDisplayName: () => 'My layer',
+      getGroup: () => g,
+      getName: () => 'My layer',
+      isVisible: () => true,
+    };
     const rows = canvasObjects([{ ...layer, isVisible: () => false }, layer], [group]);
 
     expect(rows.map((row) => row.name)).toEqual(['first', 'second']);
