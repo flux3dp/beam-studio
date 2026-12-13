@@ -1,6 +1,7 @@
 import Store from 'electron-store';
 
 import { TabEvents } from '@core/app/constants/ipcEvents';
+import { PENDING_BACKUPS_STORAGE_KEY } from '@core/helpers/autoSaveRecovery/types';
 import type { Storage, StorageManager } from '@core/interfaces/IStorage';
 
 import communicator from './communicator';
@@ -16,6 +17,8 @@ class ElectronStorage implements StorageManager {
   }
 
   get = (name: string, useCache = false): any => {
+    if (name === PENDING_BACKUPS_STORAGE_KEY) return communicator.sendSync(TabEvents.GetPendingBackups);
+
     const store = useCache ? this.storeCache : this.store.store;
     let item: any = name ? store[name] : store;
 
@@ -79,7 +82,19 @@ class ElectronStorage implements StorageManager {
     return this.store.get(key) !== undefined;
   };
 
-  getStore = () => this.store.store as unknown as Storage;
+  getStore = (): Storage => {
+    const snapshot = this.store.store as unknown as Storage;
+
+    // Hydrate the notice on startup and settings reload, including when no claim changed.
+    try {
+      snapshot[PENDING_BACKUPS_STORAGE_KEY] = this.get(PENDING_BACKUPS_STORAGE_KEY) ?? undefined;
+    } catch (error) {
+      console.error('Failed to load pending backups', error);
+      snapshot[PENDING_BACKUPS_STORAGE_KEY] = undefined;
+    }
+
+    return snapshot;
+  };
 }
 
 const storage = new ElectronStorage();

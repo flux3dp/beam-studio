@@ -124,7 +124,17 @@ jest.mock('@electron/remote/main', () => ({ enable: jest.fn() }));
 
 // i18n / initStore pull in electron-store & the full lang tree — stub them out.
 jest.mock('./helpers/initStore', () => jest.fn());
-jest.mock('electron-store', () => jest.fn(() => ({ get: jest.fn() })));
+
+const mockGetBackup = jest.fn();
+const mockSetBackup = jest.fn();
+
+const mockGetLegacy = jest.fn();
+
+jest.mock('electron-store', () =>
+  jest.fn((options?: { name: string }) =>
+    options?.name === 'auto-save-recovery' ? { get: mockGetBackup, set: mockSetBackup } : { get: mockGetLegacy },
+  ),
+);
 
 const mockGetNativeBackgroundColor = jest.fn((): string | undefined => undefined);
 
@@ -666,7 +676,47 @@ describe('TabManager', () => {
     });
   });
 
+  test('migrates the legacy record once and preserves an empty index across later reads', () => {
+    const legacy = { backups: [{ path: 'old.beam' }] };
+    const empty = { backups: [] };
+
+    mockGetBackup.mockReturnValueOnce(undefined).mockReturnValueOnce(empty);
+    mockGetLegacy.mockReturnValueOnce(legacy);
+
+    expect(emitIpc(TabEvents.GetPendingBackups, { id: 1 }).returnValue).toEqual(legacy);
+    expect(mockSetBackup).toHaveBeenCalledWith('auto-save-pending-backups', legacy);
+    expect(emitIpc(TabEvents.GetPendingBackups, { id: 2 }).returnValue).toEqual(empty);
+    expect(mockGetLegacy).toHaveBeenCalledTimes(1);
+    expect(mockSetBackup).toHaveBeenCalledTimes(1);
+  });
+
+  test('returns an unavailable index when migration fails and retries on the next read', () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    mockSetBackup.mockImplementationOnce(() => {
+      throw new Error('disk full');
+    });
+    expect(emitIpc(TabEvents.GetPendingBackups, { id: 1 }).returnValue).toBeNull();
+    expect(emitIpc(TabEvents.GetPendingBackups, { id: 1 }).returnValue).toEqual({ backups: [] });
+    expect(mockSetBackup).toHaveBeenCalledTimes(2);
+    log.mockRestore();
+  });
+
   // 43-2: auto-save backups are stamped with the run that wrote them, since tab ids start over
+  test('rejects a stale backup record and broadcasts only a committed change', () => {
+    const first = { backups: [{ path: 'a.beam' }] };
+    const both = { backups: [...first.backups, { path: 'b.beam' }] };
+    const send = jest.spyOn(manager, 'sendToAllViews');
+
+    mockGetBackup.mockReturnValueOnce(first).mockReturnValueOnce(first);
+    expect(emitIpc(TabEvents.CommitPendingBackups, { id: 2 }, undefined, both).returnValue).toBe('conflict');
+    expect(mockSetBackup).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
+    expect(emitIpc(TabEvents.CommitPendingBackups, { id: 2 }, first, both).returnValue).toBe('committed');
+    expect(mockSetBackup).toHaveBeenCalledWith('auto-save-pending-backups', both);
+    expect(send).toHaveBeenCalledWith(TabEvents.StorageValueChanged, 'auto-save-pending-backups', both);
+  });
+
   describe('GetSessionId', () => {
     test('gives every tab of this run the same non-empty id', () => {
       const first = emitIpc(TabEvents.GetSessionId, { id: 1 }).returnValue;

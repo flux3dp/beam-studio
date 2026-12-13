@@ -22,8 +22,20 @@ jest.mock('@core/implementations/fileSystem', () => ({ exists: (path: string) =>
 
 type Module = typeof PendingBackups;
 
-const mockSendSync = (sessionId: null | string) => (event: string) =>
-  event === 'get-session-id' ? sessionId : undefined;
+const mockConflict = jest.fn();
+const mockSendSync = (sessionId: null | string) => (event: string, previous: unknown, next: unknown) => {
+  if (event === 'get-session-id') return sessionId;
+
+  if (event !== 'commit-pending-backups') return undefined;
+
+  mockConflict();
+
+  if (disk[KEY] !== previous) return 'conflict';
+
+  mockSetStorage(KEY, next);
+
+  return 'committed';
+};
 
 /** One renderer: its own module state, its own tab id, and the run of the app it belongs to */
 const openTab = (tabId: null | number, sessionId: null | string): Module => {
@@ -78,6 +90,16 @@ describe('pendingBackups', () => {
       ]);
     });
 
+    it('replays a conflicting write on the new index when two tabs start from the same record', () => {
+      const tab = openTab(2, 'run-1');
+
+      mockConflict.mockImplementationOnce(() => {
+        disk[KEY] = { backups: [backup({ tabId: 3 })] };
+      });
+      tab.recordBackup({ name: 'Another', path: '/b.beam' });
+      expect(stored().backups.map(({ tabId }) => tabId)).toEqual([3, 2]);
+    });
+
     it('never drops the entry another tab wrote meanwhile', () => {
       const first = openTab(2, 'run-1');
       const second = openTab(3, 'run-1');
@@ -129,6 +151,24 @@ describe('pendingBackups', () => {
       consoleError.mockRestore();
     });
 
+    it('refuses to overwrite an unavailable index or show a notice after a failed claim', () => {
+      const tab = openTab(2, 'run-2');
+      const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      disk[KEY] = null;
+      expect(tab.recordBackup({ name: 'Box', path: '/a.beam' })).toBe(false);
+      expect(mockSetStorage).not.toHaveBeenCalled();
+
+      disk[KEY] = { backups: [backup()] };
+      existingFiles.add(backup().path);
+      mockSetStorage.mockImplementationOnce(() => {
+        throw new Error('disk full');
+      });
+      expect(tab.claimRecoveryNotice()).toBe(false);
+      expect(mockSetStorage).toHaveBeenCalledTimes(1);
+      log.mockRestore();
+    });
+
     it('does not let a storage failure escape', () => {
       const tab = openTab(2, 'run-1');
       const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -137,7 +177,7 @@ describe('pendingBackups', () => {
         throw new Error('EACCES');
       });
 
-      expect(() => tab.recordBackup({ name: 'Box', path: '/a.beam' })).not.toThrow();
+      expect(tab.recordBackup({ name: 'Box', path: '/a.beam' })).toBe(false);
       expect(consoleError).toHaveBeenCalled();
       consoleError.mockRestore();
     });

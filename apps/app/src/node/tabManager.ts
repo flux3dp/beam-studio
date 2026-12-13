@@ -4,9 +4,12 @@ import { pathToFileURL } from 'url';
 import { enable as enableRemote } from '@electron/remote/main';
 import type { BaseWindow, IpcMainEvent } from 'electron';
 import { ipcMain, shell, WebContentsView } from 'electron';
+import ElectronStore from 'electron-store';
 
 import type { CanvasMode } from '@core/app/constants/canvasMode';
 import { hasRoomForProject, MenuEvents, MiscEvents, TabConstants, TabEvents } from '@core/app/constants/ipcEvents';
+import type { PendingBackupsRecord } from '@core/helpers/autoSaveRecovery/types';
+import { PENDING_BACKUPS_STORAGE_KEY } from '@core/helpers/autoSaveRecovery/types';
 import type { SelectedDeviceRef } from '@core/helpers/menubar/machineMenuOrder';
 import type { Tab as FrontendTab } from '@core/interfaces/Tab';
 
@@ -89,6 +92,56 @@ class TabManager {
 
     ipcMain.on(TabEvents.GetSessionId, (e) => {
       e.returnValue = sessionId;
+    });
+
+    // Preference writes replace all of config.json, even when changing a single key.
+    // Keep the index in its own file and only ever modify it here in main.
+    let backupStore: ElectronStore | undefined;
+    const readIndex = () => {
+      backupStore ??= new ElectronStore({ name: 'auto-save-recovery' });
+
+      const store = backupStore;
+      const current = store.get(PENDING_BACKUPS_STORAGE_KEY);
+
+      if (current !== undefined) return { current, store };
+
+      // An empty record also marks migration complete. Never delete the key on last removal.
+      const initial = new ElectronStore().get(PENDING_BACKUPS_STORAGE_KEY) ?? { backups: [] };
+
+      store.set(PENDING_BACKUPS_STORAGE_KEY, initial);
+
+      return { current: initial, store };
+    };
+
+    ipcMain.on(TabEvents.GetPendingBackups, (event) => {
+      try {
+        event.returnValue = readIndex().current;
+      } catch (error) {
+        console.error('Failed to read the backup index', error);
+        event.returnValue = null;
+      }
+    });
+
+    ipcMain.on(TabEvents.CommitPendingBackups, (event, previous: unknown, next: PendingBackupsRecord) => {
+      try {
+        const { current, store } = readIndex();
+
+        if (JSON.stringify(current) !== JSON.stringify(previous)) {
+          event.returnValue = 'conflict';
+
+          return;
+        }
+
+        store.set(PENDING_BACKUPS_STORAGE_KEY, next);
+      } catch (error) {
+        console.error('Failed to persist the backup index', error);
+        event.returnValue = 'failed';
+
+        return;
+      }
+
+      event.returnValue = 'committed';
+      this.sendToAllViews(TabEvents.StorageValueChanged, PENDING_BACKUPS_STORAGE_KEY, next);
     });
 
     ipcMain.on(TabEvents.SetTabMode, (e, mode: CanvasMode) => {
@@ -434,10 +487,9 @@ class TabManager {
         return;
       }
 
-      let eventReceived = false;
       const saveDialogPoppedHandler = (evt: IpcMainEvent) => {
         if (evt.sender === view.webContents) {
-          eventReceived = true;
+          clearTimeout(timeout);
           ipcMain.removeListener(MiscEvents.SaveDialogPopped, saveDialogPoppedHandler);
 
           if (this.focusedId !== id) {
@@ -447,7 +499,7 @@ class TabManager {
       };
       const closeReplyHandler = (event: IpcMainEvent, reply: boolean) => {
         if (event.sender === view.webContents) {
-          eventReceived = true;
+          clearTimeout(timeout);
 
           if (reply) {
             closeHandler();
@@ -462,14 +514,15 @@ class TabManager {
 
       ipcMain.on(MiscEvents.CloseReply, closeReplyHandler);
       ipcMain.on(MiscEvents.SaveDialogPopped, saveDialogPoppedHandler);
-      view.webContents.send(MiscEvents.WindowClose);
-      // if no event received in 10 seconds
-      // something may goes wrong in frontend, close the view
-      setTimeout(() => {
-        if (!eventReceived) {
-          closeHandler();
-        }
+
+      // No answer at all. A save prompt cancels this deadline until the user replies.
+      const timeout = setTimeout(() => {
+        ipcMain.removeListener(MiscEvents.CloseReply, closeReplyHandler);
+        ipcMain.removeListener(MiscEvents.SaveDialogPopped, saveDialogPoppedHandler);
+        closeHandler();
       }, 10000);
+
+      view.webContents.send(MiscEvents.WindowClose);
     });
   };
 

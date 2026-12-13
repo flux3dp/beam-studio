@@ -30,14 +30,14 @@ jest.mock('@core/app/stores/storageStore', () => ({
   },
 }));
 
-const mockWriteStream = jest.fn();
+const mockWriteFile = jest.fn();
 
 jest.mock('@core/implementations/fileSystem', () => ({
   delete: jest.fn(),
   exists: () => true,
   join: (...parts: string[]) => parts.join('/'),
   readdirSync: () => [],
-  writeStream: (...args: unknown[]) => mockWriteStream(...args),
+  writeFile: (...args: unknown[]) => mockWriteFile(...args),
 }));
 
 let mockSessionId = 'run-1';
@@ -45,7 +45,15 @@ const mockSend = jest.fn();
 
 jest.mock('@core/implementations/communicator', () => ({
   send: (...args: unknown[]) => mockSend(...args),
-  sendSync: () => mockSessionId,
+  sendSync: (event: string, _previous: unknown, next: unknown) => {
+    if (event === 'get-session-id') return mockSessionId;
+
+    if (event !== 'commit-pending-backups') return undefined;
+
+    disk[KEY] = next;
+
+    return 'committed';
+  },
 }));
 jest.mock('@core/app/actions/tabController', () => ({ currentId: 2 }));
 jest.mock('@core/helpers/is-web', () => () => false);
@@ -126,7 +134,7 @@ describe('pending backup lifecycle', () => {
     jest.setSystemTime(new Date('2026-12-10T14:32:00+08:00'));
     await editAndBackUp('Box');
 
-    const [target] = mockWriteStream.mock.calls[0];
+    const [target] = mockWriteFile.mock.calls[0];
 
     expect(pending()).toEqual([
       { name: 'Box', path: target, sessionId: 'run-1', tabId: 2, writtenAt: expect.any(Number) },
@@ -136,7 +144,7 @@ describe('pending backup lifecycle', () => {
     await jest.advanceTimersByTimeAsync(TEN_MINUTES);
 
     expect(pending()).toHaveLength(1);
-    expect(pending()[0].path).toBe(mockWriteStream.mock.calls[1][0]);
+    expect(pending()[0].path).toBe(mockWriteFile.mock.calls[1][0]);
     expect(pending()[0].path).not.toBe(target);
   });
 
@@ -231,7 +239,7 @@ describe('pending backup lifecycle', () => {
 
     // and the timer runs on the new interval
     await jest.advanceTimersByTimeAsync(2 * 60 * 1000);
-    expect(mockWriteStream).toHaveBeenCalledTimes(2);
+    expect(mockWriteFile).toHaveBeenCalledTimes(2);
   });
 
   it('records nothing for a backup that was still being written when the document was saved', async () => {
@@ -247,7 +255,7 @@ describe('pending backup lifecycle', () => {
     finishSerializing(Buffer.from('beam'));
     await jest.advanceTimersByTimeAsync(0);
 
-    expect(mockWriteStream).toHaveBeenCalledTimes(1);
+    expect(mockWriteFile).toHaveBeenCalledTimes(1);
     expect(pending()).toEqual([]);
   });
 });

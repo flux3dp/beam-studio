@@ -86,82 +86,101 @@ const init = (): void => {
   }
 };
 
+const rotateBackups = (directory: string, fileNumber: number, target: string): void => {
+  const files = fs
+    .readdirSync(directory)
+    .filter(
+      (file) =>
+        file.endsWith('.beam') && (file.startsWith(AUTO_SAVE_NEW_PREFIX) || file.startsWith(AUTO_SAVE_OLD_PREFIX)),
+    )
+    .sort((a, b) => {
+      const aIsOld = a.startsWith(AUTO_SAVE_OLD_PREFIX);
+      const bIsOld = b.startsWith(AUTO_SAVE_OLD_PREFIX);
+
+      if (aIsOld && !bIsOld) {
+        return -1;
+      }
+
+      if (!aIsOld && bIsOld) {
+        return 1;
+      }
+
+      if (aIsOld && bIsOld) {
+        return -a.localeCompare(b);
+      }
+
+      return a.localeCompare(b);
+    });
+
+  for (let i = 0; i < files.length - Math.max(1, fileNumber); i += 1) {
+    const path = fs.join(directory, files[i]);
+
+    if (path === target) continue;
+
+    try {
+      if (fs.exists(path)) fs.delete(path);
+    } catch {
+      try {
+        if (fs.exists(path)) fs.delete(path);
+      } catch (error) {
+        console.error(`Failed to delete auto-save file '${files[i]}', continue with next file`, error);
+      }
+    }
+  }
+};
+
+const writeBackup = async (): Promise<void> => {
+  const { directory, fileNumber } = getConfig();
+
+  if (!fs.exists(directory)) {
+    const { alert: tAlert, autosave: t } = i18n.lang;
+
+    alertCaller.popUp({
+      buttonLabels: [tAlert.close, t.open_settings],
+      callbacks: [() => {}, () => showSettingsModal(SettingCategory.AUTOSAVE)],
+      caption: t.path_not_correct,
+      id: 'auto-save-directory-not-exist',
+      message: sprintf(t.path_not_correct_desc, {
+        autosave: i18n.lang.settings.groups.autosave,
+        path: i18n.lang.settings.autosave_path,
+        preferences: i18n.lang.topbar.menu.preferences,
+      }),
+      primaryButtonIndex: 1,
+    });
+
+    return;
+  }
+
+  const target = fs.join(directory, getFilename());
+  const epoch = unsavedEpoch;
+  const name = currentFileManager.getName();
+  const buffer = await generateBeamBuffer({ keepEditing: true });
+
+  // writeFile resolves after atomic replacement. Neither rotation nor the notice may
+  // drop the last good backup while this one is incomplete.
+  await fs.writeFile(target, buffer);
+
+  if (epoch === unsavedEpoch && !recordBackup({ name, path: target })) return;
+
+  rotateBackups(directory, fileNumber, target);
+};
+
+let writing = false;
+
 const startAutoSave = (): void => {
   const { timeInterval } = getConfig();
 
-  console.log('auto save service started');
   autoSaveInterval = setInterval(
     async () => {
-      if (isAtPage('editor')) {
-        console.log('auto save triggered');
+      if (writing || !isAtPage('editor')) return;
 
-        const { directory, fileNumber } = getConfig();
-
-        if (!fs.exists(directory)) {
-          const { alert: tAlert, autosave: t } = i18n.lang;
-
-          alertCaller.popUp({
-            buttonLabels: [tAlert.close, t.open_settings],
-            callbacks: [() => {}, () => showSettingsModal(SettingCategory.AUTOSAVE)],
-            caption: t.path_not_correct,
-            id: 'auto-save-directory-not-exist',
-            message: sprintf(t.path_not_correct_desc, {
-              autosave: i18n.lang.settings.groups.autosave,
-              path: i18n.lang.settings.autosave_path,
-              preferences: i18n.lang.topbar.menu.preferences,
-            }),
-            primaryButtonIndex: 1,
-          });
-
-          return;
-        }
-
-        const files = fs
-          .readdirSync(directory)
-          .filter((file) => file.startsWith(AUTO_SAVE_NEW_PREFIX) || file.startsWith(AUTO_SAVE_OLD_PREFIX))
-          .sort((a, b) => {
-            const aIsOld = a.startsWith(AUTO_SAVE_OLD_PREFIX);
-            const bIsOld = b.startsWith(AUTO_SAVE_OLD_PREFIX);
-
-            if (aIsOld && !bIsOld) {
-              return -1;
-            }
-
-            if (!aIsOld && bIsOld) {
-              return 1;
-            }
-
-            if (aIsOld && bIsOld) {
-              return -a.localeCompare(b);
-            }
-
-            return a.localeCompare(b);
-          });
-
-        for (let i = 0; i <= files.length - fileNumber; i += 1) {
-          const path = fs.join(directory, files[i]);
-
-          try {
-            if (fs.exists(path)) fs.delete(path);
-          } catch {
-            try {
-              if (fs.exists(path)) fs.delete(path);
-            } catch (error) {
-              console.error(`Failed to delete auto-save file '${files[i]}', continue with next file`, error);
-            }
-          }
-        }
-
-        const target = fs.join(directory, getFilename());
-        const epoch = unsavedEpoch;
-        // a backup on a timer must not put away the pen, node editing or a shape transform being made
-        const buffer = await generateBeamBuffer({ keepEditing: true });
-
-        fs.writeStream(target, 'w', [buffer]);
-
-        // Remembered until this document's unsaved state ends normally, so that a later launch can
-        // offer it if it never does (helpers/autoSaveRecovery).
-        if (epoch === unsavedEpoch) recordBackup({ name: currentFileManager.getName(), path: target });
+      writing = true;
+      try {
+        await writeBackup();
+      } catch (error) {
+        console.error('Auto save failed. Keeping the previous backup.', error);
+      } finally {
+        writing = false;
       }
     },
     timeInterval * 60 * 1000,

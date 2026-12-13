@@ -37,7 +37,7 @@ jest.mock('@core/app/svgedit/currentFileManager', () => ({
   getName: () => mockGetName(),
 }));
 
-const mockRecordBackup = jest.fn();
+const mockRecordBackup = jest.fn().mockReturnValue(true);
 const mockForgetOwnBackup = jest.fn();
 
 jest.mock('@core/helpers/autoSaveRecovery/pendingBackups', () => ({
@@ -61,6 +61,7 @@ jest.mock('@core/app/components/settings', () => ({
 const mockJoin = jest.fn();
 const mockGetPath = jest.fn();
 const mockMkdir = jest.fn();
+const mockWriteFile = jest.fn();
 const mockWriteStream = jest.fn();
 const mockExists = jest.fn();
 const mockReaddirSync = jest.fn();
@@ -73,6 +74,7 @@ jest.mock('@core/implementations/fileSystem', () => ({
   join: (...args: any[]) => mockJoin(...args),
   mkdir: (...args: any[]) => mockMkdir(...args),
   readdirSync: (...args: any[]) => mockReaddirSync(...args),
+  writeFile: mockWriteFile,
   writeStream: (...args: any[]) => mockWriteStream(...args),
 }));
 
@@ -212,8 +214,50 @@ describe('auto-save-helper', () => {
       await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
 
       expect(mockRecordBackup).toHaveBeenCalledTimes(1);
-      expect(mockRecordBackup).toHaveBeenCalledWith({ name: 'Box', path: mockWriteStream.mock.calls[0][0] });
+      expect(mockRecordBackup).toHaveBeenCalledWith({ name: 'Box', path: mockWriteFile.mock.calls[0][0] });
       expect(mockForgetOwnBackup).not.toHaveBeenCalled();
+    });
+
+    test('waits for the atomic write before publishing or rotating and skips overlapping ticks', async () => {
+      let finish!: () => void;
+
+      mockWriteFile.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      autoSaveHelper.toggleAutoSave(true);
+      await jest.advanceTimersByTimeAsync(2 * 10 * 60 * 1000);
+      expect(mockWriteFile).toHaveBeenCalledTimes(1);
+      expect(mockRecordBackup).not.toHaveBeenCalled();
+      expect(mockReaddirSync).not.toHaveBeenCalled();
+      finish();
+      await jest.advanceTimersByTimeAsync(0);
+      expect(mockRecordBackup).toHaveBeenCalledTimes(1);
+      expect(mockReaddirSync).toHaveBeenCalledTimes(1);
+    });
+
+    test('defers rotation until a replacement is registered for recovery', async () => {
+      mockRecordBackup.mockReturnValueOnce(false);
+      autoSaveHelper.toggleAutoSave(true);
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(mockRecordBackup).toHaveBeenCalledTimes(1);
+      expect(mockReaddirSync).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(mockReaddirSync).toHaveBeenCalledTimes(1);
+    });
+
+    test('a failed write preserves previous backups and does not stop the next tick', async () => {
+      const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+      mockWriteFile.mockRejectedValueOnce(new Error('disk full'));
+      autoSaveHelper.toggleAutoSave(true);
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(mockRecordBackup).not.toHaveBeenCalled();
+      expect(mockReaddirSync).not.toHaveBeenCalled();
+      await jest.advanceTimersByTimeAsync(10 * 60 * 1000);
+      expect(mockRecordBackup).toHaveBeenCalledTimes(1);
+      log.mockRestore();
     });
 
     test('forgets the backup when the document turns clean', async () => {
@@ -240,7 +284,7 @@ describe('auto-save-helper', () => {
       await jest.advanceTimersByTimeAsync(0);
 
       // the file is still written, as before; it is just not something to recover
-      expect(mockWriteStream).toHaveBeenCalledTimes(1);
+      expect(mockWriteFile).toHaveBeenCalledTimes(1);
       expect(mockRecordBackup).not.toHaveBeenCalled();
     });
 
@@ -266,13 +310,12 @@ describe('auto-save-helper', () => {
       // a timer must not end what the user is in the middle of (pen, node editing, shape transform)
       expect(mockGenerateBeamBuffer).toHaveBeenCalledWith({ keepEditing: true });
       // Writes the generated buffer to a .beam file in the configured directory.
-      expect(mockWriteStream).toHaveBeenCalledWith(
+      expect(mockWriteFile).toHaveBeenCalledWith(
         expect.stringContaining('/docs/Beam Studio/auto-save/beam-studio autosave-'),
-        'w',
-        [expect.anything()],
+        Buffer.from('beam'),
       );
       // Filename carries the current tab id.
-      expect(mockWriteStream.mock.calls[0][0]).toContain('-42.beam');
+      expect(mockWriteFile.mock.calls[0][0]).toContain('-42.beam');
     });
 
     test('disabled config: no interval is started, no save fires', () => {
@@ -333,9 +376,9 @@ describe('auto-save-helper', () => {
       expect(mockGenerateBeamBuffer).toHaveBeenCalledTimes(1);
     });
 
-    test('prunes oldest files down to fileNumber limit before writing', async () => {
+    test('prunes oldest files down to fileNumber limit after writing', async () => {
       mockGetStorage.mockReturnValue({ ...baseConfig, fileNumber: 2 });
-      // 4 autosave files present; keeping 2 means 3 delete-loop iterations (i <= len - fileNumber).
+      // 4 autosave files present; including the newly written file, keeping 2.
       mockReaddirSync.mockReturnValue([
         'beam-studio autosave-2020-01-01 00-00-00-1.beam',
         'beam-studio autosave-2020-01-02 00-00-00-1.beam',

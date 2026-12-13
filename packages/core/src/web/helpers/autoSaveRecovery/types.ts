@@ -1,3 +1,5 @@
+export const PENDING_BACKUPS_STORAGE_KEY = 'auto-save-pending-backups';
+
 /**
  * The newest auto-save backup of one document that still has unsaved changes (desktop only). The
  * entry is written with the backup file and removed when the document's unsaved state ends

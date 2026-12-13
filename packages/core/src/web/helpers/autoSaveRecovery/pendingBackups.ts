@@ -12,14 +12,14 @@
  */
 import tabController from '@core/app/actions/tabController';
 import { TabEvents } from '@core/app/constants/ipcEvents';
-import { setStorage } from '@core/app/stores/storageStore';
 import communicator from '@core/implementations/communicator';
 import fs from '@core/implementations/fileSystem';
 import storage from '@core/implementations/storage';
 
 import type { PendingBackup, PendingBackupsRecord } from './types';
+import { PENDING_BACKUPS_STORAGE_KEY } from './types';
 
-export const PENDING_BACKUPS_STORAGE_KEY = 'auto-save-pending-backups';
+export { PENDING_BACKUPS_STORAGE_KEY };
 
 type Owner = { sessionId: string; tabId: number };
 
@@ -84,25 +84,38 @@ const exists = (path: string): boolean => {
   }
 };
 
-/**
- * Every change starts from the store on disk — not from this tab's copy of it — and is written back
- * in the same synchronous step. Other tabs add and remove their own entries all the time; a change
- * based on a stale copy would drop them. `setStorage` then tells the other tabs.
- *
- * @param change returns the new record, or null to leave the stored one alone
- */
+// Main serializes the comparison and write. A concurrent tab may have claimed the notice
+// or recorded a backup, so replay the change against disk instead of replacing its entry.
 const update = (change: (record: PendingBackupsRecord) => null | PendingBackupsRecord): void => {
-  const next = change(normalize(storage.get(PENDING_BACKUPS_STORAGE_KEY)));
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const previous: unknown = storage.get(PENDING_BACKUPS_STORAGE_KEY);
 
-  if (next) setStorage(PENDING_BACKUPS_STORAGE_KEY, next);
+    if (previous === null) throw new Error('Could not read pending backups');
+
+    const next = change(normalize(previous));
+
+    if (!next) return;
+
+    const result: unknown = communicator.sendSync(TabEvents.CommitPendingBackups, previous, next);
+
+    if (result === 'committed') return;
+
+    if (result !== 'conflict') throw new Error('Could not commit pending backups');
+  }
+
+  throw new Error('Concurrent changes to pending backups');
 };
 
 // The record is bookkeeping: failing to keep it must never break a save, a backup or a close
-const safely = (what: string, run: () => void): void => {
+const safely = (what: string, run: () => void): boolean => {
   try {
     run();
+
+    return true;
   } catch (error) {
     console.error(`Auto save recovery: failed to ${what}`, error);
+
+    return false;
   }
 };
 
@@ -124,12 +137,12 @@ export const recordBackup = ({
   name: null | string;
   path: string;
   writtenAt?: number;
-}): void => {
+}): boolean => {
   const owner = getOwner();
 
-  if (!owner) return;
+  if (!owner) return false;
 
-  safely('record a backup', () => {
+  return safely('record a backup', () => {
     update(({ backups, notice }) =>
       withNotice(
         [
@@ -179,7 +192,7 @@ export const claimRecoveryNotice = (): boolean => {
 
   if (!owner) return false;
 
-  safely('look for backups to recover', () =>
+  const succeeded = safely('look for backups to recover', () =>
     update((record) => {
       const backups = record.backups.filter((backup) => backup.sessionId === owner.sessionId || exists(backup.path));
       const hasLeftovers = backups.some((backup) => backup.sessionId !== owner.sessionId);
@@ -198,7 +211,7 @@ export const claimRecoveryNotice = (): boolean => {
     }),
   );
 
-  return isHolder;
+  return succeeded && isHolder;
 };
 
 /** Discard in the notice: the backup is not offered again. Its file is left alone. */
