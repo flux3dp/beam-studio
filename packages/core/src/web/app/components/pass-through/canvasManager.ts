@@ -1,19 +1,21 @@
 import NS from '@core/app/constants/namespaces';
+import { href, setHref } from '@core/app/svgedit/bitmapInstances/model';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import EmbeddedCanvasManager from '@core/app/widgets/FullWindowPanel/EmbeddedCanvasManager';
+import { blobUrlToDataUrl } from '@core/helpers/image/originalColors';
 import svgStringToCanvas from '@core/helpers/image/svgStringToCanvas';
 
 import styles from './PassThrough.module.scss';
 
 export class PassThroughCanvasManager extends EmbeddedCanvasManager {
-  private workareaHeight: number;
-  private passThroughMinY: number;
-  private passThroughHeight: number;
-  private passThroughContainer: SVGSVGElement;
-  private passThroughSeparator: SVGGElement;
-  private passThroughGuideStart: SVGPathElement;
-  private passThroughGuideEnd: SVGPathElement;
-  private currentGuideMark: { show: boolean; width: number; x: number };
+  private workareaHeight = 0;
+  private passThroughMinY = 0;
+  private passThroughHeight = 0;
+  private passThroughContainer?: SVGSVGElement;
+  private passThroughSeparator?: SVGGElement;
+  private passThroughGuideStart?: SVGPathElement;
+  private passThroughGuideEnd?: SVGPathElement;
+  private currentGuideMark?: { show: boolean; width: number; x: number };
 
   override renderContent = (): void => {
     this.initPassThroughContainer();
@@ -50,6 +52,8 @@ export class PassThroughCanvasManager extends EmbeddedCanvasManager {
   };
 
   setPassThroughHeight = (val: number): void => {
+    if (!Number.isFinite(val) || val <= 0) return;
+
     this.passThroughHeight = val;
 
     if (this.passThroughSeparator) {
@@ -85,7 +89,7 @@ export class PassThroughCanvasManager extends EmbeddedCanvasManager {
   };
 
   renderGuideMark = (): void => {
-    if (this.currentGuideMark) {
+    if (this.currentGuideMark && this.passThroughGuideStart && this.passThroughGuideEnd) {
       const { show, width, x } = this.currentGuideMark;
 
       if (!show) {
@@ -125,40 +129,35 @@ export class PassThroughCanvasManager extends EmbeddedCanvasManager {
    * @param refHeight height of the reference image (px)
    */
   generateRefImage = async (refHeight: number, downScale = 5): Promise<Array<null | string>> => {
-    const clonedDefs = findDefs()?.cloneNode(true) as SVGDefsElement;
+    if (refHeight <= 0 || Math.round(refHeight / downScale) === 0) return [];
 
-    if (clonedDefs) {
-      const uses = this.svgcontent.querySelectorAll('use');
-      const promises: Array<Promise<void>> = [];
+    if (!this.passThroughHeight || !this.svgcontent) throw new Error('Passthrough preview is unavailable');
 
-      uses.forEach((use) => {
-        const href = use.getAttributeNS(NS.XLINK, 'href');
+    const clonedDefs = findDefs()?.cloneNode(true) as SVGDefsElement | undefined;
+    const artwork = this.svgcontent.cloneNode(true) as SVGSVGElement;
+    const links = new Set(Array.from(artwork.querySelectorAll('use'), href));
+    const images = Array.from(artwork.querySelectorAll('image'));
 
-        if (href) {
-          const symbol = clonedDefs.querySelector(href);
-          const image = symbol?.querySelector('image');
-          const imageHref = image?.getAttribute('href');
+    // A reference image is rendered as a standalone SVG. Resolve local blob URLs in its
+    // own copy, once per source, without treating arbitrary SVG IDs as CSS selectors.
+    clonedDefs?.querySelectorAll('[id]').forEach((definition) => {
+      if (links.has('#' + definition.id)) images.push(...definition.querySelectorAll('image'));
+    });
 
-          if (imageHref?.startsWith('blob:file://')) {
-            promises.push(
-              // eslint-disable-next-line no-async-promise-executor
-              new Promise<void>(async (resolve) => {
-                const response = await fetch(imageHref);
-                const blob = await response.blob();
-                const reader = new FileReader();
+    const embedded = new Map<string, Promise<string>>();
 
-                reader.onload = () => {
-                  image.setAttribute('href', reader.result as string);
-                  resolve();
-                };
-                reader.readAsDataURL(blob);
-              }),
-            );
-          }
-        }
-      });
-      await Promise.allSettled(promises);
-    }
+    await Promise.all(
+      images.map(async (image) => {
+        const url = href(image);
+
+        if (!url.startsWith('blob:')) return;
+
+        const data = embedded.get(url) ?? blobUrlToDataUrl(url);
+
+        embedded.set(url, data);
+        setHref(image, await data);
+      }),
+    );
 
     const svgString = `
     <svg
@@ -170,7 +169,7 @@ export class PassThroughCanvasManager extends EmbeddedCanvasManager {
       xmlns:xlink="http://www.w3.org/1999/xlink"
     >
       ${clonedDefs?.outerHTML || ''}
-      ${this.svgcontent.innerHTML}
+      ${artwork.innerHTML}
     </svg>`;
     const canvas = await svgStringToCanvas(
       svgString,
@@ -191,6 +190,8 @@ export class PassThroughCanvasManager extends EmbeddedCanvasManager {
         refCanvas.height = height;
 
         const refCtx = refCanvas.getContext('2d');
+
+        if (!refCtx) throw new Error('Unable to draw the reference image');
 
         refCtx.drawImage(canvas, 0, y, canvas.width, height, 0, 0, canvas.width, height);
         refImages.push(refCanvas.toDataURL('image/png'));

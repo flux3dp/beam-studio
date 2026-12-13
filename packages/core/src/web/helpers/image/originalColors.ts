@@ -9,14 +9,19 @@ import { referencedBitmapImages } from '@core/app/svgedit/bitmapInstances/scene'
  * the exported pdf we want the artwork's original look instead.
  */
 
-const blobUrlToDataUrl = async (url: string): Promise<string> => {
-  const blob = await (await fetch(url)).blob();
+export const blobUrlToDataUrl = async (url: string): Promise<string> => {
+  const response = await fetch(url);
+
+  if (!response.ok) throw new Error('Could not read the local image');
+
+  const blob = await response.blob();
 
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
 
     reader.onload = () => resolve(reader.result as string);
-    reader.onerror = reject;
+    reader.onerror = () => reject(reader.error);
+    reader.onabort = () => reject(new Error('Image read cancelled'));
     reader.readAsDataURL(blob);
   });
 };
