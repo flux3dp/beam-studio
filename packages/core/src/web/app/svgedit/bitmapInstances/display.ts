@@ -9,6 +9,10 @@ import { bitmapSource, getSymbolImage, setHref } from './model';
 const variants = new WeakMap<Element, Element>();
 const rendering = new WeakMap<Element, Promise<void>>();
 
+/** A workarea conversion can create the second display while the source URL is being sanitized. */
+export const getBitmapVariantImage = (image: SVGImageElement): null | SVGImageElement =>
+  image.parentElement ? getSymbolImage(variants.get(image.parentElement)) : null;
+
 // Standalone photos are resampled by updateImageDisplay on paste and when returned from
 // a temporary selection group. Save just the sampling dimensions for that placement.
 // A job will render once per distinct size, instead of repainting every copy on selection.

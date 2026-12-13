@@ -79,6 +79,7 @@ Code references were checked at `5e5168a7e` on `r5/prd`. Core paths below are re
 5. After confirming Restore or Open copy, change the current document while the copy is being read or verified. The open cancels and both documents remain available. Retry without editing to complete the open.
 6. Keep a draft, edit again and start a load just before the two-second checkpoint. Let the timer expire while loading, then fail the load. Within two idle seconds after resuming, recovery must hold the second edit without waiting for another change. A successful replacement must never checkpoint the new canvas under the old identity.
 7. Open a valid project A. Try opening B with a truncated image ID, bad image bytes, an unknown block or an invalid embedded 3D payload. A must keep its canvas, file identity, undo history and unsaved state. No recent for B appears. Repeat with a valid numeric image ID and with a legacy header that uses free-form metadata. Both projects should open with their expected artwork.
+8. Save a color photo in an Ador printing layer. Repeat with two copies sharing one bitmap. Open each project on a workarea without printing and decline the switch to Ador. The converted images must display in grayscale, retain their original source and survive saving and reopening. Accept the switch in a fresh editor and verify that both projects remain in color. A failed conversion leaves the previous document intact.
 
 **D1 — desktop: recover an auto-save backup**
 
@@ -140,6 +141,9 @@ Planned shared touchpoints and direct production callers follow. The new databas
 | Same image helper | `helpers/layer/convertShapeToBitmap.ts` — retain the current bitmap conversion flow. |
 | Same image helper | `helpers/layer/full-color/splitFullColorLayer.ts` — keep both split operations and their current display handling. |
 | Same image helper | `app/svgedit/bitmapInstances/display.ts` — render shared variants at native size. |
+| `app/svgedit/bitmapInstances/display.ts`, read the alternate display created during a workarea conversion | `helpers/beam-file-helper.ts` — restore the original on both displays and redraw only the ones that changed color mode. |
+| Same bitmap helper | `helpers/color/setElementsColor.ts` — placements share the display for their layer's color mode. |
+| Same bitmap helper | `helpers/image/updateImagesResolution.ts` — preserve per-placement dimensions and the existing export resolution policy. |
 | `helpers/file/export/handlers/cloud.ts`, successful save notification | `app/actions/beambox/menuActions.ts` Save to Cloud — the server response determines success. Canceling a name prompt or a denied upload leaves the draft. |
 | Same cloud save | `helpers/file/export/handlers/save.ts` saveFile — preserving the bound cloud UUID and usual error handling takes priority over draft bookkeeping. |
 | `app/svgedit/currentFileManager.ts`, document-generation notification on `clear` and `setCloudFile` (`notifyDocumentReplaced`, no-op without a listener, so desktop is unaffected) | `app/svgedit/svgcanvas.ts` clear — create and select the new empty layer and reset undo before accepting edits for the new project. |

@@ -50,6 +50,8 @@ jest.mock('three/examples/jsm/loaders/STLLoader.js', () => ({
 
 import { Buffer } from 'buffer';
 
+import { updateBitmapDisplay } from '@core/app/svgedit/bitmapInstances/display';
+import { bitmapSource } from '@core/app/svgedit/bitmapInstances/model';
 import { detachFileNotes, getFileNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import { PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR } from '@core/app/svgedit/stl/constants';
 import { encodeDepthSource } from '@core/app/svgedit/stl/photoTo3d/depthSource';
@@ -459,6 +461,63 @@ describe('opening a project over existing work', () => {
     await expect(load(beam)).resolves.toBe(true);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     await expect(beamFileHelper.readBeamFileInfo(projectFile(beam))).resolves.toMatchObject({ thumbnail: '' });
+  });
+
+  const printImage = '<image id="pixels" data-fullcolor="1" display-fullcolor="1" origImage="blob:expired"/>';
+  const printingScene = (shared: boolean) => {
+    const defs = shared ? `<defs><symbol id="photo" data-bitmap="1">${printImage}</symbol></defs>` : '';
+    const use = '<use data-bitmap="1" xlink:href="#photo"/>';
+    const xml = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" id="svgcontent">
+      ${defs}<g class="layer" data-module="5" data-fullcolor="1"><title>Print</title>${shared ? use + use : printImage}</g>
+    </svg>`;
+
+    return beamFileHelper.generateBeamBuffer(xml, { pixels: source });
+  };
+
+  const convertPrintingLayer = async (_text: string, { project }: { project: Document }) => {
+    // The sanitizer drops the source URL before the user’s choice of workarea takes effect.
+    project.querySelector('image')!.removeAttribute('origImage');
+    document.body.replaceChildren(project.documentElement);
+    document.querySelector('g.layer')!.removeAttribute('data-fullcolor');
+
+    for (const use of document.querySelectorAll('use')) await updateBitmapDisplay(use, false);
+
+    return true;
+  };
+
+  test.each([false, true])('restores and repaints a converted printing bitmap once (shared: %s)', async (shared) => {
+    mockImportBvgString.mockImplementationOnce(convertPrintingLayer);
+
+    await expect(load(printingScene(shared))).resolves.toBe(true);
+
+    const placements = Array.from(document.querySelectorAll('g.layer > :is(image, use)'));
+    const target = bitmapSource(placements[0])!;
+
+    expect(placements).toHaveLength(shared ? 2 : 1);
+    expect(placements.every((placement) => bitmapSource(placement) === target)).toBe(true);
+    expect(target.getAttribute('origImage')).toBe('blob:project-source');
+    expect(target === document.getElementById('pixels')).toBe(!shared);
+    expect(mockUpdateImageDisplay.mock.calls.filter(([, opts]) => opts.rejectOnError)).toEqual([
+      [document.getElementById('pixels'), { rejectOnError: true, useNativeSize: true }],
+      [target, { rejectOnError: true, useNativeSize: true }],
+    ]);
+  });
+
+  test('keeps the decoded color display when the printing layer stays full color', async () => {
+    await expect(load(printingScene(false))).resolves.toBe(true);
+    expect(mockUpdateImageDisplay).toHaveBeenCalledTimes(1);
+  });
+
+  test('rolls back the open and releases the source if a converted display fails', async () => {
+    const original = document.getElementById('svgcontent')!;
+
+    mockImportBvgString.mockImplementationOnce(convertPrintingLayer);
+    mockUnapply.mockImplementationOnce(() => document.body.replaceChildren(original));
+    mockUpdateImageDisplay.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('conversion failed'));
+    await expect(load(printingScene(false))).resolves.toBe(false);
+    expect(document.getElementById('svgcontent')).toBe(original);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
   });
 
   test.each([

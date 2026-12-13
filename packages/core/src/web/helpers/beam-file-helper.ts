@@ -138,6 +138,7 @@ import { type ResumeConfig, useResumeConfigStore } from '@core/app/components/di
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { type StlObject, useStlStore } from '@core/app/stores/stlStore';
 import { useVariableTextState, type VariableTextState } from '@core/app/stores/variableText';
+import { getBitmapVariantImage } from '@core/app/svgedit/bitmapInstances/display';
 import { CANVAS_ID_ATTR, CANVAS_METADATA_CLASS } from '@core/app/svgedit/canvases/constants';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import history from '@core/app/svgedit/history/history';
@@ -539,6 +540,29 @@ const prepareImages = async (project: Document, sources: BinarySources, urls: Ma
   }
 };
 
+// Sanitization drops origImage. A workarea change can then convert a printing layer to grayscale,
+// including creating a second symbol shared by all placements that need the other display mode.
+// Restore only URLs from the verified binary block and repaint each changed display once.
+const restoreImages = async (urls: Map<SVGImageElement, string>) => {
+  for (const [image, url] of urls) {
+    for (const target of [image, getBitmapVariantImage(image)]) {
+      if (!target) continue;
+
+      if (target.ownerDocument !== document || !target.isConnected) {
+        throw new Error('BEAM image removed during SVG import');
+      }
+
+      target.setAttribute('origImage', url);
+
+      const fullColor = (target.closest('g.layer') ?? target).getAttribute('data-fullcolor') === '1';
+
+      if (fullColor !== (target.getAttribute('display-fullcolor') === '1')) {
+        await updateImageDisplay(target, { rejectOnError: true, useNativeSize: true });
+      }
+    }
+  }
+};
+
 /**
  * Rebuild the STL objects of block 6.
  *
@@ -670,13 +694,7 @@ const applyBeam = async (
 
     if (!applied) return false;
 
-    urls.forEach((url, image) => {
-      if (image.ownerDocument !== document || !image.isConnected) {
-        throw new Error('BEAM image removed during SVG import');
-      }
-
-      image.setAttribute('origImage', url);
-    });
+    await restoreImages(urls);
 
     readStlSource(meshes, objects);
     readPointCloudSource(points, objects);
