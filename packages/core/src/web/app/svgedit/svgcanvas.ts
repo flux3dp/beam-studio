@@ -95,7 +95,7 @@ import undoManager from './history/undoManager';
 import { MouseInteraction } from './interaction/mouse';
 import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
-import { LAYER_VERBAL_NAME_ATTR, toDisplayLayerName } from './layer/layerNames';
+import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
 import setSvgContent from './operations/import/setSvgContent';
 import { makeSameSize } from './operations/makeSameSize';
 import { moveElements, moveSelectedElements } from './operations/move';
@@ -125,6 +125,25 @@ getSVGAsync(({ Canvas, Editor }) => {
 });
 
 const canvasEventEmitter = eventEmitterFactory.createEventEmitter('canvas');
+
+// These fields are identifiers and labels, even when their text looks like a measurement.
+// Rounding "0007" to "7" leaves href="#0007" and the original-image table pointing nowhere.
+const literalAttributes = new Set([
+  'id',
+  'class',
+  'name',
+  'href',
+  'data-object-name',
+  'data-origin-symbol',
+  'data-image-symbol',
+  'data-ref',
+  'data-stl-source',
+  'data-params-label',
+  CANVAS_ID_ATTR,
+  GROUP_IDS_ATTR,
+  ORIGINAL_LAYER_ATTR,
+  LAYER_VERBAL_NAME_ATTR,
+]);
 
 // Class: SvgCanvas
 // The main SvgCanvas class that manages all SVG-related functions
@@ -1583,7 +1602,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
           }
 
           if (attrVal) {
-            if (attrVal.indexOf('pointer-events') === 0) {
+            if (attr.localName === 'style' && attrVal.indexOf('pointer-events') === 0) {
               continue;
             }
 
@@ -1610,15 +1629,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
               attrVal = pathActions.convertPath(elem, true);
             }
 
-            const floatValue = svgedit.units.shortFloat(attrVal);
-
-            // a layer's display name is text, kept as typed ("001", "10mm")
-            if (attr.localName === LAYER_VERBAL_NAME_ATTR) {
-              // as it is
-            } else if (!Number.isNaN(Number(attrVal))) {
-              attrVal = floatValue;
-            } else if (unitRe.test(attrVal)) {
-              attrVal = floatValue + unit;
+            if (!literalAttributes.has(attr.localName)) {
+              if (!Number.isNaN(Number(attrVal))) {
+                attrVal = svgedit.units.shortFloat(attrVal);
+              } else if (unitRe.test(attrVal)) {
+                attrVal = svgedit.units.shortFloat(attrVal) + unit;
+              }
             }
 
             // Embed images when saving

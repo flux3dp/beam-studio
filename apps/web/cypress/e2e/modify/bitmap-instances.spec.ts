@@ -5,7 +5,7 @@ const sourceImage = '#svg_defs symbol[data-bitmap="1"] > image';
 
 type BitmapCanvas = {
   getImageSource: () => Promise<Record<string, ArrayBuffer>>;
-  getSvgString: (opts: { keepEditing: true }) => string;
+  getSvgString: (opts: { keepEditing: boolean }) => string;
 };
 
 const checkSnapshot = (count: number) => {
@@ -67,6 +67,34 @@ describe('bitmap instances', () => {
       cy.get('[title^="Redo ("]').click();
       cy.get('#svgcontent g.layer image').should('have.attr', 'width', '480');
       cy.get(sourceImage).should('have.attr', 'origImage', original);
+    });
+  });
+
+  it('preserves numeric-looking IDs and labels in both draft and explicit saves', () => {
+    duplicate();
+    cy.window().then(async (win) => {
+      const { svgCanvas } = win as unknown as { svgCanvas: BitmapCanvas };
+      const pixels = win.document.querySelector(sourceImage)!;
+
+      pixels.parentElement!.id = '0007';
+      pixels.id = '00101';
+      win.document.querySelectorAll(instances).forEach((copy, index) => {
+        copy.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', '#0007');
+        copy.setAttribute('data-object-name', index ? 'pointer-events sample' : '003');
+      });
+      for (const keepEditing of [true, false]) {
+        const snapshot = new DOMParser().parseFromString(svgCanvas.getSvgString({ keepEditing }), 'image/svg+xml');
+        const original = snapshot.querySelector('symbol[data-bitmap="1"] image')!;
+
+        expect(original.id).to.eq('00101');
+        expect(original.parentElement!.id).to.eq('0007');
+        expect(snapshot.querySelectorAll('use[data-bitmap="1"]')).to.have.length(2);
+        snapshot.querySelectorAll('use[data-bitmap="1"]').forEach((copy, index) => {
+          expect(copy.getAttribute('xlink:href')).to.eq('#0007');
+          expect(copy.getAttribute('data-object-name')).to.eq(index ? 'pointer-events sample' : '003');
+        });
+      }
+      expect(Object.keys(await svgCanvas.getImageSource())).to.deep.eq(['00101']);
     });
   });
 
