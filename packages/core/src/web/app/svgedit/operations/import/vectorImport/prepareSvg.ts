@@ -1,5 +1,6 @@
 import NS from '@core/app/constants/namespaces';
 
+import { stripActivity } from './staticArtwork';
 import { normalizeReferences } from './svgReferences';
 import { normalizeViewport } from './svgViewport';
 
@@ -67,6 +68,15 @@ export async function prepareSvg(file: Blob): Promise<{ doc: Document; normalize
 
   if (root.localName !== 'svg' || root.namespaceURI !== NS.SVG || doc.querySelector('parsererror')) {
     throw new Error('Invalid SVG document');
+  }
+
+  // Skip the additional walk for dense static maps.
+  if (
+    /<(?:[\w.-]+:)?(?:script|handler|listener|animate\w*|set|discard|mpath|a)\b|\s(?:[\w.-]+:)?on[\w-]+\s*=|xml-events|<\?(?!xml\s)/i.test(
+      text,
+    )
+  ) {
+    changed = stripActivity(doc) || changed;
   }
 
   changed = normalizeViewport(root) || changed;

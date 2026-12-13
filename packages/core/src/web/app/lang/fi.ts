@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Tiedoston lataus onnistui.',
       svg_1_1_waring: 'Tämän SVG-tiedoston versio 1.1 voi aiheuttaa yhteensopivuusongelmia.',
       svg_image_path_waring: 'Tämä SVG-tiedosto sisältää tiedostopolkuja. Se voi aiheuttaa virheitä ladattaessa.\nVälttääksesi tämän riskin, liitä kuvat SVG-tiedostoon vietäessä.',
+      svg_images_skipped: '%d linkitettyä kuvaa ohitettiin, koska niitä ei voitu ladata. Tarkista linkit tai upota kuvat SVG-tiedostoon.',
+      svg_references_skipped: 'Ulkoiset viittaukset, jotka eivät ole käytettävissä, ohitettiin. Upota resurssit SVG-tiedostoon viennin yhteydessä.',
       text_to_path: {
         caption: 'Teksti-polku muunnin 2.0',
         message: 'Beam Studio esittelee nyt uuden teksti-polku muuntimen (Muunnin 2.0), joka tuottaa luotettavampia tuloksia! Haluaisitko vaihtaa siihen nyt? \nVoit myös säätää tätä asetusta myöhemmin Teksti-polku muunnin -osiossa asetuksissa.',
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Yksittäinen objekti',
     svg_preprocessing: 'Esikäsittelymoottori 2.0',
     svg_preprocessing_description: 'Uusi moottori voi nopeuttaa SVG-tiedostojen tuontia. Jotkin tiedostot voivat näyttää hieman erilaisilta tuonnin jälkeen.',
-    svg_preprocessing_invite: 'Otetaanko moottori käyttöön nyt? Voit muuttaa asetusta myöhemmin kohdassa %s.',
     tabs: {
       device: 'Laite',
       general: 'Yleiset',

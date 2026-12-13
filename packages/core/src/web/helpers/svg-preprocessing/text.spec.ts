@@ -140,6 +140,18 @@ test('supports an omitted family and retains both Chinese runs, including the se
   expect(new SVGPathData(doc.querySelectorAll('path')[1].getAttribute('d')!).getBounds().minX).toBeCloseTo(25, 0);
 });
 
+test('positions labels using the local viewport and em size before outlining', async () => {
+  const outline = async (position: string) => {
+    const doc = parse(svg(`<svg viewBox="0 0 480 360"><text font-size="224" ${position}>A</text></svg>`));
+
+    await outlineText(doc, resolve);
+
+    return doc.querySelector('path')!.getAttribute('d')!;
+  };
+
+  expect(await outline('x="50%" y="1em"')).toEqual(await outline('x="240" y="224"'));
+});
+
 test('rotates a traced label along a local guide and applies the percentage offset', async () => {
   const doc = parse(
     svg(
@@ -239,4 +251,16 @@ test('releases the tracing worker after a later glyph fails', async () => {
   await expect(outlineText(doc, resolve)).rejects.toThrow('text-glyph');
   expect(mockWorker).toHaveBeenCalledTimes(1);
   expect(mockTerminate).toHaveBeenCalledTimes(1);
+});
+
+it('primes bundled artwork fonts once for offline path conversion without resolving arbitrary families', async () => {
+  const doc = parse(
+    svg('<g font-family="Lobster"><text>A</text><text>B</text></g><text font-family="User font">C</text>'),
+  );
+  const load = jest.fn();
+
+  await expect(outlineText(doc, load, true)).resolves.toBe(false);
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(load).toHaveBeenCalledWith('Lobster', 400, false);
+  expect(doc.querySelectorAll('text')).toHaveLength(3);
 });

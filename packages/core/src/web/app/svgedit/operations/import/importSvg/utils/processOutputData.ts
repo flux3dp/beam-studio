@@ -3,6 +3,8 @@ import { fullColorModules } from '@core/app/constants/layer-module/layer-modules
 import { normalizeDividedDashes } from '@core/app/svgedit/dashes/importDashes';
 import selectionManager from '@core/app/svgedit/selection';
 import { getSVGAsync, getSVGEdit } from '@core/helpers/svg-editor-helper';
+import type { TextPlacement } from '@core/helpers/svg-preprocessing/editableText';
+import type { Parts, SvgPart } from '@core/helpers/svg-preprocessing/preprocess';
 import fileSystem from '@core/implementations/fileSystem';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ImportType } from '@core/interfaces/ImportSvg';
@@ -11,6 +13,8 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import importSvgString from '../../importSvgString';
 import { captureImportDestination } from '../../vectorImport/destination';
 import { normalizeDividedBackground } from '../../vectorImport/svgViewport';
+
+import { insertText } from './insertText';
 
 let svgCanvas: ISVGCanvas;
 
@@ -51,14 +55,14 @@ export function preprocessSvgString(rawSvgString: string, type: ImportType, file
 }
 
 export async function processOutputData(
-  outputData: Record<string, Blob> & { bitmapOffset?: [number, number] },
+  outputData: Parts,
   blob: Blob,
   elementOptions: { parentCmd: IBatchCommand; targetModule: LayerModuleType; type: ImportType },
   importType: ImportType,
-): Promise<SVGUseElement[]> {
+): Promise<SVGElement[]> {
   const { isCurrent } = captureImportDestination();
   const divided = ['color', 'layer', 'nolayer'].includes(importType);
-  const parts: Array<{ input: Blob; layerName?: string }> = [];
+  const parts: Array<{ input: SvgPart; layerName?: string }> = [];
 
   if (importType === 'layer') {
     for (const name of Object.keys(outputData)) {
@@ -78,7 +82,7 @@ export async function processOutputData(
 
   // Resolve every part's dash geometry before inserting the first layer. An unrepresentable
   // pattern in a later layer must leave the document and its undo history intact.
-  const prepared: Array<{ layerName?: string; source: Document }> = [];
+  const prepared: Array<{ layerName?: string; source: Document; texts?: TextPlacement[] }> = [];
 
   let strokes: Element | undefined;
 
@@ -104,16 +108,16 @@ export async function processOutputData(
       normalizeDividedDashes(source.documentElement);
     }
 
-    prepared.push({ layerName, source });
+    prepared.push({ layerName, source, texts: input.texts });
   }
 
-  const elements: SVGUseElement[] = [];
+  const elements: SVGElement[] = [];
 
   if (!isCurrent()) return [];
 
   if (prepared.length || outputData.bitmap?.size) selectionManager.clearSelection();
 
-  for (const { layerName, source } of prepared) {
+  for (const { layerName, source, texts } of prepared) {
     // A later part may still be destined for the default layer and its existing settings.
     const imported = await importSvgString(source, { ...elementOptions, layerName, removeDefaultLayer: false });
 
@@ -124,6 +128,10 @@ export async function processOutputData(
     for (const element of imported) {
       svgCanvas.cleanupElement(element);
       elements.push(element);
+    }
+
+    for (const placement of texts ?? []) {
+      elements.push(insertText(placement, { ...elementOptions, layerName }));
     }
   }
 

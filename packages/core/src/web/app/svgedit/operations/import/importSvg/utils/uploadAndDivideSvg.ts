@@ -1,3 +1,5 @@
+import { sprintf } from 'sprintf-js';
+
 import alertCaller from '@core/app/actions/alert-caller';
 import messageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import progressCaller from '@core/app/actions/progress-caller';
@@ -5,11 +7,15 @@ import alertConstants from '@core/app/constants/alert-constants';
 import en from '@core/app/lang/en';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
+import { pendingSvgInitialization } from '@core/helpers/svg-preprocessing/client';
 import { type Parts, preprocessSvg } from '@core/helpers/svg-preprocessing/preprocess';
 import { isSvgPreprocessingEnabled } from '@core/helpers/svgPreprocessingPreference';
 import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
+import fileSystem from '@core/implementations/fileSystem';
 import type { ILang } from '@core/interfaces/ILang';
 import type { ImportType } from '@core/interfaces/ImportSvg';
+
+import { resolveLinkedImages } from '../../vectorImport/linkedImages';
 
 let idleParser: ReturnType<typeof svgLaserParser> | undefined;
 
@@ -18,16 +24,60 @@ export async function uploadAndDivideSvg(
   importType: ImportType,
   lang: ILang,
   normalized?: string,
+  editableText = false,
 ): Promise<null | Parts> {
   const legacy = () => divideWithGhost(file, importType, lang, normalized);
 
   if (!isSvgPreprocessingEnabled()) return legacy();
 
-  const result = await preprocessSvg(normalized ?? (await file.text()), importType === 'layer', async (...args) => {
-    const { resolveFont } = await import('@core/helpers/svg-preprocessing/resolveFont');
+  // Resolve once for both paths. A fallback must never re-request a failed
+  // link or hand an external image URL to the backend.
+  const {
+    missing = [],
+    references = [],
+    skipped,
+    source,
+  } = await resolveLinkedImages(
+    normalized ?? (await file.text()),
+    file instanceof File && fileSystem.readSvgImage
+      ? (href, limit) => fileSystem.readSvgImage!(file, href, limit)
+      : undefined,
+  );
 
-    return resolveFont(...args);
-  });
+  if (skipped || references.length) {
+    const details = [
+      ...(skipped
+        ? [sprintf(lang.beambox.popup.svg_images_skipped ?? en.beambox.popup.svg_images_skipped!, skipped), ...missing]
+        : []),
+      ...(references.length
+        ? [lang.beambox.popup.svg_references_skipped ?? en.beambox.popup.svg_references_skipped!, ...references]
+        : []),
+    ];
+
+    void messageCaller.openMessage({
+      content: details.join('\n'),
+      duration: 15,
+      key: 'svg-images-skipped',
+      level: MessageLevel.WARNING,
+      style: { maxHeight: '35vh', overflow: 'auto', overflowWrap: 'anywhere', whiteSpace: 'pre-line' },
+    });
+  }
+
+  const compatibility = () => divideWithGhost(file, importType, lang, source);
+  const loading = pendingSvgInitialization();
+
+  if (loading && !(await loading)) return webNeedConnectionWrapper(compatibility);
+
+  const result = await preprocessSvg(
+    source,
+    importType === 'layer',
+    async (...args) => {
+      const { resolveFont } = await import('@core/helpers/svg-preprocessing/resolveFont');
+
+      return resolveFont(...args);
+    },
+    editableText,
+  );
 
   if (result.engine === 'wasm') {
     if (result.empty) {
@@ -52,11 +102,10 @@ export async function uploadAndDivideSvg(
     return result.parts;
   }
 
-  // Do not hand a partially rewritten file to Ghost. In particular, linked images need
-  // the original File for the existing desktop path resolution and warning.
+  // Keep the original File for consent and the complete static input for conversion.
   console.info('SVG compatibility mode', result.reason);
 
-  return webNeedConnectionWrapper(legacy);
+  return webNeedConnectionWrapper(compatibility);
 }
 
 async function divideWithGhost(file: Blob, importType: ImportType, lang: ILang, normalized?: string) {

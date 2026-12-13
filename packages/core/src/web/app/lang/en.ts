@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'File upload succeeded.',
       svg_1_1_waring: 'The version of this SVG file is v 1.1, there might be potential incompatibility problems.',
       svg_image_path_waring: 'This SVG file contains <image> loading from file path. This might cause fails when loading.\nTo avoid this risk, please embed the images when exporting the SVG.',
+      svg_images_skipped: 'Skipped %d linked image(s) that could not be loaded. Check these paths and embed images when exporting the SVG.',
+      svg_references_skipped: 'Skipped unavailable external references. Embed resources when exporting the SVG.',
       text_to_path: {
         caption: 'Text-to-Path Converter 2.0',
         message: "Beam Studio now introduces a new text-to-path converter (Converter 2.0), which produces more dependable results! Would you like to switch to it now? \nYou can also adjust this setting later in the 'Text-to-Path Converter' section within the preferences.",
@@ -4517,7 +4519,6 @@ Machines > ‘Promark Name’ > Promark Settings`,
     single_object: 'Single Object',
     svg_preprocessing: 'Preprocessing Engine 2.0',
     svg_preprocessing_description: 'The new engine can speed up SVG imports. Some SVG files may look slightly different after import.',
-    svg_preprocessing_invite: 'Enable it now? You can change this later in %s.',
     tabs: {
       device: 'Machine',
       general: 'General',

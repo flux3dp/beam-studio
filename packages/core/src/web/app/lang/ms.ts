@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Muat naik fail berjaya.',
       svg_1_1_waring: 'Versi fail SVG ini ialah v 1.1, mungkin terdapat masalah ketidakserasian.',
       svg_image_path_waring: 'Fail SVG ini mengandungi <image> memuat dari laluan fail. Ini mungkin menyebabkan kegagalan semasa memuat.\nUntuk mengelakkan risiko ini, Sila baik guna imej terbenam semasa mengeksport SVG.',
+      svg_images_skipped: '%d imej terpaut dilangkau kerana gagal dimuatkan. Semak pautan atau benamkan imej dalam SVG.',
+      svg_references_skipped: 'Rujukan luaran yang tidak tersedia dilangkau. Benamkan sumber semasa mengeksport SVG.',
       text_to_path: {
         caption: 'Penukar Teks ke Laluan 2.0',
         message: "Beam Studio kini memperkenalkan penukar teks ke laluan yang baru (Penukar 2.0), yang menghasilkan keputusan yang lebih boleh dipercayai! Adakah anda mahu beralih kepadanya sekarang? \nAnda juga boleh menyesuaikan tetapan ini kemudian dalam bahagian 'Penukar Teks ke Laluan' dalam keutamaan.",
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Objek Tunggal',
     svg_preprocessing: 'Enjin Prapemprosesan 2.0',
     svg_preprocessing_description: 'Enjin baharu boleh mempercepat import SVG. Sesetengah fail mungkin kelihatan sedikit berbeza selepas diimport.',
-    svg_preprocessing_invite: 'Aktifkan sekarang? Anda boleh menukar tetapan ini kemudian di %s.',
     tabs: {
       device: 'Mesin',
       general: 'Umum',

@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Datei-Upload erfolgreich.',
       svg_1_1_waring: 'Die Version dieser SVG-Datei ist Version 1.1. Möglicherweise treten Inkompatibilitätsprobleme auf.',
       svg_image_path_waring: 'Diese SVG-Datei enthält das Laden von <image> aus dem Dateipfad. Dies kann beim Laden zu Fehlern führen.\nUm dieses Risiko zu vermeiden, verwenden Sie beim Exportieren von SVG bitte das eingebettete Bild.',
+      svg_images_skipped: '%d verknüpfte Bilder konnten nicht geladen werden und wurden übersprungen. Prüfe die Links oder bette die Bilder in die SVG-Datei ein.',
+      svg_references_skipped: 'Nicht verfügbare externe Verweise wurden übersprungen. Betten Sie die Ressourcen beim SVG-Export ein.',
       text_to_path: {
         caption: 'Text-zu-Pfad-Konverter 2.0',
         message: 'Beam Studio führt nun einen neuen Text-zu-Pfad-Konverter (Konverter 2.0) ein, der zuverlässigere Ergebnisse liefert! Möchten Sie jetzt umsteigen? \nSie können diese Einstellung auch später im Abschnitt "Text-zu-Pfad-Konverter" in den Einstellungen anpassen.',
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Einzelobjekt',
     svg_preprocessing: 'Vorverarbeitungsmodul 2.0',
     svg_preprocessing_description: 'Das neue Modul kann den SVG-Import beschleunigen. Einige Dateien können nach dem Import etwas anders aussehen.',
-    svg_preprocessing_invite: 'Jetzt aktivieren? Sie können diese Einstellung später unter %s ändern.',
     tabs: {
       device: 'Maschine',
       general: 'Allgemeines',

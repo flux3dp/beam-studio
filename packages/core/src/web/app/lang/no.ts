@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Filopplasting vellykket.',
       svg_1_1_waring: 'SVG-filen er i versjon 1.1, det kan være potensielle kompatibilitetsproblemer.',
       svg_image_path_waring: 'Denne SVG-filen inneholder <image> som laster fra filbane. Dette kan føre til feil ved lasting.\nFor å unngå denne risikoen, vennligst bruk innebygd bilde ved eksport av SVG.',
+      svg_images_skipped: 'Hoppet over %d koblede bilder som ikke kunne lastes inn. Kontroller lenkene eller bygg inn bildene i SVG-filen.',
+      svg_references_skipped: 'Utilgjengelige eksterne referanser ble hoppet over. Bygg inn ressursene ved SVG-eksport.',
       text_to_path: {
         caption: 'Tekst til bane konverterer 2.0',
         message: "Beam Studio introduserer nå en ny tekst til bane konverterer (Konverterer 2.0), som produserer mer pålitelige resultater! Vil du bytte til den nå? \nDu kan også justere denne innstillingen senere i 'Tekst til bane konverterer' delen i innstillingene.",
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Enkelt objekt',
     svg_preprocessing: 'Forbehandlingsmotor 2.0',
     svg_preprocessing_description: 'Den nye motoren kan gjøre import av SVG-filer raskere. Noen filer kan se litt annerledes ut etter import.',
-    svg_preprocessing_invite: 'Vil du aktivere den nå? Du kan endre innstillingen senere under %s.',
     tabs: {
       device: 'Enhet',
       general: 'Generelt',

@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'La carga del archivo se realizó correctamente.',
       svg_1_1_waring: 'La versión de este archivo SVG es la v 1.1, por lo que podrían darse problemas de incompatibilidad.',
       svg_image_path_waring: 'Este archivo SVG contiene <imagen> que se carga desde la ruta del archivo. Esto puede provocar errores durante la carga.\nPara evitar este riesgo, utilice imágenes incrustadas al exportar SVG.',
+      svg_images_skipped: 'Se omitieron %d imágenes vinculadas que no se pudieron cargar. Comprueba los enlaces o incrusta las imágenes en el SVG.',
+      svg_references_skipped: 'Se omitieron las referencias externas no disponibles. Incrusta los recursos al exportar el SVG.',
       text_to_path: {
         caption: 'Converter 2.0 de texto a trazado',
         message: 'Beam Studio presenta ahora un nuevo conversor de texto a trazado (Converter 2.0), que ofrece resultados más fiables. ¿Desea cambiar a él ahora?\nTambién puede ajustar mas tarde esta configuración en la sección "Conversor de texto a trazado" de Preferencias. ',
@@ -4516,7 +4518,6 @@ const lang: ILang = {
     single_object: 'Objeto único',
     svg_preprocessing: 'Motor de preprocesamiento 2.0',
     svg_preprocessing_description: 'El nuevo motor puede acelerar la importación de archivos SVG. Algunos archivos pueden verse ligeramente distintos después de importarlos.',
-    svg_preprocessing_invite: '¿Quieres activarlo ahora? Puedes cambiar esta opción más adelante en %s.',
     tabs: {
       device: 'Máquina',
       general: 'General',

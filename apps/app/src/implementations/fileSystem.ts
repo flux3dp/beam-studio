@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { pathToFileURL } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 import { app } from '@electron/remote';
 import electron from 'electron';
@@ -51,6 +51,52 @@ const fileSystem = {
   },
   readFile(filePath: string, encoding?: BufferEncoding): Buffer | string {
     return fs.readFileSync(filePath, { encoding });
+  },
+  async readSvgImage(file: File, href: string, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
+    const source = fileSystem.getPathForFile(file);
+
+    if (!source || !path.isAbsolute(source) || /^(?:[\\/]{2}|file:\/\/[^/])/i.test(href)) {
+      throw new Error('Unknown image base');
+    }
+
+    const base = await fs.promises.realpath(path.dirname(source));
+    const target = /^file:/i.test(href) ? fileURLToPath(href) : decodeURIComponent(href.split(/[?#]/)[0]);
+    const resolved = path.resolve(base, target);
+    const within = (name: string) => {
+      const relative = path.relative(base, name);
+
+      return relative && !path.isAbsolute(relative) && relative !== '..' && !relative.startsWith('..' + path.sep);
+    };
+
+    // Check both the literal path and the target of any symbolic link.
+    if (!within(resolved)) throw new Error('Outside SVG directory');
+
+    const real = await fs.promises.realpath(resolved);
+
+    if (!within(real) || !(await fs.promises.stat(real)).isFile()) throw new Error('Invalid image path');
+
+    const handle = await fs.promises.open(real, 'r');
+
+    try {
+      const { size } = await handle.stat();
+
+      if (!size || size > maxBytes) throw new Error('Image size');
+
+      const bytes = new Uint8Array(size);
+      let offset = 0;
+
+      while (offset < size) {
+        const { bytesRead } = await handle.read(bytes, offset, size - offset, offset);
+
+        if (!bytesRead) throw new Error('Incomplete image');
+
+        offset += bytesRead;
+      }
+
+      return bytes;
+    } finally {
+      await handle.close();
+    }
   },
   statSync(filePath: string) {
     const res = fs.statSync(filePath);

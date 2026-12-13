@@ -1,4 +1,5 @@
 jest.mock('@core/app/svgedit/history/undoManager', () => ({ addCommandToHistory: jest.fn() }));
+jest.mock('@core/app/actions/beambox/font-funcs', () => ({ requestFontsOfTheFontFamily: () => [] }));
 jest.mock('@core/helpers/layer/check-vector', () => () => false);
 jest.mock('@core/helpers/svg-editor-helper', () => {
   let id = 0;

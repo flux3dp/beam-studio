@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'ファイルのアップロードに成功しました。',
       svg_1_1_waring: 'このSVGファイルのバージョンはv 1.1です。非互換性の問題が発生する可能性があります。',
       svg_image_path_waring: 'このSVGファイルには、ファイルパスからロードされた<image>が含まれています。ロード時に失敗する可能性があります。\nこの可能性を回避するには、SVGをエクスポートするときに埋め込み画像（embed）を使用してください。',
+      svg_images_skipped: '読み込めなかったリンク画像 %d 点をスキップしました。リンクを確認するか、画像を SVG に埋め込んでください。',
+      svg_references_skipped: '利用できない外部参照をスキップしました。SVG の書き出し時にリソースを埋め込んでください。',
       text_to_path: {
         caption: 'テキストからパスへの変換 2.0',
         message: 'Beam Studioに新しいテキストからパスへの変換機能(変換 2.0)が追加されました。これにより、より信頼できる結果が得られます。今すぐ変換を切り替えますか?\n「テキストからパスへの変換」の設定セクションから、後でこの設定を調整することもできます。',
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: '単一のオブジェクト',
     svg_preprocessing: '前処理エンジン 2.0',
     svg_preprocessing_description: '新しいエンジンで SVG の読み込みを高速化できます。一部のファイルでは読み込み結果がわずかに異なる場合があります。',
-    svg_preprocessing_invite: '今すぐ有効にしますか？後から「%s」で変更できます。',
     tabs: {
       device: 'マシン',
       general: '一般',

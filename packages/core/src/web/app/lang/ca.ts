@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Pujada de fitxer reeixida.',
       svg_1_1_waring: "La versió d'aquest fitxer SVG és v 1.1, hi pot haver problemes d'incompatibilitat potencials.",
       svg_image_path_waring: 'Aquest fitxer SVG conté <image> carregant des de la ruta del fitxer. Això pot causar fallades en carregar.\nPer evitar aquest risc, si us plau, utilitza imatge incrustada en exportar SVG.',
+      svg_images_skipped: 'S’han omès %d imatges enllaçades que no s’han pogut carregar. Comproveu els enllaços o incrusteu les imatges a l’SVG.',
+      svg_references_skipped: 'S’han omès referències externes no disponibles. Incrusteu els recursos en exportar l’SVG.',
       text_to_path: {
         caption: 'Convertidor Text a Traçat 2.0',
         message: "Beam Studio ara introdueix un nou convertidor de text a traçat (Convertidor 2.0), que produeix resultats més fiables! Vols canviar-hi ara? \nTambé pots ajustar aquesta configuració més tard a la secció 'Convertidor Text a Traçat' dins de les preferències.",
@@ -4517,7 +4519,6 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     single_object: 'Objecte únic',
     svg_preprocessing: 'Motor de preprocessament 2.0',
     svg_preprocessing_description: 'El nou motor pot accelerar la importació de fitxers SVG. Alguns fitxers poden tenir un aspecte lleugerament diferent un cop importats.',
-    svg_preprocessing_invite: 'Voleu activar-lo ara? Podeu canviar aquesta opció més endavant a %s.',
     tabs: {
       device: 'Màquina',
       general: 'General',

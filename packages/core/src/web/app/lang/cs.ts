@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Soubor byl úspěšně nahrán.',
       svg_1_1_waring: 'Verze tohoto SVG souboru je 1.1. Může dojít k problémům s kompatibilitou.',
       svg_image_path_waring: 'Tento SVG soubor obsahuje <image> načtený z cesty souboru. Můžou nastat chyby při načítání.\nAbyste se tomuto riziku vyhnuli, používejte prosím při exportování SVG vložený obrázek.',
+      svg_images_skipped: 'Počet přeskočených obrázků, které se nepodařilo načíst, je %d. Zkontrolujte odkazy nebo vložte obrázky do SVG.',
+      svg_references_skipped: 'Nedostupné externí odkazy byly přeskočeny. Při exportu SVG vložte zdroje do souboru.',
       text_to_path: {
         caption: 'Konvertor textu na cestu 2.0',
         message: 'Beam Studio vám představuje nový konvertor textu na cestu (Converter 2.0), který přináší ještě spolehlivější výsledky!Přejete si na něho přepnout?\nSvoji volbu můžete později změnit v Nastavení v sekci Konvertor textu na cestu.',
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Jeden objekt',
     svg_preprocessing: 'Modul předzpracování 2.0',
     svg_preprocessing_description: 'Nový modul může urychlit import souborů SVG. Některé soubory mohou po importu vypadat trochu jinak.',
-    svg_preprocessing_invite: 'Chcete jej nyní zapnout? Nastavení můžete později změnit v části %s.',
     tabs: {
       device: 'Přístroj',
       general: 'Obecné',

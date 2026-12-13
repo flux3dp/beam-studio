@@ -1,7 +1,11 @@
 import type { Font } from 'fontkit';
 
 import NS from '@core/app/constants/namespaces';
+import { parseViewBox } from '@core/app/svgedit/operations/import/vectorImport/svgViewport';
+import { applyBundledFontStyle, getBundledFonts } from '@core/helpers/fonts/bundledFonts';
 
+import { prepareEditableText } from './editableText';
+import { layoutRuns } from './layoutRuns';
 import { loadLocalGlyphs } from './loadLocalGlyphs';
 
 export type ResolveFont = (family: string, weight: number, italic: boolean) => Promise<Font | undefined>;
@@ -50,16 +54,17 @@ const inherited = (element: Element, name: string, fallback: string) => {
   return fallback;
 };
 
-const length = (raw: null | string, base?: number) => {
+const length = (raw: null | string, base?: number, em?: number) => {
   if (!raw) return 0;
 
-  const match = raw.trim().match(/^([-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?)(pt|px|mm|cm|in|%)?$/i);
+  const match = raw.trim().match(/^([-+]?(?:\d*\.)?\d+(?:e[-+]?\d+)?)(pt|px|mm|cm|in|em|%)?$/i);
 
   if (!match) throw new Error('text-length');
 
   const factor: Record<string, number> = {
     '%': (base ?? Number.NaN) / 100,
     cm: 72 / 2.54,
+    em: em ?? Number.NaN,
     in: 72,
     mm: 72 / 25.4,
     pt: 1,
@@ -90,11 +95,11 @@ function textPath(element: Element) {
 
 // Work on a detached copy. Only convert when every glyph and its placement can be represented.
 // Unknown scripts, layout directives or missing glyphs must leave the original for FluxSVG.
-export async function outlineText(doc: Document, resolve: ResolveFont) {
+export async function outlineText(doc: Document, resolve: ResolveFont, editable = false) {
   let local: Awaited<ReturnType<typeof loadLocalGlyphs>> | undefined;
 
   try {
-    await replaceText(doc, resolve, async () => (local ??= await loadLocalGlyphs()));
+    await replaceText(doc, resolve, async () => (local ??= await loadLocalGlyphs()), editable);
 
     return Boolean(local);
   } finally {
@@ -102,7 +107,44 @@ export async function outlineText(doc: Document, resolve: ResolveFont) {
   }
 }
 
-async function replaceText(doc: Document, resolve: ResolveFont, getLocal: typeof loadLocalGlyphs) {
+// The editor's font picker intentionally omits packaged faces. Resolve them
+// before layout so the browser and the existing Fontkit task cache use the
+// same local data, including when the web registry has a remote duplicate.
+async function prepareBundledFonts(doc: Document, resolve: ResolveFont) {
+  const families = new Set<string>();
+
+  for (const node of doc.querySelectorAll('[font-family]')) {
+    families.add(
+      node
+        .getAttribute('font-family')!
+        .split(',')[0]
+        .trim()
+        .replace(/^['"]|['"]$/g, '')
+        .toLowerCase(),
+    );
+  }
+
+  if (!families.size) return;
+
+  for (const face of getBundledFonts()) {
+    if (!families.has(face.family.toLowerCase()) || !face.postscriptName) continue;
+
+    try {
+      applyBundledFontStyle(face.postscriptName);
+      await Promise.all([
+        resolve(face.family, face.weight ?? 400, Boolean(face.italic)),
+        document.fonts?.load?.((face.weight ?? 400) + ' 16px "' + face.family + '"'),
+      ]);
+    } catch {
+      // A missing font file must not discard an editable label.
+      continue;
+    }
+  }
+}
+
+async function replaceText(doc: Document, resolve: ResolveFont, getLocal: typeof loadLocalGlyphs, editable: boolean) {
+  if (editable) await prepareBundledFonts(doc, resolve);
+
   let budget = 4096;
   let outlineBudget = 12 * 1024 * 1024;
   let deadline = performance.now() + 6;
@@ -112,6 +154,19 @@ async function replaceText(doc: Document, resolve: ResolveFont, getLocal: typeof
     '[text-decoration]:not([text-decoration="none"]),[text-decoration-line]:not([text-decoration-line="none"])';
 
   for (const text of doc.querySelectorAll('text')) {
+    const native =
+      editable &&
+      !text.closest(
+        'svg svg:not([overflow="visible"]), symbol:not([overflow="visible"]),g[opacity]:not([opacity="1"])',
+      );
+
+    if (native && prepareEditableText(text)) continue;
+
+    if (native && (text.textContent?.length ?? 0) <= budget && layoutRuns(text)) {
+      budget -= text.textContent?.length ?? 0;
+      continue;
+    }
+
     // Decorations propagate through descendants even when a child explicitly says "none".
     if (text.closest(decoration) || text.querySelector(decoration)) throw new Error('text-decoration');
 
@@ -167,8 +222,14 @@ async function replaceText(doc: Document, resolve: ResolveFont, getLocal: typeof
     if (!font && typeof OffscreenCanvas === 'undefined') throw new Error('text-font');
 
     const outlines: SVGPathElement[] = [];
-    let x = length(text.getAttribute('x')) + length(text.getAttribute('dx'));
-    let y = length(text.getAttribute('y')) + length(text.getAttribute('dy'));
+    // Resolve percentages only for a known SVG viewport. A symbol's size
+    // depends on its eventual use instance and cannot be guessed here.
+    const viewport = text.closest('svg, symbol');
+    const box = viewport?.localName === 'svg' && parseViewBox(viewport.getAttribute('viewBox'));
+    const position = (node: Element, key: 'dx' | 'dy' | 'x' | 'y') =>
+      length(node.getAttribute(key), box ? box[key.endsWith('x') ? 2 : 3] : undefined, size);
+    let x = position(text, 'x') + position(text, 'dx');
+    let y = position(text, 'y') + position(text, 'dy');
     const children = Array.from(text.childNodes).filter((c) => c.nodeType !== 8 && c.textContent?.length);
 
     if (children.length > 1 && anchor !== 'start') throw new Error('text-anchor');
@@ -203,13 +264,13 @@ async function replaceText(doc: Document, resolve: ResolveFont, getLocal: typeof
         throw new Error('text-span');
       }
 
-      if (node?.hasAttribute('x')) x = length(node.getAttribute('x'));
+      if (node?.hasAttribute('x')) x = position(node, 'x');
 
-      if (node?.hasAttribute('y')) y = length(node.getAttribute('y'));
+      if (node?.hasAttribute('y')) y = position(node, 'y');
 
       if (node) {
-        x += length(node.getAttribute('dx'));
-        y += length(node.getAttribute('dy'));
+        x += position(node, 'dx');
+        y += position(node, 'dy');
       }
 
       const path = node?.localName === 'textPath' ? textPath(node) : undefined;

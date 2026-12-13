@@ -11,6 +11,7 @@ import { processOutputData } from './processOutputData';
 
 const mockCleanup = jest.fn();
 
+jest.mock('./insertText', () => ({ insertText: jest.fn() }));
 jest.mock('../../importSvgString', () => jest.fn(async () => []));
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({

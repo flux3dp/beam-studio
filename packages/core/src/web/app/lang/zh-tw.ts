@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: '檔案已成功上傳。',
       svg_1_1_waring: '此檔案標示之 SVG 版本為 1.1 版，可能有潛在的不相容風險。',
       svg_image_path_waring: '此檔案內含有以路徑讀取的圖片，可能會有讀取失敗的風險。請在做圖匯出 SVG 時，當點陣圖相關選項改成嵌入。',
+      svg_images_skipped: '有 %d 張外連圖片無法讀取，已略過。請檢查下列路徑，並在匯出 SVG 時嵌入圖片。',
+      svg_references_skipped: '已略過無法使用的外部參照。匯出 SVG 時請將資源嵌入檔案。',
       text_to_path: {
         caption: '文字轉路徑 2.0',
         message: 'Beam Studio 現在推出全新的文字轉路徑 2.0，為您帶來更穩定的使用體驗！您是否要立即切換？\n您也可以稍後於偏好設定中的「文字轉路徑」修改此設定。',
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: '單一物件',
     svg_preprocessing: '前處理引擎 2.0',
     svg_preprocessing_description: '新引擎可加快 SVG 匯入速度，部分檔案的匯入結果可能略有不同。',
-    svg_preprocessing_invite: '要立即啟用嗎？您也可以稍後到「%s」變更設定。',
     tabs: {
       device: '機器',
       general: '一般',

@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Unggah file berhasil.',
       svg_1_1_waring: 'Versi file SVG ini adalah v 1.1, mungkin ada masalah kompatibilitas potensial.',
       svg_image_path_waring: 'File SVG ini berisi <image> memuat dari jalur file. Ini mungkin menyebabkan kegagalan saat memuat.\nUntuk menghindari risiko ini, mohon gunakan gambar yang disematkan saat mengekspor SVG.',
+      svg_images_skipped: '%d gambar tertaut dilewati karena gagal dimuat. Periksa tautan atau sematkan gambar ke SVG.',
+      svg_references_skipped: 'Referensi eksternal yang tidak tersedia dilewati. Sematkan sumber daya saat mengekspor SVG.',
       text_to_path: {
         caption: 'Konverter Teks ke Jalur 2.0',
         message: "Beam Studio sekarang memperkenalkan konverter teks ke jalur yang baru (Konverter 2.0), yang menghasilkan hasil yang lebih andal! Apakah Anda ingin beralih ke sana sekarang? \nAnda juga dapat menyesuaikan pengaturan ini nanti di bagian 'Konverter Teks ke Jalur' dalam preferensi.",
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Objek Tunggal',
     svg_preprocessing: 'Mesin Prapemrosesan 2.0',
     svg_preprocessing_description: 'Mesin baru dapat mempercepat impor SVG. Beberapa berkas mungkin terlihat sedikit berbeda setelah diimpor.',
-    svg_preprocessing_invite: 'Aktifkan sekarang? Anda dapat mengubah pengaturan ini nanti di %s.',
     tabs: {
       device: 'Mesin',
       general: 'Umum',

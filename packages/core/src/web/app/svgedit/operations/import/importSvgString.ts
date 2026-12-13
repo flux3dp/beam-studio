@@ -28,7 +28,7 @@ getSVGAsync((globalSVG) => {
 /** The layers one import created, by requested name, shared by its parts (strokes, colours, layers) */
 const importLayerNames = new WeakMap<object, Map<string, string>>();
 
-const getImportLayerNames = (importCmd: object): Map<string, string> => {
+export const getImportLayerNames = (importCmd: object): Map<string, string> => {
   const names = importLayerNames.get(importCmd) ?? new Map<string, string>();
 
   importLayerNames.set(importCmd, names);

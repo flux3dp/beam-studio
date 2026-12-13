@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: '파일 업로드가 성공했습니다.',
       svg_1_1_waring: '이 SVG 파일의 버전은 v 1.1이며, 호환성 문제가 있을 수 있습니다.',
       svg_image_path_waring: '이 SVG 파일은 파일 경로에서 <image>를 로딩하고 있습니다. 이로 인해 로딩 실패가 발생할 수 있습니다. 이러한 위험을 피하기 위해 SVG 내장 이미지를 사용해 주세요.',
+      svg_images_skipped: '불러올 수 없는 연결 이미지 %d개를 건너뛰었습니다. 링크를 확인하거나 이미지를 SVG에 포함하세요.',
+      svg_references_skipped: '사용할 수 없는 외부 참조를 건너뛰었습니다. SVG를 내보낼 때 리소스를 포함하세요.',
       text_to_path: {
         caption: '텍스트-경로 변환기 2.0',
         message: "Beam Studio에 새로운 텍스트-경로 변환기(Converter 2.0)가 추가되었습니다. 이는 더 신뢰할 수 있는 결과를 제공합니다! 지금 전환하시겠습니까?\n환경설정의 '텍스트-경로 변환기' 섹션에서 나중에 이 설정을 조정할 수도 있습니다.",
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: '단일 객체',
     svg_preprocessing: '전처리 엔진 2.0',
     svg_preprocessing_description: '새 엔진을 사용하면 SVG 파일을 더 빠르게 가져올 수 있습니다. 일부 파일은 가져온 후 모양이 약간 달라질 수 있습니다.',
-    svg_preprocessing_invite: '지금 활성화하시겠습니까? 나중에 %s에서 설정을 변경할 수 있습니다.',
     tabs: {
       device: '기계',
       general: '일반',

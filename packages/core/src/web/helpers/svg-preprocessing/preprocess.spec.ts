@@ -1,4 +1,5 @@
 import { divide } from './client';
+import type { TextPlacement } from './editableText';
 import { preprocessSvg } from './preprocess';
 
 jest.mock('./client', () => ({ divide: jest.fn() }));
@@ -61,6 +62,17 @@ it('rejects missing fonts without submitting partially outlined XML', async () =
   expect(await preprocessSvg(xml, false, resolve)).toEqual({ engine: 'fallback', reason: 'text-font' });
   expect(resolve).toHaveBeenCalledWith('Unavailable', 400, false);
   expect(divide).not.toHaveBeenCalled();
+});
+
+it('allows large normalized images up to the import limit and skips clearly oversized documents', async () => {
+  const prefix = '<svg><image href="data:image/jpeg;base64,';
+  const suffix = '"/></svg>';
+  const xml = prefix.padEnd(32 * 1024 * 1024 - suffix.length, 'A') + suffix;
+
+  jest.mocked(divide).mockResolvedValue(success);
+  expect((await preprocessSvg(xml, false, resolve)).engine).toBe('wasm');
+  expect(await preprocessSvg(xml + ' ', false, resolve)).toEqual({ engine: 'fallback', reason: 'input-size' });
+  expect(divide).toHaveBeenCalledTimes(1);
 });
 
 it('does not fetch external styles', async () => {
@@ -132,4 +144,57 @@ it('falls back on an invalid bitmap even if vectors are available', async () => 
 
   jest.mocked(divide).mockResolvedValue({ ...success, bitmap });
   await expect(preprocessSvg('<svg/>', false, resolve)).resolves.toMatchObject({ engine: 'fallback' });
+});
+
+it('reports a blank percentage-only page without sending a real drawing down the same path', async () => {
+  const page = (body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">${body}</svg>`;
+
+  jest.mocked(divide).mockResolvedValue({ ok: false, reason: 'viewport' });
+  expect(await preprocessSvg(page('<title>Blank</title><g/>'), false, resolve)).toMatchObject({
+    empty: true,
+    engine: 'wasm',
+  });
+  expect(await preprocessSvg(page('<rect width="8" height="8"/>'), false, resolve)).toEqual({
+    engine: 'fallback',
+    reason: 'viewport',
+  });
+});
+
+it('keeps labels in the correct part without resolving fonts and refuses invalid placements', async () => {
+  const xml = '<svg xmlns="http://www.w3.org/2000/svg"><text x="7" y="4">A</text></svg>';
+  const label: TextPlacement = {
+    anchor: 'start',
+    family: 'Arial',
+    fill: 'rgb(0%, 0%, 0%)',
+    fillOpacity: 1,
+    italic: false,
+    lineSpacing: 1,
+    matrix: [2, 0, 0, 2, 0, 0],
+    opacity: 1,
+    size: 16,
+    spacing: 0,
+    stroke: 'none',
+    strokeOpacity: 1,
+    strokeWidth: 1,
+    value: 'A',
+    weight: 400,
+    x: 7,
+    y: 4,
+  };
+
+  jest.mocked(divide).mockResolvedValue({ ...success, parts: [{ ...part, texts: [label] }] });
+
+  const result = await preprocessSvg(xml, false, resolve, true);
+
+  expect(resolve).not.toHaveBeenCalled();
+  expect(divide).toHaveBeenCalledWith(expect.stringContaining('<text'), false, true);
+  expect(result.engine === 'wasm' && result.parts.colors.texts).toEqual([label]);
+  jest.mocked(divide).mockResolvedValue({ ...success, parts: [{ ...part, texts: [{ ...label, size: Number.NaN }] }] });
+  expect(await preprocessSvg(xml, false, resolve, true)).toEqual({ engine: 'fallback', reason: 'invalid-text' });
+});
+
+it('retries composited instances locally with outlines before considering a backend', async () => {
+  jest.mocked(divide).mockResolvedValueOnce({ ok: false, reason: 'text-composition' }).mockResolvedValueOnce(success);
+  expect((await preprocessSvg('<svg/>', true, resolve, true)).engine).toBe('wasm');
+  expect(divide).toHaveBeenLastCalledWith('<svg/>', true, false);
 });

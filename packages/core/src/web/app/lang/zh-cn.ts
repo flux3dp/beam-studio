@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: '文件已成功上传。',
       svg_1_1_waring: '此文件标示的 SVG 版本为 1.1 版，可能有潜在的不兼容风险。',
       svg_image_path_waring: '此文件内含有以路径读取的图片，可能会有读取失败的风险。请在做图导出 SVG 时，将位图相关选项改成嵌入。',
+      svg_images_skipped: '有 %d 张外链图片无法读取，已跳过。请检查链接，或将图片嵌入 SVG 后重新导入。',
+      svg_references_skipped: '已跳过无法使用的外部引用。导出 SVG 时请嵌入资源。',
       text_to_path: {
         caption: '文字转路径 2.0',
         message: 'Beam Studio 现在推出全新的文字转路径2.0，为您带来更稳定的使用体验！您是否要立即切换？\n您也可以稍后于偏好设置中的「文字转路径」修改此设置。 ',
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: '单一对象',
     svg_preprocessing: '预处理引擎 2.0',
     svg_preprocessing_description: '新引擎可以加快 SVG 导入速度，部分文件的导入结果可能略有不同。',
-    svg_preprocessing_invite: '要立即启用吗？您也可以稍后在“%s”中更改设置。',
     tabs: {
       device: '机器',
       general: '一般',

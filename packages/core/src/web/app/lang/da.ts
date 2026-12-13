@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Upload af fil lykkedes.',
       svg_1_1_waring: 'Versionen af denne SVG-fil er v 1.1, der kan være potentielle kompatibilitetsproblemer.',
       svg_image_path_waring: 'Denne SVG-fil indeholder <image>, der indlæser fra filstien. Dette kan medføre fejl ved indlæsning. \nFor at undgå denne risiko skal du venligst bruge integreret billede ved eksport af SVG.',
+      svg_images_skipped: 'Sprang %d tilknyttede billeder over, da de ikke kunne indlæses. Kontrollér linkene, eller integrer billederne i SVG-filen.',
+      svg_references_skipped: 'Utilgængelige eksterne referencer blev sprunget over. Integrer ressourcer ved eksport af SVG.',
       text_to_path: {
         caption: 'Tekst til sti konverter 2.0',
         message: "Beam Studio introducerer nu en ny tekst til sti konverter (Konverter 2.0), som producerer mere pålidelige resultater! Vil du skifte til den nu? \nDu kan også justere denne indstilling senere i 'Tekst til sti konverter' afsnittet i indstillingerne.",
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Enkelt Objekt',
     svg_preprocessing: 'Forbehandlingsmotor 2.0',
     svg_preprocessing_description: 'Den nye motor kan gøre import af SVG-filer hurtigere. Nogle filer kan se lidt anderledes ud efter import.',
-    svg_preprocessing_invite: 'Vil du aktivere den nu? Du kan ændre indstillingen senere under %s.',
     tabs: {
       device: 'Maskine',
       general: 'Generelt',

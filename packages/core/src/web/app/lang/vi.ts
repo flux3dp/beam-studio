@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Tải tệp thành công.',
       svg_1_1_waring: 'Phiên bản SVG này là 1.1, có thể gặp vấn đề tương thích',
       svg_image_path_waring: 'Tệp SVG này chứa <image> từ đường dẫn tệp. Điều này có thể gây lỗi khi mở.\nĐể tránh rủi ro, hãy dùng ảnh nhúng khi xuất SVG',
+      svg_images_skipped: 'Đã bỏ qua %d hình ảnh liên kết không tải được. Hãy kiểm tra liên kết hoặc nhúng hình ảnh vào SVG.',
+      svg_references_skipped: 'Đã bỏ qua các tham chiếu bên ngoài không khả dụng. Hãy nhúng tài nguyên khi xuất SVG.',
       text_to_path: {
         caption: 'Bộ chuyển đổi Văn bản thành Đường dẫn 2.0',
         message: "Beam Studio giới thiệu một bộ chuyển đổi văn bản thành đường dẫn mới (Bộ chuyển đổi 2.0), tạo ra kết quả đáng tin cậy hơn! Bạn có muốn chuyển sang nó bây giờ không? \nBạn cũng có thể điều chỉnh cài đặt này sau trong phần 'Cài đặt bộ chuyển đổi văn bản thành đường dẫn' trong tùy chọn.",
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Đối tượng đơn',
     svg_preprocessing: 'Bộ máy tiền xử lý 2.0',
     svg_preprocessing_description: 'Bộ máy mới có thể giúp nhập tệp SVG nhanh hơn. Một số tệp có thể trông hơi khác sau khi nhập.',
-    svg_preprocessing_invite: 'Bật ngay bây giờ? Bạn có thể thay đổi cài đặt này sau trong %s.',
     tabs: {
       device: 'Máy',
       general: 'Chung',

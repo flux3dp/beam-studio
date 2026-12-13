@@ -735,6 +735,8 @@ export interface ILang {
       successfully_uploaded: string;
       svg_1_1_waring: string;
       svg_image_path_waring: string;
+      svg_images_skipped?: string;
+      svg_references_skipped?: string;
       text_to_path: {
         caption: string;
         message: string;
@@ -4191,7 +4193,6 @@ export interface ILang {
     single_object: string;
     svg_preprocessing: string;
     svg_preprocessing_description: string;
-    svg_preprocessing_invite: string;
     tabs: {
       device: string;
       general: string;

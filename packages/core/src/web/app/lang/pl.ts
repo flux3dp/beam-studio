@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Przesłanie pliku powiodło się.',
       svg_1_1_waring: 'Wersja tego pliku SVG to v 1.1, mogą wystąpić potencjalne problemy z kompatybilnością.',
       svg_image_path_waring: 'Ten plik SVG zawiera <image> ładowane ze ścieżki pliku. Może to powodować błędy podczas ładowania. Aby uniknąć tego ryzyka, uprzejmie prosimy o użycie obrazu osadzonego podczas eksportowania SVG.',
+      svg_images_skipped: 'Pominięto %d połączonych obrazów, których nie udało się wczytać. Sprawdź łącza lub osadź obrazy w pliku SVG.',
+      svg_references_skipped: 'Pominięto niedostępne odwołania zewnętrzne. Osadź zasoby podczas eksportu SVG.',
       text_to_path: {
         caption: 'Konwerter tekstu na ścieżkę 2.0',
         message: 'Beam Studio wprowadza nowy konwerter tekstu na ścieżkę (Konwerter 2.0), który daje bardziej niezawodne wyniki! Czy chcesz teraz przełączyć się na niego? \nMożesz również dostosować to ustawienie później w sekcji "Konwerter tekstu na ścieżkę" w Preferencjach.',
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Pojedynczy obiekt',
     svg_preprocessing: 'Silnik przetwarzania wstępnego 2.0',
     svg_preprocessing_description: 'Nowy silnik może przyspieszyć import plików SVG. Niektóre pliki po zaimportowaniu mogą wyglądać nieco inaczej.',
-    svg_preprocessing_invite: 'Czy włączyć go teraz? To ustawienie można później zmienić w sekcji %s.',
     tabs: {
       device: 'Maszyna',
       general: 'Ogólne',

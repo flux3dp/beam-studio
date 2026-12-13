@@ -43,6 +43,20 @@ const supported = new Set([
   'alignment-baseline',
   'enable-background',
   'will-change',
+  'marker-start',
+  'marker-mid',
+  'marker-end',
+  'font-variant',
+  'writing-mode',
+  'direction',
+  'baseline-shift',
+  'unicode-bidi',
+  'text-decoration',
+  'text-decoration-line',
+  'flood-color',
+  'flood-opacity',
+  'lighting-color',
+  'color-interpolation-filters',
 ]);
 
 // CSSOM normalizes hex case when converting paint to rgb(). The deployed
@@ -71,7 +85,19 @@ function merge(style: CSSStyleDeclaration, cascade: Cascade, specificity: number
   for (let i = 0; i < style.length; i++) {
     const name = style.item(i);
 
-    if (!supported.has(name)) throw new Error('css-property');
+    // Ignore interaction and animation properties. A CSS font shorthand
+    // also resets a number of longhands that have no effect on a plain label.
+    if (/^(?:cursor|animation|transition)(?:-|$)/.test(name)) continue;
+
+    if (!supported.has(name) && !name.startsWith('--')) {
+      if (name === 'font-size-adjust' && style.getPropertyValue(name) === 'none') continue;
+
+      if (/^(?:font-|line-height$)/.test(name) && /^(?:normal|auto|initial|100%)$/.test(style.getPropertyValue(name))) {
+        continue;
+      }
+
+      throw new Error('css-property');
+    }
 
     const important = style.getPropertyPriority(name) === 'important';
     const previous = cascade.get(name);
@@ -82,20 +108,29 @@ function merge(style: CSSStyleDeclaration, cascade: Cascade, specificity: number
 
     const value = tokens.get(name) || style.getPropertyValue(name).trim();
 
-    if (!value || /(?:var|calc|env)\(|\b(?:revert|unset|initial)\b/i.test(value)) throw new Error('css-value');
+    if (!value || /(?:calc|env)\(|\b(?:revert|unset|initial)\b/i.test(value)) throw new Error('css-value');
 
     cascade.set(name, { important, specificity, value });
   }
 }
 
-// CSS type, class, id and combinator selectors cover authoring-tool exports. Delegate more
-// complex selector grammars rather than assigning the wrong specificity to a partial match.
-function rank(selector: string) {
-  if (!/^[\w.\-#*+>\s~]+$/.test(selector) || selector.length > 256) throw new Error('css-selector');
+// CSSOM already validated the selector. Replace each supported attribute and
+// static pseudo-class with one class before counting. Punctuation inside an
+// attribute value must never contribute IDs, classes or type selectors.
+const attribute = /\[[-\w]+(?:[~|^$*]?=(?:"[^",]*"|'[^',]*'|[-\w]+)(?: [is])?)?\]/g;
+const structural =
+  /:(?:(?:first|last|only)-(?:child|of-type)|root|empty|lang\([-\w]+\)|nth-(?:last-)?(?:child|of-type)\((?:even|odd|[-+\dn ]+)\))/gi;
 
-  const ids = selector.split('#').length - 1;
-  const classes = selector.split('.').length - 1;
-  const tags = selector.split(/[\s+>~]+/).filter((s) => /^[a-z_]/i.test(s)).length;
+function rank(selector: string) {
+  if (selector.length > 256) throw new Error('css-selector');
+
+  const simple = selector.replace(attribute, '.a').replace(structural, '.p');
+
+  if (!/^[\w.\-#*+>\s~]+$/.test(simple)) throw new Error('css-selector');
+
+  const ids = simple.split('#').length - 1;
+  const classes = simple.split('.').length - 1;
+  const tags = simple.split(/[\s+>~]+/).filter((s) => /^[a-z_-]/i.test(s)).length;
 
   return ids * 65536 + classes * 256 + tags;
 }
@@ -124,9 +159,16 @@ export async function flattenStyles(doc: Document) {
   if (nodes > 60000) throw new Error('css-limit');
 
   for (const block of rules) {
-    const raw = block.textContent || '';
+    // Discard complete CSS keyframes, never their unrelated sibling rules.
+    const raw = (block.textContent || '').replace(/@(?:-webkit-)?keyframes\s+[\w-]+\s*\{(?:[^{}]|\{[^{}]*\})*\}/gi, '');
 
-    if (/@|\\/.test(raw) || raw.length > 256000 || block.hasAttribute('media')) throw new Error('css-at-rule');
+    if (/@(?!font-face\b)|\\/.test(raw) || raw.length > 256000 || block.hasAttribute('media')) {
+      throw new Error('css-at-rule');
+    }
+
+    // Some exported documents end the sheet inside a final @font-face.
+    // CSSOM closes that last block at EOF. It is not a painted rule.
+    if (/^\s*@font-face\s*\{[^{}]*\s*$/i.test(raw)) continue;
 
     const sheet = new CSSStyleSheet();
 
@@ -140,6 +182,10 @@ export async function flattenStyles(doc: Document) {
     }
 
     for (const [index, rule] of Array.from(sheet.cssRules).entries()) {
+      // The detached sheet is never applied. Keep the author's family on the
+      // text without installing or downloading an embedded web font.
+      if (typeof CSSFontFaceRule !== 'undefined' && rule instanceof CSSFontFaceRule) continue;
+
       if (!(rule instanceof CSSStyleRule)) throw new Error('css-rule');
 
       const tokens = paintTokens(bodies[index]);
@@ -148,6 +194,14 @@ export async function flattenStyles(doc: Document) {
         work += nodes;
 
         if (work > 3000000) throw new Error('css-limit');
+
+        // The canvas imports the unvisited, unselected base state only.
+        if (
+          /:(?:hover|active|focus(?:-visible|-within)?|visited|link|target)\b/i.test(selector.replace(attribute, '')) &&
+          !selector.includes('(')
+        ) {
+          continue;
+        }
 
         const specificity = rank(selector.trim());
 
@@ -169,7 +223,37 @@ export async function flattenStyles(doc: Document) {
     if (performance.now() > deadline) await yieldToEditor();
   }
   for (const [node, properties] of winners) {
-    for (const [name, { value }] of properties) node.setAttribute(name, value);
+    for (const [name, { value }] of properties) {
+      if (name.startsWith('--')) continue;
+
+      let resolved = value;
+
+      for (let count = 0; resolved.includes('var('); count++) {
+        if (count >= 12 || resolved.length > 16384) throw new Error('css-value');
+
+        const variable = resolved.match(/var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/);
+
+        if (!variable) throw new Error('css-value');
+
+        let def;
+
+        for (let parent: Element | null = node; parent; parent = parent.parentElement) {
+          def = winners.get(parent)?.get(variable[1]);
+
+          if (def) break;
+        }
+
+        const replacement = def?.value ?? variable[2];
+
+        if (!replacement) throw new Error('css-value');
+
+        resolved = resolved.replace(variable[0], () => replacement);
+      }
+
+      if (value !== resolved && !CSS.supports(name, resolved)) throw new Error('css-value');
+
+      node.setAttribute(name, resolved);
+    }
     node.removeAttribute('style');
 
     if (performance.now() > deadline) await yieldToEditor();

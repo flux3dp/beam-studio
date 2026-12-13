@@ -13,7 +13,7 @@ import { createLayer } from '@core/helpers/layer/layer-helper';
 import { getDefaultModule } from '@core/helpers/layer-module/layer-module-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import storage from '@core/implementations/storage';
-import type { ICommand } from '@core/interfaces/IHistory';
+import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 import type { ImportType } from '@core/interfaces/ImportSvg';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
@@ -35,49 +35,25 @@ const checkLayerModule = (layer: Element, targetModule: LayerModuleType): boolea
   return true;
 };
 
-const appendUseElement = (
-  symbol: null | SVGSymbolElement,
-  args: {
-    hidden?: boolean;
+export function selectImportLayer(
+  batchCmd: IBatchCommand,
+  color: null | string,
+  {
+    layerName,
+    layerNames,
+    targetModule,
+    type,
+  }: {
     layerName?: string;
-    /**
-     * Requested layer name → the layer (its logical name) this import created for it: every later
-     * part of the same import follows it there, even when the name was numbered to stay unique.
-     */
     layerNames?: Map<string, string>;
-    targetModule?: LayerModuleType;
+    targetModule: LayerModuleType;
     type: ImportType;
   },
-): null | {
-  command: ICommand;
-  element: SVGUseElement;
-} => {
-  // create a use element
-  if (!symbol) {
-    return null;
-  }
-
-  const batchCmd = new history.BatchCommand('Append Use Element');
-  const { hidden = false, layerName, layerNames, targetModule = getDefaultModule(), type } = args;
-  const useEl = document.createElementNS(NS.SVG, 'use');
-
-  useEl.id = svgCanvas.getNextId();
-  useEl.setAttributeNS(NS.XLINK, 'xlink:href', `#${symbol.id}`);
-
-  if (hidden) {
-    useEl.style.visibility = 'hidden';
-  }
-
+) {
   // switch currentLayer, and create layer if necessary
   let targetLayerName = layerName!;
 
-  if (
-    (type === 'layer' && layerName) ||
-    (type === 'color' && symbol.getAttribute('data-color')) ||
-    type === 'image-trace'
-  ) {
-    const color = symbol.getAttribute('data-color');
-
+  if ((type === 'layer' && layerName) || (type === 'color' && color) || type === 'image-trace') {
     if (type === 'image-trace') {
       targetLayerName = 'Traced Path';
     } else if (type === 'color') {
@@ -167,6 +143,42 @@ const appendUseElement = (
       writeDataLayer(targetLayer!, 'fullcolor', true);
     }
   }
+}
+
+const appendUseElement = (
+  symbol: null | SVGSymbolElement,
+  args: {
+    hidden?: boolean;
+    layerName?: string;
+    /**
+     * Requested layer name → the layer (its logical name) this import created for it: every later
+     * part of the same import follows it there, even when the name was numbered to stay unique.
+     */
+    layerNames?: Map<string, string>;
+    targetModule?: LayerModuleType;
+    type: ImportType;
+  },
+): null | {
+  command: ICommand;
+  element: SVGUseElement;
+} => {
+  // create a use element
+  if (!symbol) {
+    return null;
+  }
+
+  const batchCmd = new history.BatchCommand('Append Use Element');
+  const { hidden = false, layerName, layerNames, targetModule = getDefaultModule(), type } = args;
+  const useEl = document.createElementNS(NS.SVG, 'use');
+
+  useEl.id = svgCanvas.getNextId();
+  useEl.setAttributeNS(NS.XLINK, 'xlink:href', `#${symbol.id}`);
+
+  if (hidden) {
+    useEl.style.visibility = 'hidden';
+  }
+
+  selectImportLayer(batchCmd, symbol.getAttribute('data-color'), { layerName, layerNames, targetModule, type });
 
   layerManager.getCurrentLayer()!.appendChildren([useEl]);
 

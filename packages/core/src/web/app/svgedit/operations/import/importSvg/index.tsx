@@ -201,7 +201,7 @@ export async function performSvgPreChecks(
   }
 }
 function finalizeImport(
-  elements: SVGUseElement[],
+  elements: SVGElement[],
   isFromNounProject: boolean,
   batchCmd: IBatchCommand,
   parentCmd: IBatchCommand | undefined,
@@ -252,7 +252,7 @@ const importSvg = async (
     skipByLayer: boolean;
     targetModule: LayerModuleType | null;
   }> = {},
-): Promise<SVGUseElement[] | undefined> => {
+): Promise<SVGElement[] | undefined> => {
   const { lang } = i18n;
   const { discardDetached, isCurrent } = captureImportDestination();
   const preCheckResult = await performSvgPreChecks(blob, lang);
@@ -275,7 +275,7 @@ const importSvg = async (
   // mainly on the division of the SVG into elements
   const source =
     importType === 'layer' ? (preCheckResult.byLayer ?? preCheckResult.normalized) : preCheckResult.normalized;
-  const outputData = await uploadAndDivideSvg(blob, importType, lang, source);
+  const outputData = await uploadAndDivideSvg(blob, importType, lang, source, true);
 
   if (!outputData || !isCurrent()) return;
 
@@ -284,7 +284,7 @@ const importSvg = async (
   const currentLayer = layerManager.getCurrentLayerName();
   const selectedLayers = layerManager.getSelectedLayers();
   const elementOptions = { parentCmd: batchCmd, targetModule, type: importType };
-  let processedElements: SVGUseElement[];
+  let processedElements: SVGElement[];
 
   try {
     processedElements = await processOutputData(outputData, blob, elementOptions, importType);

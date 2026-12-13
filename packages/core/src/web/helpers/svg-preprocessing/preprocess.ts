@@ -1,16 +1,35 @@
 import { divide } from './client';
+import { type TextPlacement, validPlacement } from './editableText';
+import { rasterEffects } from './rasterEffects';
+import { normalizeStaticStyles } from './staticStyles';
 import { flattenStyles } from './styles';
 import { outlineText, type ResolveFont } from './text';
 
-export type Parts = Record<string, Blob> & { bitmapOffset?: [number, number] };
+export type SvgPart = Blob & { texts?: TextPlacement[] };
+export type Parts = Record<string, SvgPart> & { bitmapOffset?: [number, number] };
 type Result =
-  | { empty?: true; engine: 'wasm'; parts: Parts; tracedText?: true }
+  | { empty?: true; engine: 'wasm'; parts: Parts; rasterized?: true; tracedText?: true }
   | { engine: 'fallback'; reason: string };
 
-async function prepare(source: string, resolve: ResolveFont) {
-  if (source.length > 12 * 1024 * 1024) throw new Error('input-size');
+async function prepare(source: string, resolve: ResolveFont, editable: boolean, local2D: boolean) {
+  // Cheap UTF-16 lower bound before parsing styles. The worker checks the
+  // exact UTF-8 byte length again after normalization and text outlining.
+  if (source.length > 32 * 1024 * 1024) throw new Error('input-size');
 
-  if (!/<(?:style|text)\b|!important/i.test(source)) return { source, tracedText: false };
+  const relativeLengths = local2D && /[0-9](?:em|ex)["']/i.test(source);
+
+  if (
+    !relativeLengths &&
+    !/<(?:[\w.-]+:)?(?:style|text)\b|!important|(?:animation|transition|cursor)\s*[-:]/i.test(source) &&
+    !(
+      local2D &&
+      /<(?:[\w.-]+:)?(?:pattern|filter|switch|marker|view|font|linearGradient|radialGradient)\b|\b(?:pathLength|filter|marker|systemLanguage|requiredFeatures|clip-path|mask|opacity|var)\s*[:=(]/i.test(
+        source,
+      )
+    )
+  ) {
+    return { rasterized: false, source, tracedText: false };
+  }
 
   const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
 
@@ -18,9 +37,13 @@ async function prepare(source: string, resolve: ResolveFont) {
 
   await flattenStyles(doc);
 
-  const tracedText = doc.querySelector('text') ? await outlineText(doc, resolve) : false;
+  if (local2D) normalizeStaticStyles(doc, relativeLengths);
 
-  return { source: new XMLSerializer().serializeToString(doc.documentElement), tracedText };
+  const rasterized = local2D && (await rasterEffects(doc));
+
+  const tracedText = doc.querySelector('text') ? await outlineText(doc, resolve, editable) : false;
+
+  return { rasterized, source: new XMLSerializer().serializeToString(doc.documentElement), tracedText };
 }
 
 const reserved = new Set(['bitmap', 'bitmapOffset', 'constructor', '__proto__', 'prototype']);
@@ -40,12 +63,42 @@ function decodePng(value: string): Uint8Array<ArrayBuffer> {
   return output;
 }
 
-export async function preprocessSvg(source: string, byLayer: boolean, resolve: ResolveFont): Promise<Result> {
-  try {
-    const prepared = await prepare(source, resolve);
-    const result = await divide(prepared.source, byLayer);
+// A zero count can also mean lost artwork. Only report a blank document
+// after checking the original markup, before any text or style rewrites.
+function isBlank(source: string) {
+  const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
 
-    if (result.ok === false) return { engine: 'fallback', reason: result.reason };
+  return (
+    doc.documentElement.localName === 'svg' &&
+    !doc.querySelector('parsererror,path,rect,circle,ellipse,polygon,polyline,line,text,use,image,foreignObject')
+  );
+}
+
+export async function preprocessSvg(
+  source: string,
+  byLayer: boolean,
+  resolve: ResolveFont,
+  editable = false,
+): Promise<Result> {
+  try {
+    let prepared = await prepare(source, resolve, editable, editable);
+    let result = await divide(prepared.source, byLayer, editable);
+
+    if (editable && result.ok === false && result.reason === 'text-composition') {
+      // A use instance may add a clip that the source label cannot see.
+      // Retry locally with outlines, retaining CSS and isolated bitmap effects.
+      prepared = await prepare(source, resolve, false, true);
+      editable = false;
+      result = await divide(prepared.source, byLayer, false);
+    }
+
+    if (result.ok === false) {
+      // A percentage-only document without a viewBox has no intrinsic size.
+      // With no artwork, there is nothing to measure or upload.
+      if (result.reason === 'viewport' && isBlank(source)) return { empty: true, engine: 'wasm', parts: {} };
+
+      return { engine: 'fallback', reason: result.reason };
+    }
 
     if (![result.width, result.height].every((n) => Number.isFinite(n) && n > 0)) throw new Error('invalid-viewport');
 
@@ -56,14 +109,24 @@ export async function preprocessSvg(source: string, byLayer: boolean, resolve: R
     const [root, ...groups] = result.parts;
     const ordered = byLayer && root && root.name !== 'nolayer' ? [...groups, root] : result.parts;
 
-    for (const { name, svg } of ordered) {
+    for (const { name, svg, texts } of ordered) {
       if (!name || reserved.has(name) || name in parts || (!byLayer && name !== 'colors' && name !== 'strokes')) {
         throw new Error('invalid-layer-name');
       }
 
       if (!svg || typeof svg !== 'string') throw new Error('invalid-part');
 
-      parts[name] = new Blob([svg], { type: 'image/svg+xml' });
+      const part: SvgPart = new Blob([svg], { type: 'image/svg+xml' });
+
+      if (texts !== undefined) {
+        if (!editable || !Array.isArray(texts) || texts.length > 4096 || !texts.every(validPlacement)) {
+          throw new Error('invalid-text');
+        }
+
+        part.texts = texts;
+      }
+
+      parts[name] = part;
     }
 
     if (result.bitmap) {
@@ -82,21 +145,17 @@ export async function preprocessSvg(source: string, byLayer: boolean, resolve: R
     }
 
     if (!result.shapeCount && !result.bitmap) {
-      // Only accept a verified blank source. A zero count for real artwork may
-      // indicate lost content and must still use the complete compatibility path.
-      const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
-
-      if (
-        doc.documentElement.localName !== 'svg' ||
-        doc.querySelector('parsererror,path,rect,circle,ellipse,polygon,polyline,line,text,use,image,foreignObject')
-      ) {
-        throw new Error('empty');
-      }
+      if (!isBlank(source)) throw new Error('empty');
 
       return { empty: true, engine: 'wasm', parts };
     }
 
-    return prepared.tracedText ? { engine: 'wasm', parts, tracedText: true } : { engine: 'wasm', parts };
+    return {
+      engine: 'wasm',
+      parts,
+      ...(prepared.tracedText && { tracedText: true as const }),
+      ...(prepared.rasterized && { rasterized: true as const }),
+    };
   } catch (error) {
     return { engine: 'fallback', reason: error instanceof Error ? error.message : 'engine-error' };
   }

@@ -20,6 +20,8 @@ export interface IFileSystem {
   openFolder(path: string): Promise<boolean>;
   readdirSync(path: string): string[];
   readFile(filePath: string, encoding?: BufferEncoding): Buffer | string;
+  /** Read an image next to an explicitly opened desktop SVG. Browsers have no sibling-file access. */
+  readSvgImage?(file: File, href: string, maxBytes: number): Promise<Uint8Array<ArrayBuffer>>;
   statSync(filePath: string): { mtime: string; size: number };
   writeFile(filePath: string, data: Buffer | string): Promise<void>;
   writeStream(path: string, flags: string, data?: Buffer[]): void;

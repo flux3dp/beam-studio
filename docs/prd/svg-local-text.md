@@ -12,6 +12,8 @@
 
 ## Summary
 
+In [SVG preprocessing 2.6.0](svg-preprocessing-v2.md#static-import-extensions-in-260), the 2D importer preserves plain labels, regular multiline text, simple local path labels and supported positioned spans as native text. Browser layout can split a label into multiple editable runs. For packaged fonts the importer primes local outlines and registers the font before measuring. This document covers the remaining outline route, including SVG extrusion. The outline-specific cases below can be exercised by leaving editable text disabled in the harness.
+
 Keep locally displayable labels, text on paths and simple mixed-script spans in the local SVG divider. Supply editable path geometry to Swiftray, retain the exact font route where possible, and signal when an outline had to be traced from a local rendering.
 
 ## Background and current state

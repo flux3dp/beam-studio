@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Uploaden van bestand gelukt.',
       svg_1_1_waring: 'Deze SVG-versie is 1.1, er kunnen compatibiliteitsproblemen zijn.',
       svg_image_path_waring: 'Dit SVG-bestand bevat <image> paden. Dit kan mislukken bij laden.\nGebruik ingesloten afbeeldingen bij exporteren van SVG om dit te voorkomen.',
+      svg_images_skipped: '%d gekoppelde afbeeldingen konden niet worden geladen en zijn overgeslagen. Controleer de koppelingen of sluit de afbeeldingen in het SVG-bestand in.',
+      svg_references_skipped: 'Niet-beschikbare externe verwijzingen zijn overgeslagen. Sluit bronnen in bij het exporteren van de SVG.',
       text_to_path: {
         caption: 'Tekst naar pad Converter 2.0',
         message: "Beam Studio introduceert nu een nieuwe tekst naar pad converter (Converter 2.0), die betrouwbaardere resultaten oplevert! Wilt u nu overschakelen? \nU kunt deze instelling later ook aanpassen in het gedeelte 'Tekst naar pad Converter' binnen de Voorkeuren.",
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Enkel object',
     svg_preprocessing: 'Voorverwerkingsmodule 2.0',
     svg_preprocessing_description: 'De nieuwe module kan de import van SVG-bestanden versnellen. Sommige bestanden kunnen er na het importeren iets anders uitzien.',
-    svg_preprocessing_invite: 'Nu inschakelen? U kunt deze instelling later wijzigen via %s.',
     tabs: {
       device: 'Machine',
       general: 'Algemeen',

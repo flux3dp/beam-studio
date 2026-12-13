@@ -18,12 +18,25 @@ export function normalizeReferences(doc: Document): boolean {
     changed = true;
   };
 
+  const selectsHref = Array.from(doc.querySelectorAll('style')).some((style) =>
+    /\[\s*href\b/i.test(style.textContent ?? ''),
+  );
+
   for (const node of doc.querySelectorAll('use, linearGradient, radialGradient, pattern, textPath, image')) {
     if (node.namespaceURI !== NS.SVG) continue;
 
     const href = node.getAttribute('href')?.trim();
 
-    if (!href || href === node.getAttributeNS(NS.XLINK, 'href')) continue;
+    if (!href) continue;
+
+    // Ghost needs XLink. Avoid serializing megabytes of Base64 twice.
+    // Preserve the original attribute when an author stylesheet can select it.
+    if (node.localName === 'image' && /^data:/i.test(href) && !selectsHref) {
+      node.removeAttribute('href');
+      changed = true;
+    }
+
+    if (href === node.getAttributeNS(NS.XLINK, 'href')) continue;
 
     // The editor only accepts local references. Images still pass through uploadPlainSVG's file checks.
     if (href.startsWith('#') || node.localName === 'image') setLink(node, href);

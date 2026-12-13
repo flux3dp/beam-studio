@@ -733,6 +733,8 @@ const lang: ILang = {
       successfully_uploaded: 'Upload de arquivo bem-sucedido.',
       svg_1_1_waring: 'A versão deste arquivo SVG é v 1.1, pode haver problemas potenciais de incompatibilidade.',
       svg_image_path_waring: 'Este arquivo SVG contém <image> carregando do caminho do arquivo. Isso pode causar falhas ao carregar. \nPara evitar esse risco, use a imagem incorporada ao exportar SVG.',
+      svg_images_skipped: 'Foram ignoradas %d imagens vinculadas que não puderam ser carregadas. Verifique os links ou incorpore as imagens no SVG.',
+      svg_references_skipped: 'As referências externas indisponíveis foram ignoradas. Incorpore os recursos ao exportar o SVG.',
       text_to_path: {
         caption: 'Conversor de Texto para Trajetória 2.0',
         message: 'O Beam Studio agora apresenta um novo conversor de texto para trajetória (Conversor 2.0), que produz resultados mais confiáveis! Gostaria de mudar para ele agora? \nVocê também pode ajustar essa configuração posteriormente na seção "Conversor de Texto para Trajetória" nas preferências.',
@@ -4517,7 +4519,6 @@ const lang: ILang = {
     single_object: 'Objeto único',
     svg_preprocessing: 'Motor de pré-processamento 2.0',
     svg_preprocessing_description: 'O novo motor pode acelerar a importação de arquivos SVG. Alguns arquivos podem parecer um pouco diferentes após a importação.',
-    svg_preprocessing_invite: 'Ativar agora? Você pode mudar essa configuração mais tarde em %s.',
     tabs: {
       device: 'Máquina',
       general: 'Geral',

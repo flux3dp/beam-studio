@@ -7,14 +7,14 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" 
   <g class="score" id="Tag"><path stroke-dasharray="2 1" d="M5 10H35"/><use href="#mark" y="4"/></g>
 </svg>`;
 
-const openOffline = (url: string) => {
+const openOffline = (url: string, useDefault = false) => {
   const workers: string[] = [];
 
   cy.landingEditor({
     onBeforeLoad(win) {
       const prefs = JSON.parse(win.localStorage.getItem('beambox-preference') || '{}');
 
-      prefs['svg-preprocessing'] = true;
+      if (useDefault) delete prefs['svg-preprocessing'];
       win.localStorage.setItem('beambox-preference', JSON.stringify(prefs));
       win.localStorage.setItem('host', '127.0.0.1');
       win.localStorage.setItem('port', '1');
@@ -27,6 +27,19 @@ const openOffline = (url: string) => {
       });
     },
   });
+  cy.get('#svgcontent g.layer').should('exist');
+  // landingEditor seeds an explicit off preference for ordinary tests.
+  // Exercise the fresh default in the preload case and enable subsequent
+  // imports once Cypress has finished restoring that test's storage.
+  if (!useDefault) {
+    cy.window().then((win) => {
+      const key = 'beambox-preference';
+      const prefs = JSON.parse(win.localStorage.getItem(key) || '{}');
+
+      win.localStorage.setItem(key, JSON.stringify({ ...prefs, 'svg-preprocessing': true }));
+      win.dispatchEvent(new win.StorageEvent('storage', { key }));
+    });
+  }
   return workers;
 };
 
@@ -44,12 +57,11 @@ const importSource = (source: string) => {
 };
 
 describe('Local SVG division and unified Paths', () => {
-  it('loads on first use, preserves source layers and history, and plays the estimate without a device', () => {
-    const workers = openOffline('svg-preprocessing/worker.mjs');
+  it('preloads by default, preserves source layers and history, and plays the estimate without a device', () => {
+    const workers = openOffline('svg-preprocessing/worker.mjs', true);
 
-    cy.get('#topbar-go')
-      .should('exist')
-      .then(() => expect(workers).to.be.empty);
+    cy.get('#topbar-go').should('exist');
+    cy.wrap(workers).should('have.length', 1);
     importSource(svg);
     cy.get('#svgcontent g.layer > title').should(($titles) => {
       expect(Array.from($titles, (el) => el.textContent)).to.have.members(['Board', 'Tag']);
@@ -88,10 +100,82 @@ describe('Local SVG division and unified Paths', () => {
     cy.then(() => expect(workers).to.have.length(0));
 
     load('<text x="3" y="12" font-size="6">Beam<tspan dx="2">SVG</tspan></text>');
+    cy.get('#svgcontent text').should('have.length', 2);
+    cy.then(() => expect(workers).to.have.length(0));
+    cy.get('[title^="Undo ("]').click();
+    cy.get('#svgcontent text').should('not.exist');
+
+    load(
+      '<defs><clipPath id="clip"><rect width="39" height="19"/></clipPath></defs><text clip-path="url(#clip)" x="3" y="12" font-size="6">Beam</text>',
+    );
     cy.contains('Some text was traced using fonts on this device.').should('be.visible');
     cy.get('#svgcontent use[data-svg]').should('have.length', 1);
     cy.then(() => expect(workers).to.have.length(1));
     cy.get('[title^="Undo ("]').click();
     cy.get('#svgcontent use[data-svg]').should('not.exist');
+  });
+
+  it('imports static artwork, keeps labels editable and warns once for missing links without Ghost', () => {
+    const workers = openOffline('svg-glyph.worker');
+
+    importSource(`<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="150mm" viewBox="0 0 100 150">
+      <style>text {font: bold 8px Arial} text:hover {fill:red}</style>
+      <script>throw new Error("unexpected script execution")</script>
+      <g id="Labels">
+        <rect onclick="void(0)" width="8" height="6"><animate attributeName="x" to="50"/></rect>
+        <image href="missing.png" width="10" height="10"/>
+        <image href="missing.png" width="10" height="10"/>
+        <use href="external.svg#mark"/>
+        <text x="15" y="100">Beam</text>
+      </g>
+    </svg>`);
+    cy.contains('Skipped 2 linked image(s)').should('be.visible');
+    cy.contains('missing.png').should('be.visible');
+    cy.contains('external.svg').should('be.visible');
+    cy.get('#svgcontent image, #svgcontent script, #svgcontent [onclick], #svgcontent animate').should('not.exist');
+    cy.document().should((doc) => {
+      const label = doc.querySelector('#svgcontent text');
+
+      expect(label?.textContent).to.equal('Beam');
+      expect(label?.getAttribute('font-weight')).to.equal('700');
+    });
+    cy.get('#svgcontent use[data-svg]').should('have.length', 1);
+    cy.get('[title^="Undo ("]').click();
+    cy.get('#svgcontent text, #svgcontent use[data-svg]').should('not.exist');
+    cy.get('[title^="Redo ("]').click();
+    cy.get('#svgcontent text tspan').should('exist').dblclick();
+    cy.get('#text').should('have.focus').type('{selectAll}Edited{esc}', { force: true });
+    cy.document().should((doc) => expect(doc.querySelector('#svgcontent text')?.textContent).to.equal('Edited'));
+    cy.then(() => expect(workers).to.have.length(0));
+  });
+
+  it('keeps the text guide and rasterizes only the patterned artwork through undo and redo', () => {
+    openOffline('svg-preprocessing/worker.mjs');
+    importSource(`<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="105mm" viewBox="0 0 160 105">
+      <defs>
+        <path id="arch" d="M10 74 Q80 10 150 74"/>
+        <pattern id="stripe" width="8" height="8" patternUnits="userSpaceOnUse">
+          <rect width="3" height="8"/>
+        </pattern>
+      </defs>
+      <rect x="20" y="8" width="100" height="25" fill="url(#stripe)" stroke="red"/>
+      <text font-size="11" font-family="Lobster" text-anchor="middle"><textPath href="#arch" startOffset="50%">Beam Studio</textPath></text>
+    </svg>`);
+    cy.get('#svgcontent image').should('have.length', 1);
+    cy.get('#svgcontent use[data-svg]').should('exist');
+    cy.get('[title^="Undo ("]').click();
+    cy.get('#svgcontent image,#svgcontent text,#svgcontent use[data-svg]').should('not.exist');
+    cy.get('[title^="Redo ("]').click();
+    cy.document().should((doc) => {
+      const label = doc.querySelector('#svgcontent textPath');
+
+      expect(label?.textContent).to.equal('Beam Studio');
+      expect(label?.parentElement?.getAttribute('font-postscript')).to.equal('Lobster-Regular');
+      expect(label?.getAttribute('startOffset')).to.equal('50%');
+      const guide = doc.getElementById(label?.getAttribute('href')?.slice(1) ?? '');
+
+      expect(guide?.localName).to.equal('path');
+      expect(guide?.getAttribute('display')).to.equal('none');
+    });
   });
 });

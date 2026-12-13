@@ -111,6 +111,22 @@ describe('SVG import preflight', () => {
     expect(doc.querySelector('g')?.getAttribute('clip-path')).toBe('url(#clip)');
   });
 
+  it('serializes embedded SVG 2 images only once while keeping XLink for the compatibility importer', async () => {
+    const data = 'data:image/jpeg;base64,AAABBB';
+    const doc = await parse(svg('', `<image href="${data}" width="1" height="1"/>`));
+
+    expect(doc.querySelector('image')!.getAttributeNS(NS.XLINK, 'href')).toBe(data);
+    expect(doc.querySelector('image')!.hasAttribute('href')).toBe(false);
+  });
+
+  it('keeps an image href used by a stylesheet selector', async () => {
+    const data = 'data:image/png;base64,AAABBB';
+    const doc = await parse(svg('', `<style>image[href] {opacity:.5}</style><image href="${data}"/>`));
+
+    expect(doc.querySelector('image')!.getAttribute('href')).toBe(data);
+    expect(doc.querySelector('image')!.getAttributeNS(NS.XLINK, 'href')).toBe(data);
+  });
+
   it('does not promote external use references to xlink or rewrite external paint references', async () => {
     const text = svg('', '<use href="other.svg#p"/><linearGradient id="Ink"/><path fill="url(other.svg#Ink)"/>');
     const doc = await parse(text);
@@ -133,4 +149,26 @@ describe('SVG import preflight', () => {
   ])('stops invalid or unsafe XML during preflight, %s', async (text) => {
     await expect(prepareSvg(file(text))).rejects.toThrow();
   });
+});
+
+it('keeps the base drawing and drops active content and references before either divider sees it', async () => {
+  const doc = await parse(
+    svg(
+      'onload="start()"',
+      `
+    <?xml-stylesheet href="elsewhere.css"?>
+    <script href="outside.js">start()</script>
+    <a xlink:href="outside" target="_blank"><rect onclick="act()" x="2" width="4" height="6">
+      <animate attributeName="x" to="900"/><set attributeName="fill" to="red"/>
+    </rect></a>
+    <image href="linked.png" onerror="oops()"/>
+  `,
+    ),
+  );
+
+  expect(doc.querySelector('rect')?.getAttribute('x')).toBe('2');
+  expect(doc.querySelector('image')?.getAttribute('href')).toBe('linked.png');
+  expect(new XMLSerializer().serializeToString(doc)).not.toMatch(
+    /outside|onload|onclick|onerror|target|animate|<set|elsewhere/,
+  );
 });

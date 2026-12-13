@@ -7,6 +7,7 @@ import type { ILang } from '@core/interfaces/ILang';
 import { uploadAndDivideSvg } from './uploadAndDivideSvg';
 
 const mockEnabled = jest.fn();
+const mockPending = jest.fn();
 const mockPreprocess = jest.fn();
 const mockConnect = jest.fn();
 const mockDispose = jest.fn();
@@ -20,6 +21,7 @@ jest.mock('@core/app/actions/message-caller', () => ({
   MessageLevel: { WARNING: 4 },
 }));
 jest.mock('@core/app/actions/progress-caller', () => ({ popById: jest.fn() }));
+jest.mock('@core/helpers/svg-preprocessing/client', () => ({ pendingSvgInitialization: () => mockPending() }));
 jest.mock('@core/helpers/api/svg-laser-parser', () => () => ({
   dispose: () => mockDispose(),
   divideSVG: (...args: unknown[]) => mockDivide(...args),
@@ -56,10 +58,68 @@ it('leaves the original connection and color division flow untouched when disabl
   expect(mockDivide).toHaveBeenCalledWith({ byLayer: false });
 });
 
+it('shares the pending download with the first editable import even if Ghost is available', async () => {
+  let ready!: (loaded: boolean) => void;
+
+  mockPending.mockReturnValueOnce(
+    new Promise<boolean>((resolve) => {
+      ready = resolve;
+    }),
+  );
+  mockPreprocess.mockResolvedValue({ engine: 'wasm', parts });
+
+  const pending = uploadAndDivideSvg(file, 'layer', lang, xml, true);
+
+  await Promise.resolve();
+  expect(mockUpload).not.toHaveBeenCalled();
+  expect(mockPreprocess).not.toHaveBeenCalled();
+  ready(true);
+  expect(await pending).toBe(parts);
+  expect(mockPreprocess).toHaveBeenCalledWith(xml, true, expect.any(Function), true);
+  expect(mockConnect).not.toHaveBeenCalled();
+  expect(mockUpload).not.toHaveBeenCalled();
+});
+
+it('warns once for broken images and never retries them when another feature needs compatibility', async () => {
+  const source =
+    '<svg xmlns="http://www.w3.org/2000/svg"><image href="missing.png"/><image href="lost.png"/><rect width="2" height="3"/></svg>';
+
+  mockPreprocess.mockResolvedValue({ engine: 'fallback', reason: 'effect' });
+  expect(await uploadAndDivideSvg(file, 'layer', en, source)).toBe(parts);
+
+  const clean = mockPreprocess.mock.calls[0][0];
+
+  expect(clean).toContain('<rect');
+  expect(clean).not.toMatch(/missing|lost|<image/);
+  expect(mockUpload).toHaveBeenCalledWith(file, clean);
+  expect(messageCaller.openMessage).toHaveBeenCalledTimes(1);
+  expect(messageCaller.openMessage).toHaveBeenCalledWith(
+    expect.objectContaining({ content: expect.stringMatching(/2[^\n]*\nmissing\.png\nlost\.png/) }),
+  );
+});
+
+it('waits for the pending web worker offline without prompting for a connection', async () => {
+  mockPending.mockResolvedValueOnce(true);
+  mockPreprocess.mockResolvedValue({ engine: 'wasm', parts });
+  expect(await uploadAndDivideSvg(file, 'layer', lang, xml)).toBe(parts);
+  expect(mockPreprocess).toHaveBeenCalledTimes(1);
+  expect(mockConnect).not.toHaveBeenCalled();
+  expect(mockUpload).not.toHaveBeenCalled();
+});
+
+it('checks connectivity once if the pending web download fails offline', async () => {
+  mockPending.mockResolvedValueOnce(false);
+  mockConnect.mockReturnValueOnce(null);
+  expect(await uploadAndDivideSvg(file, 'layer', lang, xml)).toBeNull();
+  expect(mockPreprocess).not.toHaveBeenCalled();
+  expect(mockConnect).toHaveBeenCalledTimes(1);
+  expect(mockUpload).not.toHaveBeenCalled();
+});
+
 it('passes prepared layer transforms to WASM and bypasses the connection requirement', async () => {
   mockPreprocess.mockResolvedValue({ engine: 'wasm', parts });
   expect(await uploadAndDivideSvg(file, 'layer', lang, xml)).toBe(parts);
-  expect(mockPreprocess).toHaveBeenCalledWith(xml, true, expect.any(Function));
+  expect(mockPreprocess).toHaveBeenCalledWith(xml, true, expect.any(Function), false);
   expect(mockConnect).not.toHaveBeenCalled();
   expect(mockUpload).not.toHaveBeenCalled();
 });
