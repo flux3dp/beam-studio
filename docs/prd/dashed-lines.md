@@ -41,7 +41,11 @@ An operator alternates between engraving the interior of a shape and cutting a p
 5. Import an SVG with dashed attributes, inline CSS and a stylesheet class via layer, colour and single-layer import. Disassemble, select the paths, check physical size and phase, save and reopen. Imported odd-length lists repeat twice. Preserve longer arrays and round caps. A laser dot has a short, nonzero cutting length.
 6. Preview, estimate, frame and export the same line. Verify gaps between cuts, no connecting cuts across moves, phase restart after each moveto and continuity through rectangle corners. Non-uniform transforms and parent transforms must be applied before measuring distance. Save the editable file after export and verify the original geometry and stroke attributes. Compare an ordinary solid job byte for byte to its prior serialization.
 
+- Add a valid rectangle and a line with an excessively dense dash pattern in a hidden, reference or zero-repeat layer. Preview and output must succeed. Move the line or its symbol instance into an active layer and verify the density error.
+
 ## Must not change
+
+- `dashes/jobScene.ts` → `svgcanvas.ts`, `PathPreview/localVectors.ts` and `expandGeneratedScene` — preserve the source, active symbols and the density limit.
 
 | Shared entry point | Caller and regression contract |
 |---|---|
@@ -144,6 +148,8 @@ Native SVG `getPointAtLength` requires a browser geometry engine. Node and jsdom
 Machine spot size and material affect the appearance of short cuts. Long paths and short periods increase output size even with a fast geometry engine. The 100,000-node fixture took 148 ms on the Node benchmark before serialization of the surrounding document. Test interaction latency on lower-powered mobile hardware. The physical import normalization depends on the observed FluxSVG divider contract and should be rerun on backend upgrades. Transformed imports, cached symbol previews and mobile space are integration checks.
 
 ## Test plan
+
+Exercise direct and symbol-based inactive geometry in the dash suite.
 
 | Acceptance criteria | Verification |
 |---|---|

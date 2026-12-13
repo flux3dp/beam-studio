@@ -241,7 +241,6 @@ export class ChangeElementCommand extends BaseHistoryCommand implements ICommand
   };
 
   private applyValues = (values: { [key: string]: any }): void => {
-    let bChangedTransform = false;
     const keys = Object.keys(values);
 
     for (let i = 0; i < keys.length; i += 1) {
@@ -260,14 +259,12 @@ export class ChangeElementCommand extends BaseHistoryCommand implements ICommand
       } else {
         this.elem.removeAttribute(attr);
       }
-
-      if (!bChangedTransform && attr === 'transform') {
-        bChangedTransform = true;
-      }
     }
 
-    // Corner edits change the visible bbox around fixed source vertices. Keep their rotation pivot.
-    if (!bChangedTransform && !(cornerAttribute in values)) {
+    // A chamfer can leave the original pivot off-center. Styling and naming never move the path.
+    const mayChangeBounds = this.elem.localName !== 'path' || 'd' in values;
+
+    if (mayChangeBounds && !('transform' in values) && !(cornerAttribute in values)) {
       this.relocateRotationalTransform();
     }
   };

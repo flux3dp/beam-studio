@@ -1,8 +1,11 @@
+import { renameObject } from '@core/app/components/ObjectList/commands';
+import { editDashes } from '@core/app/svgedit/dashes/edit';
 import { dashedJobScene } from '@core/app/svgedit/dashes/jobScene';
 import { dashArray } from '@core/app/svgedit/dashes/pattern';
+import undoManager from '@core/app/svgedit/history/undoManager';
 import getClipperLib from '@core/helpers/clipper/getClipperLib';
 
-jest.mock('@core/app/svgedit/history/undoManager', () => ({}));
+jest.mock('@core/app/svgedit/history/undoManager', () => ({ addCommandToHistory: jest.fn() }));
 
 import { applyCorners } from './apply';
 import { cornerAttribute, cornerSelection, readCorners, remapCorners, setCorners } from './model';
@@ -23,6 +26,33 @@ beforeEach(() => {
   jest.clearAllMocks();
   window.svgedit.transformlist = { getTransformList: () => null, removeElementFromListMap: jest.fn() };
   window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 };
+});
+
+test.each(['rename', 'dash'])('undo and redo of %s keep a rotated chamfer in place', (action) => {
+  window.svgedit.transformlist.getTransformList = () => ({ numberOfItems: 1 });
+  window.svgedit.utilities.getRotationAngleFromTransformList = () => 90;
+
+  const transform = 'rotate(90 100, 50)';
+  const root = scene(`<path d="M0 0L100 100L200 0" transform="${transform}"/>`);
+  const { path } = apply(root.firstElementChild!, { size: 20 * Math.SQRT2, style: 'chamfer' });
+
+  // Chamfering trims the tip from y=100 to y=80, shifting the bbox center away from the pivot.
+  path.getBBox = () => ({ height: 80, width: 200, x: 0, y: 0 }) as DOMRect;
+
+  const before = path.outerHTML;
+  const rename = () => {
+    expect(renameObject(path, 'Front')).toBe(true);
+
+    return jest.mocked(undoManager.addCommandToHistory).mock.calls[0][0];
+  };
+  const command = action === 'rename' ? rename() : editDashes([path], () => ({ [dashArray]: '20 10' }));
+  const after = path.outerHTML;
+
+  expect(after).not.toBe(before);
+  command.unapply();
+  expect(path.outerHTML).toBe(before);
+  command.apply();
+  expect(path.outerHTML).toBe(after);
 });
 
 test('first polygon edit is one reversible replacement, preserving styling, id and stack order', () => {
