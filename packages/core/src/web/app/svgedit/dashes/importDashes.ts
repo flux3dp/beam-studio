@@ -45,7 +45,7 @@ export function normalizeDividedDashes(root: Element): void {
       elem.setAttribute('fill', 'none');
     }
 
-    const ancestors = [];
+    const ancestors: Element[] = [];
 
     for (let node: Element | null = elem; node && node !== root; node = node.parentElement) ancestors.unshift(node);
 

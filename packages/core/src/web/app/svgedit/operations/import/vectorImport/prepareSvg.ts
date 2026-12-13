@@ -46,7 +46,7 @@ export async function prepareSvg(file: Blob): Promise<{ doc: Document; normalize
   // Only fix missing declarations. Other malformed XML must still fail the strict second parse.
   if (!doc.documentElement.namespaceURI || doc.querySelector('parsererror')) {
     const repaired = text.replace(/<svg(?=[\s/>])[^>]*>/, (tag) => {
-      const declarations = [];
+      const declarations: string[] = [];
 
       if (!/\sxmlns\s*=/.test(tag)) declarations.push(`xmlns="${NS.SVG}"`);
 

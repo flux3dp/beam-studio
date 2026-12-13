@@ -53,7 +53,7 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
   // Promark advanced settings are presented as a button + modal (AdvancedSettingButton) instead
   if (isPromark) return null;
 
-  const contents = [];
+  const contents: React.JSX.Element[] = [];
 
   if (!printingModules.has(module.value)) {
     if (laserModules.has(module.value) && (workarea === 'fhx2rf' || workarea === 'fbm2')) {

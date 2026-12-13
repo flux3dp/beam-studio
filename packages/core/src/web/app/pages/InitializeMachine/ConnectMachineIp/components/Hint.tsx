@@ -9,7 +9,7 @@ const Hint = ({ message }: { message: string }): React.JSX.Element => {
   const linkRegex = /<a\s+[^>]*href="([^"]+)"[^>]*>(.*?)<\/a>/gi;
 
   const parseMessage = (text: string) => {
-    const parts = [];
+    const parts: React.ReactNode[] = [];
     let lastIndex = 0;
     let match = linkRegex.exec(text);
 

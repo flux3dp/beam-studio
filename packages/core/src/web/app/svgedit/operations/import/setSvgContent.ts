@@ -19,7 +19,11 @@ import selectionManager from '../../selection';
 
 import { parseProjectSvg } from './parseProjectSvg';
 
-let svgedit: typeof window.svgedit;
+let svgedit: {
+  browser: { isGecko: () => boolean };
+  path: { clearData: () => void };
+  transformlist: { resetListMap: () => void };
+};
 let svgCanvas: ISVGCanvas;
 
 getSVGAsync((globalSVG) => {

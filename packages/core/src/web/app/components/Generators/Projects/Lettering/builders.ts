@@ -122,8 +122,8 @@ const puzzle: Builder = ({ lines: [word], outline, values: { gap, stock, tile } 
   const height = opening + 200;
   const socketTop = 120;
   const cut: paper.PathItem[] = [];
-  const art = [];
-  const tiles = [];
+  const art: Array<null | string> = [];
+  const tiles: Array<ReturnType<typeof part>> = [];
 
   for (const [i, letter] of letters.entries()) {
     const x = 80 + i * pitch;
@@ -174,7 +174,7 @@ const crown = (x: number, y: number, scale: number) => {
 
 const cards: Builder = ({ lines, outline, values: { columns, height, width } }) => {
   const cut: paper.Path[] = [];
-  const art = [];
+  const art: Array<null | string> = [];
   const h = height * 10;
   let x = 0;
 

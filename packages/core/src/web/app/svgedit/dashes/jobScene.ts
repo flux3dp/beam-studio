@@ -38,7 +38,7 @@ const shapeAttributes = new Set([
 ]);
 
 function bedMatrix(elem: Element, root: Element, base: paper.Matrix): paper.Matrix {
-  const ancestors = [];
+  const ancestors: Element[] = [];
 
   for (let node: Element | null = elem; node && node !== root; node = node.parentElement) {
     ancestors.push(node);
