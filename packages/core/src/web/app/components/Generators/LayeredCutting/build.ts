@@ -136,7 +136,7 @@ export function buildStack(
       }
     }
 
-    const tabs = connect(mask, discard ? 0 : Math.ceil(bridge / scale), minimum);
+    const tabs = connect(mask, discard ? 0 : Math.ceil(bridge / scale), minimum, raster.ground, previous);
 
     if (!mask.pixels.includes(0) || !mask.pixels.includes(1)) continue;
 

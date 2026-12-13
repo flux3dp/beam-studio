@@ -2,16 +2,20 @@
 export interface Raster {
   /** Imported artwork has unknown grey levels. Authored samples use a fixed palette. */
   adaptive?: boolean;
+  /** Fill the base of raised motifs in generated landscapes before adding bridges. */
+  ground?: boolean;
   height: number;
   pixels: Uint8Array;
   /** Optional independent silhouettes from the far horizon to the foreground. */
   planes?: Uint8Array[];
+  /** Generated poster with a light sky and a darker focal subject. */
+  poster?: boolean;
   width: number;
 }
 
 // Separate the smallest flecks from the actual silhouettes before cutting.
 // Four-way neighbours are intentional. A single diagonal contact will fall apart.
-export function connect(mask: Raster, tab: number, minimum: number): number {
+export function connect(mask: Raster, tab: number, minimum: number, ground = false, previous?: Uint8Array): number {
   const { height: h, pixels, width: w } = mask;
   const visited = new Uint8Array(pixels.length);
   const supported = new Uint8Array(pixels.length);
@@ -59,7 +63,7 @@ export function connect(mask: Raster, tab: number, minimum: number): number {
   }
 
   // Filling a tiny aperture can join two islands. Relabel on the cleaned mask.
-  if (minimum > 1) return connect(mask, tab, 1);
+  if (minimum > 1) return connect(mask, tab, 1, ground, previous);
 
   if (tab === 0) {
     for (const region of loose) {
@@ -70,6 +74,65 @@ export function connect(mask: Raster, tab: number, minimum: number): number {
   }
 
   if (loose.length > 80) return loose.length;
+
+  if (ground) {
+    let changed = false;
+
+    // A roof can be darker than its hillside. If the skyline is already cut
+    // into the supported sheet behind it, let that sheet show through. Test
+    // both area and upper edge so dark objects against a solid field survive.
+    for (const region of loose) {
+      if (region.length < pixels.length * 0.002) continue;
+
+      const base = new Int32Array(w).fill(-1);
+      const top = new Int32Array(w).fill(pixels.length);
+
+      for (const p of region) {
+        base[p % w] = Math.max(p, base[p % w]);
+        top[p % w] = Math.min(p, top[p % w]);
+      }
+
+      const feet = base.filter((p) => p >= 0);
+
+      if (feet.length < Math.max(2 * tab, w * 0.04)) continue;
+
+      if (previous) {
+        const edge = top.filter((p) => p < pixels.length && p >= 2 * w && (!previous[p - w] || !previous[p - 2 * w]));
+
+        if (edge.length >= feet.length * 0.45 && region.filter((p) => previous[p]).length >= region.length * 0.96) {
+          for (const p of region) pixels[p] = 0;
+          changed = true;
+          continue;
+        }
+      }
+
+      // Close only short gaps below the lowest points. Preserve windows
+      // and never build a long wall through a valley to reach the rim.
+      const landing = feet.map((p) => {
+        let next = p + w;
+
+        while (next < pixels.length && !supported[next]) next += w;
+
+        return next;
+      });
+
+      if (
+        landing.some(
+          (p, i) => p >= pixels.length || p - feet[i] > pixels.length * 0.12 || feet[i] < pixels.length * 0.38,
+        )
+      ) {
+        continue;
+      }
+
+      for (const [i, start] of feet.entries()) {
+        for (let p = start + w; p < landing[i]; p += w) pixels[p] = 1;
+      }
+      changed = true;
+    }
+
+    // Newly joined bases can also support other islands.
+    if (changed) return connect(mask, tab, 1);
+  }
 
   // Start with the largest islands. A short connection to an already supported
   // silhouette is usually much less conspicuous than a strut across the sky.

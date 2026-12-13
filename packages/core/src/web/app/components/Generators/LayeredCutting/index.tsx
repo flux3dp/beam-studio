@@ -37,6 +37,7 @@ const initial = {
   radius: String(defaults.radius),
   rim: String(defaults.rim),
   stock: String(defaults.stock),
+  support: true,
   width: String(defaults.width),
 };
 
@@ -118,7 +119,14 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
   const [busy, setBusy] = useState(false);
   const importing = useRef(false);
   const art = useArtwork(t);
-  const { pending, result } = useBuild(art.raster, form, t.layer);
+  const raster = useMemo(
+    () =>
+      art.source === 'ai' && art.raster
+        ? { ...art.raster, ground: form.support && !form.discard && !form.invert && form.detail > 0, poster: true }
+        : art.raster,
+    [art.source, art.raster, form.support, form.discard, form.invert, form.detail],
+  );
+  const { pending, result } = useBuild(raster, form, t.layer);
   const stack = typeof result === 'object' ? result : undefined;
   const count = stack?.parts.length ?? form.layers;
   const colors = useMemo(() => sheetColors(finish, count), [finish, count]);
@@ -460,6 +468,18 @@ export default function LayeredCutting({ onClose }: LayeredCuttingProps) {
               <Checkbox checked={form.discard} disabled={busy} onChange={(e) => update({ discard: e.target.checked })}>
                 {t.discard}
               </Checkbox>
+              {art.source === 'ai' && !form.discard && !form.invert && form.detail > 0 && (
+                <div>
+                  <Checkbox
+                    checked={form.support}
+                    disabled={busy}
+                    onChange={(e) => update({ support: e.target.checked })}
+                  >
+                    {t.ground}
+                  </Checkbox>
+                  <div className={styles.hint}>{t.groundHint}</div>
+                </div>
+              )}
               {!form.discard && field('bridge')}
             </>
           )}
