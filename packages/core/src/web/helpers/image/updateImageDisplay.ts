@@ -3,10 +3,9 @@ import imageData from '@core/helpers/image-data';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import type { IImageDataResult } from '@core/interfaces/IImage';
 
-// TODO: add test
 const updateImageDisplay = (
   elem: SVGImageElement,
-  { useNativeSize = false }: { useNativeSize?: boolean } = {},
+  { rejectOnError = false, useNativeSize = false }: { rejectOnError?: boolean; useNativeSize?: boolean } = {},
 ): Promise<void> => {
   const imgUrl = elem.getAttribute('origImage');
 
@@ -32,6 +31,7 @@ const updateImageDisplay = (
   const displayingFullColor = elem.getAttribute('display-fullcolor') === '1';
 
   if (
+    !rejectOnError &&
     elem.getAttributeNS(NS.XLINK, 'xlink:href') &&
     ((isFullColor && displayingFullColor) || (!isFullColor && !displayingFullColor))
   ) {
@@ -41,8 +41,8 @@ const updateImageDisplay = (
   const isShading = elem.getAttribute('data-shading') === 'true';
   const threshold = Number.parseInt(elem.getAttribute('data-threshold') || '128', 10);
 
-  return new Promise<void>((resolve) => {
-    imageData(imgUrl, {
+  return new Promise<void>((resolve, reject) => {
+    const loading = imageData(imgUrl, {
       grayscale: isFullColor
         ? undefined
         : {
@@ -64,8 +64,12 @@ const updateImageDisplay = (
 
         resolve();
       },
+      onError: rejectOnError ? reject : undefined,
       width: useNativeSize ? undefined : Number.parseFloat(elem.getAttribute('width') ?? '0'),
     });
+
+    // Grayscale decoding finishes in a load callback. Full-color decoding rejects the promise.
+    if (rejectOnError) loading.catch(reject);
   });
 };
 

@@ -1,4 +1,8 @@
 const mockPopUp = jest.fn();
+const mockGetRevision = jest.fn();
+const mockRollback = jest.fn();
+const mockRender = jest.fn();
+const mockClearStl = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockPopUp(...args) }));
 jest.mock('@core/app/actions/beambox/font-funcs', () => ({ registerDocumentLocalFontFaces: jest.fn() }));
@@ -7,6 +11,8 @@ jest.mock('@core/app/actions/canvas/rotary-axis', () => ({ toggleDisplay: jest.f
 jest.mock('@core/app/svgedit/history/history', () => ({
   BatchCommand: class {
     addSubCommand = jest.fn();
+    isEmpty = () => !this.addSubCommand.mock.calls.length;
+    unapply = () => mockRollback();
   },
   InsertElementCommand: class {},
   RemoveElementCommand: class {},
@@ -40,12 +46,12 @@ jest.mock('@core/app/stores/documentStore', () => ({
   changeMultipleDocumentStoreValues: (...args: unknown[]) => mockChangeMultipleDocumentStoreValues(...args),
   useDocumentStore: { getState: () => ({ workarea: 'fbm2' }) },
 }));
-jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ reRenderAllImageSymbols: jest.fn() }));
+jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ reRenderAllImageSymbols: () => mockRender() }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback: (svg: unknown) => void) =>
     callback({ Edit: { utilities: { moveDefsOutfromSvgContent: () => {} } } }),
 }));
-jest.mock('@core/app/stores/stlStore', () => ({ useStlStore: { getState: () => ({ clear: jest.fn() }) } }));
+jest.mock('@core/app/stores/stlStore', () => ({ useStlStore: { getState: () => ({ clear: () => mockClearStl() }) } }));
 jest.mock('@core/app/svgedit/utils/findDef', () => () => {
   const parent = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
@@ -82,10 +88,11 @@ jest.mock(
 const mockSetHasUnsavedChanges = jest.fn();
 
 jest.mock('@core/app/svgedit/currentFileManager', () => ({
+  getRevision: () => mockGetRevision(),
   setHasUnsavedChanges: (...args: unknown[]) => mockSetHasUnsavedChanges(...args),
 }));
 
-import { fullColorHeadModules, LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { isCapturePaused } from '@core/helpers/browserCopies/signals';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
@@ -106,7 +113,7 @@ describe('importBvg result', () => {
     await expect(importBvgString('<svg>')).resolves.toBe(false);
 
     expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ id: 'load SVG fail' }));
-    expect(mockSetSvgContent).toHaveBeenCalledTimes(1);
+    expect(mockSetSvgContent).not.toHaveBeenCalled();
     expect(isCapturePaused()).toBe(false);
   });
 
@@ -138,9 +145,9 @@ describe('importBvg module add-ons', () => {
 
   // undoing the load gives the previous document its modules back, and with them beamo II's printing band
   it('turns printing on for a file with printing layers as part of the load', async () => {
-    mockHasModuleLayer.mockImplementation((modules: unknown[]) => modules === fullColorHeadModules);
+    const scene = `<svg><g class="layer" data-module="${LayerModule.PRINTER_4C}"/></svg>`;
 
-    await expect(importBvgString('<svg></svg>', { parentCmd })).resolves.toBe(true);
+    await expect(importBvgString(scene, { parentCmd })).resolves.toBe(true);
 
     const { batchCmd, moduleCalls } = opened();
 
@@ -162,5 +169,53 @@ describe('importBvg module add-ons', () => {
 
     await expect(importBvgString('<svg></svg>', { parentCmd })).resolves.toBe(true);
     expect(opened().moduleCalls).toEqual([]);
+  });
+});
+
+describe('BVG replacement transaction', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockGetRevision.mockReturnValue(1);
+    mockChangeMultipleDocumentStoreValues.mockReturnValue({});
+    mockSetSvgContent.mockReturnValue({ isEmpty: () => false });
+    mockHasModuleLayer.mockReturnValue(false);
+  });
+
+  it('does not replace the scene if there was an edit during FileReader', async () => {
+    const reading = importBvg(new Blob(['<svg/>']));
+
+    mockGetRevision.mockReturnValue(2);
+
+    await expect(reading).resolves.toBe(false);
+    expect(mockSetSvgContent).not.toHaveBeenCalled();
+    expect(mockClearStl).not.toHaveBeenCalled();
+    expect(mockSetHasUnsavedChanges).not.toHaveBeenCalled();
+  });
+
+  it('waits for workarea confirmation before swapping SVG and rejects a superseded load', async () => {
+    const scene = `<svg><g class="layer" data-module="${LayerModule.PRINTER}"/></svg>`;
+
+    const captureWhileAsking: boolean[] = [];
+
+    mockPopUp.mockImplementationOnce(({ onYes }) => {
+      captureWhileAsking.push(isCapturePaused());
+      mockGetRevision.mockReturnValue(2);
+      onYes();
+    });
+
+    await expect(importBvgString(scene)).resolves.toBe(false);
+    expect(captureWhileAsking).toEqual([false]);
+    expect(mockSetSvgContent).not.toHaveBeenCalled();
+    expect(mockHandleHistoryActionOptions).not.toHaveBeenCalled();
+  });
+
+  it('unapplies the whole pending batch and retains meshes if symbol rendering fails', async () => {
+    mockRender.mockRejectedValueOnce(new Error('Invalid symbol'));
+
+    await expect(importBvgString('<svg/>', { parentCmd: {} as IBatchCommand })).resolves.toBe(false);
+    expect(mockRollback).toHaveBeenCalledTimes(1);
+    expect(mockClearStl).not.toHaveBeenCalled();
+    expect(mockHandleHistoryActionOptions).not.toHaveBeenCalled();
+    expect(isCapturePaused()).toBe(false);
   });
 });

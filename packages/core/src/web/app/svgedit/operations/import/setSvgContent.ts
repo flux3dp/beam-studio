@@ -1,5 +1,6 @@
 import NS from '@core/app/constants/namespaces';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -9,7 +10,6 @@ import workareaManager from '@core/app/svgedit/workarea';
 import { getCurrentUser } from '@core/helpers/api/flux-id';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import fontHelper from '@core/helpers/fonts/fontHelper';
-import sanitizeXmlString from '@core/helpers/sanitize-xml-string';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { WebFont } from '@core/interfaces/IFont';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -17,7 +17,9 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import selectionManager from '../../selection';
 
-let svgedit;
+import { parseProjectSvg } from './parseProjectSvg';
+
+let svgedit: typeof window.svgedit;
 let svgCanvas: ISVGCanvas;
 
 getSVGAsync((globalSVG) => {
@@ -25,7 +27,7 @@ getSVGAsync((globalSVG) => {
   svgedit = globalSVG.Edit;
 });
 
-const postContentChange = () => {
+const postContentChange = (resetView = true) => {
   const svgContent = document.getElementById('svgcontent')!;
 
   svgCanvas.resetCurrentDrawing(svgContent);
@@ -116,7 +118,7 @@ const postContentChange = () => {
   svgedit.transformlist.resetListMap();
   selectionManager.clearSelection();
   svgedit.path.clearData();
-  document.querySelector('#svgroot').appendChild(selector.getSelectorManager().selectorParentGroup);
+  document.querySelector('#svgroot')!.appendChild(selector.getSelectorManager().selectorParentGroup);
 
   const layers: SVGGElement[] = Array.from(svgContent.querySelectorAll(':scope > g.layer'));
 
@@ -126,7 +128,9 @@ const postContentChange = () => {
     const childNodes = Array.from(layer.childNodes);
 
     while (childNodes.length > 0) {
-      const child = childNodes.pop() as Element;
+      const child = childNodes.pop();
+
+      if (!(child instanceof SVGElement)) continue;
 
       if (child.tagName !== 'g') {
         child.addEventListener('mouseover', svgCanvas.handleGenerateSensorArea);
@@ -136,44 +140,77 @@ const postContentChange = () => {
       }
     }
   });
-  workareaManager.resetView();
+
+  if (resetView) workareaManager.resetView();
 };
 
-/**
- * setSvgContent: set svg content with xml string
- * @param svgcontentStr The SVG as XML text.
- * @returns {IBatchCommand | null} True if the SVG was set successfully.
- */
-const setSvgContent = (svgcontentStr: string): IBatchCommand | null => {
+/** Install a detached project. Never leave a failed swap in the DOM or the drawing cache. */
+const installProject = (newDoc: Document, resetView: boolean): IBatchCommand => {
+  svgCanvas.prepareSvg(newDoc);
+
+  const next = document.adoptNode(newDoc.documentElement);
+
+  next.id = 'svgcontent';
+
+  const previous = svgCanvas.getContentElem();
+  const parent = previous.parentNode!;
+
+  const { activeCanvasId } = useCanvasesStore.getState();
+  const currentLayer = layerManager.getCurrentLayerName();
+  const selectedLayers = layerManager.getSelectedLayers();
+  const selection = [...selectionManager.getSelectedElements(true)];
+  const batch = new history.BatchCommand('Set Svg Content');
+
+  selectionManager.clearSelection();
+
+  const remove = new history.RemoveElementCommand(previous, previous.nextSibling, parent);
+
+  parent.replaceChild(next, previous);
+  batch.addSubCommand(remove);
+  batch.addSubCommand(new history.InsertElementCommand(next));
+
+  batch.onAfter = () => {
+    // A failed import unapplies its private batch without the undo manager's event
+    // handler. Restore the live canvas pointer and the user's active layer too.
+    const rollback = previous.isConnected && svgCanvas.getContentElem() !== previous;
+
+    svgCanvas.setContentElem(previous.isConnected ? previous : next);
+
+    if (rollback) {
+      svgCanvas.resetCurrentDrawing(previous);
+      layerManager.reset(previous as unknown as SVGSVGElement);
+      layerManager.resync(activeCanvasId);
+      layerManager.setSelectedLayers(selectedLayers, currentLayer);
+
+      if (selection.length) selectionManager.multiSelect(selection);
+
+      svgedit.transformlist.resetListMap();
+    } else {
+      postContentChange();
+    }
+  };
+
   try {
-    const batchCmd = new history.BatchCommand('Set Svg Content');
-
-    svgcontentStr = sanitizeXmlString(svgcontentStr);
-
-    const newDoc = svgedit.utilities.text2xml(svgcontentStr);
-
-    svgCanvas.prepareSvg(newDoc);
-
-    const svgContent = svgCanvas.getContentElem();
-    const { nextSibling, parentNode } = svgContent;
-
-    svgContent.remove();
-    batchCmd.addSubCommand(new history.RemoveElementCommand(svgContent, nextSibling, parentNode));
-
-    const newSvgContent = document.adoptNode(newDoc.documentElement);
-
-    svgCanvas.setContentElem(newSvgContent);
-    parentNode.appendChild(newSvgContent);
-    batchCmd.addSubCommand(new history.InsertElementCommand(newSvgContent));
-    postContentChange();
-    batchCmd.onAfter = () => postContentChange();
-
-    return batchCmd;
+    svgCanvas.setContentElem(next);
+    postContentChange(resetView);
   } catch (error) {
-    console.log('Failed to set svg content', error);
+    batch.unapply();
+    throw error;
   }
 
-  return null;
+  return batch;
+};
+
+// svgCanvas.setSvgString still accepts raw XML and returns a falsy result on failure.
+const setSvgContent = (source: Document | string): IBatchCommand | null => {
+  try {
+    // Project callers reset the view once the rest of the load succeeds.
+    return typeof source === 'string' ? installProject(parseProjectSvg(source), true) : installProject(source, false);
+  } catch (error) {
+    console.error('Failed to set SVG content', error);
+
+    return null;
+  }
 };
 
 export default setSvgContent;

@@ -116,8 +116,10 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
   await Progress.openNonstopProgress({
     caption: lang.popup.loading_image,
     id: 'loading_image',
+    showTips: isSceneFile(fileType),
   });
-  selectionManager.clearSelection();
+
+  if (!isSceneFile(fileType)) selectionManager.clearSelection();
 
   // Whether artwork reached the canvas: a cancelled dialog (SVG layering, DXF unit, the too-large
   // warning) or a file that could not be read leaves the document's name and unsaved state alone
@@ -201,6 +203,14 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
       // a failed load did not replace the document: an earlier Don't Save does not retire its draft
       if (!isSceneLoaded) {
         cancelDiscardIntent();
+
+        if (fileType === 'beam') {
+          Alert.popUp({
+            id: 'open_project_failed',
+            message: i18n.lang.project_templates.open_failed,
+            type: AlertConstants.SHOW_POPUP_WARNING,
+          });
+        }
 
         return;
       }

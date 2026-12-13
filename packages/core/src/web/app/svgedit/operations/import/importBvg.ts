@@ -11,7 +11,7 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { changeMultipleDocumentStoreValues, useDocumentStore } from '@core/app/stores/documentStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
-import history from '@core/app/svgedit/history/history';
+import history, { type BatchCommand } from '@core/app/svgedit/history/history';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { resolveInnerEngravingForFile } from '@core/app/svgedit/operations/import/innerEngravingGate';
 import { downgradeInnerEngravingElements } from '@core/app/svgedit/stl/downgrade';
@@ -39,8 +39,8 @@ import type { DocumentState } from '@core/interfaces/Preference';
 
 import { handleHistoryActionOptions } from '../../history/utils/handleHistoryActionOptions';
 import layerManager from '../../layer/layerManager';
-import selectionManager from '../../selection';
 
+import { parseProjectSvg } from './parseProjectSvg';
 import setSvgContent from './setSvgContent';
 
 let svgedit: any;
@@ -49,47 +49,110 @@ getSVGAsync((globalSVG) => {
   svgedit = globalSVG.Edit;
 });
 
-/**
- * Load a scene's SVG into the editor. Resolves true once it is applied, false when the SVG could not
- * be loaded (the canvas is left as it was). Web draft checkpoints are paused while it runs.
- */
-export const importBvgString = async (str: string, opts: HistoryActionOptions = {}): Promise<boolean> => {
-  const resumeCapture = pauseCapture();
+interface ImportBvgOptions extends HistoryActionOptions {
+  /** A containing BEAM load owns the pause until its extension blocks are installed too. */
+  beforeInstall?: () => void;
+  /** A BEAM has already decoded its image sources into this detached document. */
+  project?: Document;
+}
+
+/** Only publish the load command after every part of the scene has been installed. */
+export const importBvgString = async (str: string, opts: ImportBvgOptions = {}): Promise<boolean> => {
+  const batchCmd = new history.BatchCommand('Import Bvg');
+  let resumeCapture: (() => void) | undefined;
+  const beforeInstall =
+    opts.beforeInstall ??
+    (() => {
+      resumeCapture = pauseCapture();
+    });
 
   try {
-    return await applyBvgString(str, opts);
+    const project = opts.project ?? parseProjectSvg(str);
+
+    await applyBvgString(str, project, batchCmd, opts, beforeInstall);
+    handleHistoryActionOptions(batchCmd, opts);
+
+    // BEAM still needs to install the extension blocks. It retires the old meshes itself.
+    if (!opts.project) useStlStore.getState().clear();
+
+    return true;
+  } catch (error) {
+    if (!batchCmd.isEmpty()) batchCmd.unapply();
+
+    console.error('Failed to read the project', error);
+
+    if (!opts.project) {
+      alertCaller.popUp({
+        id: 'load SVG fail',
+        message: i18n.lang.beambox.popup.failed_to_load_svg,
+        type: alertConstants.SHOW_POPUP_WARNING,
+      });
+    }
+
+    return false;
   } finally {
-    resumeCapture();
+    resumeCapture?.();
   }
 };
 
-const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<boolean> => {
-  const batchCmd = new history.BatchCommand('Import Bvg');
+const applyBvgString = async (
+  str: string,
+  project: Document,
+  batchCmd: BatchCommand,
+  opts: HistoryActionOptions,
+  beforeInstall: () => void,
+): Promise<void> => {
+  const currentWorkarea: WorkAreaModel = workareaManager.model;
+  const revision = currentFileManager.getRevision();
+  const innerEngraving = str.match(/data-inner-engraving="([a-z]+)"/)?.[1] === 'true';
+  const innerEngravingResult = await resolveInnerEngravingForFile(innerEngraving, currentWorkarea);
 
-  selectionManager.clearSelection();
+  // Ask about the incoming layers before the swap. The old document stays intact
+  // throughout either workarea dialog, including when an edit supersedes this load.
+  const modules = new Set(
+    Array.from(project.querySelectorAll('g.layer[data-module]'), (g) => g.getAttribute('data-module')),
+  );
+  const has4CLayer = fullColorHeadModules.some((module) => modules.has(String(module)));
+  const shouldChangeToAdor = currentWorkarea !== 'ado1' && modules.has(String(LayerModule.PRINTER));
+  const shouldChangeToBeamo2 = !modelsWithPrinter4C.includes(currentWorkarea) && has4CLayer;
+  const { lang } = i18n;
+  let newWorkarea = innerEngravingResult.workarea ?? currentWorkarea;
 
-  const setContentCmd = setSvgContent(str.replace(/STYLE>/g, 'style>').replace(/<STYLE/g, '<style'));
-
-  if (!setContentCmd) {
-    alertCaller.popUp({
-      id: 'load SVG fail',
-      message: i18n.lang.beambox.popup.failed_to_load_svg,
-      type: alertConstants.SHOW_POPUP_WARNING,
+  if (shouldChangeToAdor || shouldChangeToBeamo2) {
+    const message = shouldChangeToBeamo2
+      ? lang.layer_module.notification.importedDocumentContainsPrinting4C
+      : lang.layer_module.notification.importedDocumentContainsPrinting;
+    const res = await new Promise<boolean>((resolve) => {
+      alertCaller.popUp({
+        buttonType: alertConstants.YES_NO,
+        id: 'ask-change-workarea',
+        message,
+        onNo: () => resolve(false),
+        onYes: () => resolve(true),
+      });
     });
 
-    return false;
+    if (res) {
+      newWorkarea = shouldChangeToAdor ? 'ado1' : 'fbm2';
+    } else {
+      alertCaller.popUp({
+        message: lang.layer_module.notification.printingLayersConverted,
+        type: alertConstants.SHOW_POPUP_INFO,
+      });
+    }
   }
 
-  if (!setContentCmd.isEmpty()) batchCmd.addSubCommand(setContentCmd);
+  if (currentFileManager.getRevision() !== revision) throw new Error('Document changed during project open');
 
-  // svgcontent has just been replaced, so every projection rect of the previous document is gone.
-  // The meshes are not in the DOM and would otherwise sit in the store holding GPU buffers.
-  // ⚠️ Known limit: undoing a file load restores the previous rects but not their meshes.
-  useStlStore.getState().clear();
+  // While the dialog is open, the live document can still produce a final edit.
+  // Only the swap itself must be hidden from the draft writer.
+  beforeInstall();
 
-  const currentWorkarea: WorkAreaModel = workareaManager.model;
-  // set while reading the document state below, and consumed by the work area decision further down
-  let innerEngravingWorkarea: null | WorkAreaModel = null;
+  const content = setSvgContent(project);
+
+  if (!content) throw new Error('Could not install project SVG');
+
+  batchCmd.addSubCommand(content);
 
   // loadFromString will lose data-xform and data-wireframe of `use` so set it back here
   if (typeof str === 'string') {
@@ -135,14 +198,6 @@ const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<
         applyExclusiveModePatch(newDocumentState, 'rotary', false);
       }
     }
-
-    // inner engraving mode, gated by the model: a file made on Promark UV opened elsewhere must not
-    // switch the app into a mode the machine cannot do. When the machine *is* available the user is
-    // asked, because saying yes changes the document's work area — see `innerEngravingGate`
-    const innerEngraving = str.match(/data-inner-engraving="([a-z]+)"/)?.[1] === 'true';
-    const innerEngravingResult = await resolveInnerEngravingForFile(innerEngraving, currentWorkarea);
-
-    innerEngravingWorkarea = innerEngravingResult.workarea;
 
     if (innerEngraving && !innerEngravingResult.innerEngraving) {
       downgradeInnerEngravingElements(document.getElementById('svgcontent')!);
@@ -247,39 +302,6 @@ const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<
     layerManager.resync();
   }
 
-  const { lang } = i18n;
-  // an inner engraving document holds no 2D artwork at all, so it can never be one of the printing
-  // cases below — the two branches cannot both want a work area
-  let newWorkarea = innerEngravingWorkarea ?? currentWorkarea;
-  const hasPrintingLayer = hasModuleLayer([LayerModule.PRINTER]);
-  const shouldChangeToAdor = currentWorkarea !== 'ado1' && hasPrintingLayer;
-  const has4CLayer = hasModuleLayer(fullColorHeadModules);
-  const shouldChangeToBeamo2 = !modelsWithPrinter4C.includes(currentWorkarea) && has4CLayer;
-
-  if (shouldChangeToAdor || shouldChangeToBeamo2) {
-    const message = shouldChangeToBeamo2
-      ? lang.layer_module.notification.importedDocumentContainsPrinting4C
-      : lang.layer_module.notification.importedDocumentContainsPrinting;
-    const res = await new Promise<boolean>((resolve) => {
-      alertCaller.popUp({
-        buttonType: alertConstants.YES_NO,
-        id: 'ask-change-workarea',
-        message,
-        onNo: () => resolve(false),
-        onYes: () => resolve(true),
-      });
-    });
-
-    if (res) {
-      newWorkarea = shouldChangeToAdor ? 'ado1' : 'fbm2';
-    } else {
-      alertCaller.popUp({
-        message: lang.layer_module.notification.printingLayersConverted,
-        type: alertConstants.SHOW_POPUP_INFO,
-      });
-    }
-  }
-
   // recorded with the load: undoing it gives the previous document its own modules back, and with
   // them beamo II's printing band (see isTopExpansionShown)
   if (getAddOnInfo(newWorkarea).multiModules) {
@@ -314,7 +336,7 @@ const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<
   batchCmd.addSubCommand(new history.InsertElementCommand(newDefs));
 
   const { parentCmd } = opts;
-  const postImportBvgString: any = async () => {
+  const postImportBvgString = async () => {
     const { workarea } = useDocumentStore.getState();
 
     // Change modules not supported to default module of the new workarea
@@ -338,24 +360,21 @@ const applyBvgString = async (str: string, opts: HistoryActionOptions): Promise<
   };
 
   await postImportBvgString();
-  batchCmd.onAfter = postImportBvgString;
   loadContextGoogleFonts();
   registerDocumentLocalFontFaces();
-
-  handleHistoryActionOptions(batchCmd, opts);
-
-  return true;
+  batchCmd.onAfter = postImportBvgString;
 };
 
 /** Open a .bvg; resolves whether its scene was applied */
 const importBvg = async (file: Blob): Promise<boolean> => {
+  const revision = currentFileManager.getRevision();
   const text = await new Promise<null | string>((resolve) => {
     const reader = new FileReader();
 
     reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : null);
     reader.readAsText(file);
   });
-  const isApplied = text !== null && (await importBvgString(text));
+  const isApplied = text !== null && currentFileManager.getRevision() === revision && (await importBvgString(text));
 
   if (isApplied) currentFileManager.setHasUnsavedChanges(false);
 

@@ -136,15 +136,18 @@ import curveEngravingModeController from '@core/app/actions/canvas/curveEngravin
 import Progress from '@core/app/actions/progress-caller';
 import { type ResumeConfig, useResumeConfigStore } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
-import type { StlObject } from '@core/app/stores/stlStore';
+import { type StlObject, useStlStore } from '@core/app/stores/stlStore';
 import { useVariableTextState, type VariableTextState } from '@core/app/stores/variableText';
 import { CANVAS_ID_ATTR, CANVAS_METADATA_CLASS } from '@core/app/svgedit/canvases/constants';
+import currentFileManager from '@core/app/svgedit/currentFileManager';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { importBvgString } from '@core/app/svgedit/operations/import/importBvg';
+import { parseProjectSvg } from '@core/app/svgedit/operations/import/parseProjectSvg';
 import { PHOTO_3D_ATTR, PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR, STL_ATTR } from '@core/app/svgedit/stl/constants';
 import { isStlProjection } from '@core/app/svgedit/stl/getters';
 import { readPhotoPlaneObjects } from '@core/app/svgedit/stl/photoPlane';
+import { decodeDepthSource } from '@core/app/svgedit/stl/photoTo3d/depthSource';
 import { createPointCloudGeometry, decodePointCloud } from '@core/app/svgedit/stl/pointCloud';
 import { syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { parseStlTransform } from '@core/app/svgedit/stl/transformAttr';
@@ -153,7 +156,6 @@ import { pauseCapture } from '@core/helpers/browserCopies/signals';
 import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
 import { hasVariableText } from '@core/helpers/variableText';
 import type { CurveEngraving } from '@core/interfaces/ICurveEngraving';
-import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 interface MiscData {
   ce?: CurveEngraving;
@@ -162,7 +164,7 @@ interface MiscData {
 }
 
 // Create VInt Buffer, first bit indicate continue or not, other 7 bits represent value
-const valueToVIntBuffer = (value) => {
+const valueToVIntBuffer = (value: number) => {
   const a: number[] = [];
   let remainingValue = value;
 
@@ -177,17 +179,21 @@ const valueToVIntBuffer = (value) => {
   return Buffer.from(a);
 };
 
-const readVInt = (buffer, offset = 0) => {
+const readVInt = (buffer: Buffer, offset = 0) => {
   let v = 0;
   let currentByte = 0;
   let currentOffset = offset;
 
   while (true) {
+    if (currentByte >= 8 || currentOffset >= buffer.length) throw new Error('Invalid BEAM length');
+
     const b = buffer.readUInt8(currentOffset);
 
     currentOffset += 1;
     v += (b % 128) * 2 ** (7 * currentByte);
     currentByte += 1;
+
+    if (!Number.isSafeInteger(v)) throw new Error('Invalid BEAM length');
 
     if (b < 128) {
       break;
@@ -401,61 +407,135 @@ const generateSvgOnlyBeamBuffer = (svgString: string): Buffer => {
   ]);
 };
 
-const readHeader = (headerBuf: Buffer) => {
-  let vInt;
-  let offset = 0;
+const utf8 = new TextDecoder('utf-8', { fatal: true });
 
-  vInt = readVInt(headerBuf, offset);
-  offset = vInt.offset;
+// Every reader receives only its own block. Buffer.subarray silently clamps an overrun,
+// so check lengths before taking a view, including each nested binary record.
+const readPayload = (buf: Buffer, offset: number) => {
+  const length = readVInt(buf, offset);
 
-  const metadataSize = vInt.value;
-  // Can be used to load specific data without read all blocks
-  const metaData = headerBuf.toString('utf-8', offset, offset + metadataSize);
+  if (length.value > buf.length - length.offset) throw new Error('Truncated BEAM payload');
 
-  console.log(metaData);
-  offset += metadataSize;
-  vInt = readVInt(headerBuf, offset);
-  offset = vInt.offset;
-  // console.log('svgBlockSize', vInt.value);
-  vInt = readVInt(headerBuf, offset);
-  offset = vInt.offset;
+  const end = length.offset + length.value;
 
-  // console.log('Image Source block Size', vInt.value);
-  if (offset < headerBuf.length) {
-    vInt = readVInt(headerBuf, offset);
-    offset = vInt.offset;
-    // console.log('Thumbnail block Size', vInt.value);
-  }
+  return { end, payload: buf.subarray(length.offset, end) };
 };
 
-const readImageSource = (buf: Buffer, offset: number, end: number) => {
-  let currentOffset = offset;
+type BinarySources = Map<string, Buffer>;
 
-  while (currentOffset < end) {
-    const idSize = buf.readUInt8(currentOffset);
+const readSources = (block?: Buffer): BinarySources => {
+  const sources: BinarySources = new Map();
 
-    currentOffset += 1;
+  if (!block) return sources;
 
-    const id = buf.toString('utf-8', currentOffset, currentOffset + idSize);
+  let offset = 0;
 
-    currentOffset += idSize;
+  while (offset < block.length) {
+    const size = block.readUInt8(offset++);
 
-    const { offset: newOffset, value: imageSize } = readVInt(buf, currentOffset);
+    if (!size || size > block.length - offset) throw new Error('Invalid BEAM source ID length');
 
-    currentOffset = newOffset;
+    const id = utf8.decode(block.subarray(offset, offset + size));
+    const { end, payload } = readPayload(block, offset + size);
 
-    const blob = new Blob([buf.subarray(currentOffset, currentOffset + imageSize)]);
-    const src = URL.createObjectURL(blob);
+    if (!id || sources.has(id) || !payload.length) throw new Error('Invalid BEAM source');
 
-    currentOffset += imageSize;
+    sources.set(id, payload);
+    offset = end;
+  }
 
-    const image = document.querySelector(`image#${id}`);
+  return sources;
+};
 
-    if (image) {
-      image.setAttribute('origImage', src);
-      image.setAttribute('preserveAspectRatio', 'none');
-      updateImageDisplay(image as SVGImageElement, { useNativeSize: true });
+const readBlocks = (buf: Buffer) => {
+  if (buf.toString('utf8', 0, 4) !== 'Beam' || buf[4] !== 2) throw new Error('Unsupported BEAM format');
+
+  const { end, payload: header } = readPayload(buf, 5);
+  // Early releases used free-form metadata. Even some JSON headers list a thumbnail
+  // when none was saved. The size table, not metadata.contents, describes the blocks.
+  let cursor = readPayload(header, 0).end;
+  const blocks = new Map<number, Buffer>();
+  let offset = end;
+  let type = 1;
+
+  while (cursor < header.length) {
+    const length = readVInt(header, cursor);
+
+    cursor = length.offset;
+
+    if (length.value) {
+      if (![1, 2, 3, 4, 6, 7, 8].includes(type) || buf[offset] !== type) {
+        throw new Error('Missing or unsupported BEAM block');
+      }
+
+      const block = readPayload(buf, offset + 1);
+
+      if (block.end - offset !== length.value) throw new Error('Invalid BEAM block size');
+
+      blocks.set(type, block.payload);
+      offset = block.end;
     }
+
+    type++;
+  }
+
+  const svg = blocks.get(1);
+
+  if (!svg?.length || buf[offset] !== 0 || offset !== buf.length - 1) throw new Error('Invalid BEAM block sequence');
+
+  const misc = blocks.get(4);
+  const data = misc ? JSON.parse(utf8.decode(misc)) : {};
+
+  if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Invalid BEAM settings');
+
+  // Check the structures consumed immediately by the controllers. Older versions
+  // may omit newer fields (e.g. the CSV file name or the print-and-cut mark type).
+  const { ce, pnc, vt } = data as MiscData;
+
+  if (
+    ce != null &&
+    (!ce.bbox ||
+      !Array.isArray(ce.points) ||
+      !ce.points.every((row) => Array.isArray(row) && row.every((point) => Array.isArray(point) && point.length >= 3)))
+  ) {
+    throw new Error('Invalid BEAM curve engraving data');
+  }
+
+  if (vt != null && (!Array.isArray(vt.csvContent) || !vt.csvContent.every(Array.isArray))) {
+    throw new Error('Invalid BEAM variable text');
+  }
+
+  if (pnc != null && (!pnc.fullBBox || !Array.isArray(pnc.markPositions))) {
+    throw new Error('Invalid BEAM print and cut settings');
+  }
+
+  const text = utf8.decode(svg);
+
+  return {
+    data: { ce, pnc, vt },
+    depths: readSources(blocks.get(8)),
+    images: readSources(blocks.get(2)),
+    meshes: readSources(blocks.get(6)),
+    points: readSources(blocks.get(7)),
+    project: parseProjectSvg(text),
+    text,
+  };
+};
+
+// Decode into the detached SVG, one image at a time to bound peak canvas memory.
+// The original source URL is restored after SVG sanitization for further editing.
+const prepareImages = async (project: Document, sources: BinarySources, urls: Map<SVGImageElement, string>) => {
+  for (const [id, bytes] of sources) {
+    const image = project.getElementById(id) as Element | null;
+
+    if (image?.localName !== 'image') throw new Error('Missing BEAM image');
+
+    const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)]));
+
+    urls.set(image as SVGImageElement, url);
+    image.setAttribute('origImage', url);
+    image.setAttribute('preserveAspectRatio', 'none');
+    await updateImageDisplay(image as SVGImageElement, { rejectOnError: true, useNativeSize: true });
   }
 };
 
@@ -467,26 +547,8 @@ const readImageSource = (buf: Buffer, offset: number, end: number) => {
  * rather than `data-stl-matrix` is the source here — the matrix cannot be decomposed back into
  * position / rotation / scale / flip once a mirror is involved.
  */
-const readStlSource = (buf: Buffer, offset: number, end: number, loaded: StlObject[]) => {
-  let currentOffset = offset;
-
-  while (currentOffset < end) {
-    const idSize = buf.readUInt8(currentOffset);
-
-    currentOffset += 1;
-
-    const id = buf.toString('utf-8', currentOffset, currentOffset + idSize);
-
-    currentOffset += idSize;
-
-    const { offset: newOffset, value: meshSize } = readVInt(buf, currentOffset);
-
-    currentOffset = newOffset;
-
-    const meshOffset = currentOffset;
-
-    currentOffset += meshSize;
-
+const readStlSource = (sources: BinarySources, loaded: StlObject[]) => {
+  for (const [id, bytes] of sources) {
     const elem = document.getElementById(id);
 
     if (!elem || !isStlProjection(elem)) {
@@ -497,28 +559,21 @@ const readStlSource = (buf: Buffer, offset: number, end: number, loaded: StlObje
     // a standalone copy: `subarray` is a view over the whole file, and this buffer outlives the read
     // — it is what gets written back out and sent to swiftray. Copy only after the projection has
     // accepted the binary; a document downgraded to 2D must not materialize its STL payload.
-    const meshBuffer = new Uint8Array(buf.subarray(meshOffset, meshOffset + meshSize)).buffer;
+    const meshBuffer = new Uint8Array(bytes).buffer;
 
     const transforms = parseStlTransform(elem);
 
-    if (!transforms) {
-      console.error(`STL object ${id} has no usable ${STL_ATTR.transform}, skipped`);
-      continue;
-    }
+    if (!transforms) throw new Error(`STL object ${id} has no usable ${STL_ATTR.transform}`);
 
-    try {
-      const geometry = new STLLoader().parse(meshBuffer);
+    const geometry = new STLLoader().parse(meshBuffer);
 
-      loaded.push({
-        buffer: meshBuffer,
-        geometry,
-        id,
-        initialTransform: transforms.initialTransform,
-        transform: transforms.transform,
-      });
-    } catch (error) {
-      console.error(`Failed to parse STL mesh ${id}`, error);
-    }
+    loaded.push({
+      buffer: meshBuffer,
+      geometry,
+      id,
+      initialTransform: transforms.initialTransform,
+      transform: transforms.transform,
+    });
   }
 };
 
@@ -526,26 +581,8 @@ const readStlSource = (buf: Buffer, offset: number, end: number, loaded: StlObje
  * Rebuild point clouds from block 7 after their SVG projection is restored: photo point clouds, and
  * standalone ones (a data-stl rect of kind point-cloud), which only files from uv-dev builds have.
  */
-const readPointCloudSource = (buf: Buffer, offset: number, end: number, loaded: StlObject[]) => {
-  let currentOffset = offset;
-
-  while (currentOffset < end) {
-    const idSize = buf.readUInt8(currentOffset);
-
-    currentOffset += 1;
-
-    const id = buf.toString('utf-8', currentOffset, currentOffset + idSize);
-
-    currentOffset += idSize;
-
-    const { offset: newOffset, value: pointCloudSize } = readVInt(buf, currentOffset);
-
-    currentOffset = newOffset;
-
-    const pointCloudOffset = currentOffset;
-
-    currentOffset += pointCloudSize;
-
+const readPointCloudSource = (sources: BinarySources, loaded: StlObject[]) => {
+  for (const [id, bytes] of sources) {
     const elem = document.getElementById(id);
     const isPhotoPointCloud = elem?.hasAttribute(PHOTO_3D_ATTR.marker);
     const isStandalonePointCloud =
@@ -556,34 +593,25 @@ const readPointCloudSource = (buf: Buffer, offset: number, end: number, loaded: 
       continue;
     }
 
-    const pointCloudBuffer = new Uint8Array(buf.subarray(pointCloudOffset, pointCloudOffset + pointCloudSize)).buffer;
-
+    const pointCloudBuffer = new Uint8Array(bytes).buffer;
     const transforms = parseStlTransform(elem);
 
-    if (!transforms) {
-      console.error(`Point cloud ${id} has no usable ${STL_ATTR.transform}, skipped`);
-      continue;
+    if (!transforms) throw new Error(`Point cloud ${id} has no usable ${STL_ATTR.transform}`);
+
+    const { version } = decodePointCloud(pointCloudBuffer);
+
+    if (elem.getAttribute(POINT_CLOUD_ATTR.marker) !== String(version)) {
+      throw new Error(`Point cloud ${id} marker does not match binary version ${version}`);
     }
 
-    try {
-      const { version } = decodePointCloud(pointCloudBuffer);
-
-      if (elem.getAttribute(POINT_CLOUD_ATTR.marker) !== String(version)) {
-        console.error(`Point cloud ${id} marker does not match binary version ${version}, skipped`);
-        continue;
-      }
-
-      loaded.push({
-        geometry: createPointCloudGeometry(pointCloudBuffer),
-        id,
-        initialTransform: transforms.initialTransform,
-        kind: 'point-cloud',
-        pointCloudBuffer,
-        transform: transforms.transform,
-      });
-    } catch (error) {
-      console.error(`Failed to parse point cloud ${id}`, error);
-    }
+    loaded.push({
+      geometry: createPointCloudGeometry(pointCloudBuffer),
+      id,
+      initialTransform: transforms.initialTransform,
+      kind: 'point-cloud',
+      pointCloudBuffer,
+      transform: transforms.transform,
+    });
   }
 };
 
@@ -591,23 +619,8 @@ const readPointCloudSource = (buf: Buffer, offset: number, end: number, loaded: 
  * Attach block 8's depth to the photo point clouds block 7 already rebuilt; a depth whose point cloud
  * is missing is a leftover and is skipped.
  */
-const readDepthSource = (buf: Buffer, offset: number, end: number, pointClouds: StlObject[]) => {
-  let currentOffset = offset;
-
-  while (currentOffset < end) {
-    const idSize = buf.readUInt8(currentOffset);
-
-    currentOffset += 1;
-
-    const id = buf.toString('utf-8', currentOffset, currentOffset + idSize);
-
-    currentOffset += idSize;
-
-    const { offset: newOffset, value: size } = readVInt(buf, currentOffset);
-    const start = newOffset;
-
-    currentOffset = newOffset + size;
-
+const readDepthSource = (sources: BinarySources, pointClouds: StlObject[]) => {
+  for (const [id, bytes] of sources) {
     const object = pointClouds.find((candidate) => candidate.id === id);
 
     if (!object || !document.getElementById(id)?.hasAttribute(PHOTO_TO_3D_ATTR.marker)) {
@@ -615,249 +628,129 @@ const readDepthSource = (buf: Buffer, offset: number, end: number, pointClouds: 
       continue;
     }
 
-    object.depthSource = new Uint8Array(buf.subarray(start, start + size)).buffer;
+    const depth = new Uint8Array(bytes).buffer;
+
+    decodeDepthSource(depth);
+    object.depthSource = depth;
   }
 };
 
-const readBlocks = async (
-  buf: Buffer,
-  offset: number,
-  command?: IBatchCommand,
-  stlObjects: StlObject[] = [],
-  pointCloudObjects: StlObject[] = [],
-  // filled in by the SVG content block: whether the scene reached the canvas
-  result: { isSvgApplied: boolean } = { isSvgApplied: false },
-) => {
-  if (offset >= buf.length) {
-    console.warn('offset exceed buffer length');
+const readFileBytes = async (file: File): Promise<Buffer> => {
+  const data = await new Promise<ArrayBuffer>((resolve, reject) => {
+    const reader = new FileReader();
 
-    return -1;
-  }
-
-  let currentOffset = offset;
-  const blockType = buf.readUInt8(currentOffset);
-
-  currentOffset += 1;
-
-  if (blockType === 0) {
-    // Ending Block
-    currentOffset = -1;
-  } else if (blockType === 1) {
-    // Svg Content
-    console.log('Svg Content Block');
-
-    const { offset: newOffset, value } = readVInt(buf, currentOffset);
-
-    currentOffset = newOffset;
-    console.log('Size', value);
-
-    const svgString = buf.toString('utf-8', currentOffset, currentOffset + value);
-
-    result.isSvgApplied = await importBvgString(svgString, { parentCmd: command });
-
-    if (!result.isSvgApplied) return -1;
-
-    currentOffset += value;
-  } else if (blockType === 2) {
-    // image source
-    console.log('Image Source Block');
-
-    const { offset: newOffset, value } = readVInt(buf, currentOffset);
-
-    currentOffset = newOffset;
-    console.log('Size', value);
-    readImageSource(buf, currentOffset, currentOffset + value);
-    currentOffset += value;
-  } else if (blockType === 3) {
-    // thumbnail
-    console.log('Thumbnail Block');
-
-    const { offset: newOffset, value } = readVInt(buf, currentOffset);
-
-    console.log('Size', value);
-    currentOffset = newOffset + value;
-  } else if (blockType === 4) {
-    // misc data
-    console.log('Miscellaneous data');
-
-    const { offset: newOffset, value } = readVInt(buf, currentOffset);
-
-    console.log('Size', value);
-
-    const miscData = buf.toString('utf-8', newOffset, newOffset + value);
-
-    try {
-      const data: MiscData = JSON.parse(miscData) as any;
-
-      if (data.ce) {
-        console.log(data.ce);
-      }
-
-      curveEngravingModeController.loadData(data.ce ?? null, { parentCmd: command });
-
-      if (data.vt) {
-        useVariableTextState.setState(data.vt);
-      }
-
-      useResumeConfigStore.setState({ config: data.pnc ?? null });
-    } catch (e) {
-      console.error('Failed to parse misc data', e);
-    }
-    currentOffset = newOffset + value;
-  } else if (blockType === 6) {
-    // STL meshes for inner engraving
-    console.log('STL Source Block');
-
-    const { offset: newOffset, value } = readVInt(buf, currentOffset);
-
-    currentOffset = newOffset;
-    console.log('Size', value);
-    readStlSource(buf, currentOffset, currentOffset + value, stlObjects);
-    currentOffset += value;
-  } else if (blockType === 7) {
-    console.log('Point Cloud Source Block');
-
-    const { offset: newOffset, value } = readVInt(buf, currentOffset);
-
-    currentOffset = newOffset;
-    console.log('Size', value);
-    readPointCloudSource(buf, currentOffset, currentOffset + value, pointCloudObjects);
-    currentOffset += value;
-  } else if (blockType === 8) {
-    console.log('Depth Source Block');
-
-    const { offset: newOffset, value } = readVInt(buf, currentOffset);
-
-    currentOffset = newOffset;
-    readDepthSource(buf, currentOffset, currentOffset + value, pointCloudObjects);
-    currentOffset += value;
-  } else {
-    console.error(`Unknown Block Type: ${blockType}`);
-    currentOffset = -1;
-  }
-
-  return currentOffset;
-};
-
-/**
- * Load a .beam into the editor as one undoable step. Resolves true once the whole scene (SVG and
- * every extension block) is applied, false when its SVG content could not be loaded; a malformed
- * file still throws, as before. Web draft checkpoints are paused while it runs.
- */
-const readBeam = async (file: File): Promise<boolean> => {
-  const resumeCapture = pauseCapture();
-
-  try {
-    return await readBeamContent(file);
-  } finally {
-    resumeCapture();
-  }
-};
-
-// Walk block boundaries before applying the SVG. A zero inside a thumbnail or mesh is
-// not the terminator. Skip length-prefixed extensions without decoding their payloads.
-const hasCompleteBlocks = (buf: Buffer): boolean => {
-  if (buf.length < 7 || buf.toString('utf8', 0, 4) !== 'Beam') return false;
-
-  try {
-    const header = readVInt(buf, 5);
-    let offset = header.offset + header.value;
-    let hasSvg = false;
-
-    while (offset < buf.length) {
-      const type = buf.readUInt8(offset++);
-
-      if (type === 0) return hasSvg && offset === buf.length;
-
-      const length = readVInt(buf, offset);
-
-      if (type === 1 && length.value > 0) hasSvg = true;
-
-      offset = length.offset + length.value;
-    }
-  } catch {
-    // A VINT was cut short.
-    return false;
-  }
-
-  return false;
-};
-
-const readBeamContent = async (file: File): Promise<boolean> => {
-  const data = await new Promise<ArrayBuffer>((resolve) => {
-    const fr = new FileReader();
-
-    fr.onloadend = (evt) => {
-      resolve(evt.target.result as ArrayBuffer);
+    reader.onloadend = () => {
+      if (reader.result instanceof ArrayBuffer) resolve(reader.result);
+      else reject(reader.error ?? new Error('Could not read BEAM file'));
     };
-    fr.readAsArrayBuffer(file);
+    reader.readAsArrayBuffer(file);
   });
-  const buf = Buffer.from(data);
 
-  if (!hasCompleteBlocks(buf)) return false;
+  return Buffer.from(data);
+};
 
-  let offset = 0;
-  const signatureBuffer = buf.subarray(offset, 5);
-
-  console.log('Signature:', signatureBuffer.toString());
-  offset += 5;
-
-  const version = signatureBuffer.readUInt8(4);
-
-  console.log('Beam Version: ', version);
-
-  const vint = readVInt(buf, offset);
-  const headerSize = vint.value;
-
-  offset = vint.offset;
-
-  const headerBuf = buf.subarray(offset, offset + headerSize);
-
-  readHeader(headerBuf);
-  offset += headerSize;
-
+/** Apply a prepared scene as one history step, rolling back the unpublished batch on failure. */
+const applyBeam = async (
+  { data, depths, meshes, points, project, text }: ReturnType<typeof readBlocks>,
+  urls: Map<SVGImageElement, string>,
+): Promise<boolean> => {
   const command = new history.BatchCommand('Load Beam File');
-  const stlObjects: StlObject[] = [];
-  const pointCloudObjects: StlObject[] = [];
-  const result = { isSvgApplied: false };
+  let resumeCapture: (() => void) | undefined;
+  const beforeInstall = () => {
+    resumeCapture = pauseCapture();
+  };
+  const previousStl = useStlStore.getState();
+  const previousText = useVariableTextState.getState();
+  const previousResume = useResumeConfigStore.getState();
+  const objects: StlObject[] = [];
+  let applied = false;
 
-  while (offset > 0) {
-    offset = await readBlocks(buf, offset, command, stlObjects, pointCloudObjects, result);
+  try {
+    applied = await importBvgString(text, { beforeInstall, parentCmd: command, project });
+
+    if (!applied) return false;
+
+    urls.forEach((url, image) => {
+      if (image.ownerDocument !== document || !image.isConnected) {
+        throw new Error('BEAM image removed during SVG import');
+      }
+
+      image.setAttribute('origImage', url);
+    });
+
+    readStlSource(meshes, objects);
+    readPointCloudSource(points, objects);
+    readDepthSource(depths, objects);
+    objects.push(...readPhotoPlaneObjects());
+
+    curveEngravingModeController.loadData(data.ce ?? null, { parentCmd: command });
+
+    if (data.vt) useVariableTextState.setState(data.vt);
+
+    useResumeConfigStore.setState({ config: data.pnc ?? null });
+
+    const postReadBeam = (): void => {
+      workareaManager.setWorkarea(useDocumentStore.getState().workarea);
+      workareaManager.resetView();
+      syncStlObjectsWithDom(objects);
+    };
+
+    // Keep the old geometry alive until all of the new document has been installed.
+    useStlStore.setState({ objects: {}, selectedIds: [] });
+    postReadBeam();
+    command.onAfter = postReadBeam;
+    undoManager.addCommandToHistory(command);
+    Object.values(previousStl.objects).forEach(({ geometry }) => geometry.dispose());
+
+    return true;
+  } catch (error) {
+    if (applied) {
+      command.onAfter = undefined;
+      try {
+        command.unapply();
+      } finally {
+        useStlStore.setState(previousStl);
+        useVariableTextState.setState(previousText);
+        useResumeConfigStore.setState(previousResume);
+        objects.forEach(({ geometry }) => geometry.dispose());
+      }
+    }
+
+    throw error;
+  } finally {
+    resumeCapture?.();
+  }
+};
+
+/** Validate the entire file and decode its image sources before replacing any editor state. */
+const readBeam = async (file: File): Promise<boolean> => {
+  const revision = currentFileManager.getRevision();
+  const urls = new Map<SVGImageElement, string>();
+  let loaded = false;
+
+  try {
+    const blocks = readBlocks(await readFileBytes(file));
+
+    await prepareImages(blocks.project, blocks.images, urls);
+
+    if (currentFileManager.getRevision() !== revision) return false;
+
+    loaded = await applyBeam(blocks, urls);
+  } catch (error) {
+    console.error('Failed to read the project', error);
+  } finally {
+    if (!loaded) urls.forEach((url) => URL.revokeObjectURL(url));
   }
 
-  if (!result.isSvgApplied) return false;
+  if (loaded) Progress.popById('loading_image');
 
-  const photoObjects = readPhotoPlaneObjects();
-
-  const postReadBeam = (): void => {
-    workareaManager.setWorkarea(useDocumentStore.getState().workarea);
-    workareaManager.resetView();
-    // the meshes live outside the DOM, so undo and redo of the load have to add and remove them
-    // alongside the rects, exactly like a single STL import does
-    syncStlObjectsWithDom([...stlObjects, ...photoObjects, ...pointCloudObjects]);
-  };
-
-  command.onAfter = postReadBeam;
-  postReadBeam();
-
-  undoManager.addCommandToHistory(command);
-  Progress.popById('loading_image');
-
-  return result.isSvgApplied;
+  return loaded;
 };
 
 const readBeamFileInfo = async (
   file: File,
 ): Promise<{ innerEngraving: boolean; thumbnail: string; workarea: null | string }> => {
-  const data = await new Promise<ArrayBuffer>((resolve) => {
-    const fr = new FileReader();
-
-    fr.onloadend = (evt) => {
-      resolve(evt.target!.result as ArrayBuffer);
-    };
-    fr.readAsArrayBuffer(file);
-  });
-  const buf = Buffer.from(data);
+  const buf = await readFileBytes(file);
 
   // Find data-workarea in the beginning of the file
   const content = buf.subarray(0, 1000).toString('utf-8');
@@ -873,6 +766,9 @@ const readBeamFileInfo = async (
   while (offset < buf.length && blockType !== 3) {
     offset += size;
     blockType = buf.readUInt8(offset);
+
+    if (blockType === 0) break;
+
     ({ offset, value: size } = readVInt(buf, offset + 1));
   }
 

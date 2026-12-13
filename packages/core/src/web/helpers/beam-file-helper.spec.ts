@@ -1,3 +1,7 @@
+const mockGetRevision = jest.fn();
+const mockUpdateImageDisplay = jest.fn();
+const mockAddCommandToHistory = jest.fn();
+const mockUnapply = jest.fn();
 const mockLoadCurveData = jest.fn();
 const mockImportBvgString = jest.fn();
 const mockParseStl = jest.fn();
@@ -14,8 +18,15 @@ jest.mock('@core/app/components/dialogs/PrintAndCut/resumeConfigStore', () => ({
 jest.mock('@core/app/stores/variableText', () => ({
   useVariableTextState: { getState: () => ({}), setState: jest.fn() },
 }));
-jest.mock('@core/app/svgedit/history/history', () => ({ BatchCommand: class {} }));
-jest.mock('@core/app/svgedit/history/undoManager', () => ({ addCommandToHistory: jest.fn() }));
+jest.mock('@core/app/svgedit/currentFileManager', () => ({ getRevision: () => mockGetRevision() }));
+jest.mock('@core/app/svgedit/history/history', () => ({
+  BatchCommand: class {
+    unapply = () => mockUnapply();
+  },
+}));
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: (...args: unknown[]) => mockAddCommandToHistory(...args),
+}));
 jest.mock('@core/app/svgedit/operations/import/importBvg', () => ({
   importBvgString: (...args: unknown[]) => mockImportBvgString(...args),
 }));
@@ -24,7 +35,12 @@ jest.mock('@core/app/svgedit/stl/sync', () => ({
   syncStlObjectsWithDom: (...args: unknown[]) => mockSyncStlObjectsWithDom(...args),
 }));
 jest.mock('@core/app/svgedit/workarea', () => ({ resetView: jest.fn(), setWorkarea: jest.fn() }));
-jest.mock('@core/helpers/image/updateImageDisplay', () => jest.fn());
+jest.mock(
+  '@core/helpers/image/updateImageDisplay',
+  () =>
+    (...args: unknown[]) =>
+      mockUpdateImageDisplay(...args),
+);
 jest.mock('@core/helpers/variableText', () => ({ hasVariableText: () => false }));
 jest.mock('three/examples/jsm/loaders/STLLoader.js', () => ({
   STLLoader: class {
@@ -36,10 +52,13 @@ import { Buffer } from 'buffer';
 
 import { detachFileNotes, getFileNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import { PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR } from '@core/app/svgedit/stl/constants';
+import { encodeDepthSource } from '@core/app/svgedit/stl/photoTo3d/depthSource';
 import { encodePointCloud } from '@core/app/svgedit/stl/pointCloud';
 
 import { isCapturePaused } from '@core/helpers/browserCopies/signals';
 import beamFileHelper from './beam-file-helper';
+
+const projectFile = (data: Buffer, name = 'test.beam') => new File([new Uint8Array(data)], name);
 
 const readVInt = (buffer: Buffer, start: number): { offset: number; value: number } => {
   let offset = start;
@@ -83,7 +102,7 @@ describe('file notes in the standard SVG block', () => {
 
       return true;
     });
-    await beamFileHelper.readBeam(new File([project()], 'notes.beam'));
+    await beamFileHelper.readBeam(projectFile(project(), 'notes.beam'));
     expect(mockImportBvgString).toHaveBeenCalledWith(expect.stringContaining('beam-notes'), expect.anything());
   });
 });
@@ -168,7 +187,7 @@ describe('beam-file-helper point cloud block', () => {
     const beam = beamFileHelper.generateBeamBuffer('<svg/>', {}, undefined, {}, { photo: pointCloud });
 
     document.body.innerHTML = '<svg id="svgcontent"></svg>';
-    await beamFileHelper.readBeam(new File([beam], 'relief.beam'));
+    await beamFileHelper.readBeam(projectFile(beam, 'relief.beam'));
 
     expect(mockSyncStlObjectsWithDom).toHaveBeenCalledTimes(1);
 
@@ -192,7 +211,7 @@ describe('beam-file-helper point cloud block', () => {
       transform: { flip: [false, false, false], position: [0, 0, 0], rotation: [0, 0, 0], scale: [1, 1, 1] },
     };
     const pointCloud = encodePointCloud(new Float32Array([0, 0, 0]));
-    const depth = new Uint8Array([9, 8, 7, 6]).buffer;
+    const depth = encodeDepthSource({ depth: new Float32Array([1]), height: 1, mask: new Uint8Array([1]), width: 1 });
     const beam = beamFileHelper.generateBeamBuffer(
       '<svg/>',
       {},
@@ -233,11 +252,11 @@ describe('beam-file-helper point cloud block', () => {
       return true;
     });
     document.body.innerHTML = '<svg id="svgcontent"></svg>';
-    await beamFileHelper.readBeam(new File([beam], 'relief.beam'));
+    await beamFileHelper.readBeam(projectFile(beam, 'relief.beam'));
 
     const [[object]] = mockSyncStlObjectsWithDom.mock.calls[0];
 
-    expect(Array.from(new Uint8Array(object.depthSource))).toEqual([9, 8, 7, 6]);
+    expect(new Uint8Array(object.depthSource)).toEqual(new Uint8Array(depth));
   });
 
   test('does not materialize binary 3D data after the SVG projections were downgraded to 2D', async () => {
@@ -256,7 +275,7 @@ describe('beam-file-helper point cloud block', () => {
       { photo: pointCloud },
     );
 
-    await beamFileHelper.readBeam(new File([beam], 'declined-inner-engraving.beam'));
+    await beamFileHelper.readBeam(projectFile(beam, 'declined-inner-engraving.beam'));
 
     expect(mockParseStl).not.toHaveBeenCalled();
     expect(mockSyncStlObjectsWithDom).toHaveBeenCalledWith([]);
@@ -298,7 +317,7 @@ describe('beam-file-helper generateSvgOnlyBeamBuffer', () => {
     expect(offset).toBe(beam.length - 1);
 
     document.body.innerHTML = '<svg id="svgcontent"></svg>';
-    await beamFileHelper.readBeam(new File([beam], 'card.beam'));
+    await beamFileHelper.readBeam(projectFile(beam, 'card.beam'));
 
     expect(mockImportBvgString).toHaveBeenCalledTimes(1);
     expect(mockImportBvgString.mock.calls[0][0]).toBe(svgString);
@@ -314,18 +333,20 @@ describe('beam-file-helper readBeam result', () => {
   });
 
   test('resolves true once the whole scene is applied, with web draft capture paused meanwhile', async () => {
-    let isPausedDuringLoad = false;
+    const pauses: boolean[] = [];
 
-    mockImportBvgString.mockImplementation(async () => {
-      isPausedDuringLoad = isCapturePaused();
+    mockImportBvgString.mockImplementation(async (_text: string, { beforeInstall }: { beforeInstall: () => void }) => {
+      pauses.push(isCapturePaused());
+      beforeInstall();
+      pauses.push(isCapturePaused());
 
       return true;
     });
 
     await expect(
-      beamFileHelper.readBeam(new File([beamFileHelper.generateSvgOnlyBeamBuffer(svgString)], 'card.beam')),
+      beamFileHelper.readBeam(projectFile(beamFileHelper.generateSvgOnlyBeamBuffer(svgString), 'card.beam')),
     ).resolves.toBe(true);
-    expect(isPausedDuringLoad).toBe(true);
+    expect(pauses).toEqual([false, true]);
     expect(isCapturePaused()).toBe(false);
   });
 
@@ -333,7 +354,7 @@ describe('beam-file-helper readBeam result', () => {
     mockImportBvgString.mockResolvedValue(false);
 
     await expect(
-      beamFileHelper.readBeam(new File([beamFileHelper.generateSvgOnlyBeamBuffer(svgString)], 'card.beam')),
+      beamFileHelper.readBeam(projectFile(beamFileHelper.generateSvgOnlyBeamBuffer(svgString), 'card.beam')),
     ).resolves.toBe(false);
     expect(isCapturePaused()).toBe(false);
     expect(mockSyncStlObjectsWithDom).not.toHaveBeenCalled();
@@ -362,7 +383,173 @@ test('rejects a .beam interrupted at a 0 byte inside its thumbnail', async () =>
 
   expect(part[part.length - 1]).toBe(0);
 
-  const ok = await beamFileHelper.readBeam(new File([part], 'interrupted.beam'));
+  const ok = await beamFileHelper.readBeam(projectFile(part, 'interrupted.beam'));
 
   expect([ok, mockImportBvgString.mock.calls.length, mockLoadCurveData.mock.calls.length]).toEqual([false, 0, 0]);
+});
+
+describe('opening a project over existing work', () => {
+  const scene = '<svg xmlns="http://www.w3.org/2000/svg" id="svgcontent"><image id="123"/></svg>';
+  const source = new Uint8Array([1, 2, 3, 4]).buffer;
+  const createUrl = URL.createObjectURL;
+  const revokeUrl = URL.revokeObjectURL;
+  const load = (beam: Buffer) => beamFileHelper.readBeam(projectFile(beam));
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML = '<svg id="svgcontent"><rect id="original"/></svg>';
+    mockGetRevision.mockReturnValue(12);
+    URL.createObjectURL = jest.fn(() => 'blob:project-source');
+    URL.revokeObjectURL = jest.fn();
+    mockImportBvgString.mockImplementation(async (_text: string, { project }: { project: Document }) => {
+      // Sanitization strips origImage. Only the freshly decoded URL can become editable.
+      project.querySelectorAll('image').forEach((image) => image.removeAttribute('origImage'));
+      document.body.replaceChildren(project.documentElement);
+
+      return true;
+    });
+  });
+
+  afterEach(() => {
+    URL.createObjectURL = createUrl;
+    URL.revokeObjectURL = revokeUrl;
+  });
+
+  const expectUnchanged = () => {
+    expect(document.getElementById('original')).not.toBeNull();
+    expect(mockImportBvgString).not.toHaveBeenCalled();
+    expect(mockLoadCurveData).not.toHaveBeenCalled();
+    expect(mockSyncStlObjectsWithDom).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(isCapturePaused()).toBe(false);
+  };
+
+  test.each(['123', 'part.1:top', '底板#2'])('restores a source by exact ID %s without a CSS selector', async (id) => {
+    const beam = beamFileHelper.generateBeamBuffer(scene.replace('123', id), { [id]: source });
+
+    mockUpdateImageDisplay.mockImplementationOnce(async (image: Element) => {
+      expect(isCapturePaused()).toBe(false);
+      expect(document.getElementById('original')).not.toBeNull();
+      expect(image.ownerDocument).not.toBe(document);
+      image.setAttribute('href', 'data:image/png;base64,decoded');
+    });
+
+    await expect(load(beam)).resolves.toBe(true);
+
+    const image = document.getElementById(id);
+
+    expect(image?.getAttribute('origImage')).toBe('blob:project-source');
+    expect(image?.getAttribute('href')).toBe('data:image/png;base64,decoded');
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+  });
+
+  test('accepts an early free-form header with no misc block', async () => {
+    const xml = '<svg id="svgcontent"/>';
+    const block = Buffer.concat([Buffer.from([1, xml.length]), Buffer.from(xml)]);
+    const header = Buffer.from([3, 97, 98, 99, block.length, 2, 0]);
+    const beam = Buffer.concat([
+      Buffer.from('Beam'),
+      Buffer.from([2, header.length]),
+      header,
+      block,
+      Buffer.from([2, 0, 0]),
+    ]);
+
+    await expect(load(beam)).resolves.toBe(true);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    await expect(beamFileHelper.readBeamFileInfo(projectFile(beam))).resolves.toMatchObject({ thumbnail: '' });
+  });
+
+  test.each([
+    ['ID crosses its block', -1, 255],
+    ['empty ID', -1, 0],
+    ['invalid UTF-8 ID', 0, 255],
+    ['source crosses its block', 3, 5],
+    ['unfinished VINT', 3, 255],
+    ['empty source', 3, 0],
+    ['unknown block', -3, 5],
+    ['duplicate SVG block', -3, 1],
+  ] as const)('rejects %s before applying SVG despite an intact outer length', async (_name, relative, value) => {
+    const beam = beamFileHelper.generateBeamBuffer(scene, { 123: source });
+
+    beam[beam.lastIndexOf('123') + relative] = value;
+
+    await expect(load(beam)).resolves.toBe(false);
+    expectUnchanged();
+  });
+
+  test('rejects a valid length-prefixed unknown extension before the terminator', async () => {
+    const beam = beamFileHelper.generateSvgOnlyBeamBuffer(scene);
+    const extra = Buffer.concat([beam.subarray(0, -1), Buffer.from([5, 1, 0, 0])]);
+
+    await expect(load(extra)).resolves.toBe(false);
+    expectUnchanged();
+  });
+
+  test('rejects a broken nested mesh length before parsing an earlier image', async () => {
+    const beam = beamFileHelper.generateBeamBuffer(scene, { 123: source }, undefined, { mesh: source });
+
+    beam[beam.lastIndexOf('mesh') + 4] = 127;
+    await expect(load(beam)).resolves.toBe(false);
+    expect(mockUpdateImageDisplay).not.toHaveBeenCalled();
+    expectUnchanged();
+  });
+
+  test.each(['<svg>', '<html/>', '<svg><g></svg>'])('rejects invalid scene %s before replacement', async (xml) => {
+    await expect(load(beamFileHelper.generateSvgOnlyBeamBuffer(xml))).resolves.toBe(false);
+    expectUnchanged();
+  });
+
+  test('rejects malformed JSON in the last block', async () => {
+    const beam = beamFileHelper.generateSvgOnlyBeamBuffer(scene);
+
+    beam[beam.length - 2] = 33;
+    await expect(load(beam)).resolves.toBe(false);
+    expectUnchanged();
+  });
+
+  test('does not resolve an image ID against the previous document', async () => {
+    const previous = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+
+    previous.id = 'previous';
+    document.getElementById('svgcontent')!.appendChild(previous);
+    await expect(load(beamFileHelper.generateBeamBuffer(scene, { previous: source }))).resolves.toBe(false);
+    expect(previous.hasAttribute('origImage')).toBe(false);
+    expectUnchanged();
+  });
+
+  test('revokes every staged URL if a later bitmap cannot be decoded', async () => {
+    const xml = scene.replace('</svg>', '<image id="last"/></svg>');
+    const beam = beamFileHelper.generateBeamBuffer(xml, { 123: source, last: source });
+
+    mockUpdateImageDisplay.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('decode failed'));
+    await expect(load(beam)).resolves.toBe(false);
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+    expectUnchanged();
+  });
+
+  test('does not overwrite an edit made while the image was decoding', async () => {
+    mockUpdateImageDisplay.mockImplementationOnce(() => mockGetRevision.mockReturnValue(13));
+
+    await expect(load(beamFileHelper.generateBeamBuffer(scene, { 123: source }))).resolves.toBe(false);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:project-source');
+    expectUnchanged();
+  });
+
+  test('unwinds a failure after the SVG was installed without publishing an undo step', async () => {
+    const original = document.getElementById('svgcontent')!;
+
+    mockUnapply.mockImplementationOnce(() => document.body.replaceChildren(original));
+    mockSyncStlObjectsWithDom.mockImplementationOnce(() => {
+      throw new Error('Cannot install objects');
+    });
+
+    await expect(load(beamFileHelper.generateBeamBuffer(scene, { 123: source }))).resolves.toBe(false);
+    expect(mockUnapply).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('svgcontent')).toBe(original);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:project-source');
+    expect(isCapturePaused()).toBe(false);
+  });
 });

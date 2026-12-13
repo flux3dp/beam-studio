@@ -249,6 +249,8 @@ describe('handleImportFile', () => {
       expect(currentFileManager.getName()).toBe('Original');
       expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
       expect(mockRecordLocalOpen).not.toHaveBeenCalled();
+      expect(mockClearSelection).not.toHaveBeenCalled();
+      expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ id: 'open_project_failed' }));
       // a thrown read still closes the spinner
       expect(mockPopById).toHaveBeenCalledWith('loading_image');
     });
