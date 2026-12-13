@@ -9,7 +9,10 @@ jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 jest.mock('@core/helpers/layer/layer-helper', () => ({}));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback: (svg: unknown) => void) =>
-    callback({ Canvas: {}, Edit: { browser: { isSafari: () => false }, utilities: { setHref: jest.fn() } } }),
+    callback({
+      Canvas: { undoMgr: { beginUndoableChange: jest.fn(), finishUndoableChange: () => ({}) } },
+      Edit: { browser: { isSafari: () => false }, utilities: { setHref: jest.fn() } },
+    }),
 }));
 jest.mock('./createImageSymbolWorker', () => ({ createImageSymbolWorker: () => mockCreateWorker() }));
 jest.mock('./getMaxStrokeWidth', () => () => 1);
@@ -109,3 +112,23 @@ describe('makeImageSymbol', () => {
     expect(document.getElementById('b_image')).toBe(b);
   });
 });
+
+it.each(['href', 'xlink:href'])(
+  'resolves literal vector preview ids for %s without creating a competing link',
+  (attr) => {
+    document.body.innerHTML = `<svg xmlns:xlink="http://www.w3.org/1999/xlink">
+    <symbol id="123.a" data-image-symbol="123.a_image" />
+    <symbol id="123.a_image" data-origin-symbol="123.a" />
+    <use ${attr}="#123.a_image"/>
+  </svg>`;
+
+    const use = document.querySelector('use')!;
+
+    symbolMaker.switchImageSymbol(use, false);
+    expect(use.getAttribute(attr)).toEqual('#123.a');
+    expect(use.attributes.length).toBe(1);
+    symbolMaker.switchImageSymbol(use, true);
+    expect(use.getAttribute(attr)).toEqual('#123.a_image');
+    document.body.innerHTML = '';
+  },
+);

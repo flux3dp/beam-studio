@@ -5,6 +5,7 @@ import { presetNames } from '@core/app/constants/presetNames';
 import alertConfig from '@core/helpers/api/alert-config';
 import i18n from '@core/helpers/i18n';
 import { getData } from '@core/helpers/layer/layer-config-helper';
+import getRealSymbol from '@core/helpers/symbol-helper/getRealSymbol';
 
 // default presets are stored by key and presetNames records what each one does; custom presets are
 // stored by name and are not in presetNames, so a custom "my_cutting" does not match
@@ -45,15 +46,6 @@ const isDrawn = (elem: Element, root: Element): boolean => {
   return true;
 };
 
-const getUseTarget = (use: Element): Element | null => {
-  const href = use.getAttribute('xlink:href') || use.getAttribute('href');
-  const target = href ? document.querySelector(href) : null;
-  // a use may point at its rasterized image symbol, the original symbol holds the real content
-  const originId = target?.getAttribute('data-origin-symbol');
-
-  return (originId && document.getElementById(originId)) || target;
-};
-
 const doesContentContainFill = (root: Element, visited: Set<Element>): boolean =>
   Array.from(root.querySelectorAll(`image, use, ${shapeSelector}`)).some(
     (elem) => isDrawn(elem, root) && doesElemContainFill(elem, visited),
@@ -69,7 +61,7 @@ const doesElemContainFill = (elem: Element, visited: Set<Element>): boolean => {
   // wireframe imports ("nolayer") turn every symbol child into a stroke-only outline
   if (elem.getAttribute('data-wireframe') === 'true') return false;
 
-  const target = getUseTarget(elem);
+  const target = getRealSymbol(elem);
 
   if (!target || visited.has(target) || target.getAttribute('data-wireframe') === 'true') return false;
 

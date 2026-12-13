@@ -1,3 +1,5 @@
+import getRealSymbol from '@core/helpers/symbol-helper/getRealSymbol';
+
 const doElementContainVector = (elem: Element) => {
   const vectors = elem.querySelectorAll('path, rect, ellipse, polygon, line, text');
   let res = false;
@@ -16,7 +18,6 @@ const doElementContainVector = (elem: Element) => {
   return res;
 };
 
-// TODO: add unit test
 const doLayersContainsVector = (layers: Array<Element | null>): boolean => {
   let res = false;
 
@@ -33,24 +34,11 @@ const doLayersContainsVector = (layers: Array<Element | null>): boolean => {
 
       for (let j = 0; j < uses.length; j += 1) {
         const use = uses[j];
-        const href = use.getAttribute('xlink:href');
-        let symbol = href ? document.querySelector(href) : null;
+        const symbol = getRealSymbol(use);
 
-        if (symbol) {
-          const originalSymbolID = symbol.getAttribute('data-origin-symbol');
-
-          if (originalSymbolID) {
-            const originalSymbol = document.getElementById(originalSymbolID);
-
-            if (originalSymbol) {
-              symbol = originalSymbol;
-            }
-          }
-
-          if (symbol.getAttribute('data-wireframe') === 'true' || doElementContainVector(symbol)) {
-            res = true;
-            break;
-          }
+        if (symbol && (symbol.getAttribute('data-wireframe') === 'true' || doElementContainVector(symbol))) {
+          res = true;
+          break;
         }
       }
 

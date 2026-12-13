@@ -1,6 +1,7 @@
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { updateBitmapDisplay } from '@core/app/svgedit/bitmapInstances/display';
 import { isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
+import { resolveLocalHref } from '@core/app/svgedit/utils/href';
 import updatePrintingColorFilter from '@core/helpers/color/printingColorFilter';
 import updateImageDisplay from '@core/helpers/image/updateImageDisplay';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
@@ -118,8 +119,7 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
 
         descendants.push(...(elem.childNodes as unknown as Element[]));
 
-        const href = elem.getAttribute('href') || elem.getAttribute('xlink:href');
-        const symbol = href ? (elem.getRootNode() as Element).querySelector(href) : null;
+        const symbol = resolveLocalHref(elem, elem.getRootNode());
 
         if (symbol) {
           descendants.push(symbol);

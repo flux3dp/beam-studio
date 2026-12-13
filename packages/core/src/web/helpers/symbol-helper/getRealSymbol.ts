@@ -1,13 +1,7 @@
-import NS from '@core/app/constants/namespaces';
+import { resolveLocalHref } from '@core/app/svgedit/utils/href';
 
 const getRealSymbol = (elem: Element): Element | null => {
-  const refId = elem.getAttributeNS(NS.XLINK, 'href');
-
-  if (!refId?.startsWith('#')) {
-    return null;
-  }
-
-  const refElem = document.getElementById(refId.substring(1));
+  const refElem = resolveLocalHref(elem);
 
   if (!refElem) return null;
 

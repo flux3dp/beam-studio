@@ -7,6 +7,7 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   getData: (layer: Element, key: string) => layer.getAttribute(`data-${key}`),
 }));
 
+import doLayersContainsVector from './check-vector';
 import { doesLayerContainFill, hasCutLayerWithFill, showCutLayerFillAlert } from './check-cut-layer-fill';
 
 const setup = (defs: string, layer: string, configName = 'wood_3mm_cutting') => {
@@ -24,6 +25,20 @@ const setup = (defs: string, layer: string, configName = 'wood_3mm_cutting') => 
 };
 
 describe('check-cut-layer-fill', () => {
+  test.each(['xlink:href', 'href'])('interprets %s fragments as literal ids in the layer checks', (attr) => {
+    const layer = setup(
+      '<symbol id="0007"><image/></symbol><symbol id="12:part"><path fill="none"/></symbol>' +
+        '<symbol id="01.a_image" data-origin-symbol="12:part"><image/></symbol>',
+      `<use data-bitmap="1" ${attr}="#0007" /><use ${attr}="#01.a_image"/>`,
+    );
+
+    expect(doesLayerContainFill(layer)).toBe(true);
+    expect(doLayersContainsVector([layer])).toBe(true);
+    layer.firstElementChild!.remove();
+    expect(doesLayerContainFill(layer)).toBe(false);
+    expect(doLayersContainsVector([layer])).toBe(true);
+  });
+
   test('canvas shapes', () => {
     expect(doesLayerContainFill(setup('', '<rect fill="none" /><path fill="#333" fill-opacity="0" />'))).toBe(false);
     expect(doesLayerContainFill(setup('', '<rect fill="none" /><path fill="#333" />'))).toBe(true);

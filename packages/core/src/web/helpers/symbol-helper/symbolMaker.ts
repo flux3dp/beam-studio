@@ -10,6 +10,7 @@ import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
+import { getHref, resolveLocalHref } from '@core/app/svgedit/utils/href';
 import workareaManager from '@core/app/svgedit/workarea';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
@@ -466,8 +467,7 @@ const reRenderImageSymbol = async (useElement: SVGUseElement, opts: { force?: bo
   const fullColor = getObjectLayer(useElement)?.elem?.getAttribute('data-fullcolor') === '1';
 
   const scale = Math.sqrt((width * height) / (origWidth * origHeight));
-  const href = svgCanvas.getHref(useElement);
-  const currentSymbol = document.querySelector(href) as SVGSymbolElement;
+  const currentSymbol = resolveLocalHref(useElement) as null | SVGSymbolElement;
 
   if (currentSymbol && currentSymbol.tagName === 'symbol') {
     const origSymbolId = currentSymbol.getAttribute('data-origin-symbol');
@@ -515,7 +515,9 @@ const reRenderAllImageSymbols = async (): Promise<void> => {
 const switchImageSymbol = (elem: SVGUseElement, shouldUseImage: boolean): IBatchCommand | null => {
   if (isBitmapUse(elem)) return null;
 
-  const href = elem.getAttribute('xlink:href') as string;
+  const href = getHref(elem);
+
+  if (!href?.startsWith('#')) return null;
 
   if (href.endsWith('_image') && shouldUseImage) {
     console.log(`${elem.id} is already using image`);
@@ -529,7 +531,7 @@ const switchImageSymbol = (elem: SVGUseElement, shouldUseImage: boolean): IBatch
     return null;
   }
 
-  const currentSymbol = document.querySelector(href);
+  const currentSymbol = resolveLocalHref(elem);
 
   if (currentSymbol?.tagName === 'symbol') {
     const targetId = shouldUseImage
@@ -542,11 +544,13 @@ const switchImageSymbol = (elem: SVGUseElement, shouldUseImage: boolean): IBatch
       return null;
     }
 
-    const targetSymbol = document.querySelector(`#${targetId}`);
+    const targetSymbol = document.getElementById(targetId);
 
     if (targetSymbol?.tagName === 'symbol') {
-      svgCanvas.undoMgr.beginUndoableChange('xlink:href', [elem]);
-      elem.setAttribute('xlink:href', `#${targetId}`);
+      const attribute = elem.hasAttribute('xlink:href') ? 'xlink:href' : 'href';
+
+      svgCanvas.undoMgr.beginUndoableChange(attribute, [elem]);
+      elem.setAttribute(attribute, `#${targetId}`);
 
       const cmd = svgCanvas.undoMgr.finishUndoableChange();
 

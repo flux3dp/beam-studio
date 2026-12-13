@@ -4,7 +4,7 @@ jest.mock('@core/app/svgedit/bitmapInstances/display', () => ({}));
 jest.mock('@core/app/svgedit/bitmapInstances/model', () => ({ isBitmap: () => false }));
 jest.mock('@core/helpers/color/printingColorFilter', () => jest.fn());
 jest.mock('@core/helpers/image/updateImageDisplay', () => jest.fn());
-jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({}));
+jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ reRenderImageSymbol: jest.fn() }));
 
 const group = (xml: string) =>
   new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + xml + '</svg>', 'image/svg+xml')
@@ -35,4 +35,14 @@ it('respects group opacity and inline no-fill but leaves the default and full-co
   expect(parent.outerHTML).toBe(original);
   await setElementsColor([parent], 'orange');
   expect(paths.map((path) => path.getAttribute('fill'))).toEqual([null, 'orange', null, 'orange']);
+});
+
+it('recolors literal references within a detached fragment without touching the live artwork', async () => {
+  const root = group('<g><symbol id="0.a"><path fill="blue"/></symbol><use href="#0.a"/></g>');
+
+  document.body.innerHTML = '<svg><symbol id="0.a"><path fill="pink"/></symbol></svg>';
+  await setElementsColor([root.querySelector('use')!], 'orange');
+  expect(root.querySelector('path')!.getAttribute('fill')).toBe('orange');
+  expect(document.querySelector('path')!.getAttribute('fill')).toBe('pink');
+  document.body.innerHTML = '';
 });
