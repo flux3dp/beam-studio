@@ -401,6 +401,16 @@ export const renderText = (elem: SVGGElement | SVGTextElement, val?: string, sho
   recalculateDimensions(textElem);
 
   const selectorManager = selector.getSelectorManager();
+  const curve = textElem.closest<SVGGElement>('g[data-textpath-g]');
+
+  if (curve) {
+    // Canvas typing uses the inner selector. Panel edits and history target the wrapper.
+    selectorManager.resizeSelectors([curve, textElem]);
+
+    if (showGrips && curve.closest('#svgcontent')) ObjectPanelController.updateDimensionValues(getBBox(curve));
+
+    return;
+  }
 
   if (showGrips) {
     selectorManager.requestSelector(textElem)?.resize();

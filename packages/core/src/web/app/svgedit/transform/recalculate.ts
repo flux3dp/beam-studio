@@ -9,6 +9,7 @@ import NS from '@core/app/constants/namespaces';
 import { isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
 import { BatchCommand, ChangeElementCommand } from '@core/app/svgedit/history/history';
 
+import { guideFrame, updateGuideFrame } from '../text/curve/model';
 import { getBBox } from '../utils/getBBox';
 import { cornerAttribute } from '../vertexCorners/model';
 
@@ -87,6 +88,43 @@ const remapTspanChildren = (
   }
 };
 
+// A textPath gets both its advance and its orientation from its local guide.
+// Distributing scale into the path alone causes the glyphs to reflow on mouseup.
+// Leave one editable rotation followed by a single affine map for the next grip.
+function recalculateTextCurve(group: SVGGElement, list: SVGTransformList, root: SVGSVGElement) {
+  if (!list.numberOfItems) return null;
+
+  const angle = getRotationAngle(group);
+  const current = svgedit.math.transformListToTransform(list).matrix as DOMMatrix;
+  let matrix = current;
+
+  if (angle) {
+    const { height, width, x, y } = getBBox(group, { ignoreTransform: true });
+    const center = svgedit.math.transformPoint(x + width / 2, y + height / 2, matrix);
+    const rotation = root.createSVGTransform();
+
+    rotation.setRotate(angle, center.x, center.y);
+    matrix = rotation.matrix.inverse().multiply(matrix);
+    list.initialize(rotation);
+  } else {
+    list.clear();
+  }
+
+  if (!svgedit.math.isIdentity(matrix)) list.appendItem(root.createSVGTransformFromMatrix(matrix));
+
+  if (!list.numberOfItems) group.removeAttribute('transform');
+
+  if ((group.getAttribute('transform') || '') === (startTransform || '')) return null;
+
+  const command = new BatchCommand('Transform');
+  const frame = group.getAttribute(guideFrame);
+
+  updateGuideFrame(group, startTransform, current);
+  command.addSubCommand(new ChangeElementCommand(group, { [guideFrame]: frame, transform: startTransform }));
+
+  return command;
+}
+
 /**
  * Decides the course of action based on the element's transform list.
  * Absorbs translate/scale into element attributes, keeping only rotation.
@@ -103,6 +141,10 @@ export const recalculateDimensions = (selected: Element): InstanceType<typeof Ba
   const tlist = getTransformList(selected as SVGGraphicsElement);
 
   if (!tlist) return null;
+
+  if (selected.getAttribute('data-textpath-g') === '1') {
+    return recalculateTextCurve(selected as SVGGElement, tlist, svgroot);
+  }
 
   if (selected.getAttribute('data-textpath') === '1') {
     selected.removeAttribute('x');

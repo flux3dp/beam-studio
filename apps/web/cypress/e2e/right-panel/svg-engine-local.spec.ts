@@ -197,6 +197,13 @@ describe('Local SVG division and unified Paths', () => {
         for (const guide of Array.from(guides)) {
           expect(guide.getAttribute('data-text-guide')).to.equal(path?.id);
           expect(guide.getAttribute('d')).to.equal(path?.getAttribute('d'));
+          // Rebinding a guide must not apply the import origin a second time.
+          const painted = (path as unknown as SVGPathElement).getScreenCTM()!;
+          const parent = (guide.parentNode as SVGGElement).getScreenCTM()!;
+          const mapping = painted.inverse().multiply(parent);
+
+          expect(mapping.e).to.be.closeTo(0, 0.01);
+          expect(mapping.f).to.be.closeTo(0, 0.01);
         }
       });
     };

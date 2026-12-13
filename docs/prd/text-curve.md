@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented in the editor. Chrome verification complete for arc, linked path and hidden guide workflows. |
+| Status | Implemented in the editor. Arc, linked path, hidden guide, resize and edit workflows verified in Chrome and Cypress Electron. |
 | Author | Astra |
 | Created | 2026-12-14 |
 | Target product | Beam Studio desktop and web, 2D editor |
@@ -38,8 +38,22 @@ Reduce the steps from a straight label to an arc, preserve typography, keep laye
 | E | Open a label linked into defs or an imported 2.6 hidden guide. Click Edit Path twice, hide the generated layer, save and reopen. | First edit produces a selectable stroke on a **Text Path** layer at **0%** power in the same canvas. Reuse the linked path for the second edit. Shared definitions stay intact. Never adopt a user's same-named layer or change its settings. Hidden guide artwork leaves text readable. Undo the exposure in one step. |
 | F | Use the old multi-selection action, then Edit Path, Detach, undo. Test duplicate labels and switch canvases. | Existing inline artwork stays in its group during editing. Detach leaves editable straight text. A private invisible guide must not leak as a second selected object. References never resolve by display name on another canvas. |
 | G | Import an SVG with a simple visible stroke referenced by two labels, including a label before its path. Repeat with the path inside defs. Select each label and click Edit Path. | Both visible references select the same editable path on its own original layer. Never create a second copy in the painted artwork. For a definition use E. An ambiguous or composite path stays in the source artwork and its private text guide remains available. |
+| H | Drag opposite corner and side grips on an arc in either direction. Repeat after rotating and moving, undo, redo and reopen. | Release retains the last live glyph bounds and opposite anchor to within 1 CSS pixel. A single gesture is one history step. Font size, offsets and the local path stay editable. |
+| I | Bind to a longer path, resize, double-click, replace text, select characters and exit. Change the source and undo it. | The edit frame, caret, selection and displayed dimensions follow the transformed label. Typing may change its natural width. Entering and leaving edit alone must not move it. The original path remains independent. Set width to 120 mm then height to 53 mm with the ratio unlocked. Both fields track the displayed label on reselection. |
+| J | On a short arc or linked path select all, type more characters than fit, then shorten the label. | Keep the entire string editable, follow SVG clipping and bound only visible characters. The caret remains at the nearest visible end while typing past it. The frame does not stretch to the document origin. |
 
 ## Must not change
+
+- `app/components/beambox/SvgEditor/SvgEditor.module.scss` → Workarea — use geometric precision for path text on the canvas only. Keep ordinary text metrics, other SVG artwork and the saved markup unchanged.
+- `app/actions/beambox/svg-editor.ts` → context panel updates — preserve group position, line and shape fields. Use pre-rotation transformed width and height for a curve, including after changing another field.
+- `app/svgedit/operations/import/importSvg/index.tsx` → file import — move every new label and source by the same origin translation, preserve selection, history and original layer assignment.
+- `app/svgedit/path/Path.ts` → node editing — keep ordinary path and detached corner editing coordinates. An inline path inside a scaled text group uses the same coordinates as its displayed stroke.
+- `app/svgedit/svgcanvas.ts` → mouse selection and double click — preserve stroke proximity picking outside a direct curved glyph hit, grip priority, locked layers and temporary groups.
+- `app/svgedit/utils/getBBox.ts` → selection, dimensions, resize and alignment — retain ordinary group, stroke, fit text and detached measurement.
+- `app/svgedit/transform/recalculate.ts` → mouse, dimension panel, group operations and undo — retain ordinary shape absorption, fit text, existing rotations and group history.
+- `app/svgedit/selector.ts` → selection manager and text editing — preserve stroke-aware bounds of visible artwork and ordinary text grips.
+- `app/svgedit/text/textactions.ts` → mouse and keyboard editing — preserve plain and vertical text, focus and deletion history.
+- `app/svgedit/text/textedit/renderText.ts` → typing, panel and history replay — keep line wrapping, fit text and ordinary live dimensions.
 
 - `app/components/beambox/RightPanel/ActionsPanel.tsx` → ObjectPanel — keep multi-select attachment, conversions, variable-text restrictions, mobile controls and 3D dispatch.
 - `app/components/beambox/RightPanel/ObjectPanel.tsx` → right panel — preserve Deform ownership and the existing inspector when there is no curve draft.
@@ -61,11 +75,17 @@ Reduce the steps from a straight label to an arc, preserve typography, keep laye
 
 **Geometry.** Measure rendered advance in SVG units. Seed diameter near the line width for a readable moderate bend. Use a circular arc centered on the baseline midpoint. Keep the span at 110% of the text advance, capped at half a circle to avoid oversized off-bed guides. The lower bound is twice the advance divided by π, rounded up with margin. Display diameter in mm at 10 SVG units/mm. Draw a subtle guide in the preview only. Center the text at 50% to balance unused space on either side. On Paths retain the source direction. Large differences between path length and advance are visible before applying.
 
+**Transform and edit.** Keep the baseline and its glyphs in one local coordinate space. Store a leading editable rotation and the remaining affine transform on the wrapper. Read the same mapping for selection, caret and pointer hit testing. Only the original path can update a linked baseline. Test H, I and J in a real SVG renderer, recording bounds before and after mouseup and comparing undo and redo.
+
+Use SVG `text-rendering: geometricPrecision` on the workarea's path labels to avoid resolution-dependent font rounding as the wrapper scale changes. For scenario I check both panel dimensions and the rendered bounds against the requested size to within 0.02 mm.
+
 **Interaction.** Switching options preserves the draft. Focus the panel on entry. Escape or Cancel discards, selecting another object closes, and Apply is explicit. The live preview uses a clone outside svgcontent and temporary styling to hide the selected original and its handles. Keep previews out of history, machine output and saved files. Explain how to hide the created path layer to omit its stroke. Zero power is an initial setting, not a promise about machine motion.
 
 ## Data contracts
 
 A 2.7 placement can carry `guide.index`, a positive import-local integer identifying a painted path with the same geometry. A matching temporary `data-guide-index` in a divided part identifies the paint and layer, independent of part order. Strip this marker before symbol import. Insert a fresh editable path from the validated placement geometry for simple laser paths. Link its generated ID to each local guide only after the parts have been inserted. Do not infer identity from identical path coordinates or import source identifiers into the editor. Composite paints, dashes, effects and print paths retain normal symbol handling.
+
+When a linked label is transformed independently, remember its original local SVG transform in `g[data-text-guide-frame]`. Map future source edits into that frame. Replaying an edit to the source must restore the label at its edited position and size, including after reload. A shared group transform moves both the frame and the label. Older files use the current mapping until transformed.
 
 Use the native `g[data-textpath-g]` with `text[data-textpath]`, `data-origx/y` and `textPath[href]` bound to a hidden local path. Link a local guide to its editable source via `path[data-text-guide]` containing its SVG ID without the hash and resolve it only within its canvas. Local geometry is a fallback if the source is removed or hidden. Maintain it on changes to source geometry, including history replay. Translate between source and wrapper coordinate systems without baking viewport zoom. Preserve shared definitions. Materialize private geometry only on Edit Path, with a unique path ID and a layer created via `helpers/layer/layer-helper.ts` and configured via `helpers/layer/layer-config-helper.ts`. Only reuse an unlocked, visible `g[data-text-guide-layer]` at 0% power. Use batch commands for both curve creation and guide exposure.
 
@@ -88,6 +108,13 @@ Build the Object List projection when needed. Limit draft updates to one label a
 Compound paths have gaps and arbitrary direction. The rendered preview is the final check of spacing. Imported text with complex transforms and missing IDs requires reference and placement checks. Check converted output independently if the font engine changes. Future work can add tracking, direction reversal and multiline presets after testing real designs.
 
 ## Test plan
+
+On 2026-12-14 the related 221 Jest suites passed 2,080 tests and 227 snapshots. The four Cypress Electron specs for curves, local SVG import, design preview and text history passed 29 tests without retries against the production web bundle with the development service worker.
+
+On 2026-12-14 in Chrome 159 at 1280 × 800 an upward arc measured 208.7 × 95.6 CSS pixels at the last pointer move and 148.9 × 56.1 after release before the fix. In the production build with geometric precision, both readings were 208.3 × 95.3. A second resize from the opposite corner held at 239 × 116. A rotated and nonuniformly scaled linked label retained its 177.2 × 173 pixel bounds and position after source edit, undo and SVG reload. The panel and measured canvas bounds both retained 120.00 × 53.00 mm after editing and reselecting. A legacy inline node moved by 50 × −30 CSS pixels with its grip following the transformed path to within one pixel. Cross-layer SVG placement checks both local path data and the relative screen transform after import and history replay.
+
+- `apps/web/cypress/e2e/right-panel/text-curve.spec.ts` exercises F and H–J, comparing the last pointer position with the released and restored bounds. Test a label over its own stroke. Clicking the label must edit it directly, while Edit Path and picking the exposed part of the stroke still work.
+- `app/svgedit/text/curve/bounds.spec.ts` checks partial and complete overflow, visible glyphs at zero and the fast path for long labels.
 
 On 2026-12-14 the editor, panel, language and curve Jest suites passed 91 tests across six suites. Chrome 159 on macOS verified the English and Traditional Chinese workflows for arc preview, cancel, apply, undo and redo, selection and editing of an existing transformed path, a rotated shared definition and a dropped SVG with a hidden guide. Hiding its 0% layer retained glyph positions across SVG serialization and reload. Changing the source after reload updated the private guide. The 375 × 775 mobile viewport kept both actions within the screen and applied the arc. A 2.7 import of two labels and one painted stroke retained one source and both references through undo, redo, Edit Path, editing and serialization. The two-layer variant passed in Cypress Electron alongside the temporary arc and guide exposure cases. Real touch devices, screen readers and physical output were not tested.
 

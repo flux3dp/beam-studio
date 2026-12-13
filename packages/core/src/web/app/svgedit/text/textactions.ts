@@ -19,6 +19,8 @@ import selectionManager from '../selection';
 import { recalculateDimensions } from '../transform/recalculate';
 import { getBBox } from '../utils/getBBox';
 
+import { isClipped } from './curve/bounds';
+import { matrixToCanvas } from './curve/model';
 import { isFitText } from './textedit';
 
 enum TextType {
@@ -316,26 +318,37 @@ class TextActions {
       const charNum = curtext.getNumberOfChars();
       const firstRow = [] as BBox[]; // The first and the only row for text path
 
+      let end: BBox | undefined;
+
       for (let i = 0; i < charNum; i += 1) {
         const extent = curtext.getExtentOfChar(i);
+
+        if (isClipped(extent)) {
+          // Preserve input indices without drawing a selection at the SVG origin.
+          if (end) firstRow.push(end);
+
+          continue;
+        }
+
         const startPosition = curtext.getStartPositionOfChar(i);
         const endPosition = curtext.getEndPositionOfChar(i);
         const bbox = calculateTextPathCharBBox(extent, startPosition, endPosition);
+        const { angle = 0, height, width, x, y } = bbox;
+
+        if (!end && i) {
+          firstRow.length = i;
+          firstRow.fill({ angle, height, width: 0, x, y });
+        }
 
         firstRow.push(bbox);
+        end = { angle, height, width: 0, x: x + width * Math.cos(angle), y: y + width * Math.sin(angle) };
+      }
 
-        // Add last bbox for cursor at end of text
-        if (i === charNum - 1) {
-          const { angle = 0, height, width, x, y } = bbox;
-
-          firstRow.push({
-            angle,
-            height,
-            width: 0,
-            x: x + width * Math.cos(angle),
-            y: y + width * Math.sin(angle),
-          });
-        }
+      if (end) {
+        firstRow.push(end);
+      } else if (charNum) {
+        firstRow.length = charNum + 1;
+        firstRow.fill({ height: 0, width: 0, x: 0, y: 0 });
       }
 
       if (charNum === 0) {
@@ -1134,7 +1147,12 @@ class TextActions {
     const xform = this.curtext.getAttribute('transform');
 
     this.textbb = getBBox(this.curtext, { ignoreTransform: true });
-    this.matrix = xform ? svgedit.math.getMatrix(this.curtext) : null;
+
+    if (this.curtext.hasAttribute('data-textpath')) {
+      this.matrix = matrixToCanvas(this.curtext);
+    } else {
+      this.matrix = xform ? svgedit.math.getMatrix(this.curtext) : null;
+    }
 
     this.calculateChardata();
     this.textinput.focus();

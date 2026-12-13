@@ -3,6 +3,7 @@ import type TextPathEdit from '@core/app/actions/beambox/textPathEdit';
 import type { NodeLinkType } from '@core/app/constants/link-type-constants';
 import { LINKTYPE_SMOOTH, LINKTYPE_SYMMETRIC } from '@core/app/constants/link-type-constants';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import type TextEdit from '@core/app/svgedit/text/textedit';
 import { cornerAttribute, readCorners, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 import { type CornerModel, editSource, nodeEditPath, splitArc } from '@core/app/svgedit/vertexCorners/utils/geometry';
@@ -1048,8 +1049,11 @@ export default class Path implements ISVGPath {
 
     // A final corner removal can switch from a detached source to the live segment list.
     // Both are in the same local coordinate system.
-    if (elem.hasAttribute('transform') || svgedit.utilities.getRotationAngle(elem)) {
-      const matrix: SVGMatrix = svgedit.math.getMatrix(elem);
+    const curve = elem.parentElement?.matches('g[data-textpath-g][transform]');
+
+    if (curve || elem.hasAttribute('transform') || svgedit.utilities.getRotationAngle(elem)) {
+      // Legacy text-on-path groups expose their painted path for direct node editing.
+      const matrix: SVGMatrix = curve ? matrixToCanvas(elem) : svgedit.math.getMatrix(elem);
 
       this.matrix = matrix;
       this.imatrix = matrix.inverse();

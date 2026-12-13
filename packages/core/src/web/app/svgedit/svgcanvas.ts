@@ -1125,7 +1125,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const sensorRadius = svgedit.browser.isTouch() ? 25 : 20;
     // region around the pointer that covers the stroke sensor below at every zoom level
     const selectionRegion = getMouseTargetSearchRegion(pt, zoom, sensorRadius);
-    const intersectList = (getIntersectionList(selectionRegion) ?? []).reverse();
+    // A linked baseline sits underneath its glyphs. Its enlarged stroke sensor
+    // must not steal a direct click or drag on the rendered label.
+    const intersectList = $target.closest('text[data-textpath]').length
+      ? []
+      : (getIntersectionList(selectionRegion) ?? []).reverse();
 
     curBBoxes = [];
 

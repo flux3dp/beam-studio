@@ -227,7 +227,16 @@ function finalizeImport(
   });
 
   if (elements.length > 0) {
-    moveElements(Array(elements.length).fill(-minX), Array(elements.length).fill(-minY), elements, false, true);
+    // This is a shared origin shift, not an independent drag of each label.
+    // Translate a new local guide just like its painted source. Keeping the same
+    // translation on the wrapper as well would apply it twice on the next sync.
+    const targets = elements.map((elem) =>
+      elem.hasAttribute('data-textpath-g') && !elem.hasAttribute('transform')
+        ? (elem.querySelector<SVGPathElement>(':scope > path[data-text-guide]') ?? elem)
+        : elem,
+    );
+
+    moveElements(Array(targets.length).fill(-minX), Array(targets.length).fill(-minY), targets, false, true);
     selectionManager.multiSelect(elements);
   }
 

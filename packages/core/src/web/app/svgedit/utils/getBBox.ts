@@ -2,6 +2,7 @@ import { match } from 'ts-pattern';
 
 import NS from '@core/app/constants/namespaces';
 
+import { curveBounds } from '../text/curve/bounds';
 import { isFitText } from '../text/textedit';
 import { getTransformList } from '../transform/transformlist';
 
@@ -48,7 +49,7 @@ const getTextBBox = (text: SVGTextElement): { height: number; width: number; x: 
     text.textContent = 'a';
   }
 
-  let bbox = measureDetached(text, text.getBBox());
+  let bbox = measureDetached(text, text.hasAttribute('data-textpath') ? curveBounds(text) : text.getBBox());
 
   if (text.childElementCount > 0) {
     for (let i = 0; i < emptyContextIndices.length; i += 1) {
@@ -178,6 +179,15 @@ export const getBBox = (
     bbox = match(tagName)
       .with('use', () => getUseBBoxByDataXform(elem as SVGUseElement))
       .with('text', () => getTextBBox(elem as SVGTextElement))
+      .with('g', () => {
+        if (elem.hasAttribute('data-textpath-g') && elem.querySelector(':scope > path[display="none"]')) {
+          const label = elem.querySelector<SVGTextElement>(':scope > text[data-textpath]');
+
+          if (label) return getTextBBox(label);
+        }
+
+        return measureDetached(elem as SVGGElement, (elem as SVGGElement).getBBox());
+      })
       .otherwise(() => measureDetached(elem as SVGGraphicsElement, (elem as SVGGraphicsElement).getBBox()));
   } catch (error) {
     console.error('Error in getBBox for element', elem, error);

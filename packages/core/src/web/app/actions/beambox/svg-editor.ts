@@ -272,7 +272,9 @@ const svgEditor = (window['svgEditor'] = (function () {
                 y = bb.y;
 
                 if (tagName !== 'polyline') {
-                  let bbox = elem.getBBox();
+                  // Curves keep their scale on the group. Native getBBox only
+                  // measures its children in unscaled local coordinates.
+                  const bbox = elem.hasAttribute('data-textpath-g') ? getBBox(elem) : elem.getBBox();
 
                   ObjectPanelController.updateDimensionValues({
                     height: bbox.height,

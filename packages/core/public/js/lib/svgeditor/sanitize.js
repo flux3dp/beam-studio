@@ -166,6 +166,7 @@
       'data-group-ids',
       'data-np',
       'data-textpath-g',
+      'data-text-guide-frame',
       'data-text-guide-layer',
       'class',
       'clip-path',

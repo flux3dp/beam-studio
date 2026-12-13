@@ -15,6 +15,7 @@ import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getMouseMode } from '../stores/canvas/utils/mouseMode';
 import { getStorage } from '../stores/storageStore';
 
+import { matrixToCanvas } from './text/curve/model';
 import { getIsVertical, isFitText } from './text/textedit/getters';
 import { getRotationAngle } from './transform/rotation';
 import { getTransformList } from './transform/transformlist';
@@ -248,8 +249,10 @@ export class Selector {
     const currentZoom = workareaManager.zoomRatio;
     const { tagName } = elem;
 
-    const tlist = getTransformList(elem);
-    let m = svgedit.math.transformListToTransform(tlist).matrix;
+    // In edit mode the selector belongs to the inner text, but the transform
+    // stays on its curve group. The overlay is in canvas coordinates.
+    const curve = tagName === 'text' ? elem.closest<SVGGElement>('g[data-textpath-g]') : null;
+    let m = curve ? matrixToCanvas(elem) : svgedit.math.transformListToTransform(getTransformList(elem)).matrix;
 
     // This should probably be handled somewhere else, but for now
     // it keeps the selection box correctly positioned when zoomed
@@ -258,7 +261,9 @@ export class Selector {
 
     let elemBBox = bbox || getBBox(elem, { ignoreTransform: true });
 
-    if (tagName === 'g' && !$.data(elem, 'gsvg')) {
+    const hiddenGuide = elem.hasAttribute('data-textpath-g') && elem.querySelector(':scope > path[display="none"]');
+
+    if (tagName === 'g' && !$.data(elem, 'gsvg') && !hiddenGuide) {
       // The bbox for a group does not include stroke vals, so we
       // get the bbox based on its children.
       const strokedBBox = getBBoxFromElements(Array.from(elem.childNodes) as SVGGraphicsElement[], {
@@ -289,7 +294,7 @@ export class Selector {
     );
     let { aabox } = transformedBBox;
 
-    const angle = getRotationAngle(elem as SVGElement);
+    const angle = getRotationAngle(curve ?? elem);
 
     if (angle) {
       const cx = aabox.x + aabox.width / 2;
@@ -298,7 +303,7 @@ export class Selector {
       const rot = svgFactory.svgRoot().createSVGTransform();
 
       rot.setRotate(-angle, cx, cy);
-      m = rot.matrix.multiply(m);
+      m = curve ? DOMMatrix.fromMatrix(rot.matrix).multiply(m) : rot.matrix.multiply(m);
       transformedBBox = svgedit.math.transformBox(
         x * currentZoom,
         y * currentZoom,

@@ -47,8 +47,48 @@ export function matrixToCanvas(node: Element | null): DOMMatrix {
   return result;
 }
 
+export const guideFrame = 'data-text-guide-frame';
+
+function localTransform(value: null | string) {
+  const node = document.createElementNS(NS.SVG, 'g');
+
+  if (value) node.setAttribute('transform', value);
+
+  return matrixToCanvas(node);
+}
+
+// Keep the coordinate system in which the guide was bound. Recomputing it
+// from a resized label would undo that resize whenever the source is edited.
+export function updateGuideFrame(group: SVGGElement, previous: null | string, current: DOMMatrix) {
+  const id = group.querySelector('path[data-text-guide]')?.getAttribute('data-text-guide');
+
+  if (!id) return;
+
+  const frame = group.getAttribute(guideFrame);
+  const parent = group.parentElement;
+  const together = parent && !parent.matches('g.layer') && parent.contains(group.ownerDocument.getElementById(id));
+
+  if (!together) {
+    if (!frame) group.setAttribute(guideFrame, previous || 'matrix(1 0 0 1 0 0)');
+
+    return;
+  }
+
+  if (!frame) return;
+
+  // When both objects move together, apply the common delta exactly once.
+  const delta = DOMMatrix.fromMatrix(current).multiply(localTransform(previous).inverse());
+  const next = delta.multiply(localTransform(frame));
+
+  if ([next.a, next.b, next.c, next.d, next.e, next.f].every(Number.isFinite)) {
+    group.setAttribute(guideFrame, next.toString());
+  }
+}
+
 export function pathCurve(path: SVGPathElement, parent: Element): Curve {
-  const matrix = matrixToCanvas(parent).inverse().multiply(matrixToCanvas(path));
+  const frame = parent.getAttribute(guideFrame);
+  const canvas = frame ? matrixToCanvas(parent.parentElement).multiply(localTransform(frame)) : matrixToCanvas(parent);
+  const matrix = canvas.inverse().multiply(matrixToCanvas(path));
 
   const data = path.getAttribute('d') ?? '';
 
