@@ -67,5 +67,5 @@ export const buildRecipe = async <R extends RecipeId>(
 
   const result = RECIPES[recipe].build(values, textPathData);
 
-  return result.ok ? { build: { ...result.build, font }, ok: true } : result;
+  return result.ok === true ? { build: { ...result.build, font }, ok: true } : result;
 };

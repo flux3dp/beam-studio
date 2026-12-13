@@ -2,14 +2,15 @@ import React from 'react';
 
 import type { RefSelectProps, SelectProps } from 'antd';
 import { Select as AntdSelect } from 'antd';
+import type { BaseOptionType, DefaultOptionType } from 'antd/es/select';
 
 import isWeb from '@core/helpers/is-web';
 
 // TODO: replace native selects (including widgets/Select.tsx) and rename to Select.tsx
-const Select = function ({
+const Select = function <Option extends BaseOptionType = DefaultOptionType>({
   popupMatchSelectWidth = false,
   ...props
-}: SelectProps & { ref?: React.Ref<RefSelectProps> }): React.JSX.Element {
+}: SelectProps<SelectProps['value'], NoInfer<Option>> & { ref?: React.Ref<RefSelectProps> }): React.JSX.Element {
   return (
     <AntdSelect
       {...props}

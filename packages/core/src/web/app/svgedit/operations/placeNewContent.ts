@@ -188,7 +188,7 @@ const getVisibleClientBounds = (workarea: HTMLElement, coveredBy?: Element | nul
 type Affine = Pick<DOMMatrix, 'a' | 'b' | 'c' | 'd' | 'e' | 'f'>;
 
 const getContentMatrix = (): Affine | null => {
-  const svgcontent = document.getElementById('svgcontent') as null | SVGSVGElement;
+  const svgcontent = document.querySelector<SVGSVGElement>('#svgcontent');
 
   return svgcontent?.getScreenCTM?.() ?? null;
 };

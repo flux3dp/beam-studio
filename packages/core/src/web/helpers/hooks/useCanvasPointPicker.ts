@@ -14,7 +14,7 @@ interface UseCanvasPointPickerReturn {
 /** Convert a pointer position to document coordinates (canvas px), or null when it is not over the canvas */
 export const clientToCanvasPoint = (clientX: number, clientY: number): CanvasPoint | null => {
   const workarea = document.getElementById('workarea');
-  const content = document.getElementById('svgcontent') as null | SVGSVGElement;
+  const content = document.querySelector<SVGSVGElement>('#svgcontent');
 
   if (!workarea || !content) return null;
 

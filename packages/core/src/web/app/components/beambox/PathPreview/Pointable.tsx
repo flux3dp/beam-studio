@@ -19,7 +19,7 @@ const pointerEventMap = {
 };
 
 // An array of just the pointer event props.
-const pointerEventProps = Object.keys(pointerEventMap);
+const pointerEventProps = Object.keys(pointerEventMap) as Array<keyof typeof pointerEventMap>;
 
 interface PointableProps {
   'aria-label'?: string;
@@ -94,7 +94,7 @@ const Pointable = (props: PointableProps): React.JSX.Element => {
   ]);
 
   // Collect unused props to pass along to rendered node.
-  const otherProps = { ...props };
+  const otherProps: Partial<PointableProps> = { ...props };
 
   pointerEventProps.forEach((prop) => delete otherProps[prop]);
   delete otherProps.children;

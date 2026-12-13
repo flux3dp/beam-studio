@@ -1,5 +1,5 @@
 import alertCaller from '@core/app/actions/alert-caller';
-import constant, { promarkModels } from '@core/app/actions/beambox/constant';
+import constant, { adorModels, promarkModels } from '@core/app/actions/beambox/constant';
 import { executeFirmwareUpdate } from '@core/app/actions/beambox/menuDeviceActions';
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import { getAddOnInfo } from '@core/app/constants/addOn';
@@ -42,7 +42,7 @@ export const checkExportBlockers = async (device: IDeviceInfo, lang: ILang): Pro
     workarea === 'fbm2' &&
     hasModuleLayer(
       workareaObj.supportedModules!.filter(
-        (module) => ![LayerModule.LASER_UNIVERSAL, LayerModule.UV_PRINT].includes(module),
+        (module) => module !== LayerModule.LASER_UNIVERSAL && module !== LayerModule.UV_PRINT,
       ),
       { checkRepeat: true, checkVisible: true },
     )
@@ -55,7 +55,7 @@ export const checkExportBlockers = async (device: IDeviceInfo, lang: ILang): Pro
   }
 
   const vc = VersionChecker(device.version);
-  const isAdor = constant.adorModels.includes(device.model);
+  const isAdor = adorModels.has(device.model);
 
   if (!vc.meetRequirement(isAdor ? 'ADOR_PWM' : 'PWM')) {
     if (layers.some((layer) => layer.querySelector(PWM_BITMAP))) {
@@ -175,7 +175,7 @@ export const checkExportBlockers = async (device: IDeviceInfo, lang: ILang): Pro
     return false;
   }
 
-  if (!isDev() && constant.adorModels.includes(model)) {
+  if (!isDev() && adorModels.has(model)) {
     if (!vc.meetRequirement('ADOR_FCODE_V3')) {
       showForceUpdateAlert('ador-fcode-v3');
 
@@ -196,7 +196,7 @@ export const checkExportBlockers = async (device: IDeviceInfo, lang: ILang): Pro
   }
 
   const currentWorkarea = workareaManager.model;
-  const allowedWorkareas = constant.allowedWorkarea[model];
+  const allowedWorkareas: ReadonlyArray<string> = constant.allowedWorkarea[model];
 
   if (currentWorkarea && allowedWorkareas) {
     if (!allowedWorkareas.includes(currentWorkarea)) {

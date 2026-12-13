@@ -873,7 +873,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
                 <label className={styles.title} htmlFor="workareaSelect">
                   {tDocument.machine}
                 </label>
-                <Select
+                <Select<(typeof modelOptions)[number]>
                   className={classNames(styles.control, styles['model-select'])}
                   id="workareaSelect"
                   onChange={onWorkareaChange}

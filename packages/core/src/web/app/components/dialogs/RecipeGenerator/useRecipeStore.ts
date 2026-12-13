@@ -83,7 +83,7 @@ export const createRecipeStore = <R extends RecipeId>(recipe: R) => {
       // a later edit, a reset or closing the dialog supersedes this build
       if (!isCurrent()) return;
 
-      if (outcome.ok) {
+      if (outcome.ok === true) {
         set({ buildFailed: false, issues: {}, result: { build: outcome.build, revision }, stage: null });
       } else {
         set({ issues: outcome.issues, stage: null });
@@ -101,7 +101,7 @@ export const createRecipeStore = <R extends RecipeId>(recipe: R) => {
       set({
         buildFailed: false,
         form,
-        issues: parsed.ok ? {} : parsed.issues,
+        issues: parsed.ok === true ? {} : parsed.issues,
         revision: revisionCounter,
         stage: parsed.ok ? 'preview' : null,
       });

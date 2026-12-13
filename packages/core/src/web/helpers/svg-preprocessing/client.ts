@@ -131,7 +131,7 @@ function request<T extends Division | Preview>(data: object, buffers: ArrayBuffe
         active.postMessage(data, buffers);
       });
 
-      if (!result.ok && result.fatal) dispose();
+      if (result.ok === false && result.fatal) dispose();
       else idle = setTimeout(dispose, 60_000);
 
       return result;

@@ -399,7 +399,7 @@ export async function vectorSimulation(signal: AbortSignal, workarea?: string, o
   const layers = await collectLayers(dashedJobScene(cuts, undefined, cuts !== copy), signal, options);
   const result = await simulate(layers, useGlobalPreferenceStore.getState().use_ga_reorder, signal);
 
-  if (!result.ok) {
+  if (result.ok === false) {
     if (result.fatal) throw new Error(result.reason);
 
     return unsupported();

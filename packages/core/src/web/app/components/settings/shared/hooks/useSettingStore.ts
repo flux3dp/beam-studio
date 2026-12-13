@@ -106,12 +106,13 @@ export const useSettingStore = create<Action & State>(
 
         return readStoredConfig(key);
       },
-      getPreference: (key) => {
+      getPreference: <Key extends GlobalPreferenceKey>(key: Key): GlobalPreference[Key] => {
         const { beamboxPreferenceChanges } = get();
 
-        return key in beamboxPreferenceChanges
-          ? beamboxPreferenceChanges[key]!
-          : (useGlobalPreferenceStore.getState() as GlobalPreference)[key];
+        // A staged key has the same value type as the corresponding saved preference.
+        if (key in beamboxPreferenceChanges) return beamboxPreferenceChanges[key] as GlobalPreference[Key];
+
+        return useGlobalPreferenceStore.getState()[key];
       },
       hasChanges: () => {
         const { beamboxPreferenceChanges, configChanges, ipDraft } = get();

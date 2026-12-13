@@ -112,7 +112,9 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
             return true;
           }
 
-          return printingModules.has(c.module ?? 0) ? filter === Filter.PRINT : filter === Filter.LASER;
+          return c.module !== undefined && printingModules.has(c.module)
+            ? filter === Filter.PRINT
+            : filter === Filter.LASER;
         }
 
         const hasPreset = modelHasPreset(workarea, c.key!);
@@ -442,14 +444,19 @@ const PresetsManagementPanel = ({ currentModule, initPreset, onClose }: Props): 
       const variantModules = Object.keys(presets[selectedPreset.key!]?.[getPresetModel(workarea)] ?? {}).map(Number);
       const variantModule = variantModules.includes(selectedModule) ? selectedModule : variantModules[0];
 
-      if (printingModules.has(variantModule)) newPreset.module = variantModule as LayerModuleType;
+      const printingModule = [...printingModules].find((module) => module === variantModule);
+
+      if (printingModule !== undefined) newPreset.module = printingModule;
     }
 
     setEditingPresets([...editingPresets, newPreset]);
     setSelectedPreset(newPreset);
     focusFirstFieldRef.current = true;
 
-    if (filter !== Filter.ALL && (filter === Filter.PRINT) !== printingModules.has(newPreset.module ?? 0)) {
+    if (
+      filter !== Filter.ALL &&
+      (filter === Filter.PRINT) !== (newPreset.module !== undefined && printingModules.has(newPreset.module))
+    ) {
       setFilter(Filter.ALL);
     }
   };

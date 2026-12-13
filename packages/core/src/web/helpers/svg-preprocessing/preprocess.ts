@@ -30,7 +30,7 @@ export async function preprocessSvg(source: string, byLayer: boolean, resolve: R
     const prepared = await prepare(source, resolve);
     const result = await divide(prepared.source, byLayer);
 
-    if (!result.ok) return { engine: 'fallback', reason: result.reason };
+    if (result.ok === false) return { engine: 'fallback', reason: result.reason };
 
     if (![result.width, result.height].every((n) => Number.isFinite(n) && n > 0)) throw new Error('invalid-viewport');
 

@@ -1003,7 +1003,6 @@ export default class Path implements ISVGPath {
         nodePoint.controlPoints.forEach((cp) => cp.hide());
       }
     }
-    svgCanvas.pathActions.canDeleteNodes = true;
   }
 
   removePtFromSelection(nodeIndex: number): void {

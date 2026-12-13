@@ -84,16 +84,17 @@ export const getPanelShapes = (data: IController): ShapeRaw[] => {
   const frontBackShape = getFrontBackShape({ ...data, height, width: depth });
   const leftRightShape = getLeftRightShape({ ...data, height, width });
 
-  return (
-    [
-      data.cover && { ...topBottomShape, text: 'Top' },
-      { ...topBottomShape, text: 'Bottom' },
-      { ...frontBackShape, text: 'Front' },
-      { ...frontBackShape, text: 'Back' },
-      { ...leftRightShape, text: 'Left' },
-      { ...leftRightShape, text: 'Right' },
-    ] as const
-  ).filter(Boolean);
+  const panels: ShapeRaw[] = [
+    { ...topBottomShape, text: 'Bottom' },
+    { ...frontBackShape, text: 'Front' },
+    { ...frontBackShape, text: 'Back' },
+    { ...leftRightShape, text: 'Left' },
+    { ...leftRightShape, text: 'Right' },
+  ];
+
+  if (data.cover) panels.unshift({ ...topBottomShape, text: 'Top' });
+
+  return panels;
 };
 
 export function panelPath(shape: THREE.Shape, radius: number, x = 0, y = 0): string {

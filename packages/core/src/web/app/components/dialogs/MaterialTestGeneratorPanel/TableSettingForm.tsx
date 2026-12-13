@@ -116,7 +116,7 @@ export default function TableSettingForm({
   }, [blockOption, laserType, workarea]);
 
   const handleSelectChange = (value: string, index: number) => {
-    const [currentKey] = settingEntries.find(([, { selected }]) => selected === index);
+    const currentKey = settingEntries.find(([, { selected }]) => selected === index)?.[0];
 
     if (!currentKey) {
       return;
