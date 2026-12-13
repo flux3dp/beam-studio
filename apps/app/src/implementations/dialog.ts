@@ -1,7 +1,11 @@
 import { dialog } from '@electron/remote';
 import writeFileAtomic from 'write-file-atomic';
 
+import alertCaller from '@core/app/actions/alert-caller';
+import i18n from '@core/helpers/i18n';
 import type { DialogFilter, IDialog, OpenDialogProperties } from '@core/interfaces/IDialog';
+
+import fileSystem from './fileSystem';
 
 const showSaveDialog = async (
   title?: string,
@@ -44,21 +48,27 @@ export default {
   }): Promise<File | null> {
     const { canceled, filePaths } = await dialog.showOpenDialog(options);
 
-    if (canceled || !filePaths) {
-      return null;
-    }
+    if (canceled || !filePaths?.length) return null;
 
     const filePath = filePaths[0];
-    const fetchPath = filePath.replaceAll('#', '%23');
-    const resp = await fetch(fetchPath);
-    const fileBlob = await resp.blob();
-    const file = new File([fileBlob], filePath, { type: fileBlob.type });
 
-    Object.defineProperty(file, 'path', {
-      value: filePath,
-    });
+    try {
+      const resp = await fetch(fileSystem.getFileURL(filePath));
 
-    return file;
+      if (!resp.ok) throw new Error('Could not read the selected file');
+
+      const fileBlob = await resp.blob();
+      const file = new File([fileBlob], filePath, { type: fileBlob.type });
+
+      Object.defineProperty(file, 'path', { value: filePath });
+
+      return file;
+    } catch (error) {
+      console.error('Could not open the selected file', error);
+      alertCaller.popUpError({ message: i18n.lang.welcome_page.recent_file_unavailable });
+
+      return null;
+    }
   },
   showOpenDialog,
   showSaveDialog,

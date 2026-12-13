@@ -1,3 +1,6 @@
+import { resolve } from 'path';
+import { fileURLToPath } from 'url';
+
 const mockPath = jest.fn();
 const mockRevision = jest.fn(() => 0);
 const mockDirty = jest.fn();
@@ -19,19 +22,40 @@ jest.mock('@core/helpers/file/export', () => ({ toggleUnsavedChangedDialog: asyn
 jest.mock('@core/helpers/file/recentFiles', () => ({ updateRecentFiles: mockUpdate }));
 jest.mock('@core/helpers/fileImportHelper', () => ({ setFileInAnotherTab: jest.fn() }));
 jest.mock('@core/helpers/hashHelper', () => ({ isAtPage: () => false }));
-jest.mock('@core/helpers/i18n', () => ({ lang: { beambox: { popup: { loading_image: 'wait' } } } }));
+jest.mock('@core/helpers/i18n', () => ({
+  lang: { beambox: { popup: { loading_image: 'wait' } }, project_templates: { open_failed: 'Failed' } },
+}));
 jest.mock('./communicator', () => ({ on: jest.fn() }));
-jest.mock('./fileSystem', () => ({ exists: () => true }));
+jest.mock('@electron/remote', () => ({}));
+jest.mock('electron', () => ({}));
 jest.mock('./storage', () => ({}));
+import fileSystem from './fileSystem';
 import recentMenuUpdater from './recentMenuUpdater';
 
 describe('opening recent files', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(fileSystem, 'exists').mockReturnValue(true);
     jest.spyOn(global, 'fetch').mockResolvedValue(new Response('test'));
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  test.each(['/work/A%20B.beam', '/work/A B.beam', '/work/總圖#1.beam?draft.beam'])(
+    'reads the same literal path that becomes the save target for %s',
+    async (input) => {
+      const filePath = resolve(input);
+
+      mockRead.mockResolvedValue(true);
+      await recentMenuUpdater.openRecentFiles(filePath);
+
+      const url = new URL(String(jest.mocked(global.fetch).mock.calls[0][0]), 'file:///editor/index.html');
+
+      expect(fileURLToPath(url)).toBe(filePath);
+      expect(mockPath).toHaveBeenCalledWith(filePath);
+      expect(mockUpdate).toHaveBeenCalledWith(filePath);
+    },
+  );
 
   it('ignores a late file response after the user edits or replaces the document', async () => {
     mockRevision.mockReturnValueOnce(7).mockReturnValueOnce(8);

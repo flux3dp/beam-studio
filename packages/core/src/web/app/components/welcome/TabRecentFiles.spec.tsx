@@ -10,6 +10,7 @@ const mockOnFocused = jest.fn();
 const mockOffFocused = jest.fn();
 
 jest.mock('@core/app/actions/tabController', () => ({
+  isFocused: false,
   offFocused: mockOffFocused,
   onFocused: mockOnFocused,
 }));
@@ -37,10 +38,12 @@ jest.mock('@core/implementations/communicator', () => ({
 }));
 
 const mockExists = jest.fn().mockReturnValue(true);
+const mockGetFileURL = jest.fn();
 const mockStatSync = jest.fn().mockReturnValue({ mtime: '', size: 0 });
 
 jest.mock('@core/implementations/fileSystem', () => ({
   exists: mockExists,
+  getFileURL: mockGetFileURL,
   statSync: mockStatSync,
 }));
 
@@ -74,15 +77,60 @@ jest.mock('@core/app/components/welcome/GridNew', () => 'mock-grid-new');
 jest.mock('@core/app/components/welcome/GridPlaceholder', () => 'mock-grid-placeholder');
 
 import TabRecentFiles from './TabRecentFiles';
+import tabController from '@core/app/actions/tabController';
 import { TabEvents } from '@core/app/constants/ipcEvents';
 
 describe('test TabRecentFiles', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockExists.mockReturnValue(true);
-    mockFetch.mockResolvedValue({ blob: async () => 'mockBlob' });
+    mockFetch.mockResolvedValue({ blob: async () => 'mockBlob', ok: true });
+    mockGetFileURL.mockImplementation((path: string) => path);
+    tabController.isFocused = false;
     mockReadBeamFileInfo.mockResolvedValue({ thumbnail: 'mockThumbnail', workarea: 'fbm2' });
     mockReadBvgFileInfo.mockResolvedValue({});
+  });
+
+  it('uses the native file URL for reads and the original path for card identity', async () => {
+    const path = '/work/A%20B#1?.beam';
+    const url = 'file:///work/A%2520B%231%3F.beam';
+
+    mockGet.mockReturnValue([path]);
+    mockGetFileURL.mockReturnValueOnce(url);
+
+    const { container } = render(<TabRecentFiles />);
+
+    await waitFor(() => expect(container.querySelector('mock-grid-file')).toHaveAttribute('uuid', path));
+    expect(mockFetch).toHaveBeenCalledWith(url);
+    expect(mockStatSync).toHaveBeenCalledWith(path);
+  });
+
+  it('shows an unavailable card on an unsuccessful response and skips the thumbnail reader', async () => {
+    const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      mockGet.mockReturnValue(['/offline.beam']);
+      mockFetch.mockResolvedValueOnce({ blob: async () => 'error', ok: false });
+
+      const { container } = render(<TabRecentFiles />);
+
+      await waitFor(() => expect(container.querySelector('mock-grid-file')).toHaveAttribute('status', 'unavailable'));
+      expect(mockReadBeamFileInfo).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it('refreshes immediately when a background open finishes after Welcome regained focus', async () => {
+    tabController.isFocused = true;
+    mockGet.mockReturnValue(['old.beam']);
+
+    const { container } = render(<TabRecentFiles />);
+
+    await waitFor(() => expect(container.querySelector('mock-grid-file')).toHaveAttribute('uuid', 'old.beam'));
+    mockGet.mockReturnValue(['new.beam', 'old.beam']);
+    await act(async () => mockCommunicator[TabEvents.UpdateRecentFiles]({}));
+    expect(container.querySelector('mock-grid-file')).toHaveAttribute('uuid', 'new.beam');
   });
 
   it('newly restored file permissions should let its card reopen on focus', async () => {
@@ -106,7 +154,7 @@ describe('test TabRecentFiles', () => {
     mockFetch.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
-          finish = () => resolve({ blob: async () => 'slow' });
+          finish = () => resolve({ blob: async () => 'slow', ok: true });
         }),
     );
 
@@ -129,7 +177,7 @@ describe('test TabRecentFiles', () => {
     mockFetch.mockImplementation(async (path) => {
       if (path === 'broken.beam') throw new Error('EACCES');
 
-      return { blob: async () => path };
+      return { blob: async () => path, ok: true };
     });
     mockReadBeamFileInfo.mockImplementation(async (blob) =>
       blob === 'plain.beam' ? {} : { thumbnail: 'mockThumbnail', workarea: 'fbm2' },

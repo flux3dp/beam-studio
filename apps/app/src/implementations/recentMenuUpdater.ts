@@ -60,7 +60,7 @@ const openRecentFiles = async (
 
       if (extension !== 'beam' && extension !== 'bvg') return;
 
-      const resp = await fetch(filePath.replaceAll('#', '%23'));
+      const resp = await fetch(fs.getFileURL(filePath));
 
       if (!resp.ok) throw new Error('Could not read the recent file');
 

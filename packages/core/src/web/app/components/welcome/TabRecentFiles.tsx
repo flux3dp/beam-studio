@@ -41,8 +41,14 @@ const readRecentFile = async (filePath: string): Promise<RecentFile> => {
   if (!fileSystem.exists(filePath)) return { ...base, status: 'missing' };
 
   try {
-    const fetchPath = filePath.replaceAll('#', '%23');
+    const fetchPath = fileSystem.getFileURL?.(filePath);
+
+    if (!fetchPath) return { ...base, status: 'unavailable' };
+
     const resp = await fetch(fetchPath);
+
+    if (!resp.ok) return { ...base, status: 'unavailable' };
+
     const blob = (await resp.blob()) as File;
     let thumbnail: string | undefined;
     let workarea: null | string = null;
@@ -182,6 +188,9 @@ const TabRecentFiles = () => {
   useEffect(() => {
     const onRecentFilesUpdate = () => {
       needUpdate.current = true;
+
+      // A different tab may finish opening its file after Welcome already regained focus.
+      if (tabController.isFocused) void getRecentFiles();
     };
 
     getRecentFiles();

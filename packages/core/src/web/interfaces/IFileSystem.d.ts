@@ -8,6 +8,8 @@ export type CustomFile = File & {
 export interface IFileSystem {
   delete(path: string): void;
   exists(path: string): boolean;
+  /** Desktop only. Encode an absolute native path for fetch without changing its Save target. */
+  getFileURL?(filePath: string): string;
   getPath(path: Path): string;
   getPathForFile(file: CustomFile): string | undefined;
   isDirectory(input: string): boolean;

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { pathToFileURL } from 'url';
 
 import { app } from '@electron/remote';
 import electron from 'electron';
@@ -7,12 +8,15 @@ import writeFileAtomic from 'write-file-atomic';
 
 import type { CustomFile, IFileSystem, Path } from '@core/interfaces/IFileSystem';
 
-const fileSystem: IFileSystem = {
+const fileSystem = {
   delete(path: string): void {
     fs.unlinkSync(path);
   },
   exists(path: string): boolean {
     return fs.existsSync(path);
+  },
+  getFileURL(filePath: string): string {
+    return pathToFileURL(filePath).href;
   },
   getPath(path: Path): string {
     return app.getPath(path);
@@ -42,7 +46,7 @@ const fileSystem: IFileSystem = {
       return false;
     }
   },
-  readdirSync(path: Path): string[] {
+  readdirSync(path: string): string[] {
     return fs.readdirSync(path);
   },
   readFile(filePath: string, encoding?: BufferEncoding): Buffer | string {
@@ -67,6 +71,6 @@ const fileSystem: IFileSystem = {
     data?.forEach((datum) => stream.write(datum));
     stream.close();
   },
-};
+} satisfies IFileSystem;
 
 export default fileSystem;
