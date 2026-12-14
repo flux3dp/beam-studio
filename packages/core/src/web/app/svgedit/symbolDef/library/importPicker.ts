@@ -13,21 +13,21 @@ const toArrayBuffer = (data: Buffer | string): ArrayBuffer => {
   return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
 };
 
-/** The symbol files under `dir`, at any depth (docs/prd/symbol.md §6.3, folder) */
+const isSymbolSource = (name: string): boolean => /\.(bsym|zip)$/i.test(name);
+
+/** The symbol files and zips under `dir`, at any depth, as the web folder picker takes them (docs/prd/symbol.md §6.3, folder) */
 const walkFolder = (dir: string): ImportSource[] =>
   fileSystem.readdirSync(dir).flatMap((name) => {
     const fullPath = fileSystem.join(dir, name);
 
     if (fileSystem.isDirectory(fullPath)) return walkFolder(fullPath);
 
-    if (!name.toLowerCase().endsWith(`.${SYMBOL_FILE_EXTENSION}`)) return [];
+    if (!isSymbolSource(name)) return [];
 
     return [{ data: toArrayBuffer(fileSystem.readFile(fullPath)), name: fullPath }];
   });
 
 const filters = () => [{ extensions: [SYMBOL_FILE_EXTENSION, 'zip'], name: i18n.lang.symbol.symbol_file }];
-
-const isSymbolSource = (name: string): boolean => /\.(bsym|zip)$/i.test(name);
 
 /** Opens the browser file picker; with `folder`, a folder whose files all come back */
 const pickWebFiles = (folder: boolean): Promise<File[]> =>

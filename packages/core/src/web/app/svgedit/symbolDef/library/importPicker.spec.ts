@@ -95,7 +95,7 @@ describe('test importPicker', () => {
       expect(getImported()).toEqual({ '/a/buffer.bsym': 'buffer', '/a/text.bsym': 'text' });
     });
 
-    test('expands a folder into its symbol files at any depth and skips other files', async () => {
+    test('expands a folder into its symbol files and zips at any depth and skips other files, like the web picker', async () => {
       mockDirs['/lib'] = ['one.bsym', 'notes.txt', 'nested', 'Upper.BSYM', 'pack.zip'];
       mockDirs['/lib/nested'] = ['two.bsym', 'deeper'];
       mockDirs['/lib/nested/deeper'] = ['three.bsym'];
@@ -103,6 +103,7 @@ describe('test importPicker', () => {
       mockFiles['/lib/Upper.BSYM'] = 'U';
       mockFiles['/lib/nested/two.bsym'] = '2';
       mockFiles['/lib/nested/deeper/three.bsym'] = '3';
+      mockFiles['/lib/pack.zip'] = 'Z';
       mockShowOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/lib'] });
 
       await importSymbols();
@@ -111,6 +112,7 @@ describe('test importPicker', () => {
         '/lib/nested/deeper/three.bsym': '3',
         '/lib/nested/two.bsym': '2',
         '/lib/one.bsym': '1',
+        '/lib/pack.zip': 'Z',
         '/lib/Upper.BSYM': 'U',
       });
     });
