@@ -101,17 +101,16 @@ export function selectImportLayer(
           }
         }
       } else if (type === 'color') {
-        const layerColorConfig = storage.get('layer-color-config') || {};
-        const index = layerColorConfig.dict?.[targetLayerName];
+        // The dialog reads the saved rows. The legacy index can be absent or point to a different color.
+        const rows = storage.get('layer-color-config')?.array;
+        const config =
+          Array.isArray(rows) &&
+          rows.find((row) => typeof row?.color === 'string' && row.color.toUpperCase() === requestedLayerName);
 
-        if (index !== undefined) {
-          writeDataLayer(newLayer, 'power', Math.max(Math.min(layerColorConfig.array[index].power, 100), 0));
-          writeDataLayer(
-            newLayer,
-            'speed',
-            Math.max(Math.min(layerColorConfig.array[index].speed, maxSpeed), minSpeed),
-          );
-          writeDataLayer(newLayer, 'repeat', layerColorConfig.array[index].repeat);
+        if (config && [config.power, config.speed, config.repeat].every(Number.isFinite)) {
+          writeDataLayer(newLayer, 'power', Math.max(Math.min(config.power, 100), 0));
+          writeDataLayer(newLayer, 'speed', Math.max(Math.min(config.speed, maxSpeed), minSpeed));
+          writeDataLayer(newLayer, 'repeat', config.repeat);
         }
       }
 
