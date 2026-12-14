@@ -33,7 +33,7 @@ describe('google fonts (live api contract)', () => {
 
   const fontSelect = () => cy.get('.ant-select[title="Font"]');
   const fontCard = (family: string) => cy.get(`.ant-modal [data-font="${family}"]`);
-  const searchInput = () => cy.get('.ant-modal').find('.ant-select-selection-search-input').first();
+  const searchInput = () => cy.get('#font-manager-search');
   const saveButton = () => cy.get('.ant-modal .ant-btn-primary');
 
   function drawText() {
@@ -41,18 +41,18 @@ describe('google fonts (live api contract)', () => {
     cy.get('svg#svgcontent').realClick({ x: 100, y: 100 });
     cy.get('#svg_1').should('exist');
     cy.inputText('GOOGLE FONTS');
-    cy.getElementTitle().should('have.text', 'Layer 1 > Text');
+    cy.getElementTitle().invoke('text').should('match', /^Layer 1\s*>\s*Text$/);
     cy.showPanel('objects');
     cy.get('div#object-panel').should('exist');
   }
 
-  // Opens the Font dropdown -> "More Google Fonts..." button, then waits for the LIVE metadata to
+  // Opens the Font dropdown -> "More fonts" button, then waits for the LIVE metadata to
   // resolve into font cards (no stub; this depends on the real /api/google-fonts response).
   function openGoogleFontsPanel() {
     fontSelect().click();
     cy.get('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').should('exist');
-    cy.contains('More Google Fonts').click({ force: true });
-    cy.get('.ant-modal', { timeout: 30000 }).should('be.visible');
+    cy.contains('.ant-select-dropdown button', 'More fonts').click();
+    cy.contains('.ant-modal-content', 'Font Manager', { timeout: 30000 }).should('be.visible');
     // Live list resolved into cards. First render is virtualized + paginated; at least one card exists.
     cy.get('.ant-modal [data-font]', { timeout: 30000 }).should('have.length.greaterThan', 0);
   }
@@ -116,7 +116,6 @@ describe('google fonts (live api contract)', () => {
     drawText();
     openGoogleFontsPanel();
 
-    // Drive the panel's searchText via the Antd search Select (onSearch -> setSearchText).
     searchInput().type(STABLE_FONT, { force: true });
 
     // The exact Roboto card must appear in the live-filtered results.
@@ -156,7 +155,7 @@ describe('google fonts (live api contract)', () => {
     drawText();
     openGoogleFontsPanel();
 
-    cy.get('.ant-modal button').contains('Serif').click();
+    cy.contains('.ant-modal aside button', 'Serif').click();
 
     // At least one serif card renders, and a well-known serif family is reachable via search.
     cy.get('.ant-modal [data-font]', { timeout: 30000 }).should('have.length.greaterThan', 0);

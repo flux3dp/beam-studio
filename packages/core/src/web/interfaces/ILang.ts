@@ -2379,6 +2379,7 @@ export interface ILang {
     editing: Record<'redo' | 'reset' | 'reset_view' | 'undo' | 'zoom_in' | 'zoom_out', string>;
   };
   google_font_panel: {
+    all_categories: string;
     all_languages: string;
     categories: {
       display: string;
@@ -2388,9 +2389,40 @@ export interface ILang {
       serif: string;
     };
     category: string;
+    chinese_styles: {
+      calligraphy: string;
+      hei: string;
+      ming: string;
+      rounded: string;
+    };
+    chinese_styles_label: string;
+    clear_filters: string;
     language_label: string;
     language_placeholder: string;
     language_unavailable_offline: string;
+    load_error: string;
+    loading_font: string;
+    moods: {
+      active: string;
+      artistic: string;
+      awkward: string;
+      business: string;
+      calm: string;
+      childlike: string;
+      cute: string;
+      excited: string;
+      fancy: string;
+      futuristic: string;
+      happy: string;
+      innovative: string;
+      loud: string;
+      playful: string;
+      rugged: string;
+      sophisticated: string;
+      stiff: string;
+      vintage: string;
+    };
+    moods_label: string;
     more_google_fonts: string;
     no_fonts_available: string;
     no_internet_connection: string;
@@ -2400,6 +2432,7 @@ export interface ILang {
     preview_fallback_hint: string;
     preview_text: string;
     preview_text_placeholder: string;
+    results: string;
     search_placeholder: string;
     search_unavailable_offline: string;
     selected_prefix: string;

@@ -3,7 +3,7 @@ import React from 'react';
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
-import i18n from '@core/helpers/i18n';
+import i18n, * as i18nHelpers from '@core/helpers/i18n';
 
 // Mock the entire googleFontsApiCache module to avoid URL construction issues
 jest.mock('@core/helpers/fonts/googleFontsApiCache', () => ({
@@ -78,6 +78,7 @@ const mockStyleOptions = [
 let mockFontHistory: string[] = ['Arial', 'Times New Roman'];
 const mockMobileSelectOptions: Record<string, any[]> = {};
 const mockDesktopSelectOptions: Record<string, any[]> = {};
+const mockDesktopFilters: Record<string, (query: string, option: { value: string }) => boolean> = {};
 const mockDesktopDropdownRender: Record<string, (menu: React.ReactNode) => React.ReactNode> = {};
 
 jest.mock('@core/app/stores/storageStore', () => ({
@@ -310,6 +311,7 @@ jest.mock(
       'aria-label': ariaLabel,
       className,
       dropdownRender,
+      filterOption,
       onChange,
       options,
       title,
@@ -317,6 +319,7 @@ jest.mock(
     }: any) => {
       mockDesktopSelectOptions[title] = options;
       mockDesktopDropdownRender[title] = dropdownRender;
+      mockDesktopFilters[title] = filterOption;
 
       // Handle grouped options properly
       const renderOptions = () => {
@@ -682,7 +685,19 @@ describe('TextOptions', () => {
       const options = mockMobileSelectOptions.font_family;
 
       expect(options.every((o) => o.type === undefined)).toBe(true);
-      expect(options.map((o) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica']);
+      expect(options.map((o) => o.value)).toEqual(['Arial', 'Times New Roman', 'Helvetica', 'more-google-fonts']);
+    });
+
+    test('opens the font manager from the last option on mobile', () => {
+      mockShowGoogleFontsPanel.mockImplementation(() => {});
+
+      const { getByRole } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+      const action = getByRole('option', { name: 'More fonts' });
+
+      expect(action).toHaveValue('more-google-fonts');
+      fireEvent.change(action.closest('select')!, { target: { value: 'more-google-fonts' } });
+      expect(mockShowGoogleFontsPanel).toHaveBeenCalledTimes(1);
+      expect(mockSetFontFamily).not.toHaveBeenCalled();
     });
 
     test('should render correctly for multi-line text in mobile', () => {
@@ -749,14 +764,28 @@ describe('TextOptions', () => {
   });
 
   describe('Google Fonts Integration', () => {
-    test('should show "More Google Fonts" option in dropdown', () => {
-      useScreenStore.setState({ isMobile: false }); // Ensure desktop mode for this test
+    test('finds the same family by its reviewed Chinese alias, original name or recent entry', () => {
+      mockRequestAvailableFontFamilies.mockReturnValue(['Arial', 'Klee One']);
+      mockFontHistory = ['Klee One'];
 
-      const { container } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+      const lang = jest.spyOn(i18nHelpers, 'getActiveLang').mockReturnValue('zh-tw');
 
-      // In desktop mode, the "More Google Fonts" option should be present in the DOM
-      // Even if not in text content, it should be in the component structure
-      expect(container.querySelector('.font-family')).toBeInTheDocument();
+      try {
+        render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
+
+        const [history, normal] = mockDesktopSelectOptions.Font;
+        const font = normal.options[1];
+        const filter = mockDesktopFilters.Font;
+
+        expect(font.value).toBe('Klee One');
+        expect(render(font.label).container).toHaveTextContent('Klee 手寫楷體');
+        expect(filter('手寫楷體', font)).toBe(true);
+        expect(filter('手寫楷體', history.options[0])).toBe(true);
+        expect(filter('klee one', font)).toBe(true);
+        expect(filter('粉圓', font)).toBe(false);
+      } finally {
+        lang.mockRestore();
+      }
     });
 
     test('should handle Google Font selection from panel', async () => {
@@ -824,7 +853,7 @@ describe('TextOptions', () => {
       expect(mockSetFontFamily).toHaveBeenCalled();
     });
 
-    test('should open Google Fonts from the keyboard with the selected text as preview text', () => {
+    test('provides a native button that opens the font manager with the selected text as preview text', () => {
       const textElem = document.createElementNS('http://www.w3.org/2000/svg', 'text') as SVGTextElement;
       const tspan = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
 
@@ -835,41 +864,27 @@ describe('TextOptions', () => {
       render(<TextOptions elem={mockElem} textElements={[textElem]} />);
 
       const footer = render(<>{mockDesktopDropdownRender.Font(<div />)}</>);
-      const button = footer.getByRole('button', { name: 'More Google Fonts...' });
+      const button = footer.getByRole('button', { name: 'More fonts' });
 
-      expect(button).toHaveAttribute('tabindex', '0');
-      fireEvent.keyDown(button, { key: 'Enter' });
-      fireEvent.keyDown(button, { key: ' ' });
-      fireEvent.keyDown(button, { key: 'a' });
+      expect(button.tagName).toBe('BUTTON');
+      expect(button).toHaveAttribute('aria-haspopup', 'dialog');
+      expect(button.tabIndex).toBe(0);
+      fireEvent.click(button);
 
-      expect(mockShowGoogleFontsPanel).toHaveBeenCalledTimes(2);
+      expect(mockShowGoogleFontsPanel).toHaveBeenCalledTimes(1);
       expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(expect.any(Function), 'Hello 雷射', expect.any(Function));
       expect(() => mockShowGoogleFontsPanel.mock.calls[0][2]()).not.toThrow();
     });
 
-    test('should open Google Fonts without preview text for several texts', () => {
+    test('should open the font manager without preview text for several texts', () => {
       mockShowGoogleFontsPanel.mockImplementation(() => {});
       render(<TextOptions elem={mockElem} textElements={[mockTextElement, mockTextElement]} />);
 
       const footer = render(<>{mockDesktopDropdownRender.Font(<div />)}</>);
 
-      fireEvent.click(footer.getByRole('button', { name: 'More Google Fonts...' }));
+      fireEvent.click(footer.getByRole('button', { name: 'More fonts' }));
 
       expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(expect.any(Function), '', expect.any(Function));
-    });
-
-    test('should handle font family change with "more-google-fonts" option', async () => {
-      useScreenStore.setState({ isMobile: false }); // Ensure desktop mode
-
-      const { container } = render(<TextOptions elem={mockElem} textElements={[mockTextElement]} />);
-
-      // In desktop mode, the font family selector should be present
-      const fontFamilyElement = container.querySelector('.font-family');
-
-      expect(fontFamilyElement).toBeInTheDocument();
-
-      // The component should have the font handling hooks initialized
-      expect(require('../TextOptions/hooks/useFontHandlers').useFontHandlers).toHaveBeenCalled();
     });
   });
 

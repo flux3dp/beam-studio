@@ -1,641 +1,297 @@
-// Mock symbolMaker to avoid import.meta.url syntax error in Jest
-jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({
-  __esModule: true,
-  default: jest.fn(),
-}));
-
 import React from 'react';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
+import langEn from '@core/app/lang/en';
+import langZhTw from '@core/app/lang/zh-tw';
+
 import GoogleFontsPanel from './GoogleFontsPanel';
 
-// Mock DraggableModal
+const mockGetCache = jest.fn();
+const mockPreview = jest.fn();
+const mockLoad = jest.fn();
+let mockOnline = true;
+let mockLocale = 'en';
+const mockStore = {
+  failedLoads: new Map(),
+  isNetworkAvailableForGoogleFonts: () => mockOnline,
+  loadGoogleFont: mockLoad,
+  loadGoogleFontForPreview: mockPreview,
+  sessionLoadedFonts: new Set(),
+};
+
+jest.mock('@core/app/stores/googleFontStore', () => ({
+  useGoogleFontStore: Object.assign((selector: (store: typeof mockStore) => unknown) => selector(mockStore), {
+    getState: () => mockStore,
+  }),
+}));
+jest.mock('@core/helpers/i18n', () => ({ getActiveLang: () => mockLocale }));
+jest.mock('@core/helpers/useI18n', () => () => (mockLocale === 'en' ? langEn : langZhTw));
+jest.mock('@core/helpers/fonts/googleFontsApiCache', () => ({
+  googleFontsApiCache: { getCache: () => mockGetCache() },
+}));
+jest.mock('@core/helpers/fonts/webFontCatalog', () => ({ onCatalogUpdate: jest.fn() }));
+jest.mock('@core/helpers/fonts/webFonts', () => ({
+  getAvailableFonts: () => [{ family: 'TW-MOE-Std-Kai', style: 'Regular', supportLangs: ['zh-tw'] }],
+}));
 jest.mock('@core/app/widgets/DraggableModal', () => {
-  return function MockDraggableModal({ children, onCancel, open, ...props }: any) {
+  return function MockModal({
+    children,
+    onCancel,
+    open,
+    title,
+  }: {
+    children: React.ReactNode;
+    onCancel: () => void;
+    open: boolean;
+    title: React.ReactNode;
+  }) {
     return open ? (
-      <div data-testid="draggable-modal" {...props}>
-        <button data-testid="modal-close" onClick={onCancel}>
-          Close
-        </button>
+      <div role="dialog">
+        <h1>{title}</h1>
+        <button onClick={onCancel}>Close</button>
         {children}
       </div>
     ) : null;
   };
 });
 
-// Mock FontPreview
-jest.mock('./FontPreview', () => {
-  return function MockFontPreview({ font, isSelected, onClick, previewText }: any) {
-    return (
-      <div
-        data-preview-text={previewText}
-        data-selected={isSelected}
-        data-testid={`font-preview-${font.family}`}
-        onClick={onClick}
-        role="button"
-      >
-        {font.family}
-      </div>
-    );
-  };
+const props = { onClose: jest.fn(), onFontSelect: jest.fn(), visible: true };
+const makeFont = (family: string, subsets = ['latin'], category = 'sans-serif') => ({
+  category,
+  family,
+  subsets,
+  variants: ['regular'],
 });
+const feed = [
+  makeFont('Roboto'),
+  makeFont('Huninn', ['chinese-traditional']),
+  makeFont('Zen Maru Gothic', ['japanese']),
+  makeFont('Noto Serif TC', ['chinese-traditional'], 'serif'),
+];
 
-// Mock VirtualList
-jest.mock('rc-virtual-list', () => {
-  return function MockVirtualList({ children, data, onScroll }: any) {
-    return (
-      <div data-testid="virtual-list" onScroll={onScroll}>
-        {data.map((item: any) => (
-          <div key={item.family}>{children(item)}</div>
-        ))}
-      </div>
-    );
-  };
-});
+const preview = () => screen.getByLabelText('Preview text');
+const search = () => screen.getByPlaceholderText('Search by font name');
+const confirm = () => screen.getByRole('button', { name: 'Select' });
+const renderLoaded = async (initialPreviewText = '') => {
+  const rendered = render(<GoogleFontsPanel {...props} initialPreviewText={initialPreviewText} />);
 
-// Mock useGoogleFontData hook
-const mockUseGoogleFontData = {
-  categoryOptions: [
-    { label: 'Serif', value: 'serif' },
-    { label: 'Sans-serif', value: 'sans-serif' },
-    { label: 'Display', value: 'display' },
-    { label: 'Handwriting', value: 'handwriting' },
-    { label: 'Monospace', value: 'monospace' },
-  ],
-  fetchGoogleFonts: jest.fn(),
-  fonts: [
-    {
-      category: 'sans-serif',
-      family: 'Open Sans',
-      subsets: ['latin', 'latin-ext'],
-      variants: ['300', '400', '600', '700'],
-    },
-    {
-      category: 'sans-serif',
-      family: 'Roboto',
-      subsets: ['latin', 'cyrillic'],
-      variants: ['300', '400', '500', '700'],
-    },
-    {
-      category: 'serif',
-      family: 'Playfair Display',
-      subsets: ['latin', 'cyrillic'],
-      variants: ['400', '700', '900'],
-    },
-    {
-      category: 'display',
-      colorCapabilities: ['COLOR'],
-      family: 'Noto Color Emoji',
-      subsets: ['emoji'],
-      variants: ['400'],
-    },
-    {
-      category: 'display',
-      family: 'Material Icons',
-      subsets: ['latin'],
-      variants: ['400'],
-    },
-    {
-      category: 'sans-serif',
-      family: 'Sunflower',
-      subsets: ['korean', 'latin'],
-      variants: ['300', '500', '700'],
-    },
-  ],
-  isLoading: false,
-  languageOptions: [
-    { label: 'Latin', value: 'latin' },
-    { label: 'Latin Extended', value: 'latin-ext' },
-    { label: 'Cyrillic', value: 'cyrillic' },
-    { label: 'Korean', value: 'korean' },
-    { label: 'Emoji', value: 'emoji' },
-  ],
-  loadedFonts: new Set(['Open Sans']),
-  loadFont: jest.fn(),
-  loadFontForTextEditing: jest.fn(),
+  await screen.findByText('Roboto');
+
+  return rendered;
 };
 
-jest.mock('./hooks/useGoogleFontData', () => ({
-  useGoogleFontData: () => mockUseGoogleFontData,
-}));
-
-// Mock Ant Design components
-jest.mock('antd', () => ({
-  Button: ({ disabled, onClick, ...props }: any) => (
-    <button disabled={disabled} onClick={onClick} {...props}>
-      {props.children}
-    </button>
-  ),
-  Input: (props: any) => <input {...props} />,
-  Select: ({ className, onChange, onClear, onSearch, options, placeholder, value, ...props }: any) => (
-    <div className={className} data-testid="select" {...props}>
-      <input
-        data-testid={
-          className === 'searchInput'
-            ? 'search-input'
-            : className === 'languageSelect'
-              ? 'language-input'
-              : 'select-input'
-        }
-        onChange={(e) => onSearch && onSearch(e.target.value)}
-        placeholder={placeholder}
-        value={value || ''}
-      />
-      {options && (
-        <div data-testid="select-options">
-          {options.map((option: any) => (
-            <div
-              data-testid={`select-option-${option.value}`}
-              key={option.value}
-              onClick={() => onChange && onChange(option.value)}
-            >
-              {option.label}
-            </div>
-          ))}
-        </div>
-      )}
-      {onClear && (
-        <button data-testid="select-clear" onClick={onClear}>
-          Clear
-        </button>
-      )}
-    </div>
-  ),
-  Spin: ({ size }: any) => (
-    <div data-size={size} data-testid="spin">
-      Loading...
-    </div>
-  ),
-  Typography: {
-    Text: ({ children, type }: any) => <span data-type={type}>{children}</span>,
-  },
-}));
-
-const defaultProps = {
-  onClose: jest.fn(),
-  onFontSelect: jest.fn(),
-  visible: true,
-};
-
-describe('GoogleFontsPanel', () => {
+describe('Font Manager', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockUseGoogleFontData.isLoading = false;
-    mockUseGoogleFontData.fonts = [
-      {
-        category: 'sans-serif',
-        family: 'Open Sans',
-        subsets: ['latin', 'latin-ext'],
-        variants: ['300', '400', '600', '700'],
-      },
-      {
-        category: 'sans-serif',
-        family: 'Roboto',
-        subsets: ['latin', 'cyrillic'],
-        variants: ['300', '400', '500', '700'],
-      },
-      {
-        category: 'serif',
-        family: 'Playfair Display',
-        subsets: ['latin', 'cyrillic'],
-        variants: ['400', '700', '900'],
-      },
-    ];
+    mockLocale = 'en';
+    mockStore.sessionLoadedFonts.clear();
+    mockPreview.mockImplementation(async (family: string) => {
+      mockStore.sessionLoadedFonts.add(family);
+    });
+    mockOnline = true;
+    mockGetCache.mockResolvedValue({ items: feed });
   });
 
-  describe('Preview Text', () => {
-    const getField = () => screen.getByLabelText('Preview text') as HTMLInputElement;
-
-    it('should start with the given preview text and pass it to every card', () => {
-      render(<GoogleFontsPanel {...defaultProps} initialPreviewText="Hello 雷射" />);
-
-      expect(getField().value).toBe('Hello 雷射');
-      expect(getField()).toHaveAttribute('placeholder', 'Leave empty to use sample text');
-      expect(screen.getByTestId('font-preview-Open Sans')).toHaveAttribute('data-preview-text', 'Hello 雷射');
-      expect(screen.getByTestId('font-preview-Roboto')).toHaveAttribute('data-preview-text', 'Hello 雷射');
-    });
-
-    it('should show the fallback hint only while custom text is entered', () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const hintText = "Characters a font doesn't support may appear in another font.";
-
-      expect(getField().value).toBe('');
-      expect(screen.queryByText(hintText)).toBeNull();
-      expect(getField()).not.toHaveAttribute('aria-describedby');
-
-      fireEvent.change(getField(), { target: { value: 'Abc' } });
-
-      const hint = screen.getByText(hintText);
-
-      expect(getField()).toHaveAttribute('aria-describedby', hint.id);
-      expect(screen.getByTestId('font-preview-Roboto')).toHaveAttribute('data-preview-text', 'Abc');
-
-      fireEvent.change(getField(), { target: { value: '  ' } });
-      expect(screen.queryByText(hintText)).toBeNull();
-    });
-
-    it('should clear the preview text without changing the filters or the selection', () => {
-      render(<GoogleFontsPanel {...defaultProps} initialPreviewText="Hello" />);
-
-      fireEvent.click(screen.getByTestId('font-preview-Roboto'));
-      fireEvent.change(getField(), { target: { value: '' } });
-
-      expect(screen.getByTestId('font-preview-Roboto')).toHaveAttribute('data-preview-text', '');
-      expect(screen.getByTestId('font-preview-Roboto')).toHaveAttribute('data-selected', 'true');
-      expect(screen.getByTestId('font-preview-Playfair Display')).toBeInTheDocument();
-    });
-
-    it('should keep key presses in the field', () => {
-      const onDocumentKeyDown = jest.fn();
-
-      document.addEventListener('keydown', onDocumentKeyDown);
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      fireEvent.keyDown(getField(), { code: 'Space', key: ' ' });
-      fireEvent.keyDown(getField(), { code: 'Enter', key: 'Enter' });
-
-      expect(onDocumentKeyDown).not.toHaveBeenCalled();
-      expect(screen.getByText('No font selected')).toBeInTheDocument();
-      document.removeEventListener('keydown', onDocumentKeyDown);
-    });
-
-    it('should stay editable while fonts are loading', () => {
-      mockUseGoogleFontData.isLoading = true;
-      render(<GoogleFontsPanel {...defaultProps} initialPreviewText="Hi" />);
-
-      expect(screen.getByTestId('spin')).toBeInTheDocument();
-      expect(getField()).not.toBeDisabled();
-      expect(getField().value).toBe('Hi');
-    });
+  it('does not request fonts for a closed dialog', () => {
+    render(<GoogleFontsPanel {...props} visible={false} />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(mockGetCache).not.toHaveBeenCalled();
   });
 
-  describe('Basic Rendering', () => {
-    it('should render correctly when visible', () => {
-      const { container } = render(<GoogleFontsPanel {...defaultProps} />);
+  it('opens a searchable comparison list with no selection', async () => {
+    const { container } = await renderLoaded();
 
-      expect(screen.getByTestId('draggable-modal')).toBeInTheDocument();
-      expect(screen.getByText('Google Fonts')).toBeInTheDocument();
-      expect(container).toMatchSnapshot();
-    });
-
-    it('should not render when not visible', () => {
-      render(<GoogleFontsPanel {...defaultProps} visible={false} />);
-
-      expect(screen.queryByTestId('draggable-modal')).not.toBeInTheDocument();
-    });
-
-    it('should render header with Google logo and close button', () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      expect(screen.getByText('Google Fonts')).toBeInTheDocument();
-      expect(screen.getByTestId('modal-close')).toBeInTheDocument();
-    });
-
-    it('should render filters section', () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      expect(screen.getByText('Language')).toBeInTheDocument();
-      expect(screen.getByText('Category')).toBeInTheDocument();
-      expect(screen.getByPlaceholderText('Search fonts...')).toBeInTheDocument();
-    });
-
-    it('should render footer with Cancel and Select buttons', () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      expect(screen.getByText('Cancel')).toBeInTheDocument();
-      expect(screen.getByText('Select')).toBeInTheDocument();
-    });
+    expect(screen.getByRole('heading')).toHaveTextContent('Font Manager');
+    expect(screen.getByLabelText('Language')).toBeInTheDocument();
+    expect(screen.getByText('No font selected')).toBeInTheDocument();
+    expect(confirm()).toBeDisabled();
+    expect(container.querySelector('[data-font="Roboto"]')).toMatchSnapshot();
   });
 
-  describe('Loading States', () => {
-    it('should show loading spinner when fonts are loading', () => {
-      mockUseGoogleFontData.isLoading = true;
-      render(<GoogleFontsPanel {...defaultProps} />);
+  it('uses distinct FLUX Go lettering with readable names and hides Chinese styles outside Chinese locales', async () => {
+    const { container } = await renderLoaded();
 
-      expect(screen.getByTestId('spin')).toBeInTheDocument();
-      expect(screen.getByText('Loading...')).toBeInTheDocument();
-    });
+    expect(container.querySelector('[data-group="chinese"]')).toBeNull();
+    await waitFor(() => expect(container.querySelectorAll('[data-group="moods"] svg')).toHaveLength(18));
 
-    it('should fetch fonts when visible and no fonts are loaded', async () => {
-      mockUseGoogleFontData.fonts = [];
-      render(<GoogleFontsPanel {...defaultProps} />);
+    const artwork = (name: string) => screen.getByRole('button', { name }).querySelector('path')?.getAttribute('d');
 
-      await waitFor(() => {
-        expect(mockUseGoogleFontData.fetchGoogleFonts).toHaveBeenCalled();
-      });
-    });
-
-    it('should not fetch fonts when already loaded', () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      expect(mockUseGoogleFontData.fetchGoogleFonts).not.toHaveBeenCalled();
-    });
+    expect(artwork('Cute')).toBeTruthy();
+    expect(artwork('Fancy')).not.toBe(artwork('Cute'));
   });
 
-  describe('Font Filtering', () => {
-    it('should filter fonts by search text', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const searchInput = screen.getByTestId('search-input');
-
-      fireEvent.change(searchInput, { target: { value: 'Open' } });
-
-      expect(screen.getByTestId('font-preview-Open Sans')).toBeInTheDocument();
-      expect(screen.queryByTestId('font-preview-Roboto')).not.toBeInTheDocument();
-    });
-
-    it('should filter fonts by category', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const serifButton = screen.getByText('Serif');
-
-      fireEvent.click(serifButton);
-
-      expect(screen.getByTestId('font-preview-Playfair Display')).toBeInTheDocument();
-      expect(screen.queryByTestId('font-preview-Open Sans')).not.toBeInTheDocument();
-    });
-
-    it('should toggle category selection', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const serifButton = screen.getByText('Serif');
-
-      // Select category
-      fireEvent.click(serifButton);
-      expect(screen.queryByTestId('font-preview-Open Sans')).not.toBeInTheDocument();
-
-      // Deselect category
-      fireEvent.click(serifButton);
-      expect(screen.getByTestId('font-preview-Open Sans')).toBeInTheDocument();
-    });
-
-    it('should filter fonts by language', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const languageOption = screen.getByTestId('select-option-cyrillic');
-
-      fireEvent.click(languageOption);
-
-      expect(screen.getByTestId('font-preview-Roboto')).toBeInTheDocument();
-      expect(screen.getByTestId('font-preview-Playfair Display')).toBeInTheDocument();
-      expect(screen.queryByTestId('font-preview-Open Sans')).not.toBeInTheDocument();
-    });
-
-    it('should filter out color fonts', () => {
-      mockUseGoogleFontData.fonts = [
-        ...mockUseGoogleFontData.fonts,
-        {
-          category: 'display',
-          colorCapabilities: ['COLOR'],
-          family: 'Noto Color Emoji',
-          subsets: ['emoji'],
-          variants: ['400'],
-        },
-      ];
-
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      expect(screen.queryByTestId('font-preview-Noto Color Emoji')).not.toBeInTheDocument();
-    });
-
-    it('should filter out icon fonts', () => {
-      mockUseGoogleFontData.fonts = [
-        ...mockUseGoogleFontData.fonts,
-        {
-          category: 'display',
-          family: 'Material Icons',
-          subsets: ['latin'],
-          variants: ['400'],
-        },
-      ];
-
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      expect(screen.queryByTestId('font-preview-Material Icons')).not.toBeInTheDocument();
-    });
-
-    it('should display regular fonts without filter criteria', () => {
-      mockUseGoogleFontData.fonts = [
-        ...mockUseGoogleFontData.fonts,
-        {
-          category: 'sans-serif',
-          family: 'Sunflower',
-          subsets: ['korean', 'latin'],
-          variants: ['300', '500', '700'],
-        },
-      ];
-
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      expect(screen.queryByTestId('font-preview-Sunflower')).toBeInTheDocument();
-    });
+  it('previews selected text and restores appropriate samples without dropping the selected family', async () => {
+    await renderLoaded('Hello 雷射');
+    expect(preview()).toHaveValue('Hello 雷射');
+    expect(screen.getAllByText('Hello 雷射')).toHaveLength(5);
+    expect(preview()).toHaveAttribute(
+      'aria-describedby',
+      screen.getByText(langEn.google_font_panel.preview_fallback_hint).id,
+    );
+    fireEvent.click(screen.getByText('Roboto'));
+    fireEvent.change(preview(), { target: { value: '' } });
+    expect(preview()).not.toHaveAttribute('aria-describedby');
+    expect(screen.getAllByText('語言之美')).toHaveLength(4);
+    expect(confirm()).toBeEnabled();
   });
 
-  describe('Font Selection', () => {
-    it('should select font when clicked', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
+  it('keeps IME and text shortcuts away from the editor while allowing Escape', async () => {
+    await renderLoaded();
 
-      const fontPreview = screen.getByTestId('font-preview-Open Sans');
+    const onKeyDown = jest.fn();
 
-      fireEvent.click(fontPreview);
+    document.addEventListener('keydown', onKeyDown);
 
-      expect(mockUseGoogleFontData.loadFont).toHaveBeenCalledWith(expect.objectContaining({ family: 'Open Sans' }));
-      expect(screen.getByText('Selected:')).toBeInTheDocument();
-    });
+    try {
+      for (const input of [preview(), search()]) {
+        fireEvent.keyDown(input, { key: ' ' });
+        fireEvent.keyDown(input, { isComposing: true, key: 'Enter' });
+        fireEvent.keyDown(input, { isComposing: true, key: 'Escape' });
+      }
 
-    it('should select font from search dropdown', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const robotoOption = screen.getByTestId('select-option-Roboto');
-
-      fireEvent.click(robotoOption);
-
-      expect(mockUseGoogleFontData.loadFont).toHaveBeenCalledWith(expect.objectContaining({ family: 'Roboto' }));
-    });
-
-    it('should enable Select button when font is selected', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const saveButton = screen.getByText('Select');
-
-      expect(saveButton).toBeDisabled();
-
-      const fontPreview = screen.getByTestId('font-preview-Open Sans');
-
-      fireEvent.click(fontPreview);
-
-      expect(saveButton).not.toBeDisabled();
-    });
-
-    it('should call onFontSelect and onClose when Select is clicked', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      // Select a font
-      const fontPreview = screen.getByTestId('font-preview-Open Sans');
-
-      fireEvent.click(fontPreview);
-
-      // Click Select
-      const saveButton = screen.getByText('Select');
-
-      fireEvent.click(saveButton);
-
-      await waitFor(() => {
-        expect(mockUseGoogleFontData.loadFontForTextEditing).toHaveBeenCalledWith('Open Sans');
-        expect(defaultProps.onFontSelect).toHaveBeenCalledWith('Open Sans');
-        expect(defaultProps.onClose).toHaveBeenCalled();
-      });
-    });
+      expect(onKeyDown).not.toHaveBeenCalled();
+      fireEvent.keyDown(search(), { key: 'Escape' });
+      expect(onKeyDown).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener('keydown', onKeyDown);
+    }
   });
 
-  describe('Modal Controls', () => {
-    it('should call onClose when Cancel button is clicked', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
+  it('keeps the sample editable while loading', async () => {
+    mockGetCache.mockReturnValueOnce(new Promise(() => {}));
 
-      const cancelButton = screen.getByText('Cancel');
+    const { container } = render(<GoogleFontsPanel {...props} initialPreviewText="Hi" />);
 
-      fireEvent.click(cancelButton);
-
-      expect(defaultProps.onClose).toHaveBeenCalled();
-    });
-
-    it('should call onClose when modal close button is clicked', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const closeButton = screen.getByTestId('modal-close');
-
-      fireEvent.click(closeButton);
-
-      expect(defaultProps.onClose).toHaveBeenCalled();
-    });
+    await waitFor(() => expect(container.querySelector('[data-group="moods"] svg')).toBeInTheDocument());
+    expect(preview()).toHaveValue('Hi');
+    expect(preview()).toBeEnabled();
+    expect(confirm()).toBeDisabled();
   });
 
-  describe('Infinite Scrolling', () => {
-    beforeEach(() => {
-      // Create a large list of fonts to test pagination
-      const manyFonts = Array.from({ length: 100 }, (_, i) => ({
-        category: 'sans-serif',
-        family: `Font ${i}`,
-        subsets: ['latin'],
-        variants: ['400'],
-      }));
-
-      mockUseGoogleFontData.fonts = manyFonts;
-    });
-
-    it('should load more fonts on scroll', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const virtualList = screen.getByTestId('virtual-list');
-
-      // Mock scroll properties
-      Object.defineProperty(virtualList, 'scrollTop', { value: 500, writable: true });
-      Object.defineProperty(virtualList, 'clientHeight', { value: 600, writable: true });
-      Object.defineProperty(virtualList, 'scrollHeight', { value: 700, writable: true });
-
-      // Simulate scroll event
-      fireEvent.scroll(virtualList);
-
-      // Should load fonts for preview
-      expect(mockUseGoogleFontData.loadFont).toHaveBeenCalled();
-    });
-
-    it('should handle scroll events on virtual list', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      const virtualList = screen.getByTestId('virtual-list');
-
-      // Mock scroll properties
-      Object.defineProperty(virtualList, 'scrollTop', { value: 500, writable: true });
-      Object.defineProperty(virtualList, 'clientHeight', { value: 600, writable: true });
-      Object.defineProperty(virtualList, 'scrollHeight', { value: 700, writable: true });
-
-      // Simulate scroll event
-      fireEvent.scroll(virtualList);
-
-      // Component should handle scroll without errors
-      expect(virtualList).toBeInTheDocument();
-    });
+  it('searches by Chinese alias or canonical family and preserves preview text on reset', async () => {
+    await renderLoaded('文字');
+    fireEvent.change(search(), { target: { value: '禪圓黑體' } });
+    expect(screen.getByText('Zen Maru Gothic')).toBeInTheDocument();
+    expect(screen.queryByText('Roboto')).toBeNull();
+    fireEvent.change(search(), { target: { value: '  ZEN MARU  ' } });
+    expect(screen.getByText('Zen Maru Gothic')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Zen Maru Gothic'));
+    fireEvent.click(screen.getByRole('button', { name: 'Serif' }));
+    expect(confirm()).toBeDisabled();
+    expect(screen.getByText(langEn.google_font_panel.no_results_message)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Reset filters'));
+    expect(search()).toHaveValue('');
+    expect(preview()).toHaveValue('文字');
+    expect(screen.getByText('Roboto')).toBeInTheDocument();
+    expect(mockGetCache).toHaveBeenCalledTimes(1);
   });
 
-  describe('Empty States', () => {
-    it('should show no fonts message when no fonts are available', () => {
-      mockUseGoogleFontData.fonts = [];
-      render(<GoogleFontsPanel {...defaultProps} />);
+  it('combines language and style, and toggles an active style off', async () => {
+    mockLocale = 'zh-tw';
+    await renderLoaded();
+    fireEvent.mouseDown(screen.getByLabelText('語言'));
+    fireEvent.click(await screen.findByText('繁體中文'));
 
-      expect(
-        screen.getByText(
-          'Google Fonts are currently unavailable. Please check your internet connection or contact your administrator.',
-        ),
-      ).toBeInTheDocument();
-    });
+    expect(screen.queryByText('Roboto')).toBeNull();
+    expect(screen.getByText('Noto Serif TC')).toBeInTheDocument();
 
-    it('should show no search results message when search returns empty', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
+    const rounded = screen.getByRole('button', { name: '圓體' });
 
-      const searchInput = screen.getByTestId('search-input');
-
-      fireEvent.change(searchInput, { target: { value: 'NonexistentFont' } });
-
-      expect(screen.getByText('No fonts found matching your search criteria.')).toBeInTheDocument();
-    });
-
-    it('should show no selection message when no font is selected', () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      expect(screen.getByText('No font selected')).toBeInTheDocument();
-    });
+    fireEvent.click(rounded);
+    expect(rounded).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Huninn')).toBeInTheDocument();
+    expect(screen.getByText('Zen Maru Gothic')).toBeInTheDocument();
+    expect(screen.queryByText('Noto Serif TC')).toBeNull();
+    fireEvent.click(rounded);
+    expect(rounded).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Noto Serif TC')).toBeInTheDocument();
   });
 
-  describe('Search Functionality', () => {
-    it('should clear search when clear button is clicked', async () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
+  it('shows a Chinese title, merged moods and dual names, and applies the canonical family exactly once', async () => {
+    mockLocale = 'zh-tw';
 
-      const searchInput = screen.getByTestId('search-input');
+    const { container } = await renderLoaded();
 
-      fireEvent.change(searchInput, { target: { value: 'Open' } });
-
-      const clearButton = screen.getByTestId('select-clear');
-
-      fireEvent.click(clearButton);
-
-      expect(searchInput).toHaveValue('');
-    });
-
-    it('should show search options based on available fonts', () => {
-      render(<GoogleFontsPanel {...defaultProps} />);
-
-      expect(screen.getByTestId('select-option-Open Sans')).toBeInTheDocument();
-      expect(screen.getByTestId('select-option-Roboto')).toBeInTheDocument();
-      expect(screen.getByTestId('select-option-Playfair Display')).toBeInTheDocument();
-    });
+    await waitFor(() => expect(container.querySelectorAll('[data-group="chinese"] svg')).toHaveLength(4));
+    expect(container.querySelectorAll('[data-group="moods"] svg')).toHaveLength(16);
+    expect(screen.getByRole('heading')).toHaveTextContent('字型管理器');
+    expect(screen.getByText('可愛')).toBeInTheDocument();
+    expect(screen.queryByText('俏皮')).toBeNull();
+    expect(screen.queryByText('興奮')).toBeNull();
+    fireEvent.click(screen.getByText('圓體'));
+    fireEvent.click(screen.getByText('粉圓'));
+    expect(screen.getByText('Huninn').closest('button')).toHaveAttribute('aria-pressed', 'true');
+    expect(props.onFontSelect).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: /^選\s*擇$/ }));
+    await waitFor(() => expect(props.onClose).toHaveBeenCalledTimes(1));
+    expect(mockLoad).toHaveBeenCalledWith('Huninn');
+    expect(props.onFontSelect).toHaveBeenCalledWith('Huninn');
+    expect(props.onFontSelect).toHaveBeenCalledTimes(1);
   });
 
-  describe('Error Handling', () => {
-    it('should handle save errors gracefully', async () => {
-      const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+  it('selects a Beam family without requesting it from Google', async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByText('TW-MOE-Std-Kai'));
+    fireEvent.click(confirm());
+    expect(mockPreview).not.toHaveBeenCalledWith('TW-MOE-Std-Kai');
+    expect(mockLoad).not.toHaveBeenCalled();
+    expect(props.onFontSelect).toHaveBeenCalledWith('TW-MOE-Std-Kai');
+  });
 
-      mockUseGoogleFontData.loadFontForTextEditing.mockRejectedValue(new Error('Network error'));
+  it.each(['Cancel', 'Close'])('closes without applying on %s', async (action) => {
+    await renderLoaded();
+    fireEvent.click(screen.getByText('Huninn'));
+    fireEvent.click(screen.getByText(action));
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+    expect(props.onFontSelect).not.toHaveBeenCalled();
+  });
 
-      render(<GoogleFontsPanel {...defaultProps} />);
+  it('only requests visible previews and jumps to a filtered match outside the initial viewport', async () => {
+    mockGetCache.mockResolvedValueOnce({ items: Array.from({ length: 200 }, (_, i) => makeFont('Face ' + i)) });
+    render(<GoogleFontsPanel {...props} />);
+    await screen.findByText('Face 0');
+    expect(mockPreview.mock.calls.length).toBeLessThan(10);
+    expect(mockPreview).not.toHaveBeenCalledWith('Face 199');
+    fireEvent.change(search(), { target: { value: 'Face 199' } });
+    expect(mockPreview).toHaveBeenCalledWith('Face 199');
+  });
 
-      // Select a font
-      const fontPreview = screen.getByTestId('font-preview-Open Sans');
+  it('does not loop on an empty feed and allows an explicit retry', async () => {
+    mockGetCache.mockResolvedValueOnce({ items: [] });
+    render(<GoogleFontsPanel {...props} />);
+    await screen.findByText(langEn.google_font_panel.unavailable_message);
+    expect(mockGetCache).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('Retry'));
+    await screen.findByText('Roboto');
+    expect(mockGetCache).toHaveBeenCalledTimes(2);
+  });
 
-      fireEvent.click(fontPreview);
+  it('does not fetch or enable selection offline', async () => {
+    mockOnline = false;
 
-      // Click Select
-      const saveButton = screen.getByText('Select');
+    const { container } = render(<GoogleFontsPanel {...props} />);
 
-      fireEvent.click(saveButton);
+    await waitFor(() => expect(container.querySelector('[data-group="moods"] svg')).toBeInTheDocument());
+    expect(screen.getByText(langEn.google_font_panel.no_internet_connection)).toBeInTheDocument();
+    expect(mockGetCache).not.toHaveBeenCalled();
+    expect(confirm()).toBeDisabled();
+  });
 
-      await waitFor(() => {
-        expect(consoleSpy).toHaveBeenCalledWith('Error selecting font:', expect.any(Error));
-      });
+  it('keeps the dialog open and reports selection errors', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
 
-      consoleSpy.mockRestore();
-    });
+    mockLoad.mockRejectedValueOnce(new Error('Offline'));
+
+    try {
+      await renderLoaded();
+      fireEvent.click(screen.getByText('Roboto'));
+      fireEvent.click(confirm());
+      await screen.findByText(langEn.google_font_panel.load_error);
+      expect(props.onClose).not.toHaveBeenCalled();
+      expect(props.onFontSelect).not.toHaveBeenCalled();
+    } finally {
+      error.mockRestore();
+    }
   });
 });

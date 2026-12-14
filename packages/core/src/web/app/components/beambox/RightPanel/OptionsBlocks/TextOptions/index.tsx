@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
-import { ExclamationCircleOutlined } from '@ant-design/icons';
+import { ExclamationCircleOutlined, FontSizeOutlined, RightOutlined } from '@ant-design/icons';
 import type { RefSelectProps } from 'antd';
 import { Button, ConfigProvider, Switch } from 'antd';
 import classNames from 'classnames';
@@ -26,6 +26,7 @@ import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import Select from '@core/app/widgets/AntdSelect';
 import { getCurrentUser } from '@core/helpers/api/flux-id';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
+import { getFontDisplayName, matchesFontName } from '@core/helpers/fonts/fontCatalog';
 import fontHelper from '@core/helpers/fonts/fontHelper';
 import {
   createGoogleFontObject,
@@ -43,6 +44,7 @@ import {
 } from '@core/helpers/fonts/renderTextOptions';
 import { isAllSingleLineFont } from '@core/helpers/fonts/singleLineFont';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
+import { getActiveLang } from '@core/helpers/i18n';
 import { isSingleLineFontDev } from '@core/helpers/is-dev';
 import { updateConfigs } from '@core/helpers/update-configs';
 import useI18n from '@core/helpers/useI18n';
@@ -68,6 +70,27 @@ import styles from './index.module.scss';
 import { getGoogleFontsPreviewText } from './utils/getGoogleFontsPreviewText';
 
 const eventEmitter = eventEmitterFactory.createEventEmitter('font');
+
+const MORE_FONTS = 'more-google-fonts';
+
+// Localize the inspector without changing the cached labels used by other tools.
+// A web specimen may be in a different language. Keep it only when its title matches.
+const localizeOption = (option: FontOption, locale: string): FontOption => {
+  const family = option.family ?? option.value;
+  const name = getFontDisplayName(family, locale);
+
+  if (!name || name === family) return option;
+
+  return {
+    ...option,
+    label: (
+      <div className={styles.localized} title={family}>
+        <div className={styles.alias}>{FontFuncs.fontNameMap.get(family) === name ? option.label : name}</div>
+        <span className={styles.familyName}>{family}</span>
+      </div>
+    ),
+  };
+};
 
 const isLocalFont = (font: GeneralFont) => 'path' in font;
 
@@ -113,8 +136,10 @@ const defaultTextConfigs: TextConfig = {
 
 const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textElements }: Props) => {
   const lang = useI18n();
+  const locale = getActiveLang();
   const langOptionPanel = lang.beambox.right_panel.object_panel.option_panel;
   const isMobile = useIsMobile();
+  const moreFontsRef = useRef<HTMLButtonElement>(null);
   const fontFamilySelectRef = useRef<RefSelectProps>(null);
   const fontHistory = useStorageStore((state) => state['font-history']);
   const [fontFamilies, setFontFamilies] = useState<string[]>(() => FontFuncs.requestAvailableFontFamilies());
@@ -213,15 +238,17 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
     }
   }, [fontHistory]);
 
+  const options = useMemo(
+    () => getFontFamilyOptions(fontFamilies).map((option) => localizeOption(option, locale)),
+    [fontFamilies, locale],
+  );
   const historyFontFamilies = useMemo(() => {
     const allFontFamilies = new Set(fontFamilies.map((f) => f.toLowerCase()));
 
-    return fontHistory
-      .map((family) => {
-        return renderTextOptions(family, allFontFamilies.has(family.toLowerCase()));
-      })
-      .filter(Boolean);
-  }, [fontHistory, fontFamilies]);
+    return fontHistory.map((family) =>
+      localizeOption(renderTextOptions(family, allFontFamilies.has(family.toLowerCase())), locale),
+    );
+  }, [fontHistory, fontFamilies, locale]);
 
   useEffect(() => {
     const handler = () => setFontFamilies(FontFuncs.requestAvailableFontFamilies());
@@ -349,8 +376,8 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
   }, [elem, textElements, fontFamilies, configs.id.value, fontHistory]);
 
   const handleFontFamilyChange = async (newFamily: string, option: FontOption) => {
-    if (newFamily === 'more-google-fonts') {
-      openGoogleFontsPanel();
+    if (newFamily === MORE_FONTS) {
+      openFontManager();
 
       return;
     }
@@ -462,14 +489,20 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
     return <TextContentBlock onSourceChange={onSourceChange} textElement={textElements[0]} />;
   };
 
-  const openGoogleFontsPanel = (): void => {
+  const openFontManager = (): void => {
     dialogCaller.showGoogleFontsPanel(handleGoogleFontSelect, getGoogleFontsPreviewText(textElements), () =>
       fontFamilySelectRef.current?.focus(),
     );
   };
 
   const renderFontFamilyBlock = (): ReactNode => {
-    const options = getFontFamilyOptions(fontFamilies);
+    const moreFonts = (
+      <span className={styles.moreFonts}>
+        <FontSizeOutlined aria-hidden />
+        {lang.google_font_panel.more_google_fonts}
+        <RightOutlined aria-hidden />
+      </span>
+    );
 
     if (isMobile) {
       return (
@@ -477,57 +510,72 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
           id="font_family"
           label={langOptionPanel.font_family}
           onChange={handleFontFamilyChange}
-          options={
-            historyFontFamilies.length > 0
+          options={[
+            ...(historyFontFamilies.length > 0
               ? [
-                  { label: langOptionPanel.recently_used, type: 'group' },
+                  { label: langOptionPanel.recently_used, type: 'group' as const },
                   ...historyFontFamilies,
-                  { type: 'divider' },
-                  ...options,
+                  { type: 'divider' as const },
                 ]
-              : options
-          }
+              : []),
+            ...options,
+            { label: moreFonts, value: MORE_FONTS },
+          ]}
           selected={
-            fontFamily.hasMultiValue ? { label: '-', value: '' } : { label: fontFamily.value, value: fontFamily.value }
+            fontFamily.hasMultiValue
+              ? { label: '-', value: '' }
+              : { label: getFontDisplayName(fontFamily.value, locale) ?? fontFamily.value, value: fontFamily.value }
           }
         />
       );
     }
-
-    const isOnlyOneOption = options.length === 1;
 
     return (
       <Select
         aria-describedby={missingChars ? missingCharsNoteId : undefined}
         aria-label={langOptionPanel.font_family}
         className={styles['font-family']}
-        disabled={isOnlyOneOption}
         dropdownRender={(menu) => (
           <>
             {menu}
-            <div className={styles['google-fonts-separator']}>
-              <div
-                className={styles['google-fonts-button']}
-                onClick={openGoogleFontsPanel}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    openGoogleFontsPanel();
-                  }
+            <div className={styles.fontManagerFooter}>
+              <button
+                aria-haspopup="dialog"
+                onClick={openFontManager}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') event.stopPropagation();
                 }}
-                role="button"
-                tabIndex={0}
+                ref={moreFontsRef}
+                type="button"
               >
-                {lang.google_font_panel.more_google_fonts}
-              </div>
+                {moreFonts}
+              </button>
             </div>
           </>
         )}
-        filterOption={fontFamilySelectFilterOption}
+        filterOption={(input, option) => {
+          const family = option?.family ?? option?.value;
+
+          return (
+            fontFamilySelectFilterOption(input, option) ||
+            (typeof family === 'string' && matchesFontName(family, input))
+          );
+        }}
         listHeight={256}
         onChange={(value, option) => handleFontFamilyChange(value, option as FontOption)}
-        onKeyDown={(e) => e.stopPropagation()}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+
+          if (
+            event.key === 'Tab' &&
+            !event.shiftKey &&
+            (event.target as HTMLElement).getAttribute('aria-expanded') === 'true' &&
+            moreFontsRef.current
+          ) {
+            event.preventDefault();
+            moreFontsRef.current.focus();
+          }
+        }}
         options={
           historyFontFamilies.length > 0
             ? [

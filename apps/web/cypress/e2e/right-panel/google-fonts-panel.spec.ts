@@ -30,11 +30,10 @@ describe('google fonts panel', () => {
 
   const fontSelect = () => cy.get('.ant-select[title="Font"]');
 
-  // Card selector: FontPreview renders each font as <div data-font="<family>">.
+  // Card selector: FontPreview renders each font as <button data-font="<family>">.
   const fontCard = (family: string) => cy.get(`.ant-modal [data-font="${family}"]`);
-  // The sidebar search is an Antd Select; typing drives the panel's searchText via onSearch.
-  const searchInput = () => cy.get('.ant-modal').find('.ant-select-selection-search-input').first();
-  const categoryChip = (label: string) => cy.get('.ant-modal button').contains(label);
+  const searchInput = () => cy.get('#font-manager-search');
+  const categoryChip = (label: string) => cy.contains('.ant-modal aside button', label);
   const saveButton = () => cy.get('.ant-modal .ant-btn-primary');
   const cancelButton = () => cy.get('.ant-modal .ant-btn').contains('Cancel');
 
@@ -43,20 +42,20 @@ describe('google fonts panel', () => {
     cy.get('svg#svgcontent').realClick({ x: 100, y: 100 });
     cy.get('#svg_1').should('exist');
     cy.inputText('GOOGLE FONTS');
-    cy.getElementTitle().should('have.text', 'Layer 1 > Text');
+    cy.getElementTitle().invoke('text').should('match', /^Layer 1\s*>\s*Text$/);
     cy.showPanel('objects');
     cy.get('div#object-panel').should('exist');
   }
 
-  // Opens the Font dropdown and clicks the "More Google Fonts..." button rendered inside the
+  // Opens the Font dropdown and clicks the "More fonts" button rendered inside the
   // dropdown's dropdownRender, then waits for the stubbed metadata to populate the list.
   function openGoogleFontsPanel() {
     fontSelect().click();
     cy.get('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').should('exist');
-    cy.contains('More Google Fonts').click({ force: true });
+    cy.contains('.ant-select-dropdown button', 'More fonts').click();
 
     // Panel (DraggableModal) is open and the stubbed list has resolved into font cards.
-    cy.get('.ant-modal').should('be.visible');
+    cy.contains('.ant-modal-content', 'Font Manager').should('be.visible');
     cy.wait('@googleFontsList');
     fontCard('Alpha Sans').should('exist');
     fontCard('Beta Serif').should('exist');
@@ -85,8 +84,7 @@ describe('google fonts panel', () => {
   });
 
   it('filters the list by the Language dropdown', () => {
-    // "Gamma Sans" is the only fixture font with the japanese subset.
-    cy.get('.ant-modal').find('.ant-select').eq(1).click();
+    cy.get('#font-manager-language').closest('.ant-select').click();
 
     cy.get('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option')
       .contains('Japanese')
@@ -96,6 +94,22 @@ describe('google fonts panel', () => {
     fontCard('Alpha Sans').should('not.exist');
     fontCard('Beta Serif').should('not.exist');
     fontCard('Delta Mono').should('not.exist');
+  });
+
+  it('finds a reviewed family by Chinese name even when its API subset only lists Japanese and Latin', () => {
+    cy.get('#google-fonts-preview-text').should('have.value', 'GOOGLE FONTS');
+    cy.get('#font-manager-language').closest('.ant-select').click();
+    cy.contains('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option', 'Chinese Traditional')
+      .click();
+    searchInput().type('手寫楷體');
+    fontCard('Klee One').should('be.visible');
+    fontCard('Gamma Sans').should('not.exist');
+    searchInput().clear().type('Klee One');
+    fontCard('Klee One').click().should('have.attr', 'aria-pressed', 'true');
+    cy.contains('.ant-modal button', 'Reset filters').click();
+    cy.get('#google-fonts-preview-text').should('have.value', 'GOOGLE FONTS');
+    saveButton().should('be.disabled');
+    fontCard('Alpha Sans').should('exist');
   });
 
   it('filters the list by Category', () => {

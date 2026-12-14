@@ -26,7 +26,7 @@ describe('search font', () => {
     // Wait for text element to be created
     cy.get('#svg_1').should('exist');
     cy.inputText('SEARCH FONT');
-    cy.getElementTitle().should('have.text', 'Layer 1 > Text');
+    cy.getElementTitle().invoke('text').should('match', /^Layer 1\s*>\s*Text$/);
     cy.showPanel('objects');
     cy.get('div#object-panel').should('exist');
   }

@@ -541,11 +541,7 @@ export default {
           popDialogById(id);
           onClosed?.();
         }}
-        onFontSelect={(fontFamily: string) => {
-          onFontSelect(fontFamily);
-          popDialogById(id);
-          onClosed?.();
-        }}
+        onFontSelect={onFontSelect}
         visible={true}
       />,
     );

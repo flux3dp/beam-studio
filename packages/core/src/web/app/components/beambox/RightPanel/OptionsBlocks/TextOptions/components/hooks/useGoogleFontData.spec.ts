@@ -14,6 +14,10 @@ jest.mock('@core/app/stores/googleFontStore', () => ({
 }));
 jest.mock('@core/helpers/fonts/googleFontsApiCache', () => ({ googleFontsApiCache: { getCache: jest.fn() } }));
 
+jest.mock('@core/helpers/i18n', () => ({ getActiveLang: () => 'en' }));
+jest.mock('@core/helpers/fonts/webFonts', () => ({ getAvailableFonts: () => [] }));
+jest.mock('@core/helpers/fonts/webFontCatalog', () => ({ onCatalogUpdate: jest.fn() }));
+
 import { useGoogleFontData } from './useGoogleFontData';
 
 describe('useGoogleFontData categoryOptions', () => {

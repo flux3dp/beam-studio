@@ -1,637 +1,515 @@
-@use '@core/styles/mixins' as mixins;
-@use '@core/styles/variables' as variables;
+@use 'sass:map';
+@use '@core/styles/tokens' as tokens;
+
+@function tone($role) {
+  @return var(--bs-#{$role}, map.get(tokens.$light-roles, $role));
+}
 
 .modal {
-  .ant-modal-content {
+  color: tone(text);
+
+  :global(.ant-modal-content) {
     padding: 0;
-    border-radius: 8px;
+    overflow: hidden;
+    background: tone(surface-raised);
+  }
+
+  :global(.ant-modal-header) {
+    margin: 0;
+    background: none;
+    border-bottom: 1px solid tone(divider);
+  }
+
+  :global(.ant-modal-body) {
+    display: flex;
+    flex-direction: column;
+    height: min(664px, calc(100dvh - 144px));
+    min-height: 0;
   }
 }
 
-// Header
-.header {
+.title {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 16px 24px;
-  border-bottom: 1px solid #e8eaed;
-  background: #fff;
-
-  .title {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    .googleLogo {
-      width: 32px;
-      height: 32px;
-      // background: linear-gradient(90deg, #4285f4 0%, #ea4335 25%, #fbbc05 50%, #34a853 75%);
-      // border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 32px;
-      color: black;
-    }
-
-    .titleText {
-      font-size: 22px;
-      font-weight: 400;
-      color: #5f6368;
-      font-family: 'Product Sans', Arial, sans-serif;
-    }
-  }
-
-  .closeButton {
-    border: none;
-    box-shadow: none;
-    color: #5f6368;
-    border-radius: 50%;
-    width: 40px;
-    height: 40px;
-
-    &:hover {
-      background-color: #f1f3f4;
-    }
-  }
+  gap: 10px;
+  padding: 18px 54px 18px 22px;
+  color: tone(text);
+  font-size: 18px;
+  font-weight: 600;
 }
 
-// Main Content Layout
 .mainContent {
   display: flex;
-  min-height: 400px;
-  // Account for header (68px) + footer (68px) + topbar (40px) + margins (64px)
-  @include mixins.viewport-size(100, 240px, max-height);
-  height: 500px; // Preferred height
+  min-height: 246px;
+  flex: 1;
 }
 
-// Sidebar
 .sidebar {
-  width: 280px;
-  min-width: 200px;
-  max-width: 280px;
-  background: #fff;
-  border-right: 1px solid #e8eaed;
-  padding: 24px;
+  width: 258px;
+  padding: 18px;
   overflow-y: auto;
-  flex-shrink: 1; // Allow sidebar to shrink proportionally
+  background: tone(surface-panel);
+  border-right: 1px solid tone(divider);
+}
 
-  .searchSection {
-    margin-bottom: 32px;
+.filterSection,
+.compactFilter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
 
-    .searchInput {
-      width: 100%;
-    }
+.compactFilter {
+  display: none;
+}
+
+.filterLabel {
+  margin-bottom: 8px;
+  color: tone(text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.categoryGroup {
+  margin-top: 18px;
+}
+
+.categoryChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sidebar[data-locale^='zh'] {
+  .categoryChips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .filterSection {
-    margin-bottom: 32px;
+  .categoryChip {
+    padding-inline: 2px;
+  }
 
-    .filterHeader {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 16px;
+  [data-group='moods'] .categoryChips {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 
-      .filterIcon {
-        font-size: 18px;
-      }
-
-      .filterLabel {
-        font-size: 16px;
-        font-weight: 500;
-        color: #3c4043;
-      }
-    }
-
-    .languageSelect {
-      width: 100%;
-
-      .ant-select-selector {
-        border-radius: 4px;
-        border: 1px solid #dadce0;
-        padding: 8px 12px;
-
-        &:hover {
-          border-color: #1a73e8;
-        }
-      }
-
-      &.ant-select-focused .ant-select-selector {
-        border-color: #1a73e8;
-        box-shadow: 0 0 0 1px #1a73e8;
-      }
-    }
-
+  [data-group='type'] {
     .categoryChips {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    .categoryChip {
+      grid-column: span 2;
+
+      &:nth-child(-n + 2) {
+        grid-column: span 3;
+      }
     }
   }
 }
 
-// Category Chip Styles (outside sidebar since they're button elements)
 .categoryChip {
-  background: #fff;
-  border: 1px solid #dadce0;
-  border-radius: 16px;
-  padding: 8px 16px;
-  font-size: 14px;
-  color: #3c4043;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid tone(control-border-raised);
+  border-radius: 6px;
+  color: tone(text);
+  font-size: 13px;
+  line-height: 20px;
+  font-family: inherit;
+  background: tone(surface-raised);
   cursor: pointer;
-  transition: all 0.2s ease;
-  font-weight: 400;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 
-  &:hover {
-    border-color: #1a73e8;
-    background: #f8f9fa;
+  &:hover:enabled:not([aria-pressed='true']) {
+    border-color: tone(control-border);
   }
 
-  &.active {
-    background: #1a73e8;
-    border-color: #1a73e8;
-    color: #fff;
-    font-weight: 500;
+  &[aria-pressed='true'] {
+    border-color: tone(action);
+    background: tone(surface-selected);
+    color: tone(action);
+    font-weight: 600;
+  }
+
+  &:disabled {
+    color: tone(text-disabled);
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid tone(focus);
+    outline-offset: 1px;
   }
 }
 
-// Font Preview Area
 .fontPreviewArea {
-  flex: 1 1 auto;
-  min-width: 300px; // Ensure minimum usable width for font previews
-  background: #fff;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
 
-  // Aligned with the card content: card padding 24px + 4px selection border
-  .previewTextField {
-    flex: none;
-    padding: 16px 24px 8px 28px;
+.toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  padding: 18px 22px 0;
+}
 
-    .previewTextLabel {
-      display: block;
-      margin-bottom: 4px;
-      color: #3c4043;
-      font-size: 14px;
-    }
+.searchInput,
+.languageSelect {
+  width: 100%;
+}
 
-    .previewTextHint {
-      margin-top: 4px;
-      color: #5f6368;
-      font-size: 12px;
-    }
-  }
+.previewTextField {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 
-  .loading,
-  .offlineState,
-  .emptyState {
-    flex: 1 1 auto;
-  }
-
-  .loading {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-  }
-
-  .offlineState {
-    padding: 40px;
-    text-align: center;
-
-    .offlineTitle {
-      color: #8c8c8c;
-      margin-bottom: 8px;
-    }
-
-    .offlineMessage {
-      display: block;
-      margin-bottom: 16px;
-    }
-  }
-
-  .emptyState {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-    padding: 40px 20px;
-    text-align: center;
-
-    .ant-typography {
-      font-size: 16px;
-      line-height: 1.5;
-      color: #5f6368;
-    }
-  }
-
-  .fontList {
-    display: flex;
-    flex-direction: column;
-    gap: 0;
-  }
-
-  // Takes the height left under the preview text field; the list is sized to it
-  .virtualListContainer {
-    position: relative;
-    flex: 1 1 0;
-    min-height: 0;
-    overflow: hidden;
-  }
-
-  .virtualList {
-    :global(.rc-virtual-list-scrollbar-vertical) {
-      width: 8px;
-    }
-
-    :global(.rc-virtual-list-scrollbar-thumb-vertical) {
-      background: rgba(0, 0, 0, 0.2);
-    }
-  }
-
-  .loadingOverlay {
-    background: rgba(255, 255, 255, 0.9);
-    border-radius: 4px;
-    bottom: 10px;
-    left: 50%;
-    padding: 16px;
-    position: absolute;
-    text-align: center;
-    transform: translateX(-50%);
-
-    .loadingText {
-      margin-left: 8px;
-    }
+  label {
+    white-space: nowrap;
+    font-size: 13px;
+    color: tone(text-secondary);
   }
 }
 
-// Font Cards
+.summary {
+  padding: 8px 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  font-size: 12px;
+  color: tone(text-secondary);
+  border-bottom: 1px solid tone(divider);
+
+  button {
+    margin-left: auto;
+    font-size: inherit;
+    padding-inline: 0;
+  }
+}
+
+.count {
+  flex-shrink: 0;
+
+  strong {
+    color: tone(text);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.hint {
+  line-height: 16px;
+}
+
+.virtualListContainer {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  min-height: 100%;
+  color: tone(text-secondary);
+  text-align: center;
+}
+
 .fontCard {
-  background: #fff;
-  padding: 24px;
-  border-bottom: 1px solid #f1f3f4;
-  transition: all 0.2s ease;
+  width: 100%;
+  height: 108px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 12px 22px;
+  gap: 5px;
+  border: none;
+  border-bottom: 1px solid tone(control-border-raised);
+  text-align: left;
+  background: tone(surface-raised);
+  color: tone(text);
+  font-family: inherit;
   cursor: pointer;
-  border-left: 4px solid transparent;
 
-  &:hover {
-    background: #f8f9fa;
-    border-left-color: #e8eaed;
+  &:hover:enabled:not([aria-pressed='true']) {
+    background: tone(surface-hover);
   }
 
-  &:focus {
-    outline: 2px solid #1a73e8;
-    outline-offset: -2px;
+  &[aria-pressed='true'] {
+    box-shadow: inset 3px 0 tone(action);
+    background: tone(surface-selected);
   }
 
-  &.selected {
-    background: variables.$light-blue;
-    border-left-color: variables.$primary-blue;
-  }
-
-  .fontHeader {
-    margin-bottom: 16px;
-
-    .fontTitle {
-      .fontName {
-        font-size: 18px;
-        font-weight: 400;
-        color: #3c4043;
-        display: block;
-        margin-bottom: 4px;
-        line-height: 1.2;
-      }
-
-      .fontMeta {
-        font-size: 14px;
-        color: #5f6368;
-        font-weight: 400;
-      }
-    }
-  }
-
-  .fontSample {
-    .sampleText {
-      font-family: var(--preview-font-family, sans-serif);
-      font-size: 24px;
-      font-weight: 400;
-      line-height: 1.2;
-      color: #3c4043;
-      word-break: break-word;
-      white-space: nowrap;
-      min-height: 40px;
-      display: flex;
-      align-items: center;
-      margin: 0;
-      overflow: hidden;
-
-      // One line: long custom preview text ends with an ellipsis
-      .sampleTextContent {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-    }
+  &:focus-visible {
+    outline: 2px solid tone(focus);
+    outline-offset: -3px;
   }
 }
 
-// Footer
+.fontHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  font-size: 12px;
+  line-height: 21px;
+  color: tone(text-secondary);
+}
+
+.fontName,
+.family,
+.fontMeta,
+.sampleText,
+.selection {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fontName {
+  font-size: 14px;
+  font-weight: 600;
+  color: tone(text);
+}
+
+.fontMeta {
+  margin-left: auto;
+  flex-shrink: 0;
+  max-width: 42%;
+}
+
+.check {
+  color: tone(action);
+  font-size: 16px;
+}
+
+.sampleText {
+  display: block;
+  width: 100%;
+  font-size: 32px;
+  line-height: 54px;
+  text-align: start;
+}
+
 .footer {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 16px 24px;
-  border-top: 1px solid #e8eaed;
-  background: #fff;
-  min-height: 68px;
+  padding: 14px 22px;
+  border-top: 1px solid tone(divider);
+  gap: 10px;
 
-  .selectedFontInfo {
-    flex: 1;
-    margin-right: 16px;
-
-    .selectedFontDisplay {
-      display: flex;
-      align-items: center;
-      height: 44px;
-
-      .selectedText {
-        font-size: 14px;
-        color: #5f6368;
-        line-height: 1.2;
-
-        .selectedFontName {
-          color: #3c4043;
-          font-weight: 500;
-        }
-      }
-    }
-
-    .noSelectionDisplay {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      height: 44px;
-      justify-content: center;
-
-      .noSelectionText {
-        font-size: 14px;
-        color: #9aa0a6;
-        font-style: italic;
-      }
-    }
-  }
-
-  .footerButtons {
-    display: flex;
-    gap: 12px;
-    flex-shrink: 0;
-
-    .ant-btn {
-      height: 36px;
-      padding: 0 24px;
-      font-size: 14px;
-      font-weight: 500;
-      border-radius: 4px;
-      border: 1px solid #dadce0;
-      color: #3c4043;
-
-      &:hover {
-        border-color: #1a73e8;
-        color: #1a73e8;
-      }
-    }
-
-    .ant-btn-primary {
-      background: #1a73e8;
-      border-color: #1a73e8;
-      color: #fff;
-
-      &:hover:not(:disabled) {
-        background: #1557b0;
-        border-color: #1557b0;
-      }
-
-      &:disabled {
-        background: #f9f9f9;
-        border-color: #f9f9f9;
-        color: #9aa0a6;
-      }
-    }
+  button {
+    min-width: 80px;
   }
 }
 
-// Responsive design
-// Tablet and small desktop (769-1024px)
-@media (max-width: 1024px) and (min-width: 769px) {
-  .mainContent {
-    min-height: 400px;
-    @include mixins.viewport-size(100, 240px, max-height);
-    height: 500px;
-  }
+.selection,
+.error {
+  font-size: 13px;
+  color: tone(text-secondary);
+  margin-right: auto;
 
-  .sidebar {
-    width: 220px;
-    min-width: 180px;
-    max-width: 220px;
-    padding: 16px;
-
-    .searchSection {
-      margin-bottom: 24px;
-    }
-
-    .filterSection {
-      margin-bottom: 24px;
-
-      .categoryChips {
-        gap: 6px;
-      }
-    }
-  }
-
-  .fontPreviewArea {
-    min-width: 250px;
-
-    .fontCard {
-      padding: 20px;
-    }
+  strong {
+    color: tone(text);
   }
 }
 
-// Mobile and very small screens (≤768px)
-@media (max-width: 768px) {
-  .mainContent {
-    flex-direction: column;
-    min-height: 300px;
-    @include mixins.viewport-size(100, 200px, max-height);
-    height: auto;
+.error {
+  color: tone(danger);
+}
+
+@media (max-width: 850px) {
+  .sidebar {
+    width: 240px;
+    padding: 14px;
   }
 
-  .sidebar {
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .summary {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .hint {
+    order: 1;
     width: 100%;
-    border-right: none;
-    border-bottom: 1px solid #e8eaed;
-    padding: 16px;
-
-    .filterSection {
-      margin-bottom: 16px;
-
-      .categoryChips {
-        gap: 6px;
-        grid-template-columns: 1fr 1fr; // Maintain 2 columns on mobile
-
-        .categoryChip {
-          padding: 6px 12px;
-          font-size: 13px;
-        }
-      }
-    }
-  }
-
-  .fontPreviewArea {
-    min-height: 300px;
-    flex: 1;
-
-    .fontList {
-      padding: 16px;
-    }
-
-    .virtualListContainer {
-      flex: none;
-      height: auto;
-    }
-  }
-
-  .fontCard {
-    padding: 16px;
-
-    .fontSample .sampleText {
-      font-size: 28px;
-    }
-  }
-
-  .footer {
-    flex-direction: column;
-    gap: 12px;
-    padding: 12px 16px;
-    min-height: auto;
-
-    .selectedFontInfo {
-      margin-right: 0;
-      width: 100%;
-
-      .selectedFontDisplay {
-        justify-content: center;
-
-        .selectedText {
-          font-size: 13px;
-        }
-      }
-
-      .noSelectionDisplay {
-        justify-content: center;
-        height: auto;
-
-        .noSelectionText {
-          font-size: 13px;
-        }
-      }
-    }
-
-    .footerButtons {
-      width: 100%;
-      justify-content: space-between;
-    }
   }
 }
 
-// Small horizontal layout (601-768px) - override mobile for slightly larger screens
-@media (max-width: 768px) and (min-width: 601px) {
+@media (max-width: 680px) {
   .mainContent {
-    flex-direction: row !important; // Keep horizontal layout
-    min-height: 350px;
+    flex-direction: column;
+    min-height: 330px;
+  }
+
+  .title,
+  .sidebar,
+  .toolbar,
+  .fontCard,
+  .summary,
+  .footer {
+    padding-inline: 14px;
   }
 
   .sidebar {
-    width: 180px !important;
-    min-width: 160px !important;
-    max-width: 180px !important;
-    padding: 12px !important;
-    border-right: 1px solid #e8eaed !important;
-    border-bottom: none !important;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: auto;
+    padding-block: 10px;
+    border: none;
+    border-bottom: 1px solid tone(divider);
+  }
 
-    .searchSection {
-      margin-bottom: 20px;
-    }
+  .compactFilter {
+    display: grid;
+  }
 
-    .filterSection {
-      margin-bottom: 16px;
+  .categoryGroup,
+  .fontMeta {
+    display: none;
+  }
 
-      .categoryChips {
-        grid-template-columns: 1fr !important; // Single column for categories
-        gap: 4px;
-      }
-
-      .categoryChip {
-        padding: 6px 12px;
-        font-size: 13px;
-      }
-    }
+  .toolbar {
+    padding-top: 10px;
   }
 
   .fontPreviewArea {
-    min-width: 240px !important;
-    height: auto !important;
-    flex: 1 !important;
+    min-height: 0;
   }
 
-  // Reset footer to horizontal layout (override mobile vertical layout)
-  .footer {
-    flex-direction: row !important;
-    justify-content: space-between !important;
-    align-items: center !important;
-    padding: 12px 16px !important;
-    min-height: 60px !important;
+  .footer button {
+    min-width: 0;
+  }
+}
 
-    .selectedFontInfo {
-      margin-right: 12px !important;
-      width: auto !important;
-      flex: 1 !important;
+// Size the original specimens inside the filter's hit target. Keep the localized
+// text in the accessibility tree even when a matching outline is available.
+.headingArt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 20px;
+  vertical-align: middle;
 
-      .selectedFontDisplay {
-        justify-content: flex-start !important;
-        height: auto !important;
+  svg {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: 17px;
+    pointer-events: none;
+  }
+}
 
-        .selectedText {
-          font-size: 13px;
-        }
-      }
+.headingText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
-      .noSelectionDisplay {
-        justify-content: flex-start !important;
-        height: auto !important;
+.sidebar[data-locale^='zh'] .headingArt svg {
+  height: 16px;
+}
 
-        .noSelectionText {
-          font-size: 13px;
-        }
-      }
-    }
+.sidebar[data-locale^='en'] [data-group='moods'] {
+  .headingArt[data-style-label='sophisticated'] svg {
+    height: 20px;
+  }
 
-    .footerButtons {
-      width: auto !important;
-      flex-shrink: 0 !important;
-      display: flex !important;
-      gap: 8px !important;
+  // The extra-wide Rubik Mono One specimen would scale down to just 8px in the grid.
+  .headingArt[data-style-label='innovative'] svg {
+    height: 13px;
+  }
 
-      button {
-        min-width: 70px;
-      }
-    }
+  .categoryChips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .categoryChip {
+    min-width: 0;
+    padding: 5px 4px;
+  }
+}
+
+// Native labels for languages without a matching FLUX Go specimen.
+.nativeLabel {
+  &[data-style-label='ming'],
+  &[data-style-label='calm'],
+  &[data-style-label='vintage'],
+  &[data-style-label='artistic'],
+  &[data-style-label='sophisticated'] {
+    font-family: Georgia, 'Songti SC', serif;
+  }
+
+  &[data-style-label='fancy'],
+  &[data-style-label='cute'],
+  &[data-style-label='playful'],
+  &[data-style-label='childlike'],
+  &[data-style-label='calligraphy'] {
+    font-family: 'Kaiti SC', KaiTi, 'Chalkboard SE', 'Comic Sans MS', cursive;
+  }
+
+  &[data-style-label='loud'],
+  &[data-style-label='rugged'],
+  &[data-style-label='excited'],
+  &[data-style-label='active'] {
+    font-weight: 800;
+  }
+
+  &[data-style-label='active'],
+  &[data-style-label='sophisticated'],
+  &[data-style-label='happy'] {
+    font-style: italic;
+  }
+
+  &[data-style-label='futuristic'],
+  &[data-style-label='innovative'] {
+    font-family: ui-monospace, monospace;
+  }
+}
+
+.previewStatus {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 54px;
+  color: tone(text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.spinner {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  border: 2px solid tone(control-border-raised);
+  border-top-color: tone(action);
+  border-right-color: tone(action);
+  border-radius: 50%;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: previewSpin 850ms linear infinite;
+  }
+}
+
+@keyframes previewSpin {
+  to {
+    transform: rotate(1turn);
   }
 }

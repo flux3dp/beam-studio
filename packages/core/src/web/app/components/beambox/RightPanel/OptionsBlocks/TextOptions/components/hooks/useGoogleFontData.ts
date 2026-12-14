@@ -1,115 +1,137 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useGoogleFontStore } from '@core/app/stores/googleFontStore';
-import {
-  type GoogleFontItem as CachedGoogleFontItem,
-  googleFontsApiCache,
-} from '@core/helpers/fonts/googleFontsApiCache';
+import { type CatalogFont, getFontCatalog, TRADITIONAL } from '@core/helpers/fonts/fontCatalog';
+import { type GoogleFontItem, googleFontsApiCache } from '@core/helpers/fonts/googleFontsApiCache';
+import { onCatalogUpdate } from '@core/helpers/fonts/webFontCatalog';
+import webFonts from '@core/helpers/fonts/webFonts';
+import { getActiveLang } from '@core/helpers/i18n';
 import useI18n from '@core/helpers/useI18n';
 
-interface UseGoogleFontDataReturn {
-  categoryOptions: Array<{ label: string; value: string }>;
-  fetchGoogleFonts: () => Promise<void>;
-  fonts: CachedGoogleFontItem[];
-  isLoading: boolean;
-  languageOptions: Array<{ label: string; value: string }>;
-  loadFont: (font: CachedGoogleFontItem) => Promise<void>;
-  loadFontForTextEditing: (fontFamily: string) => Promise<void>;
-}
-
 const CATEGORIES = ['serif', 'sans-serif', 'display', 'handwriting', 'monospace'] as const;
+const CJK = [TRADITIONAL, 'chinese-simplified', 'chinese-hongkong', 'japanese', 'korean'];
 
-/**
- * Custom hook for managing Google Font data and font loading
- * Handles API fetching, font CSS loading, and option generation
- */
-export const useGoogleFontData = (): UseGoogleFontDataReturn => {
-  const [fonts, setFonts] = useState(Array.of<CachedGoogleFontItem>());
-  const [isLoading, setIsLoading] = useState(false);
+const languageOptionsFor = (fonts: CatalogFont[], locale: string) => {
+  const labels: Record<string, string> = {
+    'chinese-hongkong': 'Chinese (Hong Kong)',
+    'chinese-simplified': 'Chinese Simplified',
+    [TRADITIONAL]: 'Chinese Traditional',
+  };
+
+  if (locale.startsWith('zh')) {
+    Object.assign(labels, {
+      'chinese-hongkong': locale === 'zh-cn' ? '中文（香港）' : '香港中文',
+      'chinese-simplified': '简体中文',
+      japanese: '日本語',
+      korean: '한국어',
+      latin: '拉丁字母',
+      [TRADITIONAL]: '繁體中文',
+    });
+  }
+
+  const subsets = new Set(fonts.flatMap((font) => font.subsets));
+  const ordered = [
+    ...CJK.filter((key) => subsets.has(key)),
+    ...[...subsets].filter((key) => !CJK.includes(key)).sort(),
+  ];
+
+  return ordered.map((value) => ({
+    label:
+      labels[value] ??
+      value
+        .replace(/-ext$/, '-extended')
+        .split('-')
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' '),
+    value,
+  }));
+};
+
+export const useGoogleFontData = () => {
+  const [items, setItems] = useState<GoogleFontItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [beamFonts, setBeamFonts] = useState(() => webFonts.getAvailableFonts(getActiveLang()));
+  const pendingPreviews = useRef(new Map<string, Promise<void>>());
   const loadGoogleFontForPreview = useGoogleFontStore((state) => state.loadGoogleFontForPreview);
   const loadGoogleFont = useGoogleFontStore((state) => state.loadGoogleFont);
-  const {
-    google_font_panel: { categories: tCategories },
-  } = useI18n();
+  const { google_font_panel: t } = useI18n();
+  const locale = getActiveLang();
 
-  // Fetch Google Fonts from API
+  useEffect(() => {
+    const update = () => setBeamFonts(webFonts.getAvailableFonts(locale));
+
+    update();
+
+    return onCatalogUpdate(update);
+  }, [locale]);
+
   const fetchGoogleFonts = useCallback(async () => {
     setIsLoading(true);
 
     try {
       const data = await googleFontsApiCache.getCache();
 
-      setFonts(data.items || []);
+      setItems(data.items || []);
     } catch (error) {
       console.error('Failed to fetch Google Fonts:', error);
-      setFonts([]); // Show empty list on error
+      setItems([]);
     } finally {
       setIsLoading(false);
     }
   }, []);
 
+  const fonts = useMemo(
+    () => (items.length ? getFontCatalog(items, beamFonts, locale) : []),
+    [items, beamFonts, locale],
+  );
   const loadFont = useCallback(
-    async (font: CachedGoogleFontItem) => {
-      const currentState = useGoogleFontStore.getState();
+    async ({ beam, family }: CatalogFont) => {
+      const pending = pendingPreviews.current;
 
-      if (currentState.sessionLoadedFonts.has(font.family)) return;
+      if (beam || useGoogleFontStore.getState().sessionLoadedFonts.has(family)) return;
 
-      // Use optimized preview loading (low priority, preview purpose)
-      await loadGoogleFontForPreview(font.family);
+      const current = pending.get(family);
+
+      if (current) return current;
+
+      // A virtual row can unmount and return, or change sample text, before its CSS arrives.
+      // All consumers must wait for the same sheet, including an upgrade to editing.
+      const request = loadGoogleFontForPreview(family).then(() => {
+        if (!useGoogleFontStore.getState().sessionLoadedFonts.has(family)) {
+          throw new Error('Font preview stylesheet unavailable');
+        }
+      });
+
+      pending.set(family, request);
+
+      try {
+        await request;
+      } finally {
+        pending.delete(family);
+      }
     },
     [loadGoogleFontForPreview],
   );
 
-  // Load font for text editing (permanent, upgrades from preview if needed)
   const loadFontForTextEditing = useCallback(
-    async (fontFamily: string) => {
-      await loadGoogleFont(fontFamily);
+    async (family: string) => {
+      // Let a pending single-weight sheet finish before upgrading it for editing.
+      // A failed preview can still be retried by requesting the full editing sheet.
+      await pendingPreviews.current.get(family)?.catch(() => undefined);
+      await loadGoogleFont(family);
+
+      const { failedLoads, sessionLoadedFonts } = useGoogleFontStore.getState();
+
+      if (!sessionLoadedFonts.has(family) && failedLoads.has(family)) throw new Error(failedLoads.get(family)?.error);
     },
     [loadGoogleFont],
   );
 
   const categoryOptions = useMemo(
-    () => CATEGORIES.map((cat) => ({ label: tCategories[cat], value: cat })),
-    [tCategories],
+    () => CATEGORIES.map((cat) => ({ label: t.categories[cat], value: cat })),
+    [t.categories],
   );
-
-  const languageOptions = useMemo(() => {
-    const allSubsets = new Set<string>();
-
-    fonts.forEach(({ subsets }) => {
-      subsets.forEach((subset) => allSubsets.add(subset));
-    });
-
-    const languageMapping: Record<string, string> = {
-      'chinese-hongkong': 'Chinese (Hong Kong)',
-      'chinese-simplified': 'Chinese Simplified',
-      'chinese-traditional': 'Chinese Traditional',
-    };
-
-    const parseSubsetLabel = (subset: string): string => {
-      // First check if we have a custom mapping
-      if (languageMapping[subset]) {
-        return languageMapping[subset];
-      }
-
-      // Handle '-ext' suffix
-      if (subset.endsWith('-ext')) {
-        const baseName = subset.slice(0, -4); // Remove '-ext'
-
-        return `${baseName.charAt(0).toUpperCase() + baseName.slice(1)} Extended`;
-      }
-
-      // Replace hyphens with spaces and capitalize each word
-      return subset
-        .split('-')
-        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(' ');
-    };
-
-    return Array.from(allSubsets)
-      .sort()
-      .map((subset) => ({ label: parseSubsetLabel(subset), value: subset }));
-  }, [fonts]);
+  const languageOptions = useMemo(() => languageOptionsFor(fonts, locale), [fonts, locale]);
 
   return {
     categoryOptions,
@@ -119,5 +141,6 @@ export const useGoogleFontData = (): UseGoogleFontDataReturn => {
     languageOptions,
     loadFont,
     loadFontForTextEditing,
+    locale,
   };
 };

@@ -52,6 +52,18 @@
         "regular": "https://fonts.gstatic.com/s/deltamono/v1/regular.ttf",
         "700": "https://fonts.gstatic.com/s/deltamono/v1/700.ttf"
       }
+    },
+    {
+      "kind": "webfonts#webfont",
+      "family": "Klee One",
+      "category": "handwriting",
+      "subsets": ["japanese", "latin"],
+      "variants": ["regular"],
+      "version": "v1",
+      "lastModified": "2024-01-01",
+      "files": {
+        "regular": "https://fonts.gstatic.com/s/kleeone/v1/regular.ttf"
+      }
     }
   ]
 }

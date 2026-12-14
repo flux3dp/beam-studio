@@ -1,72 +1,122 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 
-import classNames from 'classnames';
+import { CheckCircleFilled } from '@ant-design/icons';
 import { sprintf } from 'sprintf-js';
 
-import type { GoogleFontItem as CachedGoogleFontItem } from '@core/helpers/fonts/googleFontsApiCache';
+import { type CatalogFont, TRADITIONAL } from '@core/helpers/fonts/fontCatalog';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './GoogleFontsPanel.module.scss';
 
-const getSampleText = (fontFamily: string): string => {
-  const family = fontFamily.toLowerCase();
+const getSampleText = ({ family, subsets }: CatalogFont, showJapanese: boolean): string => {
+  if (subsets.includes('japanese') && (showJapanese || !subsets.includes(TRADITIONAL))) return 'あいうえお';
 
-  if (family.includes('code') || family.includes('mono')) {
-    return 'public static int fib(int n) { a = 0; b = 1; result = 0; for (int i = 2; i <=n; i++) { result = a + b; a = b b = result } return result; }';
-  }
+  if (subsets.includes(TRADITIONAL) || subsets.includes('chinese-hongkong')) return '語言之美';
 
-  return 'Everyone has the right to freedom of thought, conscience and religion; this right includes freedom';
+  if (subsets.includes('chinese-simplified')) return '语言之美';
+
+  if (subsets.includes('korean')) return '아름다운 글자';
+
+  if (subsets.includes('arabic')) return 'جمال الحروف';
+
+  if (/code|mono/i.test(family)) return 'const beam = { x: 120, y: 45 }';
+
+  return 'The quick brown fox jumps over the lazy dog';
 };
 
 interface FontPreviewProps {
-  font: CachedGoogleFontItem;
+  disabled?: boolean;
+  font: CatalogFont;
   isSelected: boolean;
+  loadFont: (font: CatalogFont) => Promise<void>;
   onClick: () => void;
-  /** Text typed in the panel's preview field; the sample sentence is used when blank */
   previewText?: string;
-  ref?: React.Ref<HTMLDivElement>;
+  ref?: React.Ref<HTMLButtonElement>;
+  showJapanese?: boolean;
 }
 
-const FontPreview = ({ font, isSelected, onClick, previewText: customText, ref }: FontPreviewProps) => {
+const FontPreview = ({
+  disabled,
+  font,
+  isSelected,
+  loadFont,
+  onClick,
+  previewText,
+  ref,
+  showJapanese = false,
+}: FontPreviewProps) => {
   const { google_font_panel: t } = useI18n();
-  const previewText = customText?.trim() ? customText : getSampleText(font.family);
-  const styleCount = font.variants?.length || 0;
+  const sample = previewText?.trim() ? previewText : getSampleText(font, showJapanese);
+  const styleCount = font.variants.length;
   const styleCountText = sprintf(styleCount === 1 ? t.style_count_one : t.style_count_other, styleCount);
-  const categoryText = t.categories[font.category as keyof typeof t.categories] ?? font.category ?? '';
+  const category = t.categories[font.category as keyof typeof t.categories] ?? font.category;
+  const name = font.displayName ?? font.family;
+  const [status, setStatus] = useState<'error' | 'loading' | 'ready'>('ready');
+
+  useEffect(() => {
+    let current = true;
+    // Avoid a flash on cache hits and while typing characters already in the current subset.
+    const delay = window.setTimeout(() => setStatus('loading'), 150);
+
+    const prepare = async () => {
+      try {
+        await loadFont(font);
+
+        if (!current) return;
+
+        // The CSS request alone does not tell us if this sample's Unicode ranges are ready.
+        await document.fonts?.load?.('32px ' + JSON.stringify(font.family), sample);
+
+        if (current) setStatus('ready');
+      } catch {
+        if (current) setStatus('error');
+      } finally {
+        window.clearTimeout(delay);
+      }
+    };
+
+    void prepare();
+
+    return () => {
+      current = false;
+      window.clearTimeout(delay);
+    };
+  }, [font, loadFont, sample]);
 
   return (
-    <div
-      className={classNames(styles.fontCard, { [styles.selected]: isSelected })}
+    <button
+      aria-busy={status === 'loading' || undefined}
+      aria-pressed={isSelected}
+      className={styles.fontCard}
       data-font={font.family}
+      disabled={disabled}
       onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onClick();
-        }
-      }}
       ref={ref}
-      role="button"
-      tabIndex={0}
+      type="button"
     >
-      <div className={styles.fontHeader}>
-        <div className={styles.fontTitle}>
-          <span className={styles.fontName}>{font.family}</span>
-          <span className={styles.fontMeta}>
-            {styleCountText} | {categoryText}
+      <span className={styles.fontHeader}>
+        <span className={styles.fontName} title={name}>
+          {name}
+        </span>
+        {name !== font.family && (
+          <span className={styles.family} title={font.family}>
+            {font.family}
           </span>
-        </div>
-      </div>
-
-      <div className={styles.fontSample}>
-        <div
-          className={styles.sampleText}
-          style={{ '--preview-font-family': `'${font.family}', sans-serif` } as React.CSSProperties}
-        >
-          <span className={styles.sampleTextContent}>{previewText}</span>
-        </div>
-      </div>
-    </div>
+        )}
+        <span className={styles.fontMeta}>{[styleCountText, category].filter(Boolean).join(' · ')}</span>
+        {isSelected && <CheckCircleFilled className={styles.check} />}
+      </span>
+      {status === 'ready' ? (
+        <span className={styles.sampleText} dir="auto" style={{ fontFamily: `'${font.family}', sans-serif` }}>
+          <span className={styles.sampleTextContent}>{sample}</span>
+        </span>
+      ) : (
+        <span className={styles.previewStatus}>
+          {status === 'loading' && <span aria-hidden className={styles.spinner} />}
+          {status === 'loading' ? t.loading_font : t.load_error}
+        </span>
+      )}
+    </button>
   );
 };
 

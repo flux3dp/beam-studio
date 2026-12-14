@@ -94,20 +94,72 @@
   }
 }
 
-// Google Fonts dropdown styles
-.google-fonts-separator {
-  border-top: 0.5px solid #cecece;
+.localized {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 0;
+
+  .alias,
+  .familyName {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .familyName {
+    display: none;
+    margin-left: auto;
+    max-width: 45%;
+    color: variables.$tertiary-gray;
+    font-size: 12px;
+  }
 }
 
-.google-fonts-button {
-  color: #000000;
-  cursor: pointer;
-  font-size: 14px;
-  padding: 5px 23px;
-  border-radius: 4px;
-  transition: background-color 0.2s;
+.font-family-dropdown {
+  max-width: min(340px, calc(100vw - 16px));
 
-  &:hover {
-    background-color: #f5f5f5;
+  .familyName {
+    display: block;
+  }
+}
+
+.moreFonts {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 500;
+
+  > :last-child {
+    margin-left: auto;
+    font-size: 11px;
+  }
+}
+
+.fontManagerFooter {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid variables.$panelBorderColor;
+
+  button {
+    width: 100%;
+    padding: 7px 9px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+
+    &:hover,
+    &:focus-visible {
+      background: variables.$light-blue;
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+      outline-offset: -2px;
+    }
   }
 }
