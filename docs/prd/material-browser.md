@@ -101,10 +101,11 @@ Before this branch (see `origin/main`):
 
 Regression contract for everything this branch touched outside `MaterialBrowser/`, `material-catalog/`, `materialStore/`, `helpers/materials/`, `helpers/api/material-catalog/`, i18n, and assets. Reviewers check this list against `git diff --stat origin/main...HEAD`.
 
-**`helpers/layer/layer-config-helper.ts`** — `materialId` / `presetId` added to the string-typed attribute list; clamp body extracted to `clampLayerConfigLimits`; `postPresetChange` gained an override seam.
-- `ConfigPanel/PresetDropdown.tsx` → `applyPreset` — legacy dropdown apply: forced keys, speed clamp, `configName` written exactly as before.
-- `ConfigPanel/sideEffects.ts` → `applyPreset` — module-change re-apply unchanged.
-- `helpers/layer-module/change-module.ts` → `applyPreset` — layer module switch re-applies the matching preset unchanged.
+**`helpers/layer/layer-config-helper.ts`** — `materialId` / `presetId` added to the string-typed attribute list; clamp body extracted to `clampLayerConfigLimits`; `postPresetChange` gained an override seam; `applyPreset` with `applyName` (the default) now writes `configName` inside the caller's batch and clears a set `materialId` / `presetId`; a leftover `console.log` was removed from `writeUvPowerFrequency`.
+- `ConfigPanel/PresetDropdown.tsx` → `applyPreset` — legacy dropdown apply: forced keys, speed clamp, `configName` written exactly as before. A layer that carries Material Browser refs (file saved in new mode, opened in legacy mode) loses them here, so the dropdown's choice is what the layer shows after switching back; a layer without refs gets no extra write and no extra undo entry.
+- `helpers/layer-module/change-module.ts` → `applyPreset` — gate off: layer module switch re-applies the matching preset unchanged.
+- `layer-config-helper.ts` → `applyPreset` with `applyName: false` (legacy `postPresetChange` body) — neither `configName` nor the refs are touched.
+- `helpers/materials/material-apply.ts` → `applyPreset` — the browser writes its own refs after the call, so the clearing never wins over them.
 - `ConfigPanel/ConfigPanel.tsx`, `dialogs/PresetsManagementPanel/PresetsManagementPanel.tsx` → `postPresetChange` — with no override registered the legacy body runs verbatim (same clamp order, same `configName` clearing).
 - `helpers/materials/material-apply.ts` → `setPostPresetChangeOverride` — registered only while the gate is on and unregistered when the preference flips off; the legacy body must never run against new-mode refs and vice versa.
 - `getData` / `writeDataLayer` on the two new keys — read as strings, no numeric coercion, cleared on Manual.
@@ -113,13 +114,25 @@ Regression contract for everything this branch touched outside `MaterialBrowser/
 - Gate off → `importPresets(file)` from `preset-helper.ts` as on `main`.
 - Gate on → `initMaterialBrowser()` then `importMaterialLibrary(file)`; the `presets` key is never written.
 
-**`ConfigPanel/ConfigPanel.tsx`** — dropdown logic moved to `PresetDropdown.tsx`.
-- Gate off renders `PresetDropdown`; the extraction is a pure move (diff it against `main`'s inline block).
+**`ConfigPanel/ConfigPanel.tsx`** — dropdown logic moved to `PresetDropdown.tsx`; the mobile modal's `onSave` calls `switchPresetDpiGroup` after `applyDpiOverrides` unless the save itself changed `presetId`.
+- Gate off renders `PresetDropdown`; the extraction is a move (including the cut-preset fill warning) plus one addition: the staged payload sets `materialId` / `presetId` to `undefined`, for the same reason as `applyPreset` above.
+- Modal `onSave`, layer without a material ref → `switchPresetDpiGroup` returns false, nothing else is written; every other key is replayed as on `main`.
 - `ConfigPanel/ParameterTitle.tsx` — gate off shows the presets-management button; gate on shows the browser opener.
 
 **`ConfigPanel/DpiBlock.tsx`, `ConfigPanel/sideEffects.ts`** — `switchPresetDpiGroup` inserted before `applyDpiOverrides`.
 - Layer without a material ref → `switchPresetDpiGroup` returns false and `applyDpiOverrides` replays legacy `dpiOverrides` unchanged.
 - Layer with a material ref → `applyDpiOverrides` early-returns (flat catalog has no overrides to replay).
+
+**`helpers/layer-module/change-module.ts`** — with the gate on, the per-layer preset step is `refreshLayerMaterialPreset` instead of the `configName` lookup.
+- Gate off → identical to `main`: the layer's `configName` is looked up in `getPresetsList` for the new module, re-applied when the entry differs, and cleared when there is none.
+- Gate on → a layer with a resolvable ref gets its preset's values for the new module; a hand-edited layer (`configName` = `CUSTOM_PRESET_CONSTANT`) or one whose preset has nothing for the module loses the refs (Manual) and then takes the same no-preset branch as on `main` (base speed/power or ink values on a laser↔printing switch, the beamo II IR speed cap, otherwise its values stay). The confirm dialogs, the `repeat` rule for UV print, `toggleFullColorLayer` and the single undo batch are untouched.
+
+**`helpers/layer/check-cut-layer-fill.ts`** — `isCutPreset` falls back to `material-catalog/mapping.ts` (`presetMappings[key].nameKey`) when a key is not in `presetNames.ts`.
+- `ConfigPanel/PresetDropdown.tsx` → `isCutPreset` — every key the dropdown lists is in `presetNames`, so the answer is the one `main` gives.
+- `export/GoButton/handleExportAlerts.ts` → `hasCutLayerWithFill` — same result for legacy keys; additionally true for cutting keys that exist only in the browser. A user preset name is never a cut preset, as before.
+
+**`stores/configPanel.ts`, `interfaces/ILayerConfig.d.ts`** — `materialId` / `presetId` config keys; the initial state carries both with an undefined value.
+- Every `useConfigPanelStore` reader of other keys — unchanged; the two entries only make the pre-hydration state shape match `getLayerConfig`.
 
 **`components/tutorials/tutorialController.ts`, `TutorialContext.tsx`, `helpers/eventEmitterFactory.ts`** — both tutorial files now obtain the emitter by name (`'tutorial'`) instead of one importing the other.
 - Every tutorial step that listens on the context emitter still receives events from the controller (same memoized instance).
@@ -140,6 +153,8 @@ Regression contract for everything this branch touched outside `MaterialBrowser/
 
 **`helpers/checkFeature.ts`** — `materialBrowserReleased`, `materialBrowserRegions`, `checkMaterialBrowser`.
 - Every old/new branch point (`svg-editor.ts`, `ConfigPanel.tsx`, `ParameterTitle.tsx`, `material-apply.ts`) goes through `isMaterialBrowserActive()`; nothing re-derives the gate.
+
+**`.vscode/settings.json`** — one word added to the spell-check dictionary; no build or lint effect.
 
 **Central mocks** — `__mocks__/@core/helpers/checkFeature.ts` returns `checkMaterialBrowser() === false` so every pre-existing spec runs the legacy UI; `__mocks__/@core/app/stores/globalPreferenceStore.ts` carries the new preference; `__mocks__/@core/helpers/locale-helper.ts` is new (stubs the ESM-only bcp-47 import).
 
