@@ -1,3 +1,5 @@
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
 const mockGetLayerElementByName = jest.fn();
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({

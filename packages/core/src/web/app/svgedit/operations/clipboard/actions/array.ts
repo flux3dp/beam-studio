@@ -50,16 +50,17 @@ export const generateSelectedElementArray = async (
         elems.forEach((elem) => {
           if (isSymbolInstance(elem)) {
             // the instance offset is what survives a rebuild; the copies carry definition + instance
-            // offset, so both move by the same step (docs/prd/symbol.md §5.8)
+            // offset, so both move by the same step (docs/prd/symbol.md §5.8). Every part of the
+            // instance gets it, also one without variable text now: an edit may add some there.
             const step = i + j * column;
-            const vtElems = Array.from(elem.querySelectorAll('[data-vt-offset]'));
 
-            if (vtElems.length) {
+            if (step) {
               elem.setAttribute(SymbolAttr.vtOffset, `${(Number(elem.getAttribute(SymbolAttr.vtOffset)) || 0) + step}`);
-              vtElems.forEach((subElem) => {
-                subElem.setAttribute('data-vt-offset', `${Number(subElem.getAttribute('data-vt-offset')) + step}`);
-              });
             }
+
+            elem.querySelectorAll('[data-vt-offset]').forEach((subElem) => {
+              subElem.setAttribute('data-vt-offset', `${Number(subElem.getAttribute('data-vt-offset')) + step}`);
+            });
           } else if (elem.getAttribute('data-vt-offset')) {
             elem.setAttribute('data-vt-offset', `${Number(elem.getAttribute('data-vt-offset')) + i + j * column}`);
           } else {

@@ -19,8 +19,9 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { SYMBOL_FORMAT_VERSION, SymbolAttr } from './constants';
 import { getConvertBlockReason } from './convertCheck';
 import type { ConvertBlockReason } from './convertCheck';
+import { selectInstanceParts } from './fileSymbols';
 import { getSymbolDefs, getSymbolName } from './getters';
-import { createInstanceGroup, getPlacementTransform, removeGroupIds } from './instance';
+import { createInstanceGroup, getPlacementTransform, linkInstanceParts, removeGroupIds } from './instance';
 
 let svgCanvas: ISVGCanvas;
 
@@ -56,72 +57,83 @@ export const getUniqueSymbolName = (name: string): string => {
 };
 
 /**
- * Turns `elems` (all on one layer) into a symbol: the elements move into a new definition, offset
- * so the bbox center is the base point, and are replaced by the first instance at the same place.
- * The original elements become the first instance's children, so the drawing does not change.
+ * Turns `elems` into a symbol (docs/prd/symbol.md S1): the elements move into a new definition, one
+ * layer group per canvas layer they are on, offset so the bbox center is the base point. They are
+ * replaced by the first instance at the same place: one part per layer, holding the original
+ * elements, so the drawing does not change. Parts on several layers are linked (§5.4).
  */
 export const convertElementsToSymbol = (
   elems: Element[],
   name: string,
-): null | { cmd: IBatchCommand; def: SVGSymbolElement; instance: SVGGElement } => {
+): null | { cmd: IBatchCommand; def: SVGSymbolElement; instance: SVGGElement; parts: SVGGElement[] } => {
   if (getConvertBlockReason(elems)) return null;
 
-  const layer = getObjectLayer(elems[0] as SVGElement)!;
   const batchCmd = new history.BatchCommand('Convert to Symbol');
   const bbox = getBBoxFromElements(elems as SVGGraphicsElement[], { ignoreRotation: false });
   const cx = bbox.x + bbox.width / 2;
   const cy = bbox.y + bbox.height / 2;
-  // keep the document order of the elements, so the stacking inside the symbol does not change
-  const ordered = Array.from(layer.elem.children).filter((child) => elems.includes(child));
-  const last = ordered[ordered.length - 1];
   const defId = uuid();
-  const instance = createInstanceGroup({ defId, instanceId: uuid(), transform: getPlacementTransform(cx, cy) });
-
-  last.parentNode!.insertBefore(instance, last.nextSibling);
-  batchCmd.addSubCommand(new history.InsertElementCommand(instance));
-
-  ordered.forEach((elem) => removeGroupIds(elem, batchCmd));
-
-  const moveCmd = moveElements(
-    ordered.map(() => -cx),
-    ordered.map(() => -cy),
-    ordered,
-    false,
-    true,
+  const instanceId = uuid();
+  const def = document.createElementNS(NS.SVG, 'symbol') as SVGSymbolElement;
+  const layerElems = new Set(elems.map((elem) => getObjectLayer(elem as SVGElement)!.elem));
+  // in the stacking order of the layers, as the instance parts are
+  const layers = Array.from(document.querySelectorAll<SVGGElement>('#svgcontent > g.layer')).filter((layer) =>
+    layerElems.has(layer),
   );
+  const parts = layers.map((layer) => {
+    // keep the document order of the elements, so the stacking inside the symbol does not change
+    const ordered = Array.from(layer.children).filter((child) => elems.includes(child));
+    const last = ordered[ordered.length - 1];
+    const part = createInstanceGroup({ defId, instanceId, transform: getPlacementTransform(cx, cy) });
 
-  if (moveCmd && !moveCmd.isEmpty()) batchCmd.addSubCommand(moveCmd);
+    last.parentNode!.insertBefore(part, last.nextSibling);
+    batchCmd.addSubCommand(new history.InsertElementCommand(part));
+    // the instance takes the place of the elements in any cross-layer group
+    ordered.forEach((elem) => removeGroupIds(elem, batchCmd));
 
-  ordered.forEach((elem) => {
-    const { nextSibling, parentNode } = elem;
+    const moveCmd = moveElements(
+      ordered.map(() => -cx),
+      ordered.map(() => -cy),
+      ordered,
+      false,
+      true,
+    );
 
-    instance.appendChild(elem);
-    batchCmd.addSubCommand(new history.MoveElementCommand(elem, nextSibling, parentNode!));
+    if (moveCmd && !moveCmd.isEmpty()) batchCmd.addSubCommand(moveCmd);
+
+    ordered.forEach((elem) => {
+      const { nextSibling, parentNode } = elem;
+
+      part.appendChild(elem);
+      batchCmd.addSubCommand(new history.MoveElementCommand(elem, nextSibling, parentNode!));
+    });
+
+    const defLayerGroup = document.createElementNS(NS.SVG, 'g');
+
+    defLayerGroup.setAttribute(SymbolAttr.defLayer, layer.querySelector(':scope > title')?.textContent ?? '');
+    ordered.forEach((elem) => defLayerGroup.appendChild(svgCanvas.getCurrentDrawing().copyElem(elem)));
+    def.appendChild(defLayerGroup);
+
+    return part;
   });
 
-  const def = document.createElementNS(NS.SVG, 'symbol') as SVGSymbolElement;
-  const defLayerGroup = document.createElementNS(NS.SVG, 'g');
-
+  linkInstanceParts(parts, batchCmd);
   def.id = svgCanvas.getNextId();
   def.setAttribute(SymbolAttr.def, defId);
   def.setAttribute(SymbolAttr.name, name);
   def.setAttribute(SymbolAttr.version, SYMBOL_FORMAT_VERSION);
   def.setAttribute('overflow', 'visible');
-  defLayerGroup.setAttribute(SymbolAttr.defLayer, layer.title);
-  ordered.forEach((elem) => defLayerGroup.appendChild(svgCanvas.getCurrentDrawing().copyElem(elem)));
-  def.appendChild(defLayerGroup);
   findDefs().appendChild(def);
   batchCmd.addSubCommand(new history.InsertElementCommand(def));
+  parts.forEach((part) => updateElementColor(part));
 
-  updateElementColor(instance);
-
-  return { cmd: batchCmd, def, instance };
+  return { cmd: batchCmd, def, instance: parts[0], parts };
 };
 
 const getBlockMessage = (reason: ConvertBlockReason): string => {
   const t = i18n.lang.symbol;
 
-  if (reason === 'multi_layer') return t.disabled_multi_layer;
+  if (reason === 'inner_engraving') return t.disabled_inner_engraving;
 
   if (reason === 'contains_symbol') return t.disabled_contains_symbol;
 
@@ -163,6 +175,6 @@ export const convertSelectedToSymbol = async (): Promise<void> => {
   if (!res) return;
 
   undoManager.addCommandToHistory(res.cmd);
-  selectionManager.selectOnly([res.instance], true);
-  svgCanvas.call('changed', [res.instance]);
+  selectInstanceParts(res.parts);
+  svgCanvas.call('changed', res.parts);
 };

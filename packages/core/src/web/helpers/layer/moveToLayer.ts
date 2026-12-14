@@ -4,7 +4,12 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
-import { getDefLayerNames, getSymbolDef, isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
+import {
+  getDefLayerNames,
+  getGroupsOfInstance,
+  getSymbolDef,
+  isSymbolInstance,
+} from '@core/app/svgedit/symbolDef/getters';
 import { askMoveInstances, rewriteSymbolLayer } from '@core/app/svgedit/symbolDef/layerOps';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -45,7 +50,11 @@ const getInstancesLeaving = (elems: Element[], layerName: string): SVGGElement[]
   elems.filter(isSymbolInstance).filter((elem) => {
     const def = getSymbolDef(elem.getAttribute(SymbolAttr.ref));
 
-    return !def || getDefLayerNames(def)[0] !== layerName;
+    if (!def) return true;
+
+    const names = getDefLayerNames(def);
+
+    return names.length !== 1 || names[0] !== layerName;
   });
 
 export const moveSelectedToLayer = async (layerName: string): Promise<void> => {
@@ -63,11 +72,8 @@ export const moveSelectedToLayer = async (layerName: string): Promise<void> => {
 
     elements = selectedElements.filter((elem) => !leaving.includes(elem as SVGGElement));
 
-    if (choice === 'rewrite') {
-      const groups = rewriteSymbolLayer(leaving, layerName, batchCmd);
-
-      elements = [...elements, ...groups.filter((group) => !elements.includes(group))];
-    }
+    // the instances are rebuilt on the layer, so they are not moved
+    if (choice === 'rewrite') await rewriteSymbolLayer(leaving, layerName, batchCmd);
   }
 
   const moveCmd = moveElementsToLayer(layerName, elements);
@@ -78,7 +84,13 @@ export const moveSelectedToLayer = async (layerName: string): Promise<void> => {
     undoManager.addCommandToHistory(batchCmd);
   }
 
-  selectionManager.multiSelect(selectedElements);
+  // rebuilt instances are new elements: the selection takes the current parts of the instances
+  const instanceIds = new Set(leaving.map((elem) => elem.getAttribute(SymbolAttr.instance)!));
+
+  selectionManager.multiSelect([
+    ...elements,
+    ...Array.from(instanceIds).flatMap((id) => getGroupsOfInstance(id)),
+  ] as SVGElement[]);
 };
 
 export default moveElementsToLayer;

@@ -17,7 +17,7 @@ import selectionManager from '@core/app/svgedit/selection';
 import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
 import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
-import { renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
+import { getSymbolDefsOnLayers, normalizeSymbolLayers, renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import { unlinkInstanceGroup } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
@@ -367,6 +367,7 @@ export const mergeLayers = async (layerNames: string[], baseLayerName?: string):
   }
 
   // symbols on the merged layers now belong to the base layer (docs/prd/symbol.md S7)
+  const symbolDefs = getSymbolDefsOnLayers(layerNames);
   const symbolCmd = renameSymbolLayers(layerNames, mergeBase);
 
   if (symbolCmd) batchCmd.addSubCommand(symbolCmd);
@@ -382,6 +383,9 @@ export const mergeLayers = async (layerNames: string[], baseLayerName?: string):
   if (cmd && !cmd.isEmpty()) {
     batchCmd.addSubCommand(cmd);
   }
+
+  // a symbol on two of the merged layers now has two groups, and its instances two parts, there
+  await normalizeSymbolLayers(symbolDefs, batchCmd);
 
   if (!batchCmd.isEmpty()) {
     undoManager.addCommandToHistory(batchCmd);

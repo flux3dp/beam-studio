@@ -8,7 +8,7 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
 import { enterSymbolEditMode } from '@core/app/svgedit/symbolDef/editMode/session';
-import { deleteSymbolDef, insertSymbolInstance } from '@core/app/svgedit/symbolDef/fileSymbols';
+import { deleteSymbolDef, insertSymbolInstance, selectInstanceParts } from '@core/app/svgedit/symbolDef/fileSymbols';
 import { countInstances, getDefLayerGroups, getSymbolDefs, getSymbolName } from '@core/app/svgedit/symbolDef/getters';
 import { addFileSymbolToLibrary, confirm, exportSymbols } from '@core/app/svgedit/symbolDef/library/actions';
 import { collectReferencedDefs, makeSymbolThumbnail } from '@core/app/svgedit/symbolDef/library/symbolFile';
@@ -118,8 +118,8 @@ const FileSymbols = (): React.JSX.Element => {
     // the next step is on the canvas: moving or editing what was just placed
     setDrawerMode('none');
     undoManager.addCommandToHistory(res.cmd);
-    selectionManager.selectOnly([res.instance], true);
-    svgCanvas.call('changed', [res.instance]);
+    selectInstanceParts(res.parts);
+    svgCanvas.call('changed', res.parts);
   };
 
   const edit = (id: string) => {

@@ -85,6 +85,11 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
             return copy;
           },
         }),
+        getNextId: () => {
+          mockIdCount += 1;
+
+          return `next_${mockIdCount}`;
+        },
       },
     }),
 }));
@@ -217,22 +222,44 @@ describe('symbol edit session', () => {
     expect(isSymbolEditing()).toBe(false);
   });
 
-  test('apply refuses an empty symbol and content on several layers', async () => {
+  test('apply refuses an empty symbol', async () => {
     enterSymbolEditMode('def-a');
     document.getElementById('copy_1')!.remove();
 
     await expect(applySymbolEdit()).resolves.toBe(false);
     expect(isSymbolEditing()).toBe(true);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+  });
+
+  test('apply writes one definition layer group per filled layer and gives instances a part on each', async () => {
+    enterSymbolEditMode('def-a');
 
     const engrave = document.querySelectorAll('#svgcontent > g.layer')[1];
-    const cut = document.querySelectorAll('#svgcontent > g.layer')[0];
+    const added = document.createElementNS('http://www.w3.org/2000/svg', 'path');
 
-    engrave.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
-    cut.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'rect'));
+    added.id = 'engraved';
+    engrave.appendChild(added);
 
-    await expect(applySymbolEdit()).resolves.toBe(false);
-    expect(isSymbolEditing()).toBe(true);
-    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
-    expect(mockOpenMessage).toHaveBeenCalledTimes(2);
+    await expect(applySymbolEdit()).resolves.toBe(true);
+
+    const defLayerGroups = Array.from(document.querySelectorAll('#s1 > g'));
+
+    expect(defLayerGroups.map((group) => group.getAttribute('data-symbol-layer'))).toEqual(['Cut', 'Engrave']);
+    expect(Array.from(defLayerGroups[1].children).map((child) => child.id)).toEqual(['engraved']);
+
+    const parts = Array.from(document.querySelectorAll('#svgcontent [data-symbol-instance="i1"]'));
+
+    expect(parts).toHaveLength(2);
+    expect(parts.map((part) => part.closest('g.layer')!.querySelector('title')!.textContent)).toEqual([
+      'Cut',
+      'Engrave',
+    ]);
+    parts.forEach((part) => expect(part.getAttribute('transform')).toBe('translate(100,200)'));
+    // the parts share an innermost cross-layer group id
+    expect(parts[0].getAttribute('data-group-ids')).toBeTruthy();
+    expect(parts[1].getAttribute('data-group-ids')).toBe(parts[0].getAttribute('data-group-ids'));
+    expect(layerContentIds('Engrave')).toEqual(['path', parts[1].id]);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 });

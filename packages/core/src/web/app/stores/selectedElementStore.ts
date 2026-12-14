@@ -5,8 +5,9 @@ import { useStlStore } from '@core/app/stores/stlStore';
 import { getWholeGroupId } from '@core/app/svgedit/group/crossLayerGroup';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
 import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
-import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
+import { getSelectedInstanceParts, isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
 import { isFitText, isParamsLabel } from '@core/app/svgedit/text/textedit/getters';
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import type { ILang } from '@core/interfaces/ILang';
 
 type CanvasNodeType = keyof ILang['topbar']['tag_names'];
@@ -72,7 +73,8 @@ const getNodeType = (
       // several 3D objects are selected side by side, without a temporary group (see SelectionManager)
       nodeType = 'stl_multi';
     } else if (elem.getAttribute('data-tempgroup') === 'true') {
-      nodeType = 'multi_select';
+      // the parts of an instance on several layers are one object (docs/prd/symbol.md §5.4)
+      nodeType = getSelectedInstanceParts(elem) ? 'symbol_instance' : 'multi_select';
     } else {
       if (elem.getAttribute('data-textpath-g')) {
         nodeType = 'text_path';
@@ -116,7 +118,7 @@ export const getDerivedData = (
   state.nodeCategory = nodeCategory;
   state.nodeType = nodeType;
 
-  state.canGroup = !['g', 'pass_through_object', 'stl', 'stl_multi', 'text_path'].includes(nodeType);
+  state.canGroup = !['g', 'pass_through_object', 'stl', 'stl_multi', 'symbol_instance', 'text_path'].includes(nodeType);
   state.canUngroup = nodeType === 'g';
 
   if (nodeType === 'multi_select') {
@@ -135,8 +137,11 @@ export const getDerivedData = (
   state.canUngroupOrDisassemble = state.canUngroup || nodeCategory === 'use' || nodeType === 'symbol_instance';
   // whether the button is offered; whether this selection qualifies is getConvertBlockReason's call
   // a symbol cannot be made while one is edited (docs/prd/symbol.md §5.6)
+  // nor in an inner engraving document (§4.1 S1)
   state.canConvertToSymbol =
-    !isSymbolEditing() && !['no_selection', 'stl', 'stl_multi', 'symbol_instance'].includes(nodeType);
+    !isSymbolEditing() &&
+    !isInnerEngravingActive() &&
+    !['no_selection', 'stl', 'stl_multi', 'symbol_instance'].includes(nodeType);
 
   return state;
 };

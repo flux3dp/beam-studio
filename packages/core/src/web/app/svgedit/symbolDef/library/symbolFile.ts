@@ -259,8 +259,15 @@ export const buildSymbolFile = async ({
   return `<?xml version="1.0" encoding="utf-8"?>\n${new XMLSerializer().serializeToString(svg)}`;
 };
 
-/** The symbol file of a definition of the current document, with the parameters of its canvas layers */
-export const serializeFileSymbol = async (defId: string): Promise<null | SymbolFileData> => {
+/**
+ * The symbol file of a definition of the current document, with the parameters of its canvas layers
+ *
+ * @param withThumbnail false for a file only read back by code (the clipboard), which skips rendering
+ */
+export const serializeFileSymbol = async (
+  defId: string,
+  { withThumbnail = true }: { withThumbnail?: boolean } = {},
+): Promise<null | SymbolFileData> => {
   const def = getSymbolDef(defId);
 
   if (!def) return null;
@@ -274,7 +281,7 @@ export const serializeFileSymbol = async (defId: string): Promise<null | SymbolF
     if (layer) layers.set(name, layer);
   });
 
-  const thumbnail = await makeSymbolThumbnail(def, extraDefs);
+  const thumbnail = withThumbnail ? await makeSymbolThumbnail(def, extraDefs) : '';
   const content = await buildSymbolFile({ def, extraDefs, layers, thumbnail, workarea: workareaManager.model });
 
   return { content, id: defId, name: getSymbolName(def), thumbnail };

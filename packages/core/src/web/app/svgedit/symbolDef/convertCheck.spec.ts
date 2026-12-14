@@ -4,6 +4,12 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   getObjectLayer: (...args: any[]) => mockGetObjectLayer(...args),
 }));
 
+const mockIsInnerEngravingActive = jest.fn();
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  isInnerEngravingActive: () => mockIsInnerEngravingActive(),
+}));
+
 import { getConvertBlockReason } from './convertCheck';
 
 const build = (markup: string): Element[] => {
@@ -16,6 +22,7 @@ describe('getConvertBlockReason', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockGetObjectLayer.mockReturnValue({ title: 'Cut' });
+    mockIsInnerEngravingActive.mockReturnValue(false);
   });
 
   test('allows elements of one layer', () => {
@@ -36,11 +43,18 @@ describe('getConvertBlockReason', () => {
     expect(getConvertBlockReason(build('<g><image data-pass-through="1" /></g>'))).toBe('pass_through');
   });
 
-  test('blocks elements of several layers or without a layer', () => {
+  test('allows elements of several layers: they make a multi-layer symbol', () => {
     mockGetObjectLayer.mockReturnValueOnce({ title: 'Cut' }).mockReturnValueOnce({ title: 'Engrave' });
-    expect(getConvertBlockReason(build('<rect /><path />'))).toBe('multi_layer');
+    expect(getConvertBlockReason(build('<rect /><path />'))).toBeNull();
+  });
 
+  test('blocks elements without a layer', () => {
     mockGetObjectLayer.mockReturnValueOnce(null);
-    expect(getConvertBlockReason(build('<rect />'))).toBe('multi_layer');
+    expect(getConvertBlockReason(build('<rect />'))).toBe('no_layer');
+  });
+
+  test('blocks everything on the inner engraving canvas', () => {
+    mockIsInnerEngravingActive.mockReturnValue(true);
+    expect(getConvertBlockReason(build('<rect />'))).toBe('inner_engraving');
   });
 });

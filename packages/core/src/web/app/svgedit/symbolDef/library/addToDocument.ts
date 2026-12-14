@@ -232,8 +232,7 @@ export const addSymbolFileToDocument = async (
   const groups = buildDefLayerGroups(parsed, idMap, layerNames);
 
   if (decisions.name === 'replace' && sameName) {
-    // V1 definitions have one layer group
-    await redefineSymbol(sameName, groups[0], batchCmd);
+    await redefineSymbol(sameName, groups, batchCmd);
     layerManager.resync();
 
     return { cmd: batchCmd, defId: sameName.getAttribute(SymbolAttr.def)! };

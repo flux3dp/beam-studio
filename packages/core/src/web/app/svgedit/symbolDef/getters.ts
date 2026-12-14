@@ -57,3 +57,22 @@ export const getGroupsOfInstance = (instanceId: string): SVGGElement[] => {
 /** Whether `elem` is or contains an instance */
 export const containsSymbolInstance = (elem: Element): boolean =>
   isSymbolInstance(elem) || Boolean(elem.querySelector(instanceSelector));
+
+/**
+ * The parts of the one instance that `selected` is: an instance group, or the temporary group of a
+ * multi-selection holding exactly all parts of one instance (docs/prd/symbol.md §5.4). Null otherwise.
+ */
+export const getSelectedInstanceParts = (selected: Element | null | undefined): null | SVGGElement[] => {
+  if (!selected) return null;
+
+  if (isSymbolInstance(selected)) return [selected];
+
+  if (selected.getAttribute('data-tempgroup') !== 'true') return null;
+
+  const members = Array.from(selected.children).filter((child) => !child.hasAttribute('data-imageborder'));
+  const instanceId = members[0]?.getAttribute(SymbolAttr.instance);
+
+  if (!instanceId || !members.every((member) => member.getAttribute(SymbolAttr.instance) === instanceId)) return null;
+
+  return getGroupsOfInstance(instanceId).length === members.length ? (members as SVGGElement[]) : null;
+};

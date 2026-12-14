@@ -3027,7 +3027,6 @@ export interface ILang {
     applied: string;
     apply: string;
     apply_empty: string;
-    apply_multi_layer: string;
     applying: string;
     cancel_edit: string;
     continue_editing: string;
@@ -3036,8 +3035,9 @@ export interface ILang {
     delete: string;
     delete_confirm: string;
     delete_layer_confirm: string;
+    delete_layer_emptied: string;
     disabled_contains_symbol: string;
-    disabled_multi_layer: string;
+    disabled_inner_engraving: string;
     disabled_pass_through: string;
     discard: string;
     edit: string;

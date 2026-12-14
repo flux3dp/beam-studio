@@ -11,6 +11,7 @@ import { moveElements } from '@core/app/svgedit/operations/move';
 import selectionManager from '@core/app/svgedit/selection';
 import { getTransformList } from '@core/app/svgedit/transform/transformlist';
 import workareaManager from '@core/app/svgedit/workarea';
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import i18n from '@core/helpers/i18n';
@@ -161,7 +162,8 @@ export const enterSymbolEditMode = (
   instance?: SVGGElement,
   { library = false, onEnd }: { library?: boolean; onEnd?: Session['onEnd'] } = {},
 ): boolean => {
-  if (session) return false;
+  // the 3D canvas keeps its objects in the stl store too, which cannot be set aside (§4.1 S1)
+  if (session || isInnerEngravingActive()) return false;
 
   const def = getSymbolDef(defId);
 
@@ -306,34 +308,29 @@ export const applySymbolEdit = async (): Promise<boolean> => {
     return false;
   }
 
-  // V1 instances live on one layer (docs/prd/symbol.md §8, V2: instances across layers)
-  if (filled.length > 1) {
-    MessageCaller.openMessage({ content: t.apply_multi_layer, duration: 3, level: MessageLevel.INFO });
-
-    return false;
-  }
-
-  const [contentLayer] = filled;
-  const layerName = contentLayer.querySelector(':scope > title')?.textContent ?? '';
-  const content = getLayerContent(contentLayer);
+  // every layer with content becomes a layer group of the definition, in the stacking order
   const known = new Set(current.layerSnapshots.map(({ elem }) => elem));
   const addedLayers = layers.filter((layer) => !known.has(layer));
   const changedLayers = current.layerSnapshots
     .map(({ attrs, elem }) => ({ changes: diffAttributes(elem, attrs), elem }))
     .filter((item): item is { changes: Record<string, null | string>; elem: SVGGElement } => Boolean(item.changes));
+  const newDefLayerGroups = filled.map((layer) => {
+    const content = getLayerContent(layer);
+    const group = document.createElementNS(NS.SVG, 'g') as SVGGElement;
 
-  moveElements(
-    content.map(() => -current.basePoint.x),
-    content.map(() => -current.basePoint.y),
-    content,
-    false,
-    true,
-  );
+    moveElements(
+      content.map(() => -current.basePoint.x),
+      content.map(() => -current.basePoint.y),
+      content,
+      false,
+      true,
+    );
+    group.setAttribute(SymbolAttr.defLayer, layer.querySelector(':scope > title')?.textContent ?? '');
+    content.forEach((elem) => group.appendChild(elem));
 
-  const newDefLayerGroup = document.createElementNS(NS.SVG, 'g') as SVGGElement;
+    return group;
+  });
 
-  newDefLayerGroup.setAttribute(SymbolAttr.defLayer, layerName);
-  content.forEach((elem) => newDefLayerGroup.appendChild(elem));
   layers.forEach((layer) => getLayerContent(layer).forEach((child) => child.remove()));
   putCanvasBack(current);
   finish(current);
@@ -345,7 +342,7 @@ export const applySymbolEdit = async (): Promise<boolean> => {
   });
   addedLayers.forEach((layer) => batchCmd.addSubCommand(new history.InsertElementCommand(layer)));
 
-  const count = await redefineSymbol(def, newDefLayerGroup, batchCmd);
+  const count = await redefineSymbol(def, newDefLayerGroups, batchCmd);
 
   const recolor = () => changedLayers.forEach(({ elem }) => updateLayerColor(elem));
 

@@ -1,3 +1,5 @@
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
 // cloneLayers against a real DOM, for the group ids of the copies. layer-helper.spec.ts covers
 // the functions that need no canvas.
 const mockBatch = () => ({ addSubCommand: jest.fn(), isEmpty: () => false });

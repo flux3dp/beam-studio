@@ -8,17 +8,32 @@ import i18n from '@core/helpers/i18n';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 import { SymbolAttr } from './constants';
-import { getDefLayerGroups, getInstanceGroups, getSymbolDefs, getSymbolName, isSymbolInstance } from './getters';
+import {
+  countInstances,
+  getDefLayerGroups,
+  getInstanceGroups,
+  getSymbolDefs,
+  getSymbolName,
+  isSymbolInstance,
+} from './getters';
+import { getPartLayerName } from './instance';
+import { rebuildInstances } from './redefine';
 import { unlinkInstanceGroup } from './unlinkSymbol';
 
 /**
- * Hooks of the layer operations on the symbols that use the layer (docs/prd/symbol.md §5.7, S7).
- * V1 definitions have one layer group, so a definition is either untouched or wholly on the layer.
+ * Hooks of the layer operations on the symbols that use the layer (docs/prd/symbol.md §5.7, S7). A
+ * definition has one layer group per layer its content is on; an instance has one part per group.
  */
 
 const getDefLayerGroupsOn = (layerNames: string[]): SVGGElement[] =>
   getSymbolDefs().flatMap((def) =>
     getDefLayerGroups(def).filter((group) => layerNames.includes(group.getAttribute(SymbolAttr.defLayer)!)),
+  );
+
+/** The definitions with a layer group on `layerNames` */
+export const getSymbolDefsOnLayers = (layerNames: string[]): SVGSymbolElement[] =>
+  Array.from(
+    new Set(getDefLayerGroupsOn(layerNames).map((group) => group.parentElement as unknown as SVGSymbolElement)),
   );
 
 /** Rewrites the layer name of the definition layer groups on `from` to `to` */
@@ -40,20 +55,25 @@ export const renameSymbolLayers = (from: string[], to: string): IBatchCommand | 
 };
 
 interface AffectedSymbol {
-  defId: string;
+  def: SVGSymbolElement;
+  /** whether all its content is on the layers, so that it becomes empty */
+  emptied: boolean;
   instances: number;
   name: string;
 }
 
-/** The definitions whose content is on `layerNames`; in V1 all of them become empty */
+/** The definitions with content on `layerNames` */
 export const getSymbolsOnLayers = (layerNames: string[]): AffectedSymbol[] =>
-  getDefLayerGroupsOn(layerNames).map((group) => {
-    const def = group.parentElement!;
-    const defId = def.getAttribute(SymbolAttr.def)!;
-    const instanceIds = new Set(getInstanceGroups(defId).map((instance) => instance.getAttribute(SymbolAttr.instance)));
-
-    return { defId, instances: instanceIds.size, name: getSymbolName(def) };
-  });
+  getSymbolDefs()
+    .filter((def) =>
+      getDefLayerGroups(def).some((group) => layerNames.includes(group.getAttribute(SymbolAttr.defLayer)!)),
+    )
+    .map((def) => ({
+      def,
+      emptied: getDefLayerGroups(def).every((group) => layerNames.includes(group.getAttribute(SymbolAttr.defLayer)!)),
+      instances: countInstances(def.getAttribute(SymbolAttr.def)!),
+      name: getSymbolName(def),
+    }));
 
 /**
  * Asks before layers holding symbols are deleted (docs/prd/symbol.md §5.11 G)
@@ -66,20 +86,19 @@ export const confirmDeleteSymbolLayers = async (layerNames: string[]): Promise<b
   if (!affected.length) return true;
 
   const t = i18n.lang.symbol;
-  const instances = affected.reduce((sum, { instances: count }) => sum + count, 0);
-  const message = sprintf(
-    t.delete_layer_confirm,
-    layerNames.join(', '),
-    affected.length,
-    instances,
-    affected.map(({ name }) => name).join(', '),
-  );
+  const sum = (list: AffectedSymbol[]) => list.reduce((total, { instances }) => total + instances, 0);
+  const emptied = affected.filter((symbol) => symbol.emptied);
+  const lines = [sprintf(t.delete_layer_confirm, layerNames.join(', '), affected.length, sum(affected))];
+
+  if (emptied.length) {
+    lines.push(sprintf(t.delete_layer_emptied, emptied.map(({ name }) => name).join(', '), sum(emptied)));
+  }
 
   return new Promise((resolve) => {
     alertCaller.popUp({
       buttonType: alertConstants.CONFIRM_CANCEL,
       id: 'symbol-delete-layer',
-      message,
+      message: lines.join('\n'),
       onCancel: () => resolve(false),
       onClose: () => resolve(false),
       onConfirm: () => resolve(true),
@@ -87,28 +106,75 @@ export const confirmDeleteSymbolLayers = async (layerNames: string[]): Promise<b
   });
 };
 
+const removeElement = (elem: Element, batchCmd: IBatchCommand): void => {
+  const { nextSibling, parentNode } = elem;
+
+  elem.remove();
+  batchCmd.addSubCommand(new history.RemoveElementCommand(elem, nextSibling!, parentNode!));
+};
+
 /**
- * Removes the definitions emptied by deleting `layerNames`, with the instances that are not inside
- * those layers (instances on them go with the layer)
+ * Takes the content on `layerNames` out of the definitions. A definition left empty is removed with
+ * its instances; the instance parts on the layers go with the layers.
  */
 export const removeSymbolsOnLayers = (layerNames: string[], batchCmd: IBatchCommand): void => {
-  getSymbolsOnLayers(layerNames).forEach(({ defId }) => {
-    const def = getDefLayerGroupsOn(layerNames).find(
-      (group) => group.parentElement!.getAttribute(SymbolAttr.def) === defId,
-    )!.parentElement!;
+  getSymbolsOnLayers(layerNames).forEach(({ def, emptied }) => {
+    if (emptied) {
+      getInstanceGroups(def.getAttribute(SymbolAttr.def)!).forEach((group) => removeElement(group, batchCmd));
+      removeElement(def, batchCmd);
 
-    getInstanceGroups(defId).forEach((group) => {
-      const { nextSibling, parentNode } = group;
+      return;
+    }
 
-      group.remove();
-      batchCmd.addSubCommand(new history.RemoveElementCommand(group, nextSibling!, parentNode!));
+    getDefLayerGroups(def)
+      .filter((group) => layerNames.includes(group.getAttribute(SymbolAttr.defLayer)!))
+      .forEach((group) => removeElement(group, batchCmd));
+  });
+};
+
+/**
+ * Joins the layer groups of a definition that now share a layer name, after a merge or a move put
+ * their layers together, in their order; then rebuilds the instances, so that each has one part on
+ * that layer (docs/prd/symbol.md S7).
+ *
+ * @returns the definitions that were joined and rebuilt
+ */
+export const normalizeSymbolLayers = async (
+  defs: SVGSymbolElement[],
+  batchCmd: IBatchCommand,
+): Promise<SVGSymbolElement[]> => {
+  const rebuilt: SVGSymbolElement[] = [];
+
+  for (const def of defs) {
+    const byName = new Map<string, SVGGElement[]>();
+
+    getDefLayerGroups(def).forEach((group) => {
+      const name = group.getAttribute(SymbolAttr.defLayer)!;
+
+      byName.set(name, [...(byName.get(name) ?? []), group]);
     });
 
-    const { nextSibling, parentNode } = def;
+    const duplicated = Array.from(byName.values()).filter((groups) => groups.length > 1);
 
-    def.remove();
-    batchCmd.addSubCommand(new history.RemoveElementCommand(def, nextSibling!, parentNode!));
-  });
+    if (!duplicated.length) continue;
+
+    duplicated.forEach(([first, ...rest]) => {
+      rest.forEach((group) => {
+        Array.from(group.children).forEach((child) => {
+          const { nextSibling, parentNode } = child;
+
+          first.appendChild(child);
+          batchCmd.addSubCommand(new history.MoveElementCommand(child, nextSibling, parentNode!));
+        });
+        removeElement(group, batchCmd);
+      });
+    });
+
+    await rebuildInstances(def, batchCmd);
+    rebuilt.push(def);
+  }
+
+  return rebuilt;
 };
 
 export type MoveInstanceChoice = 'cancel' | 'rewrite' | 'stay';
@@ -133,18 +199,18 @@ export const askMoveInstances = (destLayer: string): Promise<MoveInstanceChoice>
 };
 
 /**
- * Moves the definitions of `instances` to `destLayer`: rewrites their layer name and returns every
- * instance group of them, which the caller moves to the layer with the rest
+ * Moves the symbols of `instances` to `destLayer`: every layer group of their definitions is renamed
+ * to it and joined into one, and every instance is rebuilt with one part on that layer
  */
-export const rewriteSymbolLayer = (instances: Element[], destLayer: string, batchCmd: IBatchCommand): SVGGElement[] => {
+export const rewriteSymbolLayer = async (
+  instances: Element[],
+  destLayer: string,
+  batchCmd: IBatchCommand,
+): Promise<void> => {
   const defIds = new Set(instances.filter(isSymbolInstance).map((elem) => elem.getAttribute(SymbolAttr.ref)!));
-  const groups: SVGGElement[] = [];
+  const defs = getSymbolDefs().filter((def) => defIds.has(def.getAttribute(SymbolAttr.def)!));
 
-  defIds.forEach((defId) => {
-    const def = getSymbolDefs().find((elem) => elem.getAttribute(SymbolAttr.def) === defId);
-
-    if (!def) return;
-
+  defs.forEach((def) => {
     getDefLayerGroups(def).forEach((group) => {
       const old = group.getAttribute(SymbolAttr.defLayer);
 
@@ -153,10 +219,16 @@ export const rewriteSymbolLayer = (instances: Element[], destLayer: string, batc
       group.setAttribute(SymbolAttr.defLayer, destLayer);
       batchCmd.addSubCommand(new history.ChangeElementCommand(group, { [SymbolAttr.defLayer]: old }));
     });
-    groups.push(...getInstanceGroups(defId));
   });
 
-  return groups;
+  // joins the groups of a definition on several layers; rebuilds the rest, whose layer changed
+  const rebuilt = await normalizeSymbolLayers(defs, batchCmd);
+
+  for (const def of defs.filter((item) => !rebuilt.includes(item))) {
+    const parts = getInstanceGroups(def.getAttribute(SymbolAttr.def)!);
+
+    if (parts.some((part) => getPartLayerName(part) !== destLayer)) await rebuildInstances(def, batchCmd);
+  }
 };
 
 /**

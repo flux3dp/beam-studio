@@ -139,7 +139,11 @@ export const unlinkSelectedSymbols = (): void => {
   if (!cmd || cmd.isEmpty()) return;
 
   undoManager.addCommandToHistory(cmd);
-  selectionManager.selectOnly(elems as SVGElement[], true);
+
+  // the parts of an instance keep their shared group id, so they stay one cross-layer group
+  if (elems.length > 1) selectionManager.multiSelect(elems as SVGElement[]);
+  else selectionManager.selectOnly(elems as SVGElement[], true);
+
   svgCanvas.call('changed', elems);
 };
 

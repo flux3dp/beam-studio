@@ -1,8 +1,14 @@
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
 const mockPopUp = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: any[]) => mockPopUp(...args) }));
 
 const mockUnlinkInstanceGroup = jest.fn();
+const mockRebuildInstances = jest.fn();
+
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
+jest.mock('./redefine', () => ({ rebuildInstances: (...args: any[]) => mockRebuildInstances(...args) }));
 
 jest.mock('./unlinkSymbol', () => ({
   unlinkInstanceGroup: (...args: any[]) => mockUnlinkInstanceGroup(...args),
@@ -14,7 +20,9 @@ import history from '@core/app/svgedit/history/history';
 import {
   askMoveInstances,
   confirmDeleteSymbolLayers,
+  getSymbolDefsOnLayers,
   getSymbolsOnLayers,
+  normalizeSymbolLayers,
   prepareSymbolsForSlice,
   removeSymbolsOnLayers,
   renameSymbolLayers,
@@ -36,14 +44,20 @@ describe('symbol layer operations', () => {
         <svg id="svg_defs"><defs>
           <symbol data-symbol-def="def-a" data-symbol-name="Badge"><g id="la" data-symbol-layer="Cut"><rect /></g></symbol>
           <symbol data-symbol-def="def-b" data-symbol-name="Logo"><g id="lb" data-symbol-layer="Engrave"><rect /></g></symbol>
+          <symbol data-symbol-def="def-c" data-symbol-name="Duo">
+            <g id="lc1" data-symbol-layer="Cut"><rect id="c-cut" /></g>
+            <g id="lc2" data-symbol-layer="Engrave"><rect id="c-engrave" /></g>
+          </symbol>
         </defs></svg>
         <svg id="svgcontent">
           <g class="layer"><title>Cut</title>
             <g id="a1" data-symbol-instance="1" data-symbol-ref="def-a" />
             <g id="a2" data-symbol-instance="2" data-symbol-ref="def-a" />
+            <g id="c1-cut" data-symbol-instance="4" data-symbol-ref="def-c" />
           </g>
           <g class="layer"><title>Engrave</title>
             <g id="b1" data-symbol-instance="3" data-symbol-ref="def-b" />
+            <g id="c1-engrave" data-symbol-instance="4" data-symbol-ref="def-c" />
           </g>
         </svg>
       </svg>
@@ -62,9 +76,19 @@ describe('symbol layer operations', () => {
     expect(renameSymbolLayers(['Cut'], 'Cut')).toBeNull();
   });
 
-  test('getSymbolsOnLayers counts instances', () => {
-    expect(getSymbolsOnLayers(['Cut'])).toEqual([{ defId: 'def-a', instances: 2, name: 'Badge' }]);
+  test('getSymbolsOnLayers counts instances and tells the emptied definitions', () => {
+    expect(
+      getSymbolsOnLayers(['Cut']).map(({ def, ...rest }) => ({ ...rest, id: def.getAttribute('data-symbol-def') })),
+    ).toEqual([
+      { emptied: true, id: 'def-a', instances: 2, name: 'Badge' },
+      { emptied: false, id: 'def-c', instances: 1, name: 'Duo' },
+    ]);
+    expect(getSymbolsOnLayers(['Cut', 'Engrave']).every(({ emptied }) => emptied)).toBe(true);
     expect(getSymbolsOnLayers(['Score'])).toEqual([]);
+    expect(getSymbolDefsOnLayers(['Engrave']).map((def) => def.getAttribute('data-symbol-def'))).toEqual([
+      'def-b',
+      'def-c',
+    ]);
   });
 
   test('confirmDeleteSymbolLayers asks only when symbols are affected', async () => {
@@ -73,7 +97,9 @@ describe('symbol layer operations', () => {
 
     mockPopUp.mockImplementationOnce(({ onCancel }) => onCancel());
     await expect(confirmDeleteSymbolLayers(['Cut'])).resolves.toBe(false);
+    // Badge is emptied and removed, Duo only loses its Cut content
     expect(mockPopUp.mock.calls[0][0].message).toContain('Badge');
+    expect(mockPopUp.mock.calls[0][0].message).not.toContain('Duo');
 
     mockPopUp.mockImplementationOnce(({ onConfirm }) => onConfirm());
     await expect(confirmDeleteSymbolLayers(['Cut'])).resolves.toBe(true);
@@ -87,10 +113,33 @@ describe('symbol layer operations', () => {
     expect(document.querySelector('[data-symbol-def="def-a"]')).toBeNull();
     expect(document.getElementById('a1')).toBeNull();
     expect(document.querySelector('[data-symbol-def="def-b"]')).not.toBeNull();
+    // a definition on another layer too keeps the rest; its part on the layer goes with the layer
+    expect(document.getElementById('lc1')).toBeNull();
+    expect(document.getElementById('lc2')).not.toBeNull();
+    expect(document.getElementById('c1-cut')).not.toBeNull();
 
     batchCmd.unapply();
     expect(document.querySelector('[data-symbol-def="def-a"]')).not.toBeNull();
     expect(document.getElementById('a1')).not.toBeNull();
+    expect(document.getElementById('lc1')).not.toBeNull();
+  });
+
+  test('normalizeSymbolLayers joins the groups that share a layer and rebuilds the instances', async () => {
+    const batchCmd = new history.BatchCommand('Merge');
+
+    document.getElementById('lc2')!.setAttribute('data-symbol-layer', 'Cut');
+    await normalizeSymbolLayers(getSymbolDefsOnLayers(['Cut']), batchCmd);
+
+    expect(document.getElementById('lc2')).toBeNull();
+    expect(Array.from(document.getElementById('lc1')!.children).map((child) => child.id)).toEqual([
+      'c-cut',
+      'c-engrave',
+    ]);
+    expect(mockRebuildInstances).toHaveBeenCalledTimes(1);
+    expect(mockRebuildInstances.mock.calls[0][0].getAttribute('data-symbol-def')).toBe('def-c');
+
+    batchCmd.unapply();
+    expect(document.getElementById('lc2')!.children[0].id).toBe('c-engrave');
   });
 
   test('askMoveInstances maps the buttons', async () => {
@@ -113,12 +162,23 @@ describe('symbol layer operations', () => {
     expect(mockPopUp).toHaveBeenCalledTimes(1);
   });
 
-  test('rewriteSymbolLayer moves the definition and returns all its instances', () => {
+  test('rewriteSymbolLayer moves every layer of the definitions and rebuilds the instances', async () => {
     const batchCmd = new history.BatchCommand('Move');
-    const groups = rewriteSymbolLayer([document.getElementById('a1')!], 'Engrave', batchCmd);
+
+    await rewriteSymbolLayer([document.getElementById('a1')!, document.getElementById('c1-cut')!], 'Engrave', batchCmd);
 
     expect(layerOf('la')).toBe('Engrave');
-    expect(groups.map((group) => group.id)).toEqual(['a1', 'a2']);
+    expect(layerOf('lc1')).toBe('Engrave');
+    expect(document.getElementById('lc2')).toBeNull();
+    // def-c is joined (one rebuild), def-a has its instances on Cut still (another)
+    expect(mockRebuildInstances.mock.calls.map(([def]) => def.getAttribute('data-symbol-def')).sort()).toEqual([
+      'def-a',
+      'def-c',
+    ]);
+
+    batchCmd.unapply();
+    expect(layerOf('la')).toBe('Cut');
+    expect(layerOf('lc2')).toBe('Engrave');
   });
 
   test('prepareSymbolsForSlice unlinks every instance after confirming', async () => {
@@ -131,7 +191,7 @@ describe('symbol layer operations', () => {
 
     mockPopUp.mockImplementationOnce(({ onConfirm }) => onConfirm());
     await expect(prepareSymbolsForSlice(batchCmd)).resolves.toBe(true);
-    expect(mockUnlinkInstanceGroup).toHaveBeenCalledTimes(3);
+    expect(mockUnlinkInstanceGroup).toHaveBeenCalledTimes(5);
   });
 
   test('prepareSymbolsForSlice passes without instances', async () => {

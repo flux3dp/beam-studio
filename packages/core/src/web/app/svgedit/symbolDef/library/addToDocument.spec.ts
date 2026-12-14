@@ -1,3 +1,5 @@
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
 const mockPopUp = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: any[]) => mockPopUp(...args) }));

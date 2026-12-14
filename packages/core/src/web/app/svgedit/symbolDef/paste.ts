@@ -1,44 +1,92 @@
 import { v4 as uuid } from 'uuid';
 
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import type { IBatchCommand } from '@core/interfaces/IHistory';
+
 import { instanceSelector, SymbolAttr } from './constants';
 import { isSymbolEditing } from './editMode/store';
 import { getDefLayerGroups, getSymbolDef, isSymbolInstance } from './getters';
-import { fillInstanceGroup } from './instance';
+import { fillInstanceGroup, getDefLayerGroup, getPartLayerName, syncInstanceParts } from './instance';
 import { stripInstanceAttributes } from './unlinkSymbol';
+
+/** What the copies of one paste share: the parts of one copied instance become parts of one new instance */
+export interface PasteSymbolContext {
+  instanceIds: Map<string, string>;
+}
+
+export const createPasteSymbolContext = (): PasteSymbolContext => ({ instanceIds: new Map() });
 
 /**
  * Prepares a pasted copy that is or contains instance groups, before it enters the document
  * (docs/prd/symbol.md S2):
- * - an instance whose definition is in this document gets a new instance id and fresh children
- *   from the current definition, so a paste after an edit uses the edited content;
- * - an instance without a definition here (copied in another tab, or the symbol was deleted) is
- *   pasted as a plain group until cross-tab paste carries the definition (PR 4);
- * - in the symbol edit mode every instance is pasted as a plain group.
+ * - an instance whose definition is in this document gets a new instance id, the same for all its
+ *   parts in one paste, and fresh children from the current definition, so a paste after an edit
+ *   uses the edited content. A part copied from layer L is filled from the definition layer L;
+ * - an instance without a definition here is pasted as a plain group. Pasting across tabs adds the
+ *   definition first (clipboard symbol packages), so this is left for definitions deleted since;
+ * - in the symbol edit mode and on the inner engraving canvas every instance is a plain group.
  *
- * V1 definitions have one layer group, so an instance group is always built from that one.
- *
- * @returns the layer the copy must be pasted on when it is an instance: the layer of its definition
+ * @returns the layer the copy must be pasted on when it is an instance part: its definition layer
  */
-export const preparePastedSymbols = (copy: Element): null | string => {
+export const preparePastedSymbols = (copy: Element, context: PasteSymbolContext): null | string => {
   const groups = [...(isSymbolInstance(copy) ? [copy] : []), ...Array.from(copy.querySelectorAll(instanceSelector))];
+  const originLayer = copy.getAttribute('data-origin-layer');
   let targetLayerName: null | string = null;
 
   groups.forEach((group) => {
     const def = getSymbolDef(group.getAttribute(SymbolAttr.ref));
-    const defLayerGroup = def ? getDefLayerGroups(def)[0] : undefined;
+    const defLayerGroup = def ? (getDefLayerGroup(def, originLayer) ?? getDefLayerGroups(def)[0]) : undefined;
 
     // a symbol cannot contain a symbol, so what is pasted into one being edited is plain content
-    if (!defLayerGroup || isSymbolEditing()) {
+    if (!defLayerGroup || isSymbolEditing() || isInnerEngravingActive()) {
       stripInstanceAttributes(group);
 
       return;
     }
 
-    group.setAttribute(SymbolAttr.instance, uuid());
+    const oldId = group.getAttribute(SymbolAttr.instance)!;
+    const newId = context.instanceIds.get(oldId) ?? uuid();
+
+    context.instanceIds.set(oldId, newId);
+    group.setAttribute(SymbolAttr.instance, newId);
     fillInstanceGroup(group as SVGGElement, defLayerGroup);
 
     if (group === copy) targetLayerName = defLayerGroup.getAttribute(SymbolAttr.defLayer);
   });
 
   return targetLayerName;
+};
+
+/**
+ * After the copies are in the document: makes the pasted instances match the layers of their
+ * definitions, which may have changed since the copy (a layer added by an edit, a part whose layer
+ * is gone). Replaced parts are swapped in `pasted`, in place.
+ */
+export const completePastedInstances = (pasted: Element[], batchCmd: IBatchCommand): void => {
+  const byInstance = new Map<string, SVGGElement[]>();
+
+  pasted.filter(isSymbolInstance).forEach((part) => {
+    const id = part.getAttribute(SymbolAttr.instance)!;
+
+    byInstance.set(id, [...(byInstance.get(id) ?? []), part]);
+  });
+
+  byInstance.forEach((parts) => {
+    const def = getSymbolDef(parts[0].getAttribute(SymbolAttr.ref));
+
+    if (!def) return;
+
+    const defLayers = getDefLayerGroups(def).map((group) => group.getAttribute(SymbolAttr.defLayer));
+    const partLayers = parts.map(getPartLayerName);
+    const matches =
+      partLayers.length === defLayers.length && defLayers.every((layerName) => partLayers.includes(layerName));
+
+    if (matches) return;
+
+    const synced = syncInstanceParts(parts, def, batchCmd);
+    const index = pasted.indexOf(parts[0]);
+
+    parts.forEach((part) => pasted.splice(pasted.indexOf(part), 1));
+    pasted.splice(Math.min(index, pasted.length), 0, ...synced);
+  });
 };

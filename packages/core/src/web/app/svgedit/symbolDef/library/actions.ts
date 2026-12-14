@@ -7,14 +7,14 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
-import selectionManager from '@core/app/svgedit/selection';
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import dialog from '@core/implementations/dialog';
 import symbolLibrary from '@core/implementations/symbolLibrary';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
-import { insertSymbolInstance } from '../fileSymbols';
+import { insertSymbolInstance, selectInstanceParts } from '../fileSymbols';
 
 import { addSymbolFileToDocument } from './addToDocument';
 import { parseSymbolFile, renameSymbolFile, serializeFileSymbol, SYMBOL_FILE_EXTENSION } from './symbolFile';
@@ -52,6 +52,9 @@ const getUniqueName = (name: string, used: Set<string>): string => {
  * in, an instance is placed at the view center and selected, all as one step of the history.
  */
 export const insertSymbolFile = async (content: string): Promise<boolean> => {
+  // nothing is added to an inner engraving document, not even the definition (§4.1 S1)
+  if (isInnerEngravingActive()) return false;
+
   const parsed = parseSymbolFile(content);
 
   if (!parsed) {
@@ -74,8 +77,8 @@ export const insertSymbolFile = async (content: string): Promise<boolean> => {
   undoManager.addCommandToHistory(batchCmd);
 
   if (placed) {
-    selectionManager.selectOnly([placed.instance], true);
-    svgCanvas?.call('changed', [placed.instance]);
+    selectInstanceParts(placed.parts);
+    svgCanvas?.call('changed', placed.parts);
   }
 
   return true;

@@ -29,7 +29,7 @@ import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
 import { getConvertBlockReason } from '@core/app/svgedit/symbolDef/convertCheck';
 import { convertSelectedToSymbol, getConvertBlockMessage } from '@core/app/svgedit/symbolDef/convertToSymbol';
 import { enterSymbolEditMode } from '@core/app/svgedit/symbolDef/editMode/session';
-import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
+import { getSelectedInstanceParts } from '@core/app/svgedit/symbolDef/getters';
 import { addFileSymbolToLibrary } from '@core/app/svgedit/symbolDef/library/actions';
 import { unlinkSelectedSymbols } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import textEdit from '@core/app/svgedit/text/textedit';
@@ -588,38 +588,43 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
     ];
   };
 
-  const renderSymbolInstanceActions = (): Section[] => [
-    {
-      buttons: [
-        renderButtons(
-          'edit_symbol',
-          tSymbol.edit,
-          () => enterSymbolEditMode(elem.getAttribute(SymbolAttr.ref)!, elem as SVGGElement),
-          <ActionPanelIcons.EditPath />,
-          <ActionPanelIcons.EditPathMobile />,
-          { isFullLine: true },
-        ),
-        renderArrayButton({ isFullLine: true }),
-        renderButtons(
-          'unlink_symbol',
-          tSymbol.unlink,
-          () => unlinkSelectedSymbols(),
-          <ActionPanelIcons.Disassemble />,
-          <ActionPanelIcons.DisassembleMobile />,
-          { isFullLine: true },
-        ),
-        renderButtons(
-          'add_symbol_to_library',
-          tSymbol.add_to_library,
-          () => addFileSymbolToLibrary(elem.getAttribute(SymbolAttr.ref)!),
-          <ActionPanelIcons.Replace />,
-          <ActionPanelIcons.ReplaceMobile />,
-          { isFullLine: true },
-        ),
-      ],
-      title: 'ACTIONS',
-    },
-  ];
+  const renderSymbolInstanceActions = (): Section[] => {
+    // a part of the instance: all parts share the definition and the transform
+    const part = getSelectedInstanceParts(elem)![0];
+
+    return [
+      {
+        buttons: [
+          renderButtons(
+            'edit_symbol',
+            tSymbol.edit,
+            () => enterSymbolEditMode(part.getAttribute(SymbolAttr.ref)!, part),
+            <ActionPanelIcons.EditPath />,
+            <ActionPanelIcons.EditPathMobile />,
+            { isFullLine: true },
+          ),
+          renderArrayButton({ isFullLine: true }),
+          renderButtons(
+            'unlink_symbol',
+            tSymbol.unlink,
+            () => unlinkSelectedSymbols(),
+            <ActionPanelIcons.Disassemble />,
+            <ActionPanelIcons.DisassembleMobile />,
+            { isFullLine: true },
+          ),
+          renderButtons(
+            'add_symbol_to_library',
+            tSymbol.add_to_library,
+            () => addFileSymbolToLibrary(part.getAttribute(SymbolAttr.ref)!),
+            <ActionPanelIcons.Replace />,
+            <ActionPanelIcons.ReplaceMobile />,
+            { isFullLine: true },
+          ),
+        ],
+        title: 'ACTIONS',
+      },
+    ];
+  };
 
   const renderGroupActions = (): Section[] => [
     {
@@ -779,9 +784,9 @@ const ActionsPanel = ({ elem, is3d, typeOverride }: Props): React.JSX.Element =>
     .with('use', renderUseActions)
     .with('g', () =>
       match(elem)
+        .when((e) => Boolean(getSelectedInstanceParts(e)), renderSymbolInstanceActions)
         .when((e) => e.getAttribute('data-tempgroup') === 'true', renderMultiSelectActions)
         .when((e) => e.getAttribute('data-textpath-g'), renderTextOnPathActions)
-        .when(isSymbolInstance, renderSymbolInstanceActions)
         .otherwise(renderGroupActions),
     )
     .otherwise(() => null);

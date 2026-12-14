@@ -1,15 +1,14 @@
 import { v4 as uuid } from 'uuid';
 
 import history from '@core/app/svgedit/history/history';
-import layerManager from '@core/app/svgedit/layer/layerManager';
 import { deleteElements } from '@core/app/svgedit/operations/delete';
+import selectionManager from '@core/app/svgedit/selection';
 import workareaManager from '@core/app/svgedit/workarea';
-import updateElementColor from '@core/helpers/color/updateElementColor';
+import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
-import { SymbolAttr } from './constants';
 import { getDefLayerGroups, getInstanceGroups, getSymbolDef } from './getters';
-import { createInstanceGroup, fillInstanceGroup, getPlacementTransform } from './instance';
+import { getPlacementTransform, placeInstance } from './instance';
 
 /** The canvas point at the center of what the user currently sees */
 export const getViewCenter = (): { x: number; y: number } => {
@@ -28,38 +27,35 @@ export const getViewCenter = (): { x: number; y: number } => {
 };
 
 /**
- * Places a new instance of `defId` with its base point at `point` (the view center by default), on
- * the layer of the definition (docs/prd/symbol.md S12).
+ * Places a new instance of `defId` with its base point at `point` (the view center by default): one
+ * part per definition layer, on the canvas layer of that name (docs/prd/symbol.md S12).
+ *
+ * @returns the parts, `instance` being the first one
  */
 export const insertSymbolInstance = (
   defId: string,
   point = getViewCenter(),
-): null | { cmd: IBatchCommand; instance: SVGGElement } => {
+): null | { cmd: IBatchCommand; instance: SVGGElement; parts: SVGGElement[] } => {
   const def = getSymbolDef(defId);
-  const defLayerGroup = def ? getDefLayerGroups(def)[0] : undefined;
 
-  if (!defLayerGroup) return null;
-
-  const layerName = defLayerGroup.getAttribute(SymbolAttr.defLayer)!;
-  const layer = layerManager.getLayerElementByName(layerName) ?? layerManager.getCurrentLayerElement();
-
-  if (!layer) return null;
-
-  const instance = createInstanceGroup({
-    defId,
-    instanceId: uuid(),
-    transform: getPlacementTransform(point.x, point.y),
-  });
-
-  fillInstanceGroup(instance, defLayerGroup);
-  layer.appendChild(instance);
-  updateElementColor(instance);
+  if (!def || !getDefLayerGroups(def).length || isInnerEngravingActive()) return null;
 
   const batchCmd = new history.BatchCommand('Insert Symbol');
+  const parts = placeInstance(
+    def,
+    { instanceId: uuid(), transform: getPlacementTransform(point.x, point.y) },
+    batchCmd,
+  );
 
-  batchCmd.addSubCommand(new history.InsertElementCommand(instance));
+  if (!parts.length) return null;
 
-  return { cmd: batchCmd, instance };
+  return { cmd: batchCmd, instance: parts[0], parts };
+};
+
+/** Selects the parts of one instance: several parts are one object, held by the temporary group */
+export const selectInstanceParts = (parts: SVGGElement[]): void => {
+  if (parts.length > 1) selectionManager.multiSelect(parts);
+  else selectionManager.selectOnly(parts, true);
 };
 
 /** Removes a definition and all its instances (docs/prd/symbol.md S12) */
