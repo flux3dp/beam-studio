@@ -13,7 +13,6 @@ import selectionManager from '@core/app/svgedit/selection';
 import { getTransformList } from '@core/app/svgedit/transform/transformlist';
 import workareaManager from '@core/app/svgedit/workarea';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
-import updateElementColor from '@core/helpers/color/updateElementColor';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -24,6 +23,7 @@ import { getViewCenter } from '../fileSymbols';
 import { getDefLayerGroups, getSymbolDef, getSymbolName } from '../getters';
 import { copyDefLayerContent } from '../instance';
 import { redefineSymbol } from '../redefine';
+import updateCopyColor from '../updateCopyColor';
 
 import { useSymbolEditStore } from './store';
 
@@ -228,7 +228,7 @@ export const enterSymbolEditMode = (
       false,
       true,
     );
-    copies.forEach((copy) => updateElementColor(copy));
+    copies.forEach((copy) => updateCopyColor(copy));
   });
 
   session = { basePoint, currentLayerName, defId, hadUnsavedChanges, layerSnapshots, onEnd, stashed, undoStash };

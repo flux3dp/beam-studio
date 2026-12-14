@@ -10,13 +10,13 @@ import {
 } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
-import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { SymbolAttr } from './constants';
 import { getDefLayerGroups } from './getters';
+import updateCopyColor from './updateCopyColor';
 
 let svgCanvas: ISVGCanvas;
 
@@ -224,7 +224,7 @@ export const syncInstanceParts = (parts: SVGGElement[], def: Element, batchCmd: 
 
   remaining.forEach((part) => removePart(part, batchCmd));
   linkInstanceParts(result, batchCmd);
-  result.forEach((part) => updateElementColor(part));
+  result.forEach((part) => updateCopyColor(part));
 
   return result;
 };
