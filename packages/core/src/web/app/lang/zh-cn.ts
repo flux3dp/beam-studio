@@ -619,6 +619,7 @@ const lang: ILang = {
       change_workarea_before_preview: '%s 的工作范围与目前设置的工作范围不相符，是否要切换目前的工作范围？',
       convert_to_path_fail: '转换成路径失败。',
       cut_layer_contains_fill: '切割图层检测到填充路径或图片，将会导致加工时间较长，建议检查文件输出方式。',
+      cut_layer_no_vector: '以下切割图层没有矢量切割线，图片和填色只会被雕刻。如需切割，请添加无填充的描边或先描摹图像。',
       disassemble_use: {
         clip_path_warning: '该文件包含剪切蒙版，无法拆解。',
         execute_time_warning: '正要解散外部导入的 DXF 或是 SVG ，在含有对象较多的情况下，可能会需要等一阵子，是否确定解散？',

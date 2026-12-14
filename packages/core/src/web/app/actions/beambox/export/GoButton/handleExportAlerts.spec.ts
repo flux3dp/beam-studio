@@ -30,9 +30,13 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   getData: (layer: Element, key: string) =>
     key === 'module' ? Number(layer.getAttribute('data-module') || 15) : Number(layer.getAttribute(`data-${key}`) || 0),
 }));
+
+const mockCutWarnings = jest.fn((_layers: Element[]) => ({ missingVectors: [] as Element[], mixed: false }));
+const mockFillAlert = jest.fn();
+
 jest.mock('@core/helpers/layer/check-cut-layer-fill', () => ({
-  hasCutLayerWithFill: () => false,
-  showCutLayerFillAlert: jest.fn(),
+  getCutLayerWarnings: (layers: Element[]) => mockCutWarnings(layers),
+  showCutLayerFillAlert: () => mockFillAlert(),
 }));
 jest.mock('@core/helpers/layer/layer-helper', () => ({
   getLayerName: (layer: Element) => layer.getAttribute('data-test-name') ?? '',
@@ -367,5 +371,44 @@ describe('test handleExportAlerts objects outside the work area', () => {
     expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
     expect(mockCountObjectsOutsideWorkarea).not.toHaveBeenCalled();
     expect(outsideAlerts()).toHaveLength(0);
+  });
+});
+
+describe('cutting layers without vectors', () => {
+  const beamo = { model: 'fbm1', serial: 'serial', version: '5.0.0' } as IDeviceInfo;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRead.mockReturnValue(true);
+    document.body.innerHTML =
+      '<svg id="svgcontent"><g class="layer" data-test-name="Left"/><g class="layer" display="none"/>' +
+      '<g class="layer" data-test-name="Right"/></svg>';
+  });
+
+  test.each(['cancel', 'close', 'continue'])('lists the visible layers once on %s', async (choice) => {
+    mockCutWarnings.mockImplementationOnce((layers) => ({ missingVectors: layers, mixed: true }));
+    mockPopUp.mockImplementation(({ buttons, onClose }) => {
+      if (choice === 'close') onClose();
+      else buttons[choice === 'continue' ? 1 : 0].onClick();
+    });
+
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(choice === 'continue');
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockPopUp.mock.lastCall[0]).toMatchObject({
+      buttons: [
+        expect.objectContaining({ autoFocus: true, isDismiss: true, label: i18n.lang.alert.cancel }),
+        expect.objectContaining({ label: i18n.lang.beambox.popup.still_continue }),
+      ],
+      id: 'cut-layer-no-vector',
+      message: `${i18n.lang.beambox.popup.cut_layer_no_vector}\n\nLeft\nRight`,
+    });
+    expect(mockFillAlert).not.toHaveBeenCalled();
+  });
+
+  test('preserves the original optional reminder for mixed layers', async () => {
+    mockCutWarnings.mockReturnValueOnce({ missingVectors: [], mixed: true });
+    expect(await handleExportAlerts(beamo, i18n.lang)).toBe(true);
+    expect(mockFillAlert).toHaveBeenCalledTimes(1);
+    expect(mockPopUp).not.toHaveBeenCalled();
   });
 });

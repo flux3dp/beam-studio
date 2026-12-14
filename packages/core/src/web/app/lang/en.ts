@@ -619,6 +619,7 @@ const lang: ILang = {
       change_workarea_before_preview: 'The work area of %s does not match the currently set work area. Do you want to switch the current work area?',
       convert_to_path_fail: 'Failed to convert to path.',
       cut_layer_contains_fill: 'Fill paths or images were detected in a cutting layer, which will make processing take longer. We recommend checking how the file was exported.',
+      cut_layer_no_vector: 'These cutting layers have no vector cut lines. Images and fills will only be engraved. To cut, add a stroke without a fill or trace the image first.',
       disassemble_use: {
         clip_path_warning: 'This file contains a clipping mask and cannot be disassembled.',
         execute_time_warning: 'This will ungroup imported DXF or SVG. Because the file might contain a great number of elements, it might take time to ungroup. Are you sure to proceed?',

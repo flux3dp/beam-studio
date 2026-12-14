@@ -4,11 +4,26 @@ jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[])
 jest.mock('@core/helpers/api/alert-config', () => ({ read: () => false, write: jest.fn() }));
 // the shared __mock__ returns a fixed value, the tests need the real attribute lookup
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
-  getData: (layer: Element, key: string) => layer.getAttribute(`data-${key}`),
+  getData: (layer: Element, key: string) => {
+    const value = layer.getAttribute(`data-${key}`);
+
+    if (key === 'module') return Number(value ?? 15);
+
+    if (key === 'repeat') return Number(value ?? 1);
+
+    if (key === 'ref') return value === '1';
+
+    return value;
+  },
 }));
 
 import doLayersContainsVector from './check-vector';
-import { doesLayerContainFill, hasCutLayerWithFill, showCutLayerFillAlert } from './check-cut-layer-fill';
+import {
+  doesLayerContainFill,
+  getCutLayerWarnings,
+  hasCutLayerWithFill,
+  showCutLayerFillAlert,
+} from './check-cut-layer-fill';
 
 const setup = (defs: string, layer: string, configName = 'wood_3mm_cutting') => {
   document.body.innerHTML = `<svg xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -97,6 +112,88 @@ describe('check-cut-layer-fill', () => {
     expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'wood_engraving')])).toBe(false);
     expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'my_cutting')])).toBe(false);
     expect(hasCutLayerWithFill([setup('', '<image />', 'sticker_kiss_cut')])).toBe(true);
+  });
+
+  describe('Start preflight', () => {
+    const image = '<image href="test"/>';
+    const vector = '<path d="M0 0h10" stroke="red" fill="none" stroke-width=".1"/>';
+    const solid = '<path d="M0 0h5v5Z" fill="black" stroke="red"/>';
+
+    test.each([image, solid, '<g><rect/></g>', '<text>Filled text</text>'])('no cut line in %s', (markup) => {
+      const layer = setup('', markup);
+
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [layer], mixed: false });
+    });
+
+    test.each([
+      vector,
+      '<line x2="4" stroke="red"/>',
+      '<rect fill-opacity="0" stroke="red"/>',
+      '<g><text style="fill:none;stroke:black">A</text></g>',
+    ])('a usable stroke in %s preserves the optional mixed warning', (markup) => {
+      const layer = setup('', image + markup, 'sticker_kiss_cut');
+
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [], mixed: true });
+    });
+
+    test.each([
+      '<defs>' + vector + '</defs>',
+      '<clipPath>' + vector + '</clipPath>',
+      '<mask>' + vector + '</mask>',
+      '<g style="display:none">' + vector + '</g>',
+      '<g visibility="hidden">' + vector + '</g>',
+      '<g opacity="0">' + vector + '</g>',
+      '<path d="M0 0h5" fill="none" stroke="none"/>',
+      '<path d="M0 0h5" fill="none" stroke="red" stroke-width="0"/>',
+      '<path d="M0 0h5" fill="none" stroke="red" stroke-opacity="0"/>',
+      '<path fill="none" stroke="red"/>',
+    ])('ignores non-cutting content in %s', (markup) => {
+      const layer = setup('', image + markup);
+
+      expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
+    });
+
+    test('resolves cycles, cached symbols and independent wireframe instances', () => {
+      const defs =
+        '<symbol id="a"><use href="#b"/>' +
+        solid +
+        '</symbol><symbol id="b"><use href="#a"/></symbol>' +
+        '<symbol id="cache" data-origin-symbol="a">' +
+        image +
+        '</symbol>';
+      const layer = setup(defs, '<use xlink:href="#cache"/>');
+
+      expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
+      layer.insertAdjacentHTML('beforeend', '<use href="#a" data-wireframe="true"/>');
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [], mixed: true });
+      layer.firstElementChild!.remove();
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [], mixed: false });
+    });
+
+    test.each([
+      ['data-module', '5'],
+      ['data-ref', '1'],
+      ['display', 'none'],
+      ['data-repeat', '0'],
+    ])('skips non-output layers with %s = %s', (name, value) => {
+      const layer = setup('', image);
+
+      layer.setAttribute(name, value);
+      expect(getCutLayerWarnings([layer])).toEqual({ missingVectors: [], mixed: false });
+    });
+
+    test('requires declared cut intent and artwork', () => {
+      for (const config of ['', 'wood_engraving', 'my_cutting']) {
+        const layer = setup('', image, config);
+
+        expect(getCutLayerWarnings([layer]).missingVectors).toHaveLength(0);
+        layer.setAttribute('data-common-line', '1');
+        expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
+      }
+
+      expect(getCutLayerWarnings([setup('', '<title>L</title>')]).missingVectors).toHaveLength(0);
+      expect(getCutLayerWarnings([setup('', vector)]).missingVectors).toHaveLength(0);
+    });
   });
 
   test('closing the alert with Esc continues', async () => {

@@ -619,6 +619,7 @@ const lang: ILang = {
       change_workarea_before_preview: 'Het werkgebied van %s komt niet overeen met het huidige werkgebied. Wilt u overschakelen naar het huidige werkgebied?',
       convert_to_path_fail: 'Converteren naar pad is mislukt.',
       cut_layer_contains_fill: 'Er zijn gevulde paden of afbeeldingen gedetecteerd in een snijlaag, waardoor de bewerking langer duurt. We raden aan te controleren hoe het bestand is geëxporteerd.',
+      cut_layer_no_vector: 'Deze snijlagen hebben geen vectorsnijlijnen. Afbeeldingen en vullingen worden alleen gegraveerd. Voeg een lijn zonder vulling toe of trek de afbeelding over om te snijden.',
       disassemble_use: {
         clip_path_warning: 'Dit bestand bevat een afsnijdmasker en kan niet worden ontleed.',
         execute_time_warning: 'Dit zal geïmporteerde DXF/SVG ontgroeperen. Omdat er veel elementen kunnen zijn, kan het even duren. Weet u zeker dat u wilt doorgaan?',

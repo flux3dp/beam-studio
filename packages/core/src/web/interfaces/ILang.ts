@@ -621,6 +621,7 @@ export interface ILang {
       change_workarea_before_preview: string;
       convert_to_path_fail: string;
       cut_layer_contains_fill: string;
+      cut_layer_no_vector: string;
       disassemble_use: {
         clip_path_warning: string;
         execute_time_warning: string;
