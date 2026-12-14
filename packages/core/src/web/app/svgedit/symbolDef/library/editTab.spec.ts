@@ -155,6 +155,47 @@ describe('test editTab', () => {
       expect(mockPut).toHaveBeenCalledWith({ content: 'renamed', id: 'lib-1', name: 'Badge', thumbnail: 't' });
     });
 
+    test.each([
+      ['the library refuses the write', () => mockPut.mockRejectedValueOnce(new Error('disk full'))],
+      ['the symbol cannot be serialized', () => mockSerializeFileSymbol.mockResolvedValueOnce(null)],
+    ])('when %s, keeps the tab open and asks to retry or close without saving', async (_, fail) => {
+      const onEnd = await enter();
+
+      mockSerializeFileSymbol.mockResolvedValue({ content: 'edited', id: 'def-1', name: 'Badge', thumbnail: 't' });
+      mockGetCurrentId.mockReturnValue(7);
+      fail();
+
+      await onEnd(true);
+
+      expect(mockCloseTab).not.toHaveBeenCalled();
+      expect(mockPopUpError).toHaveBeenCalledTimes(1);
+
+      const { buttonLabels, callbacks, message } = mockPopUpError.mock.calls[0][0];
+
+      expect(buttonLabels).toEqual(['Retry', 'Close Without Saving']);
+      expect(message).toContain('Could not save the symbol to the library');
+
+      // retry: this time the write goes through and the tab closes
+      await callbacks[0]();
+      await new Promise(process.nextTick);
+      expect(mockPut).toHaveBeenLastCalledWith({ content: 'edited', id: 'lib-1', name: 'Badge', thumbnail: 't' });
+      expect(mockCloseTab).toHaveBeenCalledWith(7);
+    });
+
+    test('close without saving after a failed write closes the tab', async () => {
+      const onEnd = await enter();
+
+      mockSerializeFileSymbol.mockResolvedValue({ content: 'edited', id: 'def-1', name: 'Badge', thumbnail: 't' });
+      mockPut.mockRejectedValueOnce(new Error('quota'));
+      mockGetCurrentId.mockReturnValue(5);
+
+      await onEnd(true);
+      mockPopUpError.mock.calls[0][0].callbacks[1]();
+
+      expect(mockPut).toHaveBeenCalledTimes(1);
+      expect(mockCloseTab).toHaveBeenCalledWith(5);
+    });
+
     test('cancel closes the tab without writing the library', async () => {
       const onEnd = await enter();
 

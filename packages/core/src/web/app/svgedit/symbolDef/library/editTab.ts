@@ -1,3 +1,5 @@
+import { sprintf } from 'sprintf-js';
+
 import alertCaller from '@core/app/actions/alert-caller';
 import tabController from '@core/app/actions/tabController';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
@@ -65,23 +67,44 @@ export const enterLibrarySymbolEdit = async (libraryId: string): Promise<boolean
 
   currentFileManager.setHasUnsavedChanges(false);
 
+  /**
+   * Writes the applied symbol back to the library and closes the tab. A failure (the disk or the
+   * browser storage refusing the write, a thumbnail that cannot render) keeps the tab open with the
+   * applied symbol and asks: retry, or close without saving.
+   */
+  const writeBack = async (): Promise<void> => {
+    try {
+      const data = await serializeFileSymbol(added.defId);
+
+      if (!data) throw new Error(`symbol ${added.defId} is missing`);
+
+      await symbolLibrary.put({
+        content: data.name === parsed.name ? data.content : renameSymbolFile(data.content, parsed.name),
+        id: libraryId,
+        name: parsed.name,
+        thumbnail: data.thumbnail,
+      });
+    } catch (error) {
+      console.error('Failed to write the symbol back to the library', error);
+      alertCaller.popUpError({
+        buttonLabels: [i18n.lang.alert.retry, i18n.lang.symbol.close_without_saving],
+        callbacks: [() => void writeBack(), closeThisTab],
+        id: 'symbol-library-write-failed',
+        message: sprintf(i18n.lang.symbol.library_write_failed, error instanceof Error ? error.message : String(error)),
+        primaryButtonIndex: 0,
+      });
+
+      return;
+    }
+
+    closeThisTab();
+  };
+
   return enterSymbolEditMode(added.defId, undefined, {
     library: true,
     onEnd: async (applied) => {
-      if (applied) {
-        const data = await serializeFileSymbol(added.defId);
-
-        if (data) {
-          await symbolLibrary.put({
-            content: data.name === parsed.name ? data.content : renameSymbolFile(data.content, parsed.name),
-            id: libraryId,
-            name: parsed.name,
-            thumbnail: data.thumbnail,
-          });
-        }
-      }
-
-      closeThisTab();
+      if (applied) await writeBack();
+      else closeThisTab();
     },
   });
 };
