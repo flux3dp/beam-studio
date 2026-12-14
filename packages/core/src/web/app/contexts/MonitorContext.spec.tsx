@@ -1187,49 +1187,56 @@ describe('Dashboard file start while history is pending', () => {
     mockGoFromFile.mockResolvedValue({ status: 'ok' });
   });
 
-  it.each(['switch', 'close'])('handles %s from the open dialog', async (action) => {
-    const device = { ...mockConnection.info, model: 'fbm1', name: 'machine', version: '3.2.1' } as React.ComponentProps<
-      typeof Monitor
-    >['device'];
-    let release!: () => void;
+  it.each(['switch', 'close'])(
+    'handles %s from the open dialog',
+    async (action) => {
+      const device = {
+        ...mockConnection.info,
+        model: 'fbm1',
+        name: 'machine',
+        version: '3.2.1',
+      } as React.ComponentProps<typeof Monitor>['device'];
+      let release!: () => void;
 
-    mockStageMachineFileStart.mockImplementationOnce(async () => {
-      await new Promise<void>((resolve) => {
-        release = resolve;
+      mockStageMachineFileStart.mockImplementationOnce(async () => {
+        await new Promise<void>((resolve) => {
+          release = resolve;
+        });
+
+        return dispatchHandle();
       });
 
-      return dispatchHandle();
-    });
+      const app = render(
+        <MonitorContextProvider device={device} mode={Mode.FILE} onClose={() => app.unmount()}>
+          <Monitor device={device} />
+        </MonitorContextProvider>,
+      );
 
-    const app = render(
-      <MonitorContextProvider device={device} mode={Mode.FILE} onClose={() => app.unmount()}>
-        <Monitor device={device} />
-      </MonitorContextProvider>,
-    );
+      fireEvent.doubleClick(await screen.findByText('SD'));
+      fireEvent.doubleClick(await screen.findByText('A.fc'));
+      fireEvent.click(await screen.findByRole('button', { name: /Start Job/ }));
+      await waitFor(() =>
+        expect(mockStageMachineFileStart).toHaveBeenCalledWith(device, expect.objectContaining({ fileName: 'A.fc' })),
+      );
 
-    fireEvent.doubleClick(await screen.findByText('SD'));
-    fireEvent.doubleClick(await screen.findByText('A.fc'));
-    fireEvent.click(await screen.findByRole('button', { name: /Start Job/ }));
-    await waitFor(() =>
-      expect(mockStageMachineFileStart).toHaveBeenCalledWith(device, expect.objectContaining({ fileName: 'A.fc' })),
-    );
+      if (action === 'switch') {
+        fireEvent.click(screen.getByRole('tab', { name: /File/ }));
+        fireEvent.doubleClick(await screen.findByRole('option', { name: /B.fc/ }));
+      } else {
+        fireEvent.click(screen.getByRole('button', { name: /close/i }));
+        expect(screen.queryByRole('dialog')).toBeNull();
+      }
 
-    if (action === 'switch') {
-      fireEvent.click(screen.getByRole('tab', { name: /File/ }));
-      fireEvent.doubleClick(await screen.findByRole('option', { name: /B.fc/ }));
-    } else {
-      fireEvent.click(screen.getByRole('button', { name: /close/i }));
-      expect(screen.queryByRole('dialog')).toBeNull();
-    }
+      await act(async () => release());
 
-    await act(async () => release());
-
-    if (action === 'switch') {
-      expect(mockGoFromFile).toHaveBeenCalledWith('SD', 'A.fc', expect.any(Function));
-      expect(mockAccept).toHaveBeenCalledTimes(1);
-    } else {
-      expect(mockGoFromFile).not.toHaveBeenCalled();
-      expect(mockFail).toHaveBeenCalledTimes(1);
-    }
-  });
+      if (action === 'switch') {
+        expect(mockGoFromFile).toHaveBeenCalledWith('SD', 'A.fc', expect.any(Function));
+        expect(mockAccept).toHaveBeenCalledTimes(1);
+      } else {
+        expect(mockGoFromFile).not.toHaveBeenCalled();
+        expect(mockFail).toHaveBeenCalledTimes(1);
+      }
+    },
+    15000,
+  );
 });

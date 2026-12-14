@@ -32,7 +32,7 @@ function ElementTitle(): React.ReactNode {
           <span className={styles.layer} title={layer}>
             {layer}
           </span>
-          <span className={styles.separator}>&gt;</span>
+          <span className={styles.separator}>{' > '}</span>
         </>
       )}
       {/* a cross-layer group is selected as a multi-selection, but it is one object to the user */}

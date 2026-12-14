@@ -1,8 +1,6 @@
 const configOperationsPrefix =
   '_-_-packages-core-src-web-app-components-beambox-RightPanel-ConfigPanel-ConfigOperations-module__';
 const configListPrefix = '_-_-packages-core-src-web-app-components-beambox-RightPanel-LaserManage-ConfigList-module__';
-const ConfigPanelPrefix =
-  '_-_-packages-core-src-web-app-components-beambox-RightPanel-ConfigPanel-ConfigPanel-module__';
 const presetManagementPrefix =
   '_-_-packages-core-src-web-app-components-dialogs-PresetsManagementPanel-PresetsManagementPanel-module__';
 describe('manipulate laser panel', () => {
@@ -25,13 +23,15 @@ describe('manipulate laser panel', () => {
     cy.get('button[title="Manage Parameters"]').click();
     cy.get(`div[class*="${presetManagementPrefix}eye"]`).eq(0).click();
     cy.get('button[class^="ant-btn"]').contains('Save and Exit').click();
-    cy.get(`[class*="${ConfigPanelPrefix}preset-dropdown"] > .ant-select-selector`).click();
-    cy.get('.ant-select-item').should('have.length', '15');
+    cy.findByRole('button', { name: 'Choose material' }).click();
+    cy.get('label[data-entry-id]').should('have.length', 14);
+    cy.contains('button', 'Cancel').click();
     cy.get('button[title="Manage Parameters"]').click();
     cy.get('button[class^="ant-btn"]').contains('Reset').click();
     cy.get('button[class^="ant-btn"]').contains('Confirm').click();
-    cy.get(`[class*="${ConfigPanelPrefix}preset-dropdown"] > .ant-select-selector`).click();
-    cy.get('.ant-select-item').should('have.length', '16');
+    cy.findByRole('button', { name: 'Choose material' }).click();
+    cy.get('label[data-entry-id]').should('have.length', 15);
+    cy.contains('button', 'Cancel').click();
   });
 
   it('add new parameter at laser panel', () => {
@@ -67,30 +67,30 @@ describe('manipulate laser panel', () => {
 
   it('check all parameter value with beamo canvas', () => {
     cy.changeWorkarea('beamo');
-    cy.selectPreset('Wood - 3mm Cutting');
+    cy.selectPreset('Wood - 3 mm · Cutting');
     checkValue(45, 5, 1);
-    cy.selectPreset('Wood - 5mm Cutting');
+    cy.selectPreset('Wood - 5 mm · Cutting');
     checkValue(55, 4, 2);
     cy.selectPreset('Wood - Engraving');
     checkValue(25, 150, 1);
 
-    cy.selectPreset('Acrylic - 3mm Cutting');
+    cy.selectPreset('Acrylic - 3 mm · Cutting');
     checkValue(55, 4, 1);
-    cy.selectPreset('Acrylic - 5mm Cutting');
+    cy.selectPreset('Acrylic - 5 mm · Cutting');
     checkValue(55, 5, 2);
     cy.selectPreset('Acrylic - Engraving');
     checkValue(25, 150, 1);
 
-    cy.selectPreset('Leather - 3mm Cutting');
+    cy.selectPreset('Leather - 3 mm · Cutting');
     checkValue(60, 3, 1);
-    cy.selectPreset('Leather - 5mm Cutting');
+    cy.selectPreset('Leather - 5 mm · Cutting');
     checkValue(60, 3, 2);
     cy.selectPreset('Leather - Engraving');
     checkValue(30, 150, 1);
 
-    cy.selectPreset('Fabric - 3mm Cutting');
+    cy.selectPreset('Fabric - 3 mm · Cutting');
     checkValue(50, 20, 1);
-    cy.selectPreset('Fabric - 5mm Cutting');
+    cy.selectPreset('Fabric - 5 mm · Cutting');
     checkValue(50, 20, 1);
     cy.selectPreset('Fabric - Engraving');
     checkValue(20, 150, 1);
@@ -99,37 +99,42 @@ describe('manipulate laser panel', () => {
     checkValue(50, 100, 1);
     cy.selectPreset('Glass - Engraving');
     checkValue(35, 150, 1);
-    cy.selectPreset(/^Metal - Engraving$/);
+    cy.selectPreset('Stainless Steel with Spray - Engraving');
     checkValue(50, 80, 1);
-    cy.selectPreset('Metal - Engraving (Diode Laser)');
+    cy.get('button[aria-label="Document Settings"]:visible').first().click();
+    cy.get('#diode_module').click();
+    cy.contains('button', 'Save').click();
+    cy.contains('Advanced').click();
+    cy.get('#diode').click();
+    cy.selectPreset('Stainless Steel with Spray - Engraving (Diode Laser)');
     checkValue(100, 10, 1);
   });
 
   it('check all parameter value with Beambox canvas', () => {
-    cy.selectPreset('Wood - 3mm Cutting');
+    cy.selectPreset('Wood - 3 mm · Cutting');
     checkValue(60, 6, 1);
-    cy.selectPreset('Wood - 5mm Cutting');
+    cy.selectPreset('Wood - 5 mm · Cutting');
     checkValue(60, 3, 1);
     cy.selectPreset('Wood - Engraving');
     checkValue(25, 150, 1);
 
-    cy.selectPreset('Acrylic - 3mm Cutting');
+    cy.selectPreset('Acrylic - 3 mm · Cutting');
     checkValue(60, 8, 1);
-    cy.selectPreset('Acrylic - 5mm Cutting');
+    cy.selectPreset('Acrylic - 5 mm · Cutting');
     checkValue(60, 4, 1);
     cy.selectPreset('Acrylic - Engraving');
     checkValue(25, 150, 1);
 
-    cy.selectPreset('Leather - 3mm Cutting');
+    cy.selectPreset('Leather - 3 mm · Cutting');
     checkValue(65, 3, 1);
-    cy.selectPreset('Leather - 5mm Cutting');
+    cy.selectPreset('Leather - 5 mm · Cutting');
     checkValue(65, 1, 1);
     cy.selectPreset('Leather - Engraving');
     checkValue(30, 150, 1);
 
-    cy.selectPreset('Fabric - 3mm Cutting');
+    cy.selectPreset('Fabric - 3 mm · Cutting');
     checkValue(60, 20, 1);
-    cy.selectPreset('Fabric - 5mm Cutting');
+    cy.selectPreset('Fabric - 5 mm · Cutting');
     checkValue(60, 20, 1);
     cy.selectPreset('Fabric - Engraving');
     checkValue(20, 150, 1);
@@ -138,37 +143,37 @@ describe('manipulate laser panel', () => {
     checkValue(45, 130, 1);
     cy.selectPreset('Glass - Engraving');
     checkValue(30, 150, 1);
-    cy.selectPreset('Metal - Engraving');
+    cy.selectPreset('Stainless Steel with Spray - Engraving');
     checkValue(50, 120, 1);
   });
 
   it('check all parameter value with Beambox Pro canvas', () => {
     cy.changeWorkarea('Beambox Pro');
 
-    cy.selectPreset('Wood - 3mm Cutting');
+    cy.selectPreset('Wood - 3 mm · Cutting');
     checkValue(55, 7, 1);
-    cy.selectPreset('Wood - 5mm Cutting');
+    cy.selectPreset('Wood - 5 mm · Cutting');
     checkValue(55, 4, 1);
     cy.selectPreset('Wood - Engraving');
     checkValue(20, 150, 1);
 
-    cy.selectPreset('Acrylic - 3mm Cutting');
+    cy.selectPreset('Acrylic - 3 mm · Cutting');
     checkValue(55, 7, 1);
-    cy.selectPreset('Acrylic - 5mm Cutting');
+    cy.selectPreset('Acrylic - 5 mm · Cutting');
     checkValue(55, 4, 1);
     cy.selectPreset('Acrylic - Engraving');
     checkValue(15, 150, 1);
 
-    cy.selectPreset('Leather - 3mm Cutting');
+    cy.selectPreset('Leather - 3 mm · Cutting');
     checkValue(55, 4, 1);
-    cy.selectPreset('Leather - 5mm Cutting');
+    cy.selectPreset('Leather - 5 mm · Cutting');
     checkValue(55, 2, 1);
     cy.selectPreset('Leather - Engraving');
     checkValue(20, 150, 1);
 
-    cy.selectPreset('Fabric - 3mm Cutting');
+    cy.selectPreset('Fabric - 3 mm · Cutting');
     checkValue(35, 20, 1);
-    cy.selectPreset('Fabric - 5mm Cutting');
+    cy.selectPreset('Fabric - 5 mm · Cutting');
     checkValue(35, 20, 1);
     cy.selectPreset('Fabric - Engraving');
     checkValue(15, 150, 1);
@@ -177,37 +182,37 @@ describe('manipulate laser panel', () => {
     checkValue(40, 150, 1);
     cy.selectPreset('Glass - Engraving');
     checkValue(25, 150, 1);
-    cy.selectPreset('Metal - Engraving');
+    cy.selectPreset('Stainless Steel with Spray - Engraving');
     checkValue(50, 140, 1);
   });
 
   it('check all parameter value with HEXA canvas', () => {
     cy.changeWorkarea('HEXA');
 
-    cy.selectPreset('Wood - 3mm Cutting');
+    cy.selectPreset('Wood - 3 mm · Cutting');
     checkValue(40, 6, 1);
-    cy.selectPreset('Wood - 5mm Cutting');
+    cy.selectPreset('Wood - 5 mm · Cutting');
     checkValue(65, 3, 1);
     cy.selectPreset('Wood - Engraving');
     checkValue(20, 300, 1);
 
-    cy.selectPreset('Acrylic - 3mm Cutting');
+    cy.selectPreset('Acrylic - 3 mm · Cutting');
     checkValue(40, 6, 1);
-    cy.selectPreset('Acrylic - 5mm Cutting');
+    cy.selectPreset('Acrylic - 5 mm · Cutting');
     checkValue(55, 3, 1);
     cy.selectPreset('Acrylic - Engraving');
     checkValue(15, 300, 1);
 
-    cy.selectPreset('Leather - 3mm Cutting');
+    cy.selectPreset('Leather - 3 mm · Cutting');
     checkValue(40, 6, 1);
-    cy.selectPreset('Leather - 5mm Cutting');
+    cy.selectPreset('Leather - 5 mm · Cutting');
     checkValue(55, 3, 1);
     cy.selectPreset('Leather - Engraving');
     checkValue(20, 300, 1);
 
-    cy.selectPreset('Fabric - 3mm Cutting');
+    cy.selectPreset('Fabric - 3 mm · Cutting');
     checkValue(15, 25, 1);
-    cy.selectPreset('Fabric - 5mm Cutting');
+    cy.selectPreset('Fabric - 5 mm · Cutting');
     checkValue(20, 20, 1);
     cy.selectPreset('Fabric - Engraving');
     checkValue(15, 250, 1);
@@ -216,7 +221,7 @@ describe('manipulate laser panel', () => {
     checkValue(45, 300, 1);
     cy.selectPreset('Glass - Engraving');
     checkValue(35, 150, 1);
-    cy.selectPreset('Metal - Engraving');
+    cy.selectPreset('Stainless Steel with Spray - Engraving');
     checkValue(20, 150, 1);
   });
 

@@ -18,24 +18,17 @@ it('check new file', () => {
 });
 
 it('check new file after reset', () => {
-  const isRunningAtGithub = Cypress.env('envType') === 'github';
-
   cy.landingEditor();
   cy.go2Preference();
   cy.get('.ant-modal-footer button').contains('Reset Beam Studio').click();
   // The app asks before it wipes local data; the button that goes ahead carries the same label
   cy.contains('[class*="Alert-module__container"] button', 'Reset Beam Studio').click();
+  cy.get('#select-lang').closest('.ant-select').click();
+  cy.contains('.ant-select-item-option-content', 'English').click();
   cy.contains('Get Started').click();
   cy.contains('Set Up Later').click();
   cy.contains('New Project').click();
-  // Sentry, then (with a machine) camera calibration and the tutorial prompt, then the FLUX 101 nudge
-  cy.get('button[class^="ant-btn"]').contains('No').click({ timeout: 100000 });
-
-  for (let i = 1; i < (isRunningAtGithub ? 1 : 3); i++) {
-    cy.get('button[class^="ant-btn"]').contains('No').click();
-  }
-
-  cy.get('button[class^="ant-btn"]').contains('Maybe later').click();
+  cy.contains('button', 'Don’t send').click();
   cy.clickToolBtn('Pen');
   cy.get('svg#svgcontent').trigger('mousedown', 100, 100, { force: true });
   cy.get('svg#svgcontent').trigger('mouseup', { force: true });

@@ -89,8 +89,8 @@ describe('update the preference (behavior)', () => {
     });
     cy.get('#speed div.ant-slider-handle').trigger('mouseup');
     cy.get(`[class*="${laserPanelBlockPrefix}warning-icon"]`).should('exist');
-    cy.get(`[class*="${laserPanelBlockPrefix}warning-text"]`).should(
-      'have.text',
+    cy.get(`[class*="${laserPanelBlockPrefix}warning--"]`).should(
+      'contain.text',
       'Vector cutting speed is capped at 20 mm/s. Fills and images use the layer’s speed setting.',
     );
     cy.go2Preference();
@@ -108,6 +108,6 @@ describe('update the preference (behavior)', () => {
     });
     cy.get('#speed div.ant-slider-handle').trigger('mouseup');
     cy.get(`[class*="${laserPanelBlockPrefix}warning-icon"]`).should('not.exist');
-    cy.get(`[class*="${laserPanelBlockPrefix}warning-text"]`).should('not.exist');
+    cy.get(`[class*="${laserPanelBlockPrefix}warning--"]`).should('not.exist');
   });
 });

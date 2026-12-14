@@ -4,11 +4,12 @@ const chooseLanguage = (name: string) => {
 };
 
 describe('landing', () => {
-  before(() => {
-    cy.visit('/');
+  beforeEach(() => {
+    window.localStorage.setItem('active-lang', '"en"');
   });
 
   it('home page', () => {
+    cy.visit('/');
     cy.get('#setup-welcome').should('exist');
     cy.get('#setup-welcome h1').should('have.text', 'Welcome to Beam Studio');
     chooseLanguage('繁體中文');
@@ -35,31 +36,7 @@ describe('landing', () => {
     cy.visit('#/studio/beambox');
     cy.url({ timeout: 15000 }).should('contain', '#/studio/beambox');
 
-    // Sentry
-    cy.get('div.ant-modal-body').should('exist');
-    cy.get('button[class^="ant-btn"]').contains('No').click();
-
-    // Camera Calibration
-    cy.get('body').then((body) => {
-      if (body.find('div.ant-modal-body').length > 0) {
-        cy.get('button[class^="ant-btn"]').contains('No').click();
-      }
-    });
-    // Tutorial
-    cy.get('body').then((body) => {
-      if (body.find('div.ant-modal-body').length > 0) {
-        cy.get('button[class^="ant-btn"]').contains('No').click();
-      }
-    });
-
-    // FLUX 101 nudge
-    cy.get('div.ant-modal-body').should('exist');
-    cy.get('button[class^="ant-btn"]').contains('Maybe later').click();
-
-    // change log
-    cy.get('div.ant-modal-body').should('exist');
-    cy.get('button[class^="ant-btn"]').contains('OK').click();
-
+    cy.contains('button', 'Don’t send').click();
     cy.get('div.ant-modal-body').should('not.exist');
     cy.get('#root').find('div').should('have.class', 'studio-container beambox-studio en');
   });

@@ -1,42 +1,4 @@
-import { md5 } from '../../support/utils';
-
-const isRunningAtGithub = Cypress.env('envType') === 'github';
-
-// Test data organized by environment
-const EXPECTED_HASHES = {
-  removeGradient: {
-    tracePath: {
-      github: 'de99510ff9f5ecf06d6743c5a802b835',
-      local: '9325b37ca33aec740b5f87c18abcccde',
-    },
-  },
-  changeGradient: {
-    withoutGradient: {
-      github: '2776ed70205b5131a8d425b8b813520d',
-      local: '0a52a26dec2bac9490b838b039756347',
-    },
-    withGradient: {
-      github: '461e7c9990d7f4f537f6ab018e5a6cdd',
-      local: '9ea1a67dbee688d7dd3efce5b1666387',
-    },
-  },
-  replaceImage: {
-    github: '3217218f4d9f787f03eb72cb1f1f187d',
-    local: 'bbbec80aa9c17bf1efd66bb07a8eacb8',
-  },
-  grading: {
-    github: '3c43c5b5ec5a8f24d2eb35a508d4b85d',
-    local: '740e3d57e5139b6cc92bc93c366d2ebe',
-  },
-  crop: {
-    github: '82c48181e33cdd9b8127e40f52703a2f',
-    local: 'e6b9815171e86ce98a04a0fcf0118367',
-  },
-  invert: {
-    github: 'de1073c40f0c095297d9d87af6b74dc3',
-    local: '58f46e5736c0b4d8244aa15f9a9dece3',
-  },
-};
+import { assertImageHash, cropFromBottom, openFullResolutionEditor } from '../../support/image';
 
 // Helper functions for common operations
 const helpers = {
@@ -60,24 +22,6 @@ const helpers = {
     cy.get('.ant-switch').eq(switchIndex).click();
   },
 
-  getExpectedHash: (path: string) => {
-    const keys = path.split('.');
-    let value: any = EXPECTED_HASHES;
-    for (const key of keys) {
-      value = value[key];
-    }
-    return isRunningAtGithub ? value.github : value.local;
-  },
-
-  assertImageHash: (selector: string, expectedHashPath: string) => {
-    cy.get(selector)
-      .invoke('attr', 'xlink:href')
-      .then((href) => {
-        const expected = helpers.getExpectedHash(expectedHashPath);
-        expect(md5(href)).equal(expected);
-      });
-  },
-
   assertElementAttribute: (selector: string, attribute: string, expectedValue: string) => {
     cy.get(selector).should('have.attr', attribute, expectedValue);
   },
@@ -89,7 +33,7 @@ const helpers = {
 
 describe('Image manipulation functions', () => {
   beforeEach(() => {
-    cy.landingEditor();
+    openFullResolutionEditor();
   });
 
   describe('Gradient operations', () => {
@@ -110,13 +54,7 @@ describe('Image manipulation functions', () => {
       cy.get('#svg_3', { timeout: 60000 }).click({ force: true });
       cy.getElementTitle().contains('Layer 1 > Path');
 
-      // Verify traced path
-      cy.get('#svg_3')
-        .invoke('attr', 'd')
-        .then((d) => {
-          const expected = helpers.getExpectedHash('removeGradient.tracePath');
-          expect(md5(d)).equal(expected);
-        });
+      assertImageHash('#svg_3', 'tracePath');
     });
 
     it('should change image when gradient is toggled', () => {
@@ -130,7 +68,7 @@ describe('Image manipulation functions', () => {
 
       helpers.selectImage();
       cy.showPanel('objects');
-      helpers.assertImageHash('#svg_1', 'changeGradient.withoutGradient');
+      assertImageHash('#svg_1', 'withoutGradient');
 
       // Enable gradient
       helpers.toggleGradient();
@@ -138,7 +76,7 @@ describe('Image manipulation functions', () => {
       helpers.assertElementAttribute('#svg_1', 'data-threshold', '254');
       helpers.assertElementAttribute('#svg_1', 'data-shading', 'true');
 
-      helpers.assertImageHash('#svg_1', 'changeGradient.withGradient');
+      assertImageHash('#svg_1', 'withGradient');
     });
   });
 
@@ -154,11 +92,10 @@ describe('Image manipulation functions', () => {
 
       helpers.selectImage();
       helpers.waitForImageProcessing();
-      helpers.assertImageHash('#svg_1', 'replaceImage');
+      assertImageHash('#svg_1', 'replaceImage');
     });
 
     it('should apply grading adjustments', () => {
-      cy.disableImageDownSampling();
       helpers.uploadTestImage();
       helpers.waitForImageProcessing();
       helpers.selectImage();
@@ -180,31 +117,17 @@ describe('Image manipulation functions', () => {
       helpers.clickModalOk();
       helpers.waitForProgress();
       cy.get('div.ant-modal').should('not.exist');
-      helpers.assertImageHash('#svg_1', 'grading');
+      assertImageHash('#svg_1', 'grading');
     });
 
     it('should crop image', () => {
-      cy.disableImageDownSampling();
       helpers.uploadTestImage();
       cy.showPanel('objects');
 
-      // Start crop operation
-      cy.get('#crop').click();
-      // Wait for crop modal to fully render
-      cy.get('.point-se').should('be.visible');
-
-      // Adjust crop area
-      cy.get('.point-se').move({ deltaX: 0, deltaY: -200 });
-      helpers.clickModalOk();
-
-      helpers.waitForProgress(10000);
-      cy.get('div.ant-modal-body').should('not.exist');
-      helpers.waitForImageProcessing();
-      helpers.assertImageHash('#svg_1', 'crop');
+      cropFromBottom(-200);
     });
 
     it('should invert image colors', () => {
-      cy.disableImageDownSampling();
       helpers.uploadTestImage();
       cy.showPanel('objects');
 
@@ -214,7 +137,7 @@ describe('Image manipulation functions', () => {
 
       helpers.selectImage();
       helpers.waitForImageProcessing();
-      helpers.assertImageHash('#svg_1', 'invert');
+      assertImageHash('#svg_1', 'invert');
     });
   });
 });

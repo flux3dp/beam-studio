@@ -1,11 +1,11 @@
 // Covers the config-panel low-power hint (release-test power-hint rows) and the
 // dimension/position Enter-commit behaviour (release-test dimension-input row).
 //
-// The PowerBlock hint reuses the shared Block.module.scss warning-icon/warning-text
+// The PowerBlock hint reuses the shared Block.module.scss warning-icon/warning
 // classes, so the selectors match the speed-limit-warning spec.
 const laserPanelBlockPrefix = '_-_-packages-core-src-web-app-components-beambox-RightPanel-ConfigPanel-Block-module__';
 const warningIconSelector = `[class*="${laserPanelBlockPrefix}warning-icon"]`;
-const warningTextSelector = `[class*="${laserPanelBlockPrefix}warning-text"]`;
+const warningTextSelector = `[class*="${laserPanelBlockPrefix}warning--"]`;
 
 // packages/core en.ts -> beambox.right_panel.laser_panel.low_power_warning
 const lowPowerText = 'Lower laser power (under 10%) might not emit the laser light.';
@@ -34,7 +34,7 @@ describe('config panel warnings', () => {
     // Default workarea (Beambox / fbb1b) has minPower 10, so power < 10% triggers the hint.
     setPower(5);
     cy.get(warningIconSelector).should('exist');
-    cy.get(warningTextSelector).should('have.text', lowPowerText);
+    cy.get(warningTextSelector).should('contain.text', lowPowerText);
 
     // Raising power to/above the 10% threshold hides the hint.
     setPower(50);

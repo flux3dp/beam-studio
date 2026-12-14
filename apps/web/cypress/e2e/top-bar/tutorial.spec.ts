@@ -35,7 +35,11 @@ describe('show tutorial', () => {
   };
 
   beforeEach(() => {
-    cy.landingEditor();
+    cy.landingEditor({
+      onBeforeLoad(win) {
+        Object.defineProperty(win.navigator, 'maxTouchPoints', { value: 5 });
+      },
+    });
   });
 
   it('skip and reopen the interface tour', () => {
@@ -56,10 +60,13 @@ describe('show tutorial', () => {
     openTutorial('Interface Tour');
     checkInterfaceStep('Step 1 / 4', 'Use Image to import artwork, or add text with the Text tool.');
     checkInterfaceStep('Step 2 / 4', 'Put objects that use the same laser settings on one layer.');
+    tourCard().should('contain.text', 'Step 3 / 4');
     tourCard().contains('button', 'Back').click();
-    checkInterfaceStep('Step 1 / 4', 'Use Image to import artwork, or add text with the Text tool.');
     checkInterfaceStep('Step 2 / 4', 'Put objects that use the same laser settings on one layer.');
-    checkInterfaceStep('Step 3 / 4', 'Preview shows the 3D result. Choose Paths to check the toolpath and estimated time.');
+    checkInterfaceStep(
+      'Step 3 / 4',
+      'Preview shows the 3D result. Choose Paths to check the toolpath and estimated time.',
+    );
     checkInterfaceStep('Step 4 / 4', 'Watch a FLUX 101 lesson or ask Beamy a question.', 'Done');
     tourCard().should('not.exist');
     // the tour created nothing on the canvas

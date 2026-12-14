@@ -1,12 +1,14 @@
 {
   "compilerOptions": {
-    "target": "es5",
+    "target": "es2017",
+    "module": "commonjs",
+    "moduleDetection": "force",
     "lib": [
-      "es5",
       "dom",
-      "ES2015"
+      "ES2017"
     ],
     "types": [
+      "node",
       "cypress",
       "cypress-real-events",
       "@4tw/cypress-drag-drop",

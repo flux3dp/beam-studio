@@ -46,9 +46,7 @@ describe('group tools', () => {
 
   const selectAll = () => {
     cy.clickToolBtn('Cursor');
-    cy.get('svg#svgcontent').trigger('mousedown', -10, -10, { force: true });
-    cy.get('svg#svgcontent').trigger('mousemove', 300, 300, { force: true });
-    cy.get('svg#svgcontent').trigger('mouseup', { force: true });
+    cy.getMenuItem(['Edit'], 'Select All').click();
     cy.findAllByText('Multiple Objects').should('exist');
     cy.showPanel('objects');
   };

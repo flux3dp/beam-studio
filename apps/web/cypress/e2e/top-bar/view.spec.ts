@@ -7,26 +7,43 @@ describe('manipulate view', () => {
     cy.landingEditor();
   });
 
-  it('top menu - zoom in ', () => {
-    cy.getMenuItem(['View'], 'Zoom In').click();
-    zoomRatio().should('have.text', '56%');
-  });
+  const readZoom = () =>
+    zoomRatio()
+      .invoke('text')
+      .then((text) => parseInt(text, 10));
 
-  it('top menu - zoom out', () => {
-    cy.getMenuItem(['View'], 'Zoom Out').click();
-    zoomRatio().should('have.text', '46%');
-  });
+  // The initial fit depends on the space left by the toolbars.
+  for (const [action, factor] of [
+    ['Zoom In', 1.1],
+    ['Zoom Out', 1 / 1.1],
+  ] as const) {
+    it(`top menu - ${action}`, () => {
+      readZoom().then((initial) => {
+        cy.getMenuItem(['View'], action).click();
+        zoomRatio().should(($zoom) => expect(parseInt($zoom.text(), 10)).to.be.closeTo(initial * factor, 1));
+      });
+    });
+  }
 
   it('top menu - fit to window size', () => {
-    cy.getMenuItem(['View'], 'Fit to Window').click();
-    zoomRatio().should('have.text', '51%');
+    readZoom().then((initial) => {
+      cy.getMenuItem(['View'], 'Zoom In').click();
+      zoomRatio().should('not.have.text', `${initial}%`);
+      cy.getMenuItem(['View'], 'Fit to Window').click();
+      zoomRatio().should('have.text', `${initial}%`);
+    });
   });
 
   it('auto fit to window size', () => {
     cy.getMenuItem(['View'], 'Auto-fit on Resize').click();
-    zoomRatio().should('have.text', '51%');
-    cy.viewport(1500, 1200);
-    zoomRatio().should('have.text', '71%');
+    readZoom().then((initial) => {
+      cy.viewport(1500, 1200);
+      zoomRatio().should(($zoom) => expect(parseInt($zoom.text(), 10)).to.be.greaterThan(initial));
+      readZoom().then((resized) => {
+        cy.getMenuItem(['View'], 'Fit to Window').click();
+        zoomRatio().should('have.text', `${resized}%`);
+      });
+    });
   });
 
   it('show grids', () => {

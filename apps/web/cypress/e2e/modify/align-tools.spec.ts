@@ -1,9 +1,8 @@
 describe('align tools', () => {
   function selectAll() {
     cy.clickToolBtn('Cursor');
-    cy.get('svg#svgcontent').trigger('mousedown', -10, -10, { force: true });
-    cy.get('svg#svgcontent').trigger('mousemove', 300, 300, { force: true });
-    cy.get('svg#svgcontent').trigger('mouseup', { force: true });
+    cy.getMenuItem(['Edit'], 'Select All').click();
+    cy.getElementTitle().should('have.text', 'Multiple Objects');
   }
 
   function drawingRect() {
@@ -22,11 +21,6 @@ describe('align tools', () => {
     cy.clickToolBtn('Rectangle');
     cy.get('svg#svgcontent').trigger('mousedown', 150, 150, { force: true });
     cy.get('svg#svgcontent').trigger('mousemove', 200, 200, { force: true });
-    cy.get('svg#svgcontent').trigger('mouseup', { force: true });
-
-    cy.clickToolBtn('Cursor');
-    cy.get('svg#svgcontent').trigger('mousedown', -10, -10, { force: true });
-    cy.get('svg#svgcontent').trigger('mousemove', 300, 300, { force: true });
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
   }
 

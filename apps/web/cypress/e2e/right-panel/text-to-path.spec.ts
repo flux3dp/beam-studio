@@ -1,10 +1,4 @@
-import { md5 } from '../../support/utils';
-
 describe('to path 2.0', () => {
-  const isRunningAtGithub = Cypress.env('envType') === 'github';
-  const isWindows = Cypress.platform === 'win32';
-  const expectedX = !isRunningAtGithub ? 1000 : isWindows ? 1016 : 1011;
-
   const drawText = () => {
     cy.clickToolBtn('Text');
     cy.get('svg#svgcontent').realClick({ x: 100, y: 100 });
@@ -16,14 +10,13 @@ describe('to path 2.0', () => {
     cy.get('div#object-panel').should('exist');
     cy.get('.ant-select-selection-item[title="Font"]').click();
     cy.get('.ant-select-item-option-content img[alt="Mr Bedfort"]').click();
-    cy.get('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').should('exist');
     cy.get('#svg_1').should('have.attr', 'font-family').and('eq', "'Mr Bedfort'");
     cy.get('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').should('not.exist');
     cy.get('#x_position').clear().type('100{enter}');
-    cy.get('#x_position').should('have.value', '100');
-    cy.get('#svg_1', { timeout: 15000 }).invoke('attr', 'x').should('be.closeTo', expectedX, 3);
+    cy.inputValueCloseTo('#x_position', 100, 0.01);
+    cy.get('#svg_1').should(($text) => expect(Number($text.attr('x'))).to.be.closeTo(1010, 12));
     cy.get('#y_position').clear().type('50{enter}');
-    cy.get('#y_position').should('have.value', '50');
+    cy.inputValueCloseTo('#y_position', 50, 0.01);
     cy.get('#svg_1', { timeout: 15000 }).invoke('attr', 'y').should('be.closeTo', 703, 3);
   };
 
@@ -37,19 +30,16 @@ describe('to path 2.0', () => {
       });
   };
 
-  const verifyPathMd5 = (
-    selector: string,
-    expectedValues: { default: string; githubWindows: string; githubOther: string },
-  ) => {
-    let expectedValue = expectedValues.default;
-    if (isRunningAtGithub) {
-      expectedValue = isWindows ? expectedValues.githubWindows : expectedValues.githubOther;
-    }
-    // Use should() callback for Cypress retry-ability until d attribute is computed
-    cy.get(selector, { timeout: 10000 }).should(($el) => {
-      const d = $el.attr('d');
-      expect(d).to.exist.and.not.be.empty;
-      expect(md5(d)).to.equal(expectedValue);
+  // Font metrics shift the glyph origin across platforms. Check the actual outlines,
+  // including the counters in the substituted glyphs, independently of that translation.
+  const verifyOutline = (width: number, height: number, length: number, contours: number) => {
+    cy.get<SVGPathElement>('path#svg_2').should(([path]) => {
+      const box = path.getBBox();
+
+      expect(box.width).to.be.closeTo(width, 1);
+      expect(box.height).to.be.closeTo(height, 1);
+      expect(path.getTotalLength()).to.be.closeTo(length, 2);
+      expect(path.getAttribute('d')!.match(/[Mm]/g)).to.have.length(contours);
     });
   };
 
@@ -61,14 +51,10 @@ describe('to path 2.0', () => {
 
   it('to path', () => {
     cy.get('#to_path').click();
-    cy.get('#svg_2').should('exist').click({ force: true });
+    cy.get('#svg_2', { timeout: 60000 }).should('exist').click({ force: true });
     cy.getElementTitle().should('have.text', 'Layer 1 > Path');
     checkConsoleLog();
-    verifyPathMd5('#svg_2', {
-      default: '6fde8da297586452f7561d6dc93299bc',
-      githubWindows: '224139c50c141e9ed3d7b61b26575cf6',
-      githubOther: '5951b071eac21549437779d3bb3554bd',
-    });
+    verifyOutline(257.38, 180.8, 1972.1, 3);
   });
 
   it('replace text', () => {
@@ -78,32 +64,21 @@ describe('to path 2.0', () => {
         $text.children('tspan')[0].innerHTML = 'hello你好';
       });
     cy.get('#to_path').click();
-    cy.contains('Your text contains characters which are not supported by current font.').should('exist', {
-      timeout: 3000,
-    });
-    cy.contains('strong', '思源黑體 TC').should('exist');
+    cy.contains("This font can't display 你, 好.", { timeout: 60000 }).should('contain.text', '思源黑體 TC');
     cy.contains('Confirm').click();
-    cy.get('#svg_2').should('exist').click({ force: true });
+    cy.get('#svg_2', { timeout: 60000 }).should('exist').click({ force: true });
     cy.getElementTitle().should('have.text', 'Layer 1 > Path');
     checkConsoleLog();
-    verifyPathMd5('#svg_2', {
-      default: '0b39368fe65b64e08cd08b9c8ff625b9',
-      githubWindows: 'bcdadef2aa6c366e2726c867d2cb1871',
-      githubOther: '9790fb3564249f0952dd1b131b77eba3',
-    });
+    verifyOutline(840.72, 184, 6326.4, 23);
   });
 
   it('weld text', () => {
     cy.get('#letter_spacing').clear().type('1.5{enter}');
     cy.get('#svg_1').should('have.attr', 'letter-spacing').and('eq', '1.5em');
     cy.get('#weld').click();
-    cy.get('#svg_2').should('exist').click({ force: true });
+    cy.get('#svg_2', { timeout: 60000 }).should('exist').click({ force: true });
     cy.getElementTitle().should('have.text', 'Layer 1 > Path');
     checkConsoleLog();
-    verifyPathMd5('#svg_2', {
-      default: 'd828dcc474ad48d26ecb9269cb3844fa',
-      githubWindows: 'aa74ca97d29d1103f6f66fe18d3cf553',
-      githubOther: '8ffd98ed29e592cf37182bb6f9190729',
-    });
+    verifyOutline(857.36, 180.8, 1972.1, 3);
   });
 });

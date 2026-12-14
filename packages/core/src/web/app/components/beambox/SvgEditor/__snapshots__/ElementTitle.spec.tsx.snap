@@ -32,7 +32,7 @@ exports[`should render correctly single selection data-textpath-g 1`] = `
     <span
       class="separator"
     >
-      &gt;
+       &gt; 
     </span>
     <span
       class="type"
@@ -58,7 +58,7 @@ exports[`should render correctly single selection dxf 1`] = `
     <span
       class="separator"
     >
-      &gt;
+       &gt; 
     </span>
     <span
       class="type"
@@ -84,7 +84,7 @@ exports[`should render correctly single selection imported object 1`] = `
     <span
       class="separator"
     >
-      &gt;
+       &gt; 
     </span>
     <span
       class="type"
@@ -108,7 +108,7 @@ exports[`should render correctly single selection no layer title given 1`] = `
     <span
       class="separator"
     >
-      &gt;
+       &gt; 
     </span>
     <span
       class="type"
@@ -134,7 +134,7 @@ exports[`should render correctly single selection not use 1`] = `
     <span
       class="separator"
     >
-      &gt;
+       &gt; 
     </span>
     <span
       class="type"
@@ -160,7 +160,7 @@ exports[`should render correctly single selection svg 1`] = `
     <span
       class="separator"
     >
-      &gt;
+       &gt; 
     </span>
     <span
       class="type"

@@ -9,8 +9,9 @@ describe('verify shortcuts', () => {
     cy.get('.ant-modal-title').should('have.text', 'Preferences');
   });
 
-  it('jump to the connection type selection page', () => {
+  it('open the machine setup dialog without leaving the editor', () => {
     cy.get('body').type('{option+M}');
-    cy.url().should('contain', '#/initialize/connect/select-machine-model');
+    cy.get('[data-editor-machine-setup]').should('be.visible');
+    cy.location('hash').should('eq', '#/studio/beambox');
   });
 });

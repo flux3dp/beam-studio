@@ -1,7 +1,5 @@
 import { selectOptionWithKeyboard } from '../../support/utils';
 
-const fileNamePrefix = '_-_-packages-core-src-web-app-components-beambox-TopBar-FileName-index-module__';
-
 const i18n: Record<string, { language: string; title: string }> = {
   Català: { language: 'Idioma', title: 'Sense títol' },
   English: { language: 'Language', title: 'Untitled' },
@@ -20,10 +18,8 @@ function checkLang(lang: string) {
 
   selectOptionWithKeyboard('@select', lang);
 
-  cy.get('#select-lang-label')
-    .find('[class*="label"]:not([class*="label-container"])', { timeout: 10000 })
-    .should('have.text', language);
-  cy.get(`div[class*="${fileNamePrefix}file-name--"]`, { timeout: 10000 }).should('exist').and('have.text', title);
+  cy.get('#select-lang-label').findByText(language, { timeout: 10000 }).should('be.visible');
+  cy.get('[data-title-text]', { timeout: 10000 }).should('have.text', title);
 }
 
 describe('preference language', () => {

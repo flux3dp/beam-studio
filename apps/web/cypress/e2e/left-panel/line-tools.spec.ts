@@ -6,5 +6,5 @@ it('draw line lock rotate by shift', () => {
     .trigger('mousemove', { which: 1, pageX: 200, pageY: 200, shiftKey: true, force: true })
     .trigger('mouseup', { force: true });
   cy.showPanel('objects');
-  cy.get('#rotate').should('have.attr', 'value').and('eq', '0');
+  cy.get('#rotate').should('have.value', '0.00');
 });

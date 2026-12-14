@@ -15,15 +15,20 @@ it('offset', () => {
   // Wait for selection to be recognized
   cy.findAllByText('Multiple Objects').should('exist');
   cy.showPanel('objects');
+  // The initial zoom varies with the visible work area. Measure the selection before offsetting.
+  cy.get('#w_size').invoke('val').as('widthBefore', { type: 'static' });
+  cy.get('#h_size').invoke('val').as('heightBefore', { type: 'static' });
   cy.get('#offset').click();
   // Wait for modal and initial preview to be ready
   cy.findByTestId('offset-distance').should('be.visible').and('not.be.disabled');
   // Use force:true to bypass any overlay issues during preview generation
   cy.findByTestId('offset-distance').clear({ force: true }).type('10', { force: true }).blur();
-  cy.findAllByText('Confirm').click();
+  cy.contains('button', /^Create$/).click();
   // Wait for modal to close
   cy.findByTestId('offset-distance').should('not.exist');
 
-  cy.inputValueCloseTo('#w_size', 139.46, 0.1);
-  cy.inputValueCloseTo('#h_size', 149.85, 0.1);
+  cy.then(function () {
+    cy.inputValueCloseTo('#w_size', Number(this.widthBefore) + 20, 0.1);
+    cy.inputValueCloseTo('#h_size', Number(this.heightBefore) + 20, 0.1);
+  });
 });

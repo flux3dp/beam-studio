@@ -10,8 +10,6 @@ describe('ador layer', () => {
     cy.get(`div[class*="${moduleBlockPrefix}select"] > .ant-select-selector`).should('have.text', 'Printing');
   };
 
-  const getLayerPanelValue = (label: string) => cy.contains(label).siblings().eq(0);
-
   const dragSlider = (id: string, dx: number) => {
     cy.get(`#${id} div.ant-slider-handle`)
       .trigger('mousedown')
@@ -68,7 +66,7 @@ describe('ador layer', () => {
     cy.get(`button[class*="${addLayerBtnPrefix}btn"]`).click({ force: true });
     change2PrintingModule();
     cy.clickToolBtn('Element', false);
-    cy.get('.anticon[id="basic/icon-circle"]').click();
+    cy.get('button[id="basic/icon-circle"]').click();
     cy.get('#svg_1').click({ force: true });
     cy.showPanel('layers');
     cy.get(`div[class*="${moduleBlockPrefix}select"] > .ant-select-selector`).should('have.text', 'Printing');
@@ -76,7 +74,7 @@ describe('ador layer', () => {
     const moveElement = (layer: string, expectedText: string) => {
       // Multiple clicks needed to reliably select element after layer changes
       cy.get('#svg_1').should('exist').should('be.visible').click().click().click();
-      cy.moveElementToLayer(layer, false);
+      cy.moveElementToLayer(layer);
       cy.get('.ant-modal-title').should('have.text', expectedText);
       cy.contains('button.ant-btn', 'Confirm').click({ force: true });
       cy.get('#svg_1').parent().find('title').should('have.text', layer);
@@ -95,28 +93,28 @@ describe('ador layer', () => {
     cy.changeWorkarea('Ador');
     change2PrintingModule();
 
-    const testSlider = (id: string, label: string, steps: { dx: number; expected: string }[]) => {
+    const testSlider = (id: string, steps: { dx: number; expected: string }[]) => {
       steps.forEach(({ dx, expected }) => {
         dragSlider(id, dx);
-        getLayerPanelValue(label).should('have.text', expected);
+        cy.get(`#${id} [role="slider"]`).should('have.attr', 'aria-valuetext', expected);
       });
     };
 
-    testSlider('saturation', 'Saturation', [
+    testSlider('saturation', [
       { dx: -100, expected: 'Min' },
       { dx: 50, expected: 'Low' },
       { dx: 100, expected: 'High' },
       { dx: 50, expected: 'Max' },
     ]);
 
-    testSlider('speed', 'Speed', [
+    testSlider('speed', [
       { dx: -100, expected: 'Slowest' },
       { dx: 50, expected: 'Slow' },
       { dx: 100, expected: 'Fast' },
       { dx: 50, expected: 'Fastest' },
     ]);
 
-    testSlider('multipass', 'Multi-pass', [
+    testSlider('multipass', [
       { dx: -30, expected: '2' },
       { dx: 150, expected: '4' },
       { dx: 50, expected: '5' },

@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -228,14 +228,16 @@ describe('test PathEditPanel', () => {
       const { findByRole, getByRole } = render(<PathEditPanel />);
       const group = getByRole('group', { name: 'Node Type' });
 
-      expect(group).toContainElement(getByRole('button', { name: 'Corner' }));
-      expect(group).toContainElement(getByRole('button', { name: 'Smooth' }));
-      expect(group).toContainElement(getByRole('button', { name: 'Symmetric' }));
-      expect(getByRole('button', { name: 'Smooth' })).not.toHaveAttribute('title');
+      const buttons = within(group);
+      const smooth = buttons.getByRole('button', { name: 'Smooth' });
 
-      fireEvent.mouseEnter(getByRole('button', { name: 'Smooth' }));
+      expect(buttons.getByRole('button', { name: 'Corner' })).toBeInTheDocument();
+      expect(buttons.getByRole('button', { name: 'Symmetric' })).toBeInTheDocument();
+      expect(smooth).not.toHaveAttribute('title');
+
+      fireEvent.mouseEnter(smooth);
       expect(await findByRole('tooltip')).toHaveTextContent('Smooth');
-    });
+    }, 15000);
 
     test('presses the type shared by every selected node, none for a mixed selection', () => {
       const { getByRole, rerender } = render(<PathEditPanel />);

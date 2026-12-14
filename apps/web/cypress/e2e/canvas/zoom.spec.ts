@@ -4,21 +4,21 @@ const zoomRatioText = () => cy.get(`[class*="${zoomBlockPrefix}_ratio"]`);
 it('zoom in/out', () => {
   cy.landingEditor();
   cy.get(`[class*="${zoomBlockPrefix}_container"]`).should('exist');
-  cy.get(`[class*="${zoomBlockPrefix}_container"] img[src="img/icon-minus.svg"]`).parent().should('exist');
-  cy.get(`[class*="${zoomBlockPrefix}_container"] img[src="img/icon-plus.svg"]`).parent().should('exist');
+  cy.get('button[aria-label="Zoom Out"]').should('exist');
+  cy.get('button[aria-label="Zoom In"]').should('exist');
 
   let zoomRatio: number;
   zoomRatioText().should(($div) => {
     zoomRatio = parseInt($div.text().replace('%', ''));
   });
 
-  cy.get(`[class*="${zoomBlockPrefix}_container"] img[src="img/icon-plus.svg"]`).parent().click();
+  cy.get('button[aria-label="Zoom In"]').click();
   zoomRatioText().should(($div) => {
     expect(parseInt($div.text().replace('%', '')) > zoomRatio).to.be.true;
     zoomRatio = parseInt($div.text().replace('%', ''));
   });
 
-  cy.get(`[class*="${zoomBlockPrefix}_container"] img[src="img/icon-minus.svg"]`).parent().click();
+  cy.get('button[aria-label="Zoom Out"]').click();
   zoomRatioText().should(($div) => {
     expect(parseInt($div.text().replace('%', '')) < zoomRatio).to.be.true;
   });

@@ -42,7 +42,8 @@ describe('move element to another layer', () => {
 
   it('move one element', () => {
     cy.clickToolBtn('Element', false);
-    cy.get('.anticon[id="basic/icon-circle"]').click();
+    cy.get('button[id="basic/icon-circle"]').click();
+    cy.get('.ant-drawer-header button[aria-label="Close"]').click();
     cy.get('#svg_1').should('exist').should('have.attr', 'fill', '#333333');
     cy.get('.ant-drawer', { timeout: 10000 }).should('not.exist');
 
@@ -63,17 +64,15 @@ describe('move element to another layer', () => {
       cy.clickToolBtn('Element', false);
       cy.get('.ant-drawer-header .ant-select-selector').click();
       cy.get('.ant-select-item-option').contains(category).click();
-      cy.get(`.anticon[id="${icon}"]`).click();
+      cy.get(`button[id="${icon}"]`).click();
+      cy.get('.ant-drawer-header button[aria-label="Close"]').click();
       cy.get('.ant-drawer', { timeout: 10000 }).should('not.exist');
     });
 
     cy.get('#svg_3').should('exist');
-    cy.get('svg#svgcontent')
-      .trigger('mousedown', 100, 100, { force: true })
-      .trigger('mousemove', 0, 0, { force: true })
-      .trigger('mouseup', { force: true });
-
-    moveToLayer('#svg_1', 'Layer 2');
+    cy.getMenuItem(['Edit'], 'Select All').click();
+    cy.showPanel('layers');
+    cy.moveElementToLayer('Layer 2');
     verifyInputValues({ strength: '50', speed: '100', repeat: '5' });
 
     ['#svg_1', '#svg_2', '#svg_3'].forEach((id) => {

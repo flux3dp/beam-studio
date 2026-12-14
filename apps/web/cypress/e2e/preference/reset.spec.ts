@@ -1,6 +1,4 @@
 describe('reset', () => {
-  const isRunningAtGithub = Cypress.env('envType') === 'github';
-
   beforeEach(() => {
     cy.landingEditor();
   });
@@ -9,16 +7,11 @@ describe('reset', () => {
     cy.contains('.ant-modal-footer button', 'Reset Beam Studio').click();
     // The app asks before it wipes local data; the button that goes ahead carries the same label
     cy.contains('[class*="Alert-module__container"] button', 'Reset Beam Studio').click();
+    cy.get('#select-lang').closest('.ant-select').click();
+    cy.contains('.ant-select-item-option-content', 'English').click();
     ['Get Started', 'Set Up Later', 'New Project'].forEach((text) => cy.contains(text).click());
 
-    const buttonCount = isRunningAtGithub ? 1 : 3;
-
-    for (let i = 0; i < buttonCount; i++) {
-      cy.get('button.ant-btn').contains('No').click({ multiple: true });
-    }
-
-    // FLUX 101 nudge follows the start-up prompts for a reset (= new) user
-    cy.get('button.ant-btn').contains('Maybe later').click();
+    cy.contains('button', 'Don’t send').click();
   };
 
   const selectOption = (selector, optionText) => {

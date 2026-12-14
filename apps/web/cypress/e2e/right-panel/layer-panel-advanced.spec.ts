@@ -8,9 +8,9 @@ describe('manipulate layers (advanced)', () => {
   });
 
   it('switch the layer and check the parameter ', () => {
-    cy.selectPreset('Wood - 3mm Cutting');
+    cy.selectPreset('Wood - 3 mm · Cutting');
     cy.get(`button[class*="${addLayerBtnPrefix}"]`).click({ force: true });
-    cy.selectPreset('Acrylic - 3mm Cutting');
+    cy.selectPreset('Acrylic - 3 mm · Cutting');
     cy.get(`div[class*="${layerListClassPrefix}item"]`).eq(1).click();
     cy.get('#power-input').should('have.value', '60');
     cy.get('#speed-input').should('have.value', '6');
@@ -42,12 +42,12 @@ describe('manipulate layers (advanced)', () => {
     cy.get('svg#svgcontent').trigger('mousemove', 300, 300, { force: true });
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
     cy.showPanel('layers');
-    cy.selectPreset('Leather - 3mm Cutting');
+    cy.selectPreset('Leather - 3 mm · Cutting');
     cy.get('#power-input').should('have.value', '65');
     cy.get('#speed-input').should('have.value', '3');
     cy.get('#repeat').should('have.value', '1');
     cy.get(`button[class*="${addLayerBtnPrefix}"]`).click({ force: true });
-    cy.selectPreset('Fabric - 5mm Cutting');
+    cy.selectPreset('Fabric - 5 mm · Cutting');
     cy.get('#svg_1').click({ force: true });
     cy.showPanel('layers');
     cy.moveElementToLayer('Layer 2');

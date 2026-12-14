@@ -1,7 +1,4 @@
-import { is } from 'cypress/types/bluebird';
 import { md5 } from '../../support/utils';
-
-const isRunningAtGithub = Cypress.env('envType') === 'github';
 
 const drawRectangle = () => {
   cy.clickToolBtn('Rectangle');
@@ -32,7 +29,7 @@ const drawEllipse = () => {
 
 const drawText = () => {
   cy.clickToolBtn('Text');
-  cy.get('svg#svgcontent').realClick({ x: 0, y: 0 });
+  cy.get('svg#svgcontent').realClick({ x: 180, y: 260 });
   // Wait for text element to be created
   cy.get('#svg_2').should('exist');
   cy.inputText('ABC');
@@ -108,56 +105,48 @@ describe('text and shapes boolean operation', () => {
     selectAll();
   });
 
-  it('union', () => {
-    cy.get('#union').click();
-    cy.get('#svg_6')
-      .invoke('attr', 'd')
-      .then((d) =>
-        expect(md5(d)).equal(
-          isRunningAtGithub ? '1a5a3b26ad4ee5c1ffcfd845895ba835' : 'f6ee0a6ce2a58fe226cad3595f284741',
-        ),
-      );
-    checkDimensions(0, 0, isRunningAtGithub ? 106.97 : 104.77, 75);
-  });
+  // ABC straddles the right edge of the 75 mm square. Check the three regions of
+  // the boolean operation without depending on a platform-specific glyph origin.
+  const operations = {
+    union: [true, true, true],
+    subtract: [true, false, false],
+    intersect: [false, true, false],
+    difference: [true, false, true],
+  };
 
-  it('subtract', () => {
-    cy.get('#subtract').click();
-    cy.get('#svg_6')
-      .invoke('attr', 'd')
-      .then((d) =>
-        expect(md5(d)).equal(
-          isRunningAtGithub ? 'e2b6a2a1a8f68746ab6326995cbcf725' : '2492a86b0eede32e405426dcbdc5ff0a',
-        ),
-      );
-    checkDimensions(0, 0, 75, 75);
-  });
+  for (const [operation, [squareOnly, overlap, textOnly]] of Object.entries(operations)) {
+    it(operation, () => {
+      cy.get(`#${operation}`).click();
+      cy.get<SVGPathElement>('path#svg_6').should(([path]) => {
+        const box = path.getBBox();
+        const inside = (x: number, y: number) => path.isPointInFill(new DOMPoint(x, y));
 
-  it('intersect', () => {
-    cy.get('#intersect').click();
-    cy.get('#svg_6')
-      .invoke('attr', 'd')
-      .then((d) =>
-        expect(md5(d)).equal(
-          isRunningAtGithub ? '52f5235d45e0965b076cf83b176063e6' : 'f786bca9c5dba9f836aa0e65c7a9afc0',
-        ),
-      );
-    checkDimensions(
-      isRunningAtGithub ? 1.19 : 0,
-      isRunningAtGithub ? 19.18 : 19.29,
-      isRunningAtGithub ? 69.11 : 75,
-      isRunningAtGithub ? 39.44 : 39.31,
-    );
-  });
+        expect(inside(20, 20), 'square corner').to.equal(squareOnly);
+        expect(inside(730, 730), 'opposite corner').to.equal(squareOnly);
+        // Sample across the stems of A and B. Their exact positions depend on the font metrics.
+        const row = Array.from({ length: 60 }, (_, i) => inside(i * 10 + 5, 400));
+        expect(
+          row.some((value) => value !== squareOnly),
+          'glyphs cut the square',
+        ).to.equal(overlap !== squareOnly);
+        expect(row.includes(overlap), 'overlapping strokes').to.be.true;
+        const rightEdge = box.x + box.width;
+        if (textOnly) {
+          expect(rightEdge, 'C extends outside the square').to.be.greaterThan(850);
+        } else {
+          expect(rightEdge, 'clipped at the edge of the square').to.be.closeTo(750, 0.1);
+        }
 
-  it('difference', () => {
-    cy.get('#difference').click();
-    cy.get('#svg_6')
-      .invoke('attr', 'd')
-      .then((d) =>
-        expect(md5(d)).equal(
-          isRunningAtGithub ? '08f43e06551e1bddaf2cbafaaf837d64' : '03311828449bedcb35f3241198f8f24a',
-        ),
-      );
-    checkDimensions(0, 0, isRunningAtGithub ? 106.97 : 104.77, 75);
-  });
+        if (squareOnly) {
+          expect(box.x).to.equal(0);
+          expect(box.y).to.equal(0);
+          expect(box.height).to.equal(750);
+        } else {
+          expect(box.y).to.be.greaterThan(0);
+          expect(box.y + box.height).to.be.lessThan(750);
+          expect(box.width).to.be.greaterThan(650);
+        }
+      });
+    });
+  }
 });

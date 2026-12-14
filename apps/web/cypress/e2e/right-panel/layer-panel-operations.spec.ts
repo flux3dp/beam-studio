@@ -55,7 +55,7 @@ describe('manipulate layers (operations)', () => {
     cy.get('svg#svgcontent').trigger('mousemove', 300, 300, { force: true });
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
     cy.showPanel('layers');
-    cy.get(`div[class*="${layerListClassPrefix}vis"]`).click();
+    cy.get('#layervis-0').click();
     cy.get('#svg_1').should('be.hidden');
   });
 

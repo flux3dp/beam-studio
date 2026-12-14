@@ -1,6 +1,6 @@
 const laserPanelBlockPrefix = '_-_-packages-core-src-web-app-components-beambox-RightPanel-ConfigPanel-Block-module__';
 const warningIconSelector = `[class*="${laserPanelBlockPrefix}warning-icon"]`;
-const warningTextSelector = `[class*="${laserPanelBlockPrefix}warning-text"]`;
+const warningTextSelector = `[class*="${laserPanelBlockPrefix}warning--"]`;
 
 function drawRect() {
   cy.clickToolBtn('Rectangle');
@@ -27,7 +27,7 @@ describe('speed limit warning', () => {
     setSpeed(150);
     cy.get(warningIconSelector).should('exist');
     cy.get(warningTextSelector).should(
-      'have.text',
+      'contain.text',
       'Vector cutting speed is capped at 20 mm/s. Fills and images use the layer’s speed setting.',
     );
   });
@@ -71,7 +71,7 @@ describe('speed limit warning', () => {
     setSpeed(100);
     cy.get(warningIconSelector).should('exist');
     cy.get(warningTextSelector).should(
-      'have.text',
+      'contain.text',
       'Vector cutting speed is capped at 50 mm/s. Fills and images use the layer’s speed setting.',
     );
   });

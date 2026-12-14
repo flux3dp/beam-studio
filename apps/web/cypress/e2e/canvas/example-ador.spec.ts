@@ -6,57 +6,57 @@ const exampleList = [
   {
     label: 'Example of Ador Laser',
     path: ['Example Files', 'Ador'],
-    ador: 'abea345eb052c231e790c377c8c416a2',
+    ador: '43d47b7d189cd40eae7a2d5dfcb70be1',
   },
   {
     label: 'Example of Ador Printing - Single Color',
     path: ['Example Files', 'Ador'],
-    ador: 'd16de4c9643bd7b2aaa6e574fc6d74a2',
+    ador: '6413ca2546b31ea45bd130dbadc67354',
   },
   {
     label: 'Example of Ador Printing - Full Color',
     path: ['Example Files', 'Ador'],
-    ador: '3e1f16bde6c72b00b6e7ed8af6df98ac',
+    ador: 'fc269cef11fecb6cfd0d4de7a47706ea',
   },
   {
     label: 'Example of beamo',
     path: ['Example Files'],
-    ador: '05ef6a0e37eaf8d63a639e8afc8b21cd',
+    ador: '06d7d7e45ac9fc74c7fa934445b25095',
   },
   {
     label: 'Example of Beambox',
     path: ['Example Files'],
-    ador: 'c97773aacc57cf98ffdb6e75f373251e',
+    ador: '00ef0c18ca94f7b32be94e7f268709d3',
   },
   {
     label: 'Material Engraving Test',
     path: ['Material Test'],
-    ador: '7aaf335780f03f593e4df133d0677a64',
+    ador: '16f386cbad1f11ccd4b9bf2d5e034406',
   },
   {
     label: 'Material Engraving Test - Classic',
     path: ['Material Test'],
-    ador: 'eac3e4578ed29b0527016d4b0c9b319d',
+    ador: '7197fdbffa41ef920e0201758da18520',
   },
   {
     label: 'Material Cutting Test',
     path: ['Material Test'],
-    ador: '76fcfa9b72faac5ccdce667601d1c426',
+    ador: '00b29d6a1ec55e826082c7375f4416f9',
   },
   {
     label: 'Material Cutting Test - Simple',
     path: ['Material Test'],
-    ador: 'ad127a8e1bf9d5981861b0708efa5b6c',
+    ador: '9d13274ee18e631da5f311c3b087e601',
   },
   {
     label: 'Material Printing Test',
     path: ['Material Test'],
-    ador: '0765f261b4ef290b8b8bab6981112528',
+    ador: '1ce9f65477ba9b906a6e283ae0414b22',
   },
   {
     label: 'beamo & Beambox Focus Probe - 3mm',
     path: ['Accessories'],
-    ador: '8309600357f531eaad1453167e91c1df',
+    ador: '65cfc45e78a8d4c33ecb9b2aa2b7905e',
   },
 ];
 
@@ -73,8 +73,10 @@ const validateExample = (expectedHash?: string) => {
   }
 
   cy.findByTestId('Layer 1', { timeout: 10000 }).should('not.exist');
+  cy.get('#svgcontent').should('have.attr', 'viewBox', '0 0 4300 3200');
+  // Keep the complete layer markup under test without hashing the zoom-dependent SVG viewport.
   cy.get('#svgcontent')
-    .invoke('prop', 'outerHTML')
+    .invoke('prop', 'innerHTML')
     .then((html) => {
       expect(md5(html)).to.equal(expectedHash);
     });

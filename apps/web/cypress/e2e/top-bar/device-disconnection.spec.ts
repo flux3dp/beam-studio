@@ -36,11 +36,11 @@ describe('verify top bar behaviors under device disconnection', () => {
   }
 
   it('GO button is disabled', () => {
-    cy.getTopBar('[aria-label="Prepare Job File"]').should('exist');
-    cy.getTopBar('[aria-label="Prepare Job File"]').invoke('attr', 'class').should('contain', 'disabled');
+    cy.getTopBar('[aria-label="Go"]').should('exist');
+    cy.getTopBar('[aria-label="Go"]').invoke('attr', 'class').should('contain', 'disabled');
     // still focusable, so it can say why it is unavailable; clicking it does nothing
-    cy.getTopBar('[aria-label="Prepare Job File"]').should('have.attr', 'aria-disabled', 'true');
-    cy.getTopBar('[aria-label="Prepare Job File"]').focus();
+    cy.getTopBar('[aria-label="Go"]').should('have.attr', 'aria-disabled', 'true');
+    cy.getTopBar('[aria-label="Go"]').focus();
     cy.get('.ant-tooltip').should('contain.text', 'No machine found.');
   });
 

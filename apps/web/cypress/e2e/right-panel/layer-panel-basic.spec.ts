@@ -19,10 +19,7 @@ describe('manipulate layers (basic)', () => {
   it('there is only one layer by default', () => {
     cy.get(`div[class*="${layerListClassPrefix}item"]`).should('have.length', 1);
     cy.get(`div[class*="${layerListClassPrefix}current"]`).should('have.length', 1);
-    cy.get(`div[class*="${layerListClassPrefix}item"] div[class*="${layerListClassPrefix}name"]`).should(
-      'have.text',
-      'Layer 1',
-    );
+    cy.get(`div[class*="${layerListClassPrefix}item"] [id^="layerdoubleclick-"]`).should('have.text', 'Layer 1');
     cy.get(layerNameSelector).should('have.text', 'Parameter Settings (Layer 1)');
     cy.get(`div[class*="${layerColorPickerPrefix}color"]`).should('have.attr', 'style', 'background: rgb(51, 51, 51);');
   });
@@ -64,10 +61,7 @@ describe('manipulate layers (basic)', () => {
         cy.contains('.ant-dropdown-menu-item', 'Delete').click({ force: true });
       });
     cy.get(`div[class*="${layerListClassPrefix}item"]`).should('have.length', 1);
-    cy.get(`div[class*="${layerListClassPrefix}item"] div[class*="${layerListClassPrefix}name"]`).should(
-      'have.text',
-      'Layer 2',
-    );
+    cy.get(`div[class*="${layerListClassPrefix}item"] [id^="layerdoubleclick-"]`).should('have.text', 'Layer 2');
   });
 });
 

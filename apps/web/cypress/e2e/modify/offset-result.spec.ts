@@ -62,8 +62,11 @@ const runOffset = (direction: 'inward' | 'outward', distance: number) => {
     .contains(label)
     .click();
 
-  cy.findByTestId('offset-distance').clear({ force: true }).type(`${distance}`, { force: true }).blur();
-  cy.findAllByText('Confirm').click();
+  cy.get('.ant-select-dropdown:not(.ant-select-dropdown-hidden)').should('not.exist');
+  cy.findByTestId('offset-distance').should('be.enabled').focus().type(`{selectall}${distance}`);
+  cy.contains('span', 'Offset Direction').click();
+  cy.inputValueCloseTo('[data-testid="offset-distance"]', distance, 0.01);
+  cy.contains('button', /^Create$/).click();
   cy.findByTestId('offset-distance').should('not.exist');
 };
 

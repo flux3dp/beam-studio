@@ -4,7 +4,7 @@
 //    / 確認轉完路徑的結果是否跟顯示相同」
 //
 // This spec complements right-panel/text-to-path.spec.ts (which covers the basic
-// single-font "Mr Bedfort" convert with md5 checksums). Here we focus on:
+// single-font "Mr Bedfort" convert with outline checks). Here we focus on:
 //   1. Web fonts (Noto Sans, Fira Sans) converting to a real path.
 //   2. Platform-safe "結果跟顯示相同" verification: the converted path's bounding
 //      box matches the rendered <text> element's bounding box in scale/shape. We

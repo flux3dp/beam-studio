@@ -306,7 +306,10 @@ Cypress.Commands.add(
 
     const $root = () => $('ul[aria-label="Menu"]:visible').first();
     const $item = (selector: string, text: string) =>
+      // Portalled submenus are siblings of the root list inside the menu container.
       $root()
+        .parent()
+        .find('ul[role="menu"]:visible')
         .find(selector)
         .filter((_, el) => $(el).text().includes(text))
         .filter(':visible')
@@ -395,11 +398,22 @@ Cypress.Commands.add('changeWorkarea', (workarea: string, save = true) => {
   if (save) cy.get('button.ant-btn').contains('Save').click({ force: true });
 });
 
-Cypress.Commands.add('selectPreset', (presetName: string | RegExp) => {
-  const ConfigPanelPrefix = 'ConfigPanel-module__';
+Cypress.Commands.add('selectPreset', (presetName: string) => {
+  cy.findByRole('button', { name: 'Choose material' }).click();
+  const [material, variant] = presetName.split(' - ');
 
-  cy.get(`[class*="${ConfigPanelPrefix}preset-dropdown"] > .ant-select-selector`).click();
-  cy.get('.ant-select-item').contains(presetName).click();
+  if (variant) {
+    cy.findByRole('radiogroup', { name: material })
+      .contains('label', new RegExp('^' + Cypress._.escapeRegExp(variant) + '$'))
+      .find('input')
+      .should('be.enabled')
+      .parent()
+      .click();
+  } else {
+    cy.contains('label[data-entry-id]', presetName).click();
+  }
+  cy.findByRole('button', { name: 'Apply to layer' }).click();
+  cy.get('label[data-entry-id]').should('not.exist');
 });
 
 Cypress.Commands.add('inputValueCloseTo', (selector: string, value: number, tolerance: number) => {
@@ -440,11 +454,10 @@ Cypress.Commands.add('getTopBar', (childSelector = '') => {
   return cy.get(selectors.join(' '));
 });
 
-Cypress.Commands.add('moveElementToLayer', (targetLayer: string, needConfirm = true) => {
+Cypress.Commands.add('moveElementToLayer', (targetLayer: string) => {
   // Wait for select to be rendered (depends on selectedElementStore update)
   cy.findByTestId('move-layer-select', { timeout: 10000 }).should('exist').find('.ant-select-selector').click();
   cy.get('.ant-select-item').contains(targetLayer).click();
-  if (needConfirm) cy.get('.ant-btn').contains('Yes').click();
 });
 
 Cypress.Commands.add('showPanel', (panelName: 'layers' | 'objects') => {

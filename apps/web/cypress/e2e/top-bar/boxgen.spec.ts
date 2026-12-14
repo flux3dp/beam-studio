@@ -138,10 +138,10 @@ describe('box generator', () => {
     setLength('height', 100, '100.00');
     setLength('depth', 100, '100.00');
 
-    cy.get('.ant-radio-button-wrapper').contains('Outer').click();
+    cy.get('.ant-radio-button-wrapper').contains('Outside').click();
     readPreviewSignature('outerSig');
 
-    cy.get('.ant-radio-button-wrapper').contains('Inner').click();
+    cy.get('.ant-radio-button-wrapper').contains('Inside').click();
     readPreviewSignature('innerSig');
 
     // Inner inflates every dimension by 2 * sheet thickness, so the emitted path
@@ -193,27 +193,26 @@ describe('box generator', () => {
       cy.contains('.ant-form-item', 'Joint').find('.ant-select-selection-item').should('have.text', label);
     };
 
-    // The teeth-length form item (Finger joint, labelled "Finger") toggles via
-    // antd's `hidden` prop, as do the T Count / T Diameter / T Length items.
-    const fingerItem = () => cy.get('.ant-modal .ant-form-item[class*="Controller-module__teeth-length"]');
-    const tCountItem = () => cy.contains('.ant-modal .ant-form-item', 'T Count');
+    // The controller toggles joint-specific fields via antd's hidden prop.
+    const fingerItem = () => cy.contains('.ant-modal .ant-form-item', 'Finger length');
+    const tCountItem = () => cy.contains('.ant-modal .ant-form-item', 'Number of T-slots');
 
     // Edge: neither the finger teeth-length item nor the t-slot inputs are shown.
-    selectJoint('Edge');
+    selectJoint('Butt joint');
     fingerItem().should('not.be.visible');
     tCountItem().should('not.be.visible');
 
     // Finger: the teeth-length item (with its slider) appears; t-slot stays hidden.
-    selectJoint('Finger');
+    selectJoint('Finger joint');
     fingerItem().should('be.visible');
     fingerItem().find('.ant-slider').should('exist');
     tCountItem().should('not.be.visible');
 
     // T-Slot: T Count / T Diameter / T Length inputs appear; finger item hidden.
-    selectJoint('T-Slot');
+    selectJoint('T-slot');
     tCountItem().should('be.visible');
-    cy.contains('.ant-modal .ant-form-item', 'T Diameter').should('be.visible');
-    cy.contains('.ant-modal .ant-form-item', 'T Length').should('be.visible');
+    cy.contains('.ant-modal .ant-form-item', 'Screw size').scrollIntoView().should('be.visible');
+    cy.contains('.ant-modal .ant-form-item', 'Screw length').scrollIntoView().should('be.visible');
     fingerItem().should('not.be.visible');
   });
 

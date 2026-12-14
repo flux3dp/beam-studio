@@ -48,7 +48,7 @@ function enableDepthMode() {
 function openDepthModePowerSettings() {
   cy.showPanel('layers');
   // The advanced icon only appears once a selected layer holds a data-pwm="1" image.
-  cy.get(`span[title="${depthModePowerSettingsTitle}"]`, { timeout: 15000 }).should('exist').click();
+  cy.get(`button[title="${depthModePowerSettingsTitle}"]`, { timeout: 15000 }).should('exist').click();
   cy.get('.ant-modal-content').contains(depthModePowerSettingsTitle).should('exist');
 }
 
@@ -98,7 +98,7 @@ describe('depth mode (min power) option', () => {
     // With no data-pwm="1" image, the Depth Mode Power Settings entry point (and thus
     // the Min Power input) is absent from the config panel.
     cy.showPanel('layers');
-    cy.get(`span[title="${depthModePowerSettingsTitle}"]`).should('not.exist');
+    cy.get(`button[title="${depthModePowerSettingsTitle}"]`).should('not.exist');
   });
 
   it('offers Min Power identically for a PNG with gradient + Depth Mode on', () => {

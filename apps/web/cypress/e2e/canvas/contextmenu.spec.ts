@@ -5,7 +5,7 @@ describe('canvas contextmenu', () => {
     cy.get('.ant-dropdown').should('be.visible');
 
     cy.get('#workarea').click(200, 200, { force: true });
-    cy.get('.ant-dropdown').should('not.be.visible');
+    cy.get('.ant-dropdown:visible').should('not.exist');
   });
 
   it('canvas contextmenu with touchpad', () => {
@@ -25,6 +25,6 @@ describe('canvas contextmenu', () => {
     cy.get('.ant-dropdown').should('be.visible');
 
     cy.get('#workarea').click(200, 200, { force: true });
-    cy.get('.ant-dropdown').should('not.be.visible');
+    cy.get('.ant-dropdown:visible').should('not.exist');
   });
 });

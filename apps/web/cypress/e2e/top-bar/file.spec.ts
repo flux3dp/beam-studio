@@ -1,9 +1,3 @@
-import { buf as crc32Buf } from 'crc-32';
-import { md5 } from '../../support/utils';
-
-const isRunningAtGithub = Cypress.env('envType') === 'github';
-const isWindows = Cypress.platform === 'win32';
-
 const uploadFile = (fileName, selector = 'input#file-input') => {
   cy.fixture(fileName, 'base64')
     .then(Cypress.Blob.base64StringToBlob)
@@ -18,34 +12,17 @@ const uploadFile = (fileName, selector = 'input#file-input') => {
     });
 };
 
-const checkCrc32 = (filePath, expectedValues) => {
-  cy.readFile(filePath, null).then((buf) => {
-    const expectedValue = isRunningAtGithub
-      ? isWindows
-        ? (expectedValues.githubWindows ?? expectedValues.default)
-        : (expectedValues.githubLinux ?? expectedValues.default)
-      : expectedValues.default;
-    expect(crc32Buf(buf)).to.equal(expectedValue);
+const reopenDownload = (path: string) => {
+  cy.readFile(path, null).should((bytes) => {
+    expect(bytes.subarray(0, 4).toString()).to.equal('Beam');
   });
+  cy.landingEditor();
+  cy.get('input[data-file-input="import_image"]').first().selectFile(path, { force: true });
+  cy.get('#svgcontent g.layer').should('exist');
 };
 
 const exportFile = (type: string) => {
   cy.getMenuItem(['File', 'Export'], type).click();
-};
-
-const checkMd5 = (path, expectedValues) => {
-  cy.readFile(path).then((info) => {
-    const expectedValue = (() => {
-      if (isRunningAtGithub) {
-        if (isWindows) return expectedValues.githubWindows ?? expectedValues.default;
-        else return expectedValues.githubLinux ?? expectedValues.default;
-      } else {
-        return expectedValues.default;
-      }
-    })();
-
-    expect(md5(info)).to.equal(expectedValue);
-  });
 };
 
 describe('manipulate file', () => {
@@ -58,13 +35,17 @@ describe('manipulate file', () => {
     uploadFile('flux.png');
     cy.get('#svg_1').should('exist');
     cy.showPanel('objects');
-    cy.get('#w_size').should('have.value', '300');
-    cy.get('#h_size').should('have.value', '210');
+    cy.inputValueCloseTo('#w_size', 300, 0.01);
+    cy.inputValueCloseTo('#h_size', 210, 0.01);
   });
 
   it('save file', () => {
+    const downloadPath = Cypress.env('cypressDownloadBeamPath');
+    cy.task('deleteFile', downloadPath, { log: false });
     cy.getMenuItem(['File'], 'Save').click();
-    checkCrc32(Cypress.env('cypressDownloadBeamPath'), { default: 687563755 });
+    cy.contains('.ant-modal button', 'Download').click();
+    reopenDownload(downloadPath);
+    cy.get('#svgcontent g.layer > title').should('have.text', 'Layer 1');
   });
 
   it('save as file', () => {
@@ -86,14 +67,27 @@ describe('manipulate file', () => {
       cy.get('#h_size').clear().type('100{enter}');
 
       cy.getMenuItem(['File'], 'Save As...').click();
+      cy.contains('.ant-modal button', 'Download').click();
       // "Save As" also saves to untitled.beam (same as "Save"), so use the same path
-      checkCrc32(downloadPath, { default: 1190607309 });
+      reopenDownload(downloadPath);
+      cy.get('#svgcontent g.layer rect').should('have.length', 1).click({ force: true });
+      cy.showPanel('objects');
+      for (const field of ['x_position', 'y_position', 'w_size', 'h_size']) {
+        cy.inputValueCloseTo(`#${field}`, 100, 0.01);
+      }
     });
   });
 
   it('export bvg file', () => {
+    const downloadPath = Cypress.env('cypressDownloadBvgPath');
+    cy.task('deleteFile', downloadPath, { log: false });
     exportFile('BVG');
-    checkMd5(Cypress.env('cypressDownloadBvgPath'), { default: '75e498253e28f532caa9d23a967076b2' });
+    cy.readFile(downloadPath).should((content) => {
+      const svg = new DOMParser().parseFromString(content, 'image/svg+xml');
+      expect(svg.querySelector('parsererror')).to.be.null;
+      expect(svg.documentElement.getAttribute('viewBox')).to.equal('0 0 4000 3750');
+      expect(svg.querySelector('g.layer > title')?.textContent).to.equal('Layer 1');
+    });
   });
 
   // The canvas is empty here: SVG, PNG and JPG export ask for content instead of writing a blank file

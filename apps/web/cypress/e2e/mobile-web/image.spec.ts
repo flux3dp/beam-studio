@@ -1,40 +1,4 @@
-import { md5 } from '../../support/utils';
-
-const isRunningAtGithub = Cypress.env('envType') === 'github';
-
-// Organized test data by feature and environment
-const EXPECTED_HASHES = {
-  gradient: {
-    tracePath: {
-      github: 'de99510ff9f5ecf06d6743c5a802b835',
-      local: 'de99510ff9f5ecf06d6743c5a802b835',
-    },
-    disabled: {
-      github: '7a59512b45de002b41b3c4ebdcc3760a',
-      local: '8b750c751e18b00bc72dea8377826d9b',
-    },
-    enabled: {
-      github: 'b662e9f0b0bbab4fdc7859faea0d47ef',
-      local: '05cb8b5b90ad0ecaca3b42ffc4a90509',
-    },
-  },
-  replaceImage: {
-    github: '53c9d4f97685ea5903e3363f27611510',
-    local: 'b7f6d2d8f242b7918ceaa712a30032dd',
-  },
-  brightness: {
-    github: 'd78e1a3526ebbb0696c197bea8a94238',
-    local: 'd78e1a3526ebbb0696c197bea8a94238',
-  },
-  crop: {
-    github: '951e0851e66b255a005aaa7fda15727a',
-    local: '951e0851e66b255a005aaa7fda15727a',
-  },
-  invert: {
-    github: 'de1073c40f0c095297d9d87af6b74dc3',
-    local: 'de1073c40f0c095297d9d87af6b74dc3',
-  },
-};
+import { assertImageHash, cropFromBottom, openFullResolutionEditor } from '../../support/image';
 
 // Helper functions for common operations
 const helpers = {
@@ -54,33 +18,6 @@ const helpers = {
     cy.get('button.ant-btn').contains('OK').click({ force: true });
   },
 
-  getExpectedHash: (path: string) => {
-    const keys = path.split('.');
-    let value: any = EXPECTED_HASHES;
-    for (const key of keys) {
-      value = value[key];
-    }
-    return isRunningAtGithub ? value.github : value.local;
-  },
-
-  assertImageHash: (selector: string, expectedHashPath: string) => {
-    cy.get(selector)
-      .invoke('attr', 'xlink:href')
-      .then((href) => {
-        const expected = helpers.getExpectedHash(expectedHashPath);
-        expect(md5(href)).equal(expected);
-      });
-  },
-
-  assertPathHash: (selector: string, expectedHashPath: string) => {
-    cy.get(selector)
-      .invoke('attr', 'd')
-      .then((d) => {
-        const expected = helpers.getExpectedHash(expectedHashPath);
-        expect(md5(d)).equal(expected);
-      });
-  },
-
   assertElementAttribute: (selector: string, attribute: string, expectedValue: string) => {
     cy.get(selector).should('have.attr', attribute, expectedValue);
   },
@@ -89,7 +26,7 @@ const helpers = {
 describe('Mobile Image Tools', () => {
   beforeEach(() => {
     cy.viewport('iphone-xr');
-    cy.landingEditor();
+    openFullResolutionEditor();
   });
 
   describe('Gradient Operations', () => {
@@ -105,8 +42,7 @@ describe('Mobile Image Tools', () => {
       cy.get('#svg_3', { timeout: 60000 }).click({ force: true });
       cy.getElementTitle().contains('Layer 1 > Path');
 
-      // Verify traced path
-      helpers.assertPathHash('#svg_3', 'gradient.tracePath');
+      assertImageHash('#svg_3', 'tracePath');
     });
 
     it('should toggle gradient settings on image', () => {
@@ -118,14 +54,14 @@ describe('Mobile Image Tools', () => {
       cy.get('#gradient').click({ force: true });
       helpers.assertElementAttribute('#svg_1', 'data-threshold', '128');
       helpers.assertElementAttribute('#svg_1', 'data-shading', 'false');
-      helpers.assertImageHash('#svg_1', 'gradient.disabled');
+      assertImageHash('#svg_1', 'withoutGradient');
       cy.get('#gradient button').should('have.attr', 'aria-checked', 'false');
 
       // Re-enable gradient
       cy.get('#gradient').click({ force: true });
       helpers.assertElementAttribute('#svg_1', 'data-threshold', '254');
       helpers.assertElementAttribute('#svg_1', 'data-shading', 'true');
-      helpers.assertImageHash('#svg_1', 'gradient.enabled');
+      assertImageHash('#svg_1', 'withGradient');
       cy.get('#gradient button').should('have.attr', 'aria-checked', 'true');
     });
   });
@@ -148,12 +84,11 @@ describe('Mobile Image Tools', () => {
 
           // Verify replacement hash
           helpers.selectImage();
-          helpers.assertImageHash('#svg_1', 'replaceImage');
+          assertImageHash('#svg_1', 'replaceImage');
         });
     });
 
     it('should adjust image brightness', () => {
-      cy.disableImageDownSampling();
       helpers.uploadTestImage();
 
       // Open grading modal
@@ -171,33 +106,16 @@ describe('Mobile Image Tools', () => {
       cy.get('.ant-modal-content').should('not.exist');
 
       // Verify result
-      helpers.assertImageHash('#svg_1', 'brightness');
+      assertImageHash('#svg_1', 'brightness');
     });
 
     it('should crop image area', () => {
-      cy.disableImageDownSampling();
       helpers.uploadTestImage();
 
-      // Start crop operation
-      cy.get('#crop').click({ force: true });
-      // Wait for crop modal to fully render
-      cy.get('.point-se').should('be.visible');
-
-      // Adjust crop area
-      cy.get('.point-se').move({ deltaX: 0, deltaY: -100 });
-
-      // Apply crop
-      helpers.clickModalOk();
-      helpers.waitForProgress(10000);
-      cy.get('div.ant-modal-body').should('not.exist');
-      cy.waitForImageProcessing();
-
-      // Verify result
-      helpers.assertImageHash('#svg_1', 'crop');
+      cropFromBottom(-100);
     });
 
     it('should invert image colors', () => {
-      cy.disableImageDownSampling();
       helpers.uploadTestImage();
 
       // Apply invert
@@ -207,7 +125,7 @@ describe('Mobile Image Tools', () => {
 
       // Verify result
       helpers.selectImage();
-      helpers.assertImageHash('#svg_1', 'invert');
+      assertImageHash('#svg_1', 'invert');
     });
   });
 });

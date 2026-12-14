@@ -34,13 +34,13 @@ declare global {
       clickToolBtn: (id: string, checkActive?: boolean) => Chainable<void>;
       clickToolGroupBtn: (groupId: string, optionId: string, checkActive?: boolean) => Chainable<void>;
       changeWorkarea: (workarea: string, save?: boolean) => Chainable<void>;
-      selectPreset: (presetName: string | RegExp) => Chainable<void>;
+      selectPreset: (presetName: string) => Chainable<void>;
       inputValueCloseTo: (selector: string, value: number, tolerance: number) => Chainable<void>;
       inputText: (value: string) => Chainable<void>;
       getElementTitle: (childSelector?: string) => Chainable<JQuery<HTMLElement>>;
       openPathPreview: (timeout?: number) => Chainable<void>;
       getTopBar: (childSelector?: string) => Chainable<JQuery<HTMLElement>>;
-      moveElementToLayer: (targetLayer: string, needConfirm?: boolean) => Chainable<void>;
+      moveElementToLayer: (targetLayer: string) => Chainable<void>;
       /** Wait for progress/loading indicators to disappear */
       waitForProgress: (timeout?: number) => Chainable<void>;
       /** Wait for heavy operations like image processing to complete */

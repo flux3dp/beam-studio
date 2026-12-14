@@ -16,6 +16,7 @@ describe('select tools', () => {
     selectAndVerifyTool('Text', { x: 100, y: 200 }, 'TEST SELECT');
 
     cy.clickToolBtn('Cursor');
+    cy.contains('button', 'Skip on this browser').click();
     cy.get('#svg_1').realClick();
     cy.getElementTitle().should('have.text', 'Layer 1 > Text');
   });
@@ -29,17 +30,14 @@ describe('select tools', () => {
         .trigger('mouseup', { force: true });
     };
 
-    drawShape('Rectangle', { x: 50, y: 50 }, { x: 100, y: 100 });
-    drawShape('Ellipse', { x: 100, y: 100 }, { x: 150, y: 150 });
+    drawShape('Rectangle', { x: 100, y: 170 }, { x: 140, y: 210 });
+    drawShape('Ellipse', { x: 200, y: 220 }, { x: 230, y: 250 });
 
     cy.get('#svg_1').should('exist');
     cy.get('#svg_2').should('exist');
 
     cy.clickToolBtn('Cursor');
-    cy.get('svg#svgcontent')
-      .trigger('mousedown', -10, -10, { force: true })
-      .trigger('mousemove', 300, 300, { force: true })
-      .trigger('mouseup', { force: true });
+    cy.getMenuItem(['Edit'], 'Select All').click();
 
     cy.findAllByText('Multiple Objects').should('exist');
     cy.get('[data-tempgroup="true"]').should('exist');
@@ -50,26 +48,33 @@ describe('select tools', () => {
 
   it('select rotate', () => {
     cy.clickToolBtn('Element', false);
-    cy.get('.anticon[id="basic/icon-triangle"]').click();
+    cy.get('button[id="basic/icon-triangle"]').click();
+    cy.get('.ant-drawer-header button[aria-label="Close"]').click();
     cy.get('.ant-drawer').should('not.exist');
     cy.get('#svg_1').click();
 
-    const rotateAndVerify = (pageX: number, pageY: number, angle: number) => {
-      cy.get('circle#selectorGrip_rotate')
-        .trigger('mousedown', { which: 1, force: true })
-        .trigger('mousemove', { which: 1, pageX, pageY, shiftKey: true, force: true })
-        .trigger('mouseup', { force: true });
+    cy.get('#svg_1').then(([shape]) => {
+      const { x, y, width, height } = shape.getBoundingClientRect();
+      const rotateAndVerify = (dx: number, dy: number, angle: number) => {
+        cy.get('circle#selectorGrip_rotate')
+          .trigger('mousedown', { which: 1, force: true })
+          .trigger('mousemove', {
+            which: 1,
+            pageX: x + width / 2 + dx,
+            pageY: y + height / 2 + dy,
+            shiftKey: true,
+            force: true,
+          })
+          .trigger('mouseup', { force: true });
+        cy.get('#svg_1')
+          .invoke('attr', 'transform')
+          .should('include', 'rotate(' + angle + ' ');
+      };
 
-      cy.get('#svg_1')
-        .invoke('attr', 'transform')
-        .should((transform) => {
-          expect(transform).to.match(new RegExp(`rotate\\(${angle} [\\d.]+[, ][\\d.]+\\)`));
-        });
-    };
-
-    rotateAndVerify(250, 25, 45);
-    rotateAndVerify(250, 75, 90);
-    rotateAndVerify(250, 125, 135);
-    rotateAndVerify(200, 125, -180);
+      rotateAndVerify(80, -80, 45);
+      rotateAndVerify(80, 0, 90);
+      rotateAndVerify(80, 80, 135);
+      rotateAndVerify(0, 80, -180);
+    });
   });
 });

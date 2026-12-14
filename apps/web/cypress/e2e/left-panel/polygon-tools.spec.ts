@@ -21,10 +21,21 @@ describe('polygen tools', () => {
 
   it('lock rotate by shift', () => {
     cy.get('#svg_1').click({ force: true });
-    cy.get('#selectorGrip_rotate')
-      .trigger('mousedown', { which: 1, pageX: 100, pageY: 100, shiftKey: true })
-      .trigger('mousemove', { which: 1, pageX: 200, pageY: 200, shiftKey: true })
-      .trigger('mouseup');
-    cy.get('#rotate').should('have.attr', 'value').and('eq', '-135');
+    // Drag towards the lower left relative to the shape, independent of toolbar height and zoom.
+    cy.get('#svg_1').then(([shape]) => {
+      const { x, y, width, height } = shape.getBoundingClientRect();
+
+      cy.get('#selectorGrip_rotate')
+        .trigger('mousedown', { which: 1, force: true })
+        .trigger('mousemove', {
+          which: 1,
+          pageX: x + width / 2 - 80,
+          pageY: y + height / 2 + 80,
+          shiftKey: true,
+          force: true,
+        })
+        .trigger('mouseup', { force: true });
+    });
+    cy.get('#rotate').should('have.value', '-135.00');
   });
 });

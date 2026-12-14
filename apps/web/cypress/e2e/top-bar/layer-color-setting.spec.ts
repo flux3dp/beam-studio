@@ -7,8 +7,15 @@ it('layer color setting', () => {
   // Open color picker and select color via hex input (scope to the Add Color modal)
   // Wait for Add Color modal to be fully rendered
   cy.get('.ant-modal').last().find('[class*="ColorPicker-module__trigger"]').should('be.visible').click();
-  // Use {selectall} instead of clear() to properly replace value in React controlled input
-  cy.get('.ant-color-picker-hex-input input').should('be.visible').type('{selectall}AA0000', { delay: 100 });
+  // Commit all six digits in one input event so the picker cannot reformat a partial color.
+  cy.get('.ant-color-picker-hex-input input')
+    .should('be.visible')
+    .focus()
+    .then(([input]) => {
+      const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+      set.call(input, 'AA0000');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
   // Wait for color picker to process the input
   cy.get('.ant-color-picker-color-block-inner').should('have.css', 'background-color', 'rgb(170, 0, 0)');
   cy.get('.ant-color-picker').contains('OK').click();

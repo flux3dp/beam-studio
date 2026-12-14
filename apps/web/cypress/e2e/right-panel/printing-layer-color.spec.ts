@@ -20,7 +20,8 @@ describe('printing layer color', () => {
 
   it('change color', () => {
     cy.clickToolBtn('Element', false);
-    cy.get('.anticon[id="basic/icon-circle"]').click();
+    cy.get('button[id="basic/icon-circle"]').click();
+    cy.get('.ant-drawer-header button[aria-label="Close"]').click();
     cy.get('.ant-drawer-header').should('not.exist');
     cy.get('#svg_1').should('be.visible').click();
     cy.showPanel('objects');
@@ -37,7 +38,8 @@ describe('printing layer color', () => {
   if (!isRunningAtGithub) {
     it('expand layer and change color', () => {
       cy.clickToolBtn('Element', false);
-      cy.get('.anticon[id="basic/icon-circle"]').click();
+      cy.get('button[id="basic/icon-circle"]').click();
+      cy.get('.ant-drawer-header button[aria-label="Close"]').click();
       cy.get('.ant-drawer-header').should('not.exist');
       cy.get('#svg_1').should('be.visible').click();
       cy.showPanel('objects');
@@ -75,7 +77,8 @@ describe('printing layer color', () => {
 
       cy.get('#presprayAreaImage').should('be.visible');
       cy.clickToolBtn('Element', false);
-      cy.get('.anticon[id="basic/icon-circle"]').click();
+      cy.get('button[id="basic/icon-circle"]').click();
+      cy.get('.ant-drawer-header button[aria-label="Close"]').click();
       cy.get('#svg_6').should('be.visible').should('have.attr', 'fill', '#009FE3');
     });
   }
