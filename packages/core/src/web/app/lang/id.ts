@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Progres pekerjaan',
       waiting: 'Menunggu konfirmasi selesai',
     },
+    receipt: {
+      start_rejected: '#830 File telah diunggah. Mesin menolak perintah untuk memulai pekerjaan. Periksa pesan kesalahan pada mesin.',
+      start_unknown: '#830 File telah diunggah. Belum ada konfirmasi bahwa pekerjaan telah dimulai. Pekerjaan mungkin sedang berjalan. Periksa mesin sebelum mengirim ulang pekerjaan.',
+      upload_unconfirmed: '#830 Mesin belum mengonfirmasi penerimaan file. Beam Studio tidak mengirim perintah mulai. Periksa koneksi dan file di mesin.',
+    },
     recover: {
       empty: 'File proyek ini kosong (0 byte).',
       save_copy: 'Cari versi sebelumnya di folder Simpan Otomatis. Jika ada, buka versi tersebut lalu pilih «Simpan Sebagai» untuk menyimpan salinan dengan nama baru.',

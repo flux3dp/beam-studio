@@ -548,6 +548,7 @@ describe('deviceMaster.go / restart with the lens of the job', () => {
       const original = deviceMaster.currentDevice;
       let current = true;
       const progress = jest.fn();
+      const failure = jest.fn();
       const control = {
         addTask: jest.fn(async (task: () => Promise<unknown>) => {
           if (stage === 'queued') current = false;
@@ -564,11 +565,14 @@ describe('deviceMaster.go / restart with the lens of the job', () => {
       deviceMaster.currentDevice = { control } as unknown as typeof deviceMaster.currentDevice;
 
       try {
-        const start = deviceMaster.go(blob, progress, 12, lens, () => current);
+        const start = deviceMaster.go(blob, progress, 12, lens, () => current, failure);
 
         if (stage === 'accepted') await expect(start).resolves.toBeNull();
         else if (stage === 'refused') await expect(start).rejects.toMatchObject({ error: ['LENS_REJECTED'] });
         else await expect(start).rejects.toThrow('Job start cancelled');
+
+        if (stage === 'refused') expect(failure).toHaveBeenCalledWith('start_rejected');
+        else expect(failure).not.toHaveBeenCalled();
 
         expect(control.addTask).toHaveBeenCalledTimes(1);
 

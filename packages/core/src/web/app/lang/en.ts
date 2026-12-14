@@ -4788,6 +4788,11 @@ Machines > ‘Promark Name’ > Promark Settings`,
       title: 'Job progress',
       waiting: 'Awaiting completion signal',
     },
+    receipt: {
+      start_rejected: '#830 File uploaded. The machine refused to start the job. Check the machine for an error message.',
+      start_unknown: "#830 File uploaded. Beam Studio couldn't confirm whether the job started. It may be running. Check the machine before sending the job again.",
+      upload_unconfirmed: "#830 The machine hasn't confirmed receipt of the file. Beam Studio didn't send the start command. Check the connection and the files on the machine.",
+    },
     recover: {
       empty: 'This project file is empty (0 bytes).',
       save_copy: 'Check the Auto Save folder for an earlier version. If you find one, open it and use Save As to save a copy under a new name.',

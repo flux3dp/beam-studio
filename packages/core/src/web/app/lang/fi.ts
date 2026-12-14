@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Työn edistyminen',
       waiting: 'Odotetaan valmistumisen vahvistusta',
     },
+    receipt: {
+      start_rejected: '#830 Tiedosto on siirretty. Laite hylkäsi työn käynnistyspyynnön. Tarkista laitteen virheilmoitus.',
+      start_unknown: '#830 Tiedosto on siirretty. Työn käynnistymistä ei voitu vahvistaa. Työ saattaa olla jo käynnissä. Tarkista laitteen tila ennen työn lähettämistä uudelleen.',
+      upload_unconfirmed: '#830 Laite ei ole vahvistanut tiedoston vastaanottoa. Beam Studio ei lähettänyt käynnistyskomentoa. Tarkista yhteys ja laitteen tiedostot.',
+    },
     recover: {
       empty: 'Tämä projektitiedosto on tyhjä (0 tavua).',
       save_copy: 'Etsi aiempaa versiota automaattisen tallennuksen kansiosta. Jos löydät sellaisen, avaa se ja tallenna kopio uudella nimellä valitsemalla ”Tallenna nimellä”.',

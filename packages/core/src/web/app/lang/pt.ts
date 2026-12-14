@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Progresso do trabalho',
       waiting: 'Aguardando confirmação de conclusão',
     },
+    receipt: {
+      start_rejected: '#830 Ficheiro enviado. A máquina recusou iniciar o trabalho. Verifique a mensagem de erro na máquina.',
+      start_unknown: '#830 Ficheiro enviado. Não foi possível confirmar o início do trabalho. O trabalho pode já estar em curso. Verifique a máquina antes de o enviar novamente.',
+      upload_unconfirmed: '#830 A máquina não confirmou a receção do ficheiro. O Beam Studio não enviou o comando de início. Verifique a ligação e os ficheiros na máquina.',
+    },
     recover: {
       empty: 'Este arquivo de projeto está vazio (0 bytes).',
       save_copy: 'Procure uma versão anterior na pasta de salvamento automático. Se encontrar uma, abra-a e use “Salvar como” para salvar uma cópia com um novo nome.',

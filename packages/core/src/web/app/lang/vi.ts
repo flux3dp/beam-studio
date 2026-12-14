@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Tiến độ công việc',
       waiting: 'Đang chờ máy xác nhận hoàn tất',
     },
+    receipt: {
+      start_rejected: '#830 Đã tải tệp lên nhưng máy từ chối bắt đầu công việc. Hãy kiểm tra thông báo lỗi trên máy.',
+      start_unknown: '#830 Đã tải tệp lên nhưng chưa xác nhận được công việc đã bắt đầu hay chưa. Công việc có thể đang chạy. Hãy kiểm tra trạng thái máy trước khi gửi lại công việc.',
+      upload_unconfirmed: '#830 Máy chưa xác nhận đã nhận tệp. Beam Studio chưa gửi lệnh bắt đầu. Hãy kiểm tra kết nối và các tệp trên máy.',
+    },
     recover: {
       empty: 'Tệp dự án này trống (0 byte).',
       save_copy: 'Hãy tìm phiên bản trước trong thư mục Tự động lưu. Nếu tìm thấy, hãy mở phiên bản đó và chọn “Lưu dưới dạng” để lưu bản sao với tên mới.',

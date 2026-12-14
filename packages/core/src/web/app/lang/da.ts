@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Jobstatus',
       waiting: 'Afventer bekræftelse på afslutning',
     },
+    receipt: {
+      start_rejected: '#830 Filen er uploadet. Maskinen afviste at starte jobbet. Se efter en fejlmeddelelse på maskinen.',
+      start_unknown: '#830 Filen er uploadet. Det er uvist, om jobbet er startet. Det kører muligvis allerede. Kontrollér maskinen, før du sender jobbet igen.',
+      upload_unconfirmed: '#830 Maskinen har ikke bekræftet modtagelsen af filen. Beam Studio har ikke sendt startkommandoen. Kontrollér forbindelsen og filerne på maskinen.',
+    },
     recover: {
       empty: 'Denne projektfil er tom (0 byte).',
       save_copy: 'Se efter en tidligere version i mappen til automatisk lagring. Hvis du finder en, skal du åbne den og bruge „Gem som“ til at gemme en kopi med et nyt navn.',

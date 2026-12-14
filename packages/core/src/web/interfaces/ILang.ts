@@ -4462,6 +4462,11 @@ export interface ILang {
       title: string;
       waiting: string;
     };
+    receipt: {
+      start_rejected: string;
+      start_unknown: string;
+      upload_unconfirmed: string;
+    };
     recover: {
       empty: string;
       save_copy: string;

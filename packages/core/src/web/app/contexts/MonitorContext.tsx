@@ -17,6 +17,7 @@ import doZSpeedLimitTest from '@core/helpers/device/doZSpeedLimitTest';
 import { getJobRunInfo, setJobRunInfo } from '@core/helpers/device/jobRunInfo';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
 import promarkButtonHandler from '@core/helpers/device/promark/promark-button-handler';
+import { toErrorList } from '@core/helpers/device/taskPausePrompt';
 import DeviceErrorHandler from '@core/helpers/device-error-handler';
 import DeviceMaster from '@core/helpers/device-master';
 import { withErrorDetail } from '@core/helpers/error/formatErrorDetail';
@@ -1357,6 +1358,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           taskBlob,
           taskTime,
         });
+        let failureMessage = LANG.message.unable_to_start;
 
         try {
           if (!isCurrent()) throw new Error('Start cancelled');
@@ -1373,6 +1375,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
             totalTaskTime,
             this.getTaskLens(),
             isCurrent,
+            (reason) => {
+              failureMessage = LANG.support.receipt[reason];
+            },
           );
           void dispatch.accept();
 
@@ -1385,20 +1390,23 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         } catch (error) {
           void dispatch.fail(error);
           this.setState({ uploadProgress: null });
+
+          const codes = toErrorList((error as null | { error?: unknown })?.error);
+
           Alert.popUp(
             withErrorReportConsent(
               {
-                message: withErrorDetail(LANG.message.unable_to_start, error),
+                message: withErrorDetail(failureMessage, error),
                 type: AlertConstants.SHOW_POPUP_ERROR,
               },
               {
                 device: this.props.device,
-                errorCode: ['#830', ...((error as { error?: string[] }).error ?? [])].join('_'),
+                errorCode: ['#830', ...codes].join('_'),
               },
             ),
           );
 
-          // nothing started: no PLAY / JobStarted, which the usage tracker counts as a real run
+          // Without a confirmed start, do not count a run through PLAY / JobStarted.
           return null;
         }
 

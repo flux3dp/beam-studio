@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Avanzamento lavoro',
       waiting: 'In attesa di conferma del completamento',
     },
+    receipt: {
+      start_rejected: '#830 File caricato. La macchina ha rifiutato di avviare il lavoro. Controlla il messaggio di errore sulla macchina.',
+      start_unknown: '#830 File caricato. Non è stato possibile confermare l’avvio del lavoro. Il lavoro potrebbe essere già in corso. Controlla la macchina prima di inviarlo di nuovo.',
+      upload_unconfirmed: '#830 La macchina non ha confermato la ricezione del file. Beam Studio non ha inviato il comando di avvio. Verifica la connessione e i file sulla macchina.',
+    },
     recover: {
       empty: 'Questo file di progetto è vuoto (0 byte).',
       save_copy: 'Cerca una versione precedente nella cartella del salvataggio automatico. Se ne trovi una, aprila e usa «Salva con nome» per salvarne una copia con un nuovo nome.',

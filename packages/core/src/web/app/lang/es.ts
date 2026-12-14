@@ -4734,6 +4734,11 @@ const lang: ILang = {
       title: 'Progreso del trabajo',
       waiting: 'Esperando confirmación de finalización',
     },
+    receipt: {
+      start_rejected: '#830 Archivo subido. La máquina ha rechazado el inicio del trabajo. Consulta el mensaje de error en la máquina.',
+      start_unknown: '#830 Archivo subido. No se pudo confirmar si el trabajo se inició. Es posible que ya esté en curso. Comprueba la máquina antes de volver a enviar el trabajo.',
+      upload_unconfirmed: '#830 La máquina no ha confirmado la recepción del archivo. Beam Studio no ha enviado la orden de inicio. Comprueba la conexión y los archivos de la máquina.',
+    },
     recover: {
       empty: 'Este archivo de proyecto está vacío (0 bytes).',
       save_copy: 'Busca una versión anterior en la carpeta de guardado automático. Si encuentras una, ábrela y usa «Guardar como» para guardar una copia con otro nombre.',

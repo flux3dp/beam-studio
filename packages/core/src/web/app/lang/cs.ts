@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Průběh úlohy',
       waiting: 'Čeká se na potvrzení dokončení',
     },
+    receipt: {
+      start_rejected: '#830 Soubor byl nahrán. Stroj odmítl spustit úlohu. Zkontrolujte chybové hlášení na stroji.',
+      start_unknown: '#830 Soubor byl nahrán. Nelze potvrdit, zda se úloha spustila. Možná už běží. Před opětovným odesláním úlohy zkontrolujte stav stroje.',
+      upload_unconfirmed: '#830 Stroj nepotvrdil přijetí souboru. Beam Studio neodeslalo příkaz ke spuštění. Zkontrolujte připojení a soubory ve stroji.',
+    },
     recover: {
       empty: 'Soubor projektu je prázdný (0 bajtů).',
       save_copy: 'Ve složce automatického ukládání vyhledejte starší verzi. Pokud ji najdete, otevřete ji a pomocí příkazu „Uložit jako“ uložte kopii pod novým názvem.',

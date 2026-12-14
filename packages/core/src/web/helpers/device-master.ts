@@ -75,6 +75,32 @@ const assertStarted = (result: unknown, lens: unknown): void => {
   throw Object.assign(new Error(`Unable to start the job: ${code}`), { error: [code] });
 };
 
+type DispatchFailure = 'start_rejected' | 'start_unknown' | 'upload_unconfirmed';
+
+// A rejected promise can also be a local timeout or a lost connection. Require a recognizable
+// negative play-start reply from FLUXGhost before telling the operator the machine refused.
+const isStartRefusal = (error: unknown): boolean => {
+  const { error: codes, status, text } = (error ?? {}) as { error?: unknown; status?: unknown; text?: unknown };
+
+  if (status !== 'error' || !Array.isArray(codes) || text === 'TIMEOUT') return false;
+
+  if (!codes.every((code): code is string => typeof code === 'string')) return false;
+
+  if (codes.some((code) => ['DISCONNECTED', 'NO_RESPONSE', 'TIMEOUT'].includes(code))) return false;
+
+  return [
+    'ALARM',
+    'FILE_NOT_FOUND',
+    'HARDWARE_ERROR',
+    'JOB_RUNNING',
+    'NOT_SUPPORT',
+    'OPERATION_ERROR',
+    'RESOURCE_BUSY',
+    'START_FAILED',
+    'TASK_ERROR',
+  ].includes(codes[0]);
+};
+
 export type TakePictureOptions = { onReconnect?: () => void; timeout?: number; useLowResolution?: boolean };
 
 class DeviceMaster {
@@ -881,6 +907,8 @@ class DeviceMaster {
   /**
    * @param lens Promark: the lens the task runs with. Swiftray applies it in the same request as the
    * start, so no lens from another tab can get in between; rejects when it could not start that way.
+   * @param onDispatchFailure Reports the failing action of a guarded launch. The caller still receives
+   * the original error for job history and diagnostics.
    */
   async go(
     data: Blob,
@@ -888,6 +916,7 @@ class DeviceMaster {
     taskTime?: number,
     lens?: JobLens,
     isCurrent?: () => boolean,
+    onDispatchFailure?: (reason: DispatchFailure) => void,
   ) {
     // A staged launch belongs to this exact control. Never reconnect it to another selection.
     const controlSocket = isCurrent ? this.currentDevice?.control : await this.getControl();
@@ -905,13 +934,28 @@ class DeviceMaster {
 
         if (onProgress) controlSocket.setProgressListener(onProgress);
 
-        await controlSocket.upload(data);
+        try {
+          await controlSocket.upload(data);
+        } catch (error) {
+          onDispatchFailure?.('upload_unconfirmed');
+          throw error;
+        }
 
         if (!isCurrent()) throw new Error('Job start cancelled');
 
         const startLens = this.toStartLens(lens);
+        let answered = false;
 
-        assertStarted(await controlSocket.start(taskTime, startLens), startLens);
+        try {
+          const result = await controlSocket.start(taskTime, startLens);
+
+          // Once start resolves, only an explicit Swiftray refusal can fail assertStarted.
+          answered = true;
+          assertStarted(result, startLens);
+        } catch (error) {
+          onDispatchFailure?.(answered || isStartRefusal(error) ? 'start_rejected' : 'start_unknown');
+          throw error;
+        }
 
         return null;
       });

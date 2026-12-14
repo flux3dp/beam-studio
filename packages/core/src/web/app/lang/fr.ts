@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Progression de la tâche',
       waiting: 'En attente de confirmation de fin',
     },
+    receipt: {
+      start_rejected: '#830 Fichier transféré. La machine a refusé de démarrer la tâche. Consultez le message d’erreur sur la machine.',
+      start_unknown: '#830 Fichier transféré. Le démarrage de la tâche n’a pas pu être confirmé. La tâche est peut-être en cours. Vérifiez l’état de la machine avant de renvoyer la tâche.',
+      upload_unconfirmed: '#830 La machine n’a pas confirmé la réception du fichier. Beam Studio n’a pas envoyé la commande de démarrage. Vérifiez la connexion et les fichiers sur la machine.',
+    },
     recover: {
       empty: 'Ce fichier de projet est vide (0 octet).',
       save_copy: 'Recherchez une version antérieure dans le dossier de sauvegarde automatique. Si vous en trouvez une, ouvrez-la et utilisez « Enregistrer sous » pour en conserver une copie sous un autre nom.',

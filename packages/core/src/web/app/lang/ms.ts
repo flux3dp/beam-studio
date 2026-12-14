@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Kemajuan tugas',
       waiting: 'Menunggu pengesahan selesai',
     },
+    receipt: {
+      start_rejected: '#830 Fail telah dimuat naik. Mesin menolak arahan untuk memulakan kerja. Semak mesej ralat pada mesin.',
+      start_unknown: '#830 Fail telah dimuat naik. Kami tidak dapat mengesahkan sama ada kerja telah bermula. Kerja mungkin sedang berjalan. Semak mesin sebelum menghantar semula kerja.',
+      upload_unconfirmed: '#830 Mesin belum mengesahkan penerimaan fail. Beam Studio tidak menghantar arahan mula. Semak sambungan dan fail pada mesin.',
+    },
     recover: {
       empty: 'Fail projek ini kosong (0 bait).',
       save_copy: 'Cari versi terdahulu dalam folder Simpan Automatik. Jika ada, buka versi itu dan pilih “Simpan Sebagai” untuk menyimpan salinan dengan nama baharu.',

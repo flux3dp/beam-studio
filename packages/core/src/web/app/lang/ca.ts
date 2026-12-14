@@ -4735,6 +4735,11 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       title: 'Progrés de la feina',
       waiting: 'Esperant la confirmació de finalització',
     },
+    receipt: {
+      start_rejected: '#830 Fitxer pujat. La màquina ha rebutjat l’inici de la tasca. Comprova si hi ha cap missatge d’error a la màquina.',
+      start_unknown: '#830 Fitxer pujat. No s’ha pogut confirmar si la tasca ha començat. Pot ser que estigui en curs. Comprova la màquina abans de tornar a enviar la tasca.',
+      upload_unconfirmed: '#830 La màquina no ha confirmat la recepció del fitxer. Beam Studio no ha enviat l’ordre d’inici. Comprova la connexió i els fitxers de la màquina.',
+    },
     recover: {
       empty: 'Aquest fitxer de projecte és buit (0 bytes).',
       save_copy: 'Cerqueu una versió anterior a la carpeta de desament automàtic. Si en trobeu una, obriu-la i feu servir «Desar com» per desar-ne una còpia amb un nom nou.',

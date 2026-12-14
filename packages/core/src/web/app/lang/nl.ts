@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Taakvoortgang',
       waiting: 'Wachten op voltooiingssignaal',
     },
+    receipt: {
+      start_rejected: '#830 Bestand geüpload. De machine heeft geweigerd de taak te starten. Controleer de foutmelding op de machine.',
+      start_unknown: '#830 Bestand geüpload. Het is onduidelijk of de taak is gestart. De taak wordt mogelijk al uitgevoerd. Controleer de machine voordat u de taak opnieuw verzendt.',
+      upload_unconfirmed: '#830 De machine heeft de ontvangst van het bestand niet bevestigd. Beam Studio heeft geen startopdracht verzonden. Controleer de verbinding en de bestanden op de machine.',
+    },
     recover: {
       empty: 'Dit projectbestand is leeg (0 bytes).',
       save_copy: 'Kijk in de map voor automatisch opslaan of er een eerdere versie is. Zo ja, open die versie en kies ‘Opslaan als’ om een kopie onder een nieuwe naam op te slaan.',

@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Auftragsfortschritt',
       waiting: 'Warten auf Abschlussmeldung',
     },
+    receipt: {
+      start_rejected: '#830 Datei hochgeladen. Die Maschine hat den Start des Auftrags abgelehnt. Prüfen Sie die Fehlermeldung an der Maschine.',
+      start_unknown: '#830 Datei hochgeladen. Der Start konnte nicht bestätigt werden. Der Auftrag läuft möglicherweise bereits. Prüfen Sie die Maschine, bevor Sie den Auftrag erneut senden.',
+      upload_unconfirmed: '#830 Die Maschine hat den Empfang der Datei nicht bestätigt. Beam Studio hat keinen Startbefehl gesendet. Prüfen Sie die Verbindung und die Dateien auf der Maschine.',
+    },
     recover: {
       empty: 'Diese Projektdatei ist leer (0 Byte).',
       save_copy: 'Suchen Sie im Ordner für automatisches Speichern nach einer früheren Version. Falls Sie eine finden, öffnen Sie sie und speichern Sie über „Speichern als“ eine Kopie unter einem neuen Namen.',

@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Jobbfremdrift',
       waiting: 'Venter på bekreftelse på fullføring',
     },
+    receipt: {
+      start_rejected: '#830 Filen er lastet opp. Maskinen avviste forespørselen om å starte jobben. Se etter en feilmelding på maskinen.',
+      start_unknown: '#830 Filen er lastet opp. Det er uklart om jobben har startet. Den kan allerede være i gang. Kontroller maskinen før du sender jobben på nytt.',
+      upload_unconfirmed: '#830 Maskinen har ikke bekreftet at den har mottatt filen. Beam Studio har ikke sendt startkommandoen. Kontroller tilkoblingen og filene på maskinen.',
+    },
     recover: {
       empty: 'Denne prosjektfilen er tom (0 byte).',
       save_copy: 'Se etter en tidligere versjon i mappen for autolagring. Hvis du finner en, åpner du den og velger «Lagre som» for å lagre en kopi med et nytt navn.',

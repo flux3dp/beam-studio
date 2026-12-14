@@ -4735,6 +4735,11 @@ const lang: ILang = {
       title: 'Postęp zadania',
       waiting: 'Oczekiwanie na potwierdzenie ukończenia',
     },
+    receipt: {
+      start_rejected: '#830 Plik został przesłany. Maszyna odrzuciła polecenie rozpoczęcia zadania. Sprawdź komunikat o błędzie na maszynie.',
+      start_unknown: '#830 Plik został przesłany. Nie udało się potwierdzić rozpoczęcia zadania. Zadanie może już być w toku. Przed ponownym wysłaniem sprawdź stan maszyny.',
+      upload_unconfirmed: '#830 Maszyna nie potwierdziła odbioru pliku. Beam Studio nie wysłało polecenia uruchomienia. Sprawdź połączenie i pliki na maszynie.',
+    },
     recover: {
       empty: 'Ten plik projektu jest pusty (0 bajtów).',
       save_copy: 'Poszukaj wcześniejszej wersji w folderze automatycznego zapisywania. Jeśli ją znajdziesz, otwórz ją i wybierz „Zapisz jako”, aby zapisać kopię pod nową nazwą.',
