@@ -48,7 +48,7 @@ const mockGetExportOpt = jest.fn();
 const mockLoadSVG = jest.fn();
 const mockConvert = jest.fn();
 const mockInterruptSwift = jest.fn();
-let mockGhostSession: { onClose?: () => void };
+let mockGhostSession: { onClose?: () => void; onOpen?: () => void };
 
 jest.mock('@core/helpers/api/svg-laser-parser', () => ({
   __esModule: true,
@@ -634,6 +634,61 @@ describe('Swiftray recovery through the export entry points', () => {
       expect(recentOperations().at(-1)?.status).toBe('failed');
     },
   );
+
+  describe('isolated Ghost connection deadline', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      mockLoadSVG.mockRejectedValueOnce(new Error('offline'));
+    });
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it.each(['timeout', 'cancel', 'open'])('settles the initial handshake on %s', async (outcome) => {
+      const controller = new AbortController();
+      const started = new Promise<void>((resolve) => {
+        mockUploadToSvgeditorAPI.mockImplementationOnce(() => {
+          resolve();
+
+          return new Promise((finish) => setTimeout(() => finish({ res: true }), 65_000));
+        });
+      });
+
+      mockGetTaskCode.mockImplementation((_names, { onFinished }) => {
+        setTimeout(() => onFinished(taskCodeBlob, 42, metadata), 35_000);
+      });
+
+      const task = exportFuncs.getFcode(controller.signal);
+
+      await started;
+      await jest.advanceTimersByTimeAsync(29_999);
+      expect(mockDispose).not.toHaveBeenCalled();
+
+      if (outcome === 'open') mockGhostSession.onOpen?.();
+
+      if (outcome === 'cancel') controller.abort();
+
+      await jest.advanceTimersByTimeAsync(1);
+      expect(mockDispose).toHaveBeenCalledTimes(outcome === 'open' ? 0 : 1);
+
+      // A late open or upload completion cannot start a conversion after cancellation or timeout.
+      if (outcome !== 'open') mockGhostSession.onOpen?.();
+
+      await jest.advanceTimersByTimeAsync(70_000);
+
+      const result = await task;
+
+      expect(result.fcodeBlob).toBe(outcome === 'open' ? taskCodeBlob : undefined);
+      expect(mockGetTaskCode).toHaveBeenCalledTimes(outcome === 'open' ? 1 : 0);
+      expect(mockDispose).toHaveBeenCalledTimes(1);
+      expect(mockPopUp).toHaveBeenCalledTimes(outcome === 'timeout' ? 1 : 0);
+
+      if (outcome === 'timeout') {
+        expect(mockPopUp.mock.calls[0][0].message).toMatch(/^#806 .*\nFLUXGhost connection timed out$/);
+      }
+    });
+  });
 
   it.each(['swiftray', 'ghost'])(
     'settles on %s cancellation without a backend acknowledgement or late effects',

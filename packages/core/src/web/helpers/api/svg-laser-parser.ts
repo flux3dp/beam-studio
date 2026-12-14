@@ -567,7 +567,12 @@ const appendExportArgs = (config: IFcodeConfig, args: string[]) => {
   return { curveEngravingData, loopCompensation: config.loop_compensation };
 };
 
-export default (parserOpts: { onClose?: () => void; onFatal?: (data: unknown) => void; type?: string }) => {
+export default (parserOpts: {
+  onClose?: () => void;
+  onFatal?: (data: unknown) => void;
+  onOpen?: () => void;
+  type?: string;
+}) => {
   parserOpts = parserOpts || {};
 
   const apiMethod = {
@@ -594,6 +599,7 @@ export default (parserOpts: { onClose?: () => void; onFatal?: (data: unknown) =>
       }
     },
     onMessage: (data) => events.onMessage(data),
+    onOpen: parserOpts.onOpen,
   });
   const resetWebsocket = () => {
     ws.close(true);

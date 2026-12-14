@@ -5,6 +5,7 @@ let mockSocket: {
   onError: (error: unknown) => void;
   onFatal: (error: unknown) => void;
   onMessage: (msg: { message?: string; status: string }) => void;
+  onOpen?: () => void;
 };
 
 jest.mock('@core/helpers/websocket', () => (socket: typeof mockSocket) => {
@@ -159,11 +160,14 @@ it('serializes resolved settings without reading the live document again and rej
   expect(onFinished).not.toHaveBeenCalled();
 });
 
-it('routes close and transport failures to the current retry session', async () => {
+it('routes open, close and transport failures to the current retry session', async () => {
   const onClose = jest.fn();
   const onError = jest.fn();
-  const parser = svgLaserParser({ onClose });
+  const onOpen = jest.fn();
+  const parser = svgLaserParser({ onClose, onOpen });
 
+  mockSocket.onOpen?.();
+  expect(onOpen).toHaveBeenCalledTimes(1);
   await parser.getTaskCode([], { forceArgString: 'go', model: 'fbm1', onError, onFinished: jest.fn() });
   mockSocket.onError({ message: 'offline' });
   expect(onError).toHaveBeenCalledWith('offline');

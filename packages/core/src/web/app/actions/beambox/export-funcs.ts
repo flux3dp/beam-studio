@@ -70,6 +70,7 @@ getSVGAsync((globalSVG) => {
 });
 
 const svgeditorParser = svgLaserParser({ type: 'svgeditor' });
+const RETRY_CONNECT_TIMEOUT_MS = 30_000;
 
 export type { TaskProgress };
 
@@ -221,6 +222,7 @@ const fetchTaskCode = async (
     disconnect = reject;
   });
   let parser = svgeditorParser;
+  let connectTimer: ReturnType<typeof setTimeout> | undefined;
 
   try {
     const uploadFile =
@@ -231,9 +233,15 @@ const fetchTaskCode = async (
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
 
     if (retry) {
+      // Failed handshakes reconnect silently. Only bound the wait for the first open.
+      connectTimer = setTimeout(
+        () => disconnect(new Error('FLUXGhost connection timed out')),
+        RETRY_CONNECT_TIMEOUT_MS,
+      );
       parser = svgLaserParser({
         onClose: () => disconnect(new Error('FLUXGhost disconnected')),
         onFatal: disconnect,
+        onOpen: () => clearTimeout(connectTimer),
         type: 'svgeditor',
       });
     }
@@ -361,6 +369,8 @@ const fetchTaskCode = async (
 
     return null;
   } finally {
+    clearTimeout(connectTimer);
+
     if (parser !== svgeditorParser) parser.dispose();
   }
 };

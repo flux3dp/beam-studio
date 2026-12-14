@@ -48,7 +48,7 @@ Paths below are relative to `packages/core/src/web/`.
 - `export-funcs-swiftray.ts` → `PathPreview.tsx` — retain DPI conversion.
 - `helpers/api/swiftray-client.ts` → `export-funcs-swiftray.ts` — preview may return time only, other tasks require bytes. Preview and FCode require a finite, nonnegative time, including zero. GCode and Promark framing can omit the time.
 - `helpers/api/swiftray-client.ts` → `helpers/device/promark/calibration.ts` — maintain the calibration workarea and callbacks.
-- `helpers/api/svg-laser-parser.ts` → `export-funcs.ts` — preserve Ghost arguments, warnings, generated scenes and calibration.
+- `helpers/api/svg-laser-parser.ts` → `export-funcs.ts` — preserve Ghost arguments, warnings, generated scenes and calibration. Only the isolated retry has a 30-second connection deadline. Ordinary parser sessions retain their reconnect behavior.
 - `helpers/api/svg-laser-parser.ts` → `export-funcs-swiftray.ts` — preserve hardware-derived config and flags.
 - `helpers/api/svg-laser-parser.ts` → `helpers/api/beam-easy-api.ts` — retain session ownership and callback API.
 - `helpers/api/svg-laser-parser.ts` → `app/actions/beambox/font-funcs.ts` — preserve font division and timeout.
@@ -59,6 +59,8 @@ Paths below are relative to `packages/core/src/web/`.
 ## Design
 
 Only a Swiftray parser operation can trigger recovery. Finish its progress and trace before transferring control. For a supported 2D model, wrap the same SVG string and thumbnail into Ghost's binary envelope. Preserve target and options, reusing resolved config when available. Use a separate parser session so cancellation, disconnect or a late event cannot affect another operation. No recursion. Route only final failure through the existing alert and consent path.
+
+Allow 30 seconds for the retry socket to open, matching the device connection timeout in `helpers/api/control.ts`. Clear the deadline on open so long uploads and conversions can finish. On timeout or cancellation, dispose of the retry session to discard queued sends and any late handshake.
 
 ## Data contracts
 
@@ -85,6 +87,8 @@ Path ordering may vary across engines. Keep position-dependent operations pinned
 Run the export, parser, preview, Monitor, Beam Easy and Bug Report suites in band. Use mocked parser callbacks, socket failures and device selection to verify scenarios 1–4 without hardware or external submissions.
 
 For scenario 2, omit `timeCost` or return null for preview and FCode, then repeat with zero. Only the malformed results should trigger recovery. Verify that plain and Promark GCode still accept a missing time. For scenario 3, send from zero seconds and close preview during conversion or device selection. Confirm no further attempt, selection or dashboard opens after cancellation.
+
+For scenarios 3 and 4, keep the retry socket unopened. Cancellation must settle silently and an uninterrupted wait must produce one #806 at 30 seconds. Open the socket just before that deadline and let upload and conversion each take longer than 30 seconds. The result should still be usable.
 
 ### Offline integration check
 
