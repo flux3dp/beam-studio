@@ -1,5 +1,6 @@
 import { sprintf } from 'sprintf-js';
 
+import alertCaller from '@core/app/actions/alert-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import NS from '@core/app/constants/namespaces';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
@@ -132,20 +133,37 @@ const getInstanceBasePoint = (instance: SVGGElement): { x: number; y: number } =
   return { x: e, y: f };
 };
 
+/** Runs one step of leaving the edit mode; a failing step must not keep the next ones from running */
+const safely = (step: () => void): void => {
+  try {
+    step();
+  } catch (error) {
+    console.error('Symbol edit mode: a step of leaving failed', error);
+  }
+};
+
 const putCanvasBack = (current: Session): void => {
-  current.stashed.forEach(({ fragment, layer }) => layer.appendChild(fragment));
+  current.stashed.forEach(({ fragment, layer }) => safely(() => layer.appendChild(fragment)));
 };
 
 const finish = (current: Session): void => {
-  removeBasePoint();
-  undoManager.restore(current.undoStash);
+  // the session and the store first: whatever fails after, the app is out of the edit mode
   session = null;
   useSymbolEditStore.setState({ info: null });
-  layerManager.resync();
+  safely(removeBasePoint);
+  safely(() => undoManager.restore(current.undoStash));
+  safely(() => layerManager.resync());
+  safely(() => {
+    if (layerManager.hasLayer(current.currentLayerName)) layerManager.setCurrentLayer(current.currentLayerName);
+  });
+  safely(() => svgCanvas?.call('changed', []));
+};
 
-  if (layerManager.hasLayer(current.currentLayerName)) layerManager.setCurrentLayer(current.currentLayerName);
-
-  svgCanvas?.call('changed', []);
+const showApplyFailure = (error: unknown): void => {
+  console.error('Failed to apply the symbol edit', error);
+  alertCaller.popUpError({
+    message: sprintf(i18n.lang.symbol.apply_failed, error instanceof Error ? error.message : String(error)),
+  });
 };
 
 export const getSymbolEditSession = (): null | Readonly<Session> => session;
@@ -241,46 +259,78 @@ export const isSymbolEditDirty = (): boolean => {
   );
 };
 
-/** Leaves the edit mode without changing the definition (docs/prd/symbol.md §5.6, cancel) */
+/**
+ * Leaves the edit mode without changing the definition (docs/prd/symbol.md §5.6, cancel). Every
+ * step is guarded: the stashed canvas always goes back and the edit mode always ends.
+ */
 export const cancelSymbolEdit = (): void => {
-  const current = session;
+  if (session) leaveWithoutApplying(session, true);
+};
 
-  if (!current) return;
-
-  selectionManager.ungroupAllTempGroup();
-  selectionManager.clearSelection();
-
-  // eslint-disable-next-line no-empty
-  while (undoManager.undo()) {}
+/** @param runEndHook false after a failed apply: a library edit tab stays open to show the error */
+const leaveWithoutApplying = (current: Session, runEndHook: boolean): void => {
+  safely(() => {
+    selectionManager.ungroupAllTempGroup();
+    selectionManager.clearSelection();
+  });
+  safely(() => {
+    // eslint-disable-next-line no-empty
+    while (undoManager.undo()) {}
+  });
 
   const known = new Set(current.layerSnapshots.map(({ elem }) => elem));
 
   // anything the history missed: layer attributes and layers added without a command
-  getLayerElements()
-    .filter((layer) => !known.has(layer))
-    .forEach((layer) => layer.remove());
-  current.layerSnapshots.forEach(({ attrs, elem }) => {
-    const changed = diffAttributes(elem, attrs);
+  safely(() =>
+    getLayerElements()
+      .filter((layer) => !known.has(layer))
+      .forEach((layer) => layer.remove()),
+  );
+  current.layerSnapshots.forEach(({ attrs, elem }) =>
+    safely(() => {
+      const changed = diffAttributes(elem, attrs);
 
-    if (changed) {
-      setAttributes(elem, attrs);
-      updateLayerColor(elem);
-    }
+      if (changed) {
+        setAttributes(elem, attrs);
+        updateLayerColor(elem);
+      }
 
-    getLayerContent(elem).forEach((child) => child.remove());
-  });
+      getLayerContent(elem).forEach((child) => child.remove());
+    }),
+  );
 
   putCanvasBack(current);
-  currentFileManager.setHasUnsavedChanges(current.hadUnsavedChanges);
+  safely(() => currentFileManager.setHasUnsavedChanges(current.hadUnsavedChanges));
   finish(current);
-  void current.onEnd?.(false);
+
+  if (runEndHook) void current.onEnd?.(false);
 };
+
+/** The content of each layer, moved to definition coordinates, as definition layer groups */
+const buildDefLayerGroups = (filled: SVGGElement[], basePoint: { x: number; y: number }): SVGGElement[] =>
+  filled.map((layer) => {
+    const content = getLayerContent(layer);
+    const group = document.createElementNS(NS.SVG, 'g') as SVGGElement;
+
+    moveElements(
+      content.map(() => -basePoint.x),
+      content.map(() => -basePoint.y),
+      content,
+      false,
+      true,
+    );
+    group.setAttribute(SymbolAttr.defLayer, layer.querySelector(':scope > title')?.textContent ?? '');
+    content.forEach((elem) => group.appendChild(elem));
+
+    return group;
+  });
 
 /**
  * Writes the edited content back to the definition and rebuilds every instance, as one step of the
  * main history (docs/prd/symbol.md §5.6, apply).
  *
- * @returns false when there is nothing that can be applied; the edit mode stays on
+ * @returns false when there is nothing that can be applied (the edit mode stays on) or the apply
+ * failed (the canvas is back as it was, the definition unchanged, and the user is told)
  */
 export const applySymbolEdit = async (): Promise<boolean> => {
   const current = session;
@@ -314,35 +364,40 @@ export const applySymbolEdit = async (): Promise<boolean> => {
   const changedLayers = current.layerSnapshots
     .map(({ attrs, elem }) => ({ changes: diffAttributes(elem, attrs), elem }))
     .filter((item): item is { changes: Record<string, null | string>; elem: SVGGElement } => Boolean(item.changes));
-  const newDefLayerGroups = filled.map((layer) => {
-    const content = getLayerContent(layer);
-    const group = document.createElementNS(NS.SVG, 'g') as SVGGElement;
+  let newDefLayerGroups: SVGGElement[];
 
-    moveElements(
-      content.map(() => -current.basePoint.x),
-      content.map(() => -current.basePoint.y),
-      content,
-      false,
-      true,
-    );
-    group.setAttribute(SymbolAttr.defLayer, layer.querySelector(':scope > title')?.textContent ?? '');
-    content.forEach((elem) => group.appendChild(elem));
+  try {
+    newDefLayerGroups = buildDefLayerGroups(filled, current.basePoint);
+  } catch (error) {
+    // the content may be half moved: nothing of it can be trusted, so leave as a cancel does
+    leaveWithoutApplying(current, false);
+    showApplyFailure(error);
 
-    return group;
-  });
+    return false;
+  }
 
-  layers.forEach((layer) => getLayerContent(layer).forEach((child) => child.remove()));
+  safely(() => layers.forEach((layer) => getLayerContent(layer).forEach((child) => child.remove())));
   putCanvasBack(current);
   finish(current);
 
   const batchCmd = new history.BatchCommand('Edit Symbol');
+  let count: number;
 
-  changedLayers.forEach(({ changes, elem }) => {
-    batchCmd.addSubCommand(new history.ChangeElementCommand(elem, changes));
-  });
-  addedLayers.forEach((layer) => batchCmd.addSubCommand(new history.InsertElementCommand(layer)));
+  try {
+    changedLayers.forEach(({ changes, elem }) => {
+      batchCmd.addSubCommand(new history.ChangeElementCommand(elem, changes));
+    });
+    addedLayers.forEach((layer) => batchCmd.addSubCommand(new history.InsertElementCommand(layer)));
+    count = await redefineSymbol(def, newDefLayerGroups, batchCmd);
+  } catch (error) {
+    // the canvas is back; undo what was done of the rewrite, with the layer changes of the edit
+    safely(() => batchCmd.unapply());
+    safely(() => layerManager.resync());
+    safely(() => svgCanvas?.call('changed', []));
+    showApplyFailure(error);
 
-  const count = await redefineSymbol(def, newDefLayerGroups, batchCmd);
+    return false;
+  }
 
   const recolor = () => changedLayers.forEach(({ elem }) => updateLayerColor(elem));
 
@@ -359,7 +414,12 @@ export const applySymbolEdit = async (): Promise<boolean> => {
     duration: 3,
     level: MessageLevel.SUCCESS,
   });
-  await current.onEnd?.(true);
+
+  try {
+    await current.onEnd?.(true);
+  } catch (error) {
+    console.error('Symbol edit mode: the end hook failed', error);
+  }
 
   return true;
 };

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 
 import { Button } from 'antd';
+import { sprintf } from 'sprintf-js';
 
+import alertCaller from '@core/app/actions/alert-caller';
 import { applySymbolEdit, cancelSymbolEdit } from '@core/app/svgedit/symbolDef/editMode/session';
 import useI18n from '@core/helpers/useI18n';
 
@@ -17,6 +19,13 @@ const SymbolEditControls = (): React.JSX.Element => {
 
     try {
       await applySymbolEdit();
+    } catch (error) {
+      // applySymbolEdit puts the canvas back itself; this only catches what it did not foresee. The
+      // edit mode may still be on then, and Cancel stays available to leave it.
+      console.error('Failed to apply the symbol edit', error);
+      alertCaller.popUpError({
+        message: sprintf(t.apply_failed, error instanceof Error ? error.message : String(error)),
+      });
     } finally {
       setIsApplying(false);
     }

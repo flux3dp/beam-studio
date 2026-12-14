@@ -6,6 +6,9 @@ import i18n from '@core/helpers/i18n';
 
 const mockApplySymbolEdit = jest.fn();
 const mockCancelSymbolEdit = jest.fn();
+const mockPopUpError = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({ popUpError: (...args: any[]) => mockPopUpError(...args) }));
 
 jest.mock('@core/app/svgedit/symbolDef/editMode/session', () => ({
   applySymbolEdit: (...args: any[]) => mockApplySymbolEdit(...args),
@@ -45,6 +48,17 @@ describe('test SymbolEditControls', () => {
 
     await act(async () => finish(true));
 
+    expect(getButton(t.cancel_edit)).not.toBeDisabled();
+  });
+
+  test('an unexpected failure of Apply is reported and Cancel becomes available again', async () => {
+    mockApplySymbolEdit.mockRejectedValue(new Error('boom'));
+    render(<SymbolEditControls />);
+
+    await act(async () => fireEvent.click(getButton(t.apply)));
+
+    expect(mockPopUpError).toHaveBeenCalledTimes(1);
+    expect(mockPopUpError.mock.calls[0][0].message).toContain('boom');
     expect(getButton(t.cancel_edit)).not.toBeDisabled();
   });
 });

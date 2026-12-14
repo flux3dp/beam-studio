@@ -69,6 +69,10 @@ jest.mock('@core/app/actions/progress-caller', () => ({
 jest.mock('../fileSymbols', () => ({ getViewCenter: () => ({ x: 500, y: 600 }) }));
 
 let mockIdCount = 0;
+let mockFailNextId = false;
+const mockPopUpError = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({ popUpError: (...args: any[]) => mockPopUpError(...args) }));
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (cb: any) =>
@@ -86,6 +90,8 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
           },
         }),
         getNextId: () => {
+          if (mockFailNextId) throw new Error('no id');
+
           mockIdCount += 1;
 
           return `next_${mockIdCount}`;
@@ -113,6 +119,7 @@ describe('symbol edit session', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIdCount = 0;
+    mockFailNextId = false;
     mockStash.mockReturnValue({ pointer: 3, stack: ['main'] });
     mockGetUndoStackSize.mockReturnValue(0);
     mockUndo.mockReturnValue(false);
@@ -261,5 +268,70 @@ describe('symbol edit session', () => {
     expect(parts[1].getAttribute('data-group-ids')).toBe(parts[0].getAttribute('data-group-ids'));
     expect(layerContentIds('Engrave')).toEqual(['path', parts[1].id]);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
+  describe('a failing apply always gives the canvas back', () => {
+    const defContent = () => Array.from(document.querySelectorAll('#s1 > g')).map((group) => group.innerHTML);
+
+    test('when the content cannot be moved to definition coordinates', async () => {
+      const onEnd = jest.fn();
+      const before = defContent();
+
+      enterSymbolEditMode('def-a', undefined, { onEnd });
+      mockMoveElements.mockImplementationOnce(() => {
+        throw new Error('bad bbox');
+      });
+
+      await expect(applySymbolEdit()).resolves.toBe(false);
+
+      expect(isSymbolEditing()).toBe(false);
+      expect(layerContentIds('Cut')).toEqual(['other', 'inst']);
+      expect(layerContentIds('Engrave')).toEqual(['path']);
+      expect(hasLayerFilter()).toBe(true);
+      expect(defContent()).toEqual(before);
+      expect(mockRestore).toHaveBeenCalledWith({ pointer: 3, stack: ['main'] });
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+      expect(mockPopUpError.mock.calls[0][0].message).toContain('bad bbox');
+      // a library edit tab stays open to show the error
+      expect(onEnd).not.toHaveBeenCalled();
+    });
+
+    test('when the instances cannot be rebuilt, what was rewritten is undone', async () => {
+      const onEnd = jest.fn();
+      const before = defContent();
+
+      enterSymbolEditMode('def-a', undefined, { onEnd });
+
+      const engrave = document.querySelectorAll('#svgcontent > g.layer')[1];
+
+      engrave.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+      // the new part on Engrave needs an id
+      mockFailNextId = true;
+
+      await expect(applySymbolEdit()).resolves.toBe(false);
+
+      expect(isSymbolEditing()).toBe(false);
+      expect(layerContentIds('Cut')).toEqual(['other', 'inst']);
+      expect(layerContentIds('Engrave')).toEqual(['path']);
+      expect(defContent()).toEqual(before);
+      expect(document.querySelectorAll('[data-symbol-instance="i1"]')).toHaveLength(1);
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+      expect(mockPopUpError.mock.calls[0][0].message).toContain('no id');
+      expect(onEnd).not.toHaveBeenCalled();
+    });
+
+    test('cancel leaves even when undoing the edit throws', () => {
+      enterSymbolEditMode('def-a');
+      mockUndo.mockImplementationOnce(() => {
+        throw new Error('broken command');
+      });
+
+      cancelSymbolEdit();
+
+      expect(isSymbolEditing()).toBe(false);
+      expect(layerContentIds('Cut')).toEqual(['other', 'inst']);
+      expect(layerContentIds('Engrave')).toEqual(['path']);
+      expect(mockRestore).toHaveBeenCalled();
+    });
   });
 });

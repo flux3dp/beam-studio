@@ -3027,8 +3027,10 @@ export interface ILang {
     applied: string;
     apply: string;
     apply_empty: string;
+    apply_failed: string;
     applying: string;
     cancel_edit: string;
+    close_without_saving: string;
     continue_editing: string;
     convert_to_symbol: string;
     default_name: string;
@@ -3062,6 +3064,7 @@ export interface ILang {
     library: string;
     library_delete_confirm: string;
     library_empty: string;
+    library_write_failed: string;
     more_actions: string;
     move_instance_confirm: string;
     move_rewrite: string;
