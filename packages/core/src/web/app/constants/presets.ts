@@ -33,9 +33,9 @@ export const presets: PresetTable = {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 45, speed: 5 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 40, speed: 6 } },
     flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 6 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 8 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 12 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 17 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 35, speed: 6 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 20 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 20 } },
   },
   wood_5mm_cutting: {
     fpm1_2_5: {
@@ -57,16 +57,16 @@ export const presets: PresetTable = {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 55, repeat: 2, speed: 4 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 3 } },
     flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 3 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 5 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 8 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 10 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 35, speed: 3 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 10 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 10 } },
   },
   wood_7mm_cutting: {
     ado1: { [LayerModule.LASER_20W_DIODE]: { module: LayerModule.LASER_20W_DIODE, power: 100, speed: 2 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 45, speed: 5 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 4 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 6 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 8 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 3 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 9 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 9 } },
   },
   wood_8mm_cutting: { fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 65, repeat: 2, speed: 3 } } },
   wood_10mm_cutting: { fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 65, repeat: 3, speed: 3 } } },
@@ -86,7 +86,7 @@ export const presets: PresetTable = {
     flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 150 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 55,
+        power: 70,
         speed: 600,
         dpiOverrides: { high: { power: 25 }, detailed: { power: 13 }, ultra: { power: 7 } },
       },
@@ -94,14 +94,14 @@ export const presets: PresetTable = {
     fhx2rf_60: {
       [LayerModule.LASER_UNIVERSAL]: {
         power: 30,
-        speed: 600,
+        speed: 450,
         dpiOverrides: { high: { power: 14 }, detailed: { power: 7 }, ultra: { power: 4 } },
       },
     },
     fhx2rf_80: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 25,
-        speed: 600,
+        power: 20,
+        speed: 450,
         dpiOverrides: { high: { power: 12 }, detailed: { power: 6 }, ultra: { power: 3 } },
       },
     },
@@ -119,9 +119,9 @@ export const presets: PresetTable = {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 55, speed: 4 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 6 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 40, speed: 6 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 6 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 9 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 12 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 5 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 11 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 11 } },
   },
   acrylic_5mm_cutting: {
     fbb1b: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 4 } },
@@ -130,14 +130,14 @@ export const presets: PresetTable = {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 55, repeat: 2, speed: 5 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 56, speed: 4 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 55, speed: 3 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 3 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 4 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 6 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 40, speed: 2 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 5 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 5 } },
   },
   acrylic_7mm_cutting: {
     fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 2 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 3 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 4 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 75, speed: 4 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 4 } },
   },
   acrylic_8mm_cutting: {
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 3 } },
@@ -153,22 +153,22 @@ export const presets: PresetTable = {
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 15, speed: 300 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 20,
+        power: 25,
         speed: 500,
         dpiOverrides: { high: { power: 12 }, detailed: { power: 12 }, ultra: { power: 12 } },
       },
     },
     fhx2rf_60: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 15,
-        speed: 500,
+        power: 10,
+        speed: 300,
         dpiOverrides: { high: { power: 9 }, detailed: { power: 9 }, ultra: { power: 9 } },
       },
     },
     fhx2rf_80: {
       [LayerModule.LASER_UNIVERSAL]: {
         power: 10,
-        speed: 500,
+        speed: 300,
         dpiOverrides: { high: { power: 6 }, detailed: { power: 6 }, ultra: { power: 6 } },
       },
     },
@@ -197,6 +197,7 @@ export const presets: PresetTable = {
       [LayerModule.LASER_10W_DIODE]: { module: LayerModule.LASER_10W_DIODE, power: 100, repeat: 2, speed: 2 },
       [LayerModule.LASER_20W_DIODE]: { module: LayerModule.LASER_20W_DIODE, power: 100, repeat: 1, speed: 2 },
     },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, repeat: 2, speed: 2 } },
   },
   black_acrylic_engraving: {
     fpm1_2_5: {
@@ -208,6 +209,7 @@ export const presets: PresetTable = {
       [LayerModule.LASER_1064]: { module: LayerModule.LASER_1064, power: 50, speed: 40 },
     },
     fbm2: { [LayerModule.LASER_1064]: { module: LayerModule.LASER_1064, power: 20, speed: 20 } },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 20 } },
   },
   mdf_3mm_cutting: {
     fpm1_2_5: {
@@ -223,15 +225,12 @@ export const presets: PresetTable = {
       [LayerModule.LASER_10W_DIODE]: { module: LayerModule.LASER_10W_DIODE, power: 100, speed: 4 },
       [LayerModule.LASER_20W_DIODE]: { module: LayerModule.LASER_20W_DIODE, power: 100, speed: 8 },
     },
-    fbb1b: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 15 } },
-    fbb1p: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 15 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 15 } },
-    fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 45, speed: 7 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 6 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 7 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 5 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 8 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 10 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 4 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 75, speed: 14 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 14 } },
   },
   mdf_5mm_cutting: {
     fpm1_2_5: {
@@ -247,20 +246,17 @@ export const presets: PresetTable = {
       [LayerModule.LASER_10W_DIODE]: { module: LayerModule.LASER_10W_DIODE, power: 100, speed: 2 },
       [LayerModule.LASER_20W_DIODE]: { module: LayerModule.LASER_20W_DIODE, power: 100, speed: 4 },
     },
-    fbb1b: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 10 } },
-    fbb1p: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 10 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 10 } },
-    fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 55, speed: 6 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 4 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 4 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 4 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 6 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 8 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 3 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 75, speed: 8 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 8 } },
   },
   mdf_7mm_cutting: {
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 95, speed: 3 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 95, speed: 4 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 95, speed: 6 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 90, speed: 3 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 3 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 3 } },
   },
   mdf_engraving: {
     fpm1_2_5: {
@@ -270,35 +266,41 @@ export const presets: PresetTable = {
       [LayerModule.LASER_10W_DIODE]: { module: LayerModule.LASER_10W_DIODE, power: 30, speed: 100 },
       [LayerModule.LASER_20W_DIODE]: { module: LayerModule.LASER_20W_DIODE, power: 70, speed: 100 },
     },
-    fbb1b: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 500 } },
-    fbb1p: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 500 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 500 } },
-    fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 300 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 250 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 55,
+        power: 70,
         speed: 300,
         dpiOverrides: { high: { power: 20 }, detailed: { power: 10 }, ultra: { power: 5 } },
       },
     },
     fhx2rf_60: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 30,
-        speed: 300,
+        power: 35,
+        speed: 250,
         dpiOverrides: { high: { power: 11 }, detailed: { power: 5 }, ultra: { power: 3 } },
       },
     },
     fhx2rf_80: {
       [LayerModule.LASER_UNIVERSAL]: {
         power: 25,
-        speed: 300,
+        speed: 250,
         dpiOverrides: { high: { power: 9 }, detailed: { power: 5 }, ultra: { power: 2 } },
       },
     },
   },
-  bamboo_2mm_cutting: { fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 10, speed: 3 } } },
-  bamboo_5mm_cutting: { fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 65, repeat: 2, speed: 5 } } },
+  bamboo_2mm_cutting: {
+    ado1: {
+      [LayerModule.LASER_10W_DIODE]: { module: LayerModule.LASER_10W_DIODE, power: 100, speed: 3 },
+      [LayerModule.LASER_20W_DIODE]: { module: LayerModule.LASER_20W_DIODE, power: 100, speed: 10 },
+    },
+    fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 10, speed: 3 } },
+  },
+  bamboo_5mm_cutting: {
+    ado1: { [LayerModule.LASER_20W_DIODE]: { module: LayerModule.LASER_20W_DIODE, power: 100, speed: 3 } },
+    fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 65, repeat: 2, speed: 5 } },
+  },
   leather_3mm_cutting: {
     ado1: {
       [LayerModule.LASER_10W_DIODE]: { module: LayerModule.LASER_10W_DIODE, power: 100, speed: 4 },
@@ -310,9 +312,10 @@ export const presets: PresetTable = {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 3 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 10, repeat: 3, speed: 11 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 40, speed: 6 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 6 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 9 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 12 } },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 4 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 75, speed: 2 } },
+    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 3 } },
+    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 3 } },
   },
   leather_5mm_cutting: {
     ado1: {
@@ -324,6 +327,7 @@ export const presets: PresetTable = {
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 40, speed: 10 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 60, repeat: 2, speed: 3 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 55, speed: 3 } },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, repeat: 2, speed: 3 } },
   },
   leather_engraving: {
     ado1: {
@@ -336,23 +340,24 @@ export const presets: PresetTable = {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 150 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 5, speed: 200 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 300 } },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 10, speed: 40 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 40,
+        power: 50,
         speed: 300,
         dpiOverrides: { high: { power: 20 }, detailed: { power: 12 }, ultra: { power: 8 } },
       },
     },
     fhx2rf_60: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 20,
+        power: 30,
         speed: 300,
         dpiOverrides: { high: { power: 10 }, detailed: { power: 6 }, ultra: { power: 4 } },
       },
     },
     fhx2rf_80: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 20,
+        power: 25,
         speed: 300,
         dpiOverrides: { high: { power: 10 }, detailed: { power: 6 }, ultra: { power: 4 } },
       },
@@ -375,7 +380,8 @@ export const presets: PresetTable = {
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 20 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 20 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 15, speed: 25 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 20 } },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 6 } },
+    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 25, speed: 20 } },
     fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 32 } },
     fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 42 } },
   },
@@ -389,6 +395,7 @@ export const presets: PresetTable = {
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 40, speed: 20 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 20 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 20 } },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 2 } },
     fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 16 } },
     fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 25 } },
     fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 34 } },
@@ -404,24 +411,25 @@ export const presets: PresetTable = {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 150 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 10, speed: 250 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 15, speed: 250 } },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 45 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 25,
+        power: 35,
         speed: 500,
         dpiOverrides: { high: { power: 10 }, detailed: { power: 10 }, ultra: { power: 8 } },
       },
     },
     fhx2rf_60: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 15,
-        speed: 500,
+        power: 10,
+        speed: 250,
         dpiOverrides: { high: { power: 6 }, detailed: { power: 6 }, ultra: { power: 5 } },
       },
     },
     fhx2rf_80: {
       [LayerModule.LASER_UNIVERSAL]: {
         power: 10,
-        speed: 500,
+        speed: 250,
         dpiOverrides: { high: { power: 4 }, detailed: { power: 4 }, ultra: { power: 3 } },
       },
     },
@@ -441,22 +449,22 @@ export const presets: PresetTable = {
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 500 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 70,
+        power: 90,
         speed: 500,
         dpiOverrides: { high: { power: 40 }, detailed: { power: 30 }, ultra: { power: 30 } },
       },
     },
     fhx2rf_60: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 40,
-        speed: 500,
+        power: 30,
+        speed: 300,
         dpiOverrides: { high: { power: 23 }, detailed: { power: 17 }, ultra: { power: 17 } },
       },
     },
     fhx2rf_80: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 30,
-        speed: 500,
+        power: 20,
+        speed: 300,
         dpiOverrides: { high: { power: 17 }, detailed: { power: 13 }, ultra: { power: 13 } },
       },
     },
@@ -475,23 +483,24 @@ export const presets: PresetTable = {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 100 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 100 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 45, speed: 300 } },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 15 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 60,
+        power: 75,
         speed: 100,
         dpiOverrides: { high: { power: 45 }, detailed: { power: 35 }, ultra: { power: 30 } },
       },
     },
     fhx2rf_60: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 35,
+        power: 25,
         speed: 100,
         dpiOverrides: { high: { power: 26 }, detailed: { power: 20 }, ultra: { power: 18 } },
       },
     },
     fhx2rf_80: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 25,
+        power: 15,
         speed: 100,
         dpiOverrides: { high: { power: 19 }, detailed: { power: 15 }, ultra: { power: 13 } },
       },
@@ -508,24 +517,25 @@ export const presets: PresetTable = {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 35, speed: 150 } },
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 250 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 35, speed: 150 } },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 40, speed: 20 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 50,
+        power: 65,
         speed: 600,
         dpiOverrides: { high: { power: 35 }, detailed: { power: 30 }, ultra: { power: 25 } },
       },
     },
     fhx2rf_60: {
       [LayerModule.LASER_UNIVERSAL]: {
-        power: 30,
-        speed: 600,
+        power: 25,
+        speed: 300,
         dpiOverrides: { high: { power: 21 }, detailed: { power: 18 }, ultra: { power: 15 } },
       },
     },
     fhx2rf_80: {
       [LayerModule.LASER_UNIVERSAL]: {
         power: 20,
-        speed: 600,
+        speed: 300,
         dpiOverrides: { high: { power: 14 }, detailed: { power: 12 }, ultra: { power: 10 } },
       },
     },
@@ -542,6 +552,7 @@ export const presets: PresetTable = {
       [LayerModule.LASER_10W_DIODE]: { module: LayerModule.LASER_10W_DIODE, power: 100, speed: 20 },
       [LayerModule.LASER_20W_DIODE]: { module: LayerModule.LASER_20W_DIODE, power: 90, speed: 20 },
     },
+    flv1: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 20 } },
   },
   sticker_kiss_cut: {
     fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 30 } },

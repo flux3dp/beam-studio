@@ -80,19 +80,27 @@ Rules that shape everything else:
 `getBundledCatalog()` builds the offline catalog from `presets.ts` + `mapping.ts` at first
 access (memoized per unit). Parameter values are **never duplicated** in mapping.ts.
 
-- `mapping.ts` — `materialDefs` (id, nameKey, image stem, category, `regions?`, variants
-  with `thicknessMm` + `thicknessInch: [num, den]`) and `presetMappings`
-  (`presets.ts key → { materialId, variantId?, nameKey }`). Every presets.ts key must be
+- `mapping.ts` — `materialDefs` (id, `nameKey` or a literal `name`, image stem, category,
+  `regions?`, `description?`, variants with `thicknessMm` + `thicknessInch`: `[num, den]`, or a
+  plain number for products sold by decimal inches) and `presetMappings`
+  (`key → { materialId, variantId?, nameKey, sourceKey? }`). Every preset-table key must be
   mapped exactly once; every mapping must target an existing material/variant
-  (`index.spec.ts` enforces both).
+  (`index.spec.ts` enforces both). A mapping with `sourceKey` is a **copy**: it has no entry in
+  the preset tables, the builder reads the source key's scopes and keeps the source as
+  `legacyKey` (US shop products PM lists with an existing material's values).
+- PM's `glass` / `stone` / `rubber` categories are filed under `other` (no tab for a single
+  material), and canvas has one 1 mm variant although PM lists its UV cut as 0.8 mm (both carry
+  the same 1/32″ label).
+- Material ids are PM's `material_id`s, which for most materials are the keys of main's
+  `laser_panel.dropdown.materials`. PM's `parent_material_id` is NOT modelled: a child (plywood
+  under wood, hinoki under solid wood) is its own material, and a variant stays thickness only.
 - `constants.ts` — `MATERIAL_CATEGORIES`, `CATEGORY_COLORS`, `MY_MATERIALS_ID`
   (`'user_bucket'`), `RECENTS_LIMIT`.
-- Names resolve through i18n: `beambox.material_browser.catalog.materials.<nameKey>` and
-  `catalog.presets.<nameKey>` (`cutting`, `engraving`, `printing`, `marking`, …), falling back to
-  the legacy dropdown's `laser_panel.dropdown.materials` / `.presets` for the same key. Materials
-  that arrived with a legacy-only package (Promark UV, K9 crystal) are named by that fallback and
-  have no catalog entry or photo of their own. Add new
-  keys to `en.ts` and `zh-tw.ts` during development; other langs before PR.
+- Names resolve through i18n. Materials: `beambox.material_browser.catalog.materials.<nameKey>`,
+  else the legacy dropdown's `laser_panel.dropdown.materials.<nameKey>` — the catalog block
+  only holds the materials the dropdown does not name. Presets: the operation
+  (`cutting`, `engraving`, `printing`, `marking`, …) under `laser_panel.dropdown.presets`.
+  US shop materials carry PM's English `name` and are not translated.
 - Regions: CSV "TW+US" = omit `regions` (global — keeps EU/JP visible, deliberate);
   US-only = `['us']`; TW-only = `['tw']`. `getMaterialRegion()` maps the user's region;
   `getVisibleMaterials` hides region-gated materials, and the browser's `visibleMaterials`
@@ -207,10 +215,14 @@ model, module, userData, variantId?)` → `ResolvedPresetRow[]` (`state: 'defaul
 
 ## Applying a PM parameter package (CSV)
 
-PM ships `material_catalog_full_v<N>_with_images.csv` (21 columns: `preset_key, model,
-module, material_category, name_zh/en, operation, thickness, power, speed, repeat,
-dpi_high/detailed/ultra_power, region, status, source, image_filename`) plus an
-`images/` folder and a sources/licence CSV. Workflow that has worked twice:
+Since v5.4 PM ships `materials.csv` (one row per material: id, names, category, image, tags,
+`parent_material_id`, region, `beam_studio_material_key`) and `presets.csv` (one row per
+`preset_key + model + module`: material, operation, thickness mm + inch label, values,
+`dpi_*_power`, `extra_params` JSON, `note`), plus an `images/` folder and a sources/licence
+CSV. The package is the WHOLE catalog: a material, key or model scope it does not list is
+removed — except keys and scopes that `main` has in `presets.ts`, which are never deleted here.
+`jpp_<material>__<key>` rows are copies (`sourceKey`), not new values; check they equal the
+source rows. Older packages were one flat CSV with a `status` and a `source` column. Workflow:
 
 1. Dump `presets.ts` to JSON with a throwaway spec (`jest.unmock('@core/app/constants/presets')`,
    `fs.writeFileSync(JSON.stringify(presets))`), then diff every CSV row against

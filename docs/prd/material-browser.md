@@ -22,7 +22,7 @@ The Material Browser replaces both with a full-window dialog: the user picks a *
 Three decisions shape everything else:
 
 1. **Both modes coexist behind one gate.** `isMaterialBrowserActive()` = `checkMaterialBrowser()` (dev build, QA `localStorage['dev-material-browser']`, or `materialBrowserReleased && locale ∈ materialBrowserRegions`) AND the `use-material-browser` preference. Legacy mode is the pre-existing code, extracted but not rewritten. The gate is OFF for end users in this PR.
-2. **Parameter values are never duplicated.** The bundled catalog is built at runtime from `presets.ts` (keys the legacy dropdown can label) + `material-catalog/presets.ts` (22 browser-only keys) + hand-curated `mapping.ts`. A value fix to an existing key reaches both modes.
+2. **Parameter values are never duplicated.** The bundled catalog is built at runtime from `presets.ts` (keys the legacy dropdown can label) + `material-catalog/presets.ts` (browser-only keys and model scopes) + `mapping.ts`, which follows PM's material package (materials, variants, key → material, and `sourceKey` copies that reuse another key's values for a US shop product). A value fix to an existing key reaches both modes.
 3. **User data is flat and lives in new storage keys.** `materials`, `material-favorites`, `material-recents`. The legacy `presets` key is migrated once and never written again by new code.
 
 Layers carry `data-materialId` / `data-presetId` as the authoritative reference; `configName` stays for compatibility with old files and legacy mode.
@@ -165,7 +165,7 @@ The 2026-06-26 draft was written before the code. Its goals G1–G7, requirement
 | draft §6.1 `source` enum `flux_global` / `flux_shop` / `region_pack` / `user` | `source?: 'default' \| 'user'`, absent on catalog content; dropped from the cloud payload | Client only needs catalog-vs-user; D17 already hid origin from users |
 | draft §6.2 `customized` flag on the preset; draft §6.6 Restore matches by id | Edits to catalog presets are `presetOverrides[presetId]` in user data; the catalog object is untouched; Restore deletes the overlay | Same behaviour, no mutation of cached catalog data |
 | draft §6.2 `dpiOverrides` reused; D19 HEXA RF Fast/Quality pair | `dpiOverrides` removed from the schema; each DPI option is a flat preset (`<key>`, `<key>_high`, …) linked by `groupId`; the DPI block switches within the group | The two-layer override structure caused fold/merge bugs in four attempts (2026-08-13). The "DPI change auto-compensates" requirement was dropped |
-| draft §6.1 fixed categories incl. glass / stone / rubber | glass, stone, rubber removed from `MaterialCategory`; those materials sit under Others | Meeting 2026-08-17 |
+| draft §6.1 fixed categories incl. glass / stone / rubber | glass, stone, rubber removed from `MaterialCategory`; those materials sit under Others. PM package v5.4 files materials under them again — kept under Others (2026-12-14: no tab for a single material) | Meeting 2026-08-17 |
 | R8a / D4: materials always shown, empty categories with guidance | Catalog materials with no preset resolvable for the current model/module are hidden; empty category tabs still render, dimmed and sorted after Others | Meeting 2026-08-17 replaced dim-and-sort-last with hiding |
 | draft §5.2 machine-independent thickness switcher | Variants are filtered by machine (`getVisibleVariants`); Add thickness pins a hidden catalog variant | 2026-09-11, viable once the pin escape hatch existed |
 | R7 iconed category tabs | Category colors, no icons | Icons not drawn; open follow-up (§12) |
@@ -221,7 +221,7 @@ Struck-through items are settled; the date and outcome are recorded in place.
 - **Multi-tab is last-writer-wins at the blob level.** Resync on storage change (2026-09-30) removes the stale-overwrite bug; simultaneous writes still race. Upgrade path: per-key merge in `persistUserData`.
 - **Storage quota** from data-URL covers on user materials; surfaced as an alert, not prevented.
 - **flux-id fixture drift.** Their `material-catalog-example.json` copy is stale (source-field removal, sparkle-acrylic rename, `groupId`) and their serializer still emits `source`. Tracked in flux-id, unclaimed.
-- **i18n drift.** `catalog.materials` is `Record<string, string>`, so TS does not catch a missing key in one of the 21 translated files; verify with a key-set diff against `en.ts`.
+- **i18n drift.** `catalog.materials` is `Record<string, string>`, so TS does not catch a missing key in one of the translated files; verify with a key-set diff against `en.ts`. It only holds the materials the legacy dropdown does not name (`laser_panel.dropdown.materials` names the rest, and `dropdown.presets` names every bundled preset).
 - **Category icons** not drawn; the UI uses category colors.
 - **Mobile drawer** active-key reset in ObjectPanelController untested on hardware.
 - **No cloud yet**, so catalog updates still require an app release via the PM CSV workflow.

@@ -71,7 +71,7 @@ const buildPresetsForMaterial = (materialId: string): MaterialPreset[] => {
   for (const [key, mapping] of Object.entries(presetMappings)) {
     if (mapping.materialId !== materialId) continue;
 
-    const source = bundledPresets[key];
+    const source = bundledPresets[mapping.sourceKey ?? key];
 
     if (!source) continue;
 
@@ -90,7 +90,8 @@ const buildPresetsForMaterial = (materialId: string): MaterialPreset[] => {
     result.push({
       ...group,
       id: key,
-      legacyKey: key,
+      // A copy is the source's preset under another material: legacy mode and the tutorial see the source
+      legacyKey: mapping.sourceKey ?? key,
       nameKey: mapping.nameKey,
       origin: 'default',
       settings,
@@ -152,20 +153,23 @@ export const getBundledCatalog = (): MaterialCatalog => {
     thicknessInch,
     thicknessMm,
   }: {
-    thicknessInch?: [number, number];
+    thicknessInch?: [number, number] | number;
     thicknessMm?: number;
   }): Pick<MaterialVariant, 'thicknessDen' | 'thicknessNum' | 'thicknessUnit'> | undefined =>
     isInch
-      ? thicknessInch && { thicknessDen: thicknessInch[1], thicknessNum: thicknessInch[0], thicknessUnit: unit }
+      ? typeof thicknessInch === 'number'
+        ? { thicknessNum: thicknessInch, thicknessUnit: unit }
+        : thicknessInch && { thicknessDen: thicknessInch[1], thicknessNum: thicknessInch[0], thicknessUnit: unit }
       : thicknessMm !== undefined
         ? { thicknessNum: thicknessMm, thicknessUnit: unit }
         : undefined;
 
   const materials: Material[] = materialDefs.map(
-    ({ category, id, image, nameKey, regions, shopLinks, tags, variants }) => ({
+    ({ category, description, id, image, name, nameKey, regions, shopLinks, tags, variants }) => ({
       category,
+      ...(description && { description }),
       id,
-      nameKey,
+      ...(nameKey ? { nameKey } : { name }),
       presets: buildPresetsForMaterial(id),
       ...(image && { image: `core-img/material-catalog/${image}.jpg` }),
       ...(regions && { regions }),

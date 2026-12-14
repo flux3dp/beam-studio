@@ -24,10 +24,13 @@ const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 /**
  * Fractional inches → typographic fraction with the inch mark (″), rendered exactly
  * as stored — thickness keeps its marketed fraction (PRD §6.4), no rounding.
- * (1, 8) → "⅛″", (3, 2) → "1 ½″", (5, 64) → "⁵⁄₆₄″""
+ * (1, 8) → "⅛″", (3, 2) → "1 ½″", (5, 64) → "⁵⁄₆₄″", (0.02) → "0.020″""
  */
 export const inchDisplay = (num: number, den: number = 1): string => {
   if (!Number.isFinite(num) || !Number.isFinite(den) || num < 0 || den <= 0) return '';
+
+  // Sold by decimal inches (0.02″ engraving plastic): no fraction to typeset
+  if (!Number.isInteger(num) || !Number.isInteger(den)) return `${(num / den).toFixed(3)}″`;
 
   const whole = Math.floor(num / den);
   const remainder = num - whole * den;

@@ -4,9 +4,9 @@ exports[`bundled catalog shape for a fixed preset set 1`] = `
 [
   {
     "category": "wood",
-    "id": "solid-wood",
+    "id": "wood_solid",
     "image": "core-img/material-catalog/wood_solid.jpg",
-    "nameKey": "solid_wood",
+    "nameKey": "wood_solid",
     "presets": [
       {
         "id": "wood_solid_3mm_cutting",
@@ -27,7 +27,7 @@ exports[`bundled catalog shape for a fixed preset set 1`] = `
             },
           },
         },
-        "variantId": "solid-wood-3mm",
+        "variantId": "wood_solid-3mm",
       },
       {
         "groupId": "wood_solid_engraving",
@@ -84,12 +84,12 @@ exports[`bundled catalog shape for a fixed preset set 1`] = `
     ],
     "variants": [
       {
-        "id": "solid-wood-3mm",
+        "id": "wood_solid-3mm",
         "thicknessNum": 3,
         "thicknessUnit": "mm",
       },
       {
-        "id": "solid-wood-5mm",
+        "id": "wood_solid-5mm",
         "thicknessNum": 5,
         "thicknessUnit": "mm",
       },
@@ -117,10 +117,13 @@ exports[`bundled catalog shape for a fixed preset set 1`] = `
         },
       },
     ],
+    "tags": [
+      "fabric",
+    ],
     "variants": [
       {
-        "id": "canvas-0.8mm",
-        "thicknessNum": 0.8,
+        "id": "canvas-1mm",
+        "thicknessNum": 1,
         "thicknessUnit": "mm",
       },
     ],

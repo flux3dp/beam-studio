@@ -390,7 +390,6 @@ export interface ILang {
       buy_on_shop: string;
       catalog: {
         materials: Record<string, string>;
-        presets: Record<string, string>;
       };
       categories: {
         acrylic: string;

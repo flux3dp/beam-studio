@@ -22,6 +22,11 @@ describe('inchDisplay', () => {
     expect(inchDisplay(7, 100)).toBe('⁷⁄₁₀₀″');
   });
 
+  test('decimal inches keep the three decimals the product is sold by', () => {
+    expect(inchDisplay(0.02)).toBe('0.020″');
+    expect(inchDisplay(0.157)).toBe('0.157″');
+  });
+
   test('fractions reduce before rendering', () => {
     expect(inchDisplay(2, 16)).toBe('⅛″');
     expect(inchDisplay(8, 64)).toBe('⅛″');

@@ -118,7 +118,7 @@ export const resolveLocalizedString = (value: LocalizedString | undefined): stri
 
 export const getMaterialDisplayName = (material: Material): string => {
   if (material.nameKey) {
-    // Materials that came with the legacy dropdown only (Promark UV) are named there, in every language
+    // Most bundled materials are the legacy dropdown's and are named there, in every language
     const translated =
       i18n.lang.beambox.material_browser.catalog.materials[material.nameKey] ??
       (i18n.lang.beambox.right_panel.laser_panel.dropdown.materials as Record<string, string>)[material.nameKey];
@@ -131,9 +131,10 @@ export const getMaterialDisplayName = (material: Material): string => {
 
 export const getPresetDisplayName = (preset: MaterialPreset): string => {
   if (preset.nameKey) {
-    const translated =
-      i18n.lang.beambox.material_browser.catalog.presets[preset.nameKey] ??
-      (i18n.lang.beambox.right_panel.laser_panel.dropdown.presets as Record<string, string>)[preset.nameKey];
+    // Bundled presets are named by operation, the same strings the legacy dropdown composes its labels from
+    const translated = (i18n.lang.beambox.right_panel.laser_panel.dropdown.presets as Record<string, string>)[
+      preset.nameKey
+    ];
 
     if (translated) return translated;
   }

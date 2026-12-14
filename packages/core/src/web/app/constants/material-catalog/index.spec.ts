@@ -13,9 +13,25 @@ import { materialBrowserPresets } from './presets';
 describe('material-catalog mapping', () => {
   test('every bundled preset key (legacy + browser-only) is mapped exactly once', () => {
     const presetKeys = Object.keys(bundledPresets).sort();
-    const mappedKeys = Object.keys(presetMappings).sort();
+    const mappedKeys = Object.keys(presetMappings)
+      .filter((key) => !presetMappings[key].sourceKey)
+      .sort();
 
     expect(mappedKeys).toEqual(presetKeys);
+  });
+
+  test('a copy reuses the values of an existing key and keeps it as its legacyKey', () => {
+    const copies = Object.entries(presetMappings).filter(([, { sourceKey }]) => sourceKey);
+    const presets = getBundledCatalog().materials.flatMap((material) => material.presets);
+
+    expect(copies.length).toBeGreaterThan(0);
+    copies.forEach(([key, { sourceKey }]) => {
+      const copy = presets.find(({ id }) => id === key)!;
+
+      expect(bundledPresets[key]).toBeUndefined();
+      expect(copy.legacyKey).toBe(sourceKey);
+      expect(copy.settings).toEqual(presets.find(({ id }) => id === sourceKey)!.settings);
+    });
   });
 
   test('browser-only presets never shadow a legacy model scope', () => {

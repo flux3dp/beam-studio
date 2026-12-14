@@ -50,7 +50,7 @@ export interface MaterialPreset {
   legacyKey?: string;
   /** Cloud/user presets carry the name directly */
   name?: LocalizedString;
-  /** Bundled presets resolve the name through i18n (beambox.material_browser.catalog.presets.*) */
+  /** Bundled presets resolve the name through i18n (laser_panel.dropdown.presets.*) */
   nameKey?: string;
   origin: 'default' | 'user';
   /**
@@ -102,7 +102,7 @@ export interface Material {
   /** Hero photo: absolute CDN URL (cloud), bundled asset path, or dataURL (user photo) */
   image?: string;
   name?: LocalizedString;
-  /** Bundled materials resolve the name through i18n (beambox.material_browser.catalog.materials.*) */
+  /** Bundled materials resolve the name through i18n (material_browser.catalog.materials.*, else laser_panel.dropdown.materials.*) */
   nameKey?: string;
   presets: MaterialPreset[];
   /** Regions where this material is visible; default ['global'] (visible everywhere) */

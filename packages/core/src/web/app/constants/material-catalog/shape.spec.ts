@@ -37,8 +37,11 @@ import { getBundledCatalog } from './index';
 test('bundled catalog shape for a fixed preset set', () => {
   // Materials without presets in the fixture stay in the catalog (as display-only) — only the
   // populated ones are interesting for the shape
-  const populated = getBundledCatalog().materials.filter((material) => material.presets.length > 0);
+  // (US shop materials that copy these keys would only repeat the same shape)
+  const populated = getBundledCatalog().materials.filter(
+    (material) => material.presets.length > 0 && !material.regions,
+  );
 
-  expect(populated.map(({ id }) => id)).toEqual(['solid-wood', 'canvas']);
+  expect(populated.map(({ id }) => id)).toEqual(['wood_solid', 'canvas']);
   expect(populated).toMatchSnapshot();
 });
