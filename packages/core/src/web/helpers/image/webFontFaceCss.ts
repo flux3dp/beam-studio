@@ -17,14 +17,28 @@ export const buildWebFontFaceCss = async (roots: Element[]): Promise<string> => 
       .map((text) => text.getAttribute('font-postscript'))
       .filter(Boolean) as string[],
   );
+
+  return buildWebFontFaceCssForNames(postscriptNames);
+};
+
+/** For renderers that already filtered and serialized their text during traversal. */
+export const buildWebFontFaceCssForNames = async (
+  postscriptNames: ReadonlySet<string>,
+  signal?: AbortSignal,
+): Promise<string> => {
+  if (signal?.aborted) throw signal.reason ?? new DOMException('Cancelled', 'AbortError');
+
   const faces = await Promise.all(
     [...postscriptNames].map(async (postscriptName) => {
       const font = fontFuncs.getFontOfPostscriptName(postscriptName);
 
-      if (!font || 'path' in font) return '';
+      // A missing face can resolve to the first font in the catalog.
+      if (font?.postscriptName !== postscriptName || 'path' in font) return '';
 
       // loading through getFontObj is what fills the buffer cache
       await getFontObj(font);
+
+      if (signal?.aborted) throw signal.reason ?? new DOMException('Cancelled', 'AbortError');
 
       const buffer = getWebFontBuffer(postscriptName);
 
@@ -33,7 +47,7 @@ export const buildWebFontFaceCss = async (roots: Element[]): Promise<string> => 
       // the element's font-family attribute carries its own quotes, so name the face from the
       // resolved font instead: re-quoting the attribute would declare a family named "'Foo'"
       return `@font-face {
-        font-family: ${JSON.stringify(font.family)};
+        font-family: ${JSON.stringify(font.family).replaceAll('&', '&amp;').replaceAll('<', '&lt;')};
         font-style: ${font.italic ? 'italic' : 'normal'};
         font-weight: ${font.weight ?? 400};
         src: url(data:font/ttf;base64,${buffer.toString('base64')});

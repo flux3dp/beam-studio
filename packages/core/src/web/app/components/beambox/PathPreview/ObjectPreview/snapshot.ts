@@ -5,6 +5,7 @@ import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { getLayerGroupDisplayName } from '@core/app/svgedit/layer/layerNames';
 import { curveBounds } from '@core/app/svgedit/text/curve/bounds';
 import { previewGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
+import { buildWebFontFaceCssForNames } from '@core/helpers/image/webFontFaceCss';
 
 import { hasPreviewPower, isPrintLayer } from '../previewLayer';
 
@@ -102,6 +103,7 @@ function textureElement(
     copyTextGuides(copy, guides);
     copy.style.fontFamily = style.fontFamily;
     copy.style.fontSize = style.fontSize;
+    copy.style.fontStyle = style.fontStyle;
     copy.style.fontWeight = style.fontWeight;
     copy.style.letterSpacing = style.letterSpacing;
     copy.style.textAnchor = style.textAnchor;
@@ -129,6 +131,12 @@ export async function snapshot(signal: AbortSignal) {
   const marks: Array<Blob | string> = [];
   const defs = new Map<string, string>();
   const guides = new Map<string, SVGPathElement>();
+  const fonts = new Set<string>();
+  const collectFont = (text: Element) => {
+    const name = text.getAttribute('font-postscript');
+
+    if (name) fonts.add(name);
+  };
   let printing = false;
   let preset: PresetName | undefined;
   let presetName = '';
@@ -186,7 +194,12 @@ export async function snapshot(signal: AbortSignal) {
 
         if (!ref) continue;
 
-        if (!defs.has(href)) defs.set(href, serializer.serializeToString(ref));
+        if (!defs.has(href)) {
+          if (ref.localName === 'text') collectFont(ref);
+
+          ref.querySelectorAll('text').forEach(collectFont);
+          defs.set(href, serializer.serializeToString(ref));
+        }
       }
 
       if (!preset || (config?.thicknessMm && !preset.thicknessMm)) {
@@ -223,6 +236,8 @@ export async function snapshot(signal: AbortSignal) {
         outlines.push({ d: path, layer: name, matrix: toMm, sourceId: item.id || undefined });
       }
 
+      if (textureSource.localName === 'text') collectFont(textureSource);
+
       includeBounds(item, transform, bounds);
 
       const xml = textureElement(textureSource, transform, color, filled, style, guides);
@@ -246,6 +261,11 @@ export async function snapshot(signal: AbortSignal) {
 
   if (!Number.isFinite(x + y + height + width)) throw new Error('Missing artwork');
 
+  // Both images decode outside the editor document. Share the embedded faces across passes.
+  const fontStyle = new Blob([await buildWebFontFaceCssForNames(fonts, signal)]);
+
+  if (bytes + fontStyle.size > 64000000) throw new RangeError('Large artwork');
+
   const w = Math.max(4, width - x);
   const h = Math.max(4, height - y);
   const left = (x + width - w) / 2;
@@ -259,6 +279,7 @@ export async function snapshot(signal: AbortSignal) {
       ...defs.values(),
       ...guideDefs,
       '</defs>',
+      fontStyle,
       // Layer colors identify operations. Only bitmap pixels should encode grayscale depth.
       ...(mask
         ? ['<style>[fill]:not([fill="none"]){fill:black} [stroke]:not([stroke="none"]){stroke:black}</style>']
