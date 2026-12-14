@@ -199,7 +199,12 @@ const pickDpiGroupMember = (
   model: ReturnType<typeof getPresetModel>,
   module: LayerModuleType,
 ): null | { preset: MaterialPreset; values: PresetValues } => {
-  const members = (preset.groupId ? material.presets.filter(({ groupId }) => groupId === preset.groupId) : [preset])
+  // A user material holds its presets in the store's flat list
+  const owned = [
+    ...material.presets,
+    ...useMaterialStore.getState().userPresets.filter((p) => p.materialId === material.id),
+  ];
+  const members = (preset.groupId ? owned.filter(({ groupId }) => groupId === preset.groupId) : [preset])
     .map((member) => ({ preset: member, values: resolveWithOverlay(member, model, module)! }))
     .filter(({ values }) => values);
 

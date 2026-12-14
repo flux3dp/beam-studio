@@ -1,4 +1,5 @@
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { getBundledCatalog } from '@core/app/constants/material-catalog';
 import { presetMappings } from '@core/app/constants/material-catalog/mapping';
 import type { Preset } from '@core/interfaces/ILayerConfig';
 import type { MaterialPreset } from '@core/interfaces/IMaterial';
@@ -24,11 +25,17 @@ export const convertLegacyPresets = (legacy: Preset[] | undefined): LegacyConver
 
   if (!legacy) return { bucketPresets, disabledPresetIds };
 
+  const catalogPresets = getBundledCatalog().materials.flatMap(({ presets }) => presets);
+
   for (const entry of legacy) {
     if (entry.isDefault) {
-      // Catalog preset ids reuse the presets.ts keys, so the hide flag maps 1:1
+      // Catalog preset ids reuse the presets.ts keys; a key with dpiOverrides is also its
+      // flat per-DPI siblings, which were hidden with it
       if (entry.hide && entry.key && presetMappings[entry.key]) {
-        disabledPresetIds.push(entry.key);
+        disabledPresetIds.push(
+          entry.key,
+          ...catalogPresets.filter(({ groupId, id }) => groupId === entry.key && id !== entry.key).map(({ id }) => id),
+        );
       }
 
       continue;

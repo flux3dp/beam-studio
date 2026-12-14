@@ -1,4 +1,5 @@
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { getBundledCatalog } from '@core/app/constants/material-catalog';
 import { MY_MATERIALS_ID, RECENTS_LIMIT } from '@core/app/constants/material-catalog/constants';
 import * as storageStore from '@core/app/stores/storageStore';
 import type { Material } from '@core/interfaces/IMaterial';
@@ -9,6 +10,12 @@ import { toUserData } from './utils';
 
 // Capture the store's storage subscription so a test can replay a cross-tab update.
 // The factory runs while imports are hoisted, so the list lives on the mock module itself.
+jest.mock('@core/app/constants/material-catalog', () => {
+  const actual = jest.requireActual('@core/app/constants/material-catalog');
+
+  return { ...actual, getBundledCatalog: jest.fn(actual.getBundledCatalog) };
+});
+
 jest.mock('@core/app/stores/storageStore', () => {
   const mock = jest.requireActual('@mocks/@core/app/stores/storageStore');
 
@@ -259,6 +266,54 @@ describe('materialStore actions', () => {
     expect(storageStore.getStorage('materials')!.userMaterials.map(({ id }) => id)).toEqual(['kept']);
   });
 
+  test('duplicateMaterial copies what the user sees: edits, edited names, disabled state, per-DPI names', () => {
+    const source: Material = {
+      category: 'wood',
+      id: 'src',
+      name: 'Source',
+      presets: [
+        {
+          groupId: 'eng',
+          id: 'eng',
+          name: 'Engraving',
+          origin: 'default',
+          settings: { m: { '15': { dpi: 'medium', power: 50 } } },
+        },
+        {
+          groupId: 'eng',
+          id: 'eng_high',
+          name: 'Engraving',
+          origin: 'default',
+          settings: { m: { '15': { dpi: 'high', power: 20 } } },
+        },
+        { id: 'cut', name: 'Cutting', origin: 'default', settings: { m: { '15': { power: 60, speed: 5 } } } },
+      ],
+    } as never;
+
+    useMaterialStore.getState().updatePreset('cut', 'm' as never, '15', { name: 'My cut', power: 61 });
+    useMaterialStore.getState().togglePresetDisabled('eng_high');
+    useMaterialStore.getState().duplicateMaterial(source);
+
+    const { disabledPresetIds, userPresets } = useMaterialStore.getState();
+    const [base, high, cut] = userPresets;
+
+    expect([base.name, high.name, cut.name]).toEqual(['Engraving', 'Engraving - 500 DPI', 'My cut']);
+    expect(cut.settings).toEqual({ m: { '15': { power: 61, speed: 5 } } });
+    expect(disabledPresetIds).toEqual(['eng_high', high.id]);
+  });
+
+  test('importData merges the edits of a catalog preset instead of replacing them', () => {
+    useMaterialStore.getState().updatePreset('wood_3mm_cutting', 'fbb2', '15', { power: 61 });
+    useMaterialStore.getState().importData({
+      presetOverrides: { wood_3mm_cutting: { ado1: { '1': { power: 90 } }, fbb2: { '15': { speed: 9 } } } },
+    });
+
+    expect(useMaterialStore.getState().presetOverrides.wood_3mm_cutting).toEqual({
+      ado1: { '1': { power: 90 } },
+      fbb2: { '15': { power: 61, speed: 9 } },
+    });
+  });
+
   test('addVariant attaches to any material; deleteVariant cascades the presets scoped to it', () => {
     // 'wood-3mm' is a catalog material id — user variants attach without touching the catalog
     useMaterialStore.getState().addVariant('wood', { id: 'v1', thicknessNum: 6, thicknessUnit: 'mm' });
@@ -448,6 +503,27 @@ describe('legacy migration', () => {
     expect(bucketPresets[0].settings['*']!['5']).toMatchObject({ multipass: 3, power: 50 });
     expect(bucketPresets[1].settings['*']!['*']).toMatchObject({ power: 80, speed: 5 });
     expect(bucketPresets.every(({ origin }) => origin === 'user')).toBe(true);
+  });
+
+  test('a hidden default with per-DPI siblings hides them all, as the one legacy entry did', () => {
+    // The central presets mock has no per-DPI scope, so the catalog is given one here
+    (getBundledCatalog as jest.Mock).mockReturnValueOnce({
+      materials: [
+        {
+          presets: [
+            { groupId: 'wood_engraving', id: 'wood_engraving' },
+            { groupId: 'wood_engraving', id: 'wood_engraving_high' },
+            { id: 'wood_3mm_cutting' },
+          ],
+        },
+      ],
+    });
+
+    const { disabledPresetIds } = convertLegacyPresets([
+      { hide: true, isDefault: true, key: 'wood_engraving' },
+    ] as never[]);
+
+    expect(disabledPresetIds).toEqual(['wood_engraving', 'wood_engraving_high']);
   });
 
   test('a legacy laser preset stays available on every laser module, a printing one on its own', () => {

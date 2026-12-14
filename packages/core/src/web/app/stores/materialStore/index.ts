@@ -4,14 +4,22 @@ import { shallow } from 'zustand/shallow';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import { MY_MATERIALS_ID, RECENTS_LIMIT } from '@core/app/constants/material-catalog/constants';
+import { dpiValueMap, type EngraveDpiOption } from '@core/app/constants/resolutions';
 import { getStorage, setStorage, useStorageStore } from '@core/app/stores/storageStore';
 import { getMaterialDisplayName, getPresetDisplayName } from '@core/helpers/api/material-catalog/utils';
 import i18n from '@core/helpers/i18n';
-import type { Material, PresetModuleKey, PresetScopeKey, UserPreset, UserVariant } from '@core/interfaces/IMaterial';
+import type {
+  Material,
+  PresetModuleKey,
+  PresetScopeKey,
+  PresetValues,
+  UserPreset,
+  UserVariant,
+} from '@core/interfaces/IMaterial';
 
 import { convertLegacyPresets } from './migration';
 import type { MaterialStore, MaterialStoreState } from './types';
-import { generateUserId, toUserData } from './utils';
+import { generateUserId, mergeSettings, toUserData } from './utils';
 
 const getInitialState = (): MaterialStoreState => {
   const userData = getStorage('materials');
@@ -120,21 +128,44 @@ export const useMaterialStore = create(
           id: variantIdMap.get(variant.id)!,
           materialId: copyId,
         }));
+        const { disabledPresetIds, presetOverrides } = get();
+        const disabledCopyIds: string[] = [];
         const presetCopies: UserPreset[] = [
           ...source.presets,
           ...get().userPresets.filter(({ materialId }) => materialId === source.id),
-        ].map((preset) => ({
-          ...structuredClone(preset),
-          id: generateUserId(),
-          legacyKey: undefined,
-          materialId: copyId,
-          name: getPresetDisplayName(preset),
-          nameKey: undefined,
-          origin: 'user' as const,
-          variantId: preset.variantId ? variantIdMap.get(preset.variantId) : undefined,
-        }));
+        ].map((preset) => {
+          const id = generateUserId();
+          // The copy is what the user sees on the source: their edits, name and disabled state
+          const settings = mergeSettings(preset.settings, presetOverrides[preset.id]);
+          // An edited name lives in the overlay values, next to the parameters
+          const scopes = Object.values(settings).flatMap(
+            (modules) => Object.values(modules ?? {}) as Array<PresetValues & { name?: string }>,
+          );
+          const editedName = scopes.find((values) => values?.name)?.name;
+          // Per-DPI siblings share a name in the catalog; the browser tells them apart by suffix
+          const dpi = preset.groupId && preset.id !== preset.groupId ? scopes[0]?.dpi : undefined;
+
+          scopes.forEach((values) => delete values?.name);
+
+          if (disabledPresetIds.includes(preset.id)) disabledCopyIds.push(id);
+
+          return {
+            ...structuredClone(preset),
+            id,
+            legacyKey: undefined,
+            materialId: copyId,
+            name:
+              editedName ??
+              getPresetDisplayName(preset) + (dpi ? ` - ${dpiValueMap[dpi as EngraveDpiOption]} DPI` : ''),
+            nameKey: undefined,
+            origin: 'user' as const,
+            settings,
+            variantId: preset.variantId ? variantIdMap.get(preset.variantId) : undefined,
+          };
+        });
 
         apply({
+          disabledPresetIds: [...disabledPresetIds, ...disabledCopyIds],
           userMaterials: [...get().userMaterials, copy],
           userPresets: [...get().userPresets, ...presetCopies],
           userVariants: [...get().userVariants, ...variantCopies],
@@ -221,7 +252,16 @@ export const useMaterialStore = create(
         apply({
           disabledPresetIds: [...new Set([...state.disabledPresetIds, ...importedDisabledIds])],
           pinnedVariantIds: [...new Set([...state.pinnedVariantIds, ...(data.pinnedVariantIds ?? [])])],
-          presetOverrides: { ...state.presetOverrides, ...(data.presetOverrides ?? {}) },
+          // Per preset the file's edits are merged in, not swapped for the local ones
+          presetOverrides: {
+            ...state.presetOverrides,
+            ...Object.fromEntries(
+              Object.entries(data.presetOverrides ?? {}).map(([id, overlay]) => [
+                id,
+                mergeSettings(state.presetOverrides[id] ?? {}, overlay),
+              ]),
+            ),
+          },
           userMaterials,
           userPresets: [...state.userPresets, ...importedPresets],
           userVariants: [...state.userVariants, ...importedVariants],

@@ -387,6 +387,21 @@ describe('material-apply', () => {
       expect(mockWriteDataLayer).toHaveBeenCalledWith(printing, 'presetId', undefined, { batchCmd });
     });
 
+    test('a user preset in a per-DPI group (duplicated material) keeps resolving', () => {
+      const settings = { '*': { '*': { power: 40, speed: 20 } } };
+
+      useMaterialStore.setState({
+        userMaterials: [{ category: 'wood', id: 'copy', name: 'Copy', presets: [], source: 'user' }],
+        userPresets: [{ groupId: 'g', id: 'u1', materialId: 'copy', name: 'Engraving', origin: 'user', settings }],
+      } as never);
+
+      const target = layer({ module: LayerModule.LASER_UNIVERSAL, presetId: 'u1' });
+
+      expect(refreshLayerMaterialPreset(target as never)).toBe(true);
+      expect(target.attrs.presetId).toBe('u1');
+      useMaterialStore.setState({ userMaterials: [], userPresets: [] } as never);
+    });
+
     test('degrades refs with no settings for the current module', () => {
       // wood_3mm_cutting has no printing scopes
       const target = layer({ module: LayerModule.PRINTER, presetId: 'wood_3mm_cutting' });
