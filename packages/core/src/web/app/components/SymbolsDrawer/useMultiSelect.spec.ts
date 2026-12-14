@@ -31,6 +31,18 @@ describe('test useMultiSelect', () => {
     expect(selectedOf(result)).toEqual(['d']);
   });
 
+  test('a click without modifiers (the menu opener) selects only that item and sets the anchor', () => {
+    const { result } = setup();
+
+    act(() => result.current.onItemClick('a', click()));
+    act(() => result.current.onItemClick('c', click({ ctrlKey: true })));
+    act(() => result.current.onItemClick('e'));
+    expect(selectedOf(result)).toEqual(['e']);
+
+    act(() => result.current.onItemClick('c', click({ shiftKey: true })));
+    expect(selectedOf(result)).toEqual(['c', 'd', 'e']);
+  });
+
   test.each([
     ['Ctrl', { ctrlKey: true }],
     ['Cmd', { metaKey: true }],

@@ -5,6 +5,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * Selection of a list the way file browsers do it: a click selects one, Ctrl/Cmd+click toggles,
  * Shift+click selects the range from the last clicked item (docs/prd/symbol.md S11).
  */
+/** The modifier keys of a selection click; none for a click that only opens the item menu */
+export type SelectModifiers = Partial<Pick<React.MouseEvent, 'ctrlKey' | 'metaKey' | 'shiftKey'>>;
+
 const useMultiSelect = (ids: string[]) => {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const anchor = useRef<null | string>(null);
@@ -19,7 +22,7 @@ const useMultiSelect = (ids: string[]) => {
   }, [ids]);
 
   const onItemClick = useCallback(
-    (id: string, event: React.MouseEvent) => {
+    (id: string, event: SelectModifiers = {}) => {
       if (event.shiftKey && anchor.current && ids.includes(anchor.current)) {
         const [from, to] = [ids.indexOf(anchor.current), ids.indexOf(id)].sort((a, b) => a - b);
 

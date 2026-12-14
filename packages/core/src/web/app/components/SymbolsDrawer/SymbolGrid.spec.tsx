@@ -80,11 +80,20 @@ describe('test SymbolGrid', () => {
 
     // once, from the button: the item's own onClick would make it twice
     expect(mockOnItemClick).toHaveBeenCalledTimes(1);
-    expect(mockOnItemClick).toHaveBeenCalledWith('a', expect.anything());
+    expect(mockOnItemClick).toHaveBeenCalledWith('a');
 
     fireEvent.click(await screen.findByText('insert Badge'));
     expect(mockMenuClick).toHaveBeenCalledWith('a');
     expect(mockOnItemClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('the "…" button and the right click ignore modifier keys: an unselected item becomes the only selection', () => {
+    renderGrid(['a']);
+
+    fireEvent.click(screen.getByTestId('symbol-more-b'), { ctrlKey: true, metaKey: true, shiftKey: true });
+    fireEvent.contextMenu(screen.getByTestId('symbol-item-b'), { ctrlKey: true, shiftKey: true });
+
+    expect(mockOnItemClick.mock.calls).toEqual([['b'], ['b']]);
   });
 
   test('the "…" button keeps the selection of a selected item', async () => {
@@ -109,7 +118,7 @@ describe('test SymbolGrid', () => {
 
     fireEvent.contextMenu(screen.getByTestId('symbol-item-b'));
 
-    expect(mockOnItemClick).toHaveBeenCalledWith('b', expect.anything());
+    expect(mockOnItemClick).toHaveBeenCalledWith('b');
     expect(await screen.findByText('insert Logo')).toBeInTheDocument();
   });
 
