@@ -17,7 +17,10 @@ const mockShowConfirmPromptDialog = jest.fn();
 jest.mock('@core/app/actions/dialog-caller', () => ({
   showConfirmPromptDialog: (...args: any[]) => mockShowConfirmPromptDialog(...args),
 }));
-jest.mock('@core/helpers/addOn', () => ({ getAutoFeeder: () => false }));
+
+const mockAutoFeeder = jest.fn(() => false);
+
+jest.mock('@core/helpers/addOn', () => ({ getAutoFeeder: () => mockAutoFeeder() }));
 
 const mockIsInnerEngravingActive = jest.fn(() => false);
 
@@ -91,6 +94,47 @@ jest.mock('@core/helpers/api/alert-config', () => ({
 
 const promark = { model: 'fpm1', serial: 'serial', version: '5.0.0' } as IDeviceInfo;
 const key = { innerEngraving: false, workarea: 110 };
+
+describe('Auto Feeder panel guidance', () => {
+  const beamo = { model: 'fbm1', version: '4.3.10' } as IDeviceInfo;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML = '';
+    mockRead.mockReturnValue(false);
+    mockPopUp.mockImplementation(({ callbacks }) => callbacks());
+  });
+
+  test('keeps the origin instructions, animation and opt-out on the same beamo prompt', async () => {
+    mockAutoFeeder.mockReturnValueOnce(true);
+    mockPopUp.mockImplementationOnce(({ checkbox }) => checkbox.callbacks());
+
+    await expect(handleExportAlerts(beamo, i18n.lang)).resolves.toBe(true);
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+
+    const { animationSrcs, message } = mockPopUp.mock.lastCall[0];
+
+    expect(animationSrcs).toHaveLength(2);
+    expect(message).toContain(i18n.lang.support.connection.feeder_mode);
+    expect(message).toContain(i18n.lang.beambox.popup.auto_feeder_origin);
+    expect(mockWrite).toHaveBeenCalledWith('skip-auto-feeder-instruction', true);
+  });
+
+  test('leaves the prompt unchanged on a different model', async () => {
+    mockAutoFeeder.mockReturnValueOnce(true);
+
+    await handleExportAlerts({ ...beamo, model: 'fbb2' }, i18n.lang);
+    expect(mockPopUp.mock.lastCall[0].message).toBe(i18n.lang.beambox.popup.auto_feeder_origin);
+  });
+
+  test('stays silent outside Auto Feeder mode and after opt-out', async () => {
+    await handleExportAlerts(beamo, i18n.lang);
+    mockRead.mockImplementation((key) => key === 'skip-auto-feeder-instruction');
+    mockAutoFeeder.mockReturnValueOnce(true);
+    await handleExportAlerts(beamo, i18n.lang);
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+});
 
 describe('test handleExportAlerts lens profile warning', () => {
   beforeEach(() => {

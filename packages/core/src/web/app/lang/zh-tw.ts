@@ -4743,6 +4743,13 @@ const lang: ILang = {
     title: '印章製作',
   },
   support: {
+    connection: {
+      feeder_mode: '調整倍率前，請先在機器面板的「機器 → 硬體設定 → 旋轉軸與送料設定」確認已選擇「Auto Feeder」（自動送料）。',
+      usb_discovery: 'USB 位址有回應，但 Beam Studio 找不到機器。請等機器完成開機後重試。',
+      usb_network: '請開啟電腦的網路設定，確認接上機器後是否出現 USB 網路介面。',
+      usb_restart: '若仍找不到機器，請先儲存工作檔案，再重新開啟 Beam Studio 以重啟背景服務。',
+      wired_adapter: '請先在機器端接上相容的 USB-A 轉 RJ45 網路轉接器。',
+    },
     no_vcredist: '請安裝 Visual C++ Redistributable 2015<br/>可以在 flux3dp.com 找到',
     no_webgl: '您的系統不支援 WebGL，建議您使用其他電腦開啟 Beam Studio',
     panels: {

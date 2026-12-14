@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Creatore di timbri',
   },
   support: {
+    connection: {
+      feeder_mode: 'Prima di modificare la scala, verifica sul pannello della macchina che sia selezionato Auto Feeder in Machine → Hardware Settings → Rotary & Feeder Settings.',
+      usb_discovery: 'L’indirizzo USB ha risposto, ma Beam Studio non ha trovato la macchina. Attendi che la macchina completi l’avvio e riprova.',
+      usb_network: 'Nelle impostazioni di rete del computer, verifica se compare un’interfaccia di rete USB quando colleghi la macchina.',
+      usb_restart: 'Se la macchina non compare ancora, salva il lavoro e riavvia Beam Studio per riavviare il servizio in background.',
+      wired_adapter: 'Collega prima alla macchina un adattatore Ethernet da USB-A a RJ45 compatibile.',
+    },
     no_vcredist: 'Installare Visual C++ Redistributable 2015<br/>Scaricabile da flux3dp.com',
     no_webgl: 'WebGL non è supportato. Utilizzare altri dispositivi.',
     panels: {

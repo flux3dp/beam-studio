@@ -114,6 +114,34 @@ exports[`test ConnectWired should render correctly 1`] = `
             <div
               class="text"
             >
+              <p
+                class="subtitle"
+              >
+                <svg
+                  aria-hidden="true"
+                  fill="none"
+                  height="1em"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  viewBox="0 0 44 16"
+                  width="2.75em"
+                >
+                  <path
+                    d="M1 5h8v6H1zM4 7v2m2-2v2M9 3h6v10H9zM15 8h8"
+                  />
+                  <rect
+                    height="14"
+                    rx="2"
+                    width="16"
+                    x="23"
+                    y="1"
+                  />
+                  <path
+                    d="M26 5h3V3h4v2h3v7H26zM29 9v3m2-3v3m2-3v3"
+                  />
+                </svg>
+                Connect a compatible USB-A to RJ45 Ethernet adapter to the machine first.
+              </p>
               <ol
                 class="tutorial"
               >

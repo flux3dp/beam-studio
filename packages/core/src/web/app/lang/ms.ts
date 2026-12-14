@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Pembuat Cop',
   },
   support: {
+    connection: {
+      feeder_mode: 'Sebelum mengubah skala, pastikan Auto Feeder dipilih pada panel mesin di bawah Machine → Hardware Settings → Rotary & Feeder Settings.',
+      usb_discovery: 'Alamat USB memberikan respons, tetapi Beam Studio tidak dapat mencari mesin. Tunggu sehingga mesin selesai dihidupkan, kemudian cuba lagi.',
+      usb_network: 'Dalam tetapan rangkaian komputer, semak sama ada antara muka rangkaian USB muncul apabila mesin disambungkan.',
+      usb_restart: 'Jika mesin masih tidak muncul, simpan kerja anda dan mulakan semula Beam Studio untuk memulakan semula perkhidmatan latar belakang.',
+      wired_adapter: 'Sambungkan penyesuai Ethernet USB-A ke RJ45 yang serasi pada mesin terlebih dahulu.',
+    },
     no_vcredist: 'Sila pasang Visual C++ Redistributable 2015<br/>Ia boleh dimuat turun di flux3dp.com',
     no_webgl: 'WebGL tidak disokong. Sila gunakan peranti lain.',
     panels: {

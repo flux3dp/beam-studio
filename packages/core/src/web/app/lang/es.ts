@@ -4689,6 +4689,13 @@ const lang: ILang = {
     title: 'Creador de sellos',
   },
   support: {
+    connection: {
+      feeder_mode: 'Antes de cambiar la escala, comprueba en el panel de la máquina que esté seleccionado Auto Feeder en Machine → Hardware Settings → Rotary & Feeder Settings.',
+      usb_discovery: 'La dirección USB respondió, pero Beam Studio no encontró la máquina. Espera a que termine de arrancar y vuelve a intentarlo.',
+      usb_network: 'En la configuración de red del ordenador, comprueba si aparece una interfaz de red USB al conectar la máquina.',
+      usb_restart: 'Si la máquina sigue sin aparecer, guarda tu trabajo y reinicia Beam Studio para reiniciar el servicio en segundo plano.',
+      wired_adapter: 'Primero conecta a la máquina un adaptador Ethernet de USB-A a RJ45 compatible.',
+    },
     no_vcredist: 'Por favor, instale Visual C++ Redistributable 2015. Puede descargarlo en flux3dp.com.',
     no_webgl: 'WebGL no es compatible. Por favor, utilice otros dispositivos.',
     panels: {

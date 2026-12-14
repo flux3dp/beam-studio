@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Stempelværktøj',
   },
   support: {
+    connection: {
+      feeder_mode: 'Før du ændrer skalaen, skal du kontrollere, at Auto Feeder er valgt på maskinens panel under Machine → Hardware Settings → Rotary & Feeder Settings.',
+      usb_discovery: 'USB-adressen svarede, men Beam Studio kunne ikke finde maskinen. Vent, til maskinen er startet helt op, og prøv igen.',
+      usb_network: 'Kontrollér i computerens netværksindstillinger, om der vises en USB-netværksforbindelse, når maskinen tilsluttes.',
+      usb_restart: 'Gem dit arbejde, og genstart Beam Studio for at genstarte baggrundstjenesten, hvis maskinen stadig ikke vises.',
+      wired_adapter: 'Slut først en kompatibel USB-A til RJ45-ethernetadapter til maskinen.',
+    },
     no_vcredist: 'Installer venligst Visual C++ Redistributable 2015<br/>Det kan downloades på flux3dp.com',
     no_webgl: 'WebGL understøttes ikke. Brug venligst andre enheder.',
     panels: {

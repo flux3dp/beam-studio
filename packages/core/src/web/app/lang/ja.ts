@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'スタンプ作成',
   },
   support: {
+    connection: {
+      feeder_mode: '倍率を変更する前に、機器のパネルで「Machine → Hardware Settings → Rotary & Feeder Settings」を開き、「Auto Feeder」が選択されているか確認してください。',
+      usb_discovery: 'USB のアドレスから応答がありましたが、Beam Studio で機器が見つかりませんでした。機器の起動が完了してから再試行してください。',
+      usb_network: '機器を接続したときに、パソコンのネットワーク設定に USB ネットワークインターフェースが表示されるか確認してください。',
+      usb_restart: 'それでも機器が表示されない場合は、作業内容を保存してから Beam Studio を再起動してください。バックグラウンドサービスも再起動されます。',
+      wired_adapter: 'まず、対応する USB-A → RJ45 イーサネットアダプターを機器側に接続してください。',
+    },
     no_vcredist: '「Visual C++ Redistributable 2015」をインストールしてください。<br/>それはflux3dp.comでダウンロードできます',
     no_webgl: 'WebGLはサポートされていません。他のデバイスを使用してください。',
     panels: {

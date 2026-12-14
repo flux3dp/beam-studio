@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Criador de carimbos',
   },
   support: {
+    connection: {
+      feeder_mode: 'Antes de alterar a escala, verifique no painel da máquina se a opção Auto Feeder está selecionada em Machine → Hardware Settings → Rotary & Feeder Settings.',
+      usb_discovery: 'O endereço USB respondeu, mas o Beam Studio não encontrou a máquina. Aguarde até que a máquina termine de iniciar e tente novamente.',
+      usb_network: 'Nas configurações de rede do computador, verifique se aparece uma interface de rede USB ao conectar a máquina.',
+      usb_restart: 'Se a máquina ainda não aparecer, salve seu trabalho e reinicie o Beam Studio para reiniciar o serviço em segundo plano.',
+      wired_adapter: 'Primeiro, conecte um adaptador Ethernet de USB-A para RJ45 compatível à máquina.',
+    },
     no_vcredist: 'Instale o Visual C++ Redistributable 2015<br/>Que pode ser baixado em flux3dp.com',
     no_webgl: 'WebGL não é suportado. Por favor, use outros dispositivos.',
     panels: {

@@ -10,6 +10,7 @@ import { useStorageStore } from '@core/app/stores/storageStore';
 import Select from '@core/app/widgets/AntdSelect';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
+import { getFeederPanelHint } from '@core/helpers/addOn/getFeederPanelHint';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
@@ -27,12 +28,13 @@ interface Props {
 }
 
 export const PassthroughSettings = ({ isManualMode, onClose, onSave, workarea }: Props) => {
+  const lang = useI18n();
   const {
     beambox: { document_panel: tDocument },
     global: tGlobal,
-  } = useI18n();
+  } = lang;
   const isInch = useStorageStore((state) => state.isInch);
-  const { autoFeederMaxHeight, minHeight } = useMemo(() => {
+  const { autoFeederMaxHeight, minHeight, targetWorkarea } = useMemo(() => {
     const targetWorkarea = workarea ?? useDocumentStore.getState().workarea;
     const workareaObject = getWorkarea(targetWorkarea);
     const addOnInfo = getAddOnInfo(targetWorkarea);
@@ -40,8 +42,10 @@ export const PassthroughSettings = ({ isManualMode, onClose, onSave, workarea }:
     return {
       autoFeederMaxHeight: addOnInfo.autoFeeder?.maxHeight,
       minHeight: workareaObject.displayHeight ?? workareaObject.height,
+      targetWorkarea,
     };
   }, [workarea]);
+  const panelHint = getFeederPanelHint(targetWorkarea, lang);
   const [autoFeederHeight, setAutoFeederHeight] = useState(
     useDocumentStore.getState()['auto-feeder-height'] ?? minHeight,
   );
@@ -148,6 +152,7 @@ export const PassthroughSettings = ({ isManualMode, onClose, onSave, workarea }:
                 value={autoFeederScale}
               />
             </div>
+            {panelHint && <p className={styles.panelHint}>{panelHint}</p>}
           </>
         )}
       </div>

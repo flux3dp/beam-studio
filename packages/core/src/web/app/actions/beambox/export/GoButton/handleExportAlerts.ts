@@ -20,6 +20,7 @@ import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { resolveLocalHref } from '@core/app/svgedit/utils/href';
 import { getAutoFeeder } from '@core/helpers/addOn';
+import { getFeederPanelHint } from '@core/helpers/addOn/getFeederPanelHint';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import alertConfig from '@core/helpers/api/alert-config';
 import { getDocumentLensProfile } from '@core/helpers/device/promark/lens-profiles';
@@ -115,7 +116,7 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
           },
           text: lang.alert.dont_show_again,
         },
-        message: lang.beambox.popup.auto_feeder_origin,
+        message: [getFeederPanelHint(workarea, lang), lang.beambox.popup.auto_feeder_origin].filter(Boolean).join('\n'),
         onClose: () => resolve(),
       });
     });

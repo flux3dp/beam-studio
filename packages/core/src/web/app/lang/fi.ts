@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Leimasimen teko',
   },
   support: {
+    connection: {
+      feeder_mode: 'Tarkista ennen mittakaavan muuttamista, että koneen paneelin valikossa Machine → Hardware Settings → Rotary & Feeder Settings on valittuna Auto Feeder.',
+      usb_discovery: 'USB-osoite vastasi, mutta Beam Studio ei löytänyt konetta. Odota, että kone käynnistyy kokonaan, ja yritä uudelleen.',
+      usb_network: 'Tarkista tietokoneen verkkoasetuksista, näkyykö USB-verkkoliitäntä, kun kytket koneen.',
+      usb_restart: 'Jos konetta ei vieläkään näy, tallenna työsi ja käynnistä Beam Studio uudelleen. Myös taustapalvelu käynnistyy uudelleen.',
+      wired_adapter: 'Liitä ensin koneeseen yhteensopiva USB-A–RJ45-Ethernet-sovitin.',
+    },
     no_vcredist: 'Asenna Visual C++ Redistributable 2015<br/>Sen voi ladata osoitteesta flux3dp.com',
     no_webgl: 'WebGL ei ole tuettu. Käytä muita laitteita.',
     panels: {

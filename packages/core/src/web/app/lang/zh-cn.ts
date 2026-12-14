@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: '印章制作',
   },
   support: {
+    connection: {
+      feeder_mode: '调整倍率前，请先在机器面板的“机器 → 硬件设置 → 旋转轴与送料设置”中确认已选择“Auto Feeder”（自动送料）。',
+      usb_discovery: 'USB 地址有响应，但 Beam Studio 未找到机器。请等待机器完成启动后重试。',
+      usb_network: '请打开电脑的网络设置，确认连接机器后是否出现 USB 网络接口。',
+      usb_restart: '如果仍找不到机器，请先保存工作文件，再重新启动 Beam Studio 以重启后台服务。',
+      wired_adapter: '请先在机器端接上兼容的 USB-A 转 RJ45 网卡。',
+    },
     no_vcredist: '请安装 Visual C++ Redistributable 2015<br/>可以在flux3dp.com找到',
     no_webgl: '您的系统不支持 WebGL，建议您使用其他电脑开启 Mozu Studio',
     panels: {

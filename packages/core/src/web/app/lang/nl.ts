@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Stempelmaker',
   },
   support: {
+    connection: {
+      feeder_mode: 'Controleer voordat je de schaal wijzigt op het bedieningspaneel van de machine of Auto Feeder is geselecteerd onder Machine → Hardware Settings → Rotary & Feeder Settings.',
+      usb_discovery: 'Het USB-adres reageerde, maar Beam Studio kon de machine niet vinden. Wacht tot de machine volledig is opgestart en probeer het opnieuw.',
+      usb_network: 'Controleer in de netwerkinstellingen van de computer of er een USB-netwerkinterface verschijnt wanneer je de machine aansluit.',
+      usb_restart: 'Verschijnt de machine nog steeds niet? Sla je werk op en start Beam Studio opnieuw om de achtergrondservice opnieuw te starten.',
+      wired_adapter: 'Sluit eerst een compatibele USB-A-naar-RJ45-ethernetadapter aan op de machine.',
+    },
     no_vcredist: 'Installeer Visual C++ Redistributable 2015<br/>Downloadbaar op flux3dp.com',
     no_webgl: 'WebGL wordt niet ondersteund. Gebruik een ander apparaat.',
     panels: {

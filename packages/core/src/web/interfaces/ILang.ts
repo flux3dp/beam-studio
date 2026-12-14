@@ -4417,6 +4417,13 @@ export interface ILang {
     title: string;
   };
   support: {
+    connection: {
+      feeder_mode: string;
+      usb_discovery: string;
+      usb_network: string;
+      usb_restart: string;
+      wired_adapter: string;
+    };
     no_vcredist: string;
     no_webgl: string;
     panels: {

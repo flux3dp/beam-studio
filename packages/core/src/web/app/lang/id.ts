@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Pembuat Stempel',
   },
   support: {
+    connection: {
+      feeder_mode: 'Sebelum mengubah skala, pastikan Auto Feeder dipilih di panel mesin pada menu Machine → Hardware Settings → Rotary & Feeder Settings.',
+      usb_discovery: 'Alamat USB merespons, tetapi Beam Studio tidak menemukan mesin. Tunggu hingga mesin selesai menyala, lalu coba lagi.',
+      usb_network: 'Di pengaturan jaringan komputer, periksa apakah antarmuka jaringan USB muncul saat mesin tersambung.',
+      usb_restart: 'Jika mesin masih belum muncul, simpan pekerjaan Anda dan mulai ulang Beam Studio untuk memulai ulang layanan latar belakang.',
+      wired_adapter: 'Sambungkan adaptor Ethernet USB-A ke RJ45 yang kompatibel ke mesin terlebih dahulu.',
+    },
     no_vcredist: 'Mohon instal Visual C++ Redistributable 2015<br/>Dapat diunduh di flux3dp.com',
     no_webgl: 'WebGL tidak didukung. Harap gunakan perangkat lain.',
     panels: {

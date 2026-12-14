@@ -53,6 +53,20 @@ describe('test ConnectEthernet', () => {
     expect(mockOpen).toHaveBeenNthCalledWith(1, i18n.lang.initialize.connect_ethernet.tutorial2_a_href_win);
   });
 
+  test('shows the adapter before the first Ethernet step only for verified models', () => {
+    window.location.hash = '#/initialize/connect/connect-ethernet?model=fhx2rf';
+
+    const { container, unmount } = render(<ConnectEthernet />);
+
+    expect(container.querySelector('.tutorial')?.previousElementSibling).toHaveTextContent(
+      i18n.lang.support.connection.wired_adapter,
+    );
+    unmount();
+
+    window.location.hash = '#/initialize/connect/connect-ethernet?model=fhexa1';
+    expect(render(<ConnectEthernet />).container).not.toHaveTextContent(i18n.lang.support.connection.wired_adapter);
+  });
+
   describe('troubleshooting', () => {
     const t = i18n.lang.initialize;
 

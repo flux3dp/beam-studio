@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Trình tạo con dấu',
   },
   support: {
+    connection: {
+      feeder_mode: 'Trước khi thay đổi tỷ lệ, hãy kiểm tra trên bảng điều khiển của máy xem đã chọn Auto Feeder trong mục Machine → Hardware Settings → Rotary & Feeder Settings chưa.',
+      usb_discovery: 'Địa chỉ USB đã phản hồi nhưng Beam Studio không tìm thấy máy. Hãy đợi máy khởi động xong rồi thử lại.',
+      usb_network: 'Trong phần cài đặt mạng của máy tính, hãy kiểm tra xem giao diện mạng USB có xuất hiện khi kết nối máy hay không.',
+      usb_restart: 'Nếu máy vẫn không xuất hiện, hãy lưu công việc và khởi động lại Beam Studio để khởi động lại dịch vụ chạy nền.',
+      wired_adapter: 'Trước tiên, hãy cắm bộ chuyển đổi Ethernet từ USB-A sang RJ45 tương thích vào máy.',
+    },
     no_vcredist: 'Vui lòng cài đặt Visual C++ Redistributable 2015\nCó thể tải về tại flux3dp.com',
     no_webgl: 'WebGL không được hỗ trợ. Vui lòng sử dụng thiết bị khác.',
     panels: {

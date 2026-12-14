@@ -4690,6 +4690,13 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     title: 'Fabricant de segells',
   },
   support: {
+    connection: {
+      feeder_mode: 'Abans de canviar l’escala, comprova al tauler de la màquina que estigui seleccionat Auto Feeder a Machine → Hardware Settings → Rotary & Feeder Settings.',
+      usb_discovery: 'L’adreça USB ha respost, però el Beam Studio no ha trobat la màquina. Espera que acabi d’engegar-se i torna-ho a provar.',
+      usb_network: 'Comprova a la configuració de xarxa de l’ordinador si apareix una interfície de xarxa USB en connectar la màquina.',
+      usb_restart: 'Si encara no apareix, desa la feina i reinicia el Beam Studio per reiniciar el servei en segon pla.',
+      wired_adapter: 'Connecta primer un adaptador Ethernet USB-A a RJ45 compatible a la màquina.',
+    },
     no_vcredist: 'Si us plau, instal·la Visual C++ Redistributable 2015<br/>Que es pot descarregar a flux3dp.com',
     no_webgl: 'WebGL no és compatible. Si us plau, utilitza altres dispositius.',
     panels: {

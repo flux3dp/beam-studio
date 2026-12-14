@@ -10,6 +10,7 @@ import EthernetImage from './Components/EthernetImage';
 import GuideSteps from './Components/GuideSteps';
 import SetupGuide from './Components/SetupGuide';
 import SetupPageLayout from './Components/SetupPageLayout';
+import WiredPortHint from './Components/WiredPortHint';
 import styles from './ConnectionPage.module.scss';
 import { getSetupQuery, useEditorSetupFlow, useSetupNavigate } from './flow/SetupFlowContext';
 import { openCollapseWithSpace } from './utils/collapseKeys';
@@ -47,6 +48,7 @@ const ConnectEthernet = (): React.JSX.Element => {
       step="connect"
     >
       <SetupGuide media={<EthernetImage />} title={lang.connect_ethernet.title}>
+        <WiredPortHint className={styles.subtitle} model={model} />
         <GuideSteps
           steps={[lang.connect_ethernet.tutorial1, lang.connect_ethernet.tutorial2_1]}
           suffix={

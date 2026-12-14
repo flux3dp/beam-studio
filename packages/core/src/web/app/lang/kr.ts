@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: '도장 제작기',
   },
   support: {
+    connection: {
+      feeder_mode: '배율을 변경하기 전에 기기 패널의 Machine → Hardware Settings → Rotary & Feeder Settings에서 Auto Feeder가 선택되어 있는지 확인하세요.',
+      usb_discovery: 'USB 주소에서 응답이 왔지만 Beam Studio가 기기를 찾지 못했습니다. 기기가 완전히 부팅된 후 다시 시도하세요.',
+      usb_network: '기기를 연결했을 때 컴퓨터의 네트워크 설정에 USB 네트워크 인터페이스가 표시되는지 확인하세요.',
+      usb_restart: '기기가 계속 표시되지 않으면 작업을 저장하고 Beam Studio를 다시 시작하세요. 백그라운드 서비스도 다시 시작됩니다.',
+      wired_adapter: '먼저 기기에 호환되는 USB-A-RJ45 이더넷 어댑터를 연결하세요.',
+    },
     no_vcredist: 'Visual C++ Redistributable 2015를 설치해 주세요. flux3dp.com에서 다운로드 가능합니다.',
     no_webgl: 'WebGL이 지원되지 않습니다. 다른 기기를 사용해 주세요.',
     panels: {

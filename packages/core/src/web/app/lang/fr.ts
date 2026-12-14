@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Créateur de tampons',
   },
   support: {
+    connection: {
+      feeder_mode: 'Avant de modifier l’échelle, vérifiez sur le panneau de la machine que l’option Auto Feeder est sélectionnée dans Machine → Hardware Settings → Rotary & Feeder Settings.',
+      usb_discovery: 'L’adresse USB a répondu, mais Beam Studio n’a pas trouvé la machine. Attendez la fin du démarrage de la machine, puis réessayez.',
+      usb_network: 'Dans les paramètres réseau de l’ordinateur, vérifiez si une interface réseau USB apparaît lorsque vous branchez la machine.',
+      usb_restart: 'Si la machine ne s’affiche toujours pas, enregistrez votre travail et relancez Beam Studio pour redémarrer le service en arrière-plan.',
+      wired_adapter: 'Branchez d’abord un adaptateur Ethernet USB-A vers RJ45 compatible sur la machine.',
+    },
     no_vcredist: 'Veuillez installer Visual C++ Redistributable 2015<br/>Cela peut être téléchargé sur flux3dp.com',
     no_webgl: "WebGL n'est pas pris en charge. Veuillez utiliser d'autres appareils.",
     panels: {

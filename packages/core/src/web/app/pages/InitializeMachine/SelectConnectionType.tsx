@@ -11,6 +11,7 @@ import { hashMap } from '@core/helpers/hashHelper';
 import useI18n from '@core/helpers/useI18n';
 
 import SetupPageLayout from './Components/SetupPageLayout';
+import WiredPortHint from './Components/WiredPortHint';
 import { useEditorSetupFlow, useSetupNavigate } from './flow/SetupFlowContext';
 import styles from './SelectConnectionType.module.scss';
 import { useSaveSetupProgress } from './utils/setupProgress';
@@ -85,6 +86,9 @@ const SelectConnectionType = (): React.JSX.Element => {
                   )}
                 </span>
                 <span className={styles.description}>{lang.connection_descriptions[type]}</span>
+                {(type === 'wired' || type === 'ether2ether') && (
+                  <WiredPortHint className={styles.description} inline model={model} />
+                )}
               </span>
               <RightOutlined aria-hidden className={styles.arrow} />
             </button>

@@ -4690,6 +4690,13 @@ const lang: ILang = {
     title: 'Kreator pieczątek',
   },
   support: {
+    connection: {
+      feeder_mode: 'Przed zmianą skali sprawdź na panelu maszyny, czy w menu Machine → Hardware Settings → Rotary & Feeder Settings wybrano opcję Auto Feeder.',
+      usb_discovery: 'Adres USB odpowiedział, ale program Beam Studio nie znalazł maszyny. Poczekaj, aż maszyna się uruchomi, i spróbuj ponownie.',
+      usb_network: 'Sprawdź w ustawieniach sieci komputera, czy po podłączeniu maszyny pojawia się interfejs sieciowy USB.',
+      usb_restart: 'Jeśli maszyna nadal się nie pojawia, zapisz pracę i uruchom ponownie Beam Studio. Spowoduje to ponowne uruchomienie usługi w tle.',
+      wired_adapter: 'Najpierw podłącz do maszyny zgodny adapter Ethernet z USB-A na RJ45.',
+    },
     no_vcredist: 'Zainstaluj pakiet redystrybucyjny Visual C++ 2015<br/>, który można pobrać ze strony flux3dp.com',
     no_webgl: 'WebGL nie jest obsługiwany. Użyj innych urządzeń.',
     panels: {
