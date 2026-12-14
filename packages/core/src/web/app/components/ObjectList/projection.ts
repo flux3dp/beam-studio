@@ -139,7 +139,7 @@ const countMembers = (group: Element): number => {
   return count;
 };
 
-const readEntry = (element: SVGElement, layerKey: string, tagNames: TagNames): ObjectEntry => {
+export const readEntry = (element: SVGElement, layerKey: string, tagNames: TagNames): ObjectEntry => {
   const { nodeType } = getDerivedData(element);
   const typeLabel = getTypeLabel(nodeType, tagNames);
   const name = collapse(element.getAttribute('data-object-name')) || null;

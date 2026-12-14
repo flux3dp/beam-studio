@@ -35,6 +35,7 @@ import DimensionPanelStlMulti from './DimensionPanel/DimensionPanelStlMulti';
 import HintTooltip, { type DockHintGeometry } from './HintTooltip';
 import MobileToolStrip from './MobileToolStrip';
 import ObjectLayerRow from './ObjectLayerRow';
+import ObjectNameRow from './ObjectNameRow';
 import styles from './ObjectPanel.module.scss';
 import ObjectPanelItem from './ObjectPanelItem';
 import OptionsPanel from './OptionsPanel';
@@ -423,6 +424,7 @@ function ObjectPanel({ dockGeometry, hide }: Props): React.JSX.Element {
     </>
   ) : (
     <>
+      <ObjectNameRow />
       <ObjectLayerRow />
       {!isStl && renderToolBtns()}
       {renderDimensionPanel()}

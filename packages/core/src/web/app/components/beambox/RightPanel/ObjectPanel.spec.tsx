@@ -18,6 +18,8 @@ jest.mock(
     },
 );
 
+jest.mock('./ObjectNameRow', () => () => null);
+
 jest.mock(
   './ObjectLayerRow',
   () =>

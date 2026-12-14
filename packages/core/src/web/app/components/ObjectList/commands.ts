@@ -29,7 +29,8 @@ export const RENAMEABLE_TAGS = [
 
 const renameable = new Set<string>(RENAMEABLE_TAGS);
 
-export const canRename = (entry: ObjectEntry): boolean => renameable.has(entry.element.tagName.toLowerCase());
+export const canRename = (entry: Pick<ObjectEntry, 'element'>): boolean =>
+  renameable.has(entry.element.tagName.toLowerCase());
 
 export const countCodePoints = (value: string): number => [...value].length;
 
