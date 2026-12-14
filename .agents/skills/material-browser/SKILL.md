@@ -136,7 +136,23 @@ capped at `RECENTS_LIMIT`). The legacy `presets` key is **never written** by new
 (tests enforce). `initMaterialStore()` (called via `initMaterialBrowser()`) runs the one-way idempotent migration
 (`migration.ts: convertLegacyPresets`) — legacy user presets become `origin: 'user'` presets
 on the "My Materials" bucket (`ensureBucket()`), legacy hidden defaults become
-`disabledPresetIds` (ids = presets.ts keys).
+`disabledPresetIds` (ids = presets.ts keys, plus the key's flat per-DPI siblings: one legacy
+entry is several catalog presets). A legacy laser preset is filed under module `'*'`, a
+printing one under its own module.
+
+**Storage is the source of truth.** A `useStorageStore` subscription reloads the whole store on
+every write of the three keys, whoever wrote it: this tab, another desktop tab
+(`TabEvents.StorageValueChanged`), or another browser tab on the web (a `window` `storage`
+listener in `index.ts` feeds those three keys into the storage store; the web has no main
+process to relay them). Two consequences for any new action:
+
+- Write storage before touching memory when one action changes several keys (`deleteMaterial`
+  writes favorites and recents first), or the first write's resync wipes the pending edits.
+- A write the storage refuses (web quota) is rolled back to the stored state and reported
+  (`storage_full`); never leave memory ahead of storage.
+
+**Anything "per preset" must think per DPI group.** The catalog is flat, so hide, name, copy
+and migrate operate on every preset sharing the `groupId`, not on one id.
 
 Actions take ids, not objects: `addPreset(materialId, preset)`, `updatePreset(presetId,
 scope, moduleKey, values)` (user preset → replaced in the flat list; catalog preset →
@@ -144,9 +160,21 @@ scope, moduleKey, values)` (user preset → replaced in the flat list; catalog p
 targetVariantId?)` (id unchanged so layer refs stay valid; same material + same scope is a
 no-op, any other move re-appends at the end), `pinVariant(variantId)` (catalog ids only),
 `deleteVariant` cascades scoped user presets and drops the pin,
-`duplicateMaterial(source, name?)` deep-copies a catalog material into a user one.
+`duplicateMaterial(source, name?)` copies a material into a user one **as the user sees it**:
+the `presetOverrides` overlay is merged into the copied settings, an edited name and the
+disabled state follow, and per-DPI siblings get the " - N DPI" suffix the browser shows.
+`updatePreset` on a user preset merges into the cell the context resolves from; a value passed
+as `undefined` removes the key (the editor sends that for a cleared field). On a catalog preset
+it replaces the overlay cell, and a `name` is sent only for a real rename — storing the shown
+name would freeze its language and DPI suffix.
+
 `getExportData`/`importData` back `material-import-export.ts`
-(`{ type: 'flux-material-library', version: 1, … }`).
+(`{ type: 'flux-material-library', version: 1, … }`). An imported file is persisted as is, so
+`validateMaterialLibrary.ts: isMaterialLibrary` checks its shape first and a rejected or
+unreadable file is reported (`import_failed`) with nothing written; extend the validator
+whenever a field is added that the UI reads without checking. `importData` remaps colliding
+ids and merges `presetOverrides` per preset, scope and module (`utils.ts: mergeSettings`), the
+file winning key by key.
 
 ## Apply pipeline (`helpers/materials/material-apply.ts`)
 
@@ -166,14 +194,39 @@ no-op, any other move re-appends at the end), `pinVariant(variantId)` (catalog i
    `canvas_fabric_printing` → Canvas / `printing_fabric`).
 3. `switchPresetDpiGroup(layer, newDpi)` — when the layer DPI changes and the applied preset
    has a `groupId`, switch refs to the sibling declaring that dpi and apply only the keys
-   that differ (manual tweaks on agreed keys survive).
-4. `postMaterialPresetChange` replaces the legacy postPresetChange body via
+   that differ (manual tweaks on agreed keys survive). Called by `DpiBlock`, `sideEffects.ts`
+   and the mobile modal's `onSave`.
+4. `refreshLayerMaterialPreset(layer, { batchCmd })` — the ONE place a layer's preset is
+   re-resolved after its context changed (machine, module, laser source). Returns whether the
+   layer still has a preset:
+   - hand-edited layer (`configName === CUSTOM_PRESET_CONSTANT`, written by every ConfigPanel
+     block) → refs cleared, values kept: Manual. Re-applying would overwrite the user's edits
+     with values for another machine.
+   - otherwise `pickDpiGroupMember` picks, within the preset's DPI group, the member that
+     resolves for the new context and declares the layer's dpi (else the `medium` base, else
+     any), and applies it; none → refs cleared.
+   `postMaterialPresetChange` (machine change) and `change-module.ts` (module change, gate on)
+   both call it. Do not add a second re-apply path: the review bugs A1–A7 were all two paths
+   disagreeing about when a ref is stale.
+5. `postMaterialPresetChange` replaces the legacy postPresetChange body via
    `setPostPresetChangeOverride` (registered by `initMaterialApply()` while the gate is on).
    The legacy body would destroy the new refs if it ran in new mode.
 
+Refs and legacy mode: the legacy `applyPreset` (with `applyName`) and the legacy dropdown clear
+`materialId` / `presetId`, so a layer never keeps a ref that disagrees with its `configName`.
+A user material's presets live in the store's flat list, not in `material.presets` — anything
+walking "the material's presets" (as `pickDpiGroupMember` does) must union both.
+
+`applyPresetRow.ts` (browser Apply, desktop and mobile) is where the legacy dropdown's side
+effects are mirrored: the cut-preset fill warning (`isCutPreset` also knows browser-only keys
+through `presetMappings`) and clearing the time estimate. A side effect added to the legacy
+dropdown belongs here too.
+
 `useAppliedMaterial` (ConfigPanel) derives the chip state from the config store: applied
 material/preset/variant, mixed multi-selection, and the "modified" dot when live parameters
-diverge from the preset.
+diverge from the preset. Numbers are compared with a tolerance, and on Promark UV a frequency
+stored next to a power is ignored: apply derives one from the other (`uvPowerFrequency.ts`),
+so `===` flagged a freshly applied preset.
 
 ## Catalog cache (`helpers/api/material-catalog/materialCatalogCache.ts`)
 
@@ -205,8 +258,14 @@ model, module, userData, variantId?)` → `ResolvedPresetRow[]` (`state: 'defaul
   so nothing under `editors/` imports the dialog upward. Add-from-layer and Move both offer
   a Thickness scope ('-' = whole material) via `utils/materialTargetOptions.ts`
   (`getMaterialTargetOptions` / `getVariantTargetOptions(material, model, module, userData)` /
-  `findTargetMaterial`); `showMovePresetModal(presetId, { model, module })` carries the
+  `findTargetMaterial`; target materials are region-filtered like the grid, or a preset could
+  be filed where it is never listed); `showMovePresetModal(presetId, { model, module })` carries the
   machine context so the picker lists visible variants only.
+- Editor rules that are easy to break: `PresetEditorModal` stores speed in mm/s but shows the
+  user's unit (an untouched field keeps the stored value, a rounded round trip would drift it),
+  and on Promark UV links power and frequency like the layer panel, since power wins on apply.
+  `AddPresetFromLayerModal` captures complete values (`utils/captureLayerValues.ts`) and tags
+  only the selected layers whose values match what was saved.
 - `useMaterialBrowserStore.ts` — dialog-local state (activeTab, query, detailMaterialId,
   selectedVariantId, module, writeLayers, presetEditor). `reset(init)` on every open,
   seeded from the current layer's ref (R2: open focused on the applied material).
@@ -254,7 +313,9 @@ Retiring or renaming a presets.ts key is **not** part of this: it touches
 - `constants/material-catalog/index.spec.ts` — mapping completeness + builder rules against the
   real presets.ts (mm + inch-mode variant checks); `shape.spec.ts` — output-shape snapshot on a
   3-key mocked preset set (stable across PM packages).
-- `stores/materialStore/index.spec.ts` — actions, migration, never-writes-`presets`.
+- `stores/materialStore/index.spec.ts` — actions, migration, never-writes-`presets`, resync on
+  every storage write, quota rollback, the web `storage` event.
+- `helpers/materials/validateMaterialLibrary.spec.ts` — one case per way a file can be malformed.
 - `helpers/materials/material-apply.spec.ts`, `helpers/api/material-catalog/*.spec.ts`
   (selectors, cache, utils, thickness), `useAppliedMaterial.spec.ts`,
   `MaterialCard.spec.tsx`, `MaterialDetail/PresetRow.spec.tsx`.
