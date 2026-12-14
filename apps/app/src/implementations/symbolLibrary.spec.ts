@@ -1,0 +1,215 @@
+/**
+ * The desktop symbol library (docs/prd/symbol.md §5.9) against a real temporary userData folder:
+ * the files and index.json on disk are what the behaviour is about, so fs is not faked. Electron's
+ * app path and the communicator are.
+ */
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+import { TabEvents } from '@core/app/constants/ipcEvents';
+
+let mockUserData = '';
+
+jest.mock('@electron/remote', () => ({ app: { getPath: () => mockUserData } }));
+
+const mockSend = jest.fn();
+const mockOn = jest.fn();
+
+jest.mock('@core/implementations/communicator', () => ({
+  on: (...args: any[]) => mockOn(...args),
+  send: (...args: any[]) => mockSend(...args),
+}));
+
+const mockRenameSymbolFile = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/library/symbolFile', () => ({
+  renameSymbolFile: (...args: any[]) => mockRenameSymbolFile(...args),
+}));
+
+const symbolFile = (id: string, name: string, thumbnail = `thumb-${id}`) =>
+  `<svg data-symbol-file-version="1"><metadata><thumbnail>${thumbnail}</thumbnail></metadata>` +
+  `<defs><symbol id="s" data-symbol-def="${id}" data-symbol-name="${name}" data-symbol-version="1"/></defs></svg>`;
+
+// the communicator listener is registered on import, so capture it before clearAllMocks runs
+import symbolLibrary from './symbolLibrary';
+
+const otherTabHandler = mockOn.mock.calls.find(([event]) => event === TabEvents.SymbolLibraryChanged)?.[1];
+
+const getDir = () => path.join(mockUserData, 'symbol-library');
+const readIndexFile = () => JSON.parse(fs.readFileSync(path.join(getDir(), 'index.json'), 'utf-8'));
+
+describe('desktop symbolLibrary', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockUserData = fs.mkdtempSync(path.join(os.tmpdir(), 'symbol-library-spec-'));
+    mockRenameSymbolFile.mockImplementation((content: string, name: string) =>
+      content.replace(/data-symbol-name="[^"]*"/, `data-symbol-name="${name}"`),
+    );
+  });
+
+  afterEach(() => {
+    fs.rmSync(mockUserData, { force: true, recursive: true });
+  });
+
+  test('creates the folder and lists nothing when it is empty', async () => {
+    expect(await symbolLibrary.list()).toEqual([]);
+    expect(fs.existsSync(getDir())).toBe(true);
+  });
+
+  test('put writes the symbol file and the index, then get and list read them back', async () => {
+    const content = symbolFile('id-1', 'Badge');
+
+    await symbolLibrary.put({ content, id: 'id-1', name: 'Badge', thumbnail: 'thumb-id-1' });
+
+    expect(fs.readFileSync(path.join(getDir(), 'id-1.bsym'), 'utf-8')).toBe(content);
+    expect(readIndexFile()).toEqual([{ file: 'id-1.bsym', id: 'id-1', name: 'Badge', updatedAt: expect.any(Number) }]);
+    expect(await symbolLibrary.get('id-1')).toBe(content);
+    expect(await symbolLibrary.get('missing')).toBeNull();
+    expect(await symbolLibrary.list()).toEqual([
+      { id: 'id-1', name: 'Badge', thumbnail: 'thumb-id-1', updatedAt: expect.any(Number) },
+    ]);
+  });
+
+  test('put replaces the entry of an existing id instead of adding another', async () => {
+    await symbolLibrary.put({ content: symbolFile('id-1', 'Old'), id: 'id-1', name: 'Old', thumbnail: '' });
+    await symbolLibrary.put({ content: symbolFile('id-1', 'New'), id: 'id-1', name: 'New', thumbnail: '' });
+
+    expect(await symbolLibrary.list()).toEqual([expect.objectContaining({ id: 'id-1', name: 'New' })]);
+  });
+
+  test('put turns an id into a file name the file system accepts', async () => {
+    await symbolLibrary.put({ content: symbolFile('a/b:c', 'Odd'), id: 'a/b:c', name: 'Odd', thumbnail: '' });
+
+    expect(fs.existsSync(path.join(getDir(), 'a_b_c.bsym'))).toBe(true);
+    expect(await symbolLibrary.get('a/b:c')).toBe(symbolFile('a/b:c', 'Odd'));
+  });
+
+  test('remove deletes the file and the entry; an unknown id does nothing', async () => {
+    await symbolLibrary.put({ content: symbolFile('id-1', 'A'), id: 'id-1', name: 'A', thumbnail: '' });
+    await symbolLibrary.put({ content: symbolFile('id-2', 'B'), id: 'id-2', name: 'B', thumbnail: '' });
+    mockSend.mockClear();
+
+    await symbolLibrary.remove('unknown');
+    expect(mockSend).not.toHaveBeenCalled();
+
+    await symbolLibrary.remove('id-1');
+
+    expect(fs.existsSync(path.join(getDir(), 'id-1.bsym'))).toBe(false);
+    expect((await symbolLibrary.list()).map(({ id }) => id)).toEqual(['id-2']);
+    expect(mockSend).toHaveBeenCalledWith(TabEvents.SymbolLibraryChanged, ['id-1']);
+  });
+
+  test('rename rewrites the file and the index under the same id', async () => {
+    await symbolLibrary.put({ content: symbolFile('id-1', 'Old'), id: 'id-1', name: 'Old', thumbnail: '' });
+
+    await symbolLibrary.rename('id-1', 'New');
+
+    expect(mockRenameSymbolFile).toHaveBeenCalledWith(symbolFile('id-1', 'Old'), 'New');
+    expect(await symbolLibrary.get('id-1')).toBe(symbolFile('id-1', 'New'));
+    expect(await symbolLibrary.list()).toEqual([expect.objectContaining({ id: 'id-1', name: 'New' })]);
+  });
+
+  test('rename of an id that is not in the library does nothing', async () => {
+    await symbolLibrary.rename('missing', 'New');
+
+    expect(mockRenameSymbolFile).not.toHaveBeenCalled();
+    expect(mockSend).not.toHaveBeenCalled();
+  });
+
+  describe('index rebuild', () => {
+    const writeSymbolFiles = () => {
+      fs.mkdirSync(getDir(), { recursive: true });
+      fs.writeFileSync(path.join(getDir(), 'one.bsym'), symbolFile('id-1', 'A &amp; B'));
+      fs.writeFileSync(path.join(getDir(), 'two.bsym'), symbolFile('id-2', 'Two'));
+      // not a symbol file, or a symbol file without an id: both skipped
+      fs.writeFileSync(path.join(getDir(), 'notes.txt'), symbolFile('id-3', 'Text'));
+      fs.writeFileSync(path.join(getDir(), 'broken.bsym'), '<svg/>');
+    };
+
+    const listSorted = async () => (await symbolLibrary.list()).sort((a, b) => a.id.localeCompare(b.id));
+
+    test('rebuilds from the files when index.json is missing', async () => {
+      writeSymbolFiles();
+
+      expect(await listSorted()).toEqual([
+        { id: 'id-1', name: 'A & B', thumbnail: 'thumb-id-1', updatedAt: expect.any(Number) },
+        { id: 'id-2', name: 'Two', thumbnail: 'thumb-id-2', updatedAt: expect.any(Number) },
+      ]);
+      expect(readIndexFile()).toHaveLength(2);
+    });
+
+    test('rebuilds when index.json is not valid JSON', async () => {
+      writeSymbolFiles();
+      fs.writeFileSync(path.join(getDir(), 'index.json'), '{not json');
+
+      expect((await listSorted()).map(({ id }) => id)).toEqual(['id-1', 'id-2']);
+      expect(readIndexFile()).toHaveLength(2);
+    });
+
+    test('rebuilds when index.json is not a list', async () => {
+      writeSymbolFiles();
+      fs.writeFileSync(path.join(getDir(), 'index.json'), JSON.stringify({ file: 'one.bsym' }));
+
+      expect((await listSorted()).map(({ id }) => id)).toEqual(['id-1', 'id-2']);
+    });
+
+    test('rebuilds when index.json names a file that no longer exists', async () => {
+      writeSymbolFiles();
+      fs.writeFileSync(
+        path.join(getDir(), 'index.json'),
+        JSON.stringify([{ file: 'gone.bsym', id: 'gone', name: 'Gone', updatedAt: 1 }]),
+      );
+
+      expect((await listSorted()).map(({ id }) => id)).toEqual(['id-1', 'id-2']);
+      expect(await symbolLibrary.get('gone')).toBeNull();
+    });
+
+    test('trusts a valid index.json without scanning the folder', async () => {
+      writeSymbolFiles();
+      fs.writeFileSync(
+        path.join(getDir(), 'index.json'),
+        JSON.stringify([{ file: 'two.bsym', id: 'id-2', name: 'Cached name', updatedAt: 5 }]),
+      );
+
+      expect(await symbolLibrary.list()).toEqual([
+        { id: 'id-2', name: 'Cached name', thumbnail: 'thumb-id-2', updatedAt: 5 },
+      ]);
+    });
+  });
+
+  describe('change notification', () => {
+    test('put notifies subscribers in this tab and the other tabs', async () => {
+      const onChange = jest.fn();
+      const unsubscribe = symbolLibrary.subscribe(onChange);
+
+      await symbolLibrary.put({ content: symbolFile('id-1', 'A'), id: 'id-1', name: 'A', thumbnail: '' });
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(mockSend).toHaveBeenCalledWith(TabEvents.SymbolLibraryChanged, ['id-1']);
+      unsubscribe();
+    });
+
+    test('a change broadcast from another tab notifies subscribers without broadcasting again', () => {
+      const onChange = jest.fn();
+      const unsubscribe = symbolLibrary.subscribe(onChange);
+
+      expect(otherTabHandler).toEqual(expect.any(Function));
+      otherTabHandler();
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(mockSend).not.toHaveBeenCalled();
+      unsubscribe();
+    });
+
+    test('unsubscribe stops the notifications', async () => {
+      const onChange = jest.fn();
+
+      symbolLibrary.subscribe(onChange)();
+      await symbolLibrary.put({ content: symbolFile('id-1', 'A'), id: 'id-1', name: 'A', thumbnail: '' });
+      otherTabHandler();
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  });
+});

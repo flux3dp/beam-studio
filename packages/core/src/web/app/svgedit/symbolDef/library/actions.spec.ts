@@ -1,4 +1,7 @@
 import JSZip from 'jszip';
+import { sprintf } from 'sprintf-js';
+
+import i18n from '@core/helpers/i18n';
 
 const mockList = jest.fn();
 const mockPut = jest.fn();
@@ -77,5 +80,89 @@ describe('test importSymbolSources', () => {
     expect(count).toBe(0);
     expect(mockPut).not.toHaveBeenCalled();
     expect(mockPopUp).toHaveBeenCalledTimes(1);
+  });
+
+  describe('import error reporting', () => {
+    test('lists damaged and unsupported files and still imports the rest', async () => {
+      const unsupported = makeFile('Future').replace('data-symbol-file-version="1"', 'data-symbol-file-version="2"');
+      const count = await importSymbolSources([
+        { data: toBuffer(makeFile('Good')), name: 'good.bsym' },
+        { data: toBuffer('<svg><unclosed'), name: 'damaged.bsym' },
+        { data: toBuffer(unsupported), name: 'future.bsym' },
+        { data: toBuffer('<svg xmlns="http://www.w3.org/2000/svg" />'), name: 'plain.bsym' },
+      ]);
+
+      expect(count).toBe(1);
+      expect(mockPut).toHaveBeenCalledTimes(1);
+      expect(mockPut).toHaveBeenCalledWith(expect.objectContaining({ id: 'mock-uuid-v4', name: 'Good' }));
+      expect(mockPopUp).toHaveBeenCalledWith({
+        message: sprintf(i18n.lang.symbol.import_failed, 1, 'damaged.bsym\nfuture.bsym\nplain.bsym'),
+      });
+      expect(mockOpenMessage).not.toHaveBeenCalled();
+    });
+
+    test('lists a zip that cannot be opened', async () => {
+      // a zip header with nothing valid after it
+      const data = new Uint8Array([0x50, 0x4b, 0x03, 0x04, 1, 2, 3]).buffer;
+      const count = await importSymbolSources([
+        { data, name: 'broken.zip' },
+        { data: toBuffer(makeFile('Good')), name: 'good.bsym' },
+      ]);
+
+      expect(count).toBe(1);
+      expect(mockPopUp).toHaveBeenCalledWith({ message: sprintf(i18n.lang.symbol.import_failed, 1, 'broken.zip') });
+    });
+
+    test('reports the failures with a count of zero when nothing could be imported', async () => {
+      const count = await importSymbolSources([{ data: toBuffer('nope'), name: 'bad.bsym' }]);
+
+      expect(count).toBe(0);
+      expect(mockPut).not.toHaveBeenCalled();
+      expect(mockPopUp).toHaveBeenCalledWith({ message: sprintf(i18n.lang.symbol.import_failed, 0, 'bad.bsym') });
+      expect(mockOpenMessage).not.toHaveBeenCalled();
+    });
+
+    test('says no symbols were found for a zip without symbol files', async () => {
+      const zip = new JSZip();
+
+      zip.file('readme.txt', 'ignored');
+      zip.folder('empty');
+
+      const count = await importSymbolSources([
+        { data: await zip.generateAsync({ type: 'arraybuffer' }), name: 'z.zip' },
+      ]);
+
+      expect(count).toBe(0);
+      expect(mockList).not.toHaveBeenCalled();
+      expect(mockPopUp).toHaveBeenCalledWith({ message: i18n.lang.symbol.import_none_found });
+    });
+
+    test('says no symbols were found for a folder without symbol files', async () => {
+      // the pickers pass a folder as its symbol files, so an empty folder arrives as no sources
+      const count = await importSymbolSources([]);
+
+      expect(count).toBe(0);
+      expect(mockPut).not.toHaveBeenCalled();
+      expect(mockPopUp).toHaveBeenCalledWith({ message: i18n.lang.symbol.import_none_found });
+    });
+
+    test('reports success with the count when every file imports', async () => {
+      await importSymbolSources([{ data: toBuffer(makeFile('One')), name: 'one.bsym' }]);
+
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockOpenMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ content: sprintf(i18n.lang.symbol.imported, 1) }),
+      );
+    });
+
+    test('suffixes names that collide within one import', async () => {
+      await importSymbolSources([
+        { data: toBuffer(makeFile('Logo')), name: 'a.bsym' },
+        { data: toBuffer(makeFile('Logo')), name: 'b.bsym' },
+        { data: toBuffer(makeFile('Logo')), name: 'c.bsym' },
+      ]);
+
+      expect(mockPut.mock.calls.map(([item]) => item.name)).toEqual(['Logo', 'Logo 2', 'Logo 3']);
+    });
   });
 });
