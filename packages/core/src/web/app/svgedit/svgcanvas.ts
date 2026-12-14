@@ -3152,9 +3152,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   this.alignSelectedElements = function (type, relativeTo) {
     const bboxes = [];
     let minx = Number.MAX_VALUE;
-    let maxx = Number.MIN_VALUE;
+    let maxx = Number.NEGATIVE_INFINITY;
     let miny = Number.MAX_VALUE;
-    let maxy = Number.MIN_VALUE;
+    let maxy = Number.NEGATIVE_INFINITY;
     let curwidth = Number.MIN_VALUE;
     let curheight = Number.MIN_VALUE;
 
