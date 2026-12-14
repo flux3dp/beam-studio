@@ -11,7 +11,7 @@ import {
 } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
-import type { Projection } from '@core/app/svgedit/rotary/geometry';
+import { diameterAt, type Projection } from '@core/app/svgedit/rotary/geometry';
 import { radians } from '@core/app/svgedit/rotary/ring';
 
 export type ChuckStock = Pick<Projection, 'diameter' | 'innerDiameter' | 'length' | 'right' | 'shape'>;
@@ -21,12 +21,12 @@ export const chuckDirection = (tilt?: number) => (tilt !== undefined && (tilt > 
 
 // The assembly is illustrative. Local +X runs from the motor to the free end.
 // Use the faceplate radius as the modelling unit, keeping contact points on the actual stock.
-export function createChuck({ diameter, innerDiameter, length, right, shape }: ChuckStock, inside: boolean) {
+export function createChuck(stock: ChuckStock, inside: boolean) {
+  const { diameter, innerDiameter, length, right, shape } = stock;
   const ring = shape === 'ring';
-  const sphere = shape === 'sphere';
   const radius = ring ? diameter * 0.86 : Math.max(right * 0.69, diameter * 0.34);
   const half = length / (2 * radius);
-  const tip = ring ? half * 0.94 : sphere ? half * 0.34 : Math.min(half * 0.38, 0.44);
+  const tip = ring ? half * 0.94 : Math.min(half * 0.38, 0.44);
   const gap = ring ? 1.27 : 0.27;
   const face = half + gap;
   const pivot = face + 1.82;
@@ -176,20 +176,17 @@ export function createChuck({ diameter, innerDiameter, length, right, shape }: C
     disc(jaw, edge, end - sleeve / 2, pin, sleeve, z, 28).name = 'ring-grip';
     disc(jaw, edge, end - 0.006, pin * 0.84, 0.016, z, 20);
   } else {
-    const slope = sphere ? 0 : (right - diameter) / (2 * length);
-    const contact = sphere ? Math.sqrt(half ** 2 - (half - tip) ** 2) : right / (2 * radius) - tip * slope;
-    const pad = new Group();
+    // The same straight jaws slide radially for all three shapes. The pads stay
+    // on the chuck side of the equator, so the widest contact is at either end.
+    const edgeX = length / 2;
+    const tipX = edgeX - tip * radius;
+    const z = Math.max(diameterAt(stock, edgeX), diameterAt(stock, tipX)) / (2 * radius);
+    const center = gap + tip / 2;
 
-    pad.position.set(end, 0, contact);
-    pad.rotation.y = sphere ? -Math.asin((half - tip) / half) : Math.atan(slope);
-    block(pad, rubber, -tip / 2, 0, 0.035, tip, 0.24, 0.07, 0.012);
-    block(pad, black, -tip / 2, 0, 0.135, tip + 0.008, 0.285, 0.14);
-    jaw.add(pad);
-
-    const z = right / (2 * radius);
-
-    block(jaw, black, 0.18, 0, z + 0.11, 0.245, 0.285, 0.19);
-    disc(jaw, steel, 0.307, 0.04, 0.014, z + 0.12, 12);
+    add(jaw, new BoxGeometry(tip, 0.24, 0.07), rubber, center, 0, z + 0.035).name = 'chuck-pad';
+    block(jaw, black, center, 0, z + 0.135, tip, 0.285, 0.14);
+    block(jaw, black, gap - 0.1, 0, z + 0.11, 0.2, 0.285, 0.19);
+    disc(jaw, steel, gap + 0.006, 0.04, 0.014, z + 0.12, 12);
   }
 
   for (let i = 0; i < 3; i++) {

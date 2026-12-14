@@ -1,6 +1,8 @@
 import { CylinderGeometry, Mesh, Vector3 } from 'three';
 
-import { chuckDirection, createChuck } from './chuck';
+import { diameterAt } from '@core/app/svgedit/rotary/geometry';
+
+import { chuckDirection, type ChuckStock, createChuck } from './chuck';
 
 // Jest runs in CommonJS. Only the visual edge fillets require the ESM Three add-on.
 jest.mock('three/examples/jsm/geometries/RoundedBoxGeometry.js', () => {
@@ -69,6 +71,46 @@ it.each([30, -30, 0, -0, undefined])('positions the three pins on the unused wal
     fixture.position(true, tilt);
     expect(stand.visible).toBe(false);
     expect(spindle.getWorldPosition(new Vector3()).y).toBeLessThan(-ring.length / 2);
+  } finally {
+    fixture.dispose();
+  }
+});
+
+it.each<ChuckStock>([
+  { diameter: 80, length: 120, right: 80, shape: 'cylinder' },
+  { diameter: 80, length: 120, right: 40, shape: 'cone' },
+  { diameter: 40, length: 120, right: 80, shape: 'cone' },
+  { diameter: 80, length: 80, right: 80, shape: 'sphere' },
+])('keeps three straight pads in contact with the $shape ($diameter to $right mm)', (stock) => {
+  const fixture = createChuck(stock, false);
+
+  try {
+    fixture.position(false, undefined);
+
+    const pads = fixture.root.getObjectsByProperty('name', 'chuck-pad');
+
+    expect(pads).toHaveLength(3);
+
+    for (const angle of [0, Math.PI / 3]) {
+      fixture.spin(angle);
+      for (const pad of pads) {
+        if (!(pad instanceof Mesh)) throw new Error('Missing jaw pad');
+
+        pad.geometry.computeBoundingBox();
+
+        const { max, min } = pad.geometry.boundingBox!;
+        const base = pad.localToWorld(new Vector3(min.x, 0, min.z));
+        const tip = pad.localToWorld(new Vector3(max.x, 0, min.z));
+        const clearance = (p: Vector3) => Math.hypot(p.y, p.z) - diameterAt(stock, p.x) / 2;
+
+        expect(base.x).toBeCloseTo(stock.length / 2, 5);
+        expect(tip.x).toBeLessThan(base.x);
+        expect(tip.x).toBeGreaterThan(0);
+        expect(tip.y).toBeCloseTo(base.y, 5);
+        expect(tip.z).toBeCloseTo(base.z, 5);
+        expect(Math.min(clearance(base), clearance(tip))).toBeCloseTo(0, 5);
+      }
+    }
   } finally {
     fixture.dispose();
   }
