@@ -87,9 +87,7 @@ const AddPresetFromLayerModal = ({
 
     addPreset(targetId, preset);
 
-    // The layer chip now references the new preset — on the layers that carry its values.
-    // A selected layer that differs is not this preset: naming it after it would have the
-    // next machine change write the preset's values over its own.
+    // Only the layers that carry these values are the new preset
     useLayerStore.getState().selectedLayers.forEach((layerName) => {
       const layer = layerManager.getLayerElementByName(layerName);
 

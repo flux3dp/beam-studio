@@ -64,10 +64,8 @@ const TW_SHOP = 'https://tw-shop.flux3dp.com';
 
 /* eslint-disable perfectionist/sort-objects */
 export const materialDefs: BundledMaterialDef[] = [
-  // PM lists plywood as its own material (wood_plywood, beamo II only) next to a generic
-  // wood. They are the same sheets — beamo II's values were re-measured under the plywood
-  // keys while the other machines kept the wood_* ones, and no machine has both — so they
-  // are ONE material here, shown as Plywood.
+  // Also holds PM's wood_plywood (beamo II only): the two key families cover disjoint
+  // machines, so they are one material, shown as Plywood
   {
     id: 'wood',
     nameKey: 'wood_plywood',

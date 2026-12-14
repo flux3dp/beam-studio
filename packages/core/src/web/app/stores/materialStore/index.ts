@@ -68,8 +68,7 @@ export const useMaterialStore = create(
       deleteMaterial: (materialId) => {
         const { favorites, recents, userMaterials, userPresets, userVariants } = get();
 
-        // Each storage write reloads the whole store from storage (the cross-tab subscriber
-        // below), so a key must be written before the state that depends on it is read back
+        // Written first: every storage write reloads this store from storage
         setStorage(
           'material-favorites',
           favorites.filter((id) => id !== materialId),

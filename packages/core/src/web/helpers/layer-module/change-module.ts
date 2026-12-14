@@ -100,8 +100,7 @@ export const changeLayersModule = async (
 
     writeDataLayer(layer, 'module', newValue, { batchCmd });
 
-    // New mode: the layer's material ref decides, not the legacy list (it knows neither the
-    // browser-only presets nor the user's edits to a catalog preset)
+    // New mode: the legacy list knows neither browser-only presets nor edited catalog ones
     const hasPreset = isBrowserActive ? refreshLayerMaterialPreset(layer, { batchCmd }) : Boolean(newPreset);
 
     if (newValue === LayerModule.UV_PRINT) writeDataLayer(layer, 'repeat', 0, { batchCmd });

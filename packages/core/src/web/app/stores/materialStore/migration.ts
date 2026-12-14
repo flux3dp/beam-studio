@@ -40,8 +40,7 @@ export const convertLegacyPresets = (legacy: Preset[] | undefined): LegacyConver
       id: generateUserId(),
       name: name ?? key ?? 'preset',
       origin: 'user',
-      // As the legacy list did: a printing preset belongs to its module, any other preset is
-      // offered on every module (its `module` only records where it was saved from)
+      // As in the legacy list, only a printing preset is tied to its module
       settings: { '*': { [module !== undefined && printingModules.has(module) ? module : '*']: values } },
     });
 

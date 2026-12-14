@@ -121,12 +121,9 @@ export const stageMaterialPreset = (
 
 /**
  * Resolve an applied material/preset from stored refs. Order: presetId (authoritative)
- * → configName as a catalog key (files authored in old mode, or a catalog id that is gone)
- * → configName as a user preset name, only for a layer that never had a presetId (legacy
- * user presets stored their name). Null = Manual.
- *
- * A presetId that no longer resolves is a deleted preset: its name is not a reference, and
- * matching it would hand the layer to a same-named preset of another material.
+ * → configName as a catalog key → configName as a user preset name, only without a presetId
+ * (legacy files): a presetId that no longer resolves is a deleted preset, and its name could
+ * match a preset of another material. Null = Manual.
  */
 export const resolveMaterialRef = ({
   configName,
@@ -157,8 +154,7 @@ export const resolveMaterialRef = ({
 
   if (!configName || configName.trim() === '') return null;
 
-  // Catalog presets by key: the preset that IS the key first, so a copy sharing it as its
-  // legacyKey (US shop materials) never wins over its source
+  // The preset whose id is the key first: a copy carries it as legacyKey too
   const byKey = materialCatalogCache.findPresetById(configName);
 
   if (byKey) return byKey;
@@ -194,10 +190,8 @@ export const getLayerMaterialPresetValues = (layer: Element): null | PresetValue
 };
 
 /**
- * The member of a preset's per-DPI group (groupId links the flat siblings, e.g.
- * wood_engraving ↔ wood_engraving_high) to use at a layer DPI on this machine: the one
- * declaring that dpi, else the 250 DPI base — a DPI nobody curates (125) uses the base
- * values, as the legacy dpiOverrides did — else whatever resolves. Null when nothing does.
+ * The member of a preset's per-DPI group (flat siblings sharing a groupId) for a layer DPI:
+ * the one declaring it, else the 250 DPI base (as the legacy dpiOverrides did), else any.
  */
 const pickDpiGroupMember = (
   { material, preset }: { material: Material; preset: MaterialPreset },
@@ -218,11 +212,8 @@ const pickDpiGroupMember = (
 };
 
 /**
- * When the layer DPI changes and its applied preset belongs to a per-DPI group, switch to
- * the member for the new dpi: rewrite the refs and surgically apply only the parameter
- * keys where it differs from the current preset — manual tweaks on keys the family agrees
- * on survive, mirroring the legacy dpiOverrides surgery. No-op without a group or when the
- * layer is already on that member.
+ * On a layer DPI change, switch to the per-DPI group member for the new dpi and write only
+ * the keys where it differs from the current one, so manual tweaks on the others survive.
  */
 export const switchPresetDpiGroup = (
   layer: Element,
@@ -251,8 +242,7 @@ export const switchPresetDpiGroup = (
 
   writeDataLayer(layer, 'presetId', target.preset.id, opts);
 
-  // configName compat shadow, mirroring applyPreset's isDefault ? key : name. A hand-edited
-  // layer keeps its marker: the switch only touched the keys the two members disagree on.
+  // configName compat shadow; a hand-edited layer keeps its marker
   if (getData(layer, 'configName') !== CUSTOM_PRESET_CONSTANT) {
     writeDataLayer(layer, 'configName', target.preset.legacyKey ?? getPresetDisplayName(target.preset), opts);
   }
@@ -261,13 +251,9 @@ export const switchPresetDpiGroup = (
 };
 
 /**
- * Bring one layer's applied material preset in line with its machine and module, after
- * either changed: apply the values of its per-DPI group member for the new context, or turn
- * the layer Manual (raw parameters kept) when the preset has none there.
- *
- * A layer whose parameters were edited by hand (the ConfigPanel blocks mark it with
- * configName = CUSTOM_PRESET_CONSTANT) keeps them and becomes Manual too, as in legacy mode:
- * values tuned for the previous context must not read as this material's preset.
+ * Re-apply a layer's material preset after its machine or module changed. The layer turns
+ * Manual, keeping its parameters, when the preset has no values there or when it was edited
+ * by hand (configName = CUSTOM_PRESET_CONSTANT), as in legacy mode.
  *
  * @returns whether the layer still has a preset applied
  */
@@ -276,7 +262,6 @@ export const refreshLayerMaterialPreset = (layer: Element, opts: { batchCmd?: IB
   const ref = isHandEdited ? null : resolveLayerMaterialRef(layer);
   const module = (getData(layer, 'module') as LayerModuleType) ?? LayerModule.LASER_UNIVERSAL;
   const model = getPresetModel(useDocumentStore.getState().workarea);
-  // The member for the layer's DPI (wood_engraving_high scopes only to HEXA RF; fbb2 has just the base)
   const member = ref && pickDpiGroupMember(ref, getData(layer, 'dpi'), model, module);
 
   if (!member) {
@@ -287,7 +272,7 @@ export const refreshLayerMaterialPreset = (layer: Element, opts: { batchCmd?: IB
     return false;
   }
 
-  // Unlike an explicit Apply, a context change respects the layer's current DPI: no dpi write
+  // No dpi write: a context change keeps the layer's DPI
   applyPreset(layer, toLegacyPreset(member.preset, member.values, module), { ...opts, applyName: false });
 
   if (member.preset.id !== ref.preset.id) {

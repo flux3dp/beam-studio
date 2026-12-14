@@ -5,9 +5,8 @@ import type { ConfigKey } from '@core/interfaces/ILayerConfig';
 import type { PresetValues } from '@core/interfaces/IMaterial';
 
 /**
- * Snapshot of the live parameters for the current module. With several layers selected the
- * config store holds the current layer's value for a parameter they disagree on, so the
- * preset is always complete.
+ * Live parameters for the current module. For a parameter the selected layers disagree on,
+ * the config store holds the current layer's value.
  */
 export const captureLayerValues = (module: LayerModuleType): PresetValues => {
   const state = useConfigPanelStore.getState().getState();
@@ -22,7 +21,7 @@ export const captureLayerValues = (module: LayerModuleType): PresetValues => {
   return values;
 };
 
-/** Whether a layer already carries exactly these values, i.e. the preset made from them describes it */
+/** Whether a layer carries exactly these values */
 export const doesLayerMatchValues = (layer: Element, module: LayerModuleType, values: PresetValues): boolean =>
   getData(layer, 'module') === module &&
   Object.entries(values).every(([key, value]) => getData(layer, key as ConfigKey, true) === value);

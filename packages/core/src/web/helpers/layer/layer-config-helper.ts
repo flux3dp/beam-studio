@@ -936,9 +936,7 @@ export const applyPreset = (
       batchCmd,
     });
 
-    // A newly named preset replaces whatever the Material Browser had applied: its refs are
-    // read before configName, so stale ones would bring the old preset back. The browser's
-    // own apply writes its refs after this call.
+    // Stale Material Browser refs would win over the new name (the browser writes its own afterwards)
     for (const key of ['materialId', 'presetId'] as const) {
       if (getData(layer, key)) writeDataLayer(layer, key, undefined, { batchCmd });
     }

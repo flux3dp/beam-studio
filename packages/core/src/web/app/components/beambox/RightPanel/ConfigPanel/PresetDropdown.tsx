@@ -110,7 +110,7 @@ const PresetDropdown = ({ UIType }: PresetDropdownProps): React.JSX.Element => {
 
     const changedKeys = getConfigKeys(module.value);
     const defaultConfig = getDefaultConfig();
-    // The Material Browser refs go with the preset they named (applyPreset does the same on the layer)
+    // Material Browser refs are dropped, as applyPreset does on the layer
     const payload: Record<string, boolean | number | string | undefined> = {
       configName: value,
       materialId: undefined,
