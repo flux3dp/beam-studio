@@ -126,7 +126,7 @@ Regression contract for everything this branch touched outside `MaterialBrowser/
 - `helpers/presets/preset-tutorial.ts` — the preset-applied tutorial hook fires from both apply paths.
 
 **`app/constants/presets.ts`** — value and scope edits only.
-- `preset-helper.ts` → `getPresetsList` — every key is still labelled by the ILang dropdown blocks; never delete or rename a key (`canvas_fabric_printing` was restored for this reason). Browser-only keys go in `material-catalog/presets.ts`, and `material-catalog/index.spec.ts` asserts the two key sets are disjoint.
+- `preset-helper.ts` → `getPresetsList` — every key is still labelled through `constants/presetNames.ts` (`presetNames.spec.ts` enforces it); never delete or rename a key (`canvas_fabric_printing` was restored for this reason). Browser-only keys and model scopes go in `material-catalog/presets.ts`; a key may sit in both tables for different models (`wood_solid_*`, `acrylic_film_*`: beamo II in `presets.ts`, the other machines browser-only), the builder merges them per model with `presets.ts` winning, and `material-catalog/index.spec.ts` asserts no model scope is defined twice.
 - `apps/web/cypress/e2e/right-panel/laser-panel.spec.ts` — the legacy dropdown preset count per model.
 
 **`app/constants/storageConstants.ts`, `interfaces/IStorage.d.ts`** — three keys added.

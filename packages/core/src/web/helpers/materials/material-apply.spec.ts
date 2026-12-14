@@ -23,6 +23,7 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
 
 jest.mock('@core/helpers/presets/preset-helper', () => ({
   getPresetModel: (model: string) => model,
+  getPresetName: (key: string) => key,
 }));
 
 const mockCheckTutorial = jest.fn();

@@ -5,6 +5,10 @@ import type { PresetTable } from '@core/app/constants/presets';
  * Presets that exist only in the Material Browser. presets.ts is what the legacy
  * laser-config dropdown lists, so keys introduced for the browser go here and never
  * reach legacy mode. Same shape and PM CSV workflow as presets.ts.
+ *
+ * A key may also exist in presets.ts for other models (wood_solid_*, acrylic_film_* carry
+ * fbm2 there): the tables merge per model and presets.ts wins, so a model scope lives in
+ * exactly one of the two (enforced by index.spec.ts).
  */
 /* eslint-disable perfectionist/sort-objects */
 export const materialBrowserPresets: PresetTable = {
@@ -22,7 +26,6 @@ export const materialBrowserPresets: PresetTable = {
     fbb1p: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 15 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 15 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 45, speed: 7 } },
-    fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 45, speed: 7 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 7 } },
     fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 5 } },
     fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 65, speed: 8 } },
@@ -37,7 +40,6 @@ export const materialBrowserPresets: PresetTable = {
     fbb1p: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 5 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 5 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 80, speed: 5 } },
-    fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 80, speed: 5 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 4 } },
     fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 4 } },
     fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 6 } },
@@ -52,7 +54,6 @@ export const materialBrowserPresets: PresetTable = {
     fbb1p: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 500 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 500 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 300 } },
-    fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 300 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 300 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {
@@ -86,7 +87,6 @@ export const materialBrowserPresets: PresetTable = {
     fbb1p: { [LayerModule.LASER_UNIVERSAL]: { power: 55, speed: 7 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 55, speed: 10 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 55, speed: 4 } },
-    fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 75, speed: 7 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 40, speed: 6 } },
     fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 6 } },
     fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 9 } },
@@ -97,7 +97,6 @@ export const materialBrowserPresets: PresetTable = {
     fbb1p: { [LayerModule.LASER_UNIVERSAL]: { power: 55, speed: 4 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 59, speed: 3 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 55, repeat: 2, speed: 5 } },
-    fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 85, speed: 3 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 55, speed: 3 } },
     fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 3 } },
     fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 4 } },
@@ -108,7 +107,6 @@ export const materialBrowserPresets: PresetTable = {
     fbb1p: { [LayerModule.LASER_UNIVERSAL]: { power: 15, speed: 150 } },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 13, speed: 500 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 25, speed: 150 } },
-    fbm2: { [LayerModule.LASER_UNIVERSAL]: { power: 15, speed: 300 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 15, speed: 300 } },
     fhx2rf_30: {
       [LayerModule.LASER_UNIVERSAL]: {

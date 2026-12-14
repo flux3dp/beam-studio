@@ -12,7 +12,11 @@ Locations:
 - Parameter source of truth: `packages/core/src/web/app/constants/presets.ts` (keys the legacy
   dropdown lists) + `constants/material-catalog/presets.ts` (`materialBrowserPresets`, keys that
   exist only in the browser — never shown in legacy mode). The builder merges both
-  (`bundledPresets`).
+  (`bundledPresets`) per model scope, and presets.ts wins: a key may sit in both tables for
+  different models (`wood_solid_*` / `acrylic_film_*` carry beamo II in presets.ts and the other
+  machines in the browser-only table), but one `[key][model]` scope lives in exactly one of them
+  (`index.spec.ts` enforces it). When main gains a key the browser table already has, delete the
+  overlapping model scopes from the browser table — never let it shadow presets.ts.
 - User data store: `packages/core/src/web/app/stores/materialStore/`
 - Apply pipeline: `packages/core/src/web/helpers/materials/`
 - Catalog cache + selectors: `packages/core/src/web/helpers/api/material-catalog/`
@@ -84,7 +88,10 @@ access (memoized per unit). Parameter values are **never duplicated** in mapping
 - `constants.ts` — `MATERIAL_CATEGORIES`, `CATEGORY_COLORS`, `MY_MATERIALS_ID`
   (`'user_bucket'`), `RECENTS_LIMIT`.
 - Names resolve through i18n: `beambox.material_browser.catalog.materials.<nameKey>` and
-  `catalog.presets.<nameKey>` (`cutting`, `engraving`, `printing`, `marking`, …). Add new
+  `catalog.presets.<nameKey>` (`cutting`, `engraving`, `printing`, `marking`, …), falling back to
+  the legacy dropdown's `laser_panel.dropdown.materials` / `.presets` for the same key. Materials
+  that arrived with a legacy-only package (Promark UV, K9 crystal) are named by that fallback and
+  have no catalog entry or photo of their own. Add new
   keys to `en.ts` and `zh-tw.ts` during development; other langs before PR.
 - Regions: CSV "TW+US" = omit `regions` (global — keeps EU/JP visible, deliberate);
   US-only = `['us']`; TW-only = `['tw']`. `getMaterialRegion()` maps the user's region;
@@ -226,7 +233,7 @@ dpi_high/detailed/ultra_power, region, status, source, image_filename`) plus an
 5. Check the CSV `image_filename` column for `MISSING`, and bundle any new photos.
 
 Retiring or renaming a presets.ts key is **not** part of this: it touches
-`legacyKeyAliases`, the ILang dropdown blocks, and all 23 lang files.
+`legacyKeyAliases`, `constants/presetNames.ts`, and saved files that reference the key.
 
 ## Tests
 

@@ -117,6 +117,13 @@ exports[`bundled catalog shape for a fixed preset set 1`] = `
         },
       },
     ],
+    "variants": [
+      {
+        "id": "canvas-0.8mm",
+        "thicknessNum": 0.8,
+        "thicknessUnit": "mm",
+      },
+    ],
   },
 ]
 `;

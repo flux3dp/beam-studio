@@ -222,6 +222,16 @@ export const materialDefs: BundledMaterialDef[] = [
     category: 'leather',
     variants: [{ id: 'faux-leather-3mm', thicknessMm: 3, thicknessInch: [1, 8] }],
   },
+  // Promark UV leathers: named by the legacy dropdown's material names (no catalog entry of their own)
+  { id: 'pu-leather', nameKey: 'pu_leather', category: 'leather' },
+  { id: 'natural-leather', nameKey: 'natural_leather', category: 'leather' },
+  { id: 'dark-brown-leather', nameKey: 'dark_brown_leather', category: 'leather' },
+  {
+    id: 'light-brown-leather',
+    nameKey: 'light_brown_leather',
+    category: 'leather',
+    variants: [{ id: 'light-brown-leather-1mm', thicknessMm: 1, thicknessInch: [1, 32] }],
+  },
   // Fabric-like (no dedicated category; PRD fixed set → other)
   {
     id: 'fabric',
@@ -240,7 +250,19 @@ export const materialDefs: BundledMaterialDef[] = [
     category: 'other',
     variants: [{ id: 'denim-1mm', thicknessMm: 1, thicknessInch: [1, 32] }],
   },
-  { id: 'canvas', nameKey: 'canvas', image: 'fabric_canvas', category: 'other' },
+  {
+    id: 'canvas',
+    nameKey: 'canvas',
+    image: 'fabric_canvas',
+    category: 'other',
+    variants: [{ id: 'canvas-0.8mm', thicknessMm: 0.8, thicknessInch: [1, 32] }],
+  },
+  {
+    id: 'nonwoven-fabric',
+    nameKey: 'nonwoven_fabric',
+    category: 'other',
+    variants: [{ id: 'nonwoven-fabric-3mm', thicknessMm: 3, thicknessInch: [1, 8] }],
+  },
   { id: 'felt', nameKey: 'felt', image: 'fabric_felt', category: 'other' },
   { id: 'eva-foam', nameKey: 'eva_foam', image: 'foam_eva', category: 'other' },
   // Paper
@@ -258,11 +280,17 @@ export const materialDefs: BundledMaterialDef[] = [
     image: 'rubber',
     category: 'other',
     shopLinks: { tw: `${TW_SHOP}/products/%E7%84%A1%E6%AF%92%E7%84%A1%E8%87%AD%E5%8D%B0%E7%AB%A0%E5%A2%8A` },
+    variants: [{ id: 'rubber-2mm', thicknessMm: 2, thicknessInch: [1, 16] }],
   },
+  { id: 'silicone', nameKey: 'silicone', category: 'other' },
+  { id: 'k9-crystal', nameKey: 'k9_crystal', category: 'other' },
   { id: 'ceramic-tile', nameKey: 'ceramic_tile', image: 'ceramic', category: 'other', regions: ['tw'] },
   // Metal
   { id: 'metal', nameKey: 'metal', image: 'metal_general', category: 'metal' },
   { id: 'stainless-steel', nameKey: 'stainless_steel', image: 'metal_stainless', category: 'metal' },
+  { id: 'stainless-steel-304', nameKey: 'stainless_steel_304', image: 'metal_stainless', category: 'metal' },
+  { id: 'stainless-steel-430', nameKey: 'stainless_steel_430', image: 'metal_stainless', category: 'metal' },
+  { id: 'galvanized-steel', nameKey: 'galvanized_steel', category: 'metal' },
   { id: 'aluminum', nameKey: 'aluminum', image: 'metal_aluminum', category: 'metal' },
   { id: 'gold', nameKey: 'gold', image: 'metal_gold', category: 'metal' },
   { id: 'brass', nameKey: 'brass', image: 'metal_brass', category: 'metal' },
@@ -274,6 +302,9 @@ export const materialDefs: BundledMaterialDef[] = [
   { id: 'white-abs', nameKey: 'white_abs', image: 'plastic_abs', category: 'plastic' },
   { id: 'black-abs', nameKey: 'black_abs', image: 'plastic_abs', category: 'plastic' },
   { id: 'pc', nameKey: 'pc', image: 'plastic_pc', category: 'plastic' },
+  { id: 'pla', nameKey: 'pla', category: 'plastic' },
+  { id: 'pvc', nameKey: 'pvc', category: 'plastic' },
+  { id: 'nylon', nameKey: 'nylon', category: 'plastic' },
 ];
 
 /**
@@ -289,6 +320,10 @@ export const presetMappings: Record<string, PresetMapping> = {
   wood_10mm_cutting: { materialId: 'wood', variantId: 'wood-10mm', nameKey: 'cutting' },
   wood_engraving: { materialId: 'wood', nameKey: 'engraving' },
   wood_printing: { materialId: 'wood', nameKey: 'printing' },
+  // beamo II splits wood into plywood / solid wood; the catalog's "wood" is the plywood sheet
+  wood_plywood_3mm_cutting: { materialId: 'wood', variantId: 'wood-3mm', nameKey: 'cutting' },
+  wood_plywood_5mm_cutting: { materialId: 'wood', variantId: 'wood-5mm', nameKey: 'cutting' },
+  wood_plywood_engraving: { materialId: 'wood', nameKey: 'engraving' },
   mdf_3mm_cutting: { materialId: 'mdf', variantId: 'mdf-3mm', nameKey: 'cutting' },
   mdf_5mm_cutting: { materialId: 'mdf', variantId: 'mdf-5mm', nameKey: 'cutting' },
   mdf_7mm_cutting: { materialId: 'mdf', variantId: 'mdf-7mm', nameKey: 'cutting' },
@@ -354,6 +389,15 @@ export const presetMappings: Record<string, PresetMapping> = {
   gloss_leather_printing: { materialId: 'gloss-leather', nameKey: 'printing' },
   leather_faux_3mm_cutting: { materialId: 'faux-leather', variantId: 'faux-leather-3mm', nameKey: 'cutting' },
   leather_faux_engraving: { materialId: 'faux-leather', nameKey: 'engraving' },
+  pu_leather_engraving: { materialId: 'pu-leather', nameKey: 'engraving' },
+  natural_leather_engraving: { materialId: 'natural-leather', nameKey: 'engraving' },
+  dark_brown_leather_engraving: { materialId: 'dark-brown-leather', nameKey: 'engraving' },
+  light_brown_leather_engraving: { materialId: 'light-brown-leather', nameKey: 'engraving' },
+  light_brown_leather_1mm_cutting: {
+    materialId: 'light-brown-leather',
+    variantId: 'light-brown-leather-1mm',
+    nameKey: 'cutting',
+  },
   // Fabric-like
   fabric_3mm_cutting: { materialId: 'fabric', variantId: 'fabric-3mm', nameKey: 'cutting' },
   fabric_5mm_cutting: { materialId: 'fabric', variantId: 'fabric-5mm', nameKey: 'cutting' },
@@ -362,6 +406,10 @@ export const presetMappings: Record<string, PresetMapping> = {
   denim_1mm_cutting: { materialId: 'denim', variantId: 'denim-1mm', nameKey: 'cutting' },
   canvas_fabric_printing: { materialId: 'canvas', nameKey: 'printing_fabric' },
   canvas_printing: { materialId: 'canvas', nameKey: 'printing' },
+  canvas_engraving: { materialId: 'canvas', nameKey: 'engraving' },
+  canvas_0_8mm_cutting: { materialId: 'canvas', variantId: 'canvas-0.8mm', nameKey: 'cutting' },
+  nonwoven_fabric_engraving: { materialId: 'nonwoven-fabric', nameKey: 'engraving' },
+  nonwoven_fabric_3mm_cutting: { materialId: 'nonwoven-fabric', variantId: 'nonwoven-fabric-3mm', nameKey: 'cutting' },
   // Paper
   sticker_kiss_cut: { materialId: 'sticker', nameKey: 'kiss_cut' },
   sticker_printing: { materialId: 'sticker', nameKey: 'printing' },
@@ -374,6 +422,12 @@ export const presetMappings: Record<string, PresetMapping> = {
   stone: { materialId: 'stone', nameKey: 'marking' },
   flat_stone_printing: { materialId: 'stone', nameKey: 'printing' },
   rubber_bw_engraving: { materialId: 'rubber', nameKey: 'engraving' },
+  rubber_2mm_cutting: { materialId: 'rubber', variantId: 'rubber-2mm', nameKey: 'cutting' },
+  silicone_engraving: { materialId: 'silicone', nameKey: 'engraving' },
+  // Inner engraving (Promark UV): preset names come from the legacy dropdown's preset names
+  k9_crystal_contour_dot: { materialId: 'k9-crystal', nameKey: 'contour_dotting' },
+  k9_crystal_contour_line: { materialId: 'k9-crystal', nameKey: 'contour_lines' },
+  k9_crystal_solid_dot: { materialId: 'k9-crystal', nameKey: 'thick_contour_dotting' },
   // Metal
   metal_bw_engraving: { materialId: 'metal', nameKey: 'engraving' },
   steel_engraving_spray_engraving: { materialId: 'metal', nameKey: 'engraving_spray' },
@@ -383,6 +437,12 @@ export const presetMappings: Record<string, PresetMapping> = {
   stainless_steel_light: { materialId: 'stainless-steel', nameKey: 'marking_light' },
   stainless_steel_dark: { materialId: 'stainless-steel', nameKey: 'marking_dark' },
   stainless_steel_printing: { materialId: 'stainless-steel', nameKey: 'printing' },
+  stainless_steel_304_light: { materialId: 'stainless-steel-304', nameKey: 'marking_light' },
+  stainless_steel_304_dark: { materialId: 'stainless-steel-304', nameKey: 'marking_dark' },
+  stainless_steel_430_light: { materialId: 'stainless-steel-430', nameKey: 'marking_light' },
+  stainless_steel_430_dark: { materialId: 'stainless-steel-430', nameKey: 'marking_dark' },
+  galvanized_steel_light: { materialId: 'galvanized-steel', nameKey: 'marking_light' },
+  galvanized_steel_dark: { materialId: 'galvanized-steel', nameKey: 'marking_dark' },
   aluminum_engraving: { materialId: 'aluminum', nameKey: 'engraving_fiber' },
   aluminum_light: { materialId: 'aluminum', nameKey: 'marking_light' },
   gold_engraving: { materialId: 'gold', nameKey: 'engraving_fiber' },
@@ -395,9 +455,15 @@ export const presetMappings: Record<string, PresetMapping> = {
   silver_engraving: { materialId: 'silver', nameKey: 'engraving_fiber' },
   iron_engraving: { materialId: 'iron', nameKey: 'engraving_fiber' },
   copper: { materialId: 'copper', nameKey: 'marking' },
+  copper_light: { materialId: 'copper', nameKey: 'marking_light' },
+  copper_dark: { materialId: 'copper', nameKey: 'marking_dark' },
   // Plastic
   white_abs: { materialId: 'white-abs', nameKey: 'marking' },
   black_abs: { materialId: 'black-abs', nameKey: 'marking' },
   pc_printing: { materialId: 'pc', nameKey: 'printing' },
+  pla_engraving: { materialId: 'pla', nameKey: 'engraving' },
+  pvc_light: { materialId: 'pvc', nameKey: 'marking_light' },
+  pvc_dark: { materialId: 'pvc', nameKey: 'marking_dark' },
+  nylon_engraving: { materialId: 'nylon', nameKey: 'engraving' },
 };
 /* eslint-enable perfectionist/sort-objects */

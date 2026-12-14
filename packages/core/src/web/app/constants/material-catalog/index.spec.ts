@@ -18,10 +18,21 @@ describe('material-catalog mapping', () => {
     expect(mappedKeys).toEqual(presetKeys);
   });
 
-  test('browser-only presets never shadow a legacy key', () => {
-    const legacyKeys = new Set(Object.keys(defaultPresets));
+  test('browser-only presets never shadow a legacy model scope', () => {
+    const shadowed = Object.entries(materialBrowserPresets).flatMap(([key, models]) =>
+      Object.keys(models!)
+        .filter((model) => defaultPresets[key]?.[model as keyof (typeof defaultPresets)[string]])
+        .map((model) => `${key}.${model}`),
+    );
 
-    expect(Object.keys(materialBrowserPresets).filter((key) => legacyKeys.has(key))).toEqual([]);
+    expect(shadowed).toEqual([]);
+  });
+
+  test('a key in both tables keeps the legacy values and gains the browser-only models', () => {
+    const merged = bundledPresets.wood_solid_3mm_cutting;
+
+    expect(merged.fbm2).toBe(defaultPresets.wood_solid_3mm_cutting.fbm2);
+    expect(merged.fbb2).toBe(materialBrowserPresets.wood_solid_3mm_cutting.fbb2);
   });
 
   test('every mapping targets an existing material, and variant refs its variants', () => {

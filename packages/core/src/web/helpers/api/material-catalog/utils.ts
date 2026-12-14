@@ -1,9 +1,11 @@
 import { type LayerModuleType, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { presetNames } from '@core/app/constants/presetNames';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { getStorage } from '@core/app/stores/storageStore';
 import i18n from '@core/helpers/i18n';
 import { getLocaleLookupKeys } from '@core/helpers/locale-codes';
 import localeHelper from '@core/helpers/locale-helper';
+import { getPresetName } from '@core/helpers/presets/preset-helper';
 import type { PresetModel } from '@core/interfaces/ILayerConfig';
 import type {
   LocalizedString,
@@ -116,7 +118,10 @@ export const resolveLocalizedString = (value: LocalizedString | undefined): stri
 
 export const getMaterialDisplayName = (material: Material): string => {
   if (material.nameKey) {
-    const translated = i18n.lang.beambox.material_browser.catalog.materials[material.nameKey];
+    // Materials that came with the legacy dropdown only (Promark UV) are named there, in every language
+    const translated =
+      i18n.lang.beambox.material_browser.catalog.materials[material.nameKey] ??
+      (i18n.lang.beambox.right_panel.laser_panel.dropdown.materials as Record<string, string>)[material.nameKey];
 
     if (translated) return translated;
   }
@@ -126,7 +131,9 @@ export const getMaterialDisplayName = (material: Material): string => {
 
 export const getPresetDisplayName = (preset: MaterialPreset): string => {
   if (preset.nameKey) {
-    const translated = i18n.lang.beambox.material_browser.catalog.presets[preset.nameKey];
+    const translated =
+      i18n.lang.beambox.material_browser.catalog.presets[preset.nameKey] ??
+      (i18n.lang.beambox.right_panel.laser_panel.dropdown.presets as Record<string, string>)[preset.nameKey];
 
     if (translated) return translated;
   }
@@ -137,12 +144,8 @@ export const getPresetDisplayName = (preset: MaterialPreset): string => {
 
   // Bundled presets before the material_browser translations exist: reuse the legacy
   // dropdown names, which are complete in all 23 languages.
-  if (preset.legacyKey) {
-    const unit: 'inches' | 'mm' = getStorage('default-units') === 'inches' ? 'inches' : 'mm';
-    const dropdown = i18n.lang.beambox.right_panel.laser_panel.dropdown[unit] as Record<string, string>;
-    const legacyName = dropdown[preset.legacyKey];
-
-    if (legacyName) return legacyName;
+  if (preset.legacyKey && presetNames[preset.legacyKey]) {
+    return getPresetName(preset.legacyKey, getStorage('default-units') === 'inches' ? 'inches' : 'mm');
   }
 
   return preset.id;

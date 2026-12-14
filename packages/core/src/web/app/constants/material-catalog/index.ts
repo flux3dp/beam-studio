@@ -14,8 +14,15 @@ import type {
 import { materialDefs, presetMappings } from './mapping';
 import { materialBrowserPresets } from './presets';
 
-/** Every bundled preset: the legacy dropdown set plus the browser-only keys */
-export const bundledPresets: PresetTable = { ...legacyPresets, ...materialBrowserPresets };
+/**
+ * Every bundled preset: the legacy dropdown set plus the browser-only keys. A key in both
+ * tables merges per model, and presets.ts (what legacy mode applies) wins.
+ */
+export const bundledPresets: PresetTable = { ...legacyPresets };
+
+for (const [key, models] of Object.entries(materialBrowserPresets)) {
+  bundledPresets[key] = { ...models, ...legacyPresets[key] };
+}
 
 export { CATEGORY_COLORS, MATERIAL_CATEGORIES, MY_MATERIALS_ID, RECENTS_LIMIT } from './constants';
 export { materialDefs, presetMappings } from './mapping';
