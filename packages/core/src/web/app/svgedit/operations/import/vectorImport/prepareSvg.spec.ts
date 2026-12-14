@@ -15,6 +15,25 @@ const parse = async (text: string) => {
 };
 
 describe('SVG import preflight', () => {
+  it('keeps stroke-only text translucent without inducing a page mask', async () => {
+    const label = '<text style="opacity:0.5;fill:none;stroke:#000"><tspan style="stroke-width:1">AB</tspan></text>';
+    const doc = await parse(svg('', label));
+
+    expect(doc.querySelector('text')?.getAttribute('style')).toBe('stroke-opacity:0.5;fill:none;stroke:#000');
+  });
+
+  it.each([
+    '<text style="opacity:0.5;fill:red;stroke:black">AB</text>',
+    '<text style="opacity:0.5;fill:none;stroke:black"><tspan>A</tspan><tspan>B</tspan></text>',
+    '<text style="opacity:0.5;fill:none;stroke:black"><tspan fill="red">AB</tspan></text>',
+    '<g stroke-opacity="0.8"><text style="opacity:0.5;fill:none;stroke:black">AB</text></g>',
+  ])('does not change composite text paint for %s', async (content) => {
+    const doc = await parse(svg('', content));
+
+    expect(doc.querySelector('text')?.getAttribute('style')).toContain('opacity:0.5;');
+    expect(doc.querySelector('text')?.getAttribute('style')).not.toContain('stroke-opacity');
+  });
+
   it.each([
     'width="100%" height="100%" viewBox="0 0 1000 1000"',
     'width="740mm" height="410mm" viewBox="0 0 7400 4100"',

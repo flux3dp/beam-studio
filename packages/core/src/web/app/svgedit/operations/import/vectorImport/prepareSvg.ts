@@ -11,6 +11,60 @@ const knownPrefixes = {
   xlink: NS.XLINK,
 };
 
+// A single stroke-only text run can carry its opacity on the stroke. Cairo otherwise
+// creates an opacity mask and a page-sized clip around the outlined glyphs, blocking
+// disassembly. Keep compositing intact for inherited paints, effects and multiple runs.
+function normalizeTextStrokeOpacity(root: Element): boolean {
+  if (
+    root.querySelector(
+      'style, use, [stroke-opacity], [style*="stroke-opacity" i], [filter], [mask], [marker-start], [marker-mid], [marker-end]',
+    )
+  ) {
+    return false;
+  }
+
+  let changed = false;
+
+  for (const text of root.querySelectorAll<SVGTextElement>('text[style]')) {
+    const { fill, opacity, stroke } = text.style;
+
+    if (fill !== 'none' || !stroke || stroke === 'none' || !(Number(opacity) > 0 && Number(opacity) < 1)) continue;
+
+    const child = text.firstElementChild;
+
+    if (
+      child &&
+      (text.children.length !== 1 ||
+        child.localName !== 'tspan' ||
+        child.children.length ||
+        [...text.childNodes].some((node) => node !== child && node.textContent?.trim()) ||
+        [...child.attributes].some(({ localName }) => /^(?:fill|stroke|opacity|filter|mask|class)$/.test(localName)) ||
+        /(?:fill|stroke(?!-width)|opacity|filter|mask|marker)/i.test(child.getAttribute('style') ?? ''))
+    ) {
+      continue;
+    }
+
+    const style = text.getAttribute('style')!;
+
+    if (
+      /filter|mask|marker|mix-blend-mode|paint-order/i.test(style) ||
+      text.hasAttribute('opacity') ||
+      style.match(/(?:^|;)\s*opacity\s*:/gi)?.length !== 1
+    ) {
+      continue;
+    }
+
+    const normalized = style.replace(/(^|;)(\s*)opacity(\s*:\s*0?\.\d+\s*)(?=;|$)/i, '$1$2stroke-opacity$3');
+
+    if (normalized !== style) {
+      text.setAttribute('style', normalized);
+      changed = true;
+    }
+  }
+
+  return changed;
+}
+
 const readXml = async (file: Blob) => {
   const text = await file.text();
   const declared = text.slice(0, 256).match(/^\s*<\?xml\s+[^?]*\bencoding\s*=\s*["']([^"']+)["']/i)?.[1];
@@ -81,6 +135,8 @@ export async function prepareSvg(file: Blob): Promise<{ doc: Document; normalize
 
   changed = normalizeViewport(root) || changed;
   changed = normalizeReferences(doc) || changed;
+
+  if (text.includes('<text') && text.includes('opacity')) changed = normalizeTextStrokeOpacity(root) || changed;
 
   // Serializing just the root drops the DTD and stale encoding declarations after decoding.
   return changed ? { doc, normalized: new XMLSerializer().serializeToString(root) } : { doc };
