@@ -1,5 +1,8 @@
 import { layerPaletteColors } from '@core/app/constants/layerColorPalette';
 
+// Preserve the short SVG paint when toggling fill or switching to a dashed stroke.
+export const DEFAULT_VECTOR_COLOR = '#333';
+
 export interface ColorConfig {
   color: string;
   power: number;

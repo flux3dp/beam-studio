@@ -45,6 +45,7 @@ import * as TutorialController from '@core/app/components/tutorials/tutorialCont
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
+import { DEFAULT_VECTOR_COLOR } from '@core/app/constants/color-constants';
 import TutorialConstants from '@core/app/constants/tutorial-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
@@ -2335,7 +2336,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
           continue;
         }
 
-        const color = $(elem).attr('stroke') || '#333';
+        const color = $(elem).attr('stroke') || DEFAULT_VECTOR_COLOR;
         const cmd = this.setElementFill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
@@ -2389,7 +2390,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
           continue;
         }
 
-        const color = $(elem).attr('fill') || '#333';
+        const color = $(elem).attr('fill') || DEFAULT_VECTOR_COLOR;
         const cmd = this.setElementUnfill(elem, color);
 
         if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);

@@ -6,6 +6,7 @@ import { sprintf } from 'sprintf-js';
 
 import { buildProjection } from '@core/app/components/ObjectList/projection';
 import { getScopedLayers } from '@core/app/components/ObjectList/scope';
+import { neutralSliderTokens } from '@core/app/constants/antd-config';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { canPickPath, commitCurve } from '@core/app/svgedit/text/curve/commands';
@@ -16,9 +17,7 @@ import useI18n from '@core/helpers/useI18n';
 import { previewCurve } from './preview';
 import styles from './TextCurve.module.scss';
 
-const sliderTheme = {
-  token: { colorPrimary: '#494949', colorPrimaryBorder: '#7c7c7c', colorPrimaryBorderHover: '#494949' },
-};
+const sliderTheme = { token: neutralSliderTokens };
 
 let nextId: () => string;
 

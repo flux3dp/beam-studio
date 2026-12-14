@@ -44,6 +44,14 @@ export const textButtonTheme: ThemeConfig = {
   },
 };
 
+const sliderInk = '#494949';
+
+export const neutralSliderTokens = {
+  colorPrimary: sliderInk,
+  colorPrimaryBorder: '#7c7c7c',
+  colorPrimaryBorderHover: sliderInk,
+};
+
 export const sliderTheme: ThemeConfig = {
   token: {
     // track background when hovered
@@ -148,8 +156,8 @@ export const ColorRatioModalBlock: ThemeConfig = {
     },
     Slider: {
       ...ConfigModalBlock.components!.Slider,
-      dotActiveBorderColor: '#494949',
-      handleActiveColor: '#494949',
+      dotActiveBorderColor: sliderInk,
+      handleActiveColor: sliderInk,
       handleColor: '#cecece',
       trackBg: 'transparent',
       trackBgDisabled: 'transparent',
@@ -160,7 +168,7 @@ export const ColorRatioModalBlock: ThemeConfig = {
     colorBgContainerDisabled: 'transparent',
     colorPrimary: '#494949',
     colorPrimaryBorder: '#cecece',
-    colorPrimaryBorderHover: '#494949',
+    colorPrimaryBorderHover: sliderInk,
     lineWidth: 0,
   },
 };

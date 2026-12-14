@@ -17,14 +17,15 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import { LAYER_COLORS } from './constants';
 import type { FontRef, LabelPlacement, RecipeBuild, RecipeId } from './types';
 
+const RECIPE_INK = '#000';
 const ORIGIN = { x: 0, y: 0 };
 
 const toPathElement = (d: string, filled: boolean): SVGPathElement => {
   const path = document.createElementNS(NS.SVG, 'path') as SVGPathElement;
 
   path.setAttribute('d', d);
-  path.setAttribute('fill', filled ? '#000' : 'none');
-  path.setAttribute('stroke', filled ? 'none' : '#000');
+  path.setAttribute('fill', filled ? RECIPE_INK : 'none');
+  path.setAttribute('stroke', filled ? 'none' : RECIPE_INK);
 
   return path;
 };
@@ -36,7 +37,7 @@ const toTextElement = ({ angle, size, text, x, y }: LabelPlacement, font: FontRe
   elem.setAttribute('font-family', `'${font.family}'`);
   elem.setAttribute('font-postscript', font.postscriptName);
   elem.setAttribute('font-size', String(size));
-  elem.setAttribute('fill', '#000');
+  elem.setAttribute('fill', RECIPE_INK);
   elem.setAttributeNS(NS.XML, 'xml:space', 'preserve');
 
   if (font.weight) elem.setAttribute('font-weight', String(font.weight));

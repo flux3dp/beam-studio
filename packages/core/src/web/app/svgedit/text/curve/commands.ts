@@ -1,4 +1,5 @@
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { layerColorPalette } from '@core/app/constants/layerColorPalette';
 import NS from '@core/app/constants/namespaces';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
@@ -177,7 +178,7 @@ export function selectGuide(group: SVGGElement, guide: SVGPathElement, nextId: (
 
     target.setAttribute('d', mapped.d);
     target.setAttribute('fill', 'none');
-    target.setAttribute('stroke', destination.getAttribute('data-color') || '#333333');
+    target.setAttribute('stroke', destination.getAttribute('data-color') || layerColorPalette[0].hex);
     target.setAttribute('vector-effect', 'non-scaling-stroke');
 
     // A deleted source may have left an independent movement frame behind.
