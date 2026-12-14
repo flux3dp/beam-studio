@@ -7,6 +7,9 @@ const mockDirty = jest.fn();
 const mockRead = jest.fn();
 const mockBvg = jest.fn();
 const mockUpdate = jest.fn();
+const mockBeamFailure = jest.fn();
+const mockConfirm = jest.fn();
+const mockClearSelection = jest.fn();
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popById: jest.fn(), popUp: jest.fn() }));
 jest.mock('@core/app/constants/alert-constants', () => ({}));
@@ -16,9 +19,10 @@ jest.mock('@core/app/svgedit/currentFileManager', () => ({
   setLocalFile: mockPath,
 }));
 jest.mock('@core/app/svgedit/operations/import/importBvg', () => mockBvg);
-jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: mockClearSelection }));
 jest.mock('@core/helpers/beam-file-helper', () => ({ readBeam: mockRead }));
-jest.mock('@core/helpers/file/export', () => ({ toggleUnsavedChangedDialog: async () => true }));
+jest.mock('@core/helpers/file/export', () => ({ toggleUnsavedChangedDialog: mockConfirm }));
+jest.mock('@core/helpers/file/showBeamOpenFailure', () => ({ showBeamOpenFailure: mockBeamFailure }));
 jest.mock('@core/helpers/file/recentFiles', () => ({ updateRecentFiles: mockUpdate }));
 jest.mock('@core/helpers/fileImportHelper', () => ({ setFileInAnotherTab: jest.fn() }));
 jest.mock('@core/helpers/hashHelper', () => ({ isAtPage: () => false }));
@@ -35,6 +39,7 @@ import recentMenuUpdater from './recentMenuUpdater';
 describe('opening recent files', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockConfirm.mockResolvedValue(true);
     jest.spyOn(fileSystem, 'exists').mockReturnValue(true);
     jest.spyOn(global, 'fetch').mockResolvedValue(new Response('test'));
   });
@@ -63,6 +68,34 @@ describe('opening recent files', () => {
     expect(mockRead).not.toHaveBeenCalled();
     expect(mockPath).not.toHaveBeenCalled();
     expect(mockUpdate).not.toHaveBeenCalled();
+    expect(mockBeamFailure).not.toHaveBeenCalled();
+  });
+
+  it('keeps the current selection and skips parsing an empty BEAM', async () => {
+    jest.mocked(global.fetch).mockResolvedValueOnce(new Response(''));
+    await recentMenuUpdater.openRecentFiles('zero.BEAM');
+    expect(mockBeamFailure).toHaveBeenCalledTimes(1);
+    expect(mockBeamFailure).toHaveBeenCalledWith('empty');
+    expect(mockRead).not.toHaveBeenCalled();
+    expect(mockPath).not.toHaveBeenCalled();
+    expect(mockDirty).not.toHaveBeenCalled();
+    expect(mockUpdate).not.toHaveBeenCalled();
+    expect(mockClearSelection).not.toHaveBeenCalled();
+  });
+
+  it('stops without a failure warning when the user cancels', async () => {
+    mockConfirm.mockResolvedValueOnce(false);
+    await recentMenuUpdater.openRecentFiles('cancel.beam');
+    expect(global.fetch).not.toHaveBeenCalled();
+    expect(mockBeamFailure).not.toHaveBeenCalled();
+  });
+
+  it('treats a failed fetch as unreadable even when the error body is empty', async () => {
+    jest.mocked(global.fetch).mockResolvedValueOnce(new Response('', { status: 404 }));
+    await recentMenuUpdater.openRecentFiles('missing.beam');
+    expect(mockBeamFailure).toHaveBeenCalledTimes(1);
+    expect(mockBeamFailure).toHaveBeenCalledWith('unreadable');
+    expect(mockRead).not.toHaveBeenCalled();
   });
 
   test.each(['invalid.beam', 'invalid.BEAM', 'invalid.BVG'])(
@@ -72,6 +105,15 @@ describe('opening recent files', () => {
       mockBvg.mockResolvedValue(false);
 
       await recentMenuUpdater.openRecentFiles(name);
+
+      if (name.endsWith('.BVG')) {
+        expect(mockBeamFailure).not.toHaveBeenCalled();
+      } else {
+        expect(mockBeamFailure).toHaveBeenCalledTimes(1);
+        expect(mockBeamFailure).toHaveBeenCalledWith('unreadable');
+        expect(mockClearSelection).not.toHaveBeenCalled();
+      }
+
       expect(mockPath).not.toHaveBeenCalled();
       expect(mockDirty).not.toHaveBeenCalled();
       expect(mockUpdate).not.toHaveBeenCalled();

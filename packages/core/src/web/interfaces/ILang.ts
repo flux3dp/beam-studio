@@ -4442,6 +4442,10 @@ export interface ILang {
       title: string;
       waiting: string;
     };
+    recover: {
+      empty: string;
+      save_copy: string;
+    };
   };
   tab_panel: {
     apply: string;

@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Tiến độ công việc',
       waiting: 'Đang chờ máy xác nhận hoàn tất',
     },
+    recover: {
+      empty: 'Tệp dự án này trống (0 byte).',
+      save_copy: 'Hãy tìm phiên bản trước trong thư mục Tự động lưu. Nếu tìm thấy, hãy mở phiên bản đó và chọn “Lưu dưới dạng” để lưu bản sao với tên mới.',
+    },
   },
   tab_panel: {
     apply: 'Áp dụng tab',

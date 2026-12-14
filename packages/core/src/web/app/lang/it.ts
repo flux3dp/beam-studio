@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Avanzamento lavoro',
       waiting: 'In attesa di conferma del completamento',
     },
+    recover: {
+      empty: 'Questo file di progetto è vuoto (0 byte).',
+      save_copy: 'Cerca una versione precedente nella cartella del salvataggio automatico. Se ne trovi una, aprila e usa «Salva con nome» per salvarne una copia con un nuovo nome.',
+    },
   },
   tab_panel: {
     apply: 'Applica linguette',

@@ -156,28 +156,26 @@ const funcs = {
       ],
     });
 
-    // Welcome has no editor to reset on cancel. A late result must not replace a newly opened project.
-    if (fromWelcome && (!file || !isAtPage('welcome'))) return;
+    // Preserve selection on cancel. A late Welcome result must not replace a newly opened project.
+    if (!file || (fromWelcome && !isAtPage('welcome'))) return;
 
-    if (file) {
-      if (/\.(txt|zip)$/i.test(file.name)) {
-        const { openReview } = await import('@core/app/components/dialogs/BugReportReview/openReview');
+    if (/\.(txt|zip)$/i.test(file.name)) {
+      const { openReview } = await import('@core/app/components/dialogs/BugReportReview/openReview');
 
-        openReview(file);
+      openReview(file);
 
-        return;
-      }
-
-      if (isAtPage('welcome')) {
-        setFileInAnotherTab({ data: file, type: 'normal' });
-
-        return;
-      } else {
-        svgEditor.handleFile(file);
-      }
+      return;
     }
 
-    svgEditor.clickSelect();
+    if (isAtPage('welcome')) {
+      setFileInAnotherTab({ data: file, type: 'normal' });
+
+      return;
+    }
+
+    svgEditor.handleFile(file);
+    // A BEAM load clears selection when it installs the validated project.
+    svgEditor.clickSelect(!/\.beam$/i.test(file.name));
   },
   insertImage(
     insertedImageSrc: string,

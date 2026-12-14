@@ -4715,6 +4715,10 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       title: 'Progrés de la feina',
       waiting: 'Esperant la confirmació de finalització',
     },
+    recover: {
+      empty: 'Aquest fitxer de projecte és buit (0 bytes).',
+      save_copy: 'Cerqueu una versió anterior a la carpeta de desament automàtic. Si en trobeu una, obriu-la i feu servir «Desar com» per desar-ne una còpia amb un nom nou.',
+    },
   },
   tab_panel: {
     apply: 'Aplicar pestanyes',

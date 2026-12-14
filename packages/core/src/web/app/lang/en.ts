@@ -4768,6 +4768,10 @@ Machines > ‘Promark Name’ > Promark Settings`,
       title: 'Job progress',
       waiting: 'Awaiting completion signal',
     },
+    recover: {
+      empty: 'This project file is empty (0 bytes).',
+      save_copy: 'Check the Auto Save folder for an earlier version. If you find one, open it and use Save As to save a copy under a new name.',
+    },
   },
   tab_panel: {
     apply: 'Apply Tabs',

@@ -7,6 +7,7 @@ import selectionManager from '@core/app/svgedit/selection';
 import BeamFileHelper from '@core/helpers/beam-file-helper';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { updateRecentFiles } from '@core/helpers/file/recentFiles';
+import { showBeamOpenFailure } from '@core/helpers/file/showBeamOpenFailure';
 import { setFileInAnotherTab } from '@core/helpers/fileImportHelper';
 import { isAtPage } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
@@ -50,14 +51,13 @@ const openRecentFiles = async (
 
   if (res) {
     const revision = currentFileManager.getRevision();
+    const extension = filePath.split('.').pop()?.toLowerCase();
 
     Alert.popUp({
       id: 'load-recent',
       message: i18n.lang.beambox.popup.loading_image,
     });
     try {
-      const extension = filePath.split('.').pop()?.toLowerCase();
-
       if (extension !== 'beam' && extension !== 'bvg') return;
 
       const resp = await fetch(fs.getFileURL(filePath));
@@ -68,11 +68,21 @@ const openRecentFiles = async (
 
       if (currentFileManager.getRevision() !== revision) return;
 
-      selectionManager.clearSelection();
+      if (extension === 'beam' && blob.size === 0) {
+        showBeamOpenFailure('empty');
+
+        return;
+      }
+
+      if (extension === 'bvg') selectionManager.clearSelection();
 
       const loaded = extension === 'beam' ? await BeamFileHelper.readBeam(blob as File) : await importBvg(blob);
 
-      if (!loaded) return;
+      if (!loaded) {
+        if (extension === 'beam' && currentFileManager.getRevision() === revision) showBeamOpenFailure('unreadable');
+
+        return;
+      }
 
       currentFileManager.setLocalFile(filePath);
       currentFileManager.setHasUnsavedChanges(false);
@@ -80,7 +90,11 @@ const openRecentFiles = async (
       if (shouldUpdate) updateRecentFiles(filePath);
     } catch (error) {
       console.error('Opening a recent project failed', error);
-      Alert.popUp({ message: i18n.lang.project_templates.open_failed, type: AlertConstants.SHOW_POPUP_ERROR });
+
+      if (currentFileManager.getRevision() !== revision) return;
+
+      if (extension === 'beam') showBeamOpenFailure('unreadable');
+      else Alert.popUp({ message: i18n.lang.project_templates.open_failed, type: AlertConstants.SHOW_POPUP_ERROR });
     } finally {
       Alert.popById('load-recent');
     }

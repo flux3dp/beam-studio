@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Työn edistyminen',
       waiting: 'Odotetaan valmistumisen vahvistusta',
     },
+    recover: {
+      empty: 'Tämä projektitiedosto on tyhjä (0 tavua).',
+      save_copy: 'Etsi aiempaa versiota automaattisen tallennuksen kansiosta. Jos löydät sellaisen, avaa se ja tallenna kopio uudella nimellä valitsemalla ”Tallenna nimellä”.',
+    },
   },
   tab_panel: {
     apply: 'Käytä välilehtiä',

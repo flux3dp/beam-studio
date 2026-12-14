@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Taakvoortgang',
       waiting: 'Wachten op voltooiingssignaal',
     },
+    recover: {
+      empty: 'Dit projectbestand is leeg (0 bytes).',
+      save_copy: 'Kijk in de map voor automatisch opslaan of er een eerdere versie is. Zo ja, open die versie en kies ‘Opslaan als’ om een kopie onder een nieuwe naam op te slaan.',
+    },
   },
   tab_panel: {
     apply: 'Tabs toepassen',

@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Jobstatus',
       waiting: 'Afventer bekræftelse på afslutning',
     },
+    recover: {
+      empty: 'Denne projektfil er tom (0 byte).',
+      save_copy: 'Se efter en tidligere version i mappen til automatisk lagring. Hvis du finder en, skal du åbne den og bruge „Gem som“ til at gemme en kopi med et nyt navn.',
+    },
   },
   tab_panel: {
     apply: 'Anvend faner',

@@ -173,6 +173,14 @@ describe('svgeditor-function-wrapper file pickers', () => {
       await funcs.importImage();
 
       expect(mockHandleFile).toHaveBeenCalledWith(file);
+      expect(mockClickSelect).toHaveBeenCalledWith(false);
+    });
+
+    it('preserves the selection when the editor picker is cancelled or fails to read', async () => {
+      await funcs.importImage();
+
+      expect(mockHandleFile).not.toHaveBeenCalled();
+      expect(mockClickSelect).not.toHaveBeenCalled();
     });
 
     it('does not touch an editor when a Welcome picker is cancelled or the user has left Welcome', async () => {

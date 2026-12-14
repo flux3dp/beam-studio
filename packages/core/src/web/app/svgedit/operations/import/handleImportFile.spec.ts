@@ -123,6 +123,10 @@ import AlertConstants from '@core/app/constants/alert-constants';
 import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { isFreshDocument } from '@core/app/svgedit/freshDocumentStore';
+import i18n from '@core/helpers/i18n';
+import isWeb from '@core/helpers/is-web';
+
+jest.mock('@core/helpers/is-web', () => jest.fn());
 
 import { handleImportFile } from './handleImportFile';
 
@@ -144,6 +148,7 @@ const expectNothingChanged = () => {
 describe('handleImportFile', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(isWeb).mockReturnValue(false);
     currentFileManager.clear();
     mockGetPathForFile.mockReturnValue(undefined);
     mockIsInnerEngravingActive.mockReturnValue(false);
@@ -154,6 +159,67 @@ describe('handleImportFile', () => {
   });
 
   describe('opening a scene file (Open, drop, recent tab import)', () => {
+    it('reports a zero-byte project before asking to discard work or starting a read', async () => {
+      currentFileManager.setLocalFile('/work/original.beam');
+      currentFileManager.setHasUnsavedChanges(true);
+
+      const revision = currentFileManager.getRevision();
+
+      await handleImportFile(new File([], 'empty.BEAM'));
+
+      expectNothingChanged();
+      expect(mockToggleUnsavedChangedDialog).not.toHaveBeenCalled();
+      expect(currentFileManager.getRevision()).toBe(revision);
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          caption: expect.stringContaining('0 bytes'),
+          id: 'open_project_failed',
+          message: i18n.lang.support.recover.save_copy,
+        }),
+      );
+    });
+
+    it.each([
+      ['', 'This project file is empty (0 bytes).'],
+      ['Beam', "Couldn't open this project."],
+    ])('shows one warning without desktop actions for web bytes "%s"', async (bytes, message) => {
+      jest.mocked(isWeb).mockReturnValue(true);
+      mockReadBeam.mockResolvedValue(false);
+      await handleImportFile(new File([bytes], 'project.beam'));
+
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp).toHaveBeenCalledWith({
+        id: 'open_project_failed',
+        message,
+        type: AlertConstants.SHOW_POPUP_WARNING,
+      });
+      expect(mockRecordLocalOpen).not.toHaveBeenCalled();
+    });
+
+    it('keeps edits made while the progress dialog mounts without opening the file', async () => {
+      mockOpenNonstopProgress.mockImplementationOnce(() => currentFileManager.setHasUnsavedChanges(true));
+      await handleImportFile(makeFile('scene.beam'));
+
+      expect(mockReadBeam).not.toHaveBeenCalled();
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledWith('loading_image');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+    });
+
+    it('does not report a read failure for an open superseded by a new edit', async () => {
+      mockReadBeam.mockImplementationOnce(async () => {
+        currentFileManager.setHasUnsavedChanges(true);
+
+        return false;
+      });
+      await handleImportFile(makeFile('scene.beam'));
+
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockPopById).toHaveBeenCalledWith('loading_image');
+      expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
+    });
+
     it('stops before anything changes when the unsaved changes prompt is cancelled', async () => {
       currentFileManager.setFileName('my work');
       currentFileManager.setHasUnsavedChanges(true);
@@ -163,6 +229,7 @@ describe('handleImportFile', () => {
       await handleImportFile(makeFile('scene.bvg'));
 
       expect(mockToggleUnsavedChangedDialog).toHaveBeenCalledTimes(2);
+      expect(mockPopUp).not.toHaveBeenCalled();
       expectNothingChanged();
       expect(currentFileManager.getName()).toBe('my work');
       expect(currentFileManager.getHasUnsavedChanges()).toBe(true);
@@ -238,12 +305,20 @@ describe('handleImportFile', () => {
       currentFileManager.setHasUnsavedChanges(true);
       mockReadBeam.mockResolvedValueOnce(false);
       await handleImportFile(makeFile('broken.beam'));
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockPopUp).toHaveBeenCalledWith(
+        expect.objectContaining({
+          caption: i18n.lang.project_templates.open_failed,
+          message: i18n.lang.support.recover.save_copy,
+        }),
+      );
 
       mockReadBeam.mockRejectedValueOnce(new Error('malformed'));
       await handleImportFile(makeFile('malformed.beam'));
 
       mockImportBvg.mockResolvedValueOnce(false);
       await handleImportFile(makeFile('broken.bvg'));
+      expect(mockPopUp).toHaveBeenCalledTimes(2);
 
       expect(currentFileManager.getPath()).toBe('cloud-id');
       expect(currentFileManager.getName()).toBe('Original');

@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Progression de la tâche',
       waiting: 'En attente de confirmation de fin',
     },
+    recover: {
+      empty: 'Ce fichier de projet est vide (0 octet).',
+      save_copy: 'Recherchez une version antérieure dans le dossier de sauvegarde automatique. Si vous en trouvez une, ouvrez-la et utilisez « Enregistrer sous » pour en conserver une copie sous un autre nom.',
+    },
   },
   tab_panel: {
     apply: 'Appliquer les onglets',

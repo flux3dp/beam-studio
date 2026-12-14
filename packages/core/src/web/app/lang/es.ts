@@ -4714,6 +4714,10 @@ const lang: ILang = {
       title: 'Progreso del trabajo',
       waiting: 'Esperando confirmación de finalización',
     },
+    recover: {
+      empty: 'Este archivo de proyecto está vacío (0 bytes).',
+      save_copy: 'Busca una versión anterior en la carpeta de guardado automático. Si encuentras una, ábrela y usa «Guardar como» para guardar una copia con otro nombre.',
+    },
   },
   tab_panel: {
     apply: 'Aplicar pestañas',

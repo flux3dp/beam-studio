@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Progres pekerjaan',
       waiting: 'Menunggu konfirmasi selesai',
     },
+    recover: {
+      empty: 'File proyek ini kosong (0 byte).',
+      save_copy: 'Cari versi sebelumnya di folder Simpan Otomatis. Jika ada, buka versi tersebut lalu pilih «Simpan Sebagai» untuk menyimpan salinan dengan nama baru.',
+    },
   },
   tab_panel: {
     apply: 'Terapkan Tab',

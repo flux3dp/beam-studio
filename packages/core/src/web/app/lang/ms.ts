@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Kemajuan tugas',
       waiting: 'Menunggu pengesahan selesai',
     },
+    recover: {
+      empty: 'Fail projek ini kosong (0 bait).',
+      save_copy: 'Cari versi terdahulu dalam folder Simpan Automatik. Jika ada, buka versi itu dan pilih “Simpan Sebagai” untuk menyimpan salinan dengan nama baharu.',
+    },
   },
   tab_panel: {
     apply: 'Guna Tab',

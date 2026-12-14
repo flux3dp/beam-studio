@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Jobbförlopp',
       waiting: 'Väntar på bekräftelse om slutförande',
     },
+    recover: {
+      empty: 'Den här projektfilen är tom (0 byte).',
+      save_copy: 'Leta efter en tidigare version i mappen för automatisk sparning. Om du hittar en öppnar du den och väljer ”Spara som” för att spara en kopia med ett nytt namn.',
+    },
   },
   tab_panel: {
     apply: 'Tillämpa flikar',

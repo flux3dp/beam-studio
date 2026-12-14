@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Postęp zadania',
       waiting: 'Oczekiwanie na potwierdzenie ukończenia',
     },
+    recover: {
+      empty: 'Ten plik projektu jest pusty (0 bajtów).',
+      save_copy: 'Poszukaj wcześniejszej wersji w folderze automatycznego zapisywania. Jeśli ją znajdziesz, otwórz ją i wybierz „Zapisz jako”, aby zapisać kopię pod nową nazwą.',
+    },
   },
   tab_panel: {
     apply: 'Zastosuj zakładki',

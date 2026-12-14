@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Průběh úlohy',
       waiting: 'Čeká se na potvrzení dokončení',
     },
+    recover: {
+      empty: 'Soubor projektu je prázdný (0 bajtů).',
+      save_copy: 'Ve složce automatického ukládání vyhledejte starší verzi. Pokud ji najdete, otevřete ji a pomocí příkazu „Uložit jako“ uložte kopii pod novým názvem.',
+    },
   },
   tab_panel: {
     apply: 'Použít záložky',

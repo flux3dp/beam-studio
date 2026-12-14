@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Auftragsfortschritt',
       waiting: 'Warten auf Abschlussmeldung',
     },
+    recover: {
+      empty: 'Diese Projektdatei ist leer (0 Byte).',
+      save_copy: 'Suchen Sie im Ordner für automatisches Speichern nach einer früheren Version. Falls Sie eine finden, öffnen Sie sie und speichern Sie über „Speichern als“ eine Kopie unter einem neuen Namen.',
+    },
   },
   tab_panel: {
     apply: 'Tabs anwenden',

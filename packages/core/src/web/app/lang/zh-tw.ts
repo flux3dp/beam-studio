@@ -4768,6 +4768,10 @@ const lang: ILang = {
       title: '工作進度',
       waiting: '等待機器確認完成',
     },
+    recover: {
+      empty: '這個專案檔是空檔（0 位元組）。',
+      save_copy: '請到自動儲存資料夾尋找較早的版本。若有找到，請開啟該版本，再用「另存新檔」以新檔名儲存副本。',
+    },
   },
   tab_panel: {
     apply: '套用橋接',

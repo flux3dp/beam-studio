@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Progresso do trabalho',
       waiting: 'Aguardando confirmação de conclusão',
     },
+    recover: {
+      empty: 'Este arquivo de projeto está vazio (0 bytes).',
+      save_copy: 'Procure uma versão anterior na pasta de salvamento automático. Se encontrar uma, abra-a e use “Salvar como” para salvar uma cópia com um novo nome.',
+    },
   },
   tab_panel: {
     apply: 'Aplicar abas',

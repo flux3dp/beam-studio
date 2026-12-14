@@ -4715,6 +4715,10 @@ const lang: ILang = {
       title: 'Jobbfremdrift',
       waiting: 'Venter på bekreftelse på fullføring',
     },
+    recover: {
+      empty: 'Denne prosjektfilen er tom (0 byte).',
+      save_copy: 'Se etter en tidligere versjon i mappen for autolagring. Hvis du finner en, åpner du den og velger «Lagre som» for å lagre en kopi med et nytt navn.',
+    },
   },
   tab_panel: {
     apply: 'Bruk faner',
