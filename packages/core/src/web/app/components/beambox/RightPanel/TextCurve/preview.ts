@@ -1,5 +1,6 @@
 import NS from '@core/app/constants/namespaces';
 import { type Curve, makeCurveGroup, matrixToCanvas } from '@core/app/svgedit/text/curve/model';
+import { getCompatColor } from '@core/helpers/designTokens';
 
 export function previewCurve(text: SVGTextElement, curve: Curve) {
   const content = document.getElementById('svgcontent');
@@ -17,7 +18,7 @@ export function previewCurve(text: SVGTextElement, curve: Curve) {
   parent.setAttribute('transform', matrixToCanvas(text.parentElement).toString());
   guide.removeAttribute('display');
   guide.removeAttribute('data-text-guide');
-  guide.setAttribute('stroke', '#1890ff');
+  guide.setAttribute('stroke', getCompatColor('primary-blue'));
   guide.setAttribute('stroke-opacity', '0.65');
   guide.setAttribute('stroke-dasharray', '4 4');
   guide.setAttribute('vector-effect', 'non-scaling-stroke');

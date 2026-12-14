@@ -1,4 +1,5 @@
 @use '@core/app/components/Generators/generator' as generator;
+@use '@core/styles/tokens' as tokens;
 
 .controller {
   min-width: 0;
@@ -107,5 +108,5 @@
 
 .warning {
   margin-bottom: 12px;
-  color: #b54708;
+  color: tokens.role(warning);
 }

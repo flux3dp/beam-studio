@@ -4,6 +4,7 @@ import { Pagination, Select } from 'antd';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import constant from '@core/app/actions/beambox/constant';
+import { DEFAULT_VECTOR_COLOR } from '@core/app/constants/color-constants';
 import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
@@ -90,7 +91,11 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
     const filled = new Set(elems.filter((elem) => svgCanvas.calcElemFilledInfo(elem).isAnyFilled));
 
     apply((elem) => ({
-      ...(filled.has(elem) && { fill: 'none', 'fill-opacity': '0', stroke: elem.getAttribute('fill') || '#333' }),
+      ...(filled.has(elem) && {
+        fill: 'none',
+        'fill-opacity': '0',
+        stroke: elem.getAttribute('fill') || DEFAULT_VECTOR_COLOR,
+      }),
       [dashArray]: dashed.join(' '),
     }));
 

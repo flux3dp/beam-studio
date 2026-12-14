@@ -4,6 +4,7 @@ import type { TooltipProps } from 'antd';
 import { ConfigProvider, Slider } from 'antd';
 import classNames from 'classnames';
 
+import { neutralSliderTokens } from '@core/app/constants/antd-config';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import units from '@core/helpers/units';
 import type ConfigOption from '@core/interfaces/ConfigOption';
@@ -212,19 +213,15 @@ const ConfigSlider = ({
                 components: {
                   Slider: {
                     ...handleSizes,
-                    dotActiveBorderColor: '#494949',
-                    handleActiveColor: '#494949',
-                    handleColor: '#7c7c7c',
+                    dotActiveBorderColor: neutralSliderTokens.colorPrimary,
+                    handleActiveColor: neutralSliderTokens.colorPrimary,
+                    handleColor: neutralSliderTokens.colorPrimaryBorder,
                     trackBg: 'transparent',
                     trackBgDisabled: 'transparent',
                     trackHoverBg: 'transparent',
                   },
                 },
-                token: {
-                  colorPrimary: '#494949',
-                  colorPrimaryBorder: '#7c7c7c',
-                  colorPrimaryBorderHover: '#494949',
-                },
+                token: neutralSliderTokens,
               }
             : {
                 components: {

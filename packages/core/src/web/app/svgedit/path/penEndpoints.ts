@@ -11,6 +11,7 @@ import {
   nodeEditPath,
   transformSource,
 } from '@core/app/svgedit/vertexCorners/utils/geometry';
+import { cssVariable } from '@core/helpers/designTokens';
 import type ISVGPathElement from '@core/interfaces/ISVGPathElement';
 
 type Point = { x: number; y: number };
@@ -128,7 +129,7 @@ function showMarker(point: Point, zoom: number, action: keyof typeof icons) {
       <circle r="8" stroke="white" stroke-width="4" fill="white" fill-opacity=".8"/>
       <circle r="8" stroke="${SELECTION_COLOR}" stroke-width="2" fill="none"/>
       <circle r="2.5" fill="${SELECTION_COLOR}"/>
-      <circle cx="14" cy="-14" r="10" fill="#1f2937" stroke="white" stroke-width="1.5"/>
+      <circle cx="14" cy="-14" r="10" fill="${cssVariable('chrome')}" stroke="white" stroke-width="1.5"/>
       <path transform="translate(14 -14)" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
     `;
     document.getElementById('selectorParentGroup')?.append(marker);
