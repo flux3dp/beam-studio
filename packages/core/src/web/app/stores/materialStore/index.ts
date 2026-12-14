@@ -352,6 +352,20 @@ export const useMaterialStore = create(
   }),
 );
 
+// Web: another tab's localStorage write arrives as a storage event (the desktop app relays
+// TabEvents.StorageValueChanged instead). Without it this tab's next save would overwrite theirs.
+const STORAGE_KEYS = ['materials', 'material-favorites', 'material-recents'];
+
+window.addEventListener('storage', ({ key, newValue }) => {
+  if (!key || !STORAGE_KEYS.includes(key)) return;
+
+  try {
+    useStorageStore.setState({ [key]: newValue === null ? undefined : JSON.parse(newValue) });
+  } catch (error) {
+    console.error('Failed to read the material library from another tab:', error);
+  }
+});
+
 // Sync with other tabs
 useStorageStore.subscribe(
   (state) => [state.materials, state['material-favorites'], state['material-recents']],

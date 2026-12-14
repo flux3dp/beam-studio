@@ -13,6 +13,10 @@ jest.mock('@core/app/stores/storageStore', () => {
   const mock = jest.requireActual('@mocks/@core/app/stores/storageStore');
 
   mock.storageListeners = [] as Array<() => void>;
+  mock.useStorageStore.setState = (patch: Record<string, unknown>) => {
+    mock.useStorageStore.getState().update(patch);
+    mock.storageListeners.forEach((listener: () => void) => listener());
+  };
   mock.useStorageStore.subscribe = (_selector: unknown, listener: () => void) => {
     mock.storageListeners.push(listener);
 
@@ -403,6 +407,21 @@ describe('materialStore actions', () => {
     expect(state.userMaterials.map(({ id }) => id)).toEqual(['theirs']);
     expect(state.favorites).toEqual(['theirs']);
   });
+});
+
+test('web: a write from another tab reaches this one through the storage event', () => {
+  resetStorage();
+  window.dispatchEvent(
+    new StorageEvent('storage', {
+      key: 'materials',
+      newValue: JSON.stringify({ userMaterials: [userMaterial('theirs')] }),
+    }),
+  );
+  expect(useMaterialStore.getState().userMaterials.map(({ id }) => id)).toEqual(['theirs']);
+
+  // Other keys are not this store's business
+  window.dispatchEvent(new StorageEvent('storage', { key: 'default-units', newValue: '"inches"' }));
+  expect(storageStore.getStorage('default-units')).toBe('mm');
 });
 
 describe('legacy migration', () => {
