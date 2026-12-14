@@ -15,6 +15,7 @@ import importSvgString from '@core/app/svgedit/operations/import/importSvgString
 import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import { recordBoxKit } from '@core/helpers/boxgen/boxKitPaths';
 import { getLayouts } from '@core/helpers/boxgen/Layout';
+import { prismWarning } from '@core/helpers/boxgen/prism';
 import wrapSVG from '@core/helpers/boxgen/wrapSVG';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -49,7 +50,11 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
   const { canvasHeight, canvasWidth } = workarea;
   const layouts = getLayouts(canvasWidth, canvasHeight, boxData, options);
 
+  const invalid = !layouts.pages.length;
+
   const exportBoxes = async () => {
+    if (invalid) return;
+
     setConfirmLoading(true);
 
     const boxLayers: string[] = [];
@@ -156,7 +161,7 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
       cancelText={lang.cancel}
       centered
       confirmLoading={confirmLoading}
-      okButtonProps={{ icon: <DownloadOutlined /> }}
+      okButtonProps={{ disabled: invalid, icon: <DownloadOutlined /> }}
       okText={tGenerators.general.import_to_canvas}
       onCancel={() => setVisible(false)}
       onOk={handleOk}
@@ -176,9 +181,10 @@ const ExportDialog = ({ onClose, setVisible, visible }: ExportDialogProps): Reac
           x={0}
           y={0}
         />
-        {layouts.pages[page - 1].shape}
-        {layouts.pages[page - 1].label}
+        {layouts.pages[page - 1]?.shape}
+        {layouts.pages[page - 1]?.label}
       </svg>
+      {invalid && <div role="alert">{lang.polygon_fit_warning}</div>}
       <Pagination
         className={styles.pagination}
         current={page}
@@ -231,12 +237,15 @@ interface ExportButtonProps {
 
 const ExportButton = ({ onClose }: ExportButtonProps): React.JSX.Element => {
   const lang = useI18n().boxgen;
+  const boxData = useBoxgenStore((state) => state.boxData);
+  const { workarea } = useBoxgenWorkarea();
   const [visible, setVisible] = useState(false);
   const [openCount, setOpenCount] = useState(0);
 
   return (
     <>
       <Button
+        disabled={Boolean(prismWarning(boxData, workarea))}
         onClick={() => {
           setOpenCount((count) => count + 1);
           setVisible(true);

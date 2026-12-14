@@ -2,11 +2,13 @@ import React from 'react';
 
 import Shape from '@doodle3d/clipper-js';
 
+import type { Pose } from '@core/app/components/beambox/PathPreview/AssemblyLab/types';
 import { getFrontBackShape, getLeftRightShape, getTopBottomShape } from '@core/app/components/boxgen/Shape';
 import { DEFAULT_LABEL_COLOR, DEFAULT_STROKE_COLOR } from '@core/app/constants/boxgen-constants';
 import type { IController, IExportOptions } from '@core/interfaces/IBoxgen';
 
 import type { BoxRole } from './boxKitData';
+import { prismPanels } from './prism';
 
 interface ShapeDisplayObject {
   shape: THREE.Shape;
@@ -17,6 +19,7 @@ interface ShapeDisplayObject {
 
 interface ShapeRaw {
   height: number;
+  pose?: Pose;
   shape: THREE.Shape;
   text: BoxRole;
   width: number;
@@ -78,6 +81,8 @@ export class OutputPage {
 }
 
 export const getPanelShapes = (data: IController): ShapeRaw[] => {
+  if (data.sides !== undefined) return prismPanels(data);
+
   const { depth, height, width } = data;
 
   const topBottomShape = getTopBottomShape({ ...data, height: depth, width });
@@ -117,6 +122,17 @@ export const getLayouts = (
   const color = DEFAULT_STROKE_COLOR;
   const textColor = DEFAULT_LABEL_COLOR;
   const shapes = getPanelShapes(data);
+
+  if (data.sides !== undefined) {
+    const margin = options.compRadius * 4;
+
+    if (
+      !shapes.length ||
+      shapes.some(({ height, width }) => width + margin > canvasWidth || height + margin > canvasHeight)
+    ) {
+      return { pages: [] };
+    }
+  }
 
   const outputs: OutputPage[] = [new OutputPage(canvasWidth, canvasHeight, options)];
 

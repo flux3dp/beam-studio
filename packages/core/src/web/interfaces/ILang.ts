@@ -1525,7 +1525,13 @@ export interface ILang {
     max_dimension_tooltip: string;
     merge: string;
     outer: string;
+    polygon_box: string;
+    polygon_fit_warning: string;
+    polygon_joint_hint: string;
+    polygon_size_warning: string;
     reset: string;
+    side_length: string;
+    sides: string;
     tCount: string;
     tCount_tooltip: string;
     tDiameter: string;

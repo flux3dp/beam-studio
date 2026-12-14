@@ -12,6 +12,8 @@ export interface IController {
   height: number;
   joint: 'edge' | 'finger' | 't-slot';
   sheetThickness: number;
+  /** Regular prism only. Width is the outside edge length, depth the circumdiameter. */
+  sides?: number;
   teethLength: number;
   tSlotCount: number;
   tSlotDiameter: number;

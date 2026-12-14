@@ -162,6 +162,7 @@ export function recordBoxKit(
       pages: pages.length,
       radius,
       roles: layout.roles,
+      sides: box.sides,
       size,
       slot,
       tooth: box.teethLength,

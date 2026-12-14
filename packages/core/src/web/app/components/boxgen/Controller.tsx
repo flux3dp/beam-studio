@@ -17,6 +17,7 @@ import {
 } from '@core/app/constants/boxgen-constants';
 import { useBoxgenStore } from '@core/app/stores/boxgenStore';
 import Select from '@core/app/widgets/AntdSelect';
+import { boxInsets, prismFingerLimit, prismWarning } from '@core/helpers/boxgen/prism';
 import { formatBound } from '@core/helpers/formatRange';
 import useI18n from '@core/helpers/useI18n';
 import type { IController } from '@core/interfaces/IBoxgen';
@@ -96,10 +97,25 @@ const LengthInputItem = ({
   );
 };
 
+function formValues(data: IController) {
+  if (data.volume === 'outer') return data;
+
+  const inset = boxInsets(data);
+
+  return {
+    ...data,
+    depth: data.sides === undefined ? data.depth - inset.width : data.depth,
+    height: data.height - inset.height,
+    width: data.width - inset.width,
+  };
+}
+
 const Controller = (): React.JSX.Element => {
   const { boxgen: lang, global: tGlobal } = useI18n();
   const { boxData, setBoxData } = useBoxgenStore();
   const { lengthUnit, workarea } = useBoxgenWorkarea();
+  const polygon = boxData.sides !== undefined;
+  const warning = prismWarning(boxData, workarea);
   const longSideLimit = Math.max(workarea.canvasWidth, workarea.canvasHeight);
   const shortSideLimit = Math.min(workarea.canvasWidth, workarea.canvasHeight);
   const { decimal, unit, unitRatio } = lengthUnit;
@@ -125,10 +141,11 @@ const Controller = (): React.JSX.Element => {
     () => Math.floor(Math.min(boxData.width, boxData.height, boxData.depth) / 30),
     [boxData],
   );
-  const maxTeethLength = useMemo(
-    () => Math.min(boxData.width, boxData.height, boxData.depth) - boxData.sheetThickness * 2 - 5,
-    [boxData],
-  );
+  const maxTeethLength = useMemo(() => {
+    if (polygon) return prismFingerLimit(boxData) || boxData.teethLength || 4;
+
+    return Math.min(boxData.width, boxData.height, boxData.depth) - boxData.sheetThickness * 2 - 5;
+  }, [boxData, polygon]);
 
   const [form] = Form.useForm();
 
@@ -137,11 +154,16 @@ const Controller = (): React.JSX.Element => {
 
     const fields: IController = form.getFieldsValue(true);
     let { depth, height, joint, teethLength, tSlotCount, width } = fields;
-    const innerSizeInflation: number = fields.volume === 'inner' ? fields.sheetThickness * 2 : 0;
 
-    width += innerSizeInflation;
-    height += innerSizeInflation;
-    depth += innerSizeInflation;
+    if (fields.volume === 'inner') {
+      const inset = boxInsets(fields);
+
+      width += inset.width;
+      height += inset.height;
+      depth += inset.width;
+    }
+
+    if (fields.sides !== undefined) depth = width / Math.sin(Math.PI / fields.sides);
 
     if (joint === 't-slot') {
       if (maxTSlotCount < 1) {
@@ -155,7 +177,14 @@ const Controller = (): React.JSX.Element => {
         form.setFieldValue('teethLength', teethLength);
       }
     } else if (joint === 'finger') {
-      if (maxTeethLength < 1) {
+      if (polygon) {
+        const limit = prismFingerLimit({ ...fields, height, width });
+
+        if (limit && teethLength > limit) {
+          teethLength = limit;
+          form.setFieldValue('teethLength', teethLength);
+        }
+      } else if (maxTeethLength < 1) {
         joint = 'edge';
         form.setFieldValue('joint', joint);
         setJointWarning(lang.finger_warning);
@@ -194,7 +223,7 @@ const Controller = (): React.JSX.Element => {
   useEffect(() => {
     const { joint, teethLength }: IController = form.getFieldsValue(true);
 
-    if (joint === 'finger' && (maxTeethLength < 1 || teethLength > maxTeethLength)) {
+    if (!polygon && joint === 'finger' && (maxTeethLength < 1 || teethLength > maxTeethLength)) {
       onValuesChange();
     }
     // eslint-disable-next-line hooks/exhaustive-deps
@@ -237,7 +266,7 @@ const Controller = (): React.JSX.Element => {
       <Form
         className={styles.form}
         form={form}
-        initialValues={boxData}
+        initialValues={formValues(boxData)}
         layout="vertical"
         onValuesChange={onValuesChange}
       >
@@ -251,10 +280,28 @@ const Controller = (): React.JSX.Element => {
           <Switch />
         </Form.Item>
         <div className={styles.dimensionsGroup}>
-          <LengthInputItem label={tGlobal.width} lengthUnit={lengthUnit} max={longSideLimit} min={1} name="width" />
+          {polygon && (
+            <Form.Item label={lang.sides} name="sides">
+              <Select options={Array.from({ length: 10 }, (_, i) => ({ label: String(i + 3), value: i + 3 }))} />
+            </Form.Item>
+          )}
+          <LengthInputItem
+            label={polygon ? lang.side_length : tGlobal.width}
+            lengthUnit={lengthUnit}
+            max={longSideLimit}
+            min={1}
+            name="width"
+          />
           <LengthInputItem label={tGlobal.height} lengthUnit={lengthUnit} max={shortSideLimit} min={1} name="height" />
-          <LengthInputItem label={lang.depth} lengthUnit={lengthUnit} max={shortSideLimit} min={1} name="depth" />
+          {!polygon && (
+            <LengthInputItem label={lang.depth} lengthUnit={lengthUnit} max={shortSideLimit} min={1} name="depth" />
+          )}
         </div>
+        {warning && (
+          <div className={styles.warning} role="alert">
+            {lang[warning]}
+          </div>
+        )}
         <Form.Item label={lang.thickness} name="sheetThickness">
           <Select
             dropdownRender={(menu) => (
@@ -297,8 +344,8 @@ const Controller = (): React.JSX.Element => {
           <Select
             options={[
               { label: lang.edge, value: 'edge' },
-              { disabled: maxTeethLength < 1, label: lang.finger, value: 'finger' },
-              { disabled: maxTSlotCount < 1, label: lang.tSlot, value: 't-slot' },
+              { disabled: !polygon && maxTeethLength < 1, label: lang.finger, value: 'finger' },
+              ...(polygon ? [] : [{ disabled: maxTSlotCount < 1, label: lang.tSlot, value: 't-slot' }]),
             ]}
           />
         </Form.Item>
@@ -341,6 +388,7 @@ const Controller = (): React.JSX.Element => {
         <Form.Item hidden={boxData.joint !== 't-slot'} label={lang.tLength} name="tSlotLength">
           <Select options={screwLens} />
         </Form.Item>
+        {polygon && boxData.sides !== 4 && <div className={styles.hint}>{lang.polygon_joint_hint}</div>}
       </Form>
     </div>
   );

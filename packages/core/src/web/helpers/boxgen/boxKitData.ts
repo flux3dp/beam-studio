@@ -2,7 +2,8 @@ import type { IController } from '@core/interfaces/IBoxgen';
 
 export const kitAttribute = 'data-box-kit';
 export const boxRoles = ['Top', 'Bottom', 'Front', 'Back', 'Left', 'Right'] as const;
-export type BoxRole = (typeof boxRoles)[number];
+export type RectangularRole = (typeof boxRoles)[number];
+export type BoxRole = `Side ${number}` | RectangularRole;
 export type BoxSize = [width: number, depth: number, height: number, thickness: number];
 
 export interface PageData {
@@ -11,6 +12,7 @@ export interface PageData {
   pages: number;
   radius: number;
   roles: BoxRole[];
+  sides?: number;
   size: BoxSize;
   slot?: [diameter: number, length: number];
   tooth: number;
@@ -42,7 +44,13 @@ export function readPageData(layer: SVGGElement): null | PageData {
 
   if (!data) return null;
 
-  const { id, page, pages, radius, roles, size, slot, tooth } = data;
+  const { id, page, pages, radius, roles, sides, size, slot, tooth } = data;
+
+  if (sides !== undefined && (!Number.isInteger(sides) || sides < 3 || sides > 12 || slot !== undefined)) return null;
+
+  const validRoles: ReadonlyArray<string> = sides
+    ? ['Top', 'Bottom', ...Array.from({ length: sides }, (_, index) => `Side ${index + 1}`)]
+    : boxRoles;
 
   if (
     typeof id !== 'string' ||
@@ -51,15 +59,15 @@ export function readPageData(layer: SVGGElement): null | PageData {
     !Number.isInteger(pages) ||
     page < 0 ||
     page >= pages ||
-    pages > boxRoles.length ||
+    pages > validRoles.length ||
     !Array.isArray(roles) ||
     !roles.length ||
-    roles.length > boxRoles.length ||
-    !roles.every((role) => boxRoles.includes(role)) ||
+    roles.length > validRoles.length ||
+    !roles.every((role) => validRoles.includes(role)) ||
     !Array.isArray(size) ||
     size.length !== 4 ||
     !size.every((n) => Number.isFinite(n) && n > 0 && n <= 100000) ||
-    size[3] * 2 >= Math.min(size[0], size[1], size[2])
+    (sides === undefined && size[3] * 2 >= Math.min(size[0], size[1], size[2]))
   ) {
     return null;
   }
@@ -80,7 +88,7 @@ export function readPageData(layer: SVGGElement): null | PageData {
   return data;
 }
 
-export function panelSettings({ size, slot, tooth }: PageData, cover: boolean): IController {
+export function panelSettings({ sides, size, slot, tooth }: PageData, cover: boolean): IController {
   const [width, depth, height, sheetThickness] = size;
 
   return {
@@ -90,6 +98,7 @@ export function panelSettings({ size, slot, tooth }: PageData, cover: boolean): 
     // Butt joints are generated with no teeth by setting their length to the longest side.
     joint: slot ? 't-slot' : tooth >= Math.max(width, depth, height) ? 'edge' : 'finger',
     sheetThickness,
+    sides,
     teethLength: tooth,
     tSlotCount: 0,
     tSlotDiameter: slot?.[0] ?? 0,

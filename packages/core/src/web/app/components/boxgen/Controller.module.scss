@@ -6,7 +6,7 @@
 
 .workarea {
   @include generator.workarea;
-  margin-bottom: 24px;
+  margin-bottom: 12px;
 }
 
 .form {
@@ -16,7 +16,7 @@
 
   :global(.ant-form-item) {
     min-width: 0;
-    margin: 0 0 12px;
+    margin: 0 0 8px;
   }
   :global(.ant-form-item-label) {
     padding: 0 0 4px;
@@ -55,7 +55,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     column-gap: 8px;
-    margin-bottom: 24px;
+    margin-bottom: 12px;
 
     > :global(.ant-form-item),
     :global(.ant-form-item-row) {
@@ -97,4 +97,15 @@
   > div:first-child {
     max-width: 140px;
   }
+}
+
+.hint,
+.warning {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.warning {
+  margin-bottom: 12px;
+  color: #b54708;
 }

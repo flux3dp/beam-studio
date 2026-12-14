@@ -1,11 +1,11 @@
 import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import { getLayerGroupDisplayName } from '@core/app/svgedit/layer/layerNames';
 import {
-  type BoxRole,
   type BoxSize,
   type PageData,
   panelSettings,
   readPageData,
+  type RectangularRole,
 } from '@core/helpers/boxgen/boxKitData';
 import { matchPage } from '@core/helpers/boxgen/boxKitPaths';
 import { getPanelShapes, panelPath } from '@core/helpers/boxgen/Layout';
@@ -14,7 +14,7 @@ import type { BoxFace, BoxKit, Pose } from './types';
 
 // Layout exports Front/Back spanning depth and Left/Right spanning width. Local +Y is the top
 // of the drawing. Rotate it to world +Z on the walls, with each panel's local +Z facing out.
-function panelPoses([width, depth, height, thickness]: BoxSize): Record<BoxRole, Pose> {
+function panelPoses([width, depth, height, thickness]: BoxSize): Record<RectangularRole, Pose> {
   const x = (width - thickness) / 2;
   const y = (depth - thickness) / 2;
   const z = (height - thickness) / 2;
@@ -39,7 +39,7 @@ function assemble(pages: Page[], canvasId: string): BoxKit | null {
   pages.sort((a, b) => a.data.page - b.data.page);
 
   const first = pages[0].data;
-  const { id, radius, size, slot, tooth } = first;
+  const { id, radius, sides, size, slot, tooth } = first;
 
   if (
     pages.length !== first.pages ||
@@ -50,6 +50,7 @@ function assemble(pages: Page[], canvasId: string): BoxKit | null {
         data.size.some((n, j) => n !== size[j]) ||
         data.tooth !== tooth ||
         data.radius !== radius ||
+        data.sides !== sides ||
         data.slot?.[0] !== slot?.[0] ||
         data.slot?.[1] !== slot?.[1],
     )
@@ -74,7 +75,7 @@ function assemble(pages: Page[], canvasId: string): BoxKit | null {
 
     if (!outlines) return null;
 
-    sheet.forEach(({ shape, text: role }, i) => {
+    sheet.forEach(({ pose, shape, text: role }, i) => {
       // The expanded cut line is the beam centre. Extruding it would overlap every adjacent joint.
       const d = radius ? panelPath(shape, 0) : null;
 
@@ -83,7 +84,7 @@ function assemble(pages: Page[], canvasId: string): BoxKit | null {
         name: role,
         outlines: d ? [{ d, matrix: [1, 0, 0, 1, 0, 0] }] : [outlines[i]],
         thickness: size[3],
-        ...poses[role],
+        ...(pose ?? poses[role as RectangularRole]),
       });
     });
   }

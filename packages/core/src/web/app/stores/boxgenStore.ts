@@ -24,14 +24,22 @@ export const useBoxgenStore = create(
       boxData: getInitialBoxData(),
       /** the layout choices of the last successful import, which the Import step reopens with */
       exportOptions: DEFAULT_EXPORT_OPTIONS,
+      otherBox: undefined as IController | undefined,
     },
     (set) => ({
-      reset: () => set({ boxData: getInitialBoxData(), exportOptions: DEFAULT_EXPORT_OPTIONS }),
+      reset: () => set({ boxData: getInitialBoxData(), exportOptions: DEFAULT_EXPORT_OPTIONS, otherBox: undefined }),
       setBoxData: (data: ((prev: IController) => IController) | IController) =>
         set((state) => ({
           boxData: typeof data === 'function' ? data(state.boxData) : data,
         })),
       setExportOptions: (exportOptions: IExportOptions) => set({ exportOptions }),
+      switchBox: () =>
+        set(({ boxData, otherBox }) => {
+          const defaults = getInitialBoxData();
+          const polygon = { ...defaults, sides: 6, teethLength: defaults.width / 8, width: defaults.width / 2 };
+
+          return { boxData: otherBox ?? polygon, otherBox: boxData };
+        }),
       updateBoxData: (partial: Partial<IController>) => set((state) => ({ boxData: { ...state.boxData, ...partial } })),
     }),
   ),

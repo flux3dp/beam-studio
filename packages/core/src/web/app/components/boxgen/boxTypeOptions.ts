@@ -12,4 +12,9 @@ export const BOX_TYPE_OPTIONS: BoxTypeOption[] = [
     labelKey: 'basic_box',
     value: 'basic',
   },
+  {
+    key: 'polygon',
+    labelKey: 'polygon_box',
+    value: 'polygon',
+  },
 ];

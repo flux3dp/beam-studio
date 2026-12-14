@@ -7,6 +7,7 @@ import { Vector3 } from 'three';
 import { getFrontBackShape, getLeftRightShape, getTopBottomShape } from '@core/app/components/boxgen/Shape';
 import { useBoxgenStore } from '@core/app/stores/boxgenStore';
 import Canvas from '@core/app/widgets/three/Canvas';
+import { prismPanels } from '@core/helpers/boxgen/prism';
 
 const BoxFace = ({
   position,
@@ -57,6 +58,9 @@ const BoxFace = ({
 const BoxCanvas = (): React.JSX.Element => {
   const boxData = useBoxgenStore((state) => state.boxData);
 
+  const panels = boxData.sides !== undefined ? prismPanels(boxData) : null;
+  const size = panels ? (panels[0]?.width ?? 80) + 20 : Math.max(boxData.width, boxData.height, boxData.depth) + 20;
+
   return (
     <Canvas
       camera={{
@@ -68,25 +72,36 @@ const BoxCanvas = (): React.JSX.Element => {
       dockController
     >
       <color args={['#fafafa']} attach="background" />
-      <Stage adjustCamera={1.9} environment={null} shadows={false}>
-        <BoxFace position={new Vector3(0, boxData.sheetThickness, 0)} type="TopBottom" />
-        {boxData.cover ? <BoxFace position={new Vector3(0, boxData.height, 0)} type="TopBottom" /> : null}
-        <BoxFace position={new Vector3(0, boxData.height / 2, -boxData.depth / 2)} type="FrontBack" />
-        <BoxFace
-          position={new Vector3(0, boxData.height / 2, boxData.depth / 2 - boxData.sheetThickness)}
-          type="FrontBack"
-        />
-        <BoxFace position={new Vector3(-boxData.width / 2, boxData.height / 2, 0)} type="LeftRight" />
-        <BoxFace
-          position={new Vector3(boxData.width / 2 - boxData.sheetThickness, boxData.height / 2, 0)}
-          type="LeftRight"
-        />
-        <gridHelper
-          args={[
-            Math.max(boxData.width, boxData.height, boxData.depth) + 20,
-            (Math.max(boxData.width, boxData.height, boxData.depth) + 20) / 10,
-          ]}
-        />
+      <Stage adjustCamera={panels ? 1.5 : 1.9} environment={null} shadows={false}>
+        {panels ? (
+          <group position={[0, boxData.height / 2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            {panels.map(({ pose, shape, text }) => (
+              <group key={text} position={pose.position} quaternion={pose.rotation}>
+                <mesh position={[0, 0, -boxData.sheetThickness / 2]} scale={[1, -1, 1]}>
+                  <extrudeGeometry args={[shape, { bevelEnabled: false, depth: boxData.sheetThickness }]} />
+                  <meshNormalMaterial />
+                  <Edges />
+                </mesh>
+              </group>
+            ))}
+          </group>
+        ) : (
+          <>
+            <BoxFace position={new Vector3(0, boxData.sheetThickness, 0)} type="TopBottom" />
+            {boxData.cover ? <BoxFace position={new Vector3(0, boxData.height, 0)} type="TopBottom" /> : null}
+            <BoxFace position={new Vector3(0, boxData.height / 2, -boxData.depth / 2)} type="FrontBack" />
+            <BoxFace
+              position={new Vector3(0, boxData.height / 2, boxData.depth / 2 - boxData.sheetThickness)}
+              type="FrontBack"
+            />
+            <BoxFace position={new Vector3(-boxData.width / 2, boxData.height / 2, 0)} type="LeftRight" />
+            <BoxFace
+              position={new Vector3(boxData.width / 2 - boxData.sheetThickness, boxData.height / 2, 0)}
+              type="LeftRight"
+            />
+          </>
+        )}
+        <gridHelper args={[size, size / 10]} />
       </Stage>
     </Canvas>
   );

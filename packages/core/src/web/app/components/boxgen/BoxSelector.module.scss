@@ -1,9 +1,8 @@
 .selector {
-  flex: 1;
+  flex: none;
   border-bottom: 0;
   @media screen and (max-width: 600px) {
     width: 250px;
-    flex: none;
   }
 }
 

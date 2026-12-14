@@ -161,8 +161,26 @@ test('includes hidden pages, skips the open lid and retains the supplied thickne
   expect(saved.faces).toHaveLength(5);
 });
 
-test.each([0, 0.1])('does not overlap assembled panels with cutting compensation %s mm', (compRadius) => {
-  const { layers } = generate(rectangular, compRadius, true);
+test.each([
+  { compRadius: 0, data: rectangular, expected: 6 },
+  { compRadius: 0.1, data: rectangular, expected: 6 },
+  {
+    compRadius: 0.127,
+    data: { ...DEFAULT_CONTROLLER_INCH, sides: 7, teethLength: 6.35, width: 38.1 },
+    expected: 9,
+  },
+  {
+    compRadius: 0.1,
+    data: { ...rectangular, cover: false, joint: 'edge' as const, sides: 5, teethLength: 80, width: 35 },
+    expected: 6,
+  },
+  ...Array.from({ length: 10 }, (_, i) => ({
+    compRadius: i % 2 ? 0.1 : 0,
+    data: { ...rectangular, cover: i % 2 === 0, sides: i + 3, teethLength: 6, width: 24 },
+    expected: i + (i % 2 ? 4 : 5),
+  })),
+])('does not overlap $expected assembled panels with compensation $compRadius mm', ({ compRadius, data, expected }) => {
+  const { layers } = generate(data, compRadius, true);
 
   expect(layers.every((layer) => hasBoxKitKerf(layer) === compRadius > 0)).toBe(true);
 
@@ -180,7 +198,7 @@ test.each([0, 0.1])('does not overlap assembled panels with cutting compensation
   const parts = buildParts(sources, ['c0']);
   const [assembly] = projectFor(parts, '', 'Assembly').assemblies;
 
-  expect(assembly.instances).toHaveLength(6);
+  expect(assembly.instances).toHaveLength(expected);
   expect(detectCollisions(collisionInput(assembly, new Map(parts.map((part) => [part.id, part]))))).toEqual([]);
 });
 
