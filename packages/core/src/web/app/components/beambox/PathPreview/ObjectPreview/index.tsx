@@ -2,8 +2,27 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 
 import { AimOutlined, CameraOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Button, InputNumber, Select, Spin, Switch, Tooltip } from 'antd';
+import { useShallow } from 'zustand/shallow';
 
+import ConfigSlider from '@core/app/components/beambox/RightPanel/ConfigPanel/ConfigSlider';
+import RotaryObjectFields from '@core/app/components/RotaryObject';
+import en from '@core/app/lang/en';
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
+import { useDocumentStore } from '@core/app/stores/documentStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
+import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { dimensions, isChuck } from '@core/app/svgedit/rotary/document';
+import {
+  type Dimensions,
+  exceedsLength,
+  obscured,
+  overlaps,
+  poleMargin,
+  project as projectStock,
+  ringOf,
+  touchesPole,
+  withOffset,
+} from '@core/app/svgedit/rotary/geometry';
 import workareaManager from '@core/app/svgedit/workarea';
 import { detectWithOnnx, isOnnxAvailable } from '@core/helpers/contour/detectContours';
 import useI18n from '@core/helpers/useI18n';
@@ -16,6 +35,8 @@ import { linkedPaint } from './linkedPaint';
 import { type Appearance, chooseTint, type Finish, finishes, tints } from './materials';
 import styles from './ObjectPreview.module.scss';
 import PieceColors from './PieceColors';
+import { rotaryMesh } from './rotary';
+import RotaryViewBar, { type RotaryView } from './RotaryViewBar';
 import { runModel } from './runModel';
 import { createScene, type Model } from './scene';
 import { decodeArtwork, snapshot } from './snapshot';
@@ -86,9 +107,10 @@ interface ObjectPreviewProps {
   appearances: Map<string, Appearance>;
   canvasId: string;
   parts: Part[];
+  rotary: boolean;
 }
 
-export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPreviewProps) {
+export default function ObjectPreview({ appearances, canvasId, parts, rotary }: ObjectPreviewProps) {
   const labels = usePreviewLabels();
   const materials = useI18n().beambox.right_panel.laser_panel.dropdown.materials;
   const url = useCameraPreviewStore((state) => (state.isClean || state.isDrawing ? '' : state.backgroundUrl));
@@ -108,7 +130,9 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
         transparency: 0,
       },
   );
-  const { colors, material, relief, thickness, tint, transparency } = appearance;
+  const { colors, relief, thickness, tint, transparency } = appearance;
+  const [ringMaterial, setRingMaterial] = useState<Finish>('metal');
+  const [view, setView] = useState<RotaryView>({ showChuck: true, spinning: false, standing: false });
   const selected = transparency === 100 ? 'clear' : tint;
   const change = (patch: Partial<Appearance>) => {
     const next = { ...appearance, ...patch };
@@ -122,7 +146,62 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
   const [cameraError, setCameraError] = useState(false);
   const artwork = useRef<Bounds | null>(null);
   const photographed = camera && capture?.url === url ? capture : undefined;
-  const model = photographed ?? original;
+  const { rotary_object: t = en.rotary_object!, rotary_settings: rotaryLabels } = useI18n();
+  const inch = useStorageStore((state) => state.isInch);
+  const chuck = useDocumentStore(isChuck);
+  const settings = useDocumentStore(useShallow(dimensions));
+  const [drag, setDrag] = useState<null | number>(null);
+  const input = useMemo(
+    () => (drag === null ? settings : { ...settings, object: withOffset(settings.object, drag) }),
+    [drag, settings],
+  );
+  const saveObject = (next: Dimensions) => {
+    const patch = next.diameter === settings.diameter ? {} : { 'rotary-chuck-obj-d': next.diameter };
+
+    useDocumentStore.getState().update({ ...patch, 'rotary-object': next.object });
+    currentFileManager.setHasUnsavedChanges(true);
+  };
+  const art = original?.rotaryArt ? (artwork.current ?? undefined) : undefined;
+  const projection = useMemo(() => art && projectStock(input, chuck, art.width), [art, chuck, input]);
+  const { diameter, innerDiameter, length, right, ringTilt, shape } = projection ?? {};
+  const inside = ringTilt !== undefined;
+  const material = shape === 'ring' ? ringMaterial : appearance.material;
+  const model = useMemo(() => {
+    if (!original || !diameter || !length || !right || !shape) return photographed ?? original;
+
+    const geometry = rotaryMesh({
+      autoWarp: false,
+      diameter,
+      innerDiameter,
+      length,
+      offsetX: 0,
+      right,
+      ringTilt: inside ? 0 : undefined,
+      shape,
+    });
+
+    return {
+      ...original,
+      chuck: chuck ? { diameter, innerDiameter, length, right, shape } : undefined,
+      data: { ...original.data, ...geometry },
+      ring: shape === 'ring',
+    };
+  }, [chuck, diameter, innerDiameter, inside, length, original, photographed, right, shape]);
+  const limit =
+    projection && art
+      ? Math.max(0, Math.floor((projection.length - art.width - 2 * poleMargin(projection)) * 50 + 1e-6) / 100)
+      : 0;
+  const ringWarning =
+    shape === 'ring' &&
+    projection &&
+    art &&
+    (exceedsLength(projection, art.width) ? t.ring_outside : obscured(projection, art.width) ? t.ring_blocked : null);
+  const offset = projection?.offsetX ?? 0;
+  const committedOffset = ringOf(settings.object)?.offsetX ?? settings.object.offsetX;
+  const commitOffset = (offsetX: number) => {
+    if (offsetX !== committedOffset) saveObject({ ...settings, object: withOffset(settings.object, offsetX) });
+  };
+  const offsetText = inch ? (offset / 25.4).toFixed(4) + ' in' : offset.toFixed(2) + ' mm';
   const { project, save, tooLarge } = useProject(parts, labels.assembly.assembly);
   const paint = useMemo(
     () => linkedPaint(appearance, canvasId, model?.data.pieces ?? [], parts, project),
@@ -138,7 +217,7 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
     const { signal } = controller;
 
     const build = async () => {
-      const input = await snapshot(signal);
+      const input = await snapshot(signal, rotary);
 
       signal.throwIfAborted();
 
@@ -147,7 +226,13 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
       if (signal.aborted) return;
 
       artwork.current = input.artwork;
-      setOriginal({ data, engraving: Boolean(input.engraving), image, printing: input.printing });
+      setOriginal({
+        data,
+        engraving: Boolean(input.engraving),
+        image,
+        printing: input.printing,
+        rotaryArt: rotary ? input.textureBox : undefined,
+      });
 
       if (!appearances.has(canvasId)) {
         setAppearance((previous) => ({
@@ -168,7 +253,7 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
     });
 
     return () => controller.abort();
-  }, [appearances, canvasId, failed, original]);
+  }, [appearances, canvasId, failed, original, rotary]);
 
   useEffect(() => {
     if (!camera || !original || !artwork.current || photographed) return;
@@ -223,8 +308,12 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
   }, [model]);
 
   useEffect(() => {
-    scene.current?.update(paint.appearance, piece);
-  }, [model, paint, piece]);
+    scene.current?.update(shape === 'ring' ? { ...paint.appearance, material } : paint.appearance, piece, projection);
+  }, [material, model, paint, piece, projection, shape]);
+
+  useEffect(() => {
+    if (rotary) scene.current?.setRotaryView(view, ringTilt);
+  }, [model, ringTilt, rotary, view]);
 
   const retry = () => {
     setCamera(false);
@@ -251,6 +340,54 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
             <Button onClick={retry}>{labels.retry}</Button>
           </div>
         )}
+        {projection && !failed && <RotaryViewBar chuck={chuck} onChange={setView} view={view} />}
+        {projection && chuck && !failed && (
+          <div className={styles.placement}>
+            {ringWarning && (
+              <span className={styles.warning} role="alert">
+                {ringWarning}
+              </span>
+            )}
+            <span title={t.drag}>{t.offset}</span>
+            <output>{offsetText}</output>
+            <button
+              aria-label={t.center_art}
+              disabled={!offset}
+              id="preview-rotary-center"
+              onClick={() => commitOffset(0)}
+              title={t.center_art}
+              type="button"
+            >
+              <svg
+                aria-hidden="true"
+                fill="none"
+                height="16"
+                stroke="currentColor"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth="1.4"
+                viewBox="0 0 16 16"
+                width="16"
+              >
+                <path d="M8 2v12M1 8h4L3 6m2 2-2 2m12-2h-4l2-2m-2 2 2 2" />
+              </svg>
+            </button>
+            <div className={styles.rail}>
+              <ConfigSlider
+                ariaLabel={t.offset}
+                ariaValueText={offsetText}
+                disabled={!limit}
+                id="preview-rotary-drag"
+                max={limit || 1}
+                min={-limit || -1}
+                onChange={commitOffset}
+                onPreview={setDrag}
+                step={0.01}
+                value={limit ? committedOffset : 0}
+              />
+            </div>
+          </div>
+        )}
         {model && !failed && (
           <div className={styles.controls}>
             <button aria-label={labels.fit} onClick={() => scene.current?.reset()} title={labels.fit} type="button">
@@ -269,17 +406,34 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
         )}
       </div>
       <aside aria-label={labels.stock} className={styles.panel}>
-        <div className={styles.title}>{labels.stock}</div>
+        <div className={styles.title}>{rotary ? (chuck ? rotaryLabels.chuck : rotaryLabels.roller) : labels.stock}</div>
+        {rotary && (
+          <section>
+            <RotaryObjectFields chuck={chuck} onChange={saveObject} value={input} width={art?.width} />
+            {chuck && <span>{t.saved}</span>}
+            {projection && art && !ringWarning && (
+              <div className={styles.warning} role="status">
+                {exceedsLength(projection, art.width)
+                  ? t.outside
+                  : touchesPole(projection, art.width)
+                    ? t.sphere_pole
+                    : overlaps(projection, art)
+                      ? t.overlap
+                      : null}
+              </div>
+            )}
+          </section>
+        )}
         <section>
           <span>{labels.dimensions}</span>
-          <strong>{model ? size(model.data.bounds) : '—'}</strong>
+          <strong>{model ? size(art ?? model.data.bounds) : '—'}</strong>
         </section>
         <section>
           <label htmlFor="preview-material">{labels.material}</label>
           <Select<Finish>
             disabled={!model || Boolean(photographed)}
             id="preview-material"
-            onChange={(value) => change({ material: value })}
+            onChange={(value) => (shape === 'ring' ? setRingMaterial(value) : change({ material: value }))}
             options={(Object.keys(finishes) as Finish[]).map((key) => ({
               label: (
                 <span className={styles.swatch}>
@@ -336,20 +490,22 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
               />
             </div>
           )}
-          <div className={styles.row}>
-            <label htmlFor="preview-thickness">{labels.thickness}</label>
-            <InputNumber
-              disabled={!model}
-              id="preview-thickness"
-              max={50}
-              min={0.1}
-              onChange={(value) => value && change({ thickness: value })}
-              precision={1}
-              step={0.5}
-              suffix="mm"
-              value={thickness}
-            />
-          </div>
+          {!rotary && (
+            <div className={styles.row}>
+              <label htmlFor="preview-thickness">{labels.thickness}</label>
+              <InputNumber
+                disabled={!model}
+                id="preview-thickness"
+                max={50}
+                min={0.1}
+                onChange={(value) => value && change({ thickness: value })}
+                precision={1}
+                step={0.5}
+                suffix="mm"
+                value={thickness}
+              />
+            </div>
+          )}
           {model?.data.relief && (
             <div className={styles.row}>
               <label htmlFor="preview-engraving-relief">{labels.relief}</label>
@@ -388,7 +544,7 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
           />
         )}
         {tooLarge && <p role="alert">{labels.assembly.limit}</p>}
-        {url && (
+        {!rotary && url && (
           <section>
             <div className={styles.row}>
               <label htmlFor="preview-camera">
@@ -416,7 +572,7 @@ export default function ObjectPreview({ appearances, canvasId, parts }: ObjectPr
             )}
           </section>
         )}
-        <p>{labels.estimate}</p>
+        <p>{rotary ? t.scores : labels.estimate}</p>
       </aside>
     </>
   );

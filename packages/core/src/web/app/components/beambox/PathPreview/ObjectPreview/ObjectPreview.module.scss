@@ -220,3 +220,139 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.placement {
+  position: absolute;
+  bottom: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  width: min(344px, 86%);
+  gap: 2px 8px;
+  padding: 9px 13px 10px 16px;
+  background: var(--bs-surface-raised, white);
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 16px;
+  box-shadow:
+    0 2px 4px rgba(0, 0, 0, 0.04),
+    0 5px 22px rgba(0, 0, 0, 0.07);
+  font-size: 12px;
+  font-weight: 500;
+
+  output {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: variables.$primary-blue;
+  }
+
+  button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: var(--bs-surface-hover, variables.$backgroundColor);
+    color: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+    &:enabled:hover {
+      color: variables.$primary-blue;
+    }
+  }
+}
+
+.rail {
+  grid-column: 1 / -1;
+  position: relative;
+  margin: 0 11px 0 8px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 6px);
+    left: 50%;
+    height: 12px;
+    width: 1px;
+    background: var(--bs-text-secondary, variables.$tertiary-gray);
+    opacity: 0.6;
+    pointer-events: none;
+  }
+}
+
+.warning {
+  grid-column: 1 / -1;
+  background: #fff7e6;
+  color: #874d00;
+  border-radius: 6px;
+  padding: 8px 10px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.viewBar {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 84px;
+  padding: 5px 5px 12px;
+  background: var(--bs-surface-raised, rgba(255, 255, 255, 0.97));
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 20px;
+  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.08);
+  color: var(--bs-text-secondary, variables.$tertiary-gray);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+
+  > button[type='button']:not([role='switch']) {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    width: 100%;
+    padding: 8px 2px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--bs-surface-hover, variables.$backgroundColor);
+    }
+    &[aria-pressed='true'] {
+      color: variables.$primary-blue;
+      background: rgba(22, 119, 255, 0.1);
+      font-weight: 600;
+    }
+  }
+
+  > label {
+    width: 90%;
+    margin-top: 2px;
+    padding: 8px 0 2px;
+    border-top: 1px solid variables.$panelBorderColor;
+    cursor: pointer;
+  }
+}
+
+@media (max-height: 520px) {
+  .viewBar {
+    top: 10px;
+    transform: none;
+  }
+}

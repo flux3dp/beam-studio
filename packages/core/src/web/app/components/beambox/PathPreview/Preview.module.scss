@@ -10,6 +10,10 @@
   &.wide {
     --preview-panel: #{variables.$winSidePanelWidth};
   }
+
+  &.rotary {
+    --preview-panel: clamp(236px, 23vw, 296px);
+  }
 }
 
 .navigation {

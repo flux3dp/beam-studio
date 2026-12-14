@@ -319,3 +319,14 @@ it('discards a snapshot cancelled during a shared font download', async () => {
   await expect(snapshot(controller.signal)).rejects.toHaveProperty('name', 'AbortError');
   expect(getWebFontBuffer).not.toHaveBeenCalled();
 });
+
+it('keeps rotary outlines on the texture and in the relief mask without cutting a solid', async () => {
+  makeStroke();
+
+  const result = await snapshot(new AbortController().signal, true);
+
+  expect(result.outlines).toEqual([]);
+  expect(previewGlyphs).not.toHaveBeenCalled();
+  expect(await markup(result.engraving!)).toContain('<text');
+  expect(result.textureBox.width).toBeGreaterThan(result.artwork.width);
+});

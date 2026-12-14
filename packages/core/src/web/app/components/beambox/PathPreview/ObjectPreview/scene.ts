@@ -1,12 +1,17 @@
 import {
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Color,
   DataTexture,
   DirectionalLight,
+  Group,
   HemisphereLight,
+  InstancedMesh,
   LinearFilter,
   LinearMipmapLinearFilter,
+  Matrix3,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
@@ -19,18 +24,30 @@ import {
   SRGBColorSpace,
   Texture,
   Vector2,
+  Vector3,
+  Vector4,
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
+import { contactDiameter, type Projection } from '@core/app/svgedit/rotary/geometry';
+import { radians, reach } from '@core/app/svgedit/rotary/ring';
+
+import { chuckDirection, type ChuckStock, createChuck } from './chuck';
 import { type Appearance, finishes, tints } from './materials';
 import { paintPieces, pieceAt } from './paint';
-import type { ModelData } from './types';
+import { rotarySampling } from './rotary';
+import type { RotaryView } from './RotaryViewBar';
+import type { Bounds, ModelData } from './types';
 
 /** Only a live job can determine the actual result. This shader is a visual material study. */
-const surface = `
+const flatSampling = `
   vec4 mark = texture2D(map, vMapUv);
   float inside = step(0.0, min(vMapUv.x, vMapUv.y)) * step(max(vMapUv.x, vMapUv.y), 1.0);
+  vec4 groove = hasMask > 0.5 && faceNormal > 0.5 ? texture2D(reliefMap, vMapUv) : vec4(0.0);
+`;
+
+const surface = `
   float darkness = 1.0 - dot(mark.rgb, vec3(0.299, 0.587, 0.114));
   vec3 ink = mix(vec3(0.055, 0.021, 0.009), vec3(0.8), lightInk);
   float line = vMapUv.y * 640.0 + 3.0 * sin(7.0 * vMapUv.x + vMapUv.y * 11.0);
@@ -41,7 +58,6 @@ const surface = `
   if (painted) ink = dot(base, vec3(1.0)) < 0.4 ? vec3(0.8) : vec3(0.055, 0.021, 0.009);
   vec3 etched = mix(base, ink, darkness * 0.94);
   vec3 face = mix(base, mix(etched, mark.rgb, colors), mark.a * inside);
-  vec4 groove = hasMask > 0.5 && faceNormal > 0.5 ? texture2D(reliefMap, vMapUv) : vec4(0.0);
   float frost = 0.0;
   if (acrylic > 0.5) {
     // Use the mask even when bevel shading is switched off. It encodes vector
@@ -96,6 +112,21 @@ const polish = `
   }
 `;
 
+// Reflected light panels supply the cool highlights and dark transitions of a polished band.
+// The etched area is diffuse and therefore reflects much less of the studio.
+const bandPolish = `
+  if (metalnessFactor > 0.1 && acrylic < 0.5) {
+    vec3 direction = reflect(vec3(0.0, 0.0, -1.0), normal);
+    float u = dot(direction, vec3(0.83, -0.40, 0.39)) + 0.36 * stockXY.x;
+    float broad = 1.0 - smoothstep(0.04, 0.38, abs(u + 0.19));
+    float strip = 1.0 - smoothstep(0.01, 0.13, abs(u - 0.64));
+    float shade = 1.0 - smoothstep(0.08, 0.38, abs(u - 0.27));
+    float polishAmount = (1.0 - mark.a * inside) * (faceNormal > 0.5 ? 1.0 : 0.65);
+    totalDiffuse *= 1.0 - 0.44 * shade * polishAmount;
+    totalSpecular += vec3(0.90, 0.95, 1.0) * (0.36 * broad + 0.28 * strip) * polishAmount;
+  }
+`;
+
 // Render a neutral work surface *behind* transmissive stock. Three samples this
 // plane in its refraction pass. Cutouts still show the unmodified grid.
 function createBackdrop(span: number, strength: { value: number }) {
@@ -131,15 +162,18 @@ function createBackdrop(span: number, strength: { value: number }) {
 }
 
 export interface Model {
+  chuck?: ChuckStock;
   data: ModelData;
   engraving: boolean;
   image: HTMLImageElement;
   printing: boolean;
+  ring?: boolean;
+  rotaryArt?: Bounds;
 }
 
 export function createScene(
   canvas: HTMLCanvasElement,
-  { data, engraving, image, printing }: Model,
+  { chuck, data, engraving, image, printing, ring, rotaryArt }: Model,
   onPick: (index: number) => void,
 ) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, canvas });
@@ -187,9 +221,15 @@ export function createScene(
     flatCoverage: { value: engraving ? (data.flatCoverage ?? -1) : 0 },
     hasMask: { value: Number(Boolean(reliefMap)) },
     lightInk: { value: 0 },
+    offsetX: { value: 0 },
     overlayInk: { value: Number(printing || Boolean(data.cameraColor)) },
+    printBand: { value: new Vector2() },
+    radialSign: { value: -1 },
     reliefMap: { value: reliefMap },
     reliefStrength: { value: 0 },
+    rotary: { value: new Vector4() },
+    rotaryBasis: { value: new Matrix3() },
+    sphereRadius: { value: 0 },
     stockSpan: { value: span },
     wood: { value: 0 },
   };
@@ -202,29 +242,60 @@ export function createScene(
         '#include <begin_vertex>',
         '#include <begin_vertex>\nvPaint = piecePaint; faceNormal = normal.z; stockZ = position.z; stockXY = (modelMatrix * vec4(position, 1.0)).xy / stockSpan;',
       );
+
+    if (rotaryArt) {
+      shader.vertexShader = shader.vertexShader.replace(
+        'faceNormal = normal.z;',
+        'faceNormal = uv.y > 2.5 ? -1.0 : (uv.y > 1.0 ? 0.0 : 1.0);',
+      );
+    }
+
     shader.fragmentShader =
+      (rotaryArt
+        ? 'uniform vec4 rotary; uniform vec2 printBand; uniform float offsetX, sphereRadius, radialSign; uniform mat3 rotaryBasis;\n'
+        : '') +
       'varying vec4 vPaint; varying float faceNormal, stockZ; varying vec2 stockXY; uniform float colors, wood, lightInk, acrylic, hasMask, flatCoverage, overlayInk; uniform vec3 edge; uniform sampler2D reliefMap;\n' +
       shader.fragmentShader
-        .replace('#include <map_fragment>', surface)
-        .replace('#include <transmission_fragment>', '#include <transmission_fragment>\n' + polish);
+        .replace('#include <map_fragment>', (rotaryArt ? rotarySampling : flatSampling) + surface)
+        .replace(
+          '#include <transmission_fragment>',
+          '#include <transmission_fragment>\n' + polish + (ring ? bandPolish : ''),
+        );
 
     if (reliefMap) {
       shader.fragmentShader =
         'uniform float reliefStrength;\n' +
         shader.fragmentShader.replace(
           '#include <normal_fragment_maps>',
-          '#include <normal_fragment_maps>\n' + shadeRelief,
+          '#include <normal_fragment_maps>\n' +
+            (rotaryArt
+              ? shadeRelief.replace(
+                  'vec3(slope, 0.0)',
+                  'rotaryBasis * vec3(slope.x, slope.y * cos(6.2831853 * vMapUv.y), radialSign * slope.y * sin(6.2831853 * vMapUv.y))',
+                )
+              : shadeRelief),
         );
     }
   };
 
   const mesh = new Mesh(geometry, stock);
+  const rim = new DirectionalLight(0xdcecff, 1.18);
+
+  rim.position.set(-1, 2, 1.4);
+  rim.visible = false;
+
   const key = new DirectionalLight(0xfff5e7, 1.85);
   const plane = new Mesh(new PlaneGeometry(span * 4, span * 4), new ShadowMaterial({ opacity: 0.16 }));
 
   mesh.position.set(-x - width / 2, y + height / 2, 0);
   mesh.castShadow = true;
   plane.position.z = -span * 0.012;
+
+  if (rotaryArt) {
+    plane.position.z -= height / 2;
+    desk.position.z -= height / 2;
+  }
+
   plane.receiveShadow = true;
   key.position.set(-span * 1.2, span * 0.55, span * 2 + 50);
   key.castShadow = true;
@@ -232,14 +303,48 @@ export function createScene(
   key.shadow.camera.updateProjectionMatrix();
   key.shadow.mapSize.set(1024, 1024);
   key.shadow.bias = -0.0005;
-  scene.add(mesh, plane, desk, new HemisphereLight(0xf5faff, 0xffe1be, 1.55), key);
+
+  // Machine coordinates use Z up. OrbitControls uses Y up, including when it
+  // computes the horizon during a drag. Move the entire setup into that frame.
+  const rig = new Group();
+
+  rig.rotation.x = rotaryArt ? -Math.PI / 2 : 0;
+  rig.add(mesh, plane, desk, rim, key);
+  scene.add(rig, new HemisphereLight(0xf5faff, 0xffe1be, 1.55));
 
   let frame = 0;
+  let fixture: ReturnType<typeof createChuck> | undefined;
+  let mounted = false;
+  let direction = 1;
+  const extent = new Vector3();
+  let standing = false;
+  let tilt: number | undefined;
+  let spinning = false;
+  let interacting = false;
+  let lastTime = 0;
+  let angle = 0;
+  const orient = () => {
+    // In display mode canvas +X always points down, even with a reversed mount.
+    if (mounted) fixture?.spin(standing ? -angle : direction * angle);
+
+    mesh.rotation.set(angle, standing ? 0 : -radians(tilt ?? 0), standing ? -Math.PI / 2 : 0, 'ZYX');
+    mesh.updateWorldMatrix(true, false);
+    uniforms.rotaryBasis.value.setFromMatrix4(mesh.matrixWorld);
+  };
   const draw = () => {
     if (frame) return;
 
-    frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame((now) => {
       frame = 0;
+
+      if (spinning && !interacting) {
+        if (lastTime) angle = (angle + (Math.min(now - lastTime, 100) * Math.PI) / 10000) % (2 * Math.PI);
+
+        lastTime = now;
+        orient();
+        draw();
+      }
+
       renderer.render(scene, camera);
     });
   };
@@ -247,20 +352,93 @@ export function createScene(
     const w = Math.max(1, canvas.clientWidth);
     const h = Math.max(1, canvas.clientHeight);
     const aspect = w / h;
-    const fit = Math.max((width + 0.32 * height) / aspect, height + 0.32 * width + mesh.scale.z * 0.5) * 0.69;
+    const fit = mounted
+      ? Math.max(extent.x / Math.max(aspect * 0.78, 0.01), extent.y / Math.max(0.44, Math.min(0.75, 1 - 223 / h))) / 2
+      : standing
+        ? Math.max(height / aspect, tilt === undefined ? width + height * 0.42 : width * 0.77 + height * 0.67) * 0.78
+        : ring
+          ? Math.max((width + height * 0.55) / aspect, height + width * 0.25) * 0.8
+          : Math.max((width + 0.32 * height) / aspect, height + 0.32 * width + mesh.scale.z * 0.5) * 0.69;
 
     renderer.setSize(w, h, false);
-    Object.assign(camera, { bottom: -fit, left: -fit * aspect, right: fit * aspect, top: fit });
+
+    const shift = mounted ? fit * Math.min(0.15, 72 / h) : standing || ring ? fit * 0.1 : 0;
+    const horizontal = mounted ? -fit * aspect * 0.064 : 0;
+
+    Object.assign(camera, {
+      bottom: -fit - shift,
+      left: horizontal - fit * aspect,
+      right: horizontal + fit * aspect,
+      top: fit - shift,
+    });
     camera.updateProjectionMatrix();
     draw();
   };
+  // Fit once per view or mounting change. Keep this frame while spinning, dragging or orbiting.
+  const frameMount = (closeUp: boolean) => {
+    const box = new Box3();
+    const part = new Box3();
+    const matrix = new Matrix4();
+
+    camera.updateMatrixWorld();
+
+    const targets = closeUp ? [mesh, ...fixture!.pins] : [mesh, fixture!.root];
+
+    for (const group of targets) {
+      group.updateWorldMatrix(true, true);
+      group.traverseVisible((item) => {
+        if (!(item instanceof Mesh)) return;
+
+        const source = item instanceof InstancedMesh ? item : item.geometry;
+
+        if (!source.boundingBox) source.computeBoundingBox();
+
+        matrix.multiplyMatrices(camera.matrixWorldInverse, item.matrixWorld);
+        box.union(part.copy(source.boundingBox).applyMatrix4(matrix));
+      });
+    }
+    box.getSize(extent);
+
+    const center = box.getCenter(new Vector3()).applyMatrix4(camera.matrixWorld);
+
+    controls.target.copy(center);
+    camera.position.add(center);
+    controls.update();
+  };
   const reset = (top = false) => {
     camera.up.set(0, 1, 0);
-    camera.position.set(top ? 0 : span * 0.55, top ? 0 : -span * 1.65, span * 3 + 50);
+    angle = 0;
+
+    if (rotaryArt) orient();
+
+    if (standing) {
+      camera.position.set(0, top ? 0 : span * (tilt === undefined ? 1.1 : 2.5), span * 3);
+    } else if (!rotaryArt) {
+      camera.position.set(top ? 0 : span * 0.55, top ? 0 : -span * 1.65, span * 3 + 50);
+    } else if (top) {
+      camera.position.set(0, span * 8, 0);
+    } else if (mounted && ring) {
+      // Look into the free opening without foreshortening the three pins.
+      const inside = tilt !== undefined;
+
+      camera.position.set(span * direction * (inside ? 1.5 : 2.5), span * (inside ? 5 : 3), span * 6);
+    } else if (mounted) {
+      camera.position.set(0, span * 6, span * 6);
+    } else if (tilt !== undefined) {
+      camera.position.set(span * direction * 0.9, span * 3, span * 1.7);
+    } else if (ring) {
+      camera.position.set(span * 1.6, span * 3, span * 0.7);
+    } else {
+      camera.position.set(span * 0.55, span * 3 + 50, span * 1.65);
+    }
+
     camera.zoom = 1;
     camera.updateProjectionMatrix();
-    controls.target.set(0, 0, mesh.scale.z / 2);
+    controls.target.set(0, 0, rotaryArt ? 0 : mesh.scale.z / 2);
     controls.update();
+
+    if (mounted) frameMount(Boolean(ring && !standing && !top));
+
     resize();
   };
   const observer = new ResizeObserver(resize);
@@ -296,6 +474,19 @@ export function createScene(
 
   controls.minZoom = 0.25;
   controls.maxZoom = 32;
+
+  const beginOrbit = () => {
+    interacting = true;
+    lastTime = 0;
+  };
+  const endOrbit = () => {
+    interacting = false;
+
+    if (spinning) draw();
+  };
+
+  controls.addEventListener('start', beginOrbit);
+  controls.addEventListener('end', endOrbit);
   controls.addEventListener('change', draw);
   observer.observe(canvas);
   reset();
@@ -306,12 +497,16 @@ export function createScene(
       canvas.removeEventListener('pointermove', move);
       canvas.removeEventListener('pointerup', up);
       observer.disconnect();
+      controls.removeEventListener('start', beginOrbit);
+      controls.removeEventListener('end', endOrbit);
+      controls.removeEventListener('change', draw);
       controls.dispose();
       cancelAnimationFrame(frame);
       plane.geometry.dispose();
       plane.material.dispose();
       desk.geometry.dispose();
       desk.material.dispose();
+      fixture?.dispose();
       key.shadow.dispose();
       geometry.dispose();
       texture.dispose();
@@ -327,7 +522,65 @@ export function createScene(
       renderer.dispose();
     },
     reset,
-    update(appearance: Appearance, selected: number) {
+    setRotaryView({ showChuck, spinning: rotate, standing: upright }: RotaryView, degrees?: number) {
+      if (!rotaryArt) return;
+
+      spinning = rotate;
+      lastTime = 0;
+
+      const show = Boolean(chuck && showChuck);
+
+      if (standing !== upright || !Object.is(tilt, degrees) || mounted !== show) {
+        tilt = degrees;
+        standing = upright;
+        rig.rotation.x = standing ? 0 : -Math.PI / 2;
+        mounted = show;
+
+        if (mounted && chuck && !fixture) {
+          fixture = createChuck(chuck, tilt !== undefined);
+          rig.add(fixture.root);
+        }
+
+        if (fixture) fixture.root.visible = mounted;
+
+        const mountFloor = mounted ? fixture?.position(standing, tilt) : undefined;
+
+        direction = chuckDirection(tilt);
+        rim.visible = mounted;
+        rim.position.x = -direction;
+
+        if (mounted && !standing) key.position.set(span * direction * 5, -span * 4, span * 7);
+        else if (standing) key.position.set(-span * 1.15, span * 3.5, span * 1.7);
+        else key.position.set(-span * 1.2, span * 0.55, span * 2 + 50);
+
+        const range = span * (mounted ? (ring ? 7 : 4.5) : 1);
+
+        Object.assign(key.shadow.camera, {
+          bottom: -range,
+          far: range * 5 + 100,
+          left: -range,
+          right: range,
+          top: range,
+        });
+        key.shadow.camera.updateProjectionMatrix();
+        plane.scale.setScalar(mounted ? 5 : 1);
+
+        const pitch = radians(Math.abs(tilt ?? 0));
+        const floor = mountFloor ?? -(standing ? width : height * Math.cos(pitch) + width * Math.sin(pitch)) / 2;
+
+        for (const surface of [plane, desk]) {
+          surface.rotation.x = standing ? -Math.PI / 2 : 0;
+
+          const distance = floor - span * (surface === plane ? 0 : 0.001);
+
+          surface.position.set(0, standing ? distance : 0, standing ? 0 : distance);
+        }
+        reset();
+      }
+
+      draw();
+    },
+    update(appearance: Appearance, selected: number, projection?: Projection) {
       const { colors, material, relief, thickness, tint, transparency } = appearance;
 
       paintPieces(colorsByVertex, data.pieces, appearance, selected);
@@ -337,7 +590,32 @@ export function createScene(
       const acrylic = material === 'acrylic';
       const clear = acrylic && !data.cameraColor ? transparency / 100 : 0;
 
-      mesh.scale.z = thickness;
+      if (rotaryArt && projection) {
+        const { autoWarp, diameter, length, offsetX, right } = projection;
+        const gradient = autoWarp ? (right - diameter) / length : 0;
+
+        const d = contactDiameter(projection);
+        const { ringTilt } = projection;
+        const half = length / 2;
+        const visible = ringTilt === undefined ? length : Math.min(length, reach(d, ringTilt));
+
+        uniforms.printBand.value.set(half - visible, half);
+
+        if (ringTilt !== undefined && ringTilt < 0) uniforms.printBand.value.set(-half, visible - half);
+
+        uniforms.radialSign.value = ringTilt === undefined ? -1 : 1;
+        uniforms.offsetX.value = offsetX;
+        uniforms.sphereRadius.value = autoWarp && projection.shape === 'sphere' ? diameter / 2 : 0;
+        uniforms.rotary.value.set(
+          rotaryArt.width,
+          rotaryArt.height,
+          Math.PI * (d + (gradient * length) / 2),
+          Math.PI * gradient,
+        );
+      } else {
+        mesh.scale.z = thickness;
+      }
+
       stock.color.set(data.cameraColor ?? (acrylic ? tints[tint] : finish.color));
 
       if (clear > 0) {
