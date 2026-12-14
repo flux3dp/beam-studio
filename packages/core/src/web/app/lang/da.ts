@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Favoritter',
       from_current_layer: 'Fra aktuelt lag',
       import: 'Importér',
+      import_failed: 'Denne fil er ikke et gyldigt materialebibliotek.',
       machine: 'Maskine',
       manual: 'Manuel',
       manual_settings: 'Manuelle indstillinger',

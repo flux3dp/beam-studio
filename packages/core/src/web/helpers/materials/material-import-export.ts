@@ -7,6 +7,8 @@ import i18n from '@core/helpers/i18n';
 import dialog from '@core/implementations/dialog';
 import type { Preset } from '@core/interfaces/ILayerConfig';
 
+import { isLegacyPresetList, isMaterialLibrary } from './validateMaterialLibrary';
+
 /**
  * Export the user's material library (user materials, catalog additions, customized
  * overlays, disabled ids) as a flux-material-library JSON file.
@@ -27,11 +29,13 @@ interface LegacyPresetFile {
   presets?: Preset[];
 }
 
-const importParsed = (parsed: LegacyPresetFile | MaterialLibraryExport): boolean => {
+const importParsed = (parsed: unknown): boolean => {
   const store = useMaterialStore.getState();
 
-  if ((parsed as MaterialLibraryExport).type === 'flux-material-library') {
-    store.importData(parsed as MaterialLibraryExport);
+  if ((parsed as MaterialLibraryExport)?.type === 'flux-material-library') {
+    if (!isMaterialLibrary(parsed)) return false;
+
+    store.importData(parsed);
 
     return true;
   }
@@ -46,7 +50,7 @@ const importParsed = (parsed: LegacyPresetFile | MaterialLibraryExport): boolean
       hide: legacy.defaultLaserConfigsInUse?.[config.name ?? ''] === false,
     }));
 
-  if (!legacyPresets) return false;
+  if (!isLegacyPresetList(legacyPresets)) return false;
 
   store.importLegacyPresets(legacyPresets);
 
@@ -75,14 +79,17 @@ export const importMaterialLibrary = async (file?: Blob): Promise<boolean> => {
         const reader = new FileReader();
 
         reader.onloadend = (event) => {
-          try {
-            const parsed = JSON.parse(event.target!.result as string) as LegacyPresetFile | MaterialLibraryExport;
+          let imported = false;
 
-            resolve(importParsed(parsed));
+          try {
+            imported = importParsed(JSON.parse(event.target!.result as string));
           } catch (error) {
             console.error('Failed to import material library:', error);
-            resolve(false);
           }
+
+          if (!imported) alertCaller.popUpError({ message: i18n.lang.beambox.material_browser.import_failed });
+
+          resolve(imported);
         };
         reader.readAsText(target);
       },

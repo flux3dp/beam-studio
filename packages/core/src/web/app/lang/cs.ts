@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Oblíbené',
       from_current_layer: 'Z aktuální vrstvy',
       import: 'Importovat',
+      import_failed: 'Tento soubor není platná knihovna materiálů.',
       machine: 'Zařízení',
       manual: 'Ručně',
       manual_settings: 'Ruční nastavení',

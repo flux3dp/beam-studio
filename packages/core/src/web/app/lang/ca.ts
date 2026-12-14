@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Preferits',
       from_current_layer: 'De la capa actual',
       import: 'Importa',
+      import_failed: 'Aquest fitxer no és una biblioteca de materials vàlida.',
       machine: 'Màquina',
       manual: 'Manual',
       manual_settings: 'Configuració manual',

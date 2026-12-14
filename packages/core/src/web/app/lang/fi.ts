@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Suosikit',
       from_current_layer: 'Nykyisestä tasosta',
       import: 'Tuo',
+      import_failed: 'Tämä tiedosto ei ole kelvollinen materiaalikirjasto.',
       machine: 'Laite',
       manual: 'Manuaalinen',
       manual_settings: 'Manuaaliset asetukset',

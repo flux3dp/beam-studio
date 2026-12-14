@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Favoritos',
       from_current_layer: 'De la capa actual',
       import: 'Importar',
+      import_failed: 'Este archivo no es una biblioteca de materiales válida.',
       machine: 'Máquina',
       manual: 'Manual',
       manual_settings: 'Ajustes manuales',

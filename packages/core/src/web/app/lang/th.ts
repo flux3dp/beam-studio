@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'รายการโปรด',
       from_current_layer: 'จากเลเยอร์ปัจจุบัน',
       import: 'นำเข้า',
+      import_failed: 'ไฟล์นี้ไม่ใช่คลังวัสดุที่ถูกต้อง',
       machine: 'เครื่อง',
       manual: 'กำหนดเอง',
       manual_settings: 'การตั้งค่าแบบกำหนดเอง',

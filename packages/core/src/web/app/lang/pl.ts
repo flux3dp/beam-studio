@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Ulubione',
       from_current_layer: 'Z bieżącej warstwy',
       import: 'Importuj',
+      import_failed: 'Ten plik nie jest prawidłową biblioteką materiałów.',
       machine: 'Urządzenie',
       manual: 'Ręcznie',
       manual_settings: 'Ustawienia ręczne',

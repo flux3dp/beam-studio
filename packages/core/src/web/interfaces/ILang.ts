@@ -423,6 +423,7 @@ export interface ILang {
       favorites: string;
       from_current_layer: string;
       import: string;
+      import_failed: string;
       machine: string;
       manual: string;
       manual_settings: string;

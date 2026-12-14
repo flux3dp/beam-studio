@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'お気に入り',
       from_current_layer: '現在のレイヤーから',
       import: 'インポート',
+      import_failed: 'このファイルは有効な材料ライブラリではありません。',
       machine: '機種',
       manual: '手動',
       manual_settings: '手動設定',

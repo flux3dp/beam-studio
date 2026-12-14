@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Favoris',
       from_current_layer: 'Depuis le calque actuel',
       import: 'Importer',
+      import_failed: "Ce fichier n'est pas une bibliothèque de matériaux valide.",
       machine: 'Machine',
       manual: 'Manuel',
       manual_settings: 'Paramètres manuels',

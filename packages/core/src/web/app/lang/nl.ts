@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Favorieten',
       from_current_layer: 'Van huidige laag',
       import: 'Importeren',
+      import_failed: 'Dit bestand is geen geldige materiaalbibliotheek.',
       machine: 'Machine',
       manual: 'Handmatig',
       manual_settings: 'Handmatige instellingen',

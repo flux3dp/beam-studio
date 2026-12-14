@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: '즐겨찾기',
       from_current_layer: '현재 레이어에서',
       import: '가져오기',
+      import_failed: '이 파일은 올바른 재료 라이브러리 파일이 아닙니다.',
       machine: '기기',
       manual: '수동',
       manual_settings: '수동 설정',

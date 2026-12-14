@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Αγαπημένα',
       from_current_layer: 'Από το τρέχον στρώμα',
       import: 'Εισαγωγή',
+      import_failed: 'Αυτό το αρχείο δεν είναι έγκυρη βιβλιοθήκη υλικών.',
       machine: 'Μηχάνημα',
       manual: 'Χειροκίνητα',
       manual_settings: 'Χειροκίνητες ρυθμίσεις',

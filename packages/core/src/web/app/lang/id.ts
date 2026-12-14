@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Favorit',
       from_current_layer: 'Dari lapisan saat ini',
       import: 'Impor',
+      import_failed: 'File ini bukan pustaka material yang valid.',
       machine: 'Mesin',
       manual: 'Manual',
       manual_settings: 'Pengaturan manual',

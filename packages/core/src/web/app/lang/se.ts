@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Favoriter',
       from_current_layer: 'Från aktuellt lager',
       import: 'Importera',
+      import_failed: 'Den här filen är inte ett giltigt materialbibliotek.',
       machine: 'Maskin',
       manual: 'Manuell',
       manual_settings: 'Manuella inställningar',

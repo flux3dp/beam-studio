@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Yêu thích',
       from_current_layer: 'Từ lớp hiện tại',
       import: 'Nhập',
+      import_failed: 'Tệp này không phải là thư viện vật liệu hợp lệ.',
       machine: 'Máy',
       manual: 'Thủ công',
       manual_settings: 'Cài đặt thủ công',

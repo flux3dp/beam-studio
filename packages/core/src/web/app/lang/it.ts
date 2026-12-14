@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Preferiti',
       from_current_layer: 'Dal livello corrente',
       import: 'Importa',
+      import_failed: 'Questo file non è una libreria di materiali valida.',
       machine: 'Macchina',
       manual: 'Manuale',
       manual_settings: 'Impostazioni manuali',

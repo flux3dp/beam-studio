@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: 'Favorites',
       from_current_layer: 'From current layer',
       import: 'Import',
+      import_failed: 'This file is not a valid material library.',
       machine: 'Machine',
       manual: 'Manual',
       manual_settings: 'Manual settings',

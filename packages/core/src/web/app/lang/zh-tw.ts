@@ -425,6 +425,7 @@ const lang: ILang = {
       favorites: '最愛',
       from_current_layer: '自目前圖層',
       import: '匯入',
+      import_failed: '此檔案不是有效的材質庫檔案。',
       machine: '機器',
       manual: '手動',
       manual_settings: '手動設定',
