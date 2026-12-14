@@ -186,12 +186,35 @@ export const getLayerMaterialPresetValues = (layer: Element): null | PresetValue
 };
 
 /**
- * When the layer DPI changes and its applied preset belongs to a per-DPI group (groupId
- * links the flat siblings, e.g. wood_engraving ↔ wood_engraving_high), switch to the group
- * member declaring the new dpi: rewrite the refs and surgically apply only the parameter
- * keys where the sibling differs from the current preset — manual tweaks on keys the
- * family agrees on survive, mirroring the legacy dpiOverrides surgery. No-op without a
- * group or when no member declares the new dpi (the params then simply stay).
+ * The member of a preset's per-DPI group (groupId links the flat siblings, e.g.
+ * wood_engraving ↔ wood_engraving_high) to use at a layer DPI on this machine: the one
+ * declaring that dpi, else the 250 DPI base — a DPI nobody curates (125) uses the base
+ * values, as the legacy dpiOverrides did — else whatever resolves. Null when nothing does.
+ */
+const pickDpiGroupMember = (
+  { material, preset }: { material: Material; preset: MaterialPreset },
+  dpi: EngraveDpiOption | undefined,
+  model: ReturnType<typeof getPresetModel>,
+  module: LayerModuleType,
+): null | { preset: MaterialPreset; values: PresetValues } => {
+  const members = (preset.groupId ? material.presets.filter(({ groupId }) => groupId === preset.groupId) : [preset])
+    .map((member) => ({ preset: member, values: resolveWithOverlay(member, model, module)! }))
+    .filter(({ values }) => values);
+
+  return (
+    members.find(({ values }) => values.dpi === dpi) ??
+    members.find(({ values }) => values.dpi === 'medium') ??
+    members[0] ??
+    null
+  );
+};
+
+/**
+ * When the layer DPI changes and its applied preset belongs to a per-DPI group, switch to
+ * the member for the new dpi: rewrite the refs and surgically apply only the parameter
+ * keys where it differs from the current preset — manual tweaks on keys the family agrees
+ * on survive, mirroring the legacy dpiOverrides surgery. No-op without a group or when the
+ * layer is already on that member.
  */
 export const switchPresetDpiGroup = (
   layer: Element,
@@ -206,30 +229,25 @@ export const switchPresetDpiGroup = (
 
   const module = (getData(layer, 'module') as LayerModuleType) ?? LayerModule.LASER_UNIVERSAL;
   const model = getPresetModel(useDocumentStore.getState().workarea);
-  const current = resolveWithOverlay(ref.preset, model, module);
+  const target = pickDpiGroupMember(ref, newDpi, model, module);
 
-  if (!current || current.dpi === newDpi) return false;
+  if (!target || target.preset.id === ref.preset.id) return false;
 
-  const target = ref.material.presets.find(
-    (preset) =>
-      preset.groupId === ref.preset.groupId &&
-      preset.id !== ref.preset.id &&
-      resolveWithOverlay(preset, model, module)?.dpi === newDpi,
-  );
+  const current = resolveWithOverlay(ref.preset, model, module) ?? {};
 
-  if (!target) return false;
-
-  const values = resolveWithOverlay(target, model, module)!;
-
-  for (const [key, value] of Object.entries(values)) {
+  for (const [key, value] of Object.entries(target.values)) {
     if (key === 'dpi' || current[key as keyof PresetValues] === value) continue;
 
     writeDataLayer(layer, key as Parameters<typeof writeDataLayer>[1], value as never, opts);
   }
 
-  writeDataLayer(layer, 'presetId', target.id, opts);
-  // configName compat shadow, mirroring applyPreset's isDefault ? key : name
-  writeDataLayer(layer, 'configName', target.legacyKey ?? getPresetDisplayName(target), opts);
+  writeDataLayer(layer, 'presetId', target.preset.id, opts);
+
+  // configName compat shadow, mirroring applyPreset's isDefault ? key : name. A hand-edited
+  // layer keeps its marker: the switch only touched the keys the two members disagree on.
+  if (getData(layer, 'configName') !== CUSTOM_PRESET_CONSTANT) {
+    writeDataLayer(layer, 'configName', target.preset.legacyKey ?? getPresetDisplayName(target.preset), opts);
+  }
 
   return true;
 };
@@ -256,30 +274,19 @@ export const postMaterialPresetChange = (): void => {
 
     if (ref) {
       const module = (getData(layerElement, 'module') as LayerModuleType) ?? LayerModule.LASER_UNIVERSAL;
-      let preset = ref.preset;
-      let values = resolveWithOverlay(preset, presetModel, module);
+      // The member of the preset's per-DPI group for the layer's DPI on the new machine
+      // (wood_engraving_high scopes only to HEXA RF; fbb2 has just the base)
+      const { preset, values } = pickDpiGroupMember(ref, getData(layerElement, 'dpi'), presetModel, module) ?? {
+        preset: ref.preset,
+        values: null,
+      };
 
-      if (!values && preset.groupId) {
-        // The preset has no settings for this machine, but a per-DPI sibling might
-        // (e.g. wood_engraving_high scopes only to HEXA RF; fbb2 falls back to the
-        // base). Prefer the member declaring the layer's current DPI, else the first.
-        const layerDpi = getData(layerElement, 'dpi');
-        const candidates = ref.material.presets
-          .filter((candidate) => candidate.groupId === preset.groupId && candidate.id !== preset.id)
-          .map((candidate) => ({ candidate, resolved: resolveWithOverlay(candidate, presetModel, module) }))
-          .filter(({ resolved }) => resolved);
-        const pick = candidates.find(({ resolved }) => resolved!.dpi === layerDpi) ?? candidates[0];
-
-        if (pick) {
-          preset = pick.candidate;
-          values = pick.resolved;
-          writeDataLayer(layerElement, 'configName', preset.legacyKey ?? getPresetDisplayName(preset));
-        }
+      if (values && preset.id !== ref.preset.id) {
+        writeDataLayer(layerElement, 'configName', preset.legacyKey ?? getPresetDisplayName(preset));
       }
 
       if (values) {
-        // Unlike an explicit Apply, a context change respects the layer's current DPI:
-        // applyPreset resolves dpiOverrides against it, so no dpi write here.
+        // Unlike an explicit Apply, a context change respects the layer's current DPI: no dpi write
         applyPreset(layerElement, toLegacyPreset(preset, values, module), { applyName: false });
         // Refs may have resolved through the configName fallback — persist them
         writeDataLayer(layerElement, 'materialId', ref.material.id);

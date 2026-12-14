@@ -27,7 +27,7 @@ import i18n from '@core/helpers/i18n';
 import { getData, objectConfig, postPresetChange, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { moveToOtherLayer } from '@core/helpers/layer/layer-helper';
 import { useIsMaterialBrowserActive } from '@core/helpers/materials/isMaterialBrowserActive';
-import { initMaterialBrowser } from '@core/helpers/materials/material-apply';
+import { initMaterialBrowser, switchPresetDpiGroup } from '@core/helpers/materials/material-apply';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type { ConfigKey } from '@core/interfaces/ILayerConfig';
@@ -316,6 +316,9 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
           // dpi & fullcolor first, so the writes below (the user's own edits) win over them
           if (changedKeys.includes('dpi')) {
             applyDpiOverrides(layer, getData(layer, 'dpi')!, current.dpi.value, workarea, batchCmd);
+
+            // A preset picked in the same edit already carries its own values for the new dpi
+            if (!changedKeys.includes('presetId')) switchPresetDpiGroup(layer, current.dpi.value, { batchCmd });
           }
 
           if (changedKeys.includes('fullcolor')) {

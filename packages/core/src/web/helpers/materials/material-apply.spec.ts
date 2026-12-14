@@ -211,7 +211,7 @@ describe('material-apply', () => {
       expect(target.attrs.power).toBe(sourceRf.power);
     });
 
-    test('no-op without a group, without a member for the dpi, or when already there', () => {
+    test('no-op without a group or when already on the member for the dpi', () => {
       useDocumentStore.setState({ workarea: 'fhx2rf_30' } as never);
 
       // Cutting presets have no per-DPI group
@@ -220,16 +220,52 @@ describe('material-apply', () => {
       expect(switchPresetDpiGroup(cutting as never, 'high')).toBe(false);
       expect(cutting.attrs.presetId).toBe('wood_3mm_cutting');
 
-      // No member declares 'low'; params and ref stay
+      // No member declares 'low': the 250 DPI base serves it, and the layer is already there
       const engraving = layer({ module: LayerModule.LASER_UNIVERSAL, presetId: 'wood_engraving' });
 
       expect(switchPresetDpiGroup(engraving as never, 'low')).toBe(false);
       expect(switchPresetDpiGroup(engraving as never, 'medium')).toBe(false);
       expect(engraving.attrs.presetId).toBe('wood_engraving');
     });
+
+    test('a dpi nobody curates falls back to the 250 DPI base', () => {
+      useDocumentStore.setState({ workarea: 'fhx2rf_30' } as never);
+
+      const target = layer({ module: LayerModule.LASER_UNIVERSAL, presetId: 'wood_engraving_high' });
+
+      expect(switchPresetDpiGroup(target as never, 'low')).toBe(true);
+      expect(target.attrs.presetId).toBe('wood_engraving');
+      expect(target.attrs.power).toBe(
+        materialCatalogCache.findPresetById('wood_engraving')!.preset.settings.fhx2rf_30!['15']!.power,
+      );
+    });
+
+    test('a hand-edited layer keeps its marker through the switch', () => {
+      useDocumentStore.setState({ workarea: 'fhx2rf_30' } as never);
+
+      const target = layer({ configName: ' ', module: LayerModule.LASER_UNIVERSAL, presetId: 'wood_engraving' });
+
+      expect(switchPresetDpiGroup(target as never, 'high')).toBe(true);
+      expect(target.attrs).toMatchObject({ configName: ' ', presetId: 'wood_engraving_high' });
+    });
   });
 
   describe('postMaterialPresetChange', () => {
+    test('applies the group member for the layer DPI on the new machine', () => {
+      useDocumentStore.setState({ workarea: 'fhx2rf_30' } as never);
+
+      // Applied on a machine with only the base (fbb2), layer at 500 DPI, then switched to HEXA RF
+      const target = layer({ dpi: 'high', module: LayerModule.LASER_UNIVERSAL, presetId: 'wood_engraving' });
+
+      mockGetAllLayers.mockReturnValue([{ getGroup: () => target }]);
+      postMaterialPresetChange();
+
+      expect(mockApplyPreset.mock.calls[0][1].power).toBe(
+        materialCatalogCache.findPresetById('wood_engraving_high')!.preset.settings.fhx2rf_30!['15']!.power,
+      );
+      expect(target.attrs.presetId).toBe('wood_engraving_high');
+    });
+
     test('re-applies resolvable refs without renaming and persists refs', () => {
       const target = layer({ configName: 'wood_3mm_cutting', module: LayerModule.LASER_UNIVERSAL });
 
