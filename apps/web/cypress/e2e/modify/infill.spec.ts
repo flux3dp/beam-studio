@@ -15,6 +15,8 @@ it('infill', () => {
     expect(box.y).to.be.greaterThan(0);
   });
   cy.get('#svg_1').should('have.attr', 'fill', '#333333');
+  cy.contains('[data-testid="retention-choice"] button', 'Skip on this browser').click();
+  cy.get('[data-testid="retention-choice"]').should('not.exist');
   cy.get('#svg_1').click();
   cy.showPanel('objects');
   cy.get('#infill').click();
