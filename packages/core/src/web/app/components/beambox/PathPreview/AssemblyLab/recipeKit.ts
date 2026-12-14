@@ -43,6 +43,12 @@ function readPage(layer: SVGGElement): null | RecipePage {
 
     if (
       data.v !== 1 ||
+      (data.viewDirection !== undefined &&
+        (!Array.isArray(data.viewDirection) ||
+          data.viewDirection.length !== 3 ||
+          !data.viewDirection.every(Number.isFinite) ||
+          Math.hypot(...data.viewDirection) < 0.001 ||
+          Math.hypot(...data.viewDirection) > 100)) ||
       typeof data.id !== 'string' ||
       !/^[\da-f-]{36}$/i.test(data.id) ||
       !validName(data.name) ||
@@ -223,7 +229,7 @@ async function assemble(pages: Page[], read: ReadPath, firstCanvasId: string): P
         group: false,
         id: key + '/' + part.cuts[0],
         kit: {
-          ...(data.canvasId ? { bend: part.bend, stitchMm: part.stitchMm } : {}),
+          ...(data.canvasId ? { bend: part.bend, stitchMm: part.stitchMm, viewDirection: data.viewDirection } : {}),
           id: key,
           layerKey: key + '/' + data.page,
           name,
