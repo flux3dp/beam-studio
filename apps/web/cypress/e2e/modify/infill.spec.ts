@@ -6,8 +6,8 @@ it('infill', () => {
   cy.get('.ant-drawer-header button[aria-label="Close"]').click();
   cy.get('.ant-drawer-header').should('not.exist');
   cy.get('#svg_1').should('exist');
-  cy.get('#svg_1').should(([circle]) => {
-    const box = (circle as unknown as SVGGraphicsElement).getBBox();
+  cy.get<SVGGraphicsElement>('#svg_1').should(($circle) => {
+    const box = $circle[0].getBBox();
 
     expect(box.width).to.be.closeTo(500, 0.1);
     expect(box.height).to.be.closeTo(500, 0.1);

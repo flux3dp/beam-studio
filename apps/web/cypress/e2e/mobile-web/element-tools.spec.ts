@@ -9,8 +9,8 @@ describe('mobile element tools', () => {
     cy.get('[class*="src-web-app-widgets-FloatingPanel-module__title--"]').contains('Element').should('exist');
     cy.get(`button[id="basic/icon-circle"]`).eq(0).click();
     cy.get('#svg_1').should('exist');
-    cy.get('#svg_1').should(([circle]) => {
-      const box = (circle as unknown as SVGGraphicsElement).getBBox();
+    cy.get<SVGGraphicsElement>('#svg_1').should(($circle) => {
+      const box = $circle[0].getBBox();
 
       expect(box.width).to.be.closeTo(500, 0.1);
       expect(box.height).to.be.closeTo(500, 0.1);
@@ -27,8 +27,8 @@ describe('mobile element tools', () => {
     cy.get('.adm-capsule-tabs-tab-wrapper').contains('Decor').click();
     cy.get(`button[id="decor/i_circular-1"]`).eq(0).click();
     cy.get('#svg_1').should('exist').should('have.attr', 'fill', '#333333');
-    cy.get('path#svg_1').should(([path]) => {
-      const box = (path as unknown as SVGGraphicsElement).getBBox();
+    cy.get<SVGPathElement>('path#svg_1').should(($path) => {
+      const box = $path[0].getBBox();
 
       expect(box.width).to.be.closeTo(500, 0.5);
       expect(box.height).to.be.closeTo(383, 1);

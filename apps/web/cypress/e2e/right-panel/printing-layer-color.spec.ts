@@ -23,6 +23,8 @@ describe('printing layer color', () => {
     cy.get('button[id="basic/icon-circle"]').click();
     cy.get('.ant-drawer-header button[aria-label="Close"]').click();
     cy.get('.ant-drawer-header').should('not.exist');
+    cy.contains('[data-testid="retention-choice"] button', 'Skip on this browser').click();
+    cy.get('[data-testid="retention-choice"]').should('not.exist');
     cy.get('#svg_1').should('be.visible').click();
     cy.showPanel('objects');
     cy.get(`div[class*="${colorPickerPrefix}color"]`)

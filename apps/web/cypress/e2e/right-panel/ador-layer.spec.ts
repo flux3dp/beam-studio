@@ -67,13 +67,16 @@ describe('ador layer', () => {
     change2PrintingModule();
     cy.clickToolBtn('Element', false);
     cy.get('button[id="basic/icon-circle"]').click();
-    cy.get('#svg_1').click({ force: true });
+    cy.get('.ant-drawer-header button[aria-label="Close"]').click();
+    cy.get('.ant-drawer-header').should('not.exist');
+    cy.contains('[data-testid="retention-choice"] button', 'Skip on this browser').click();
+    cy.get('[data-testid="retention-choice"]').should('not.exist');
+    cy.get('#svg_1').click();
     cy.showPanel('layers');
     cy.get(`div[class*="${moduleBlockPrefix}select"] > .ant-select-selector`).should('have.text', 'Printing');
 
     const moveElement = (layer: string, expectedText: string) => {
-      // Multiple clicks needed to reliably select element after layer changes
-      cy.get('#svg_1').should('exist').should('be.visible').click().click().click();
+      cy.get('#svg_1').should('be.visible').click();
       cy.moveElementToLayer(layer);
       cy.get('.ant-modal-title').should('have.text', expectedText);
       cy.contains('button.ant-btn', 'Confirm').click({ force: true });

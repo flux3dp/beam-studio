@@ -11,7 +11,8 @@ it('layer color setting', () => {
   cy.get('.ant-color-picker-hex-input input')
     .should('be.visible')
     .focus()
-    .then(([input]) => {
+    .then(($input) => {
+      const input = $input[0];
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
       set.call(input, 'AA0000');
       input.dispatchEvent(new Event('input', { bubbles: true }));

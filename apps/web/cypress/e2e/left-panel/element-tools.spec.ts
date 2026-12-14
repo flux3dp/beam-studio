@@ -11,8 +11,8 @@ describe('import from element panel', () => {
     cy.get('.ant-drawer-header .ant-select-selection-item').should('have.text', 'Basic');
     cy.get('button[id="basic/icon-circle"]').click();
     cy.get('#svg_1').should('exist');
-    cy.get('#svg_1').should(([circle]) => {
-      const box = (circle as unknown as SVGGraphicsElement).getBBox();
+    cy.get<SVGGraphicsElement>('#svg_1').should(($circle) => {
+      const box = $circle[0].getBBox();
 
       expect(box.width).to.be.closeTo(500, 0.1);
       expect(box.height).to.be.closeTo(500, 0.1);
@@ -31,8 +31,8 @@ describe('import from element panel', () => {
     cy.get('button[id="decor/i_circular-1"]').click();
     cy.get('#svg_1').should('exist');
     cy.get('#svg_1').should('have.attr', 'fill', '#333333');
-    cy.get('path#svg_1').should(([path]) => {
-      const box = (path as unknown as SVGGraphicsElement).getBBox();
+    cy.get<SVGPathElement>('path#svg_1').should(($path) => {
+      const box = $path[0].getBBox();
 
       expect(box.width).to.be.closeTo(500, 0.5);
       expect(box.height).to.be.closeTo(383, 1);

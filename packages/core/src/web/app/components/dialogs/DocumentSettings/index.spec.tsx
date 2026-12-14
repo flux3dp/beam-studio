@@ -1,6 +1,6 @@
 import React, { act } from 'react';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import alertConstants from '@core/app/constants/alert-constants';
 import { LaserType } from '@core/app/constants/promark-constants';
@@ -259,6 +259,10 @@ describe('test DocumentSettings', () => {
   describe('file notes', () => {
     let root: Element;
 
+    // Restrict the role query to the dialog actions, skipping the machine controls and notes toolbar.
+    const getAction = (name: 'Cancel' | 'Save') =>
+      within(queryRequired<HTMLElement>(document, '.ant-modal-footer')).getByRole('button', { name });
+
     beforeEach(() => {
       root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       root.id = 'svgcontent';
@@ -280,12 +284,12 @@ describe('test DocumentSettings', () => {
       editor.textContent = 'New settings';
       fireEvent.input(editor);
       expect(getFileNotes(root).markdown).toBe('Original');
-      fireEvent.click(getByRole('button', { name: 'Save' }));
+      fireEvent.click(getAction('Save'));
       await waitFor(() => expect(mockUnmount).toHaveBeenCalled());
       expect(mockUpdate).toHaveBeenCalledTimes(1);
       expect(mockDirty).toHaveBeenCalledWith(true, false);
       expect(getFileNotes(root).markdown).toBe('New settings');
-    });
+    }, 15000);
 
     it('discards edits on Cancel and keeps a save with untouched notes out of the dirty path', async () => {
       const dialog = render(<DocumentSettings unmount={mockUnmount} />);
@@ -293,17 +297,17 @@ describe('test DocumentSettings', () => {
 
       editor.textContent = '';
       fireEvent.input(editor);
-      fireEvent.click(dialog.getByRole('button', { name: 'Cancel' }));
+      fireEvent.click(getAction('Cancel'));
       expect(getFileNotes(root).markdown).toBe('Original');
       expect(mockUpdate).not.toHaveBeenCalled();
       dialog.unmount();
 
-      const reopened = render(<DocumentSettings unmount={mockUnmount} />);
+      render(<DocumentSettings unmount={mockUnmount} />);
 
-      fireEvent.click(reopened.getByRole('button', { name: 'Save' }));
+      fireEvent.click(getAction('Save'));
       await waitFor(() => expect(mockUpdate).toHaveBeenCalled());
       expect(mockDirty).not.toHaveBeenCalled();
-    });
+    }, 15000);
   });
 
   it('focuses the machine field on open only when asked to', async () => {

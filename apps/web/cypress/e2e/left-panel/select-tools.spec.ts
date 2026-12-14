@@ -53,8 +53,8 @@ describe('select tools', () => {
     cy.get('.ant-drawer').should('not.exist');
     cy.get('#svg_1').click();
 
-    cy.get('#svg_1').then(([shape]) => {
-      const { x, y, width, height } = shape.getBoundingClientRect();
+    cy.get('#svg_1').then(($shape) => {
+      const { x, y, width, height } = $shape[0].getBoundingClientRect();
       const rotateAndVerify = (dx: number, dy: number, angle: number) => {
         cy.get('circle#selectorGrip_rotate')
           .trigger('mousedown', { which: 1, force: true })

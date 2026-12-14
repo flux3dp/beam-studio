@@ -142,10 +142,11 @@ describe('drawing', () => {
       .should(($grip) => {
         expect($grip.attr('cx')).to.be.closeTo(300, 1);
       });
+    // Points 1 and 2 have the same x coordinate, even at fractional canvas zoom.
     cy.get('#pathpointgrip_2')
       .first()
       .should(($grip) => {
-        expect($grip.attr('cx')).to.be.closeTo(301, 1);
+        expect($grip.attr('cx')).to.be.closeTo(300, 1);
       });
     cy.get('#pathpointgrip_3')
       .first()

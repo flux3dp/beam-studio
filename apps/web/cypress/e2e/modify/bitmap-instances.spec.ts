@@ -30,8 +30,8 @@ const checkSnapshot = (count: number) => {
 };
 
 const duplicate = () => {
-  cy.get('#svg_1').realClick({ button: 'right' });
-  cy.contains('.ant-dropdown-menu-item', 'Duplicate').click();
+  // The first-edit prompt can cover the resized bitmap. Duplicate the selection via the Edit menu.
+  cy.getMenuItem(['Edit'], 'Duplicate').click();
   cy.get(instances).should('have.length', 2);
 };
 

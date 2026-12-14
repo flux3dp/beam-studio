@@ -22,8 +22,8 @@ describe('polygen tools', () => {
   it('lock rotate by shift', () => {
     cy.get('#svg_1').click({ force: true });
     // Drag towards the lower left relative to the shape, independent of toolbar height and zoom.
-    cy.get('#svg_1').then(([shape]) => {
-      const { x, y, width, height } = shape.getBoundingClientRect();
+    cy.get('#svg_1').then(($shape) => {
+      const { x, y, width, height } = $shape[0].getBoundingClientRect();
 
       cy.get('#selectorGrip_rotate')
         .trigger('mousedown', { which: 1, force: true })

@@ -357,7 +357,7 @@ describe('my cloud', () => {
     const assertOrder = (expected: string[]) => {
       cy.get(CARD_NAME).should('have.length', expected.length);
       cy.get(CARD_NAME).then(($els) => {
-        expect([...$els].map((el) => el.textContent)).to.deep.eq(expected);
+        expect($els.toArray().map((el) => el.textContent)).to.deep.eq(expected);
       });
     };
 
