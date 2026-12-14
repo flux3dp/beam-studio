@@ -4,7 +4,7 @@ import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { getLayerGroupDisplayName } from '@core/app/svgedit/layer/layerNames';
 import { curveBounds } from '@core/app/svgedit/text/curve/bounds';
-import { outlineGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
+import { previewGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
 
 import { hasPreviewPower, isPrintLayer } from '../previewLayer';
 
@@ -201,7 +201,7 @@ export async function snapshot(signal: AbortSignal) {
 
       if (cutCandidate && isText && !print) {
         try {
-          path = await outlineGlyphs(item, signal);
+          path = await previewGlyphs(item, signal);
         } catch {
           // Missing fonts and unsupported layouts still get the original text texture.
         }

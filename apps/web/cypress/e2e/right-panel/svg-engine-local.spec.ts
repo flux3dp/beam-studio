@@ -174,6 +174,34 @@ describe('Local SVG division and unified Paths', () => {
     cy.get('#svgcontent textPath').should('have.text', 'Curve');
   });
 
+  it('plays welded paths for an editable scaled script on a hidden arc with em spacing', () => {
+    openOffline('svg-preprocessing/worker.mjs');
+    cy.get('#svgcontent > g.layer')
+      .first()
+      .then(({ 0: layer }) => {
+        layer.insertAdjacentHTML(
+          'beforeend',
+          '<g transform="matrix(2 0 0 2 -500 -500)" data-textpath-g="1" id="arc">' +
+            '<path id="guide" d="M500 1200A720 720 0 0 1 1760 1200" display="none" fill="none"/>' +
+            '<text id="label" data-textpath="1" font-family="Lobster" font-postscript="Lobster-Regular" font-size="160" letter-spacing="-0.05em" text-anchor="middle" stroke="#333" fill="none">' +
+            '<textPath href="#guide" startOffset="50%" vector-effect="non-scaling-stroke">Helloworld</textPath></text></g>',
+        );
+      });
+    cy.get('#label').then(({ 0: text }) => {
+      const original = text.outerHTML;
+
+      cy.get('#topbar-path-preview').click();
+      cy.get('#preview-paths').click();
+      cy.get('#path-preview-legend-title').should('be.visible');
+      cy.contains('dt', 'Cut Distance')
+        .siblings('dd')
+        .invoke('text')
+        .then((value) => expect(parseFloat(value)).to.be.greaterThan(0));
+      cy.get('#topbar-design').click();
+      cy.get('#label').should(({ 0: after }) => expect(after.outerHTML).to.equal(original));
+    });
+  });
+
   it('keeps two labels linked to one visible path across SVG source layers and history', () => {
     openOffline('svg-preprocessing/worker.mjs');
     importSource(`<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="160mm" viewBox="0 0 2100 1600">

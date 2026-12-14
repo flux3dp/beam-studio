@@ -6,6 +6,7 @@ jest.mock('@core/app/stores/globalPreferenceStore', () => ({}));
 jest.mock('@core/app/svgedit/canvases/scope', () => ({}));
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({}));
 jest.mock('@core/app/svgedit/selection/tempGroupFreeScene', () => ({}));
+jest.mock('@core/app/svgedit/text/outlineGlyphs', () => ({}));
 jest.mock('@core/helpers/svgPreprocessingPreference', () => ({}));
 jest.mock('@core/helpers/svg-preprocessing/client', () => ({}));
 

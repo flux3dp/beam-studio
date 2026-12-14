@@ -1,9 +1,9 @@
-import { outlineGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
+import { previewGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
 
 import { closedContours, makeShapes } from './geometry';
 import { snapshot } from './snapshot';
 
-jest.mock('@core/app/svgedit/text/outlineGlyphs', () => ({ outlineGlyphs: jest.fn() }));
+jest.mock('@core/app/svgedit/text/outlineGlyphs', () => ({ previewGlyphs: jest.fn() }));
 
 const read = () => snapshot(new AbortController().signal);
 const markup = (blob: Blob) =>
@@ -18,7 +18,7 @@ const markup = (blob: Blob) =>
 const fromMatrix = DOMMatrix.fromMatrix;
 
 beforeEach(() => {
-  jest.mocked(outlineGlyphs).mockReset();
+  jest.mocked(previewGlyphs).mockReset();
   DOMMatrix.fromMatrix = () => {
     const matrix = new DOMMatrix();
 
@@ -106,7 +106,7 @@ it.each(['tspan', 'textPath'])('cuts a stroked %s with a counter without engravi
 
   const before = document.body.innerHTML;
 
-  jest.mocked(outlineGlyphs).mockResolvedValue('M0 0H60V20H0Z M5 5H55V15H5Z');
+  jest.mocked(previewGlyphs).mockResolvedValue('M0 0H60V20H0Z M5 5H55V15H5Z');
 
   const result = await read();
 
@@ -145,13 +145,13 @@ it.each(['score', 'engraving', 'dashed', 'filled', 'print', 'zero'])(
       expect(!!result.engraving).toBe(kind !== 'print');
     }
 
-    expect(outlineGlyphs).not.toHaveBeenCalled();
+    expect(previewGlyphs).not.toHaveBeenCalled();
   },
 );
 
 it('keeps open glyph strokes and falls back to the label for a missing font', async () => {
   makeStroke();
-  jest.mocked(outlineGlyphs).mockResolvedValueOnce('M0 0L5 10').mockRejectedValueOnce(new Error('Missing font'));
+  jest.mocked(previewGlyphs).mockResolvedValueOnce('M0 0L5 10').mockRejectedValueOnce(new Error('Missing font'));
 
   const open = await read();
 
@@ -169,7 +169,7 @@ it('propagates cancellation during font resolution', async () => {
 
   const controller = new AbortController();
 
-  jest.mocked(outlineGlyphs).mockImplementation(async () => {
+  jest.mocked(previewGlyphs).mockImplementation(async () => {
     controller.abort();
     throw controller.signal.reason;
   });

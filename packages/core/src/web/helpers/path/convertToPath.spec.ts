@@ -334,6 +334,25 @@ describe('convertToPath', () => {
       expect(typeof revert).toBe('function');
     });
 
+    test.each([
+      ['1', true],
+      ['5', false],
+      ['7', false],
+    ] as const)('automatic task welding handles layer module %s', async (moduleId, expected) => {
+      seedCanvasWithTexts(1);
+      document.querySelector('#svgcontent g.layer')!.setAttribute('data-module', moduleId);
+      mockFontFuncsConvertTextToPath.mockResolvedValue({
+        command: new FakeBatchCommand('c'),
+        path: makePath(),
+        status: ConvertResult.CONTINUE,
+      });
+      await convertAllTextToPath({ weldingTexts: true });
+      expect(mockFontFuncsConvertTextToPath).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ weldingTexts: expected }),
+      );
+    });
+
     test('revert unapplies the master batch command with textedit.renderText', async () => {
       seedCanvasWithTexts(1);
       mockAlertConfigRead.mockReturnValue(true);

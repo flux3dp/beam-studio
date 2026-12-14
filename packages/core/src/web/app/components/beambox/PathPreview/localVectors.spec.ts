@@ -4,6 +4,11 @@ import { collectLayers, restoreSymbolReferences, vectorSimulation } from './loca
 
 const mockSimulate = jest.fn();
 const mockOutlineText = jest.fn();
+const mockPreviewGlyphs = jest.fn();
+
+jest.mock('@core/app/svgedit/text/outlineGlyphs', () => ({
+  previewGlyphs: (...args: unknown[]) => mockPreviewGlyphs(...args),
+}));
 
 jest.mock('@core/helpers/svg-preprocessing/text', () => ({
   outlineText: (doc: Document) => mockOutlineText(doc),
@@ -222,4 +227,30 @@ it('keeps unsupported infrared engraving on the native path', async () => {
     'name',
     'NotSupportedError',
   );
+});
+
+it('keeps the live baseline for a scaled em-spaced label and replaces only the simulation copy', async () => {
+  document.body.innerHTML =
+    '<svg id="svgcontent"><g class="layer"><g transform="scale(4)"><path display="none" id="guide" d="M0 100Q100 0 200 100"/><text id="label" letter-spacing="-0.05em" fill="none" stroke="#333"><textPath href="#guide" startOffset="50%">Helloworld</textPath></text></g></g></svg>';
+
+  const before = document.body.innerHTML;
+  const signal = new AbortController().signal;
+
+  mockSimulate.mockClear().mockResolvedValueOnce({ ok: true, records: new Float64Array() });
+  mockPreviewGlyphs.mockResolvedValueOnce('M10 20H30V40Z');
+  await vectorSimulation(signal, 'fbm1');
+  expect(mockPreviewGlyphs).toHaveBeenCalledWith(document.getElementById('label'), signal);
+
+  const xml = new TextDecoder().decode(mockSimulate.mock.calls[0][0][0].xml);
+
+  expect(xml.match(/scale\(4\)/g)).toHaveLength(1);
+  expect(xml).toContain('M10 20H30V40Z');
+  expect(xml).not.toContain('M0 100');
+  expect(xml).not.toContain('<text');
+  expect(document.body.innerHTML).toBe(before);
+  mockPreviewGlyphs.mockRejectedValueOnce(new DOMException('Cancelled', 'AbortError'));
+  await expect(vectorSimulation(signal, 'fbm1')).rejects.toHaveProperty('name', 'AbortError');
+  expect(document.body.innerHTML).toBe(before);
+  expect(mockSimulate).toHaveBeenCalledTimes(1);
+  document.body.innerHTML = '';
 });

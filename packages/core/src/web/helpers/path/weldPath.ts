@@ -1,7 +1,63 @@
 import paper from 'paper';
 
-const weldPath = (pathD: string): string => {
+// Join whole letters, including their holes, before considering the next
+// letter. Uniting outer rings and restoring all holes afterwards cuts through
+// overlapping strokes. Disjoint runs need no boolean operations.
+function joinGlyphs(glyphs: string[]) {
+  if (!paper.project) paper.setup(new paper.Size(1, 1));
+
+  const paths = glyphs.filter((d) => d.trim()).map((pathData) => new paper.CompoundPath({ insert: false, pathData }));
+  const result: string[] = [];
+
+  paths.sort((a, b) => a.bounds.left - b.bounds.left);
+
+  // Balanced unions avoid repeatedly walking the full prefix of a script line.
+  const merge = (from: number, to: number): paper.PathItem => {
+    if (to - from === 1) return paths[from];
+
+    const mid = Math.floor((from + to) / 2);
+
+    return merge(from, mid).unite(merge(mid, to), { insert: false });
+  };
+
+  for (let first = 0; first < paths.length; ) {
+    let right = paths[first].bounds.right;
+    let end = first + 1;
+
+    while (end < paths.length && paths[end].bounds.left <= right) {
+      right = Math.max(right, paths[end].bounds.right);
+      end++;
+    }
+
+    const run = merge(first, end).pathData;
+
+    if (!run || /NaN|Infinity/.test(run)) throw new Error('Invalid welded text');
+
+    result.push(run);
+    first = end;
+  }
+
+  return result.join(' ');
+}
+
+const weldPath = (pathD: string, glyphs?: string[]): string => {
+  if (glyphs) return joinGlyphs(glyphs);
+
+  // Legacy font conversion only supplies a single compound SVG string.
+  if (!/M[\s\S]*M/.test(pathD)) return pathD;
+
+  const previous = paper.project;
   const proj = new paper.Project(document.createElement('canvas'));
+
+  try {
+    return uniteContours(proj, pathD);
+  } finally {
+    proj.remove();
+    previous?.activate();
+  }
+};
+
+const uniteContours = (proj: paper.Project, pathD: string): string => {
   const subPaths = pathD
     .split('M')
     .filter((d) => d.split(' ').length > 4)

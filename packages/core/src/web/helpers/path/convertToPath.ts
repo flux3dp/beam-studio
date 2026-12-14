@@ -2,6 +2,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import type { ConvertResultType } from '@core/app/actions/beambox/font-funcs';
 import fontFuncs, { ConvertResult } from '@core/app/actions/beambox/font-funcs';
 import alertConstants from '@core/app/constants/alert-constants';
+import { fullColorModules, type LayerModuleType, UVModules } from '@core/app/constants/layer-module/layer-modules';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { copyGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 import { changeAttribute } from '@core/app/svgedit/history/changeAttribute';
@@ -259,7 +260,10 @@ export const generateImageRect = (element?: SVGImageElement): { command?: IBatch
  * Converts all <text> and text-on-path elements on the canvas to paths.
  * @returns A promise that resolves to a function that can revert the conversion.
  */
-export const convertAllTextToPath = async ({ pathPerChar = false }: { pathPerChar?: boolean } = {}): Promise<{
+export const convertAllTextToPath = async ({
+  pathPerChar = false,
+  weldingTexts = false,
+}: { pathPerChar?: boolean; weldingTexts?: boolean } = {}): Promise<{
   revert: () => void;
   success: boolean;
 }> => {
@@ -291,7 +295,9 @@ export const convertAllTextToPath = async ({ pathPerChar = false }: { pathPerCha
     let isAnyFontUnsupported = false;
 
     for (const element of texts) {
-      const { status } = await convertTextToPath(element, { parentCmd: batchCmd, pathPerChar });
+      const moduleId = Number(element.closest('g.layer')?.getAttribute('data-module')) as LayerModuleType;
+      const weld = weldingTexts && !pathPerChar && !fullColorModules.has(moduleId) && !UVModules.has(moduleId);
+      const { status } = await convertTextToPath(element, { parentCmd: batchCmd, pathPerChar, weldingTexts: weld });
 
       // cancelling midway leaves the already-converted elements behind, so revert what batchCmd holds
       if (status === ConvertResult.CANCEL_OPERATION) {

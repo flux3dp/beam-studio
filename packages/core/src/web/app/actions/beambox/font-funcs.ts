@@ -69,6 +69,8 @@ export type ConvertToTextPathResult =
 
 type IConvertInfo = null | {
   d: string | string[];
+  /** Each entry keeps the outer contour and counters of one glyph together. */
+  glyphs?: string[];
   moveElement?: { x: number; y: number };
   transform: null | string;
 };
@@ -474,7 +476,7 @@ export const convertTextToPathByFontkit = (
       if (advances) appendDecorationPaths(d, advances, lines, pathPerChar, isSingleLine);
     });
 
-    return { d: pathPerChar ? d : d.join(' '), transform: textElem.getAttribute('transform') };
+    return { d: pathPerChar ? d : d.join(' '), glyphs: d, transform: textElem.getAttribute('transform') };
   } catch (err) {
     console.error(`Unable to handle font ${textElem.getAttribute('font-postscript')} by fontkit, ${err}`);
 
@@ -899,7 +901,7 @@ const convertTextToPath = async (
       if (typeof d === 'string') {
         // Welding unites filled areas; open strokes have none and would come out closed.
         if (weldingTexts && !isSingleLine) {
-          d = weldPath(d);
+          d = weldPath(d, res.glyphs);
         }
 
         newPathElement = createPathElement(d, textAttr);

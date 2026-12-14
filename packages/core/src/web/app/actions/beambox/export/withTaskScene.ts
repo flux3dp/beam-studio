@@ -27,7 +27,9 @@ export const withTaskScene = <T>(
       showTips: true,
     });
 
-    const { revert, success } = await convertAllTextToPath({ pathPerChar: framing?.hull });
+    // Native Paths plays the prepared job. Weld each label once in that
+    // temporary scene, preserving the per-character geometry used by framing.
+    const { revert, success } = await convertAllTextToPath({ pathPerChar: framing?.hull, weldingTexts: !framing });
 
     register(revert);
 

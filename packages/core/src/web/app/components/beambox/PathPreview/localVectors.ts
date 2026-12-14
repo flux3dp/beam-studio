@@ -17,6 +17,7 @@ import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { kerfJobScene } from '@core/app/svgedit/kerf/jobScene';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { copyForBackgroundSave } from '@core/app/svgedit/selection/tempGroupFreeScene';
+import { previewGlyphs } from '@core/app/svgedit/text/outlineGlyphs';
 import { simulate, type SimulationLayer } from '@core/helpers/svg-preprocessing/client';
 import { outlineText } from '@core/helpers/svg-preprocessing/text';
 import { isSvgPreprocessingEnabled } from '@core/helpers/svgPreprocessingPreference';
@@ -379,6 +380,58 @@ export async function collectLayers(
   return layers;
 }
 
+// Detached SVG text has neither rendered glyph positions nor a usable textPath
+// reference. Measure on the live canvas, then replace only the job copy, before
+// kerf and dash expansion. Parent transforms still belong to their original groups.
+async function outlineLabels(root: Element, scene: Element, signal: AbortSignal) {
+  for (const text of scene.querySelectorAll<SVGTextElement>('g.layer text[id]')) {
+    if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+
+    const layer = text.closest('g.layer');
+    const moduleId = Number(layer?.getAttribute('data-module')) as LayerModuleType;
+
+    if (
+      !layer ||
+      fullColorModules.has(moduleId) ||
+      UVModules.has(moduleId) ||
+      text.closest(
+        'defs, symbol, [display="none"], [visibility="hidden"], [opacity="0"], [data-ref="1"], [data-repeat="0"]',
+      )
+    ) {
+      continue;
+    }
+
+    const live = root.ownerDocument.getElementById(text.id);
+
+    if (!live || !root.contains(live) || live.localName !== 'text' || !(live instanceof SVGElement)) continue;
+
+    const path = document.createElementNS(NS.SVG, 'path');
+
+    try {
+      path.setAttribute('d', await previewGlyphs(live, signal));
+    } catch (error) {
+      // Keep legacy BVG labels on the standalone outliner when no exact
+      // registered face is available. Never flatten a curved label to a line.
+      if (
+        signal.aborted ||
+        (error instanceof DOMException && error.name === 'AbortError') ||
+        text.querySelector('textPath')
+      ) {
+        throw error;
+      }
+
+      continue;
+    }
+
+    for (const attr of text.attributes) {
+      if (!['d', 'dx', 'dy', 'lengthAdjust', 'rotate', 'textLength', 'x', 'y'].includes(attr.name)) {
+        path.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+      }
+    }
+    text.replaceWith(path);
+  }
+}
+
 export async function vectorSimulation(signal: AbortSignal, workarea?: string, options: LayerOptions = {}) {
   const root = document.getElementById('svgcontent');
 
@@ -394,6 +447,8 @@ export async function vectorSimulation(signal: AbortSignal, workarea?: string, o
   restoreSymbolReferences(copy);
 
   if (copy.querySelector('use[data-bitmap="1"]')) expandBitmapUses(copy, true);
+
+  await outlineLabels(root, copy, signal);
 
   const cuts = kerfJobScene(copy, undefined, workarea);
   const layers = await collectLayers(dashedJobScene(cuts, undefined, cuts !== copy), signal, options);

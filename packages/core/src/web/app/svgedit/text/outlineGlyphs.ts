@@ -1,8 +1,10 @@
 import fontFuncs, { convertTextToPathByFontkit, getFontObj } from '@core/app/actions/beambox/font-funcs';
 import { getBundledFont } from '@core/helpers/fonts/bundledFonts';
+import { isSingleLineFont } from '@core/helpers/fonts/singleLineFont';
+import weldPath from '@core/helpers/path/weldPath';
 
 // Read rendered character positions without starting the destructive Convert to Path action.
-export async function outlineGlyphs(el: SVGElement, signal?: AbortSignal): Promise<string> {
+export async function outlineGlyphs(el: SVGElement, signal?: AbortSignal, weld = false): Promise<string> {
   await document.fonts.ready;
   signal?.throwIfAborted();
 
@@ -69,8 +71,14 @@ export async function outlineGlyphs(el: SVGElement, signal?: AbortSignal): Promi
       throw new Error('Invalid text outline');
     }
 
-    return result.d;
+    signal?.throwIfAborted();
+
+    return weld && !isSingleLineFont(el) ? weldPath(result.d, result.glyphs) : result.d;
   } finally {
     copy?.remove();
   }
 }
+
+// Use the same operation as Weld Text, without replacing the editable object.
+// An open single-line font has no filled contours to unite.
+export const previewGlyphs = (el: SVGElement, signal: AbortSignal) => outlineGlyphs(el, signal, true);

@@ -7,6 +7,7 @@ jest.mock('paper', () => ({
   Project: jest.fn().mockImplementation(() => ({
     exportSVG: mockExportSVG,
     importSVG: mockImportSVG,
+    remove: jest.fn(),
   })),
 }));
 

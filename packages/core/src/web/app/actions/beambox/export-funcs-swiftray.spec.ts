@@ -102,6 +102,7 @@ describe('Swiftray canvas preparation', () => {
       expect(order).toEqual(['text', 'symbols', 'variables']);
     }
 
+    expect(convertAllTextToPath).toHaveBeenCalledWith(expect.objectContaining({ weldingTexts: kind === 'task' }));
     expect(Progress.popById).toHaveBeenCalledWith('fetch-task-code');
     expect(mockLoadSVG).not.toHaveBeenCalled();
     expect(Alert.popUp).not.toHaveBeenCalled();
