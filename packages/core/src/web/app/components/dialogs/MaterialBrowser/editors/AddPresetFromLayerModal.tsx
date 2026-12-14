@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 
 import { Form, Input, Modal, Typography } from 'antd';
 
-import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
+import initLayerConfigState from '@core/app/components/beambox/RightPanel/ConfigPanel/initState';
 import { MY_MATERIALS_ID } from '@core/app/constants/material-catalog/constants';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useDocumentStore } from '@core/app/stores/documentStore';
@@ -11,11 +11,12 @@ import { useMaterialStore } from '@core/app/stores/materialStore';
 import { generateUserId } from '@core/app/stores/materialStore/utils';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import Select from '@core/app/widgets/AntdSelect';
-import { getConfigKeys, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
+import { writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { getPresetModel } from '@core/helpers/presets/preset-helper';
 import useI18n from '@core/helpers/useI18n';
-import type { MaterialPreset, PresetValues } from '@core/interfaces/IMaterial';
+import type { MaterialPreset } from '@core/interfaces/IMaterial';
 
+import { captureLayerValues, doesLayerMatchValues } from '../utils/captureLayerValues';
 import { findTargetMaterial, getMaterialTargetOptions, getVariantTargetOptions } from '../utils/materialTargetOptions';
 import { getPresetDisplayParams } from '../utils/presetDisplayParams';
 
@@ -28,24 +29,6 @@ export interface AddPresetFromLayerModalProps {
   defaultVariantId?: string;
   onClose: () => void;
 }
-
-/** Snapshot of the active layer's live parameters for the current module */
-const captureLayerValues = (module: LayerModuleType): PresetValues => {
-  const state = useConfigPanelStore.getState().getState();
-  const values: PresetValues = {};
-
-  for (const key of getConfigKeys(module)) {
-    const item = state[key];
-
-    if (item && !item.hasMultiValue && item.value !== undefined) {
-      (values as Record<string, unknown>)[key] = item.value;
-    }
-  }
-
-  values.dpi = state.dpi.value;
-
-  return values;
-};
 
 const AddPresetFromLayerModal = ({
   defaultMaterialId,
@@ -104,18 +87,19 @@ const AddPresetFromLayerModal = ({
 
     addPreset(targetId, preset);
 
-    // The layer chip now references the new preset (values already match the layer)
+    // The layer chip now references the new preset — on the layers that carry its values.
+    // A selected layer that differs is not this preset: naming it after it would have the
+    // next machine change write the preset's values over its own.
     useLayerStore.getState().selectedLayers.forEach((layerName) => {
       const layer = layerManager.getLayerElementByName(layerName);
 
-      if (!layer) return;
+      if (!layer || !doesLayerMatchValues(layer, module, values)) return;
 
       writeDataLayer(layer, 'configName', presetName.trim());
       writeDataLayer(layer, 'materialId', targetId);
       writeDataLayer(layer, 'presetId', preset.id);
     });
-    useConfigPanelStore.getState().change({ configName: presetName.trim(), materialId: targetId, presetId: preset.id });
-
+    initLayerConfigState();
     onClose();
   };
 
