@@ -76,7 +76,10 @@ export function project({ diameter, object }: Dimensions, chuck: boolean, width:
 }
 
 // x is measured along the spindle from the centre of the blank, in mm.
-export function diameterAt({ diameter, length, right, shape }: Projection, x: number) {
+export function diameterAt(
+  { diameter, length, right, shape }: Pick<Projection, 'diameter' | 'length' | 'right' | 'shape'>,
+  x: number,
+) {
   if (shape === 'sphere') return Math.sqrt(Math.max(0, diameter ** 2 - 4 * x ** 2));
 
   return diameter + (right - diameter) * (0.5 + x / length);
