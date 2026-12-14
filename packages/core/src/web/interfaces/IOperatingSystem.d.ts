@@ -1,5 +1,13 @@
 export interface IOperatingSystem {
   arch: () => string;
+  diagnostics?: () => Promise<{
+    antivirus?: string[];
+    cpu?: string;
+    freeMemoryBytes: number;
+    logicalCores: number;
+    osVersion?: string;
+    totalMemoryBytes: number;
+  }>;
   isMacOS15OrLater?: boolean;
   /**
    * sha256 of the OS machine id (IOPlatformUUID / MachineGuid / etc-machine-id); '' on web or on

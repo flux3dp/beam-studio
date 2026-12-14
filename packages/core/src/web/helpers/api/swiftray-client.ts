@@ -679,8 +679,8 @@ class SwiftrayClient extends EventEmitter {
     return this.action(`/devices/${this.port}`, 'quit');
   }
 
-  public async downloadLog(logName: string): Promise<Blob> {
-    return this.action(`/devices/${this.port}`, 'downloadLog', logName);
+  public async downloadLog(logName: string, port = this.port, timeout?: number): Promise<Blob> {
+    return this.action('/devices/' + port, 'downloadLog', logName, undefined, timeout);
   }
 
   public async downloadFile(fileNameWithPath: string): Promise<Blob> {

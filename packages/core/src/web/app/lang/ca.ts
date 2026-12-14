@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Envia sempre',
+    archive_notice: 'El ZIP inclou la configuració, les adreces IP, el sistema, els noms dels antivirus de Windows i els registres de Beam Studio i de la màquina seleccionada. El TXT només conté la configuració i els registres de l’aplicació. El fitxer es desa localment. Revisa les dades personals abans de compartir-lo.',
+    archive_progress: 'Recollint dades de diagnòstic',
     ask: 'Pregunta cada vegada',
     consent_checkbox: 'Envia dades de diagnòstic a FLUX per ajudar a corregir aquest error (sense fitxers de disseny ni dades personals)',
     consent_design_checkbox: 'Envia les dades de diagnòstic i el fitxer de disseny que s’està processant a FLUX per investigar aquest error',

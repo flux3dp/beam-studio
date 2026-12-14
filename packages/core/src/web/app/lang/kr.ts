@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: '항상 보내기',
+    archive_notice: 'ZIP에는 설정, IP 주소, 시스템 정보, Windows에 등록된 백신 이름 및 Beam Studio와 선택한 기기의 로그가 포함됩니다. TXT에는 설정과 앱 로그만 포함됩니다. 파일은 로컬에 저장됩니다. 공유하기 전에 개인 정보를 확인하세요.',
+    archive_progress: '진단 정보 수집 중',
     ask: '매번 묻기',
     consent_checkbox: '이 오류 수정에 도움이 되도록 진단 데이터를 FLUX에 보냅니다 (디자인 파일 및 개인 정보 제외)',
     consent_design_checkbox: '오류 조사를 위해 진단 데이터와 처리 중인 디자인 파일을 FLUX에 전송',

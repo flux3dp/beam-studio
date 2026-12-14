@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Selalu kirim',
+    archive_notice: 'ZIP mencakup pengaturan, alamat IP, informasi sistem, nama antivirus Windows, serta log Beam Studio dan mesin yang dipilih. TXT hanya memuat pengaturan dan log aplikasi. File disimpan secara lokal. Periksa data pribadi sebelum membagikannya.',
+    archive_progress: 'Mengumpulkan data diagnostik',
     ask: 'Tanya setiap kali',
     consent_checkbox: 'Kirim data diagnostik ke FLUX untuk membantu memperbaiki kesalahan ini (tanpa file desain atau data pribadi)',
     consent_design_checkbox: 'Kirim data diagnostik dan file desain yang sedang diproses ke FLUX untuk membantu menyelidiki kesalahan ini',

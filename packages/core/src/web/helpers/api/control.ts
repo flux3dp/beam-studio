@@ -80,6 +80,10 @@ class Control extends EventEmitter implements IControlSocket {
     return this.ws;
   }
 
+  get hasPendingTasks() {
+    return this.isProcessingTask || Boolean(this.currentTask) || this.taskQueue.length > 0;
+  }
+
   getMode() {
     return this.mode;
   }
@@ -141,11 +145,13 @@ class Control extends EventEmitter implements IControlSocket {
     }
   }
 
-  async connect() {
-    this.ws = await this.createWs();
+  async connect(lifetime?: AbortSignal) {
+    this.ws = await this.createWs(lifetime);
   }
 
-  async createWs() {
+  async createWs(lifetime?: AbortSignal) {
+    if (lifetime?.aborted) throw new DOMException('Cancelled', 'AbortError');
+
     const { uuid } = this;
     let timeoutTimer: NodeJS.Timeout | undefined = undefined;
 
@@ -200,6 +206,17 @@ class Control extends EventEmitter implements IControlSocket {
           newSocket.send(rsaKey());
         },
       });
+
+      // A private diagnostics session owns this transport even before the handshake resolves.
+      lifetime?.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timeoutTimer);
+          newSocket.close(false);
+          reject(new DOMException('Cancelled', 'AbortError'));
+        },
+        { once: true },
+      );
     });
 
     return ws;

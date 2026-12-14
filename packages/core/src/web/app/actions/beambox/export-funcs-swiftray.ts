@@ -22,6 +22,7 @@ import { PhotoTo3dCancelledError } from '@core/app/svgedit/stl/photoTo3d/runPhot
 import workareaManager from '@core/app/svgedit/workarea';
 import { getExportOpt } from '@core/helpers/api/svg-laser-parser';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
+import { startOperation } from '@core/helpers/bug-report/trace';
 import { withTextDetail } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import i18n from '@core/helpers/i18n';
@@ -187,7 +188,9 @@ const uploadToParser = async (uploadFile: IWrappedSwiftrayTaskFile): Promise<boo
     rotaryMode: documentState['rotary_mode'],
   };
 
-  await swiftrayClient.loadSVG(
+  const finishUpload = startOperation('swiftray', 'upload');
+
+  const uploading = swiftrayClient.loadSVG(
     uploadFile,
     {
       onError: (message: string) => {
@@ -203,6 +206,14 @@ const uploadToParser = async (uploadFile: IWrappedSwiftrayTaskFile): Promise<boo
     uploadConfig,
   );
 
+  await Promise.resolve(uploading).catch((error) => {
+    finishUpload(isCanceled ? 'cancelled' : 'failed', error);
+    Progress.popById('upload-scene');
+    throw error;
+  });
+
+  finishUpload(isCanceled ? 'cancelled' : errorMessage ? 'failed' : 'ok', errorMessage);
+
   if (errorMessage && !isCanceled) {
     Progress.popById('upload-scene');
     popupError(errorMessage);
@@ -211,16 +222,19 @@ const uploadToParser = async (uploadFile: IWrappedSwiftrayTaskFile): Promise<boo
   return !isCanceled && !errorMessage;
 };
 
-const getTaskCode = (codeType: SwiftrayConvertType, taskOptions: any) =>
+const getTaskCode = (codeType: SwiftrayConvertType, taskOptions: any, cancelled: () => boolean) =>
   new Promise<{
     fileTimeCost: null | number;
     metadata: Record<string, string>;
     taskCodeBlob: Blob | null;
-  }>((resolve) => {
-    swiftrayClient.convert(
+  }>((resolve, reject) => {
+    const finishTask = startOperation('swiftray', 'convert/' + codeType);
+
+    const submitted = swiftrayClient.convert(
       codeType,
       {
         onError: (message) => {
+          finishTask(cancelled() ? 'cancelled' : 'failed', message);
           Progress.popById('fetch-task');
           popupError(message);
           resolve({
@@ -230,6 +244,7 @@ const getTaskCode = (codeType: SwiftrayConvertType, taskOptions: any) =>
           });
         },
         onFinished: (taskBlob, timeCost, metadata) => {
+          finishTask(cancelled() ? 'cancelled' : 'ok');
           Progress.update('fetch-task', { message: i18n.lang.message.uploading_fcode, percentage: 100 });
           resolve({ fileTimeCost: timeCost, metadata, taskCodeBlob: taskBlob });
         },
@@ -243,6 +258,12 @@ const getTaskCode = (codeType: SwiftrayConvertType, taskOptions: any) =>
       },
       { ...taskOptions, useActualWorkarea: true },
     );
+
+    void Promise.resolve(submitted).catch((error) => {
+      finishTask(cancelled() ? 'cancelled' : 'failed', error);
+      Progress.popById('fetch-task');
+      reject(error);
+    });
   });
 
 // Send svg string calculate taskcode, output Fcode in default
@@ -398,7 +419,7 @@ const fetchTaskCodeSwiftray = async (
     return {};
   }
 
-  const getTaskCodeResult = await getTaskCode(codeType, taskConfig);
+  const getTaskCodeResult = await getTaskCode(codeType, taskConfig, () => isCanceled);
   const { metadata, taskCodeBlob } = getTaskCodeResult;
   let { fileTimeCost } = getTaskCodeResult;
 
@@ -412,7 +433,7 @@ const fetchTaskCodeSwiftray = async (
       (taskConfig as IFcodeConfig).mfg = false;
     }
 
-    const fcodeRes = await getTaskCode('preview', taskConfig);
+    const fcodeRes = await getTaskCode('preview', taskConfig, () => isCanceled);
 
     fileTimeCost = fcodeRes.fileTimeCost;
   }
@@ -502,7 +523,7 @@ const fetchFramingTaskCode = async (hull: boolean): Promise<null | string> => {
     travelSpeed: controlConfig.travelSpeed,
   };
 
-  const { fileTimeCost, taskCodeBlob } = await getTaskCode(hull ? 'hull' : 'contour', taskConfig);
+  const { fileTimeCost, taskCodeBlob } = await getTaskCode(hull ? 'hull' : 'contour', taskConfig, () => isCanceled);
 
   Progress.popById('fetch-task');
 

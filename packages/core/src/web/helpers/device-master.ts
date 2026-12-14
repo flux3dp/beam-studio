@@ -1390,6 +1390,11 @@ class DeviceMaster {
     return controlSocket.addTask(controlSocket.downloadFile, `${path}/${fileName}`, onProgress);
   }
 
+  /** Look up without switching devices, dropping camera sessions, or prompting for credentials. */
+  getLogControl(uuid: string): IControlSocket | undefined {
+    return this.deviceConnections.get(uuid)?.control ?? undefined;
+  }
+
   async downloadLog(log: string, onProgress: (...args: any[]) => void = () => {}, idleTimeout?: number) {
     const controlSocket = await this.getControl();
 

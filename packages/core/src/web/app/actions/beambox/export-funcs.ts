@@ -21,6 +21,7 @@ import { KerfError } from '@core/app/svgedit/kerf/error';
 import workareaManager from '@core/app/svgedit/workarea';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import { hasSwiftray, swiftrayClient } from '@core/helpers/api/swiftray-client';
+import { startOperation } from '@core/helpers/bug-report/trace';
 import { getDocumentLensProfile } from '@core/helpers/device/promark/lens-profiles';
 import deviceMaster from '@core/helpers/device-master';
 import { withTextDetail } from '@core/helpers/error/formatErrorDetail';
@@ -237,12 +238,24 @@ const fetchTaskCode = async (
 
   const documentState = useDocumentStore.getState();
   const globalPreference = useGlobalPreferenceStore.getState();
-  const uploadRes = await svgeditorParser.uploadToSvgeditorAPI(uploadFile, {
+  const finishUpload = startOperation('fluxghost', 'upload');
+  const uploading = svgeditorParser.uploadToSvgeditorAPI(uploadFile, {
     // TODO: fallback dpmm for older backend, can remove after firmware ghost update
     engraveDpi: globalPreference.engrave_dpi,
     model: workareaManager.model,
     onProgressing: (data: BackendProgressData) => reportProgress('upload-scene', data),
   });
+
+  const uploadRes = await Promise.resolve(uploading).catch((error) => {
+    finishUpload(isCanceled ? 'cancelled' : 'failed', error);
+    popProgress('upload-scene');
+    throw error;
+  });
+
+  finishUpload(
+    isCanceled ? 'cancelled' : uploadRes.res ? 'ok' : 'failed',
+    uploadRes.res ? undefined : uploadRes.message,
+  );
 
   if (isCanceled) return null;
 
@@ -293,10 +306,11 @@ const fetchTaskCode = async (
       fileTimeCost: number;
       metadata: TaskMetaData;
       taskCodeBlob: Blob;
-    }>((resolve) => {
+    }>((resolve, reject) => {
+      const finishTask = startOperation('fluxghost', 'convert/' + codeType);
       const names: string[] = [];
 
-      svgeditorParser.getTaskCode(names, {
+      const submitted = svgeditorParser.getTaskCode(names, {
         codeType,
         device: targetDevice,
         enableAutoFocus: doesSupportDiodeAndAF && documentState['enable-autofocus'] && addOnInfo.autoFocus,
@@ -304,6 +318,7 @@ const fetchTaskCode = async (
         fileMode: '-f',
         model: workareaManager.model,
         onError: (message: string) => {
+          finishTask(isCanceled ? 'cancelled' : 'failed', message);
           popProgress('fetch-task');
           Alert.popUp(
             withErrorReportConsent(
@@ -323,6 +338,7 @@ const fetchTaskCode = async (
           resolve(null);
         },
         onFinished: (taskBlob: Blob, timeCost: number, metadata: TaskMetaData) => {
+          finishTask(isCanceled ? 'cancelled' : 'ok');
           updateProgress('fetch-task', { message: i18n.lang.message.uploading_fcode, percentage: 100 });
           resolve({ fileTimeCost: timeCost, metadata, taskCodeBlob: taskBlob });
         },
@@ -333,6 +349,12 @@ const fetchTaskCode = async (
         supportAccOverrideV1,
         supportJobOrigin,
         supportPwm,
+      });
+
+      void Promise.resolve(submitted).catch((error) => {
+        finishTask(isCanceled ? 'cancelled' : 'failed', error);
+        popProgress('fetch-task');
+        reject(error);
       });
     });
   const { output = 'fcode' } = opts;

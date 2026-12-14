@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Luôn gửi',
+    archive_notice: 'ZIP bao gồm cài đặt, địa chỉ IP, thông tin hệ thống, tên phần mềm diệt vi-rút của Windows và nhật ký của Beam Studio cùng máy đã chọn. TXT chỉ chứa cài đặt và nhật ký ứng dụng. Tệp được lưu cục bộ. Hãy kiểm tra dữ liệu cá nhân trước khi chia sẻ.',
+    archive_progress: 'Đang thu thập dữ liệu chẩn đoán',
     ask: 'Hỏi mỗi lần',
     consent_checkbox: 'Gửi dữ liệu chẩn đoán cho FLUX để giúp khắc phục lỗi này (không bao gồm tệp thiết kế hoặc dữ liệu cá nhân)',
     consent_design_checkbox: 'Gửi dữ liệu chẩn đoán và tệp thiết kế đang được xử lý đến FLUX để giúp điều tra lỗi này',

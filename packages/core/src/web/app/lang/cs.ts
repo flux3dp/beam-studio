@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Vždy odeslat',
+    archive_notice: 'ZIP obsahuje nastavení, IP adresy, údaje o systému, názvy antivirů ve Windows a protokoly aplikace i vybraného zařízení. TXT obsahuje pouze nastavení a protokoly aplikace. Soubor zůstane v tomto počítači. Před sdílením zkontrolujte osobní údaje.',
+    archive_progress: 'Shromažďování diagnostických údajů',
     ask: 'Pokaždé se zeptat',
     consent_checkbox: 'Odeslat diagnostická data společnosti FLUX pro pomoc s opravou této chyby (bez souborů návrhů a osobních údajů)',
     consent_design_checkbox: 'Odeslat diagnostická data a zpracovávaný soubor návrhu společnosti FLUX k prošetření této chyby',

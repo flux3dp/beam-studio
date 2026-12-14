@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: '总是发送',
+    archive_notice: 'ZIP 包含设置、IP 地址、系统信息、Windows 已注册的杀毒软件名称，以及 Beam Studio 和所选设备的日志。TXT 包含设置和应用日志，也可能包含 IP 地址。文件仅保存在本地，分享前请检查个人信息。',
+    archive_progress: '正在收集诊断信息',
     ask: '每次询问',
     consent_checkbox: '发送诊断数据给 FLUX 以协助修复此错误（不含设计文件或个人数据）',
     consent_design_checkbox: '发送诊断数据与此次处理的设计文件给 FLUX，协助排查此错误',

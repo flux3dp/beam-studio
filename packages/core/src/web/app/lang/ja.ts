@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: '常に送信',
+    archive_notice: 'ZIP には設定、IP アドレス、システム情報、Windows に登録済みのウイルス対策ソフト名、Beam Studio と選択した機器のログが含まれます。TXT には設定とアプリのログのみが含まれます。ファイルはローカルに保存されます。共有前に個人情報をご確認ください。',
+    archive_progress: '診断情報を収集中',
     ask: '毎回確認',
     consent_checkbox: 'このエラーの修正に役立てるため、診断データを FLUX に送信する（デザインファイルや個人情報は含みません）',
     consent_design_checkbox: 'このエラーの調査のため、診断データと処理中のデザインファイルを FLUX に送信する',

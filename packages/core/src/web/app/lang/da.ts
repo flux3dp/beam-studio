@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Send altid',
+    archive_notice: 'ZIP indeholder indstillinger, IP-adresser, systemoplysninger, navne på antivirusprogrammer i Windows samt logfiler fra Beam Studio og den valgte maskine. TXT indeholder kun indstillinger og appens logfiler. Filen gemmes lokalt. Kontrollér personoplysninger før deling.',
+    archive_progress: 'Indsamler diagnosticeringsdata',
     ask: 'Spørg hver gang',
     consent_checkbox: 'Send diagnosedata til FLUX for at hjælpe med at rette denne fejl (ingen designfiler eller personlige data)',
     consent_design_checkbox: 'Send diagnosedata og den designfil, der behandles, til FLUX for at undersøge denne fejl',

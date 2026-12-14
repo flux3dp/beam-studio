@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Enviar sempre',
+    archive_notice: 'O ZIP inclui configurações, endereços IP, dados do sistema, nomes dos antivírus do Windows e registros do Beam Studio e da máquina selecionada. O TXT contém apenas configurações e registros do aplicativo. O arquivo é salvo localmente. Confira os dados pessoais antes de compartilhar.',
+    archive_progress: 'Coletando dados de diagnóstico',
     ask: 'Perguntar a cada vez',
     consent_checkbox: 'Enviar dados de diagnóstico à FLUX para ajudar a corrigir este erro (sem arquivos de design ou dados pessoais)',
     consent_design_checkbox: 'Enviar dados de diagnóstico e o ficheiro de desenho em processamento para a FLUX para investigar este erro',

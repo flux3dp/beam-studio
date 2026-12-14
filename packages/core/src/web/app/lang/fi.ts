@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Lähetä aina',
+    archive_notice: 'ZIP sisältää asetukset, IP-osoitteet, järjestelmätiedot, Windowsin virustorjuntaohjelmien nimet sekä Beam Studion ja valitun laitteen lokit. TXT sisältää vain asetukset ja sovelluksen lokit. Tiedosto tallennetaan paikallisesti. Tarkista henkilötiedot ennen jakamista.',
+    archive_progress: 'Kerätään diagnostiikkatietoja',
     ask: 'Kysy joka kerta',
     consent_checkbox: 'Lähetä diagnostiikkatiedot FLUXille tämän virheen korjaamiseksi (ei suunnittelutiedostoja tai henkilötietoja)',
     consent_design_checkbox: 'Lähetä diagnostiikkatiedot ja käsiteltävä suunnittelutiedosto FLUXille tämän virheen tutkimiseksi',

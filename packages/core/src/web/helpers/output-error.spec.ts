@@ -57,6 +57,31 @@ describe('getOutput', () => {
     mockReadFile.mockReturnValue('line1 /Users/alice/Library/Preferences/\nline2\nline3');
   });
 
+  test('manual report retains user preferences but hides machine credentials and private paths', () => {
+    mockGetAll.mockReturnValue({ ...logs, discover: [{ abc: { model: 'fbb2', plaintext_password: 'hide-this' } }] });
+
+    const text = outputError.getOutput({ manual: true }).join('');
+
+    expect(text).toContain('active-lang=en');
+    expect(text).toContain('[hidden]');
+    expect(text).toContain('auto-save-config={"enabled":true}');
+    expect(text).not.toMatch(/hide-this|alice|recent_files/);
+  });
+
+  test('a truncated private key and a Swiftray upload never leak or swallow later diagnostics', () => {
+    mockGetAll.mockReturnValue({
+      ...logs,
+      swiftray: [{ action: 'upload', params: { data: 'private-artwork' } }],
+      websocket: [{ log: ['> -----BEGIN RSA PRIVATE KEY-----\npartial-secret...'] }],
+    });
+
+    const text = outputError.getOutput({ manual: true }).join('');
+
+    expect(text).not.toMatch(/PRIVATE KEY|partial-secret|private-artwork/);
+    expect(text).toContain('active-lang=en');
+    expect(text).toContain('======::generic::======');
+  });
+
   test('without scrub the report is complete and keeps user paths and machine names', () => {
     const text = outputError.getOutput().join('');
 
@@ -105,11 +130,29 @@ describe('downloadErrorLog', () => {
     window.FLUX.logFile = '/tmp/backend.log';
     mockReadFile.mockReturnValue('backend');
     mockIsWeb.mockReturnValue(false);
+    mockPopUp.mockImplementationOnce(({ buttons }) => {
+      buttons[2].onClick();
+      mockPopUp.mockClear();
+    });
     jest.spyOn(Date, 'now').mockReturnValue(1_700_000_000_000);
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+  });
+
+  test('cancelling collection never opens a save prompt', async () => {
+    mockPopUp.mockReset().mockImplementationOnce(({ onClose }) => onClose());
+    await outputError.downloadErrorLog();
+    expect(mockWriteFileDialog).not.toHaveBeenCalled();
+  });
+
+  test('the TXT alternative produces the legacy format without firmware access', async () => {
+    mockPopUp.mockReset().mockImplementationOnce(({ buttons }) => buttons[1].onClick());
+    mockWriteFileDialog.mockResolvedValue('/tmp/support.txt');
+    await outputError.downloadErrorLog();
+    expect(mockWriteFileDialog.mock.calls[0][2]).toBe('bug_report_1700000000.txt');
+    expect(await mockWriteFileDialog.mock.calls[0][0]()).toContain('======::storage::======');
   });
 
   test('desktop: shows the saved file name with Close and Contact Support', async () => {
@@ -120,7 +163,7 @@ describe('downloadErrorLog', () => {
     expect(mockWriteFileDialog).toHaveBeenCalledWith(
       expect.any(Function),
       'Bug Report',
-      'bug_report_1700000000.txt',
+      'bug_report_1700000000.zip',
       expect.any(Array),
     );
     expect(mockPopUpError).not.toHaveBeenCalled();
@@ -166,7 +209,7 @@ describe('downloadErrorLog', () => {
 
     expect(mockPopUp).toHaveBeenCalledTimes(1);
     expect(mockPopUp.mock.calls[0][0].message).toBe(
-      'When the download finishes, attach “bug_report_1700000000.txt” to the FLUX support form to report the problem.',
+      'When the download finishes, attach “bug_report_1700000000.zip” to the FLUX support form to report the problem.',
     );
   });
 

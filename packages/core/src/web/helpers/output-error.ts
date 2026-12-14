@@ -4,9 +4,12 @@
 import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import progressCaller from '@core/app/actions/progress-caller';
 import { getPrintAndCutReport } from '@core/app/components/dialogs/PrintAndCut/utils/align/alignLog';
 import alertConstants from '@core/app/constants/alert-constants';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
+import { MAX_TEXT_BYTES } from '@core/helpers/bug-report/limits';
+import { cleanText, hideCredentials, secretKey } from '@core/helpers/bug-report/redact';
 import { SCRUBBED_STORAGE_KEYS, scrubReport } from '@core/helpers/error-report/scrub';
 import { getOS } from '@core/helpers/getOS';
 import isWeb from '@core/helpers/is-web';
@@ -43,6 +46,8 @@ const anonymizeDiscover = (discover: '' | Array<Record<string, { model: string }
 interface GetOutputOptions {
   /** embed captured images (print-and-cut failure photo); off for automatic uploads, which the user did not explicitly send */
   includeImages?: boolean;
+  /** Extra precautions for the user-initiated export. Independent of automatic upload consent. */
+  manual?: boolean;
   /**
    * cap on the joined report text; the fluxghost backend log absorbs the cut (oldest lines dropped)
    * because every other section is already bounded by its logger. Unlimited when undefined.
@@ -51,7 +56,7 @@ interface GetOutputOptions {
   /**
    * automatic-upload mode (docs/prd/error-report-upload §7.2): drop storage keys that embed user
    * paths, replace machine names with the model, and rewrite home directories to `~` in the whole text.
-   * The manual Help → Bug Report download leaves this off so the user can inspect everything.
+   * Manual export has a separate, explicit collector and never enables automatic submission.
    */
   scrub?: boolean;
 }
@@ -75,12 +80,18 @@ const backendSection = (budget?: number): string[] => {
   }
 };
 
-const getOutput = ({ includeImages = true, maxLength, scrub = false }: GetOutputOptions = {}): string[] => {
+const getOutput = ({
+  includeImages = true,
+  manual = false,
+  maxLength,
+  scrub = false,
+}: GetOutputOptions = {}): string[] => {
   const output: string[] = [];
+  const replacer = manual ? hideCredentials : undefined;
   const logger = Logger('');
   let allLog = logger.getAll();
   const reportInfo = {
-    discoverDeviceList: scrub ? anonymizeDiscover(allLog.discover || '') : allLog.discover || '',
+    discoverDeviceList: scrub || manual ? anonymizeDiscover(allLog.discover || '') : allLog.discover || '',
     general: allLog.generic || '',
     localStorage: {},
     swiftray: allLog.swiftray || '',
@@ -96,17 +107,17 @@ const getOutput = ({ includeImages = true, maxLength, scrub = false }: GetOutput
   }
 
   output.push('\n\n======::devices::======\n');
-  output.push(JSON.stringify(reportInfo.discoverDeviceList, null, 2));
+  output.push(JSON.stringify(reportInfo.discoverDeviceList, replacer, 2));
 
   // the backend section is inserted here once the rest of the report has been measured
   const backendAt = output.length;
 
   output.push('\n\n======::ws::======\n');
-  output.push(JSON.stringify(reportInfo.ws, null, 2));
+  output.push(JSON.stringify(reportInfo.ws, replacer, 2));
 
   output.push('\n\n======::swiftray::======\n');
   output.push(`swiftray version: ${swiftrayClient.version}\n`);
-  output.push(JSON.stringify(reportInfo.swiftray, null, 2));
+  output.push(JSON.stringify(reportInfo.swiftray, replacer, 2));
 
   output.push('\n\n======::storage::======\n');
 
@@ -115,20 +126,32 @@ const getOutput = ({ includeImages = true, maxLength, scrub = false }: GetOutput
   for (let i = 0; i < keys.length; i += 1) {
     const key = keys[i];
 
-    if (scrub && SCRUBBED_STORAGE_KEYS.includes(key)) continue;
+    if (manual && key === 'auto-save-config') {
+      const config = store.get('auto-save-config');
+
+      if (config) {
+        const { enabled, fileNumber, timeInterval } = config;
+
+        output.push('auto-save-config=' + JSON.stringify({ enabled, fileNumber, timeInterval }) + '\n\n');
+      }
+
+      continue;
+    }
+
+    if ((scrub || manual) && SCRUBBED_STORAGE_KEYS.includes(key)) continue;
 
     let value = store.get(key);
 
-    if (key === 'flux-rsa-key') value = '[hidden]';
+    if (key === 'flux-rsa-key' || (manual && secretKey.test(key))) value = '[hidden]';
 
-    output.push(`${key}=${typeof value === 'object' ? JSON.stringify(value) : value}\n\n`);
+    output.push(`${key}=${typeof value === 'object' ? JSON.stringify(value, replacer) : value}\n\n`);
   }
 
   output.push('\n\n======::generic::======\n');
-  output.push(JSON.stringify(reportInfo.general, null, 2));
+  output.push(JSON.stringify(reportInfo.general, replacer, 2));
 
   output.push('\n\n======::print-and-cut::======\n');
-  output.push(getPrintAndCutReport({ includeImage: includeImages }));
+  output.push(getPrintAndCutReport({ includeImage: includeImages && !manual }));
 
   // scrubReport only shortens, so measuring before it keeps the cap an upper bound
   const budget = maxLength === undefined ? undefined : maxLength - output.join('').length;
@@ -136,7 +159,41 @@ const getOutput = ({ includeImages = true, maxLength, scrub = false }: GetOutput
   output.splice(backendAt, 0, ...backendSection(budget));
 
   // one pass over the joined text catches paths from every section, including ones added later
+  if (manual) return [output.map(cleanText).join('').replace(TRUNCATED_MARKER, '[... truncated for archive ...]\n')];
+
   return scrub ? [scrubReport(output.join(''))] : output;
+};
+
+const chooseFormat = () =>
+  new Promise<'txt' | 'zip' | null>((resolve) => {
+    const { lang } = i18n;
+
+    alertCaller.popUp({
+      buttons: [
+        { isDismiss: true, label: lang.alert.cancel, onClick: () => resolve(null) },
+        { label: 'TXT', onClick: () => resolve('txt') },
+        { autoFocus: true, className: 'primary', label: 'ZIP', onClick: () => resolve('zip') },
+      ],
+      caption: lang.topbar.menu.bug_report,
+      message: lang.error_report.archive_notice,
+      onClose: () => resolve(null),
+    });
+  });
+
+const manualReport = () => {
+  const maxBytes = MAX_TEXT_BYTES;
+  const report = getOutput({ manual: true, maxLength: maxBytes })[0];
+
+  if (new Blob([report]).size <= maxBytes) return report;
+
+  // Preserve settings when a multi-byte backend log exceeds the archive budget.
+  const short = getOutput({ includeImages: false, manual: true, maxLength: Math.floor(maxBytes / 3) })[0];
+
+  if (new Blob([short]).size <= maxBytes) return short;
+
+  return (
+    new TextDecoder().decode(new TextEncoder().encode(short).subarray(0, maxBytes - 100)) + '\n[... truncated ...]'
+  );
 };
 
 export default {
@@ -147,11 +204,36 @@ export default {
     let filename: string;
 
     try {
-      const output = getOutput();
-      const fileName = `bug_report_${Math.floor(Date.now() / 1000)}.txt`;
-      const getContent = () => output.join('');
+      const extension = await chooseFormat();
+
+      if (!extension) return;
+
+      const fileName = 'bug_report_' + Math.floor(Date.now() / 1000) + '.' + extension;
+      const getContent = async () => {
+        const report = manualReport();
+
+        if (extension === 'txt') return report;
+
+        const id = 'manual-bug-report';
+        const message = lang.error_report.archive_progress;
+
+        void progressCaller.openSteppingProgress({ id, message });
+        try {
+          const { createArchive } = await import('./bug-report/archive');
+
+          const result = await createArchive(report, (name, percentage) =>
+            progressCaller.update(id, { message: message + ' · ' + name, percentage }),
+          );
+
+          progressCaller.update(id, { message, percentage: 100 });
+
+          return result;
+        } finally {
+          progressCaller.popById(id);
+        }
+      };
       const savedPath = await dialog.writeFileDialog(getContent, lang.beambox.popup.bug_report, fileName, [
-        { extensions: ['txt'], name: getOS() === 'MacOS' ? 'txt (*.txt)' : 'txt' },
+        { extensions: [extension], name: getOS() === 'MacOS' ? extension + ' (*.' + extension + ')' : extension },
       ]);
 
       if (isWeb()) {

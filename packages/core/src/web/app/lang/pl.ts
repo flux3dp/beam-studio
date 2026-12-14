@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Zawsze wysyłaj',
+    archive_notice: 'ZIP zawiera ustawienia, adresy IP, informacje o systemie, nazwy programów antywirusowych w systemie Windows oraz dzienniki Beam Studio i wybranego urządzenia. TXT zawiera tylko ustawienia i dzienniki aplikacji. Plik zostanie zapisany lokalnie. Sprawdź dane osobowe przed udostępnieniem.',
+    archive_progress: 'Zbieranie danych diagnostycznych',
     ask: 'Pytaj za każdym razem',
     consent_checkbox: 'Wyślij dane diagnostyczne do FLUX, aby pomóc naprawić ten błąd (bez plików projektów i danych osobowych)',
     consent_design_checkbox: 'Wyślij dane diagnostyczne i przetwarzany plik projektu do FLUX, aby pomóc zbadać ten błąd',

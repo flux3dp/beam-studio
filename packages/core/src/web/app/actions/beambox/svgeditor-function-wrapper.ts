@@ -143,6 +143,8 @@ const funcs = {
             'bvg',
             'beam',
             'webp',
+            'txt',
+            'zip',
             // offered whenever the machine is available, not only while the mode is on: picking one
             // outside inner engraving mode is what triggers the offer to switch into it
             ...(checkFpm1UV() ? ['stl'] : []),
@@ -153,6 +155,14 @@ const funcs = {
     });
 
     if (file) {
+      if (/\.(txt|zip)$/i.test(file.name)) {
+        const { openReview } = await import('@core/app/components/dialogs/BugReportReview/openReview');
+
+        openReview(file);
+
+        return;
+      }
+
       if (isAtPage('welcome')) {
         setFileInAnotherTab({ data: file, type: 'normal' });
 

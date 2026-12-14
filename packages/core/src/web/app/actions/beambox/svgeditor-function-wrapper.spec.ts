@@ -1,3 +1,9 @@
+const mockReview = jest.fn();
+
+jest.mock('@core/app/components/dialogs/BugReportReview/openReview', () => ({
+  openReview: (file: File) => mockReview(file),
+}));
+
 const mockHandleFile = jest.fn();
 const mockClickSelect = jest.fn();
 
@@ -136,6 +142,28 @@ describe('svgeditor-function-wrapper file pickers', () => {
         expect.arrayContaining(['beam', 'bvg', 'svg', 'dxf', 'ai', 'pdf', 'png', 'jpg', 'webp', 'stl']),
       );
     });
+
+    it.each(['editor', 'welcome'])(
+      'reviews TXT/ZIP in place from %s before dispatching to the canvas',
+      async (page) => {
+        mockIsAtPage.mockImplementation((target: string) => page === target);
+        mockCheckTabCount.mockReturnValue(true);
+
+        for (const name of ['report.txt', 'report.ZIP']) {
+          const file = new File(['report'], name);
+
+          mockGetFileFromDialog.mockResolvedValue(file);
+          await funcs.importImage();
+
+          expect(mockReview).toHaveBeenCalledWith(file);
+        }
+
+        expect(getFilter().extensions).toEqual(expect.arrayContaining(['txt', 'zip']));
+        expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
+        expect(mockHandleFile).not.toHaveBeenCalled();
+        expect(mockClickSelect).not.toHaveBeenCalled();
+      },
+    );
 
     it('hands the picked file to handleFile without restrictions', async () => {
       const file = new File(['a'], 'scene.beam');

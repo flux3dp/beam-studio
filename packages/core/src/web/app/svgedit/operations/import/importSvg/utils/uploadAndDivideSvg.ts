@@ -6,6 +6,7 @@ import progressCaller from '@core/app/actions/progress-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import en from '@core/app/lang/en';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
+import { startOperation } from '@core/helpers/bug-report/trace';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import { pendingSvgInitialization } from '@core/helpers/svg-preprocessing/client';
 import { type Parts, preprocessSvg } from '@core/helpers/svg-preprocessing/preprocess';
@@ -131,12 +132,15 @@ async function divideWithGhost(file: Blob, importType: ImportType, lang: ILang, 
   // idle session, never one with pending sends or a possible late response.
   const svgWebSocket = idleParser ?? svgLaserParser({ type: 'svgeditor' });
 
+  const finish = startOperation('fluxghost', 'divide');
+
   idleParser = undefined;
 
   try {
     const uploadResult = await svgWebSocket.uploadPlainSVG(file, normalized);
 
     if (uploadResult !== 'ok') {
+      finish('failed', uploadResult);
       progressCaller.popById('loading_image');
 
       if (uploadResult === 'invalid_path') {
@@ -151,6 +155,7 @@ async function divideWithGhost(file: Blob, importType: ImportType, lang: ILang, 
     const output = await svgWebSocket.divideSVG({ byLayer: importType === 'layer' });
 
     if (!output.res) {
+      finish('failed', output.data);
       progressCaller.popById('loading_image');
       alertCaller.popUpError(
         withErrorReportConsent(
@@ -166,9 +171,13 @@ async function divideWithGhost(file: Blob, importType: ImportType, lang: ILang, 
       return null;
     }
 
+    finish('ok');
     idleParser ??= svgWebSocket;
 
     return output.data;
+  } catch (error) {
+    finish('failed', error);
+    throw error;
   } finally {
     if (idleParser !== svgWebSocket) svgWebSocket.dispose();
   }

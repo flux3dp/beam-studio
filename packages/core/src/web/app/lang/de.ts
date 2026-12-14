@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Immer senden',
+    archive_notice: 'Die ZIP-Datei enthält Einstellungen, IP-Adressen, Systemdaten, Namen der in Windows registrierten Virenschutzprogramme sowie Protokolle von Beam Studio und der gewählten Maschine. TXT enthält nur Einstellungen und App-Protokolle. Die Datei wird lokal gespeichert. Prüfen Sie vor der Weitergabe die persönlichen Daten.',
+    archive_progress: 'Diagnosedaten werden erfasst',
     ask: 'Jedes Mal fragen',
     consent_checkbox: 'Diagnosedaten an FLUX senden, um diesen Fehler beheben zu helfen (keine Designdateien oder persönlichen Daten)',
     consent_design_checkbox: 'Diagnosedaten und die gerade verarbeitete Entwurfsdatei zur Untersuchung dieses Fehlers an FLUX senden',

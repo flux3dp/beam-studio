@@ -2036,6 +2036,8 @@ const lang: ILang = {
   },
   error_report: {
     always: 'Sentiasa hantar',
+    archive_notice: 'ZIP merangkumi tetapan, alamat IP, maklumat sistem, nama antivirus Windows serta log Beam Studio dan mesin yang dipilih. TXT hanya merangkumi tetapan dan log aplikasi. Fail disimpan secara setempat. Semak data peribadi sebelum berkongsi.',
+    archive_progress: 'Mengumpulkan data diagnostik',
     ask: 'Tanya setiap kali',
     consent_checkbox: 'Hantar data diagnostik kepada FLUX untuk membantu membetulkan ralat ini (tiada fail reka bentuk atau data peribadi)',
     consent_design_checkbox: 'Hantar data diagnostik dan fail reka bentuk yang sedang diproses kepada FLUX untuk membantu menyiasat ralat ini',
