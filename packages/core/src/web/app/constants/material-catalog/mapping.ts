@@ -64,9 +64,13 @@ const TW_SHOP = 'https://tw-shop.flux3dp.com';
 
 /* eslint-disable perfectionist/sort-objects */
 export const materialDefs: BundledMaterialDef[] = [
+  // PM lists plywood as its own material (wood_plywood, beamo II only) next to a generic
+  // wood. They are the same sheets — beamo II's values were re-measured under the plywood
+  // keys while the other machines kept the wood_* ones, and no machine has both — so they
+  // are ONE material here, shown as Plywood.
   {
     id: 'wood',
-    nameKey: 'wood',
+    nameKey: 'wood_plywood',
     image: 'wood_plywood',
     category: 'wood',
     shopLinks: { tw: `${TW_SHOP}/products/%E7%B4%A0%E9%9D%A2%E5%90%88%E6%9D%BF%E7%B3%BB%E5%88%97` },
@@ -76,17 +80,6 @@ export const materialDefs: BundledMaterialDef[] = [
       { id: 'wood-7mm', thicknessMm: 7, thicknessInch: [9, 32] },
       { id: 'wood-8mm', thicknessMm: 8, thicknessInch: [5, 16] },
       { id: 'wood-10mm', thicknessMm: 10, thicknessInch: [3, 8] },
-    ],
-  },
-  {
-    id: 'wood_plywood',
-    nameKey: 'wood_plywood',
-    image: 'wood_plywood',
-    category: 'wood',
-    shopLinks: { tw: `${TW_SHOP}/products/%E7%B4%A0%E9%9D%A2%E5%90%88%E6%9D%BF%E7%B3%BB%E5%88%97` },
-    variants: [
-      { id: 'wood_plywood-3mm', thicknessMm: 3, thicknessInch: [1, 8] },
-      { id: 'wood_plywood-5mm', thicknessMm: 5, thicknessInch: [3, 16] },
     ],
   },
   {
@@ -537,9 +530,9 @@ export const presetMappings: Record<string, PresetMapping> = {
   wood_10mm_cutting: { materialId: 'wood', variantId: 'wood-10mm', nameKey: 'cutting' },
   wood_engraving: { materialId: 'wood', nameKey: 'engraving' },
   wood_printing: { materialId: 'wood', nameKey: 'printing' },
-  wood_plywood_3mm_cutting: { materialId: 'wood_plywood', variantId: 'wood_plywood-3mm', nameKey: 'cutting' },
-  wood_plywood_5mm_cutting: { materialId: 'wood_plywood', variantId: 'wood_plywood-5mm', nameKey: 'cutting' },
-  wood_plywood_engraving: { materialId: 'wood_plywood', nameKey: 'engraving' },
+  wood_plywood_3mm_cutting: { materialId: 'wood', variantId: 'wood-3mm', nameKey: 'cutting' },
+  wood_plywood_5mm_cutting: { materialId: 'wood', variantId: 'wood-5mm', nameKey: 'cutting' },
+  wood_plywood_engraving: { materialId: 'wood', nameKey: 'engraving' },
   wood_solid_3mm_cutting: { materialId: 'wood_solid', variantId: 'wood_solid-3mm', nameKey: 'cutting' },
   wood_solid_5mm_cutting: { materialId: 'wood_solid', variantId: 'wood_solid-5mm', nameKey: 'cutting' },
   wood_solid_engraving: { materialId: 'wood_solid', nameKey: 'engraving' },

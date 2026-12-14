@@ -91,9 +91,11 @@ access (memoized per unit). Parameter values are **never duplicated** in mapping
 - PM's `glass` / `stone` / `rubber` categories are filed under `other` (no tab for a single
   material), and canvas has one 1 mm variant although PM lists its UV cut as 0.8 mm (both carry
   the same 1/32″ label).
+- PM's `wood_plywood` (beamo II only) is merged into `wood`, shown as Plywood: the two key
+  families cover disjoint machines, so one material keeps beamo II files resolvable elsewhere.
 - Material ids are PM's `material_id`s, which for most materials are the keys of main's
-  `laser_panel.dropdown.materials`. PM's `parent_material_id` is NOT modelled: a child (plywood
-  under wood, hinoki under solid wood) is its own material, and a variant stays thickness only.
+  `laser_panel.dropdown.materials`. PM's `parent_material_id` is NOT modelled: a child (hinoki
+  under solid wood, black acrylic under acrylic) is its own material, and a variant stays thickness only.
 - `constants.ts` — `MATERIAL_CATEGORIES`, `CATEGORY_COLORS`, `MY_MATERIALS_ID`
   (`'user_bucket'`), `RECENTS_LIMIT`.
 - Names resolve through i18n. Materials: `beambox.material_browser.catalog.materials.<nameKey>`,
