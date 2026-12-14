@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Penyesuaian Saluran',
         color_adjustment_short: 'Saluran',
         color_strength: 'Kekuatan',
+        common_line: 'Gabungkan tepi bersama',
+        common_line_desc: 'Garis lurus yang tumpang tindih di lapisan ini dipotong sekali per lintasan, termasuk duplikat yang disengaja. Tidak berlaku untuk kurva, garis putus-putus, dan lapisan dengan kompensasi lebar potong.',
         cross_hatch: 'Arsir Silang',
         custom_preset: 'Kustom',
         cut: 'Potong',

@@ -31,6 +31,8 @@ type LaserConfig = {
   accY: number;
   /** 0-100, percentage */
   airAssist: number;
+  /** Merge overlapping straight cuts once per layer pass in prepared jobs. */
+  commonLine: boolean;
   diode: number;
   dpi: EngraveDpiOption;
   focus: number;

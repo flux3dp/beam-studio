@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: '컬러 버전 조정',
         color_adjustment_short: '컬러 버전',
         color_strength: '강도',
+        common_line: '공통 모서리 병합',
+        common_line_desc: '이 레이어에서 겹치는 직선은 의도적으로 겹친 선을 포함해 패스당 한 번만 자릅니다. 곡선, 점선, 절단 폭 보정이 설정된 레이어는 제외됩니다.',
         cross_hatch: '교차 해칭',
         custom_preset: '사용자 정의',
         cut: '절단',

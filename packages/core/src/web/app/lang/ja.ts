@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'カラーバージョン調整',
         color_adjustment_short: 'カラーバージョン',
         color_strength: '強度',
+        common_line: '共有辺を結合',
+        common_line_desc: 'このレイヤーで重なる直線は、意図的な重複も含め、各パスで一度だけ切断します。曲線、破線、切り幅補正が有効なレイヤーは対象外です。',
         cross_hatch: '交差ハッチ',
         custom_preset: 'カスタム',
         cut: 'カット',

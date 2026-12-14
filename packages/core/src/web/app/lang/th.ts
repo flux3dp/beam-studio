@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'การปรับสี',
         color_adjustment_short: 'ช่องสี',
         color_strength: 'ความเข้ม',
+        common_line: 'รวมขอบร่วม',
+        common_line_desc: 'เส้นตรงที่ทับกันในเลเยอร์นี้จะถูกตัดเพียงครั้งเดียวต่อรอบ รวมถึงเส้นที่ตั้งใจซ้อนกัน ยกเว้นเส้นโค้ง เส้นประ และเลเยอร์ที่ชดเชยความกว้างรอยตัด',
         cross_hatch: 'การฟักไข่ข้าม',
         custom_preset: 'กําหนดเอง',
         cut: 'ตัด',

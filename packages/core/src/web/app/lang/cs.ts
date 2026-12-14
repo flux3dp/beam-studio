@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Přizpůsobení kanálu',
         color_adjustment_short: 'Kanál',
         color_strength: 'Síla',
+        common_line: 'Sloučit společné hrany',
+        common_line_desc: 'Překrývající se úsečky v této vrstvě se při každém průchodu řežou jen jednou, včetně záměrných duplicit. Netýká se křivek, čárkovaných čar a vrstev s kompenzací šířky řezu.',
         cross_hatch: 'Křížové Stínování',
         custom_preset: 'Přizpůsobit',
         cut: 'Řezat',

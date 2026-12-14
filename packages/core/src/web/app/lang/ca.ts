@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Ajust de canal',
         color_adjustment_short: 'Canal',
         color_strength: 'Força',
+        common_line: 'Fusiona les vores compartides',
+        common_line_desc: 'En aquesta capa, les rectes superposades es tallen un sol cop per passada, fins i tot els duplicats intencionats. Se n’exclouen les corbes, les línies discontínues i les capes amb compensació de tall.',
         cross_hatch: 'Traçat creuat',
         custom_preset: 'Personalitzat',
         cut: 'Tallar',

@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Kanaljustering',
         color_adjustment_short: 'Kanal',
         color_strength: 'Styrke',
+        common_line: 'Flet fælles kanter',
+        common_line_desc: 'Overlappende rette linjer i dette lag skæres kun én gang pr. gennemløb, også bevidste dubletter. Kurver, stiplede linjer og lag med skærebreddekompensation undtages.',
         cross_hatch: 'Kryds Skraffer',
         custom_preset: 'Brugerdefineret',
         cut: 'Skær',

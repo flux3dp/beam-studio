@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Värikanavan säätö',
         color_adjustment_short: 'Värikanava',
         color_strength: 'Voimakkuus',
+        common_line: 'Yhdistä yhteiset reunat',
+        common_line_desc: 'Tämän tason päällekkäiset suorat leikataan vain kerran kierroksella, myös tahalliset kaksoiskappaleet. Ei koske käyriä, katkoviivoja tai tasoja, joilla on leikkausleveyden kompensointi.',
         cross_hatch: 'Ristikkäinen Varjostus',
         custom_preset: 'Mukautettu',
         cut: 'Leikkaa',

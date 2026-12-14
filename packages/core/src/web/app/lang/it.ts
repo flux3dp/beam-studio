@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Regolazione canale',
         color_adjustment_short: 'Canale',
         color_strength: 'Intensità',
+        common_line: 'Unisci bordi comuni',
+        common_line_desc: 'Le rette sovrapposte su questo livello vengono tagliate una sola volta per passata, anche se duplicate intenzionalmente. Sono escluse le curve, le linee tratteggiate e i livelli con compensazione della larghezza di taglio.',
         cross_hatch: 'Tratteggio Incrociato',
         custom_preset: 'Personalizzato',
         cut: 'Taglia',

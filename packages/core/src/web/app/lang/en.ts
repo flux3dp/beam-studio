@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Channel Adjustment',
         color_adjustment_short: 'Channel',
         color_strength: 'Strength',
+        common_line: 'Merge shared edges',
+        common_line_desc: 'Cut overlapping straight strokes once per pass on this layer, including intentional duplicates. Curves, dashes and layers with kerf compensation are excluded.',
         cross_hatch: 'Cross hatch',
         custom_preset: 'Custom',
         cut: 'Cut',

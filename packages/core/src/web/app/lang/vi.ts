@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Điều chỉnh kênh màu',
         color_adjustment_short: 'Kênh màu',
         color_strength: 'Sức mạnh',
+        common_line: 'Gộp cạnh chung',
+        common_line_desc: 'Các đoạn thẳng chồng lên nhau trên lớp này chỉ được cắt một lần mỗi lượt, kể cả các bản sao có chủ ý. Không áp dụng cho đường cong, nét đứt và lớp có bù độ rộng đường cắt.',
         cross_hatch: 'Nét Chéo',
         custom_preset: 'Tùy chỉnh',
         cut: 'Cắt',

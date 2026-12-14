@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: '色版調整',
         color_adjustment_short: '色版',
         color_strength: '強度',
+        common_line: '合併共邊',
+        common_line_desc: '同一圖層內重疊的直線每趟只切一次，包含刻意重疊的線條。曲線、虛線與已設定切縫補償的圖層不適用。',
         cross_hatch: '交叉填充',
         custom_preset: '自訂',
         cut: '切割',

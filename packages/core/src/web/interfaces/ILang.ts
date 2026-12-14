@@ -912,6 +912,8 @@ export interface ILang {
         color_adjustment: string;
         color_adjustment_short: string;
         color_strength: string;
+        common_line: string;
+        common_line_desc: string;
         cross_hatch: string;
         custom_preset: string;
         cut: string;

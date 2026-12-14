@@ -86,6 +86,21 @@ describe('Swiftray canvas preparation', () => {
     document.body.innerHTML = '';
   });
 
+  test('keeps clip references until common-line eligibility has been checked', async () => {
+    document.body.innerHTML =
+      '<svg id="svgcontent"><g class="layer" data-common-line="1"><line x2="100" clip-path="url(#clip)"/></g></svg>';
+
+    const error = new Error('job serialization');
+
+    mockGetSvgString.mockImplementationOnce(() => {
+      throw error;
+    });
+    await expect(fetchTaskCodeSwiftray()).resolves.toEqual({});
+    expect(mockGetSvgString).toHaveBeenCalledTimes(1);
+    expect(convertClipPath).not.toHaveBeenCalled();
+    expect(mockLoadSVG).not.toHaveBeenCalled();
+  });
+
   test.each(['task', 'frame'])('restores cancelled text before symbols and variables for a %s', async (kind) => {
     const order: string[] = [];
 

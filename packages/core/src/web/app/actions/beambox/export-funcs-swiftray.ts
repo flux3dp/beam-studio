@@ -67,7 +67,8 @@ export const dpiTextMap: { [key in EngraveDpiOption]: number } = {
 };
 
 // A clip can cut off the beginning of a stroke. Preserve its original phase by clipping
-// the expanded job copy for dashed scenes. Ordinary scenes retain their original clip pipeline.
+// the expanded job copy for dashed scenes. Common-line eligibility also needs the original clips.
+// Ordinary scenes retain their original clip pipeline.
 const needsJobClip = () => {
   const roots = ['svgcontent', 'svg_defs'].map((id) => document.getElementById(id));
 
@@ -75,7 +76,11 @@ const needsJobClip = () => {
     roots.some((root) => root?.querySelector('[clip-path*="url"]')) &&
     roots.some(
       (root) =>
-        root && (hasDashedShapes(root) || root.querySelector(BITMAP_USE) || hasKerfLayers(root, workareaManager.model)),
+        root &&
+        (hasDashedShapes(root) ||
+          root.querySelector(BITMAP_USE) ||
+          root.querySelector('g.layer[data-common-line="1"]') ||
+          hasKerfLayers(root, workareaManager.model)),
     )
   );
 };
@@ -202,6 +207,7 @@ const getTaskCode = (
     // The client calls onFinished or onError before its promise resolves. Keep only
     // the first callback, including when the transport also rejects.
     type Result = Pick<TaskResult, 'fileTimeCost' | 'metadata' | 'taskCodeBlob'>;
+
     let result: Result | undefined;
     let error: string | undefined;
 
@@ -213,8 +219,9 @@ const getTaskCode = (
             if (!result) error ??= message;
           },
           onFinished: (taskCodeBlob, fileTimeCost, metadata) => {
-            if (error === undefined)
+            if (error === undefined) {
               result ??= { fileTimeCost, metadata: metadata as unknown as TaskMetaData, taskCodeBlob };
+            }
           },
           onProgressing: ({ message, percentage }) =>
             update({ message, percentage: percentage * 100, progressKey: message }),
@@ -250,7 +257,7 @@ const fetchTaskCodeSwiftray = async (
     retry?: (input: RetryInput) => Promise<null | TaskResult>;
     signal?: AbortSignal;
   } = {},
-): Promise<{ taskCodeBlob?: never } | TaskResult> => {
+): Promise<TaskResult | { taskCodeBlob?: never }> => {
   const { signal } = opts;
   const model = workareaManager.model;
   const canvasId = useCanvasesStore.getState().activeCanvasId;
@@ -347,6 +354,7 @@ const fetchTaskCodeSwiftray = async (
     // but never classify a failed read as a parser failure.
     const addOnInfo = getAddOnInfo(model);
     let cancelled = false;
+
     Progress.openNonstopProgress({
       caption: i18n.lang.beambox.popup.progress.calculating,
       id: 'task-settings',
@@ -357,6 +365,7 @@ const fetchTaskCodeSwiftray = async (
     });
 
     let taskConfig: IBaseConfig & { isPromark: boolean };
+
     try {
       taskConfig = {
         device: targetDevice,
@@ -374,7 +383,9 @@ const fetchTaskCodeSwiftray = async (
       };
 
       if (cancelled || signal?.aborted) return {};
+
       config = (await getExportOpt(taskConfig)).config;
+
       if (cancelled || signal?.aborted) return {};
     } finally {
       Progress.popById('task-settings');
@@ -399,6 +410,7 @@ const fetchTaskCodeSwiftray = async (
     return { ...task, thumbnail, thumbnailBlobURL };
   } catch (error) {
     if (signal?.aborted || isCancellation(error)) return {};
+
     if (!(error instanceof ParserFailure)) throw error;
 
     if (
@@ -471,6 +483,7 @@ const fetchFramingTaskCode = async (hull: boolean): Promise<null | string> => {
 
   try {
     await uploadToParser(uploadFile);
+
     const { fileTimeCost, taskCodeBlob } = await getTaskCode(hull ? 'hull' : 'contour', {
       isPromark: true,
       model: 'fpm1',

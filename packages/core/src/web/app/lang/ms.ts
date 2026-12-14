@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Pelarasan Saluran',
         color_adjustment_short: 'Saluran',
         color_strength: 'Kekuatan',
+        common_line: 'Gabungkan tepi sepunya',
+        common_line_desc: 'Garis lurus bertindih pada lapisan ini dipotong sekali setiap laluan, termasuk pendua yang disengajakan. Lengkung, garis putus-putus dan lapisan dengan pampasan lebar potongan dikecualikan.',
         cross_hatch: 'Loret Bersilang',
         custom_preset: 'Suai',
         cut: 'Potong',

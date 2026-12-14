@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Kanaljustering',
         color_adjustment_short: 'Kanal',
         color_strength: 'Styrke',
+        common_line: 'Slå sammen felles kanter',
+        common_line_desc: 'Overlappende rette linjer i dette laget skjæres kun én gang per passering, også tilsiktede duplikater. Kurver, stiplede linjer og lag med kompensasjon for snittbredde er unntatt.',
         cross_hatch: 'Krysskjerming',
         custom_preset: 'Tilpasset',
         cut: 'Kutt',

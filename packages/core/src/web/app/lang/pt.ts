@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Ajuste de canal',
         color_adjustment_short: 'Canal',
         color_strength: 'Intensidade',
+        common_line: 'Unir arestas comuns',
+        common_line_desc: 'As retas sobrepostas nesta camada são cortadas uma vez por passagem, incluindo duplicados intencionais. Exclui curvas, linhas tracejadas e camadas com compensação da largura de corte.',
         cross_hatch: 'Hachura Cruzada',
         custom_preset: 'Personalizado',
         cut: 'Cortar',

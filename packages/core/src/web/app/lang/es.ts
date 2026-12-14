@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Ajuste de canal',
         color_adjustment_short: 'Canal',
         color_strength: 'Intensidad',
+        common_line: 'Combinar bordes comunes',
+        common_line_desc: 'Las rectas superpuestas de esta capa se cortan una vez por pasada, incluso los duplicados intencionados. Se excluyen curvas, líneas discontinuas y capas con compensación de ancho de corte.',
         cross_hatch: 'Sombreado cruzado',
         custom_preset: 'Personalizado',
         cut: 'Cortar',

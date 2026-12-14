@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Regulacja kanału',
         color_adjustment_short: 'Kanał',
         color_strength: 'Siła',
+        common_line: 'Połącz wspólne krawędzie',
+        common_line_desc: 'Nakładające się odcinki na tej warstwie są cięte raz na przejście, także celowe duplikaty. Nie dotyczy krzywych, linii przerywanych i warstw z kompensacją szerokości cięcia.',
         cross_hatch: 'Kratkowanie Krzyżowe',
         custom_preset: 'Niestandardowe',
         cut: 'Cięcie',

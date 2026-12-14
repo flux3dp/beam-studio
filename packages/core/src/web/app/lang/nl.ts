@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Kanaal aanpassing',
         color_adjustment_short: 'Kanaal',
         color_strength: 'Kracht',
+        common_line: 'Gedeelde randen samenvoegen',
+        common_line_desc: 'Overlappende rechte lijnen op deze laag worden één keer per doorgang gesneden, ook opzettelijke duplicaten. Geldt niet voor krommen, stippellijnen en lagen met snedebreedtecompensatie.',
         cross_hatch: 'Kruislings Arceren',
         custom_preset: 'Aangepast',
         cut: 'Snijden',

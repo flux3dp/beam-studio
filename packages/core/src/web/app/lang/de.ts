@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Kanaleinstellung',
         color_adjustment_short: 'Kanal',
         color_strength: 'Stärke',
+        common_line: 'Gemeinsame Kanten vereinen',
+        common_line_desc: 'Überlappende Geraden dieser Ebene werden pro Durchgang nur einmal geschnitten, auch absichtliche Duplikate. Kurven, gestrichelte Linien und Ebenen mit Schnittfugenkompensation sind ausgenommen.',
         cross_hatch: 'Kreuzschraffur',
         custom_preset: 'Benutzerdefiniert',
         cut: 'Ausschneiden',

@@ -19,6 +19,7 @@ import styles from './AdvancedBlock.module.scss';
 import AmDensityBlock from './AmDensityBlock';
 import AutoFocus from './AutoFocus';
 import Backlash from './Backlash';
+import CommonLineBlock from './CommonLineBlock';
 import CurveEngravingZHighSpeed from './CurveEngravingZHighSpeed';
 import Diode from './Diode';
 import FocusBlock from './FocusBlock';
@@ -101,6 +102,7 @@ const AdvancedBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
           type={type}
           unit="mm"
         />,
+        <CommonLineBlock key="common-line" type={type} />,
         <ScoreOnlyBlock key="score-only" type={type} />,
       );
     }

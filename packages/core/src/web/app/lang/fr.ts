@@ -910,6 +910,8 @@ const lang: ILang = {
         color_adjustment: 'Réglage couleur',
         color_adjustment_short: 'Couleur',
         color_strength: 'Intensité',
+        common_line: 'Fusionner les bords communs',
+        common_line_desc: 'Sur ce calque, les segments superposés sont découpés une seule fois par passe, même les doublons volontaires. Les courbes, les pointillés et les calques avec compensation du trait de coupe sont exclus.',
         cross_hatch: 'Hachure Croisée',
         custom_preset: 'Personnalisé',
         cut: 'Couper',

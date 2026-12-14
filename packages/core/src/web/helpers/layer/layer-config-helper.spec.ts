@@ -165,6 +165,24 @@ describe('test layer-config-helper', () => {
     expect(presetRelatedConfigs.has('scoreOnly')).toBe(false);
   });
 
+  test('merges only on opt-in and preserves the option on reopen and duplication independently of presets', () => {
+    const group = document.querySelectorAll('g')[1];
+
+    expect(getData(group, 'commonLine')).toBe(false);
+    writeDataLayer(group, 'commonLine', true);
+
+    const reopened = new DOMParser().parseFromString(group.outerHTML, 'image/svg+xml').documentElement;
+
+    expect(reopened.getAttribute('data-common-line')).toBe('1');
+    expect(getData(reopened, 'commonLine')).toBe(true);
+    cloneLayerConfig('layer 2', 'layer 1');
+    expect(getLayerConfig('layer 2')?.commonLine.value).toBe(true);
+    writeDataLayer(group, 'commonLine', false);
+    expect(group.hasAttribute('data-common-line')).toBe(false);
+    expect(timeRelatedConfigs.has('commonLine')).toBe(true);
+    expect(presetRelatedConfigs.has('commonLine')).toBe(false);
+  });
+
   test('reads zero from old layers, persists the full kerf and retains it on duplication', () => {
     const group = document.querySelectorAll('g')[1];
 

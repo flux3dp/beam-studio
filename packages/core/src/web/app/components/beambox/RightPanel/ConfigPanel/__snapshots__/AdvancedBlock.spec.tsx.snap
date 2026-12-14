@@ -62,6 +62,9 @@ exports[`test AdvancedBlock should render correctly for autofocus, diode 1`] = `
               Mock Diode
             </div>
             <div
+              data-common-line="default"
+            />
+            <div
               data-score="default"
             />
             <div>
@@ -137,6 +140,9 @@ exports[`test AdvancedBlock should render correctly for lower focus, diode 1`] =
             <div>
               Mock Diode
             </div>
+            <div
+              data-common-line="default"
+            />
             <div
               data-score="default"
             />
@@ -396,6 +402,9 @@ exports[`test AdvancedBlock should render correctly with curve engraving 1`] = `
             <div>
               Mock CurveEngravingZHighSpeed
             </div>
+            <div
+              data-common-line="default"
+            />
             <div
               data-score="default"
             />
