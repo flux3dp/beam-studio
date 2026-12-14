@@ -104,6 +104,46 @@ describe('test DxfUnitDialog', () => {
     expect(onOk).toHaveBeenCalledWith({ factor: 10, omitCenterlines: true });
   });
 
+  it('previews the selected combination of text, centerlines and drawing units', () => {
+    const onOk = jest.fn();
+    const { getByRole, getByText } = render(
+      <DxfUnitDialog
+        bbox={{ height: 5, width: 30 }}
+        centerlines={{ bbox, count: 2 }}
+        excluded="VIEWPORT × 1"
+        insunits={5}
+        onCancel={jest.fn()}
+        onOk={onOk}
+        text={{ bbox: { height: 7, width: 30 }, count: 3, reduced: { height: 7, width: 3 } }}
+      />,
+    );
+    const text = getByRole('checkbox', { name: /Import visible text and attributes \(3\)/ });
+    const centerlines = getByRole('checkbox', { name: /Exclude centerlines/ });
+
+    expect(text).not.toBeChecked();
+    expect(getByText(/VIEWPORT × 1/)).toBeInTheDocument();
+    expect(getByText(/300 × 50 mm/)).toBeInTheDocument();
+    fireEvent.click(text);
+    expect(getByText(/300 × 70 mm/)).toBeInTheDocument();
+    fireEvent.click(centerlines);
+    expect(getByText(/30 × 70 mm/)).toBeInTheDocument();
+    fireEvent.click(getByRole('button', { name: i18n.lang.alert.ok }));
+    expect(onOk).toHaveBeenCalledWith({ factor: 10, includeText: true, omitCenterlines: true });
+  });
+
+  it('keeps labels selected in a text-only drawing', () => {
+    const onOk = jest.fn();
+    const { getByRole, getByText } = render(
+      <DxfUnitDialog bbox={null} onCancel={jest.fn()} onOk={onOk} text={{ bbox, count: 1 }} />,
+    );
+
+    expect(getByRole('checkbox')).toBeChecked();
+    expect(getByRole('checkbox')).toBeDisabled();
+    expect(getByText(/2 × 1 mm/)).toBeInTheDocument();
+    fireEvent.click(getByRole('button', { name: i18n.lang.alert.ok }));
+    expect(onOk).toHaveBeenCalledWith({ factor: 1, includeText: true, omitCenterlines: false });
+  });
+
   it('resolves the chosen factor once on OK', () => {
     const { chooseUnit, okButton, onCancel, onOk } = renderDialog(4);
 

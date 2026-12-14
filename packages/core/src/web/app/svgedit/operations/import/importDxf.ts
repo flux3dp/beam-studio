@@ -31,14 +31,26 @@ import { readDxf } from './vectorImport/readDxf';
 
 interface DxfOutput {
   bbox: DxfDrawingSize;
+  excludedCounts?: Record<string, number>;
+  geometry?: DxfDrawingSize;
   outputLayers: Record<string, { paths: string[]; rgbCode: string }>;
-  skipped?: string[];
+  skippedCounts?: Record<string, number>;
+  textCount?: number;
 }
 
 interface DxfConverter {
   parseString: (text: string) => DxfDrawing | null;
-  toSVG: (parsed: DxfDrawing, scale: number) => DxfOutput;
+  toSVG: (parsed: DxfDrawing, scale: number, includeText?: boolean) => DxfOutput;
 }
+
+const describeCounts = (counts: Record<string, number> = {}) =>
+  Object.keys(counts)
+    .sort()
+    .map((type) => [type, counts[type]].join(' × '))
+    .join(', ');
+
+const usableSize = (bbox?: DxfDrawingSize): bbox is DxfDrawingSize =>
+  !!bbox && isMeasurable(bbox) && (bbox.width > 0 || bbox.height > 0);
 
 let svgCanvas: ISVGCanvas;
 
@@ -68,8 +80,16 @@ const importDxf = async (
 
     return 'failed';
   };
-  const unsupported = (types: Iterable<string>) =>
-    [t.not_support_object_type, Array.from(types).sort().join(', ')].join('\n');
+  const noArtwork = ({ excludedCounts, skippedCounts }: Pick<DxfOutput, 'excludedCounts' | 'skippedCounts'>) => {
+    const excluded = describeCounts(excludedCounts);
+    const skipped = describeCounts(skippedCounts);
+
+    return fail(
+      [t.import_dxf.empty, skipped && t.import_dxf.skipped, skipped, excluded && t.import_dxf.excluded, excluded]
+        .filter(Boolean)
+        .join('\n'),
+    );
+  };
 
   const { discardDetached, isCurrent } = captureImportDestination();
   const Dxf2Svg: DxfConverter = await requirejsHelper('dxf2svg');
@@ -91,9 +111,7 @@ const importDxf = async (
 
   if (!parsed) return fail(t.import_dxf.parse_error);
 
-  if (!parsed.entities?.length) {
-    return fail(parsed.entities?.skipped?.size ? unsupported(parsed.entities.skipped) : t.import_dxf.empty);
-  }
+  if (!parsed.entities?.length) return fail(t.import_dxf.empty);
 
   progressCaller.popById('loading_image');
 
@@ -110,29 +128,49 @@ const importDxf = async (
   }
 
   const insunits = parsed.header?.insunits;
-  const measure = (drawing: DxfDrawing): DxfDrawingSize | null => {
+  const measure = (drawing: DxfDrawing) => {
     try {
-      // Measure once per drawing at unit scale so changing the unit needs no conversion.
-      const { bbox } = Dxf2Svg.toSVG(drawing, 1);
+      // Measure both bounds at unit scale so the dialog can switch without another conversion.
+      const { bbox, excludedCounts, geometry, outputLayers, skippedCounts, textCount } = Dxf2Svg.toSVG(drawing, 1);
 
-      return { height: bbox.height, width: bbox.width };
+      return {
+        bbox: { height: bbox.height, width: bbox.width },
+        excludedCounts,
+        geometry,
+        hasArtwork: outputLayers && Object.keys(outputLayers).length > 0,
+        skippedCounts,
+        textCount,
+      };
     } catch (error) {
       console.error('Failed to measure DXF:', error);
 
       return null;
     }
   };
-  const drawingSize = measure(parsed);
+  const drawing = measure(parsed);
+  const excluded = describeCounts(drawing?.excludedCounts);
+
+  if (drawing && !drawing.hasArtwork && (excluded || describeCounts(drawing.skippedCounts))) {
+    return noArtwork(drawing);
+  }
+
   const alternative = withoutOutlyingCenterlines(parsed);
   const reduced = alternative && measure(alternative);
+  const reducedGeometry = reduced?.geometry ?? reduced?.bbox;
   const centerlines =
-    alternative && isMeasurable(reduced) && (reduced.width > 0 || reduced.height > 0)
-      ? { bbox: reduced, count: parsed.entities.length - alternative.entities.length }
+    alternative && usableSize(reducedGeometry)
+      ? { bbox: reducedGeometry, count: parsed.entities.length - alternative.entities.length }
+      : undefined;
+  const text =
+    drawing?.textCount && usableSize(drawing.bbox)
+      ? { bbox: drawing.bbox, count: drawing.textCount, reduced: reduced?.bbox }
       : undefined;
   const selection = await dialogCaller.showDxfDpiSelector({
-    bbox: drawingSize,
+    bbox: text ? (usableSize(drawing?.geometry) ? drawing.geometry : null) : (drawing?.bbox ?? null),
     centerlines,
+    excluded: excluded || undefined,
     insunits: insunits === undefined || insunits === null ? undefined : Number(insunits),
+    text,
   });
 
   if (!selection || !isCurrent()) {
@@ -147,33 +185,35 @@ const importDxf = async (
   let converted: DxfOutput;
 
   try {
-    const drawing = selection.omitCenterlines && alternative && centerlines ? alternative : parsed;
+    const chosen = selection.omitCenterlines && alternative && centerlines ? alternative : parsed;
 
-    converted = Dxf2Svg.toSVG(drawing, selection.factor * 10);
+    // If measurement failed the dialog could not offer labels. Keep the original geometry-only default.
+    converted = Dxf2Svg.toSVG(chosen, selection.factor * 10, selection.includeText ?? false);
   } catch (error) {
     console.error('Failed to convert DXF:', error);
 
     return fail(t.import_dxf.parse_error);
   }
 
-  const { bbox, outputLayers, skipped = [] } = converted;
+  const { bbox, outputLayers, skippedCounts } = converted;
+  const skipped = describeCounts(skippedCounts);
   const layerNames = Object.keys(outputLayers);
 
-  if (!layerNames.length) return fail(skipped.length ? unsupported(skipped) : t.import_dxf.empty);
+  if (!layerNames.length) return noArtwork(converted);
 
   if (
     !Number.isFinite(bbox.width) ||
     !Number.isFinite(bbox.height) ||
     (bbox.width <= 0 && bbox.height <= 0) ||
     Object.values(outputLayers).some(
-      ({ paths }) => !paths.length || paths.some((path) => /NaN|Infinity|undefined|d=""/.test(path)),
+      ({ paths }) => !paths.length || paths.some((path) => /NaN|Infinity|undefined|d=""/.test(path.split('>', 1)[0])),
     )
   ) {
     return fail(t.import_dxf.parse_error);
   }
 
   if (skipped.length) {
-    alertCaller.popUp({ message: unsupported(skipped), type: alertConstants.SHOW_POPUP_WARNING });
+    alertCaller.popUp({ message: [t.import_dxf.skipped, skipped].join('\n'), type: alertConstants.SHOW_POPUP_WARNING });
   }
 
   const { height, width } = workareaManager;

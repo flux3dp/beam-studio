@@ -122,7 +122,7 @@ describe('test importDxf', () => {
       expect(await importDxf(makeDxfBlob())).toBe('imported');
       expect(mockShowDxfDpiSelector).toHaveBeenCalledWith({ bbox: { height: 1, width: 2 }, insunits });
       expect(mockToSVG).toHaveBeenNthCalledWith(1, expect.anything(), 1);
-      expect(mockToSVG).toHaveBeenNthCalledWith(2, expect.anything(), 254);
+      expect(mockToSVG).toHaveBeenNthCalledWith(2, expect.anything(), 254, false);
       expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     },
   );
@@ -442,21 +442,145 @@ describe('test importDxf', () => {
       expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('TEXT') }));
     });
 
+    const anchor = '0\nLINE\n8\nPart\n10\n0\n20\n0\n11\n100\n21\n100\n';
+
+    it.each([true, false])(
+      'includes visible text only when selected (%s) and keeps model paths',
+      async (includeText) => {
+        const label = '0\nMTEXT\n8\nPart\n10\n120\n20\n40\n40\n2\n71\n1\n3\n{\\fArial;\\U+5716}\\P\n1\n<path/> & NaN\n';
+        const excluded =
+          '0\nATTRIB\n70\n1\n1\nHidden\n0\nVIEWPORT\n67\n1\n0\nLINE\n67\n1\n10\n0\n20\n0\n11\n900\n21\n900\n';
+
+        mockShowDxfDpiSelector.mockResolvedValue({ factor: 2, includeText, omitCenterlines: false });
+        expect(await importDxf(drawing(anchor + label + excluded))).toBe('imported');
+        expect(mockShowDxfDpiSelector).toHaveBeenCalledWith(
+          expect.objectContaining({
+            bbox: { height: 100, width: 100 },
+            excluded: 'ATTRIB × 1, LINE × 1, VIEWPORT × 1',
+            text: expect.objectContaining({ count: 1 }),
+          }),
+        );
+        expect(mockShowDxfDpiSelector.mock.calls[0][0].text.bbox.width).toBeGreaterThan(120);
+        expect(mockDefs.querySelectorAll('path')).toHaveLength(1);
+        expect(mockDefs.querySelectorAll('text')).toHaveLength(Number(includeText));
+        expect(mockPopUp).not.toHaveBeenCalled();
+
+        if (includeText) {
+          const text = mockDefs.querySelector('text')!;
+
+          expect(text.getAttribute('font-size')).toBe('40');
+          expect(text.getAttribute('transform')).toBe('matrix(1 0 0 1 2400 1200)');
+          expect(Array.from(text.querySelectorAll('tspan'), (span) => span.textContent)).toEqual([
+            '圖',
+            '<path/> & NaN',
+          ]);
+        }
+      },
+    );
+
+    it('places attached values in their supplied frame and rotates only constant definitions with a block', async () => {
+      const fields =
+        '0\nBLOCK\n2\nLabel\n10\n1\n20\n1\n' +
+        '0\nATTDEF\n2\nA\n70\n2\n10\n2\n20\n1\n40\n1\n1\nconstant\n' +
+        '0\nATTDEF\n2\nB\n70\n2\n10\n3\n20\n1\n40\n1\n1\ndefault\n' +
+        '0\nATTDEF\n2\nC\n70\n0\n10\n4\n20\n1\n40\n1\n1\nprompt\n0\nENDBLK\n';
+      const refs =
+        '0\nINSERT\n8\nPart\n2\nLabel\n66\n1\n10\n10\n20\n15\n41\n2\n42\n3\n50\n90\n' +
+        '0\nATTRIB\n2\nb\n10\n30\n20\n20\n40\n2\n1\nplaced\n0\nSEQEND\n';
+
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, includeText: true, omitCenterlines: false });
+      expect(await importDxf(drawing(anchor + refs, fields))).toBe('imported');
+
+      const labels = Array.from(mockDefs.querySelectorAll('text'));
+
+      expect(labels.map((label) => label.textContent)).toEqual(['constant', 'placed']);
+      expect(labels[0].getAttribute('transform')).toBe('matrix(0 -2 3 0 100 830)');
+      expect(labels[1].getAttribute('transform')).toBe('matrix(1 0 0 1 300 800)');
+      expect(mockShowDxfDpiSelector.mock.calls[0][0].excluded).toBe('ATTDEF × 2');
+    });
+
+    it('imports standalone TEXT and honours its second alignment point and rotation', async () => {
+      const label = '0\nTEXT\n10\n0\n20\n0\n11\n20\n21\n50\n72\n2\n40\n2\n50\n90\n1\nOK\n';
+
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, includeText: true, omitCenterlines: false });
+      expect(await importDxf(drawing(label))).toBe('imported');
+      expect(mockShowDxfDpiSelector.mock.calls[0][0].bbox).toBeNull();
+      expect(mockShowDxfDpiSelector.mock.calls[0][0].text.bbox.width).toBeCloseTo(2);
+      expect(mockDefs.querySelector('text')!.textContent).toBe('OK');
+      expect(mockDefs.querySelector('path')).toBeNull();
+    });
+
+    it('applies array offsets and enclosing transforms to attached labels on a named layer', async () => {
+      const blocks =
+        '0\nBLOCK\n2\nEmpty\n0\nENDBLK\n0\nBLOCK\n2\nNested\n' +
+        '0\nINSERT\n2\nEmpty\n66\n1\n10\n4\n20\n6\n50\n90\n70\n2\n44\n5\n' +
+        '0\nATTRIB\n8\nLabels\n2\nA\n10\n4\n20\n6\n40\n1\n1\nA\n0\nSEQEND\n0\nENDBLK\n';
+
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, includeText: true, omitCenterlines: false });
+      expect(await importDxf(drawing(anchor + '0\nINSERT\n8\nPart\n2\nNested\n10\n10\n20\n20\n', blocks))).toBe(
+        'imported',
+      );
+      expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Part', 'Labels']);
+      expect(Array.from(mockDefs.querySelectorAll('text'), (label) => label.getAttribute('transform'))).toEqual([
+        'matrix(1 0 0 1 140 740)',
+        'matrix(1 0 0 1 140 690)',
+      ]);
+    });
+
+    it('keeps hidden layers, invisible inserts and paper space out of model bounds and counts', async () => {
+      const tables =
+        '0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n0\nLAYER\n2\nOff\n62\n-3\n0\nLAYER\n2\nFrozen\n70\n1\n0\nENDTAB\n0\nENDSEC\n';
+      const label = '10\n400\n20\n200\n40\n1\n1\nignore\n';
+      const hidden =
+        '0\nTEXT\n8\noff\n' +
+        label +
+        '0\nTEXT\n8\nFrozen\n' +
+        label +
+        '0\nMTEXT\n410\nSheet1\n' +
+        label +
+        '0\nINSERT\n2\nPart\n60\n1\n66\n1\n0\nATTRIB\n' +
+        label +
+        '0\nSEQEND\n';
+
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
+      expect(await importDxf(new Blob([tables, drawing(anchor + hidden)]))).toBe('imported');
+      expect(mockShowDxfDpiSelector.mock.calls[0][0]).toMatchObject({
+        bbox: { height: 100, width: 100 },
+        excluded: 'ATTRIB × 1, INSERT × 1, MTEXT × 1, TEXT × 2',
+        text: undefined,
+      });
+      expect(mockDefs.querySelectorAll('path')).toHaveLength(1);
+      expect(mockDefs.querySelectorAll('text')).toHaveLength(0);
+      expect(mockPopUp).not.toHaveBeenCalled();
+    });
+
+    it('reports omitted objects per referenced instance, excluding unused blocks and paper layouts', async () => {
+      const blocks = '0\nBLOCK\n2\nUsed\n0\nHATCH\n0\nENDBLK\n0\nBLOCK\n2\nOther\n0\nSOLID\n0\nENDBLK\n';
+      const objects = '0\nINSERT\n2\nUsed\n70\n3\n44\n4\n0\nVIEWPORT\n67\n1\n0\nPOINT\n';
+
+      expect(await importDxf(drawing(objects, blocks))).toBe('failed');
+      expect(mockPopUpError).toHaveBeenCalledWith({ message: expect.stringContaining('HATCH × 3, POINT × 1') });
+      expect(mockPopUpError.mock.calls[0][0].message).toContain('VIEWPORT × 1');
+      expect(mockPopUpError.mock.calls[0][0].message).not.toContain('SOLID');
+      expect(mockShowDxfDpiSelector).not.toHaveBeenCalled();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
     it('reports unsupported geometry while importing the other entities', async () => {
       mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
 
-      const mixed = LINE_2_BY_1.replace('0\nENDSEC', '0\nTEXT\n1\nHello\n0\nHATCH\n0\nENDSEC');
+      const mixed = LINE_2_BY_1.replace('0\nENDSEC', '0\nTEXT\n1\nHello\n0\nHATCH\n0\nHATCH\n0\nENDSEC');
 
       expect(await importDxf(new Blob([mixed]))).toBe('imported');
       expect(mockPopUp).toHaveBeenCalledWith(
-        expect.objectContaining({ message: expect.stringContaining('HATCH, TEXT') }),
+        expect.objectContaining({ message: expect.stringContaining('HATCH × 2, TEXT × 1') }),
       );
       expect(mockDefs.querySelectorAll('path')).toHaveLength(1);
     });
 
     it.each([
       ['binary', new Blob(['AutoCAD Binary DXF\r\n\x1A\x00'])],
-      ['text only', drawing('0\nTEXT\n1\nHello\n')],
+      ['text without placement', drawing('0\nTEXT\n1\nHello\n')],
       ['missing block', drawing('0\nINSERT\n2\nmissing\n')],
       ['circular insert', drawing('0\nINSERT\n2\nPart\n', '0\nBLOCK\n2\nPart\n0\nINSERT\n2\nPart\n0\nENDBLK\n')],
       ['oversized array', drawing('0\nINSERT\n2\nPart\n70\n99999\n71\n99999\n')],

@@ -24,6 +24,7 @@ export type { DxfDrawingSize } from './utils';
 export interface DxfUnitSelection {
   /** Millimetres per drawing unit */
   factor: number;
+  includeText?: boolean;
   omitCenterlines: boolean;
 }
 
@@ -32,13 +33,24 @@ export interface DxfUnitDialogProps {
   bbox: DxfDrawingSize | null;
   /** Extent if the outlying construction lines are excluded */
   centerlines?: { bbox: DxfDrawingSize; count: number };
+  excluded?: string;
   /** The file's $INSUNITS header value, if any */
   insunits?: number;
   onCancel: () => void;
   onOk: (selection: DxfUnitSelection) => void;
+  /** Extents including visible text. A null geometry bbox means the drawing only contains labels. */
+  text?: { bbox: DxfDrawingSize; count: number; reduced?: DxfDrawingSize };
 }
 
-const DxfUnitDialog = ({ bbox, centerlines, insunits, onCancel, onOk }: DxfUnitDialogProps): React.JSX.Element => {
+const DxfUnitDialog = ({
+  bbox,
+  centerlines,
+  excluded,
+  insunits,
+  onCancel,
+  onOk,
+  text,
+}: DxfUnitDialogProps): React.JSX.Element => {
   const lang = useI18n();
   const t = lang.beambox.popup.import_dxf;
   const locale = toBcp47();
@@ -54,6 +66,7 @@ const DxfUnitDialog = ({ bbox, centerlines, insunits, onCancel, onOk }: DxfUnitD
   const headerScale = insunits === undefined ? undefined : INSUNITS_CUSTOM_MM[insunits];
   const [unit, setUnit] = useState<DxfUnitChoice>(headerUnit ?? (headerScale ? 'custom' : 'mm'));
   const [hasPickedUnit, setHasPickedUnit] = useState(false);
+  const [includeText, setIncludeText] = useState(!!text && !bbox);
   const [omitCenterlines, setOmitCenterlines] = useState(false);
   const [customText, setCustomText] = useState<null | string>(headerScale?.replace('.', decimalSeparator) ?? null);
   const isSettledRef = useRef(false);
@@ -65,7 +78,9 @@ const DxfUnitDialog = ({ bbox, centerlines, insunits, onCancel, onOk }: DxfUnitD
   const errorId = `${idPrefix}-error`;
 
   const factor = unit === 'custom' ? parseScale(customText ?? '', decimalSeparator) : DXF_UNIT_FACTORS[unit];
-  const extent = omitCenterlines && centerlines ? centerlines.bbox : bbox;
+  const fullSize = includeText && text ? text.bbox : bbox;
+  const reducedSize = includeText && text ? text.reduced : centerlines?.bbox;
+  const extent = omitCenterlines && reducedSize ? reducedSize : fullSize;
   const size =
     factor !== null && isMeasurable(extent) ? { height: extent.height * factor, width: extent.width * factor } : null;
   const isValid = factor !== null && (!size || (Number.isFinite(size.width) && Number.isFinite(size.height)));
@@ -93,7 +108,7 @@ const DxfUnitDialog = ({ bbox, centerlines, insunits, onCancel, onOk }: DxfUnitD
     if (isSettledRef.current || !isValid || factor === null) return;
 
     isSettledRef.current = true;
-    onOk({ factor, omitCenterlines });
+    onOk({ factor, ...(text && { includeText }), omitCenterlines });
   };
 
   const handleCancel = () => {
@@ -154,6 +169,16 @@ const DxfUnitDialog = ({ bbox, centerlines, insunits, onCancel, onOk }: DxfUnitD
                 {t.invalid_scale}
               </div>
             )}
+          </div>
+        )}
+        {text && (
+          <Checkbox checked={includeText} disabled={!bbox} onChange={(event) => setIncludeText(event.target.checked)}>
+            {sprintf(t.include_text, text.count)}
+          </Checkbox>
+        )}
+        {excluded && (
+          <div className={styles.hint}>
+            {t.excluded} {excluded}
           </div>
         )}
         {centerlines && (

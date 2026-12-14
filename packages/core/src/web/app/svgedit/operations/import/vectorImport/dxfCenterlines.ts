@@ -2,13 +2,14 @@ type Point = { x: number; y: number };
 
 interface Entity {
   end?: Point;
+  hidden?: boolean;
   lineTypeName?: string;
   start?: Point;
   type: string;
 }
 
 export interface DxfDrawing {
-  entities: Entity[] & { skipped?: Set<string> };
+  entities: Entity[];
   header?: { extMax?: Point; extMin?: Point; insunits?: number };
 }
 
@@ -21,8 +22,9 @@ export function withoutOutlyingCenterlines(drawing: DxfDrawing): DxfDrawing | nu
     return null;
   }
 
-  const matches = ({ end, lineTypeName, start, type }: Entity) => {
+  const matches = ({ end, hidden, lineTypeName, start, type }: Entity) => {
     if (
+      hidden ||
       type !== 'LINE' ||
       !start ||
       !end ||
@@ -46,9 +48,6 @@ export function withoutOutlyingCenterlines(drawing: DxfDrawing): DxfDrawing | nu
   const entities: DxfDrawing['entities'] = drawing.entities.filter((entity) => !matches(entity));
 
   if (!entities.length) return null;
-
-  // The DXF parser keeps unknown entity names as a property of this array.
-  entities.skipped = drawing.entities.skipped;
 
   return { ...drawing, entities };
 }

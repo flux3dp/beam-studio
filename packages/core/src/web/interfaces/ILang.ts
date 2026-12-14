@@ -646,14 +646,17 @@ export interface ILang {
         custom_scale: string;
         drawing_unit: string;
         empty: string;
+        excluded: string;
         ft: string;
         in: string;
+        include_text: string;
         invalid_scale: string;
         m: string;
         mm: string;
         omit_centerlines: string;
         parse_error: string;
         size: string;
+        skipped: string;
         title: string;
       };
       import_file_contain_invalid_path: string;
