@@ -14,6 +14,7 @@ import currentFileManager from '@core/app/svgedit/currentFileManager';
 import history, { type BatchCommand } from '@core/app/svgedit/history/history';
 import changeWorkarea from '@core/app/svgedit/operations/changeWorkarea';
 import { resolveInnerEngravingForFile } from '@core/app/svgedit/operations/import/innerEngravingGate';
+import { parseRotary, ROTARY_ATTRIBUTE } from '@core/app/svgedit/rotary/document';
 import { downgradeInnerEngravingElements } from '@core/app/svgedit/stl/downgrade';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -148,6 +149,7 @@ const applyBvgString = async (
   // Only the swap itself must be hidden from the draft writer.
   beforeInstall();
 
+  const rotaryObject = parseRotary(project.documentElement.getAttribute(ROTARY_ATTRIBUTE));
   const content = setSvgContent(project);
 
   if (!content) throw new Error('Could not install project SVG');
@@ -177,7 +179,7 @@ const applyBvgString = async (
 
     let matched = str.match(/data-rotary_mode="([^"]*)"/);
     const addOnInfo = getAddOnInfo(currentWorkarea as WorkAreaModel);
-    const newDocumentState: Partial<DocumentState> = {};
+    const newDocumentState: Partial<DocumentState> = rotaryObject;
 
     if (matched) {
       let rotaryMode: string = matched[1];

@@ -10,6 +10,8 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { queryRequired } from '@mocks/queryRequired';
 
+jest.unmock('@core/app/widgets/UnitInput');
+
 const mockEventEmitter = { emit: jest.fn(), on: jest.fn() };
 const mockCreateEventEmitter = jest.fn();
 
@@ -316,6 +318,24 @@ describe('test DocumentSettings', () => {
     await waitFor(() => expect(plain.querySelector('.ant-modal')).toBeInTheDocument());
     await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(document.activeElement).not.toBe(plain.querySelector('input#workareaSelect'));
+  });
+
+  it('updates the chuck diameter from the circumference on blur and rejects a zero size', () => {
+    render(<DocumentSettings unmount={mockUnmount} />);
+    selectModel('Ador 430 × 300 mm');
+    fireEvent.click(screen.getByLabelText('Rotary'));
+    fireEvent.click(screen.getByText('Chuck'));
+
+    const circumference = screen.getByTestId('rotary-circumference');
+    const diameter = screen.getByTestId('rotary-diameter');
+
+    fireEvent.change(circumference, { target: { value: '188.496' } });
+    fireEvent.blur(circumference);
+    expect(diameter).toHaveValue('60.00');
+    fireEvent.change(diameter, { target: { value: '0' } });
+    fireEvent.blur(diameter);
+    expect(diameter).toHaveValue('60.00');
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
   it('should render correctly for ador', async () => {

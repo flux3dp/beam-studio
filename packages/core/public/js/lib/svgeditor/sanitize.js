@@ -607,6 +607,7 @@
     ],
     stop: ['class', 'id', 'offset', 'requiredFeatures', 'stop-color', 'stop-opacity', 'style', 'systemLanguage'],
     svg: [
+      'data-rotary-object',
       'data-original-layer',
       'data-group-angles',
       'data-group-ids',

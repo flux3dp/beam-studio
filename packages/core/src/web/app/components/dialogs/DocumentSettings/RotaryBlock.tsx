@@ -4,13 +4,14 @@ import React, { memo } from 'react';
 import { SettingOutlined } from '@ant-design/icons';
 import { Button, Segmented, Switch } from 'antd';
 import classNames from 'classnames';
-import { useShallow } from 'zustand/shallow';
 
 import { showRotarySettings } from '@core/app/components/dialogs/RotarySettings';
+import RotaryObjectFields from '@core/app/components/RotaryObject';
 import type { AddOnInfo } from '@core/app/constants/addOn';
 import { RotaryType } from '@core/app/constants/addOn';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { chuckDiameter, type Dimensions } from '@core/app/svgedit/rotary/geometry';
 import useI18n from '@core/helpers/useI18n';
 
 import { FeatureIcon } from './icons';
@@ -22,9 +23,11 @@ interface Props {
   isCurveEngraving: boolean;
   lengthDisplay: (length: number) => string;
   renderWarningIcon: (tooltipText: string) => ReactNode;
+  rotaryDimensions: Dimensions;
   rotaryMode: boolean;
   rotaryType: RotaryType;
   setBorderless: (borderless: boolean) => void;
+  setRotaryDimensions: (next: Dimensions) => void;
   setRotaryMode: (mode: boolean) => void;
   setRotaryType: (type: RotaryType) => void;
   workarea: WorkAreaModel;
@@ -37,9 +40,11 @@ const RotaryBlock = memo(
     isCurveEngraving,
     lengthDisplay,
     renderWarningIcon,
+    rotaryDimensions,
     rotaryMode,
     rotaryType,
     setBorderless,
+    setRotaryDimensions,
     setRotaryMode,
     setRotaryType,
     workarea,
@@ -52,13 +57,11 @@ const RotaryBlock = memo(
         menu: { rotary_setup: tRotarySetup },
       },
     } = useI18n();
-    const { chunkDiameter, rotaryScale } = useDocumentStore(
-      useShallow((state) => ({
-        chunkDiameter: state['rotary-chuck-obj-d'],
-        rotaryScale: state['rotary-scale'],
-      })),
-    );
+    const rotaryScale = useDocumentStore((state) => state['rotary-scale']);
+    const chuck = Boolean(addOnInfo.rotary?.chuck && rotaryType === RotaryType.Chuck);
 
+    const activeDiameter = chuckDiameter(rotaryDimensions.diameter, rotaryDimensions.object);
+    const ring = rotaryDimensions.object.shape === 'ring';
     const renderRotarySettingsIcon = () => {
       return (
         <Button
@@ -66,7 +69,9 @@ const RotaryBlock = memo(
           className={styles.icon}
           icon={<SettingOutlined />}
           onClick={() =>
-            showRotarySettings({ rotaryMode, rotaryType, workarea }, () => {
+            showRotarySettings({ diameter: activeDiameter, ring, rotaryMode, rotaryType, workarea }, (diameter) => {
+              if (!ring) setRotaryDimensions({ ...rotaryDimensions, diameter });
+
               setRotaryMode(useDocumentStore.getState().rotary_mode);
               setRotaryType(useDocumentStore.getState()['rotary-type']);
             })
@@ -124,7 +129,7 @@ const RotaryBlock = memo(
                     {rotaryType === RotaryType.Chuck ? (
                       <>
                         {`${tRotarySettings.object_diameter}: `}
-                        <span className={styles.value}>{lengthDisplay(chunkDiameter)}</span>
+                        <span className={styles.value}>{lengthDisplay(activeDiameter)}</span>
                         {`, ${tDocument.scale}: ${rotaryScale}`}
                       </>
                     ) : (
@@ -145,6 +150,11 @@ const RotaryBlock = memo(
                 </div>
               )}
             </>
+          )}
+          {rotaryMode && (
+            <div className={styles.row}>
+              <RotaryObjectFields chuck={chuck} onChange={setRotaryDimensions} value={rotaryDimensions} />
+            </div>
           )}
         </div>
       </>

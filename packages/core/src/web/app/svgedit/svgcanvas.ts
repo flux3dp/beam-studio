@@ -60,6 +60,7 @@ import { dashArray, readPattern } from '@core/app/svgedit/dashes/pattern';
 import { detachFileNotes, emptyNotes, serializeFileScene, setFileNotes } from '@core/app/svgedit/fileNotes/storage';
 import { isKerfJobPath } from '@core/app/svgedit/kerf/jobScene';
 import { prepareCutScene } from '@core/app/svgedit/prepareCutScene';
+import { ROTARY_ATTRIBUTE, serializeRotary } from '@core/app/svgedit/rotary/document';
 import elementIntersectsRect from '@core/app/svgedit/utils/elementIntersectsRect';
 import rectsIntersect from '@core/app/svgedit/utils/rectsIntersect';
 import { cancelWarp, finishWarp } from '@core/app/svgedit/warp/draft';
@@ -1438,6 +1439,13 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const isUsingAF = !!documentState['enable-autofocus'];
 
     source.setAttribute('data-rotary_mode', documentState.rotary_mode ? 'true' : 'false');
+
+    if (!opts.expandDashes && (documentState.rotary_mode || documentState['rotary-object'])) {
+      source.setAttribute(ROTARY_ATTRIBUTE, serializeRotary(documentState));
+    } else {
+      source.removeAttribute(ROTARY_ATTRIBUTE);
+    }
+
     source.setAttribute('data-en_diode', String(isUsingDiode));
     source.setAttribute('data-en_af', String(isUsingAF));
 
@@ -2100,6 +2108,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
     // clear the svgcontent node
     canvas.clearSvgContentElement();
+    useDocumentStore.getState().set('rotary-object', undefined);
 
     // the meshes of any STL objects go with it: their projection rects have just been thrown away,
     // and the rect is what the rest of the app treats as the object's existence. Left behind they
