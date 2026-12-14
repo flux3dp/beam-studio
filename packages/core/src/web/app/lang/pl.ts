@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'To zadanie zawiera tylko ruchy z wyłączonym laserem. Sprawdź, czy wyjście warstw jest włączone i czy projekt mieści się w obszarze roboczym.',
     },
+    stamp: {
+      choose: 'Wybierz zdjęcie',
+      compare: 'Porównaj projekt ze zdjęciem z urządzenia. Zdjęcie jest używane tylko w tym podglądzie.',
+      design: 'Projekt',
+      drag: 'Przeciągnij lub użyj strzałek, aby obrócić',
+      error: 'Nie można otworzyć tego zdjęcia.',
+      imprint: 'Odbicie',
+      ink: 'Symulacja odbicia',
+      model: 'Płytka stempla w 3D',
+      photo: 'Zdjęcie',
+      reference: 'Zdjęcie referencyjne z urządzenia',
+      remove: 'Usuń zdjęcie',
+    },
   },
   tab_panel: {
     apply: 'Zastosuj zakładki',

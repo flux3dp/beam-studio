@@ -4827,6 +4827,19 @@ const lang: ILang = {
     short_job: {
       travel_only: '這份工作只有空移，沒有雷射加工。請確認圖層已開啟輸出，且圖稿位於工作區內。',
     },
+    stamp: {
+      choose: '選擇照片',
+      compare: '選擇本機照片與設計對照。照片只用於本次預覽。',
+      design: '設計',
+      drag: '拖曳或使用方向鍵旋轉',
+      error: '無法開啟這張照片。',
+      imprint: '印鑑效果',
+      ink: '印鑑效果模擬',
+      model: '3D 印面預覽',
+      photo: '實際照片',
+      reference: '本機實拍參考照',
+      remove: '移除照片',
+    },
   },
   tab_panel: {
     apply: '套用橋接',

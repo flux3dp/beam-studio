@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Dieser Auftrag enthält nur Fahrten mit ausgeschaltetem Laser. Prüfen Sie, ob die Ebenenausgabe aktiviert ist und das Motiv im Arbeitsbereich liegt.',
     },
+    stamp: {
+      choose: 'Foto auswählen',
+      compare: 'Vergleiche den Entwurf mit einem Foto von diesem Gerät. Das Foto bleibt in dieser Vorschau.',
+      design: 'Entwurf',
+      drag: 'Durch Ziehen oder mit Pfeiltasten drehen',
+      error: 'Dieses Foto lässt sich nicht öffnen.',
+      imprint: 'Abdruck',
+      ink: 'Simulierter Abdruck',
+      model: 'Stempelfläche in 3D',
+      photo: 'Foto',
+      reference: 'Lokales Referenzfoto',
+      remove: 'Foto entfernen',
+    },
   },
   tab_panel: {
     apply: 'Tabs anwenden',

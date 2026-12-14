@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Työssä on vain siirtoliikkeitä laser sammutettuna. Tarkista, että tasojen tulostus on käytössä ja että kuvio on työalueella.',
     },
+    stamp: {
+      choose: 'Valitse kuva',
+      compare: 'Vertaa mallia laitteella olevaan kuvaan. Kuvaa käytetään vain tässä esikatselussa.',
+      design: 'Malli',
+      drag: 'Kierrä vetämällä tai nuolinäppäimillä',
+      error: 'Kuvaa ei voi avata.',
+      imprint: 'Jälki',
+      ink: 'Leimajäljen simulointi',
+      model: 'Leimasinpinta 3D-näkymässä',
+      photo: 'Kuva',
+      reference: 'Vertailukuva laitteelta',
+      remove: 'Poista kuva',
+    },
   },
   tab_panel: {
     apply: 'Käytä välilehtiä',

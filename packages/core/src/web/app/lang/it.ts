@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Questo lavoro contiene solo spostamenti a laser spento. Verifica che l’uscita dei livelli sia attiva e che il disegno sia all’interno dell’area di lavoro.',
     },
+    stamp: {
+      choose: 'Scegli foto',
+      compare: 'Confronta il disegno con una foto del dispositivo. La foto viene usata solo in questa anteprima.',
+      design: 'Disegno',
+      drag: 'Trascina o usa le frecce per ruotare',
+      error: 'Impossibile aprire la foto.',
+      imprint: 'Impronta',
+      ink: 'Simulazione dell’impronta',
+      model: 'Faccia del timbro in 3D',
+      photo: 'Foto',
+      reference: 'Foto di riferimento locale',
+      remove: 'Rimuovi foto',
+    },
   },
   tab_panel: {
     apply: 'Applica linguette',

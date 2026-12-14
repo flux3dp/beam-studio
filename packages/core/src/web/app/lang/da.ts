@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Jobbet indeholder kun bevægelser med slukket laser. Tjek, at output er aktiveret for lagene, og at motivet er inden for arbejdsområdet.',
     },
+    stamp: {
+      choose: 'Vælg foto',
+      compare: 'Sammenlign dit design med et foto fra enheden. Fotoet bruges kun i denne forhåndsvisning.',
+      design: 'Design',
+      drag: 'Træk eller brug piletasterne for at dreje',
+      error: 'Fotoet kan ikke åbnes.',
+      imprint: 'Aftryk',
+      ink: 'Simuleret aftryk',
+      model: 'Stempelflade i 3D',
+      photo: 'Foto',
+      reference: 'Lokalt referencefoto',
+      remove: 'Fjern foto',
+    },
   },
   tab_panel: {
     apply: 'Anvend faner',

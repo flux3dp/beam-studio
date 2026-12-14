@@ -1,10 +1,51 @@
 @use '@core/app/components/Generators/generator' as generator;
+@use '@core/styles/variables' as variables;
 
 .container {
   @include generator.preview;
+  container-type: inline-size;
+
+  &[data-stamp-preview='3d'] {
+    background: radial-gradient(ellipse at 40% 36%, white, variables.$backgroundColor);
+  }
+
+  &[data-stamp-preview='imprint'] {
+    background-color: variables.$backgroundColor;
+  }
 }
+
+.split {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+
+  @container (width < 500px) {
+    flex-direction: column;
+    overflow-y: auto;
+
+    &:has(.photo:not([hidden])) .visual {
+      min-height: 180px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    flex: none;
+  }
+}
+
+.visual,
+.photo:not([hidden]) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+  position: relative;
+}
+
 .canvas {
   @include generator.artwork;
+
   svg {
     width: 100%;
     height: 100%;
@@ -23,15 +64,225 @@
 
 .legend {
   @include generator.legend;
+  justify-content: center;
+  padding-bottom: 0;
 }
+
 .legend-entry {
   display: inline-flex;
   align-items: center;
   gap: 4px;
 }
+
 .legend-swatch {
   width: 12px;
   height: 12px;
   border-radius: 2px;
   flex: none;
+}
+
+.modes {
+  display: flex;
+  align-self: center;
+  flex: none;
+  gap: 4px;
+  margin: 12px;
+  padding: 4px;
+  max-width: calc(100% - 24px);
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 4px 12px rgba(variables.$primary-gray, 0.08);
+
+  @container (width < 480px) {
+    width: min(320px, calc(100% - 16px));
+    max-width: calc(100% - 16px);
+    margin: 8px;
+  }
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 12px;
+    min-width: 0;
+    min-height: 32px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 16px;
+    color: variables.$tertiary-gray;
+    overflow-wrap: anywhere;
+
+    span {
+      display: flex;
+      font-size: 16px;
+    }
+
+    &:hover {
+      background: variables.$backgroundColor;
+    }
+
+    &[aria-pressed='true'] {
+      color: white;
+      background: variables.$primary-gray;
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$focus-edge-color;
+    }
+
+    @container (width < 480px) {
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-width: 44px;
+      padding: 4px 8px;
+      gap: 4px;
+      font-size: 12px;
+    }
+
+    @container (width < 340px) {
+      padding-inline: 4px;
+    }
+  }
+}
+
+.stage {
+  @include generator.artwork(0);
+  position: relative;
+  overflow: hidden;
+}
+
+.die {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(0 12px 8px rgba(variables.$primary-gray, 0.2));
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$focus-edge-color;
+    outline-offset: -4px;
+  }
+}
+
+.paper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88%;
+  height: 88%;
+  border-radius: 2px;
+  transform: rotate(-1deg);
+  background: #fffefa;
+  box-shadow: 0 4px 12px rgba(variables.$primary-gray, 0.12);
+
+  canvas {
+    width: 80%;
+    height: 80%;
+    object-fit: contain;
+  }
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-inline: 8px;
+  text-align: center;
+  font-size: 12px;
+  color: variables.$tertiary-gray;
+}
+
+.photo:not([hidden]) {
+  gap: 8px;
+  overflow: auto;
+  border-inline-start: 1px solid variables.$panelBorderColor;
+
+  @container (width < 500px) {
+    min-height: 240px;
+    border-inline-start: 0;
+    border-top: 1px solid variables.$panelBorderColor;
+  }
+
+  &:has(.placeholder) {
+    .stage {
+      flex: none;
+      height: auto;
+      margin-top: auto;
+    }
+
+    > .hint:last-child {
+      margin-bottom: auto;
+    }
+  }
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 280px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: variables.$tertiary-gray;
+  text-align: center;
+
+  span {
+    font-size: 32px;
+  }
+}
+
+.reference {
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  object-fit: contain;
+}
+
+.error {
+  font-size: 12px;
+  text-align: center;
+  color: variables.$status-critical;
+}
+
+@media (max-width: 600px) {
+  .container[data-stamp-preview='photo'] {
+    .split .visual,
+    .photo:not([hidden]) {
+      flex: none;
+      min-height: 0;
+    }
+
+    .canvas,
+    .photo .stage:not(:has(.placeholder)) {
+      height: 100px;
+      padding: 4px;
+    }
+
+    .photo:not([hidden]) {
+      gap: 4px;
+    }
+
+    .placeholder {
+      max-width: 100%;
+      padding: 4px 8px;
+      font-size: 12px;
+      line-height: 16px;
+
+      span {
+        display: none;
+      }
+    }
+  }
 }

@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: '此任务只有空移，没有激光加工。请确认图层已启用输出，且图稿位于工作区内。',
     },
+    stamp: {
+      choose: '选择照片',
+      compare: '选择本地照片与设计对比。照片仅用于本次预览。',
+      design: '设计',
+      drag: '拖动或使用方向键旋转',
+      error: '无法打开这张照片。',
+      imprint: '印章效果',
+      ink: '印章效果模拟',
+      model: '3D 印面预览',
+      photo: '实拍照片',
+      reference: '本地实拍参考图',
+      remove: '移除照片',
+    },
   },
   tab_panel: {
     apply: '应用桥接',

@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: '이 작업에는 레이저가 꺼진 상태의 이동만 있습니다. 레이어 출력이 켜져 있고 디자인이 작업 영역 안에 있는지 확인하세요.',
     },
+    stamp: {
+      choose: '사진 선택',
+      compare: '기기의 사진과 디자인을 비교해 보세요. 사진은 이번 미리보기에만 사용됩니다.',
+      design: '디자인',
+      drag: '드래그하거나 방향키로 회전',
+      error: '이 사진을 열 수 없습니다.',
+      imprint: '인영',
+      ink: '인영 시뮬레이션',
+      model: '인면 3D 미리보기',
+      photo: '실물 사진',
+      reference: '기기의 참고 사진',
+      remove: '사진 제거',
+    },
   },
   tab_panel: {
     apply: '탭 적용',

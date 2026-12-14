@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Tato úloha obsahuje pouze přesuny s vypnutým laserem. Zkontrolujte, zda je povolen výstup vrstev a zda je návrh v pracovní oblasti.',
     },
+    stamp: {
+      choose: 'Vybrat fotku',
+      compare: 'Porovnejte návrh s fotkou ze zařízení. Fotka se použije jen v tomto náhledu.',
+      design: 'Návrh',
+      drag: 'Otáčejte tažením nebo šipkami',
+      error: 'Fotku nelze otevřít.',
+      imprint: 'Otisk',
+      ink: 'Simulace otisku',
+      model: 'Plocha razítka ve 3D',
+      photo: 'Fotka',
+      reference: 'Referenční fotka ze zařízení',
+      remove: 'Odebrat fotku',
+    },
   },
   tab_panel: {
     apply: 'Použít záložky',

@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Este trabalho contém apenas movimentos com o laser desligado. Verifique se a saída das camadas está ativada e se o desenho está dentro da área de trabalho.',
     },
+    stamp: {
+      choose: 'Escolher foto',
+      compare: 'Compare o design com uma foto deste dispositivo. A foto só será usada nesta prévia.',
+      design: 'Design',
+      drag: 'Arraste ou use as setas para girar',
+      error: 'Não foi possível abrir esta foto.',
+      imprint: 'Impressão',
+      ink: 'Simulação da impressão',
+      model: 'Face do carimbo em 3D',
+      photo: 'Foto',
+      reference: 'Foto de referência local',
+      remove: 'Remover foto',
+    },
   },
   tab_panel: {
     apply: 'Aplicar abas',

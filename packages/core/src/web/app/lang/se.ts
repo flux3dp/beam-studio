@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Jobbet innehåller bara förflyttningar med lasern avstängd. Kontrollera att utmatning för lagren är aktiverad och att motivet är inom arbetsområdet.',
     },
+    stamp: {
+      choose: 'Välj foto',
+      compare: 'Jämför designen med ett foto från enheten. Fotot används bara i den här förhandsvisningen.',
+      design: 'Design',
+      drag: 'Dra eller använd piltangenterna för att rotera',
+      error: 'Det går inte att öppna fotot.',
+      imprint: 'Avtryck',
+      ink: 'Simulerat avtryck',
+      model: 'Stämpelyta i 3D',
+      photo: 'Foto',
+      reference: 'Lokalt referensfoto',
+      remove: 'Ta bort foto',
+    },
   },
   tab_panel: {
     apply: 'Tillämpa flikar',

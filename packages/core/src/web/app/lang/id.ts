@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Pekerjaan ini hanya berisi gerakan dengan laser mati. Pastikan keluaran lapisan diaktifkan dan desain berada di dalam area kerja.',
     },
+    stamp: {
+      choose: 'Pilih foto',
+      compare: 'Bandingkan desain dengan foto dari perangkat ini. Foto hanya digunakan dalam pratinjau ini.',
+      design: 'Desain',
+      drag: 'Seret atau gunakan tombol panah untuk memutar',
+      error: 'Foto ini tidak dapat dibuka.',
+      imprint: 'Cap',
+      ink: 'Simulasi hasil stempel',
+      model: 'Permukaan stempel 3D',
+      photo: 'Foto',
+      reference: 'Foto referensi lokal',
+      remove: 'Hapus foto',
+    },
   },
   tab_panel: {
     apply: 'Terapkan Tab',

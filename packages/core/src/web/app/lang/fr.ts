@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Ce travail ne contient que des déplacements avec le laser éteint. Vérifiez que la sortie des calques est activée et que le dessin se trouve dans la zone de travail.',
     },
+    stamp: {
+      choose: 'Choisir une photo',
+      compare: 'Comparez le dessin avec une photo de cet appareil. La photo sert uniquement à cet aperçu.',
+      design: 'Dessin',
+      drag: 'Faites glisser ou utilisez les flèches pour tourner',
+      error: 'Impossible d’ouvrir cette photo.',
+      imprint: 'Empreinte',
+      ink: 'Simulation de l’empreinte',
+      model: 'Face du tampon en 3D',
+      photo: 'Photo',
+      reference: 'Photo de référence locale',
+      remove: 'Retirer la photo',
+    },
   },
   tab_panel: {
     apply: 'Appliquer les onglets',

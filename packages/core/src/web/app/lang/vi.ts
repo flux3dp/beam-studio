@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Công việc này chỉ có các chuyển động khi tắt laser. Hãy kiểm tra xem đầu ra của các lớp đã được bật và thiết kế có nằm trong vùng làm việc hay không.',
     },
+    stamp: {
+      choose: 'Chọn ảnh',
+      compare: 'So sánh thiết kế với ảnh trên thiết bị này. Ảnh chỉ được dùng trong lần xem trước này.',
+      design: 'Thiết kế',
+      drag: 'Kéo hoặc dùng phím mũi tên để xoay',
+      error: 'Không thể mở ảnh này.',
+      imprint: 'Dấu in',
+      ink: 'Mô phỏng dấu in',
+      model: 'Mặt dấu 3D',
+      photo: 'Ảnh thật',
+      reference: 'Ảnh tham khảo trên thiết bị',
+      remove: 'Gỡ ảnh',
+    },
   },
   tab_panel: {
     apply: 'Áp dụng tab',

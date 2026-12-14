@@ -4773,6 +4773,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Este trabajo solo tiene desplazamientos con el láser apagado. Comprueba que la salida de las capas esté activada y que el diseño esté dentro del área de trabajo.',
     },
+    stamp: {
+      choose: 'Elegir foto',
+      compare: 'Compara el diseño con una foto del dispositivo. Solo se usará en esta vista previa.',
+      design: 'Diseño',
+      drag: 'Arrastra o usa las flechas para girar',
+      error: 'No se puede abrir esta foto.',
+      imprint: 'Impresión',
+      ink: 'Simulación del sello en papel',
+      model: 'Cara del sello en 3D',
+      photo: 'Foto',
+      reference: 'Foto de referencia local',
+      remove: 'Quitar foto',
+    },
   },
   tab_panel: {
     apply: 'Aplicar pestañas',

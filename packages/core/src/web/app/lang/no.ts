@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Jobben inneholder bare bevegelser med laseren av. Sjekk at utdata for lagene er aktivert, og at motivet er innenfor arbeidsområdet.',
     },
+    stamp: {
+      choose: 'Velg bilde',
+      compare: 'Sammenlign designet med et bilde fra enheten. Bildet brukes bare i denne forhåndsvisningen.',
+      design: 'Design',
+      drag: 'Dra eller bruk piltastene for å rotere',
+      error: 'Kan ikke åpne bildet.',
+      imprint: 'Avtrykk',
+      ink: 'Simulert avtrykk',
+      model: 'Stempelflate i 3D',
+      photo: 'Foto',
+      reference: 'Lokalt referansebilde',
+      remove: 'Fjern bilde',
+    },
   },
   tab_panel: {
     apply: 'Bruk faner',

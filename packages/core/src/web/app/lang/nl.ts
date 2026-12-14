@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Deze taak bevat alleen bewegingen met de laser uit. Controleer of de uitvoer van de lagen is ingeschakeld en het ontwerp binnen het werkgebied valt.',
     },
+    stamp: {
+      choose: 'Foto kiezen',
+      compare: 'Vergelijk het ontwerp met een foto van dit apparaat. De foto wordt alleen voor dit voorbeeld gebruikt.',
+      design: 'Ontwerp',
+      drag: 'Sleep of gebruik de pijltoetsen om te draaien',
+      error: 'Kan deze foto niet openen.',
+      imprint: 'Afdruk',
+      ink: 'Gesimuleerde afdruk',
+      model: 'Stempelvlak in 3D',
+      photo: 'Foto',
+      reference: 'Lokale referentiefoto',
+      remove: 'Foto verwijderen',
+    },
   },
   tab_panel: {
     apply: 'Tabs toepassen',

@@ -4774,6 +4774,19 @@ const lang: ILang = {
     short_job: {
       travel_only: 'Kerja ini hanya mengandungi pergerakan semasa laser dimatikan. Pastikan output lapisan diaktifkan dan reka bentuk berada dalam kawasan kerja.',
     },
+    stamp: {
+      choose: 'Pilih foto',
+      compare: 'Bandingkan reka bentuk dengan foto daripada peranti ini. Foto hanya digunakan dalam pratonton ini.',
+      design: 'Reka bentuk',
+      drag: 'Seret atau guna kekunci anak panah untuk memutar',
+      error: 'Foto ini tidak dapat dibuka.',
+      imprint: 'Kesan cop',
+      ink: 'Simulasi kesan cop',
+      model: 'Permukaan cop 3D',
+      photo: 'Foto',
+      reference: 'Foto rujukan tempatan',
+      remove: 'Alih keluar foto',
+    },
   },
   tab_panel: {
     apply: 'Guna Tab',

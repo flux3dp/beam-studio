@@ -4501,6 +4501,19 @@ export interface ILang {
     short_job: {
       travel_only: string;
     };
+    stamp: {
+      choose: string;
+      compare: string;
+      design: string;
+      drag: string;
+      error: string;
+      imprint: string;
+      ink: string;
+      model: string;
+      photo: string;
+      reference: string;
+      remove: string;
+    };
   };
   tab_panel: {
     apply: string;
