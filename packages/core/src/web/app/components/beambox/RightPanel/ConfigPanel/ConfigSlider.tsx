@@ -14,7 +14,10 @@ import styles from './ConfigSlider.module.scss';
 type Props = OneOf<{ max: number; min: number }, { options: ConfigOption[] }> & {
   /** id(s) of the elements that describe the slider handle, e.g. a warning under it */
   ariaDescribedBy?: string;
+  ariaLabel?: string;
+  ariaValueText?: string;
   decimal?: number;
+  disabled?: boolean;
   /**
    * The selected layers disagree: show an empty rail (no handle, fill or tooltip) and keep it out of
    * the tab order until the user presses on it; the press previews and the release commits once.
@@ -51,7 +54,10 @@ const handleSizes = {
 
 const ConfigSlider = ({
   ariaDescribedBy,
+  ariaLabel,
+  ariaValueText,
   decimal = 0,
+  disabled,
   hasMultiValue = false,
   id,
   isGradient,
@@ -110,6 +116,8 @@ const ConfigSlider = ({
   const [isPressing, setIsPressing] = useState(false);
   const cancelledRef = useRef(false);
   const interacting = useRef(false);
+  // rc-slider can complete a quick key press before its controlled value has rendered.
+  const keyboardValue = useRef<null | number>(null);
   const showMixed = hasMultiValue && !isPressing;
   const preview = !optionValues || type !== 'panel-item' ? onPreview : undefined;
 
@@ -117,6 +125,7 @@ const ConfigSlider = ({
     if (interacting.current) cancelledRef.current = true;
 
     interacting.current = false;
+    keyboardValue.current = null;
     setIsPressing(false);
     setDisplayValue(getDisplayValueFromValue(value));
     preview?.(null);
@@ -143,6 +152,7 @@ const ConfigSlider = ({
   }, [isPressing, cancelPress]);
 
   const handlePointerDown = () => {
+    keyboardValue.current = null;
     cancelledRef.current = false;
 
     interacting.current = true;
@@ -154,13 +164,18 @@ const ConfigSlider = ({
 
     if (cancelledRef.current) return;
 
+    const finalValue = keyboardValue.current ?? val;
+
+    keyboardValue.current = null;
     interacting.current = false;
     preview?.(null);
-    onChange(optionValues ? optionValues[val] : val);
+    onChange(optionValues ? optionValues[finalValue] : finalValue);
   };
 
   const handleChange = (val: number) => {
     if (cancelledRef.current) return;
+
+    if (keyboardValue.current !== null) keyboardValue.current = val;
 
     setDisplayValue(val);
 
@@ -195,6 +210,7 @@ const ConfigSlider = ({
           ['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'End', 'Home', 'PageDown', 'PageUp'].includes(event.key)
         ) {
           cancelledRef.current = false;
+          keyboardValue.current = displayValue;
         }
       }}
       onPointerDownCapture={handlePointerDown}
@@ -246,9 +262,13 @@ const ConfigSlider = ({
         <Slider
           // antd's types leave out rc-slider's tabIndex, which antd forwards to the handle
           {...({
-            ariaValueTextFormatterForHandle: optionLabels && ((index: number) => String(optionLabels[index])),
-            tabIndex: showMixed ? -1 : 0,
+            ariaLabelForHandle: ariaLabel,
+            ariaValueTextFormatterForHandle: ariaValueText
+              ? () => ariaValueText
+              : optionLabels && ((index: number) => String(optionLabels[index])),
+            tabIndex: showMixed || disabled ? -1 : 0,
           } as object)}
+          disabled={disabled}
           max={sliderOptions ? sliderOptions.length - 1 : max}
           min={sliderOptions ? 0 : min}
           onChange={handleChange}

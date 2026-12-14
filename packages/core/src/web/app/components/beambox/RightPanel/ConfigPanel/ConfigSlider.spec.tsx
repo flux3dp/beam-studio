@@ -67,6 +67,18 @@ describe('test ConfigSlider', () => {
     expect(mockPropOnChange).toHaveBeenLastCalledWith(MOCK_AFTER_CHANGE_VALUE);
   });
 
+  test('commits the last keyboard preview even when keyup reports the previous value', () => {
+    const { getByText } = render(
+      <ConfigSlider max={100} min={0} onChange={mockPropOnChange} value={MOCK_AFTER_CHANGE_VALUE} />,
+    );
+
+    fireEvent.keyDown(getByText('onChange'), { key: 'ArrowRight' });
+    fireEvent.click(getByText('onChange'));
+    fireEvent.click(getByText('onChangeComplete'));
+    expect(mockPropOnChange).toHaveBeenCalledTimes(1);
+    expect(mockPropOnChange).toHaveBeenCalledWith(MOCK_CHANGE_VALUE);
+  });
+
   it('should render correctly when isGradient is true', () => {
     const { container } = render(
       <ConfigSlider id="mock-id" isGradient max={100} min={0} onChange={mockPropOnChange} step={1} value={10} />,
