@@ -165,7 +165,7 @@ export default function RotaryObjectFields({ chuck, onChange, value, width = 0 }
                     <g transform={'rotate(' + -signedTilt(ring) + ')'}>
                       <path d="M-14 0H14" stroke="currentColor" />
                       <path d="M-4 -9H4V-6H-4ZM-4 6H4V9H-4Z" fill="currentColor" />
-                      <circle cx={ring.entry === 'right' ? 14 : -14} cy="0" fill="#1677ff" r="2.2" />
+                      <circle cx={ring.entry === 'right' ? 14 : -14} cy="0" fill="var(--bs-action)" r="2.2" />
                     </g>
                   </svg>
                 </span>

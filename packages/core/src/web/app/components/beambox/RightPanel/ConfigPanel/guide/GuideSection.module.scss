@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .section {
@@ -15,7 +16,7 @@
     font-size: 12px;
     font-weight: 600;
     line-height: 16px;
-    color: #546375;
+    color: tokens.role(text-secondary);
     overflow-wrap: anywhere;
   }
 

@@ -7,6 +7,14 @@
       "unlimited": true
     },
     {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/",
+      "reason": "Fixed inks and materials in layer parameter diagrams",
+      "suffixes": [
+        ".tsx"
+      ]
+    },
+    {
       "category": "tokens",
       "prefix": "packages/core/src/web/helpers/designTokens/",
       "reason": "The token manifest: the source of truth for app colours",
@@ -471,6 +479,12 @@
     "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/ModalBlock.module.scss": 5,
     "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/ParameterTitle.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/_mixins.scss": 5,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/Artwork.tsx": 1,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/beam.tsx": 6,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/focus.tsx": 15,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/inner.tsx": 6,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/printing.tsx": 29,
+    "packages/core/src/web/app/components/beambox/RightPanel/ConfigPanel/guide/promark.tsx": 7,
     "packages/core/src/web/app/components/beambox/RightPanel/DimensionPanel/DimensionPanel.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/DragImage.module.scss": 4,
     "packages/core/src/web/app/components/beambox/RightPanel/DragImage.tsx": 1,

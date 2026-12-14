@@ -289,8 +289,8 @@
 
 .warning {
   grid-column: 1 / -1;
-  background: #fff7e6;
-  color: #874d00;
+  background: rgba(variables.$status-warning, 0.1);
+  color: tokens.role(warning);
   border-radius: 6px;
   padding: 8px 10px;
 

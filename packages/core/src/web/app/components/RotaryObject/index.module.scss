@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .fields {
@@ -11,7 +12,7 @@
 .shapes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
+  gap: 4px;
   margin-bottom: 4px;
 
   button {
@@ -36,7 +37,7 @@
     }
 
     &[aria-pressed='true'] {
-      background: rgba(22, 119, 255, 0.07);
+      background: rgba(variables.$primary-blue, 0.07);
       font-weight: 600;
     }
   }
@@ -70,7 +71,7 @@
 .auto {
   justify-self: end;
   border: 0;
-  margin-top: -6px;
+  margin-top: -4px;
   padding: 0;
   background: none;
   color: variables.$primary-blue;
@@ -78,12 +79,12 @@
 }
 
 .alert {
-  color: #ad4e00;
+  color: tokens.role(warning);
 }
 
 .sizes {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
   grid-template-columns: minmax(0, 1fr);
 
@@ -128,7 +129,7 @@
 
 .guidance {
   display: grid;
-  gap: 5px;
+  gap: 4px;
   padding: 8px 10px;
   background: rgba(22, 119, 255, 0.06);
   border-radius: 6px;
@@ -138,7 +139,7 @@
 .entry {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   font-size: 12px;
 }
 

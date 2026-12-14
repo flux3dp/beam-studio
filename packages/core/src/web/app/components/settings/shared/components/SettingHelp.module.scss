@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .wrapper {
@@ -93,8 +94,8 @@
     flex: none;
     width: 18px;
     height: 18px;
-    margin-inline-end: 6px;
-    color: #646464;
+    margin-inline-end: 8px;
+    color: tokens.role(text-secondary);
   }
 
   // Leave a generous target around the small question mark, independent of the switch.
@@ -104,7 +105,7 @@
     min-width: 28px;
     height: 28px;
     border-radius: 6px;
-    color: #767676;
+    color: tokens.role(text-secondary);
     cursor: help;
 
     :global(.ant-btn-icon) {
@@ -114,8 +115,8 @@
     &:hover,
     &:focus-visible,
     &[aria-expanded='true'] {
-      background: rgba(0, 0, 0, 0.06);
-      color: #333;
+      background: tokens.role(surface-hover);
+      color: tokens.role(text);
     }
 
     @media (pointer: coarse) {
@@ -140,7 +141,7 @@
 
 .illustration {
   width: 100%;
-  background: #f4f8fc;
+  background: tokens.$secondary-button-hover-bg;
   border-radius: 8px;
 
   svg {
