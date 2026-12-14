@@ -110,9 +110,12 @@ const PresetDropdown = ({ UIType }: PresetDropdownProps): React.JSX.Element => {
 
     const changedKeys = getConfigKeys(module.value);
     const defaultConfig = getDefaultConfig();
-    const payload: Record<string, boolean | number | string> = {};
-
-    payload.configName = value;
+    // The Material Browser refs go with the preset they named (applyPreset does the same on the layer)
+    const payload: Record<string, boolean | number | string | undefined> = {
+      configName: value,
+      materialId: undefined,
+      presetId: undefined,
+    };
 
     const { maxSpeed, minSpeed } = getWorkarea(workarea);
     const { dpiOverrides, ...base } = preset;

@@ -445,6 +445,23 @@ describe('test layer-config-helper', () => {
       expect(getDefaultConfig()).toMatchObject({ frequency, pulseWidth });
     });
 
+    test('applyPreset names the layer inside the batch and drops the Material Browser refs', () => {
+      const layer = createUvLayer();
+      const batchCmd = { addSubCommand: jest.fn() };
+
+      writeDataLayer(layer, 'materialId', 'wood');
+      writeDataLayer(layer, 'presetId', 'wood_3mm_cutting');
+      applyPreset(layer, { isDefault: true, key: 'acrylic_3mm_cutting', power: 40, speed: 20 }, { batchCmd } as never);
+
+      expect(getData(layer, 'configName')).toBe('acrylic_3mm_cutting');
+      expect(getData(layer, 'materialId')).toBeUndefined();
+      expect(getData(layer, 'presetId')).toBeUndefined();
+      // Undo must take the name and the refs back together with the values
+      expect(
+        batchCmd.addSubCommand.mock.calls.map(([cmd]) => Object.keys(cmd.newValues ?? {})[0]).filter(Boolean),
+      ).toEqual(expect.arrayContaining(['data-configName', 'data-materialId', 'data-presetId']));
+    });
+
     test('applyPreset derives the frequency from a preset with only power', () => {
       const layer = createUvLayer();
 

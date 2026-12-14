@@ -932,7 +932,16 @@ export const applyPreset = (
   }
 
   if (applyName) {
-    writeDataLayer(layer, 'configName', (preset.isDefault ? preset.key : preset.name) || CUSTOM_PRESET_CONSTANT);
+    writeDataLayer(layer, 'configName', (preset.isDefault ? preset.key : preset.name) || CUSTOM_PRESET_CONSTANT, {
+      batchCmd,
+    });
+
+    // A newly named preset replaces whatever the Material Browser had applied: its refs are
+    // read before configName, so stale ones would bring the old preset back. The browser's
+    // own apply writes its refs after this call.
+    for (const key of ['materialId', 'presetId'] as const) {
+      if (getData(layer, key)) writeDataLayer(layer, key, undefined, { batchCmd });
+    }
   }
 };
 
