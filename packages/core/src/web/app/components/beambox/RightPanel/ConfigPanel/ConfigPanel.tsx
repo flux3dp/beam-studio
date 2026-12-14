@@ -93,6 +93,12 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
   const state = getState();
   const watt = useCanvasStore((s) => s.watt);
 
+  // Runs the first-activation migration when the preference is switched on mid-session (startup
+  // is covered by beambox-init). Kept above the effects that call postPresetChange.
+  useEffect(() => {
+    if (useMaterialBrowser) initMaterialBrowser();
+  }, [useMaterialBrowser]);
+
   // fhx2rf presets depend on the machine watt, which is set in Document Settings
   useEffect(() => {
     if (workarea !== 'fhx2rf') return;
@@ -168,14 +174,6 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
     initState(selectedLayers);
     setModalMoveLayerDest(selectedLayers[0]);
   }, [selectedLayers]);
-
-  useEffect(() => {
-    if (useMaterialBrowser) {
-      // First-activation migration + postPresetChange override, before any
-      // workarea-change event can fire in new mode
-      initMaterialBrowser();
-    }
-  }, [useMaterialBrowser]);
 
   const presetControl = useMaterialBrowser ? <MaterialChip UIType={UIType} /> : <PresetDropdown UIType={UIType} />;
 

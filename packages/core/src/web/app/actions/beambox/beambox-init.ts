@@ -35,6 +35,7 @@ import {
 } from '@core/helpers/initialization';
 import isWeb from '@core/helpers/is-web';
 import { registerMaintenanceUsageTracker } from '@core/helpers/maintenance/usageTracker';
+import { initMaterialBrowser } from '@core/helpers/materials/material-apply';
 import { prefetchAiConfig } from '@core/helpers/query';
 import registerImageSymbolEvents from '@core/helpers/symbol-helper/registerImageSymbolEvents';
 import menu from '@core/implementations/menu';
@@ -75,6 +76,9 @@ class BeamboxInit {
     alertHelper.registerAlertEvents();
     boundaryDrawer.registerEvents();
     registerImageSymbolEvents();
+    // Before anything can call postPresetChange (file import, Promark source change, the layer
+    // panel): its legacy body would overwrite layers that carry Material Browser refs
+    initMaterialBrowser();
     registerPromarkInfoListener();
     registerPromarkButtonHandler();
     registerAutoFullAreaPreview();
