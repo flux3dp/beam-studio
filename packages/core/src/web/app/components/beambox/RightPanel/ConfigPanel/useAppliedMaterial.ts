@@ -5,7 +5,7 @@ import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useMaterialStore } from '@core/app/stores/materialStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
-import { isPromarkUV } from '@core/helpers/layer/layer-config-helper';
+import { forcedKeys, getConfigKeys, getDefaultConfig, isPromarkUV } from '@core/helpers/layer/layer-config-helper';
 import { resolveMaterialRef, resolveWithOverlay } from '@core/helpers/materials/material-apply';
 import { getPresetModel } from '@core/helpers/presets/preset-helper';
 import type { ConfigKey } from '@core/interfaces/ILayerConfig';
@@ -42,9 +42,10 @@ export const useAppliedMaterial = (): AppliedMaterialState => {
   const isInch = useStorageStore((s) => s.isInch);
 
   return useMemo(() => {
-    const { configName, diode, ink, multipass, power, presetId, repeat, speed, zStep } = state;
-    // Same field list as the legacy dropdownValue "Various" check
-    const isVarious = [speed, power, ink, repeat, diode, zStep, configName, multipass].some(
+    const { configName, diode, ink, materialId, multipass, power, presetId, repeat, speed, zStep } = state;
+    // The legacy dropdownValue "Various" fields, plus the refs: two materials can hold presets
+    // of the same name and values (a duplicated material), and only the ids tell them apart
+    const isVarious = [speed, power, ink, repeat, diode, zStep, configName, multipass, materialId, presetId].some(
       (item) => item?.hasMultiValue,
     );
 
@@ -68,7 +69,18 @@ export const useAppliedMaterial = (): AppliedMaterialState => {
     // to a power it is not the preset's own value
     if (compareValues.power !== undefined && isPromarkUV()) delete compareValues.frequency;
 
-    const isModified = Object.entries(compareValues).some(([key, value]) => {
+    // Compared against what apply wrote: a forced key the preset leaves out got its default
+    // (a preset without a repeat means repeat 1), so changing it is a change too
+    const defaultConfig = getDefaultConfig();
+    const appliedValues: Record<string, unknown> = { ...compareValues };
+
+    for (const key of getConfigKeys(module)) {
+      if (appliedValues[key] === undefined && (forcedKeys as ReadonlyArray<string>).includes(key)) {
+        appliedValues[key] = defaultConfig[key];
+      }
+    }
+
+    const isModified = Object.entries(appliedValues).some(([key, value]) => {
       const item = state[key as ConfigKey];
 
       if (item === undefined || item.value === undefined) return false;

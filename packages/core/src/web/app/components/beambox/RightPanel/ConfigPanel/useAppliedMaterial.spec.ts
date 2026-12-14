@@ -13,6 +13,8 @@ const mockGetDefaultConfig = jest.fn(() => ({
 }));
 
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
+  forcedKeys: ['speed', 'power', 'ink', 'multipass', 'halftone', 'repeat'],
+  getConfigKeys: () => ['speed', 'power', 'repeat', 'zStep'],
   getDefaultConfig: () => mockGetDefaultConfig(),
   isPromarkUV: () => mockIsPromarkUV(),
 }));
@@ -72,6 +74,39 @@ describe('useAppliedMaterial', () => {
     rerender();
     expect(result.current.applied?.isModified).toBe(false);
     mockIsPromarkUV.mockReturnValue(false);
+  });
+
+  test('a preset without a repeat means repeat 1: changing it shows the dot, changing it back clears it', () => {
+    mockResolveMaterialRef.mockReturnValue({ material, preset });
+    mockResolveWithOverlay.mockReturnValue({ power: 55, speed: 7 });
+
+    const { rerender, result } = renderHook(() => useAppliedMaterial());
+
+    act(() => useConfigPanelStore.getState().change({ power: 55, repeat: 2, speed: 7 } as never));
+    rerender();
+    expect(result.current.applied?.isModified).toBe(true);
+
+    act(() => useConfigPanelStore.getState().change({ repeat: 1 } as never));
+    rerender();
+    expect(result.current.applied?.isModified).toBe(false);
+  });
+
+  test('layers on different presets are Various even when name and values agree', () => {
+    mockResolveMaterialRef.mockReturnValue({ material, preset });
+    mockResolveWithOverlay.mockReturnValue({ power: 55, speed: 7 });
+
+    const { rerender, result } = renderHook(() => useAppliedMaterial());
+
+    act(() => {
+      useConfigPanelStore.getState().change({ configName: 'Cutting', power: 55, speed: 7 } as never);
+      useConfigPanelStore.getState().update({
+        materialId: { hasMultiValue: true, value: 'm1' },
+        presetId: { hasMultiValue: true, value: 'p1' },
+      } as never);
+    });
+    rerender();
+
+    expect(result.current).toEqual({ applied: null, isVarious: true });
   });
 
   test('resolves applied material and modified state', () => {
