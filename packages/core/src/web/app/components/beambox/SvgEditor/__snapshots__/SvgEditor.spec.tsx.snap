@@ -50,11 +50,18 @@ exports[`test svg-editor should render correctly in mac 1`] = `
         <div>
           MockSelectionStatus
         </div>
-        <div>
-          MockEditorBrowserCopies
-        </div>
-        <div>
-          MockEditorBackupRecovery
+        <div
+          class="top-center"
+        >
+          <div>
+            MockEditorBrowserCopies
+          </div>
+          <div>
+            MockEditorBackupRecovery
+          </div>
+          <div>
+            MockSelectionActions
+          </div>
         </div>
         <div>
           MockRuler
@@ -186,11 +193,18 @@ exports[`test svg-editor should render correctly in win 1`] = `
         <div>
           MockSelectionStatus
         </div>
-        <div>
-          MockEditorBrowserCopies
-        </div>
-        <div>
-          MockEditorBackupRecovery
+        <div
+          class="top-center"
+        >
+          <div>
+            MockEditorBrowserCopies
+          </div>
+          <div>
+            MockEditorBackupRecovery
+          </div>
+          <div>
+            MockSelectionActions
+          </div>
         </div>
         <div>
           MockRuler

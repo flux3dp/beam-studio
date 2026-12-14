@@ -133,6 +133,19 @@
   }
 }
 
+// Stack the selection shortcuts below any draft or recovery notice, clear of the ruler and guidance.
+.top-center {
+  position: absolute;
+  z-index: 2;
+  top: max(24px, calc(var(--floating-guidance-height, 0px) + 8px));
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
 .bottom-right {
   position: absolute;
   inset-inline: 0;

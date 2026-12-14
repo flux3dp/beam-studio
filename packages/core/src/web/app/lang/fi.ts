@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Asenna Visual C++ Redistributable 2015<br/>Sen voi ladata osoitteesta flux3dp.com',
     no_webgl: 'WebGL ei ole tuettu. Käytä muita laitteita.',
+    panels: {
+      calibration_project: 'Luo tai avaa projekti ja valitse sitten Koneet-valikosta Kalibroinnit.',
+      edit_image: 'Muokkaa kuvaa',
+      edit_object: 'Muokkaa objektia',
+      edit_shape: 'Muokkaa muotoa',
+      edit_text: 'Muokkaa tekstiä',
+    },
   },
   tab_panel: {
     apply: 'Käytä välilehtiä',

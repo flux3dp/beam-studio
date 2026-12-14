@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Vui lòng cài đặt Visual C++ Redistributable 2015\nCó thể tải về tại flux3dp.com',
     no_webgl: 'WebGL không được hỗ trợ. Vui lòng sử dụng thiết bị khác.',
+    panels: {
+      calibration_project: 'Tạo hoặc mở một dự án, sau đó chọn Hiệu Chuẩn trong menu Máy.',
+      edit_image: 'Chỉnh sửa hình ảnh',
+      edit_object: 'Chỉnh sửa đối tượng',
+      edit_shape: 'Chỉnh sửa hình dạng',
+      edit_text: 'Chỉnh sửa văn bản',
+    },
   },
   tab_panel: {
     apply: 'Áp dụng tab',

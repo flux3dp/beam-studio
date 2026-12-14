@@ -4692,6 +4692,13 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
   support: {
     no_vcredist: 'Si us plau, instal·la Visual C++ Redistributable 2015<br/>Que es pot descarregar a flux3dp.com',
     no_webgl: 'WebGL no és compatible. Si us plau, utilitza altres dispositius.',
+    panels: {
+      calibration_project: 'Crea o obre un projecte i tria Calibratge al menú Màquines.',
+      edit_image: 'Edita la imatge',
+      edit_object: 'Edita l’objecte',
+      edit_shape: 'Edita la forma',
+      edit_text: 'Edita el text',
+    },
   },
   tab_panel: {
     apply: 'Aplicar pestanyes',

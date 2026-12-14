@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Sila pasang Visual C++ Redistributable 2015<br/>Ia boleh dimuat turun di flux3dp.com',
     no_webgl: 'WebGL tidak disokong. Sila gunakan peranti lain.',
+    panels: {
+      calibration_project: 'Cipta atau buka projek, kemudian pilih Penentukuran dalam menu Mesin.',
+      edit_image: 'Edit imej',
+      edit_object: 'Edit objek',
+      edit_shape: 'Edit bentuk',
+      edit_text: 'Edit teks',
+    },
   },
   tab_panel: {
     apply: 'Guna Tab',

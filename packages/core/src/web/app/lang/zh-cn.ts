@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: '请安装 Visual C++ Redistributable 2015<br/>可以在flux3dp.com找到',
     no_webgl: '您的系统不支持 WebGL，建议您使用其他电脑开启 Mozu Studio',
+    panels: {
+      calibration_project: '请先新建或打开项目，再从“机器”菜单执行校准。',
+      edit_image: '编辑图片',
+      edit_object: '编辑对象',
+      edit_shape: '编辑图形',
+      edit_text: '编辑文字',
+    },
   },
   tab_panel: {
     apply: '应用桥接',

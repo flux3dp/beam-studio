@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Visual C++ Redistributable 2015를 설치해 주세요. flux3dp.com에서 다운로드 가능합니다.',
     no_webgl: 'WebGL이 지원되지 않습니다. 다른 기기를 사용해 주세요.',
+    panels: {
+      calibration_project: '프로젝트를 만들거나 연 다음 기계 메뉴에서 캘리브레이션을 선택하세요.',
+      edit_image: '이미지 편집',
+      edit_object: '개체 편집',
+      edit_shape: '도형 편집',
+      edit_text: '텍스트 편집',
+    },
   },
   tab_panel: {
     apply: '탭 적용',

@@ -113,7 +113,9 @@ const funcs = {
   },
   // main panel
   importImage: async (): Promise<void> => {
-    if (isAtPage('welcome')) {
+    const fromWelcome = isAtPage('welcome');
+
+    if (fromWelcome) {
       if (!checkTabCount()) return;
     } else if (!checkIsAtEditor()) {
       return;
@@ -153,6 +155,9 @@ const funcs = {
         },
       ],
     });
+
+    // Welcome has no editor to reset on cancel. A late result must not replace a newly opened project.
+    if (fromWelcome && (!file || !isAtPage('welcome'))) return;
 
     if (file) {
       if (/\.(txt|zip)$/i.test(file.name)) {

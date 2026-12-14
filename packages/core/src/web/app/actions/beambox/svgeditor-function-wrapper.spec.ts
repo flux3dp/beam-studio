@@ -175,6 +175,23 @@ describe('svgeditor-function-wrapper file pickers', () => {
       expect(mockHandleFile).toHaveBeenCalledWith(file);
     });
 
+    it('does not touch an editor when a Welcome picker is cancelled or the user has left Welcome', async () => {
+      mockIsAtPage.mockImplementation((page: string) => page === 'welcome');
+      mockCheckTabCount.mockReturnValue(true);
+      await funcs.importImage();
+      expect(mockClickSelect).not.toHaveBeenCalled();
+
+      mockGetFileFromDialog.mockResolvedValue(new File(['a'], 'scene.beam'));
+
+      const picking = funcs.importImage();
+
+      mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+      await picking;
+      expect(mockHandleFile).not.toHaveBeenCalled();
+      expect(mockSetFileInAnotherTab).not.toHaveBeenCalled();
+      expect(mockClickSelect).not.toHaveBeenCalled();
+    });
+
     it('opens the file in another tab from the welcome page', async () => {
       const file = new File(['a'], 'scene.beam');
 

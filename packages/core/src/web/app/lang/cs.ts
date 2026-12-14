@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Nainstalujte prosím Visual C++ Redistributable 2015<br/> Ke stažení na flux3dp.com',
     no_webgl: 'WebGL není podporován. Použijte prosím jiná zařízení.',
+    panels: {
+      calibration_project: 'Vytvořte nebo otevřete projekt a v nabídce Přístroje vyberte Kalibrace.',
+      edit_image: 'Upravit obrázek',
+      edit_object: 'Upravit objekt',
+      edit_shape: 'Upravit tvar',
+      edit_text: 'Upravit text',
+    },
   },
   tab_panel: {
     apply: 'Použít záložky',

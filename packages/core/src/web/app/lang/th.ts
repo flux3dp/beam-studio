@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'โปรดติดตั้ง Visual C++ Redistributable 2015<br/>สามารถดาวน์โหลดได้ที่ flux3dp.com',
     no_webgl: 'WebGL ไม่รองรับ โปรดใช้อุปกรณ์อื่น',
+    panels: {
+      calibration_project: 'สร้างหรือเปิดโปรเจกต์ แล้วเลือกการปรับเทียบจากเมนูเครื่อง',
+      edit_image: 'แก้ไขรูปภาพ',
+      edit_object: 'แก้ไขวัตถุ',
+      edit_shape: 'แก้ไขรูปร่าง',
+      edit_text: 'แก้ไขข้อความ',
+    },
   },
   tab_panel: {
     apply: 'ใช้แท็บ',

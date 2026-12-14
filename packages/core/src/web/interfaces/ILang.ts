@@ -4419,6 +4419,13 @@ export interface ILang {
   support: {
     no_vcredist: string;
     no_webgl: string;
+    panels: {
+      calibration_project: string;
+      edit_image: string;
+      edit_object: string;
+      edit_shape: string;
+      edit_text: string;
+    };
   };
   tab_panel: {
     apply: string;

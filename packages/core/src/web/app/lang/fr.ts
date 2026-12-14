@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Veuillez installer Visual C++ Redistributable 2015<br/>Cela peut être téléchargé sur flux3dp.com',
     no_webgl: "WebGL n'est pas pris en charge. Veuillez utiliser d'autres appareils.",
+    panels: {
+      calibration_project: 'Créez ou ouvrez un projet, puis choisissez « Calibrages » dans le menu « Machines ».',
+      edit_image: 'Modifier l’image',
+      edit_object: 'Modifier l’objet',
+      edit_shape: 'Modifier la forme',
+      edit_text: 'Modifier le texte',
+    },
   },
   tab_panel: {
     apply: 'Appliquer les onglets',

@@ -46,6 +46,7 @@ import KeyboardShapeHint from './KeyboardShapeHint';
 import LandscapeHint from './LandscapeHint';
 import PreviewFloatingBar from './PreviewFloatingBar';
 import Ruler from './Ruler';
+import SelectionActions from './SelectionActions';
 import SelectionStatus from './SelectionStatus';
 import styles from './SvgEditor.module.scss';
 import TimeEstimationButton from './TimeEstimationButton';
@@ -148,10 +149,11 @@ const SvgEditor = (): ReactNode => {
         </div>
         <div className={styles['workarea-container']} id="workarea-container">
           <SelectionStatus />
-          {/* web only: draft status, retention choice and the recovery offer of a direct reload */}
-          <EditorBrowserCopies />
-          {/* desktop only: auto-save backups an earlier run left without a normal close */}
-          <EditorBackupRecovery />
+          <div className={styles['top-center']}>
+            <EditorBrowserCopies />
+            <EditorBackupRecovery />
+            {!isMobile && !innerEngraving && mode === CanvasMode.Draw && drawerMode === 'none' && <SelectionActions />}
+          </div>
           {!innerEngraving && <Ruler />}
           {/* svgcontent still holds the layers and the projection rects, so the SVG canvas stays
               mounted underneath the 3D canvas rather than being unmounted */}

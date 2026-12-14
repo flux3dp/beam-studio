@@ -13,9 +13,21 @@ jest.mock('@core/app/actions/beambox/menuActions', () => ({
   FIND_IN_BEAM_STUDIO: () => mockFind(),
   KEYBOARD_SHORTCUTS: () => mockKeyboardShortcuts(),
 }));
-jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({}));
-jest.mock('@core/app/actions/message-caller', () => ({ __esModule: true, default: {}, MessageLevel: {} }));
-jest.mock('@core/helpers/device-master', () => ({}));
+
+const mockCalibrationProject = jest.fn();
+const mockGetDevice = jest.fn();
+
+jest.mock('@core/app/actions/beambox/menuDeviceActions', () => ({
+  __esModule: true,
+  checkCalibrationProject: () => mockCalibrationProject(),
+  default: { CALIBRATE_BEAMBOX_CAMERA: jest.fn(), DASHBOARD: jest.fn() },
+}));
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: jest.fn() },
+  MessageLevel: {},
+}));
+jest.mock('@core/helpers/device-master', () => ({ getDiscoveredDevice: () => mockGetDevice() }));
 jest.mock('@core/helpers/exclusiveModes', () => ({
   canStartCurveEngraving: () => true,
   getActiveExclusiveMode: () => null,
@@ -29,6 +41,8 @@ import { setKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardS
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 
 import { beginWarp, cancelWarp, useWarpDraft } from '@core/app/svgedit/warp/draft';
+
+import { hashMap } from '@core/helpers/hashHelper';
 
 import AbstractMenu from './AbstractMenu';
 
@@ -53,6 +67,26 @@ describe('AbstractMenu menu clicks', () => {
     jest.clearAllMocks();
     setKeyboardShortcutsOpen(false);
     setFindInBeamStudioOpen(false);
+  });
+
+  test('Welcome checks for a project before device discovery only for calibration', () => {
+    const originalHash = location.hash;
+
+    try {
+      location.hash = hashMap.welcome;
+      mockCalibrationProject.mockReturnValue(false);
+      onMenuClick(null, { id: 'CALIBRATE_BEAMBOX_CAMERA' });
+      expect(mockCalibrationProject).toHaveBeenCalledTimes(1);
+      expect(mockGetDevice).not.toHaveBeenCalled();
+      onMenuClick(null, { id: 'DASHBOARD' });
+      expect(mockGetDevice).toHaveBeenCalledTimes(1);
+      location.hash = hashMap.editor;
+      onMenuClick(null, { id: 'CALIBRATE_BEAMBOX_CAMERA' });
+      expect(mockGetDevice).toHaveBeenCalledTimes(2);
+      expect(mockCalibrationProject).toHaveBeenCalledTimes(1);
+    } finally {
+      location.hash = originalHash;
+    }
   });
 
   test('run the command', () => {

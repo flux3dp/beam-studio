@@ -4745,6 +4745,13 @@ const lang: ILang = {
   support: {
     no_vcredist: '請安裝 Visual C++ Redistributable 2015<br/>可以在 flux3dp.com 找到',
     no_webgl: '您的系統不支援 WebGL，建議您使用其他電腦開啟 Beam Studio',
+    panels: {
+      calibration_project: '請先新增或開啟專案，再從「機器」選單執行校正。',
+      edit_image: '編輯圖片',
+      edit_object: '編輯物件',
+      edit_shape: '編輯圖形',
+      edit_text: '編輯文字',
+    },
   },
   tab_panel: {
     apply: '套用橋接',

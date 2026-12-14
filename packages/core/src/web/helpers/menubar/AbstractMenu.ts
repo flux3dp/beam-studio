@@ -1,7 +1,7 @@
 import { sprintf } from 'sprintf-js';
 
 import menuActions from '@core/app/actions/beambox/menuActions';
-import menuDeviceActions from '@core/app/actions/beambox/menuDeviceActions';
+import menuDeviceActions, { checkCalibrationProject } from '@core/app/actions/beambox/menuDeviceActions';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import { isFindInBeamStudioOpen } from '@core/app/components/dialogs/FindInBeamStudio/openState';
 import { isKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardShortcuts/openState';
@@ -81,6 +81,8 @@ export default abstract class AbstractMenu {
           if (commonActions[actionId]) {
             commonActions[actionId]();
           } else if ((menuDeviceActions as MenuActions)[actionId]) {
+            if (actionId.startsWith('CALIBRATE_') && isAtPage('welcome') && !checkCalibrationProject()) return;
+
             const callback = {
               onSuccess: (device: IDeviceInfo) => {
                 setTimeout(() => MessageCaller.closeMessage('select-device'), 500);

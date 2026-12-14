@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Bitte installieren Sie Visual C ++ Redistributable 2015 <br/> Das kann auf flux3dp.com heruntergeladen werden',
     no_webgl: 'WebGL wird nicht unterstützt. Bitte verwenden Sie andere Geräte.',
+    panels: {
+      calibration_project: 'Erstellen oder öffnen Sie ein Projekt und wählen Sie dann im Menü „Maschinen“ die Option „Kalibrierungen“.',
+      edit_image: 'Bild bearbeiten',
+      edit_object: 'Objekt bearbeiten',
+      edit_shape: 'Form bearbeiten',
+      edit_text: 'Text bearbeiten',
+    },
   },
   tab_panel: {
     apply: 'Tabs anwenden',

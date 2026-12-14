@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Zainstaluj pakiet redystrybucyjny Visual C++ 2015<br/>, który można pobrać ze strony flux3dp.com',
     no_webgl: 'WebGL nie jest obsługiwany. Użyj innych urządzeń.',
+    panels: {
+      calibration_project: 'Utwórz lub otwórz projekt, a następnie wybierz opcję Kalibracje w menu Maszyny.',
+      edit_image: 'Edytuj obraz',
+      edit_object: 'Edytuj obiekt',
+      edit_shape: 'Edytuj kształt',
+      edit_text: 'Edytuj tekst',
+    },
   },
   tab_panel: {
     apply: 'Zastosuj zakładki',

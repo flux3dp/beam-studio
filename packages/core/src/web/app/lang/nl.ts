@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Installeer Visual C++ Redistributable 2015<br/>Downloadbaar op flux3dp.com',
     no_webgl: 'WebGL wordt niet ondersteund. Gebruik een ander apparaat.',
+    panels: {
+      calibration_project: 'Maak of open een project en kies vervolgens Kalibraties in het menu Machines.',
+      edit_image: 'Afbeelding bewerken',
+      edit_object: 'Object bewerken',
+      edit_shape: 'Vorm bewerken',
+      edit_text: 'Tekst bewerken',
+    },
   },
   tab_panel: {
     apply: 'Tabs toepassen',

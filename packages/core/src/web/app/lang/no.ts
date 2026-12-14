@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Installer Visual C++ Redistributable 2015<br/>Den kan lastes ned på flux3dp.com',
     no_webgl: 'WebGL støttes ikke. Bruk en annen enhet.',
+    panels: {
+      calibration_project: 'Opprett eller åpne et prosjekt, og velg deretter Kalibreringer i menyen Maskiner.',
+      edit_image: 'Rediger bilde',
+      edit_object: 'Rediger objekt',
+      edit_shape: 'Rediger figur',
+      edit_text: 'Rediger tekst',
+    },
   },
   tab_panel: {
     apply: 'Bruk faner',

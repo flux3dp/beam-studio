@@ -4692,6 +4692,13 @@ const lang: ILang = {
   support: {
     no_vcredist: 'Instale o Visual C++ Redistributable 2015<br/>Que pode ser baixado em flux3dp.com',
     no_webgl: 'WebGL não é suportado. Por favor, use outros dispositivos.',
+    panels: {
+      calibration_project: 'Crie ou abra um projeto e selecione Calibrações no menu Máquinas.',
+      edit_image: 'Editar imagem',
+      edit_object: 'Editar objeto',
+      edit_shape: 'Editar forma',
+      edit_text: 'Editar texto',
+    },
   },
   tab_panel: {
     apply: 'Aplicar abas',
