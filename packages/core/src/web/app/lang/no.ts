@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Mottok et lesbart bilde',
       test: 'Sjekk kameratilkoblingen',
     },
+    image_stamp: {
+      compare: 'Sammenlign et bilde av prøveavtrykket med originalen. Bildet brukes bare i denne forhåndsvisningen.',
+      edit: 'Rediger',
+      original: 'Originalbilde',
+    },
     import_colors: {
       description: 'Når du importerer SVG etter farge, får nye lag disse verdiene. Eksisterende lag med samme navn beholder innstillingene.',
       empty: 'Ingen farger er angitt ennå. Velg Rediger for å angi dem.',

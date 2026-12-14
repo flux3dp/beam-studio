@@ -151,6 +151,39 @@ describe('test KonvaImage', () => {
     expect(mockCache).not.toHaveBeenCalled();
   });
 
+  it('publishes a lazy post-filter cache reader for each edit and horizontal flip', () => {
+    const onSurfaceChange = jest.fn();
+    const source = document.createElement('canvas');
+
+    mockGetCachedSceneCanvas.mockReturnValue({ _canvas: source });
+
+    const { rerender } = render(<KonvaImage onSurfaceChange={onSurfaceChange} src="example.png" />);
+
+    expect(onSurfaceChange.mock.lastCall[0].flipHorizontal).toBe(false);
+    expect(mockGetCachedSceneCanvas).not.toHaveBeenCalled();
+
+    const filters = [mockKonvaFilters.Invert];
+
+    rerender(<KonvaImage filters={filters} onSurfaceChange={onSurfaceChange} src="example.png" />);
+    expect(onSurfaceChange).toHaveBeenCalledTimes(2);
+    expect(onSurfaceChange.mock.lastCall[0].read()).toBe(source);
+    expect(mockCache).toHaveBeenCalledTimes(1);
+
+    rerender(<KonvaImage filters={filters} horizontalFlip onSurfaceChange={onSurfaceChange} src="example.png" />);
+    expect(onSurfaceChange).toHaveBeenCalledTimes(3);
+    expect(onSurfaceChange.mock.lastCall[0].flipHorizontal).toBe(true);
+    expect(mockCache).toHaveBeenCalledTimes(2);
+  });
+
+  it('withholds simulation while the loaded image has no cache', () => {
+    const onSurfaceChange = jest.fn();
+
+    mockIsCached.mockReturnValue(false);
+    render(<KonvaImage onSurfaceChange={onSurfaceChange} src="example.png" />);
+
+    expect(onSurfaceChange).not.toHaveBeenCalled();
+  });
+
   it('should set fill to white', () => {
     const { getByText } = render(<KonvaImage src="test.png" />);
 

@@ -1,8 +1,12 @@
 @use '@core/app/components/Generators/generator' as generator;
+@use '@core/styles/tokens';
 @use '@core/styles/variables' as variables;
 
 .container {
   @include generator.preview;
+  // The template generator keeps a light artboard in either appearance.
+  @include tokens.light-role-defaults(divider, surface-raised, surface-hover, text, text-secondary, focus, danger);
+
   container-type: inline-size;
 
   &[data-stamp-preview='3d'] {
@@ -89,9 +93,9 @@
   margin: 12px;
   padding: 4px;
   max-width: calc(100% - 24px);
-  border: 1px solid variables.$panelBorderColor;
+  border: 1px solid tokens.role(divider);
   border-radius: 12px;
-  background: white;
+  background: tokens.role(surface-raised);
   box-shadow: 0 4px 12px rgba(variables.$primary-gray, 0.08);
 
   @container (width < 480px) {
@@ -115,7 +119,7 @@
     font-size: 13px;
     font-weight: 500;
     line-height: 16px;
-    color: variables.$tertiary-gray;
+    color: tokens.role(text-secondary);
     overflow-wrap: anywhere;
 
     span {
@@ -123,17 +127,23 @@
       font-size: 16px;
     }
 
-    &:hover {
-      background: variables.$backgroundColor;
+    &:disabled {
+      color: tokens.role(text-disabled);
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    &:hover:where(:not(:disabled)) {
+      background: tokens.role(surface-hover);
     }
 
     &[aria-pressed='true'] {
-      color: white;
-      background: variables.$primary-gray;
+      color: tokens.role(surface-raised);
+      background: tokens.role(text);
     }
 
     &:focus-visible {
-      outline: 2px solid variables.$focus-edge-color;
+      outline: 2px solid tokens.role(focus);
     }
 
     @container (width < 480px) {
@@ -169,7 +179,7 @@
   }
 
   &:focus-visible {
-    outline: 2px solid variables.$focus-edge-color;
+    outline: 2px solid tokens.role(focus);
     outline-offset: -4px;
   }
 }
@@ -200,18 +210,18 @@
   padding-inline: 8px;
   text-align: center;
   font-size: 12px;
-  color: variables.$tertiary-gray;
+  color: tokens.role(text-secondary);
 }
 
 .photo:not([hidden]) {
   gap: 8px;
   overflow: auto;
-  border-inline-start: 1px solid variables.$panelBorderColor;
+  border-inline-start: 1px solid tokens.role(divider);
 
   @container (width < 500px) {
     min-height: 240px;
     border-inline-start: 0;
-    border-top: 1px solid variables.$panelBorderColor;
+    border-top: 1px solid tokens.role(divider);
   }
 
   &:has(.placeholder) {
@@ -235,7 +245,7 @@
   max-width: 280px;
   padding: 8px 16px;
   font-size: 13px;
-  color: variables.$tertiary-gray;
+  color: tokens.role(text-secondary);
   text-align: center;
 
   span {
@@ -253,7 +263,7 @@
 .error {
   font-size: 12px;
   text-align: center;
-  color: variables.$status-critical;
+  color: tokens.role(danger);
 }
 
 @media (max-width: 600px) {

@@ -19,15 +19,15 @@ jest.mock('@core/app/components/Generators/GeneratorDialog', () => ({
     </div>
   ),
 }));
-jest.mock('./stampPreview/model', () => ({
-  ...jest.requireActual('./stampPreview/model'),
+jest.mock('@core/app/components/common/StampPreview/model', () => ({
+  ...jest.requireActual('@core/app/components/common/StampPreview/model'),
   renderModel: (...args: unknown[]) => mockDraw(...args),
 }));
 
 import useStampStore from '../useStampStore';
 
 import Preview from './Preview';
-import { initialView } from './stampPreview/model';
+import { initialView } from '@core/app/components/common/StampPreview/model';
 
 const labels = i18n.lang.support.stamp;
 const choose = (name: string) => fireEvent.click(screen.getByRole('button', { name }));

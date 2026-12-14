@@ -5,15 +5,24 @@ import type { Filter } from 'konva/lib/Node';
 import { Image } from 'react-konva';
 import useImage from 'use-image';
 
+import type { BitmapFace } from './bitmap';
+
 interface Props {
   filters?: Filter[];
   horizontalFlip?: boolean;
+  onSurfaceChange?: (face: BitmapFace) => void;
   src: string;
 }
 
 export type KonvaImageRef = Konva.Image & { useImageStatus: 'failed' | 'loaded' | 'loading' };
 
-const KonvaImage = ({ filters, horizontalFlip = false, ref, src }: Props & { ref?: React.Ref<KonvaImageRef> }) => {
+const KonvaImage = ({
+  filters,
+  horizontalFlip = false,
+  onSurfaceChange,
+  ref,
+  src,
+}: Props & { ref?: React.Ref<KonvaImageRef> }) => {
   const [image, useImageStatus] = useImage(src, 'anonymous');
   const imageRef = useRef<Konva.Image>(null);
 
@@ -40,6 +49,17 @@ const KonvaImage = ({ filters, horizontalFlip = false, ref, src }: Props & { ref
     }
     // force redraw when image or transformations change
   }, [image, horizontalFlip]);
+
+  useEffect(() => {
+    const node = imageRef.current;
+
+    if (!image || !node?.isCached()) return;
+
+    onSurfaceChange?.({
+      flipHorizontal: horizontalFlip,
+      read: () => node._getCachedSceneCanvas()._canvas,
+    });
+  }, [filters, horizontalFlip, image, onSurfaceChange]);
 
   return <Image fill={'white'} filters={filters} image={image} ref={imageRef} />;
 };

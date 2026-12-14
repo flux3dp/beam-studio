@@ -6,7 +6,9 @@ import type Konva from 'konva';
 import { Layer, Stage } from 'react-konva';
 
 import progressCaller from '@core/app/actions/progress-caller';
+import Modes, { type Mode } from '@core/app/components/common/StampPreview/Modes';
 import { redoShortcut } from '@core/app/constants/menuItems';
+import { useStorageStore } from '@core/app/stores/storageStore';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
 import useKonvaCanvas from '@core/helpers/hooks/konva/useKonvaCanvas';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
@@ -15,12 +17,15 @@ import handleFinish from '@core/helpers/image-edit-panel/handle-finish';
 import { preprocessByUrl } from '@core/helpers/image-edit-panel/preprocess';
 import { reportImageEditError, useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTask';
 import shortcuts from '@core/helpers/shortcuts';
+import units from '@core/helpers/units';
 import useI18n from '@core/helpers/useI18n';
 
+import { type BitmapFace, physicalSize } from './components/bitmap';
 import type { KonvaImageRef } from './components/KonvaImage';
 import KonvaImage from './components/KonvaImage';
 import Sider from './components/Sider';
 import TopBar from './components/TopBar';
+import Views from './components/Views';
 import styles from './index.module.scss';
 import { useStampMakerPanelStore } from './store';
 
@@ -36,6 +41,7 @@ function UnmemorizedStampMakerPanel({ image, onClose, src }: Props): React.JSX.E
   const {
     beambox: { photo_edit_panel: langPhoto },
     stamp_maker_panel: lang,
+    support: { image_stamp, stamp },
   } = useI18n();
   const { filters, horizontalFlip, lastBevelRadiusFilter, redo, resetState, undo } = useStampMakerPanelStore();
   const { isShading, threshold } = useMemo(
@@ -47,6 +53,18 @@ function UnmemorizedStampMakerPanel({ image, onClose, src }: Props): React.JSX.E
   );
   const [imageSize, setImageSize] = useState({ height: 0, width: 0 });
   const [displayImage, setDisplayImage] = useState('');
+  const [mode, setMode] = useState<Mode>('design');
+  const [face, setFace] = useState<BitmapFace | null>(null);
+  const isInch = useStorageStore((state) => state.isInch);
+  const mm = useMemo(() => physicalSize(image), [image]);
+  const bitmap = useMemo(
+    () => (face && mm && imageSize.width > 0 && imageSize.height > 0 ? { face, mm, pixels: imageSize } : null),
+    [face, imageSize, mm],
+  );
+  const editing = mode === 'design';
+  const format = (value: number) => (isInch ? units.convertUnit(value, 'inch', 'mm', 2) : value.toFixed(1));
+  const size = mm ? `${format(mm.width)} × ${format(mm.height)}\u00A0${isInch ? 'in' : 'mm'}` : '';
+  const heading = { '3d': stamp.model, design: undefined, imprint: stamp.ink, photo: stamp.photo }[mode];
   const { run } = useImageEditTask(image, src);
   // only for display percentage, not for calculation
   const [zoomScale, setZoomScale] = useState(1);
@@ -184,14 +202,17 @@ function UnmemorizedStampMakerPanel({ image, onClose, src }: Props): React.JSX.E
       shortcuts.on(['Escape'], onClose, { isBlocking: true }),
       shortcuts.on(['Fnkey+z'], undo, { isBlocking: true }),
       shortcuts.on(redoShortcut, redo, { isBlocking: true }),
-      shortcuts.on(['Fnkey-+', 'Fnkey-='], () => handleZoomByScale(1.2), { isBlocking: true, splitKey: '-' }),
-      shortcuts.on(['Fnkey+-'], () => handleZoomByScale(0.8), { isBlocking: true }),
+      shortcuts.on(['Fnkey-+', 'Fnkey-='], () => editing && handleZoomByScale(1.2), {
+        isBlocking: true,
+        splitKey: '-',
+      }),
+      shortcuts.on(['Fnkey+-'], () => editing && handleZoomByScale(0.8), { isBlocking: true }),
     ];
 
     return () => {
       subscribedShortcuts.forEach((unsubscribe) => unsubscribe());
     };
-  }, [undo, redo, handleZoomByScale, onClose]);
+  }, [editing, undo, redo, handleZoomByScale, onClose]);
 
   return (
     <FullWindowPanel
@@ -201,15 +222,30 @@ function UnmemorizedStampMakerPanel({ image, onClose, src }: Props): React.JSX.E
         <>
           <Sider handleComplete={handleComplete} onClose={onClose} />
           <Flex className={styles['w-100']} vertical>
-            <TopBar handleReset={handleResetZoom} handleZoomByScale={handleZoomByScale} zoomScale={zoomScale} />
-            <div className={styles['outer-container']}>
-              <div className={styles.container} ref={divRef}>
-                <Stage draggable={isDragging} onWheel={handleWheel} pixelRatio={1} ref={stageRef}>
-                  <Layer pixelRatio={1} ref={layerRef}>
-                    <KonvaImage filters={filters} horizontalFlip={horizontalFlip} ref={imageRef} src={displayImage} />
-                  </Layer>
-                </Stage>
+            <TopBar
+              handleReset={handleResetZoom}
+              handleZoomByScale={handleZoomByScale}
+              preview={heading ? { heading, size: mode === 'photo' ? '' : size } : undefined}
+              zoomScale={zoomScale}
+            />
+            <div className={styles['outer-container']} data-image-stamp-preview={editing ? 'edit' : mode}>
+              <div className={styles.viewport}>
+                <div aria-hidden={!editing} className={styles.container} ref={divRef}>
+                  <Stage draggable={isDragging} onWheel={handleWheel} pixelRatio={1} ref={stageRef}>
+                    <Layer pixelRatio={1} ref={layerRef}>
+                      <KonvaImage
+                        filters={filters}
+                        horizontalFlip={horizontalFlip}
+                        onSurfaceChange={setFace}
+                        ref={imageRef}
+                        src={displayImage}
+                      />
+                    </Layer>
+                  </Stage>
+                </div>
+                <Views bitmap={bitmap} mode={mode} src={src} />
               </div>
+              <Modes disabled={!bitmap} editLabel={image_stamp.edit} mode={mode} onChange={setMode} />
             </div>
           </Flex>
         </>

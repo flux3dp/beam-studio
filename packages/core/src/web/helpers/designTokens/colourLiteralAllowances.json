@@ -167,6 +167,11 @@
     },
     {
       "category": "document",
+      "prefix": "packages/core/src/web/app/components/common/StampPreview/",
+      "reason": "Stamp die, paper and ink preview materials"
+    },
+    {
+      "category": "document",
       "prefix": "packages/core/src/web/app/components/dialogs/StampGenerator/",
       "reason": "Stamp templates and their colour roles"
     },
@@ -425,7 +430,6 @@
     "packages/core/src/web/app/components/ObjectList/ObjectList.module.scss": 8,
     "packages/core/src/web/app/components/ObjectList/projection.ts": 1,
     "packages/core/src/web/app/components/ProjectTemplates/ProjectTemplates.module.scss": 11,
-    "packages/core/src/web/app/components/StampMakerPanel/index.module.scss": 4,
     "packages/core/src/web/app/components/TabPanel/TopBar/index.module.scss": 1,
     "packages/core/src/web/app/components/TabPanel/index.module.scss": 3,
     "packages/core/src/web/app/components/TabPanel/utils/drawPerpendicularLineOnPath.ts": 1,
@@ -503,6 +507,9 @@
     "packages/core/src/web/app/components/boxgen/BoxCanvas.tsx": 1,
     "packages/core/src/web/app/components/boxgen/ExportButton.tsx": 1,
     "packages/core/src/web/app/components/browserCopies/BrowserCopies.module.scss": 6,
+    "packages/core/src/web/app/components/common/StampPreview/StampPreview.module.scss": 1,
+    "packages/core/src/web/app/components/common/StampPreview/model.ts": 1,
+    "packages/core/src/web/app/components/common/StampPreview/surface.ts": 4,
     "packages/core/src/web/app/components/common/ThemedButton.module.scss": 1,
     "packages/core/src/web/app/components/common/ThemedButton.tsx": 20,
     "packages/core/src/web/app/components/common/ZoomBlock.module.scss": 8,
@@ -588,10 +595,7 @@
     "packages/core/src/web/app/components/dialogs/RecipeGenerator/exportToCanvas.ts": 2,
     "packages/core/src/web/app/components/dialogs/SocialMediaModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/StampGenerator/components/OptionsPanel.module.scss": 1,
-    "packages/core/src/web/app/components/dialogs/StampGenerator/components/Preview.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/StampGenerator/components/TemplatePicker.module.scss": 1,
-    "packages/core/src/web/app/components/dialogs/StampGenerator/components/stampPreview/model.ts": 1,
-    "packages/core/src/web/app/components/dialogs/StampGenerator/components/stampPreview/surface.ts": 4,
     "packages/core/src/web/app/components/dialogs/StampGenerator/constants.ts": 7,
     "packages/core/src/web/app/components/dialogs/StampGenerator/exportToCanvas.ts": 1,
     "packages/core/src/web/app/components/dialogs/StampGenerator/templates/catalog.ts": 1,

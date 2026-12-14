@@ -1,6 +1,8 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { fireEvent, render } from '@testing-library/react';
+
+import i18n from '@core/helpers/i18n';
 
 const mockUseStampMakerPanelStore = jest.fn();
 const mockRedo = jest.fn();
@@ -50,6 +52,26 @@ describe('test StampMakerPanel TopBar wrapper', () => {
 
       return selector ? selector(state) : state;
     });
+  });
+
+  it('keeps undo and redo available beside the face size when editor zoom is hidden', () => {
+    const preview = { heading: i18n.lang.support.stamp.model, size: '28.0 × 12.0 mm' };
+    const { getByRole, getByText, queryByTestId } = render(
+      <TopBar
+        handleReset={mockHandleReset}
+        handleZoomByScale={mockHandleZoomByScale}
+        preview={preview}
+        zoomScale={1.5}
+      />,
+    );
+
+    expect(getByText(preview.heading)).toBeVisible();
+    expect(getByText(preview.size)).toBeVisible();
+    expect(queryByTestId('zoomable-topbar')).not.toBeInTheDocument();
+    fireEvent.click(getByRole('button', { name: i18n.lang.global.editing.undo }));
+    fireEvent.click(getByRole('button', { name: i18n.lang.global.editing.redo }));
+    expect(mockUndo).toHaveBeenCalledTimes(1);
+    expect(mockRedo).toHaveBeenCalledTimes(1);
   });
 
   it('should render ZoomableTopBar with correct props', () => {

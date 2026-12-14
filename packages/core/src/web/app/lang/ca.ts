@@ -4772,6 +4772,11 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       received: 'S’ha rebut una imatge que es pot llegir',
       test: 'Comprova la connexió de la càmera',
     },
+    image_stamp: {
+      compare: 'Tria una foto de la prova d’estampació per comparar-la amb l’original. Només es farà servir en aquesta vista prèvia.',
+      edit: 'Edita',
+      original: 'Imatge original',
+    },
     import_colors: {
       description: 'Quan separes un SVG per color, les capes noves fan servir aquests paràmetres. Les capes existents amb el mateix nom conserven els seus.',
       empty: 'Encara no hi ha colors configurats. Prem Edita per configurar-los.',

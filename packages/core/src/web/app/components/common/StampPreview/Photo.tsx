@@ -6,11 +6,11 @@ import { Button } from 'antd';
 import { PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
 import useI18n from '@core/helpers/useI18n';
 
-import styles from '../Preview.module.scss';
+import styles from './StampPreview.module.scss';
 
 const types = ['image/jpeg', 'image/png', 'image/webp'];
 
-export default function Photo({ active }: { active: boolean }) {
+export default function Photo({ active, hint }: { active: boolean; hint?: string }) {
   const { stamp } = useI18n().support;
   const input = useRef<HTMLInputElement>(null);
   const photo = useRef<HTMLCanvasElement>(null);
@@ -62,8 +62,8 @@ export default function Photo({ active }: { active: boolean }) {
         <canvas aria-label={stamp.reference} className={styles.reference} hidden={!ready} ref={photo} role="img" />
         {!ready && (
           <div className={styles.placeholder}>
-            <CameraOutlined />
-            {stamp.compare}
+            <CameraOutlined aria-hidden />
+            {hint ?? stamp.compare}
           </div>
         )}
       </div>
@@ -86,7 +86,12 @@ export default function Photo({ active }: { active: boolean }) {
           ref={input}
           type="file"
         />
-        <Button icon={<PictureOutlined />} loading={!!file} onClick={() => input.current?.click()}>
+        <Button
+          aria-label={stamp.choose}
+          icon={<PictureOutlined aria-hidden />}
+          loading={!!file}
+          onClick={() => input.current?.click()}
+        >
           {stamp.choose}
         </Button>
         {ready && (

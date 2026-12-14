@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Leesbaar beeld ontvangen',
       test: 'Cameraverbinding controleren',
     },
+    image_stamp: {
+      compare: 'Kies een foto van de proefafdruk om te vergelijken met het origineel. De foto wordt alleen voor dit voorbeeld gebruikt.',
+      edit: 'Bewerken',
+      original: 'Originele afbeelding',
+    },
     import_colors: {
       description: 'Als je een SVG op kleur importeert, krijgen nieuwe lagen deze waarden. Bestaande lagen met dezelfde naam behouden hun instellingen.',
       empty: 'Er zijn nog geen kleuren ingesteld. Kies Bewerken om ze in te stellen.',

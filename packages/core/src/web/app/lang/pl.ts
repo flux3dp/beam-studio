@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Odebrano czytelny obraz',
       test: 'Sprawdź połączenie z kamerą',
     },
+    image_stamp: {
+      compare: 'Wybierz zdjęcie próbnego odbicia i porównaj je z oryginałem. Zdjęcie jest używane tylko w tym podglądzie.',
+      edit: 'Edytuj',
+      original: 'Oryginalny obraz',
+    },
     import_colors: {
       description: 'Przy imporcie SVG według kolorów nowe warstwy otrzymują te wartości. Istniejące warstwy o tej samej nazwie zachowują ustawienia.',
       empty: 'Nie ustawiono jeszcze kolorów. Wybierz Edytuj, aby je skonfigurować.',

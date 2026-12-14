@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: '읽을 수 있는 이미지를 받았습니다',
       test: '카메라 연결 확인',
     },
+    image_stamp: {
+      compare: '시험 인쇄 사진을 선택해 원본과 비교하세요. 사진은 이번 미리보기에만 사용됩니다.',
+      edit: '편집',
+      original: '원본 이미지',
+    },
     import_colors: {
       description: '색상별로 SVG를 가져오면 새 레이어에 이 값이 적용됩니다. 이름이 같은 기존 레이어는 원래 설정을 유지합니다.',
       empty: '설정된 색상이 없습니다. 편집을 눌러 설정하세요.',

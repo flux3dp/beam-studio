@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Luettava kuva vastaanotettu',
       test: 'Tarkista kameran yhteys',
     },
+    image_stamp: {
+      compare: 'Vertaa koeleimauksen kuvaa alkuperäiseen. Kuvaa käytetään vain tässä esikatselussa.',
+      edit: 'Muokkaa',
+      original: 'Alkuperäinen kuva',
+    },
     import_colors: {
       description: 'Kun tuot SVG-tiedoston väreittäin, uudet tasot saavat nämä arvot. Aiemmat samannimiset tasot säilyttävät asetuksensa.',
       empty: 'Värejä ei ole vielä määritetty. Määritä ne valitsemalla Muokkaa.',

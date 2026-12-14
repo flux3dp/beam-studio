@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: '已收到可读取的图像',
       test: '检查相机连接',
     },
+    image_stamp: {
+      compare: '选择本地试印照片与原图对比。照片仅用于本次预览。',
+      edit: '编辑',
+      original: '原始图片',
+    },
     import_colors: {
       description: '按颜色导入 SVG 时，新建图层会套用对应参数。已有的同名图层保留原设置。',
       empty: '尚未设置颜色参数。点击「编辑」开始设置。',

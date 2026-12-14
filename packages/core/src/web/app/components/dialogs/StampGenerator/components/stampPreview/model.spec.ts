@@ -1,8 +1,10 @@
 import paper from 'paper';
 
+import { initialView, project, renderModel } from '@core/app/components/common/StampPreview/model';
+
 import type { StampShape } from '../../types';
 
-import { buildModel, initialView, project, renderModel } from './model';
+import { buildModel } from './model';
 import { dimensions, paintSurface } from './surface';
 
 const makeStamp = () => {

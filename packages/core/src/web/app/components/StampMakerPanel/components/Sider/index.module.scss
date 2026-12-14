@@ -1,3 +1,5 @@
+@use '@core/styles/tokens';
+
 .sider {
   width: 356px;
   min-width: 356px;
@@ -9,4 +11,21 @@
 
 .h-100 {
   height: 100%;
+}
+
+:global(html[data-appearance='dark']) .sider {
+  background: tokens.role(surface-raised);
+  color: tokens.role(text);
+
+  &,
+  .divider {
+    border-color: tokens.role(divider);
+  }
+
+  .icon,
+  .back,
+  .back:enabled:hover,
+  .back:enabled:active {
+    color: tokens.role(text);
+  }
 }

@@ -2,28 +2,23 @@ import React, { useLayoutEffect, useRef } from 'react';
 
 import useI18n from '@core/helpers/useI18n';
 
-import styles from '../Preview.module.scss';
+import styles from './StampPreview.module.scss';
+import { addInkGrain } from './surface';
 
-import { addInkGrain, paintSurface } from './surface';
-import useStampSurface from './useStampSurface';
-
-export default function Impression() {
-  const { flipHorizontal, shape, sizeRatio } = useStampSurface();
+export default function Impression({ paint }: { paint: (canvas: HTMLCanvasElement) => void }) {
   const { stamp } = useI18n().support;
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useLayoutEffect(() => {
-    if (!shape) return;
-
     const target = canvas.current!;
 
-    paintSurface(target, { flipHorizontal, shape, sizeRatio }, 'paper');
+    paint(target);
     addInkGrain(target);
 
     return () => {
       target.width = 0;
     };
-  }, [flipHorizontal, shape, sizeRatio]);
+  }, [paint]);
 
   return (
     <div className={styles.stage}>

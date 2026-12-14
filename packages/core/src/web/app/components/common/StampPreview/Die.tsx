@@ -5,10 +5,8 @@ import { Button } from 'antd';
 
 import useI18n from '@core/helpers/useI18n';
 
-import styles from '../Preview.module.scss';
-
-import { buildModel, initialView, renderModel } from './model';
-import useStampSurface from './useStampSurface';
+import { initialView, type Model, renderModel } from './model';
+import styles from './StampPreview.module.scss';
 
 const limit = (angle: number) => Math.min(1.24, Math.max(-1.24, angle));
 const arrows: Record<string, [number, number]> = {
@@ -18,8 +16,7 @@ const arrows: Record<string, [number, number]> = {
   ArrowUp: [0, -0.12],
 };
 
-export default function Die() {
-  const { flipHorizontal, shape, sizeRatio } = useStampSurface();
+export default function Die({ createModel }: { createModel: () => Model | null }) {
   const {
     global,
     support: { stamp },
@@ -30,13 +27,14 @@ export default function Die() {
   const redraw = useRef<() => void>(null);
 
   useLayoutEffect(() => {
-    if (!shape) return;
+    const model = createModel();
+
+    if (!model) return;
 
     const canvas = canvasRef.current!;
-    const model = buildModel({ flipHorizontal, shape, sizeRatio });
     let frame: number | undefined;
 
-    function draw() {
+    const draw = () => {
       frame = undefined;
 
       const { clientHeight, clientWidth } = canvas;
@@ -53,7 +51,7 @@ export default function Die() {
       }
 
       renderModel(canvas, model, view.current);
-    }
+    };
 
     const schedule = () => {
       frame ??= requestAnimationFrame(draw);
@@ -72,7 +70,7 @@ export default function Die() {
       model.surface.width = 0;
       redraw.current = null;
     };
-  }, [flipHorizontal, shape, sizeRatio]);
+  }, [createModel]);
 
   const rotate = (dx: number, dy: number) => {
     view.current = { pitch: limit(view.current.pitch - dy), yaw: limit(view.current.yaw + dx) };

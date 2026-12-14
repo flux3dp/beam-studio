@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Đã nhận được ảnh có thể đọc được',
       test: 'Kiểm tra kết nối camera',
     },
+    image_stamp: {
+      compare: 'Chọn ảnh chụp dấu in thử để so sánh với ảnh gốc. Ảnh chỉ được dùng trong lần xem trước này.',
+      edit: 'Chỉnh sửa',
+      original: 'Ảnh gốc',
+    },
     import_colors: {
       description: 'Khi nhập SVG theo màu, các lớp mới sẽ dùng các giá trị này. Các lớp hiện có cùng tên vẫn giữ nguyên cài đặt.',
       empty: 'Chưa thiết lập màu. Chọn Chỉnh sửa để thiết lập.',

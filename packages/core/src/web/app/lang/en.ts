@@ -4825,6 +4825,11 @@ Machines > ‘Promark Name’ > Promark Settings`,
       received: 'Received a readable image',
       test: 'Check the camera connection',
     },
+    image_stamp: {
+      compare: 'Choose a photo of your test print to compare with the original. It stays in this preview.',
+      edit: 'Edit',
+      original: 'Original image',
+    },
     import_colors: {
       description: 'When you import an SVG by color, new layers use these values. Existing layers with the same name keep their settings.',
       empty: 'No colors configured yet. Choose Edit to set them up.',

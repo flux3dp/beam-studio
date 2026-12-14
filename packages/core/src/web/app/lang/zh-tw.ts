@@ -4825,6 +4825,11 @@ const lang: ILang = {
       received: '已收到可讀取的影像',
       test: '檢查相機連線',
     },
+    image_stamp: {
+      compare: '選擇本機的試印照片，與原圖對照。照片只用於本次預覽。',
+      edit: '編輯',
+      original: '原始圖片',
+    },
     import_colors: {
       description: 'SVG「依顏色分層」時只套用到新圖層。既有同名圖層保留原設定。',
       empty: '還沒設定顏色參數。按「編輯」開始設定。',

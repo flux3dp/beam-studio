@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Lesbares Bild empfangen',
       test: 'Kameraverbindung prüfen',
     },
+    image_stamp: {
+      compare: 'Vergleiche ein Foto des Probeabdrucks mit dem Original. Das Foto bleibt in dieser Vorschau.',
+      edit: 'Bearbeiten',
+      original: 'Originalbild',
+    },
     import_colors: {
       description: 'Beim Aufteilen einer SVG nach Farbe erhalten neue Ebenen diese Werte. Vorhandene Ebenen mit demselben Namen behalten ihre Einstellungen.',
       empty: 'Noch keine Farben eingerichtet. Wähle „Bearbeiten“, um sie festzulegen.',

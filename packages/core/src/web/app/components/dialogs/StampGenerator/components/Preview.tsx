@@ -1,10 +1,13 @@
-import React, { memo, useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
 
-import { CameraOutlined, CodeSandboxOutlined, EditOutlined } from '@ant-design/icons';
 import { Spin } from 'antd';
 
+import Die from '@core/app/components/common/StampPreview/Die';
+import Impression from '@core/app/components/common/StampPreview/Impression';
+import Modes, { type Mode } from '@core/app/components/common/StampPreview/Modes';
+import Photo from '@core/app/components/common/StampPreview/Photo';
+import styles from '@core/app/components/common/StampPreview/StampPreview.module.scss';
 import { PreviewHeading } from '@core/app/components/Generators/GeneratorDialog';
-import StampIcon from '@core/app/icons/action-panel/stamp.svg';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import units from '@core/helpers/units';
 import useI18n from '@core/helpers/useI18n';
@@ -12,14 +15,9 @@ import useI18n from '@core/helpers/useI18n';
 import { PREVIEW_COLORS } from '../constants';
 import useStampStore from '../useStampStore';
 
-import styles from './Preview.module.scss';
-import Die from './stampPreview/Die';
-import Impression from './stampPreview/Impression';
-import Photo from './stampPreview/Photo';
-import { dimensions } from './stampPreview/surface';
+import { buildModel } from './stampPreview/model';
+import { dimensions, paintSurface } from './stampPreview/surface';
 import useStampSurface from './stampPreview/useStampSurface';
-
-type Mode = '3d' | 'design' | 'imprint' | 'photo';
 
 const Preview = (): React.JSX.Element => {
   const previewSvg = useStampStore((s) => s.previewSvg);
@@ -27,6 +25,17 @@ const Preview = (): React.JSX.Element => {
   const { flipHorizontal, shape, sizeRatio } = useStampSurface();
   const containerRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>('design');
+
+  const createModel = useCallback(
+    () => shape && buildModel({ flipHorizontal, shape, sizeRatio }),
+    [flipHorizontal, shape, sizeRatio],
+  );
+  const paint = useCallback(
+    (canvas: HTMLCanvasElement) => {
+      if (shape) paintSurface(canvas, { flipHorizontal, shape, sizeRatio }, 'paper');
+    },
+    [flipHorizontal, shape, sizeRatio],
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -45,7 +54,6 @@ const Preview = (): React.JSX.Element => {
   }, [previewSvg, mode]);
 
   const {
-    global,
     stamp_generator: t,
     support: { stamp },
   } = useI18n();
@@ -53,12 +61,6 @@ const Preview = (): React.JSX.Element => {
   const format = (mm: number) => (isInch ? units.convertUnit(mm, 'inch', 'mm', 2) : mm.toFixed(1));
   const size = shape && dimensions(shape, sizeRatio);
   const headings = { '3d': stamp.model, design: undefined, imprint: stamp.ink, photo: undefined };
-  const modes = [
-    { icon: <EditOutlined />, id: 'design', label: stamp.design },
-    { icon: <CodeSandboxOutlined />, id: '3d', label: '3D' },
-    { icon: <CameraOutlined />, id: 'photo', label: stamp.photo },
-    { icon: <StampIcon />, id: 'imprint', label: stamp.imprint },
-  ] as const;
 
   return (
     <div className={styles.container} data-stamp-preview={mode}>
@@ -81,8 +83,8 @@ const Preview = (): React.JSX.Element => {
               {flipHorizontal && <div className={styles['legend-entry']}>↔ {t.legend.mirrored}</div>}
             </div>
           )}
-          {mode === '3d' && shape && <Die />}
-          {mode === 'imprint' && shape && <Impression />}
+          {mode === '3d' && shape && <Die createModel={createModel} />}
+          {mode === 'imprint' && shape && <Impression paint={paint} />}
           {isPending && (
             <div className={styles.loading}>
               <Spin />
@@ -91,14 +93,7 @@ const Preview = (): React.JSX.Element => {
         </div>
         <Photo active={mode === 'photo'} />
       </div>
-      <div aria-label={global.preview} className={styles.modes} role="group">
-        {modes.map(({ icon, id, label }) => (
-          <button aria-pressed={id === mode} data-mode={id} key={id} onClick={() => setMode(id)} type="button">
-            <span aria-hidden>{icon}</span>
-            {label}
-          </button>
-        ))}
-      </div>
+      <Modes mode={mode} onChange={setMode} />
     </div>
   );
 };

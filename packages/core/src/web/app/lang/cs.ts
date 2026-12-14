@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Přijat čitelný snímek',
       test: 'Zkontrolujte připojení kamery',
     },
+    image_stamp: {
+      compare: 'Porovnejte fotku zkušebního otisku s originálem. Fotka se použije jen v tomto náhledu.',
+      edit: 'Upravit',
+      original: 'Původní obrázek',
+    },
     import_colors: {
       description: 'Při rozdělení SVG podle barev se tyto hodnoty použijí pro nové vrstvy. Stávající vrstvy stejného názvu si své nastavení ponechají.',
       empty: 'Barvy zatím nejsou nastavené. Nastavíte je tlačítkem Upravit.',

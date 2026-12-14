@@ -4499,6 +4499,11 @@ export interface ILang {
       received: string;
       test: string;
     };
+    image_stamp: {
+      compare: string;
+      edit: string;
+      original: string;
+    };
     import_colors: {
       description: string;
       empty: string;

@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Imej yang boleh dibaca telah diterima',
       test: 'Semak sambungan kamera',
     },
+    image_stamp: {
+      compare: 'Pilih foto cetakan ujian untuk dibandingkan dengan imej asal. Foto hanya digunakan dalam pratonton ini.',
+      edit: 'Edit',
+      original: 'Imej asal',
+    },
     import_colors: {
       description: 'Apabila SVG diimport mengikut warna, lapisan baharu menggunakan nilai ini. Lapisan sedia ada dengan nama yang sama mengekalkan tetapannya.',
       empty: 'Belum ada warna ditetapkan. Pilih Edit untuk menetapkannya.',

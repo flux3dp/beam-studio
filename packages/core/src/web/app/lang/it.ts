@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Immagine leggibile ricevuta',
       test: 'Verifica la connessione della fotocamera',
     },
+    image_stamp: {
+      compare: 'Confronta una foto della prova di stampa con l’originale. La foto viene usata solo in questa anteprima.',
+      edit: 'Modifica',
+      original: 'Immagine originale',
+    },
     import_colors: {
       description: 'Quando importi un SVG per colore, i nuovi livelli usano questi valori. I livelli esistenti con lo stesso nome mantengono le loro impostazioni.',
       empty: 'Nessun colore configurato. Seleziona Modifica per configurare i colori.',

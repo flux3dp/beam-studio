@@ -1,5 +1,7 @@
 import React from 'react';
-import { render } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+
+import i18n from '@core/helpers/i18n';
 
 const mockOpenNonstopProgress = jest.fn();
 const mockPopById = jest.fn();
@@ -13,6 +15,8 @@ const mockUseStampMakerPanelStore = jest.fn();
 const mockResetState = jest.fn();
 const mockUndo = jest.fn();
 const mockRedo = jest.fn();
+const mockRead = jest.fn(() => document.createElement('canvas'));
+const mockToDataURL = jest.fn(() => 'data:image/png;base64,test');
 
 jest.mock('@core/app/actions/progress-caller', () => ({
   openNonstopProgress: mockOpenNonstopProgress,
@@ -51,16 +55,19 @@ jest.mock('./components/TopBar', () => ({ handleReset, handleZoomByScale, zoomSc
   <div data-testid="topbar">
     <button onClick={handleReset}>Reset</button>
     <button onClick={() => handleZoomByScale(1.2)}>Zoom In</button>
-    <span>Zoom: {zoomScale}</span>
+    <span>{`Zoom: ${zoomScale}`}</span>
   </div>
 ));
 
 jest.mock('./components/KonvaImage', () => {
-  const { forwardRef, useImperativeHandle } = jest.requireActual('react');
+  const { forwardRef, useEffect, useImperativeHandle } = jest.requireActual('react');
 
   return {
     __esModule: true,
-    default: forwardRef(({ filters, horizontalFlip, src }: any, ref: any) => {
+    default: forwardRef(({ filters, horizontalFlip, onSurfaceChange, src }: any, ref: any) => {
+      useEffect(() => {
+        if (src) onSurfaceChange({ flipHorizontal: horizontalFlip, read: mockRead });
+      }, [filters, horizontalFlip, onSurfaceChange, src]);
       useImperativeHandle(ref, () => ({
         _getCachedSceneCanvas: () => ({
           context: { _context: { getImageData: jest.fn(() => new ImageData(100, 100)) } },
@@ -70,9 +77,9 @@ jest.mock('./components/KonvaImage', () => {
 
       return (
         <div data-testid="konva-image">
-          <span>Filters: {filters?.length || 0}</span>
-          <span>Flip: {horizontalFlip ? 'true' : 'false'}</span>
-          <span>Src: {src}</span>
+          <span>{`Filters: ${filters?.length || 0}`}</span>
+          <span>{`Flip: ${horizontalFlip}`}</span>
+          <span>{`Src: ${src}`.trim()}</span>
         </div>
       );
     }),
@@ -95,7 +102,7 @@ jest.mock('react-konva', () => ({
       </div>
     );
   },
-  Stage: ({ children, ref, ...props }: any) => {
+  Stage: ({ children, pixelRatio, ref, ...props }: any) => {
     const { useEffect } = jest.requireActual('react');
 
     useEffect(() => {
@@ -105,7 +112,7 @@ jest.mock('react-konva', () => ({
           height: jest.fn(),
           position: jest.fn(),
           scale: jest.fn(),
-          toDataURL: jest.fn(() => 'data:image/png;base64,test'),
+          toDataURL: mockToDataURL,
           width: jest.fn(),
         };
 
@@ -118,7 +125,7 @@ jest.mock('react-konva', () => ({
     });
 
     return (
-      <div data-testid="stage" ref={ref} {...props}>
+      <div data-pixel-ratio={pixelRatio} data-testid="stage" ref={ref} {...props}>
         {children}
       </div>
     );
@@ -179,23 +186,7 @@ describe('test StampMakerPanel', () => {
       observe: jest.fn(),
     }));
 
-    // Mock requestAnimationFrame
-    global.requestAnimationFrame = jest.fn((cb) => {
-      cb(0);
-
-      return 0;
-    });
-
-    // Mock setTimeout to prevent initialization from running
     jest.useFakeTimers();
-    jest.spyOn(global, 'setTimeout').mockImplementation((fn, delay) => {
-      // Don't actually run the initialization timeout
-      if (delay === 1000) {
-        return 123 as any;
-      }
-
-      return jest.requireActual('timers').setTimeout(fn, delay);
-    });
 
     // Mock div element dimensions
     Object.defineProperty(HTMLDivElement.prototype, 'clientHeight', { configurable: true, value: 600 });
@@ -203,7 +194,7 @@ describe('test StampMakerPanel', () => {
   });
 
   afterEach(() => {
-    jest.runOnlyPendingTimers();
+    jest.clearAllTimers();
     jest.useRealTimers();
   });
 
@@ -217,6 +208,93 @@ describe('test StampMakerPanel', () => {
 
     expect(container).toMatchSnapshot();
   });
+
+  it('shows the original source beside local photo controls and leaves the editor mounted across modes', async () => {
+    const { image_stamp, stamp } = i18n.lang.support;
+    const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+
+    image.setAttribute('width', '360');
+    image.setAttribute('height', '180');
+
+    const { getByTestId } = render(<StampMakerPanel image={image} onClose={mockOnClose} src="photo.png" />);
+    const stage = getByTestId('stage');
+    const button = (name: string) => screen.getByRole('button', { name });
+
+    expect(button(image_stamp.edit)).toHaveAttribute('aria-pressed', 'true');
+    expect(button('3D')).toBeDisabled();
+    expect(button(stamp.imprint)).toBeDisabled();
+    await act(async () => jest.advanceTimersByTimeAsync(1000));
+
+    fireEvent.click(button(stamp.photo));
+    expect(screen.getByRole('img', { name: image_stamp.original })).toHaveAttribute('src', 'photo.png');
+    expect(button(stamp.choose)).toBeVisible();
+    expect(mockRead).not.toHaveBeenCalled();
+
+    fireEvent.click(button('3D'));
+    expect(screen.getByLabelText(stamp.drag)).toBeVisible();
+    expect(mockRead).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(button(stamp.imprint));
+
+    const ink = screen.getByRole('img', { name: stamp.ink });
+
+    expect(ink).toHaveAttribute('width', '1024');
+    expect(ink).toHaveAttribute('height', '512');
+    expect(mockRead).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(button(image_stamp.edit));
+    expect(getByTestId('stage')).toBe(stage);
+    expect(stage.parentElement).toHaveAttribute('aria-hidden', 'false');
+    expect(ink).toHaveAttribute('width', '0');
+    expect(mockToDataURL).not.toHaveBeenCalled();
+    expect(mockHandleFinish).not.toHaveBeenCalled();
+  });
+
+  it.each(['3d', 'photo', 'imprint'])(
+    'captures only the original-resolution stage when completing from %s',
+    async (mode) => {
+      const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+
+      image.setAttribute('width', '400');
+      image.setAttribute('height', '120');
+      image.setAttribute('origImage', 'example.png');
+      document.body.appendChild(image);
+      mockUseStampMakerPanelStore.mockReturnValue({
+        filters: [jest.fn()],
+        horizontalFlip: true,
+        lastBevelRadiusFilter: jest.fn(),
+        redo: mockRedo,
+        resetState: mockResetState,
+        undo: mockUndo,
+      });
+      mockPreprocessByUrl.mockResolvedValue({ blobUrl: 'blob://test', originalHeight: 99, originalWidth: 301 });
+
+      const { container } = render(<StampMakerPanel image={image} onClose={mockOnClose} src="example.png" />);
+
+      try {
+        await act(async () => jest.advanceTimersByTimeAsync(1000));
+        fireEvent.click(container.querySelector('[data-mode="' + mode + '"]')!);
+        expect(container.querySelector('[data-mode="' + mode + '"]')).toHaveAttribute('aria-pressed', 'true');
+        fireEvent.click(screen.getByText('Complete'));
+        await act(async () => jest.advanceTimersByTimeAsync(100));
+
+        expect(mockToDataURL).toHaveBeenCalledWith({ height: 99, width: 301 });
+        expect(mockCalculateBase64).toHaveBeenLastCalledWith('data:image/png;base64,test', true, 128, true);
+        expect(mockHandleFinish).toHaveBeenCalledWith(
+          image,
+          'data:image/png;base64,test',
+          'data:image/png;base64,processed',
+          {
+            'data-pwm': 1,
+            'data-shading': 'true',
+          },
+        );
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
+      } finally {
+        image.remove();
+      }
+    },
+  );
 
   it('should call resetState on unmount', () => {
     const { unmount } = render(<StampMakerPanel image={mockImage} onClose={mockOnClose} src="test.png" />);

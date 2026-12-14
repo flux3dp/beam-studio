@@ -4772,6 +4772,11 @@ const lang: ILang = {
       received: 'Der er modtaget et læsbart billede',
       test: 'Kontrollér kameraforbindelsen',
     },
+    image_stamp: {
+      compare: 'Vælg et foto af prøveaftrykket for at sammenligne med originalen. Fotoet bruges kun i denne forhåndsvisning.',
+      edit: 'Rediger',
+      original: 'Originalbillede',
+    },
     import_colors: {
       description: 'Ved opdeling af SVG efter farve bruges disse værdier til nye lag. Eksisterende lag med samme navn beholder deres indstillinger.',
       empty: 'Der er endnu ikke angivet farver. Vælg Rediger for at tilføje dem.',
