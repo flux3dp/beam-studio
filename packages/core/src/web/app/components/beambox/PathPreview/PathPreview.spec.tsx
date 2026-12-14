@@ -114,6 +114,7 @@ import { PlayState } from './playState';
 
 // The class's send flow, reached without mounting the WebGL canvas.
 interface Internals {
+  componentWillUnmount: () => void;
   handleStartHere: () => Promise<void>;
   isTaskLoaded: boolean;
   simTimeMax: number;
@@ -176,7 +177,28 @@ describe('PathPreview send to machine', () => {
 
     expect(mockGetDevice).toHaveBeenCalledTimes(1);
     expect(mockUploadFcode).toHaveBeenCalledTimes(1);
-    expect(mockUploadFcode).toHaveBeenCalledWith({ model: 'fbb2', serial: 'S', version: '9.9.9' });
+    expect(mockUploadFcode).toHaveBeenCalledWith(
+      { model: 'fbb2', serial: 'S', version: '9.9.9' },
+      undefined,
+      expect.objectContaining({ aborted: false }),
+    );
+  });
+
+  it('aborts a pending whole-job upload when preview closes', async () => {
+    const preview = createPreview(0);
+
+    mockUploadFcode.mockImplementationOnce(
+      (_device, _autoStart, signal: AbortSignal) =>
+        new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true })),
+    );
+
+    const sending = preview.handleStartHere();
+
+    await waitFor(() => expect(mockUploadFcode).toHaveBeenCalled());
+    preview.componentWillUnmount();
+    await sending;
+    expect(mockUploadFcode.mock.calls[0][2].aborted).toBe(true);
+    expect(isCanvasSwitchLocked()).toBe(false);
   });
 
   it('holds the source canvas until a pending whole-job upload settles', async () => {

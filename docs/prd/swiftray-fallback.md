@@ -38,7 +38,7 @@ Paths below are relative to `packages/core/src/web/`.
 - `export-funcs.ts` → `export/GoButton/exportTask.ts` — preserve warnings, device, variable text and auto-start intent.
 - `export-funcs.ts` → `app/contexts/MonitorContext.tsx` — keep variable and static Promark data separate until both are available.
 - `export-funcs.ts` → `app/components/beambox/SvgEditor/TimeEstimationButton.tsx` — cancellation yields no estimate.
-- `export-funcs.ts` → `app/components/beambox/PathPreview/PathPreview.tsx` — preserve FCode slicing, GCode origin handling and cancellation.
+- `export-funcs.ts` → `app/components/beambox/PathPreview/PathPreview.tsx` — preserve FCode slicing and GCode origin handling. Closing preview cancels both remaining-path and whole-job preparation, including variable text. A pending device selection cannot open the dashboard after cancellation.
 - `export-funcs.ts` → `helpers/device/framing.ts` — derive area from the resulting metadata.
 - `export-funcs.ts` → `app/components/dialogs/camera/ModuleCalibration.tsx` — preserve the dedicated 4C task.
 - `export-funcs.ts` → `app/components/dialogs/PrintAndCut/calibration/scratchTask.ts` — generated scenes retain embedded progress and direct Ghost conversion.
@@ -46,7 +46,7 @@ Paths below are relative to `packages/core/src/web/`.
 - `export-funcs-swiftray.ts` → `export-funcs.ts` — successful jobs use Swiftray once.
 - `export-funcs-swiftray.ts` → `helpers/device/framing.ts` — hull and contour remain Swiftray-only.
 - `export-funcs-swiftray.ts` → `PathPreview.tsx` — retain DPI conversion.
-- `helpers/api/swiftray-client.ts` → `export-funcs-swiftray.ts` — preview may return time only, other tasks require bytes.
+- `helpers/api/swiftray-client.ts` → `export-funcs-swiftray.ts` — preview may return time only, other tasks require bytes. Preview and FCode require a finite, nonnegative time, including zero. GCode and Promark framing can omit the time.
 - `helpers/api/swiftray-client.ts` → `helpers/device/promark/calibration.ts` — maintain the calibration workarea and callbacks.
 - `helpers/api/svg-laser-parser.ts` → `export-funcs.ts` — preserve Ghost arguments, warnings, generated scenes and calibration.
 - `helpers/api/svg-laser-parser.ts` → `export-funcs-swiftray.ts` — preserve hardware-derived config and flags.
@@ -83,6 +83,8 @@ Path ordering may vary across engines. Keep position-dependent operations pinned
 ## Test plan
 
 Run the export, parser, preview, Monitor, Beam Easy and Bug Report suites in band. Use mocked parser callbacks, socket failures and device selection to verify scenarios 1–4 without hardware or external submissions.
+
+For scenario 2, omit `timeCost` or return null for preview and FCode, then repeat with zero. Only the malformed results should trigger recovery. Verify that plain and Promark GCode still accept a missing time. For scenario 3, send from zero seconds and close preview during conversion or device selection. Confirm no further attempt, selection or dashboard opens after cancellation.
 
 ### Offline integration check
 

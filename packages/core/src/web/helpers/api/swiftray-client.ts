@@ -543,6 +543,20 @@ class SwiftrayClient extends EventEmitter {
     }
 
     if (convertResult.success) {
+      // Plain GCode gets its time from a separate preview. A missing estimate there is a failure.
+      const { timeCost } = convertResult;
+
+      if (
+        (type === 'preview' || type === 'fcode') &&
+        (timeCost == null || !Number.isFinite(timeCost) || timeCost < 0)
+      ) {
+        const error = { code: 0, message: 'Invalid task time' };
+
+        eventListeners.onError(error.message);
+
+        return { error, success: false };
+      }
+
       // Preview only returns timing. Blob([undefined]) would otherwise look like a real GCode job.
       if (type !== 'preview' && !(type === 'fcode' ? fullCode || convertResult.fcode : convertResult.gcode)) {
         const error = { code: 0, message: 'Missing task data' };
@@ -561,7 +575,7 @@ class SwiftrayClient extends EventEmitter {
         { type: 'text/plain' },
       );
 
-      eventListeners.onFinished(taskBlob, convertResult.timeCost ?? 0, convertResult.metadata ?? {});
+      eventListeners.onFinished(taskBlob, timeCost ?? 0, convertResult.metadata ?? {});
     } else {
       eventListeners.onError(convertResult.error?.message ?? 'Unknown error');
     }

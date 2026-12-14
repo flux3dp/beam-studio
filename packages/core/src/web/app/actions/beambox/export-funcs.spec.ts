@@ -150,7 +150,7 @@ import i18n from '@core/helpers/i18n';
 import updateImagesResolution from '@core/helpers/image/updateImagesResolution';
 import { convertAllTextToPath } from '@core/helpers/path/convertToPath';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
-import { hasVariableText } from '@core/helpers/variableText';
+import { extractVariableText, hasVariableText, withVariableTextOnly } from '@core/helpers/variableText';
 import dialog from '@core/implementations/dialog';
 
 import { getAdorPaddingAccel } from './export/ador-utils';
@@ -710,6 +710,45 @@ describe('Swiftray recovery through the export entry points', () => {
     });
     await exportFuncs.getFcode(controller.signal);
     expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  it.each(['static', 'variable'])('stops a whole-job send when preview closes during %s conversion', async (part) => {
+    const controller = new AbortController();
+
+    if (part === 'variable') {
+      jest.mocked(hasVariableText).mockReturnValueOnce(true);
+      jest.mocked(extractVariableText).mockReturnValueOnce({ extract: jest.fn(), revert: jest.fn() });
+      jest.mocked(withVariableTextOnly).mockImplementationOnce(async (_handler, prepare) => prepare());
+      mockConvert.mockImplementationOnce((_type, { onFinished }) => onFinished(swiftTask, 3, {}));
+    }
+
+    mockConvert.mockImplementationOnce(() => {
+      controller.abort();
+
+      return Promise.reject(new Error('late failure'));
+    });
+    await exportFuncs.uploadFcode(device, undefined, controller.signal);
+    expect(mockInterruptSwift).toHaveBeenCalledTimes(1);
+    expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+    expect(mockSelect).not.toHaveBeenCalled();
+    expect(mockShowMonitor).not.toHaveBeenCalled();
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  it('does not open the dashboard when preview closes during selection after recovery', async () => {
+    const controller = new AbortController();
+
+    mockConvert.mockRejectedValueOnce(new Error('offline'));
+    mockSelect.mockImplementationOnce(async () => {
+      controller.abort();
+
+      return { success: true };
+    });
+    await exportFuncs.uploadFcode(device, undefined, controller.signal);
+    expect(mockUploadToSvgeditorAPI).toHaveBeenCalledTimes(1);
+    expect(mockSelect).toHaveBeenCalledTimes(1);
+    expect(mockShowMonitor).not.toHaveBeenCalled();
     expect(mockPopUp).not.toHaveBeenCalled();
   });
 

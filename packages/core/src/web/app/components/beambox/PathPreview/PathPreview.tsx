@@ -1298,7 +1298,7 @@ class PathPreview extends React.Component<Props, State> {
         return;
       }
 
-      await exportFuncs.uploadFcode(device);
+      await exportFuncs.uploadFcode(device, undefined, signal);
 
       return;
     }

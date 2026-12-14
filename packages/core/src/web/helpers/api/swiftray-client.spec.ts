@@ -35,3 +35,25 @@ it('accepts a timing-only preview without constructing a blob containing undefin
   expect(listeners.onFinished).toHaveBeenCalledWith(expect.objectContaining({ size: 0 }), 12, {});
   expect(listeners.onError).not.toHaveBeenCalled();
 });
+
+it.each(['preview', 'fcode'] as const)('requires a valid time for %s and accepts zero', async (type) => {
+  const result = { fcode: 'Zg==', success: true };
+
+  for (const timeCost of [undefined, null, -1, Number.NaN]) {
+    jest.mocked(swiftrayClient.action).mockResolvedValueOnce({ ...result, timeCost });
+    await expect(swiftrayClient.convert(type, listeners, options)).resolves.toMatchObject({ success: false });
+    expect(listeners.onError).toHaveBeenLastCalledWith('Invalid task time');
+    expect(listeners.onFinished).not.toHaveBeenCalled();
+  }
+
+  jest.mocked(swiftrayClient.action).mockResolvedValueOnce({ ...result, timeCost: 0 });
+  await expect(swiftrayClient.convert(type, listeners, options)).resolves.toMatchObject({ success: true });
+  expect(listeners.onFinished).toHaveBeenCalledWith(expect.any(Blob), 0, {});
+});
+
+it.each([options, { isPromark: true, model: 'fpm1' } as const])('accepts untimed GCode for $model', async (device) => {
+  jest.mocked(swiftrayClient.action).mockResolvedValueOnce({ gcode: 'G1 X1', success: true });
+  await expect(swiftrayClient.convert('gcode', listeners, device)).resolves.toMatchObject({ success: true });
+  expect(listeners.onFinished).toHaveBeenCalledWith(expect.objectContaining({ size: 5 }), 0, {});
+  expect(listeners.onError).not.toHaveBeenCalled();
+});

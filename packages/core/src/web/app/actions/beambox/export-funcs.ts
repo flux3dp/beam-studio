@@ -719,12 +719,15 @@ export default {
 
       return { thumbnailBlobURL, uploadFile };
     }),
-  uploadFcode: async (device: IDeviceInfo, autoStart?: boolean): Promise<void> => {
+  uploadFcode: async (device: IDeviceInfo, autoStart?: boolean, signal?: AbortSignal): Promise<void> => {
+    if (signal?.aborted) return;
+
     const { convertEngine } = getConvertEngine(device);
     const jobSource = getPreparedJobSource('job');
-    const res = await withVariableTextRemoved(() => convertEngine(device));
+    const prepareTask = () => convertEngine(device, { signal });
+    const res = await withVariableTextRemoved(prepareTask);
 
-    if (!res) return;
+    if (!res || signal?.aborted) return;
 
     let { fileTimeCost, metadata, taskCodeBlob, thumbnail, thumbnailBlobURL } = res;
 
@@ -741,7 +744,7 @@ export default {
         const { revert, success } = await convertAllTextToPath();
 
         try {
-          if (!success) return;
+          if (!success || signal?.aborted) return;
 
           ({ thumbnail, thumbnailBlobURL } = await generateThumbnail());
         } finally {
@@ -751,17 +754,19 @@ export default {
         SymbolMaker.switchImageSymbolForAll(true);
       }
 
+      if (signal?.aborted) return;
+
       // Get variable text task info for initial total time estimation. The fields keep their
       // placeholder here, unlike the task the monitor actually runs, which bakes them.
       vtElemHandler = extractVariableText(false) ?? undefined;
 
       if (vtElemHandler) {
         vtTaskTinfo =
-          ((await withVariableTextOnly(vtElemHandler, () => convertEngine(device), {
+          ((await withVariableTextOnly(vtElemHandler, prepareTask, {
             bake: false,
           })) as null | VariableTextTask) ?? undefined;
 
-        if (!vtTaskTinfo?.taskCodeBlob?.size) return;
+        if (!vtTaskTinfo?.taskCodeBlob?.size || signal?.aborted) return;
       }
     }
 
@@ -769,7 +774,7 @@ export default {
       const res = await deviceMaster.select(device);
 
       // select shows its own connection error; a failed or cancelled selection must not open the dashboard
-      if (!res?.success) return;
+      if (!res?.success || signal?.aborted) return;
 
       if (promarkModels.has(device.model)) {
         promarkTaskCache[device.serial] = {
@@ -791,6 +796,8 @@ export default {
         { autoStart, jobSource, vtElemHandler, vtTaskTinfo },
       );
     } catch (errMsg) {
+      if (signal?.aborted) return;
+
       console.error(errMsg);
       // TODO: handle err message
       Alert.popUp(
