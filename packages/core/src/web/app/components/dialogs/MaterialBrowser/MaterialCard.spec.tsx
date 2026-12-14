@@ -100,4 +100,26 @@ describe('MaterialCard', () => {
     fireEvent.click(getByTestId('material-card-glitter'));
     expect(onOpen).toHaveBeenCalledWith('glitter');
   });
+
+  test('keyboard: Enter on the card opens it, the star is a button of its own', () => {
+    const { getByTestId } = render(
+      <MaterialCard
+        isFavorite
+        material={material}
+        onOpen={onOpen}
+        onToggleFavorite={onToggleFavorite}
+        variants={[mmVariant]}
+      />,
+    );
+    const star = getByTestId('favorite-toggle');
+
+    expect(star.tagName).toBe('BUTTON');
+    expect(star).toHaveAttribute('aria-pressed', 'true');
+    // A key pressed on the star must not open the card behind it
+    fireEvent.keyDown(star, { key: 'Enter' });
+    expect(onOpen).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(getByTestId('material-card-glitter'), { key: 'Enter' });
+    expect(onOpen).toHaveBeenCalledWith('glitter');
+  });
 });

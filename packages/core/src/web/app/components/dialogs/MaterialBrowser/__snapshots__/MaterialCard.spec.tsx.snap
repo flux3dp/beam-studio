@@ -5,14 +5,19 @@ exports[`MaterialCard single variant shows its thickness badge 1`] = `
   <div
     class="card"
     data-testid="material-card-glitter"
+    role="button"
+    tabindex="0"
   >
     <div
       class="cover"
       style="background: rgb(169, 214, 255);"
     >
-      <span
+      <button
+        aria-label="Favorites"
+        aria-pressed="false"
         class="fav"
         data-testid="favorite-toggle"
+        type="button"
       >
         <span
           aria-label="star"
@@ -33,7 +38,7 @@ exports[`MaterialCard single variant shows its thickness badge 1`] = `
             />
           </svg>
         </span>
-      </span>
+      </button>
       <span
         class="badge"
       >

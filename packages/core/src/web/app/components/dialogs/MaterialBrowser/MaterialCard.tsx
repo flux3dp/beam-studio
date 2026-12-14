@@ -36,18 +36,34 @@ const MaterialCard = ({
     .otherwise(() => sprintf(t.variants, variants.length));
 
   return (
-    <div className={styles.card} data-testid={`material-card-${material.id}`} onClick={() => onOpen(material.id)}>
+    // Not a <button>: the favorite button sits inside it, and buttons cannot nest
+    <div
+      className={styles.card}
+      data-testid={`material-card-${material.id}`}
+      onClick={() => onOpen(material.id)}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+
+        e.preventDefault();
+        onOpen(material.id);
+      }}
+      role="button"
+      tabIndex={0}
+    >
       <div className={styles.cover} style={getCoverStyle(material)}>
-        <span
+        <button
+          aria-label={t.favorites}
+          aria-pressed={isFavorite}
           className={styles.fav}
           data-testid="favorite-toggle"
           onClick={(e) => {
             e.stopPropagation();
             onToggleFavorite(material.id);
           }}
+          type="button"
         >
           {isFavorite ? <StarFilled className={styles.favorite} /> : <StarOutlined />}
-        </span>
+        </button>
         {badge && <span className={styles.badge}>{badge}</span>}
       </div>
       <div className={styles.info}>
