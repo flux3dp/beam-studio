@@ -1,4 +1,4 @@
-import type { Material, MaterialCategory, MaterialRegion } from '@core/interfaces/IMaterial';
+import type { LocalizedString, Material, MaterialCategory, MaterialRegion } from '@core/interfaces/IMaterial';
 
 /**
  * Curation layer that groups the flat preset keys into Materials (PRD §9), following PM's
@@ -28,7 +28,7 @@ export interface BundledMaterialDef {
   /** Cover photo basename under assets/img/material-catalog/ (no extension); absent = coverColor/category fallback */
   image?: string;
   /** Literal name, for materials PM names in English only (US shop products) */
-  name?: string;
+  name?: LocalizedString;
   /**
    * i18n key: beambox.material_browser.catalog.materials.*, else the legacy dropdown's
    * laser_panel.dropdown.materials.* (most ids are that block's keys)
@@ -127,7 +127,8 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_rowmark_colorshop_wood',
-    name: 'Rowmark ColorShop Wood',
+    name: { default: 'Rowmark ColorShop Wood', 'zh-tw': 'Rowmark ColorShop 木板' },
+    image: 'us_colorshop_wood',
     category: 'wood',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -135,7 +136,7 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_rowmark_baltic_birch',
-    name: 'Rowmark Baltic Birch',
+    name: { default: 'Rowmark Baltic Birch', 'zh-tw': 'Rowmark 波羅的海樺木合板' },
     image: 'wood_plywood',
     category: 'wood',
     regions: ['us'],
@@ -150,7 +151,7 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_bamboo_products',
-    name: 'Bamboo Products',
+    name: { default: 'Bamboo Products', 'zh-tw': '竹製品' },
     image: 'bamboo',
     category: 'wood',
     regions: ['us'],
@@ -162,7 +163,7 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_laser_solid_wood_solid_wood_sheets',
-    name: 'Laser Solid Wood (Solid Wood Sheets)',
+    name: { default: 'Laser Solid Wood (Solid Wood Sheets)', 'zh-tw': '雷射用實木板' },
     image: 'wood_solid',
     category: 'wood',
     regions: ['us'],
@@ -174,22 +175,16 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_cork_products',
-    name: 'Cork Products',
+    name: { default: 'Cork Products', 'zh-tw': '軟木製品' },
     image: 'cork',
     category: 'wood',
     regions: ['us'],
     tags: ['FLUX Shop US'],
   },
   {
-    id: 'us_single_sided_sublimation_hardboard',
-    name: 'Single Sided Sublimation Hardboard',
-    category: 'wood',
-    regions: ['us'],
-    tags: ['FLUX Shop US'],
-  },
-  {
     id: 'us_chromaluxe_wood_sheet',
-    name: 'Chromaluxe Wood Sheet',
+    name: { default: 'Chromaluxe Wood Sheet', 'zh-tw': 'Chromaluxe 木質板' },
+    image: 'us_chromaluxe_wood',
     category: 'wood',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -238,7 +233,7 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_rowmark_colorhues_cast_acrylic',
-    name: 'Rowmark ColorHues Cast Acrylic',
+    name: { default: 'Rowmark ColorHues Cast Acrylic', 'zh-tw': 'Rowmark ColorHues 鑄造壓克力' },
     image: 'acrylic_mixed',
     category: 'acrylic',
     regions: ['us'],
@@ -251,7 +246,7 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_rowmark_colorhues_glitter_cast_acrylic',
-    name: 'Rowmark ColorHues Glitter Cast Acrylic',
+    name: { default: 'Rowmark ColorHues Glitter Cast Acrylic', 'zh-tw': 'Rowmark ColorHues 亮粉鑄造壓克力' },
     image: 'acrylic_glitter',
     category: 'acrylic',
     regions: ['us'],
@@ -260,7 +255,7 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_translucent_cast_acrylic',
-    name: 'Translucent Cast Acrylic',
+    name: { default: 'Translucent Cast Acrylic', 'zh-tw': '半透明鑄造壓克力' },
     image: 'acrylic_transparent',
     category: 'acrylic',
     regions: ['us'],
@@ -272,7 +267,7 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_solid_cast_acrylic',
-    name: 'Solid Cast Acrylic',
+    name: { default: 'Solid Cast Acrylic', 'zh-tw': '實色鑄造壓克力' },
     image: 'acrylic_opaque',
     category: 'acrylic',
     regions: ['us'],
@@ -284,7 +279,7 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_fluorescent_cast_acrylic',
-    name: 'Fluorescent Cast Acrylic',
+    name: { default: 'Fluorescent Cast Acrylic', 'zh-tw': '螢光鑄造壓克力' },
     image: 'acrylic_fluorescent',
     category: 'acrylic',
     regions: ['us'],
@@ -293,7 +288,8 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_sublimation_cast_acrylic',
-    name: 'Sublimation Cast Acrylic',
+    name: { default: 'Sublimation Cast Acrylic', 'zh-tw': '熱昇華鑄造壓克力' },
+    image: 'us_sublimation_cast_acrylic',
     category: 'acrylic',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -322,7 +318,7 @@ export const materialDefs: BundledMaterialDef[] = [
   { id: 'gloss_leather', nameKey: 'gloss_leather', image: 'leather_genuine', category: 'leather' },
   {
     id: 'us_saddle_collection_leather_like_sheet',
-    name: 'Saddle Collection Leather-Like Sheet',
+    name: { default: 'Saddle Collection Leather-Like Sheet', 'zh-tw': 'Saddle Collection 仿皮革片' },
     image: 'leather_faux',
     category: 'leather',
     regions: ['us'],
@@ -344,21 +340,24 @@ export const materialDefs: BundledMaterialDef[] = [
   { id: 'galvanized_steel', nameKey: 'galvanized_steel', image: 'metal_steel', category: 'metal' },
   {
     id: 'us_cermark_lmm6000_stainless_steel',
-    name: 'Cermark LMM6000- Stainless Steel',
+    name: { default: 'Cermark LMM6000- Stainless Steel', 'zh-tw': 'Cermark LMM6000 不鏽鋼打標' },
+    image: 'metal_stainless',
     category: 'metal',
     regions: ['us'],
     tags: ['FLUX Shop US'],
   },
   {
     id: 'us_cermark_ultra_stainless_steel',
-    name: 'Cermark Ultra- Stainless Steel',
+    name: { default: 'Cermark Ultra- Stainless Steel', 'zh-tw': 'Cermark Ultra 不鏽鋼打標' },
+    image: 'metal_stainless',
     category: 'metal',
     regions: ['us'],
     tags: ['FLUX Shop US'],
   },
   {
     id: 'us_alumamark_products',
-    name: 'Alumamark products',
+    name: { default: 'Alumamark products', 'zh-tw': 'AlumaMark 鋁板' },
+    image: 'us_alumamark',
     category: 'metal',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -366,13 +365,14 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   { id: 'white_abs', nameKey: 'white_abs', image: 'plastic_abs', category: 'plastic' },
   { id: 'black_abs', nameKey: 'black_abs', image: 'plastic_abs', category: 'plastic' },
-  { id: 'pla', nameKey: 'pla', category: 'plastic' },
-  { id: 'pvc', nameKey: 'pvc', category: 'plastic' },
-  { id: 'nylon', nameKey: 'nylon', category: 'plastic' },
+  { id: 'pla', nameKey: 'pla', image: 'plastic_pla', category: 'plastic' },
+  { id: 'pvc', nameKey: 'pvc', image: 'plastic_pvc', category: 'plastic' },
+  { id: 'nylon', nameKey: 'nylon', image: 'plastic_nylon', category: 'plastic' },
   { id: 'pc', nameKey: 'pc', image: 'plastic_pc', category: 'plastic' },
   {
     id: 'us_rowmark_lasermax_engraving_plastic',
-    name: 'Rowmark LaserMax Engraving Plastic',
+    name: { default: 'Rowmark LaserMax Engraving Plastic', 'zh-tw': 'Rowmark LaserMax 雕刻塑膠板' },
+    image: 'us_lasermax',
     category: 'plastic',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -384,7 +384,8 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_rowmark_ada_alternative_engraving_plastic',
-    name: 'Rowmark ADA Alternative Engraving Plastic',
+    name: { default: 'Rowmark ADA Alternative Engraving Plastic', 'zh-tw': 'Rowmark ADA Alternative 雕刻塑膠板' },
+    image: 'us_ada_alternative',
     category: 'plastic',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -396,7 +397,8 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_rowmark_flexibrass_020_engraving_plastic',
-    name: 'Rowmark Flexibrass .020 Engraving Plastic',
+    name: { default: 'Rowmark Flexibrass .020 Engraving Plastic', 'zh-tw': 'Rowmark Flexibrass .020 雕刻塑膠板' },
+    image: 'us_flexibrass',
     category: 'plastic',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -405,7 +407,8 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_craft_plastic_sheet_plastic',
-    name: 'Craft Plastic Sheet Plastic',
+    name: { default: 'Craft Plastic Sheet Plastic', 'zh-tw': '手作塑膠板' },
+    image: 'us_craft_plastic',
     category: 'plastic',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -413,7 +416,8 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_rowmark_durmark',
-    name: 'Rowmark DurMark',
+    name: { default: 'Rowmark DurMark', 'zh-tw': 'Rowmark DurMark 雕刻板' },
+    image: 'us_durmark',
     category: 'plastic',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -421,7 +425,8 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_ipi_laser_tuff',
-    name: 'IPI Laser Tuff',
+    name: { default: 'IPI Laser Tuff', 'zh-tw': 'IPI Laser Tuff 雕刻板' },
+    image: 'us_ipi_laser_tuff',
     category: 'plastic',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -429,7 +434,8 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   {
     id: 'us_rowmark_ultragrave',
-    name: 'Rowmark Ultragrave',
+    name: { default: 'Rowmark Ultragrave', 'zh-tw': 'Rowmark Ultragrave 雕刻板' },
+    image: 'us_ultragrave',
     category: 'plastic',
     regions: ['us'],
     tags: ['FLUX Shop US'],
@@ -455,13 +461,13 @@ export const materialDefs: BundledMaterialDef[] = [
     variants: [{ id: 'grey_cardboard-1.5mm', thicknessMm: 1.5, thicknessInch: 0.059 }],
   },
   { id: 'glass', nameKey: 'glass', image: 'glass', category: 'other' },
-  { id: 'k9_crystal', nameKey: 'k9_crystal', category: 'other', tags: ['crystal'] },
+  { id: 'k9_crystal', nameKey: 'k9_crystal', image: 'glass_k9_crystal', category: 'other', tags: ['crystal'] },
   { id: 'slate', nameKey: 'slate', image: 'stone_slate', category: 'other' },
   { id: 'stone', nameKey: 'stone', image: 'stone', category: 'other' },
   { id: 'flat_stone', nameKey: 'flat_stone', image: 'stone', category: 'other' },
   {
     id: 'us_slate_products',
-    name: 'Slate Products',
+    name: { default: 'Slate Products', 'zh-tw': '板岩製品' },
     image: 'stone_slate',
     category: 'other',
     regions: ['us'],
@@ -475,7 +481,7 @@ export const materialDefs: BundledMaterialDef[] = [
     shopLinks: { tw: `${TW_SHOP}/products/%E7%84%A1%E6%AF%92%E7%84%A1%E8%87%AD%E5%8D%B0%E7%AB%A0%E5%A2%8A` },
     variants: [{ id: 'rubber-2mm', thicknessMm: 2, thicknessInch: [1, 16] }],
   },
-  { id: 'silicone', nameKey: 'silicone', category: 'other' },
+  { id: 'silicone', nameKey: 'silicone', image: 'silicone', category: 'other' },
   {
     id: 'denim',
     nameKey: 'denim',
@@ -513,7 +519,14 @@ export const materialDefs: BundledMaterialDef[] = [
   },
   { id: 'canvas_fabric', nameKey: 'canvas_fabric', image: 'fabric_canvas', category: 'other', tags: ['fabric'] },
   { id: 'cork', nameKey: 'cork', image: 'cork', category: 'other', tags: ['cork'] },
-  { id: 'us_rowmark_lasermag', name: 'Rowmark LaserMag', category: 'other', regions: ['us'], tags: ['FLUX Shop US'] },
+  {
+    id: 'us_rowmark_lasermag',
+    name: { default: 'Rowmark LaserMag', 'zh-tw': 'Rowmark LaserMag 磁性雕刻板' },
+    image: 'us_lasermag',
+    category: 'other',
+    regions: ['us'],
+    tags: ['FLUX Shop US'],
+  },
 ];
 
 /**
@@ -647,12 +660,7 @@ export const presetMappings: Record<string, PresetMapping> = {
     sourceKey: 'wood_solid_engraving',
   },
   jpp_cork_products__cork_printing: { materialId: 'us_cork_products', nameKey: 'printing', sourceKey: 'cork_printing' },
-  jpp_single_sided_sublimation_hardboard_nain_cutting: {
-    materialId: 'us_single_sided_sublimation_hardboard',
-    nameKey: 'cutting',
-  },
   jpp_chromaluxe_wood_sheet_nain_engraving: { materialId: 'us_chromaluxe_wood_sheet', nameKey: 'engraving' },
-  jpp_chromaluxe_wood_sheet_nain_cutting: { materialId: 'us_chromaluxe_wood_sheet', nameKey: 'cutting' },
   acrylic_3mm_cutting: { materialId: 'acrylic', variantId: 'acrylic-3mm', nameKey: 'cutting' },
   acrylic_5mm_cutting: { materialId: 'acrylic', variantId: 'acrylic-5mm', nameKey: 'cutting' },
   acrylic_7mm_cutting: { materialId: 'acrylic', variantId: 'acrylic-7mm', nameKey: 'cutting' },

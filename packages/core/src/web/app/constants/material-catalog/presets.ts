@@ -66,9 +66,6 @@ export const materialBrowserPresets: PresetTable = {
       [LayerModule.LASER_20W_DIODE]: { module: LayerModule.LASER_20W_DIODE, power: 70, speed: 100 },
     },
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 500 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 70, speed: 300 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 20, speed: 250 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 10, speed: 250 } },
   },
   acrylic_film_3mm_cutting: {
     fbb1b: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 8 } },
@@ -96,9 +93,6 @@ export const materialBrowserPresets: PresetTable = {
     fbb2: { [LayerModule.LASER_UNIVERSAL]: { power: 13, speed: 500 } },
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 25, speed: 150 } },
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 15, speed: 300 } },
-    fhx2rf_30: { [LayerModule.LASER_UNIVERSAL]: { power: 100, speed: 500 } },
-    fhx2rf_60: { [LayerModule.LASER_UNIVERSAL]: { power: 35, speed: 300 } },
-    fhx2rf_80: { [LayerModule.LASER_UNIVERSAL]: { power: 25, speed: 300 } },
   },
   jpp_rowmark_lasermax_engraving_plastic_1_16in_engraving: {
     fbm1: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 300 } },
@@ -285,14 +279,8 @@ export const materialBrowserPresets: PresetTable = {
   jpp_ipi_laser_tuff_1_16in_cutting: {
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 30, speed: 14 } },
   },
-  jpp_single_sided_sublimation_hardboard_nain_cutting: {
-    fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 60, speed: 7.62 } },
-  },
   jpp_chromaluxe_wood_sheet_nain_engraving: {
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 35, speed: 600 } },
-  },
-  jpp_chromaluxe_wood_sheet_nain_cutting: {
-    fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 50, speed: 8 } },
   },
   jpp_alumamark_products_0_020in_engraving: {
     fhexa1: { [LayerModule.LASER_UNIVERSAL]: { power: 15, speed: 310 } },

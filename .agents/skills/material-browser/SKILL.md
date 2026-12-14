@@ -80,7 +80,8 @@ Rules that shape everything else:
 `getBundledCatalog()` builds the offline catalog from `presets.ts` + `mapping.ts` at first
 access (memoized per unit). Parameter values are **never duplicated** in mapping.ts.
 
-- `mapping.ts` — `materialDefs` (id, `nameKey` or a literal `name`, image stem, category,
+- `mapping.ts` — `materialDefs` (id, `nameKey` or a literal `name` — US shop materials carry
+  `{ default, 'zh-tw' }` from PM's `name_en` / `name_zh` — image stem, category,
   `regions?`, `description?`, variants with `thicknessMm` + `thicknessInch`: `[num, den]`, or a
   plain number for products sold by decimal inches) and `presetMappings`
   (`key → { materialId, variantId?, nameKey, sourceKey? }`). Every preset-table key must be
