@@ -14,8 +14,10 @@ const mockGetDefaultConfig = jest.fn(() => ({
 
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   getDefaultConfig: () => mockGetDefaultConfig(),
+  isPromarkUV: () => mockIsPromarkUV(),
 }));
 
+const mockIsPromarkUV = jest.fn(() => false);
 const mockResolveMaterialRef = jest.fn();
 const mockResolveWithOverlay = jest.fn();
 
@@ -48,6 +50,28 @@ describe('useAppliedMaterial', () => {
 
     expect(result.current).toEqual({ applied: null, isVarious: false });
     expect(mockResolveMaterialRef).toHaveBeenCalledWith({ configName: '', presetId: undefined });
+  });
+
+  test('a float step from the apply conversions, or the UV frequency derived from the power, is not a change', () => {
+    mockResolveMaterialRef.mockReturnValue({ material, preset });
+    mockResolveWithOverlay.mockReturnValue({ frequency: 110, speed: 7 });
+
+    const { rerender, result } = renderHook(() => useAppliedMaterial());
+
+    act(() => useConfigPanelStore.getState().change({ frequency: 110.00000000000001, speed: 7 } as never));
+    rerender();
+    expect(result.current.applied?.isModified).toBe(false);
+
+    act(() => useConfigPanelStore.getState().change({ frequency: 111 } as never));
+    rerender();
+    expect(result.current.applied?.isModified).toBe(true);
+
+    mockIsPromarkUV.mockReturnValue(true);
+    mockResolveWithOverlay.mockReturnValue({ frequency: 100, power: 48.9, speed: 7 });
+    act(() => useConfigPanelStore.getState().change({ frequency: 100.02, power: 48.9 } as never));
+    rerender();
+    expect(result.current.applied?.isModified).toBe(false);
+    mockIsPromarkUV.mockReturnValue(false);
   });
 
   test('resolves applied material and modified state', () => {

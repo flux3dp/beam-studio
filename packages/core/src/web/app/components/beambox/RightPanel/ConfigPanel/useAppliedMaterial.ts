@@ -5,6 +5,7 @@ import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useMaterialStore } from '@core/app/stores/materialStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import { isPromarkUV } from '@core/helpers/layer/layer-config-helper';
 import { resolveMaterialRef, resolveWithOverlay } from '@core/helpers/materials/material-apply';
 import { getPresetModel } from '@core/helpers/presets/preset-helper';
 import type { ConfigKey } from '@core/interfaces/ILayerConfig';
@@ -62,10 +63,20 @@ export const useAppliedMaterial = (): AppliedMaterialState => {
     // The declared dpi is excluded from the comparison: DPI is a layer property
     // (per-DPI rows share the preset), never part of the applied identity
     const { dpi: _declaredDpi, ...compareValues } = values;
+
+    // Promark UV derives the frequency from the power on apply (writeUvPowerFrequency), so next
+    // to a power it is not the preset's own value
+    if (compareValues.power !== undefined && isPromarkUV()) delete compareValues.frequency;
+
     const isModified = Object.entries(compareValues).some(([key, value]) => {
       const item = state[key as ConfigKey];
 
-      return item !== undefined && item.value !== undefined && item.value !== value;
+      if (item === undefined || item.value === undefined) return false;
+
+      // Numbers go through conversions on apply and come back a float step off (110 → 110.00000000000001)
+      return typeof value === 'number' && typeof item.value === 'number'
+        ? Math.abs(item.value - value) > 1e-6
+        : item.value !== value;
     });
 
     // Variant-scoped presets carry their variant (catalog content or a user addition)
