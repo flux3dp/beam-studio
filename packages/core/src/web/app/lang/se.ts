@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Redigera form',
       edit_text: 'Redigera text',
     },
+    progress: {
+      alarm: 'Larm',
+      changed: 'Senaste ändring av förloppet',
+      first: 'Väntar på första rapporten',
+      lost: 'Anslutningen bröts',
+      reported: 'Senaste rapport',
+      title: 'Jobbförlopp',
+      waiting: 'Väntar på bekräftelse om slutförande',
+    },
   },
   tab_panel: {
     apply: 'Tillämpa flikar',

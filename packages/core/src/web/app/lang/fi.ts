@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Muokkaa muotoa',
       edit_text: 'Muokkaa tekstiä',
     },
+    progress: {
+      alarm: 'Hälytys',
+      changed: 'Viimeisin edistymisen muutos',
+      first: 'Odotetaan ensimmäistä ilmoitusta',
+      lost: 'Yhteys katkesi',
+      reported: 'Viimeisin ilmoitus',
+      title: 'Työn edistyminen',
+      waiting: 'Odotetaan valmistumisen vahvistusta',
+    },
   },
   tab_panel: {
     apply: 'Käytä välilehtiä',

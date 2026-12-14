@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Upravit tvar',
       edit_text: 'Upravit text',
     },
+    progress: {
+      alarm: 'Alarm',
+      changed: 'Poslední změna průběhu',
+      first: 'Čeká se na první hlášení',
+      lost: 'Spojení ztraceno',
+      reported: 'Poslední hlášení',
+      title: 'Průběh úlohy',
+      waiting: 'Čeká se na potvrzení dokončení',
+    },
   },
   tab_panel: {
     apply: 'Použít záložky',

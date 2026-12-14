@@ -1,3 +1,4 @@
+import { readJobProgress } from '../jobProgress';
 import { cleanText, hideCredentials, secretKey } from '../redact';
 
 import { ReviewError } from './zip';
@@ -265,6 +266,7 @@ export function parseText(text: string, manifest?: Record<string, unknown>) {
     devices: [...devices.values()],
     events,
     hints: events.length ? [] : inferCommands(json(logs.get('ws')), json(swift.slice(swiftVersion?.[0].length))),
+    jobProgress: readJobProgress(manifest?.jobProgress),
     legacy: !manifest,
     logs,
     model: field(preferences.model),

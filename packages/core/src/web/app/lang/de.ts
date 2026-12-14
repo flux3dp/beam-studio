@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Form bearbeiten',
       edit_text: 'Text bearbeiten',
     },
+    progress: {
+      alarm: 'Alarm',
+      changed: 'Letzte Fortschrittsänderung',
+      first: 'Warten auf erste Meldung',
+      lost: 'Verbindung getrennt',
+      reported: 'Letzte Meldung',
+      title: 'Auftragsfortschritt',
+      waiting: 'Warten auf Abschlussmeldung',
+    },
   },
   tab_panel: {
     apply: 'Tabs anwenden',

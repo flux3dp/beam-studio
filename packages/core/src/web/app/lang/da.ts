@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Rediger figur',
       edit_text: 'Rediger tekst',
     },
+    progress: {
+      alarm: 'Alarm',
+      changed: 'Seneste ændring i fremdrift',
+      first: 'Afventer første melding',
+      lost: 'Forbindelsen er afbrudt',
+      reported: 'Seneste melding',
+      title: 'Jobstatus',
+      waiting: 'Afventer bekræftelse på afslutning',
+    },
   },
   tab_panel: {
     apply: 'Anvend faner',

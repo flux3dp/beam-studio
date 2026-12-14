@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Chỉnh sửa hình dạng',
       edit_text: 'Chỉnh sửa văn bản',
     },
+    progress: {
+      alarm: 'Cảnh báo',
+      changed: 'Lần thay đổi tiến độ gần nhất',
+      first: 'Đang chờ báo cáo đầu tiên',
+      lost: 'Mất kết nối',
+      reported: 'Báo cáo gần nhất',
+      title: 'Tiến độ công việc',
+      waiting: 'Đang chờ máy xác nhận hoàn tất',
+    },
   },
   tab_panel: {
     apply: 'Áp dụng tab',

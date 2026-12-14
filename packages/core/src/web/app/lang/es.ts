@@ -4705,6 +4705,15 @@ const lang: ILang = {
       edit_shape: 'Editar forma',
       edit_text: 'Editar texto',
     },
+    progress: {
+      alarm: 'Alarma',
+      changed: 'Último cambio de progreso',
+      first: 'Esperando el primer informe',
+      lost: 'Conexión perdida',
+      reported: 'Último informe',
+      title: 'Progreso del trabajo',
+      waiting: 'Esperando confirmación de finalización',
+    },
   },
   tab_panel: {
     apply: 'Aplicar pestañas',

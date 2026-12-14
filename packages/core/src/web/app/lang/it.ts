@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Modifica forma',
       edit_text: 'Modifica testo',
     },
+    progress: {
+      alarm: 'Allarme',
+      changed: 'Ultima variazione di avanzamento',
+      first: 'In attesa del primo rapporto',
+      lost: 'Connessione persa',
+      reported: 'Ultimo rapporto',
+      title: 'Avanzamento lavoro',
+      waiting: 'In attesa di conferma del completamento',
+    },
   },
   tab_panel: {
     apply: 'Applica linguette',

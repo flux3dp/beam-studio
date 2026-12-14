@@ -9,7 +9,11 @@ jest.mock('@core/app/constants/workarea-constants', () => ({
   workAreaSet: new Set(['fbm1']),
 }));
 
+import type { Report } from '@core/helpers/bug-report/review';
+
 import BugReportReview from '.';
+import { Diagnostics } from './Summary';
+import { safeSummary } from './summaryText';
 
 const report = [
   '======::storage::======',
@@ -55,6 +59,26 @@ it('displays inert, searchable text, groups errors and copies only diagnostic co
   expect(await panel().findByText('last-hit')).toBeInTheDocument();
   fireEvent.click(screen.getByText('Close'));
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('distinguishes final progress from the actual completion signal', () => {
+  const sample = { at: 95000, percent: 100, source: 'discovery', status: 'running' };
+  const parsed = {
+    app: { version: '' },
+    events: [],
+    hints: [],
+    issues: [],
+    jobProgress: { acceptedAt: 5000, lastChangedAt: 35000, samples: [sample], status: 'running' },
+    model: '',
+    preference: '',
+  } as Report;
+  const { rerender } = render(<Diagnostics report={parsed} />);
+
+  expect(screen.getByText('Awaiting completion signal')).toBeInTheDocument();
+  expect(screen.getByText('1970-01-01 00:00:35')).toBeInTheDocument();
+  expect(safeSummary(parsed)).toContain('90s discovery running 100%');
+  rerender(<Diagnostics report={{ ...parsed, jobProgress: { ...parsed.jobProgress!, status: 'completed' } }} />);
+  expect(screen.queryByText('Awaiting completion signal')).not.toBeInTheDocument();
 });
 
 it('keeps unsupported input out of the review tabs', async () => {

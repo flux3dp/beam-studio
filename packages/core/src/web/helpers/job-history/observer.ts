@@ -6,6 +6,7 @@
  */
 import DeviceConstants from '@core/app/constants/device-constants';
 import { discoverManager } from '@core/helpers/api/discover';
+import { beginProgress, closeProgress, observeProgress } from '@core/helpers/bug-report/jobProgress';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import { markObserved } from './observedRuns';
@@ -112,6 +113,7 @@ const persist = async (
 const finish = async (run: ObservedRun, status: JobStatus, unknownReason?: UnknownReason): Promise<void> => {
   if (!runs.has(run.id)) return;
 
+  closeProgress(run.uuid, run.id, status, unknownReason);
   stopObserving(run.id);
 
   const at = Date.now();
@@ -182,6 +184,7 @@ export const observe = (uuid: string, observation: Observation, source: Observat
       run.seenActiveBy.add(source);
 
       if (ERROR_STATES.has(stId)) {
+        observeProgress(uuid, run.id, 'alarm', source, prog, now);
         run.errorLabel =
           (Array.isArray(observation.error) ? observation.error.join(' ') : observation.error) || 'ERROR';
 
@@ -189,6 +192,8 @@ export const observe = (uuid: string, observation: Observation, source: Observat
       }
 
       const status: JobStatus = PAUSED_STATES.has(stId) ? 'paused' : 'running';
+
+      observeProgress(uuid, run.id, status, source, prog, now);
 
       if (status !== run.status) {
         run.status = status;
@@ -202,12 +207,14 @@ export const observe = (uuid: string, observation: Observation, source: Observat
     }
 
     if (stId === S.COMPLETED) {
+      observeProgress(uuid, run.id, 'completed', source, prog, now);
       void finish(run, 'completed');
 
       return;
     }
 
     if (stId === S.ABORTED) {
+      observeProgress(uuid, run.id, 'aborted', source, prog, now);
       void finish(run, run.errorLabel ? 'failed' : 'aborted');
 
       return;
@@ -237,6 +244,7 @@ export const stopObserving = (id: string): void => {
 
   if (!run) return;
 
+  closeProgress(run.uuid, id);
   runs.delete(id);
   markObserved(id, false);
   run.release();
@@ -272,6 +280,7 @@ export const startObserving = (record: JobRecord, release: () => void = () => {}
 
   markObserved(record.id, true);
   runs.set(record.id, next);
+  beginProgress(next.uuid, next.id, next.acceptedAt);
 
   // One machine runs one job. A previous run with no observed end cannot inherit the next result.
   for (const run of runs.values()) {

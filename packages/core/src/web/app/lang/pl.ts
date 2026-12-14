@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Edytuj kształt',
       edit_text: 'Edytuj tekst',
     },
+    progress: {
+      alarm: 'Alarm',
+      changed: 'Ostatnia zmiana postępu',
+      first: 'Oczekiwanie na pierwszy raport',
+      lost: 'Utracono połączenie',
+      reported: 'Ostatni raport',
+      title: 'Postęp zadania',
+      waiting: 'Oczekiwanie na potwierdzenie ukończenia',
+    },
   },
   tab_panel: {
     apply: 'Zastosuj zakładki',

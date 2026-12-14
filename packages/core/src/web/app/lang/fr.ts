@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Modifier la forme',
       edit_text: 'Modifier le texte',
     },
+    progress: {
+      alarm: 'Alarme',
+      changed: 'Dernier changement de progression',
+      first: 'En attente du premier retour',
+      lost: 'Connexion perdue',
+      reported: 'Dernier retour',
+      title: 'Progression de la tâche',
+      waiting: 'En attente de confirmation de fin',
+    },
   },
   tab_panel: {
     apply: 'Appliquer les onglets',

@@ -11,6 +11,7 @@ import os from '@core/implementations/os';
 import store from '@core/implementations/storage';
 
 import { collectFirmware, firmwareNames, type Selection } from './firmware';
+import { snapshotProgress } from './jobProgress';
 import { MAX_FIRMWARE_BYTES, MAX_LOG_BYTES, MAX_MANIFEST_BYTES } from './limits';
 import { cleanText } from './redact';
 import { recentOperations } from './trace';
@@ -61,7 +62,9 @@ export async function createArchive(
   const zip = new JSZip();
   const device = snapshot();
   const createdAt = new Date().toISOString();
-  const engine = { events: recentOperations(), preference: store.get('beambox-preference')?.['path-engine'] };
+  const preferences = store.get('beambox-preference');
+  const jobProgress = (preferences?.work_manager_max_files ?? 30) > 0 ? snapshotProgress(device?.uuid) : undefined;
+  const engine = { events: recentOperations(), preference: preferences?.['path-engine'] };
   const app = {
     language: getActiveLang(),
     platform: isWeb() ? 'web' : 'desktop',
@@ -108,6 +111,7 @@ export async function createArchive(
     engine,
     firmware,
     format: 'beam-studio-bug-report',
+    jobProgress,
     system: await system,
     version: 2,
   };

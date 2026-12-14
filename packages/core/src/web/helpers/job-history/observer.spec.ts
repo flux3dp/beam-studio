@@ -1,6 +1,7 @@
 import DeviceConstants from '@core/app/constants/device-constants';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 
+import { snapshotProgress } from '../bug-report/jobProgress';
 import { makeRecord } from './__fixtures__/makeRecord';
 import { createMemoryBackend } from './backend';
 
@@ -56,6 +57,44 @@ describe('job run observer', () => {
   });
 
   afterAll(() => setJobHistoryBackend(undefined));
+
+  test('reports distinguish progress, continued replies and terminal evidence', async () => {
+    startObserving(await accepted());
+    observe(UUID, { prog: 1, st_id: COMPLETED }, 'monitor');
+    expect(snapshotProgress(UUID)?.samples).toEqual([]);
+
+    jest.setSystemTime(T0 + 1_000);
+    observe(UUID, { prog: 0.62, st_id: RUNNING }, 'monitor');
+    jest.setSystemTime(T0 + 31_000);
+    discovered(RUNNING, 0.62);
+    discovered(RUNNING, 0.8); // cached replay
+    observe('other', { prog: 1, st_id: COMPLETED }, 'monitor');
+    observe(UUID, { prog: 1, st_id: RECONNECTING }, 'monitor');
+
+    const trace = snapshotProgress(UUID);
+
+    expect(trace?.lastChangedAt).toBe(T0 + 1_000);
+    expect(trace?.samples.at(-1)).toEqual({ at: T0 + 31_000, percent: 62, source: 'discovery', status: 'running' });
+
+    observe(UUID, { st_id: PAUSED_FROM_RUNNING }, 'monitor');
+    expect(snapshotProgress(UUID)?.status).toBe('paused');
+    observe(UUID, { prog: 1, st_id: RUNNING }, 'monitor');
+    expect(snapshotProgress(UUID)).toMatchObject({ lastChangedAt: T0 + 31_000, status: 'running' });
+    observe(UUID, { prog: 1, st_id: COMPLETED }, 'monitor');
+    expect(snapshotProgress(UUID)?.status).toBe('completed');
+    expect(trace?.samples).toHaveLength(2);
+    await settle();
+  });
+
+  test('replacing a run clears its timeline and timeout never implies completion', async () => {
+    startObserving(await accepted());
+    observe(UUID, { prog: 0.8, st_id: RUNNING }, 'monitor');
+    startObserving(await accepted({ id: 'replacement', sentAt: T0 + 1 }));
+    expect(snapshotProgress(UUID)?.samples).toEqual([]);
+    jest.advanceTimersByTime(LOST_MS + 11_000);
+    expect(snapshotProgress(UUID)?.status).toBe('connection-lost');
+    await settle();
+  });
 
   test('records Running, then Completed with observed start and end', async () => {
     const release = jest.fn();

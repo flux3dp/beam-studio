@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: '図形を編集',
       edit_text: 'テキストを編集',
     },
+    progress: {
+      alarm: 'アラーム',
+      changed: '前回の進捗更新',
+      first: '最初の通知を待機中',
+      lost: '接続が切断されました',
+      reported: '最終受信',
+      title: 'ジョブの進行状況',
+      waiting: '完了通知を待機中',
+    },
   },
   tab_panel: {
     apply: 'タブを適用',

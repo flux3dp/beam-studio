@@ -3,6 +3,7 @@ import React from 'react';
 import { Tag } from 'antd';
 
 import en from '@core/app/lang/en';
+import type { JobProgress } from '@core/helpers/bug-report/jobProgress';
 import type { Report } from '@core/helpers/bug-report/review';
 import useI18n from '@core/helpers/useI18n';
 
@@ -130,12 +131,72 @@ export function Summary({ report }: { report: Report }) {
   );
 }
 
+const timestamp = (at?: number) => (at === undefined ? '—' : new Date(at).toISOString().slice(0, 19).replace('T', ' '));
+
+function Timeline({ trace }: { trace: JobProgress }) {
+  const {
+    job_history: history,
+    support: { progress: t },
+  } = useI18n();
+  const { acceptedAt, endedAt, lastChangedAt, samples, status } = trace;
+  const last = samples.at(-1);
+  const states = { ...history.status, alarm: t.alarm, 'connection-lost': t.lost, sending: t.first };
+  const waiting = status === 'running' && last?.percent === 100;
+
+  return (
+    <section>
+      <h3>
+        {t.title} <small>UTC</small>
+      </h3>
+      <div className={styles.highlights}>
+        <div>
+          <span>{last?.percent === undefined ? history.result : last.percent + '%'}</span>
+          <strong>{waiting ? t.waiting : states[status]}</strong>
+        </div>
+        <div>
+          <span>{t.reported}</span>
+          <strong>{timestamp(last?.at)}</strong>
+        </div>
+        <div>
+          <span>{t.changed}</span>
+          <strong>{timestamp(lastChangedAt)}</strong>
+        </div>
+      </div>
+      <details>
+        <summary>
+          {history.details} · {history.sent} {timestamp(acceptedAt)}
+        </summary>
+        {samples.map(({ at, percent, source, status: state }, i) => (
+          <div className={styles.row} key={i}>
+            <time>{timestamp(at)}</time>
+            <strong>{states[state]}</strong>
+            {percent !== undefined && (
+              <>
+                <progress aria-label={t.title} max={100} value={percent} />
+                <span>{percent}%</span>
+              </>
+            )}
+            <Tag>{source}</Tag>
+          </div>
+        ))}
+        {endedAt !== undefined && (
+          <div className={styles.row}>
+            <time>{timestamp(endedAt)}</time>
+            <strong>{states[status]}</strong>
+          </div>
+        )}
+      </details>
+    </section>
+  );
+}
+
 export function Diagnostics({ report }: { report: Report }) {
   const t = useI18n().bug_report_review ?? en.bug_report_review!;
   const { events, hints, issues } = report;
 
   return (
     <div className={styles.scroll}>
+      {report.jobProgress && <Timeline trace={report.jobProgress} />}
       <h3>{t.recorded}</h3>
       {events.length === 0 && <p>{hints.length ? t.inferred : t.unknown}</p>}
       {hints.map((hint) => (

@@ -6,6 +6,7 @@ import JSZip from 'jszip';
 
 import type { Selection } from './firmware';
 
+const mockPreferences = jest.fn();
 const mockSelect = jest.fn();
 const mockControl = jest.fn();
 const mockDevices = jest.fn();
@@ -40,10 +41,11 @@ jest.mock('@core/implementations/os', () => ({
   }),
   release: () => '23.4.0',
 }));
-jest.mock('@core/implementations/storage', () => ({ get: () => ({ 'path-engine': 'swiftray' }) }));
+jest.mock('@core/implementations/storage', () => ({ get: () => mockPreferences() }));
 
 import { createArchive } from './archive';
 import { collectFirmware, firmwareNames } from './firmware';
+import { beginProgress, closeProgress, observeProgress } from './jobProgress';
 import { cleanText } from './redact';
 import { readReport } from './review';
 import { recentOperations, startOperation } from './trace';
@@ -90,6 +92,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockPreferences.mockReturnValue({ 'path-engine': 'swiftray' });
   mockDevices.mockReturnValue([]);
   mockCreate.mockReturnValue(control);
   control.connect.mockImplementation(async (signal: AbortSignal) => {
@@ -107,6 +110,9 @@ afterEach(() => {
 });
 
 it('packages a legacy text report, an allowlisted manifest and the eight menu logs', async () => {
+  beginProgress('A', 'private-job-id', 1234);
+  observeProgress('A', 'private-job-id', 'running', 'discovery', 0.917, 4234);
+
   const finish = startOperation('fluxghost', 'convert/fcode');
 
   finish('failed', new Error('failure /Users/alice/project'));
@@ -118,6 +124,8 @@ it('packages a legacy text report, an allowlisted manifest and the eight menu lo
   const archive = await JSZip.loadAsync(data);
   const reopened = await readReport(new NodeFile([new Uint8Array(data)], 'manual.zip') as unknown as File);
 
+  expect(reopened.jobProgress?.samples).toEqual([{ at: 4234, percent: 91.7, source: 'discovery', status: 'running' }]);
+  closeProgress('A', 'private-job-id');
   expect(reopened.device?.model).toBe('fbb2');
   expect(reopened.system.cpu).toBe('Test CPU');
   expect(reopened.events.at(-1)?.engine).toBe('fluxghost');
@@ -136,13 +144,29 @@ it('packages a legacy text report, an allowlisted manifest and the eight menu lo
     version: 2,
   });
   expect(parsed.engine.events.at(-1)).toMatchObject({ engine: 'fluxghost', status: 'failed' });
-  expect(manifest).not.toMatch(/do-not-export|hidden-serial|hidden-mac|127\.0\.0\.1|alice/);
+  expect(manifest).not.toMatch(/private-job-id|do-not-export|hidden-serial|hidden-mac|127\.0\.0\.1|alice/);
   expect(mockControl).toHaveBeenCalledWith('A');
   expect(parsed.firmware).toHaveLength(8);
   expect(await archive.file('bug_report.txt')!.async('string')).toEqual(text);
   for (const name of firmwareNames(selected.version)) {
     expect(await archive.file('firmware/' + name)!.async('string')).toBe('token=[hidden]\nfirmware log');
   }
+});
+
+it('omits job progress after history has been disabled or a different machine is selected', async () => {
+  beginProgress('A', 'private-job-id', 5678);
+  mockPreferences.mockReturnValueOnce({ work_manager_max_files: 0 });
+
+  const manifest = async () => {
+    const archive = await JSZip.loadAsync(await fromBlob(await createArchive('text', jest.fn())));
+
+    return JSON.parse(await archive.file('manifest.json')!.async('string'));
+  };
+
+  expect((await manifest()).jobProgress).toBeUndefined();
+  mockSelect.mockReturnValue({ ...selected, uuid: 'B' });
+  expect((await manifest()).jobProgress).toBeUndefined();
+  closeProgress('A', 'private-job-id');
 });
 
 it('omits hardware probes and machine access on web with no selected machine', async () => {

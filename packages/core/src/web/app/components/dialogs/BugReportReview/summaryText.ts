@@ -7,7 +7,7 @@ export const label = (model: string) => (knownModel(model) ? workareaConstants[m
 
 // Never copy free-form text from an untrusted report, even when it looks like a diagnostic field.
 export function safeSummary(report: Report) {
-  const { app, device, events, issues, legacy, model, preference } = report;
+  const { app, device, events, issues, jobProgress, legacy, model, preference } = report;
   const engines = new Set(
     events.map((event) => event.engine).filter((engine) => ['fluxghost', 'swiftray', 'wasm'].includes(engine)),
   );
@@ -20,6 +20,15 @@ export function safeSummary(report: Report) {
     ['fluxghost', 'swiftray'].includes(preference) && 'Path preference ' + preference,
     engines.size && 'Recorded engines ' + [...engines].join(', '),
     events.length && 'Failed operations ' + events.filter(({ status }) => status === 'failed').length,
+    jobProgress && 'Job ' + jobProgress.status,
+    ...(jobProgress?.samples.map(({ at, percent, source, status }) =>
+      [
+        Math.round((at - jobProgress.acceptedAt) / 1000) + 's',
+        source,
+        status,
+        percent === undefined ? '—' : percent + '%',
+      ].join(' '),
+    ) ?? []),
     'Exceptions found ' + issues.reduce((sum, issue) => sum + issue.count, 0),
   ]
     .filter(Boolean)

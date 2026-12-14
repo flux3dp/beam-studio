@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: '도형 편집',
       edit_text: '텍스트 편집',
     },
+    progress: {
+      alarm: '경보',
+      changed: '최근 진행률 변경',
+      first: '첫 응답 대기 중',
+      lost: '연결 끊김',
+      reported: '마지막 응답',
+      title: '작업 진행률',
+      waiting: '완료 신호 대기 중',
+    },
   },
   tab_panel: {
     apply: '탭 적용',

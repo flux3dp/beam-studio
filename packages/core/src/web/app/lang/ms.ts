@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Edit bentuk',
       edit_text: 'Edit teks',
     },
+    progress: {
+      alarm: 'Penggera',
+      changed: 'Perubahan kemajuan terakhir',
+      first: 'Menunggu laporan pertama',
+      lost: 'Sambungan terputus',
+      reported: 'Laporan terakhir',
+      title: 'Kemajuan tugas',
+      waiting: 'Menunggu pengesahan selesai',
+    },
   },
   tab_panel: {
     apply: 'Guna Tab',

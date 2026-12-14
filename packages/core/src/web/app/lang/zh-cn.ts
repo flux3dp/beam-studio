@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: '编辑图形',
       edit_text: '编辑文字',
     },
+    progress: {
+      alarm: '机器报警',
+      changed: '上次进度变化',
+      first: '等待首次报告',
+      lost: '连接中断',
+      reported: '最后收到报告',
+      title: '任务进度',
+      waiting: '等待机器确认完成',
+    },
   },
   tab_panel: {
     apply: '应用桥接',

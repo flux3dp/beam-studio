@@ -4706,6 +4706,15 @@ const lang: ILang = {
       edit_shape: 'Vorm bewerken',
       edit_text: 'Tekst bewerken',
     },
+    progress: {
+      alarm: 'Alarm',
+      changed: 'Laatste voortgangswijziging',
+      first: 'Wachten op eerste melding',
+      lost: 'Verbinding verbroken',
+      reported: 'Laatste melding',
+      title: 'Taakvoortgang',
+      waiting: 'Wachten op voltooiingssignaal',
+    },
   },
   tab_panel: {
     apply: 'Tabs toepassen',

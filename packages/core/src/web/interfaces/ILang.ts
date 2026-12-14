@@ -4433,6 +4433,15 @@ export interface ILang {
       edit_shape: string;
       edit_text: string;
     };
+    progress: {
+      alarm: string;
+      changed: string;
+      first: string;
+      lost: string;
+      reported: string;
+      title: string;
+      waiting: string;
+    };
   };
   tab_panel: {
     apply: string;
