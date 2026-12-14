@@ -14,6 +14,7 @@ const AMDensityBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pa
   return (
     <NumberBlock
       configKey="amDensity"
+      guide="amDensity"
       id="am-density"
       max={10}
       min={0.1}

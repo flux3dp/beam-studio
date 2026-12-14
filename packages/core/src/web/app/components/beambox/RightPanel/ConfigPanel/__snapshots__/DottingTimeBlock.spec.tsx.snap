@@ -9,6 +9,9 @@ exports[`test DottingTimeBlock should render correctly when type is default 1`] 
       dottingTime
     </p>
     <p>
+      guide: dottingTime
+    </p>
+    <p>
       id: 
       dottingTime
     </p>

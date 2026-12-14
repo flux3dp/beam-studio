@@ -19,6 +19,7 @@ const PulseWidthBlock = ({ type = 'default' }: Props): React.ReactNode => {
   return (
     <NumberBlock
       configKey="pulseWidth"
+      guide="pulseWidth"
       id="pulseWidth"
       max={limit.max}
       min={limit.min}

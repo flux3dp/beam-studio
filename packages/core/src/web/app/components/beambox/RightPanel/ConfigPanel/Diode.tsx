@@ -11,6 +11,7 @@ import { writeData } from '@core/helpers/layer/layer-config-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 
 const Diode = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element => {
@@ -37,9 +38,9 @@ const Diode = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item'
 
   return (
     <div className={classNames(styles.panel, styles.switch)}>
-      <label className={styles.title} htmlFor="diode">
-        {t.diode}
-      </label>
+      <span className={styles.title}>
+        <GuideLabel htmlFor="diode" title={t.diode} topic="diode" />
+      </span>
       <Switch checked={diode.value === 1} className={styles.switch} id="diode" onChange={handleToggle} size="small" />
     </div>
   );

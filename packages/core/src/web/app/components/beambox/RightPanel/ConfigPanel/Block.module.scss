@@ -54,6 +54,8 @@
 // The label's last word and the buttons after it stay together on one line, and on the same
 // baseline as the words before it (an inline box, not a flex one).
 .label-tail {
+  --setting-help-icon-size: 12px;
+
   white-space: nowrap;
 
   > :not(:first-child) {

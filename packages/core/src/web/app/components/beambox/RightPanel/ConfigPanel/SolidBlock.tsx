@@ -1,7 +1,6 @@
 import React, { memo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
@@ -14,6 +13,7 @@ import { CUSTOM_PRESET_CONSTANT, writeData } from '@core/helpers/layer/layer-con
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 
 /**
@@ -50,12 +50,9 @@ const SolidBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
     <ObjectPanelItem.Item content={<Switch checked={value} />} id="stl_solid" label={label} onClick={handleToggle} />
   ) : (
     <div className={classNames(styles.panel, styles.switch)}>
-      <label className={styles.title} htmlFor="stl_solid">
-        {label}
-      </label>
-      <Tooltip title={t.thick_contour_hint}>
-        <QuestionCircleOutlined className={styles.hint} />
-      </Tooltip>
+      <span className={styles.title}>
+        <GuideLabel htmlFor="stl_solid" title={label} topic="solid" />
+      </span>
       <Switch
         checked={value}
         className={classNames(styles.switch, { [styles.partial]: hasMultiValue })}

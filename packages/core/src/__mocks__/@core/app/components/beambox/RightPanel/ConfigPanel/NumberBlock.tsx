@@ -4,6 +4,7 @@ interface Props {
   configKey: string;
   /** not detect inch or mm, always use props unit */
   forceUsePropsUnit?: boolean;
+  guide?: string;
   hasSlider?: boolean;
   id?: string;
   lightTitle?: boolean;
@@ -25,6 +26,7 @@ interface Props {
 const MockNumberBlock = ({
   configKey,
   forceUsePropsUnit,
+  guide,
   hasSlider,
   id,
   lightTitle,
@@ -46,6 +48,7 @@ const MockNumberBlock = ({
       MockNumberBlock
       <p>configKey: {configKey}</p>
       {forceUsePropsUnit && <p>forceUsePropsUnit</p>}
+      {guide && <p>{`guide: ${guide}`}</p>}
       {hasSlider && <p>hasSlider</p>}
       {id && <p>id: {id}</p>}
       {lightTitle && <p>lightTitle</p>}

@@ -1,7 +1,6 @@
 import React from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
@@ -14,6 +13,7 @@ import useI18n from '@core/helpers/useI18n';
 import type { ConfigItem } from '@core/interfaces/ILayerConfig';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import { applyFullColor } from './sideEffects';
 
@@ -53,12 +53,9 @@ const SingleColorBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | '
 
   return (
     <div className={classNames(styles.panel, styles.switch)}>
-      <label className={styles.title} htmlFor="single-color">
-        {t.single_color}
-      </label>
-      <Tooltip title={t.single_color_desc}>
-        <QuestionCircleOutlined className={styles.hint} />
-      </Tooltip>
+      <span className={styles.title}>
+        <GuideLabel htmlFor="single-color" title={t.single_color} topic="singleColor" />
+      </span>
       <Switch
         checked={!fullcolor.value}
         className={classNames(styles.switch, { [styles.partial]: fullcolor.hasMultiValue })}

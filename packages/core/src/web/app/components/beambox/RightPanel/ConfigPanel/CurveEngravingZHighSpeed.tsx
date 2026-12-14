@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
+import { ExportOutlined } from '@ant-design/icons';
 import { Switch } from 'antd';
 import classNames from 'classnames';
 
@@ -13,6 +13,7 @@ import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 
 const CurveEngravingZHighSpeed = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }) => {
@@ -20,6 +21,7 @@ const CurveEngravingZHighSpeed = ({ type = 'default' }: { type?: 'default' | 'mo
     beambox: {
       right_panel: { laser_panel: t },
     },
+    welcome_page: { help_center },
   } = useI18n();
   const {
     ceZHighSpeed: { hasMultiValue, value },
@@ -44,18 +46,17 @@ const CurveEngravingZHighSpeed = ({ type = 'default' }: { type?: 'default' | 'mo
 
   return (
     <div className={classNames(styles.panel, styles.switch)}>
-      <label className={styles.title} htmlFor="curve-engraving-z-high-speed">
-        {t.ce_z_high_speed}
-        <QuestionCircleOutlined
-          className={classNames(styles.hint, styles.link)}
-          onClick={(e) => {
-            // prevent label from being triggered
-            e.stopPropagation();
-            e.preventDefault();
-            browser.open(t.ce_z_high_speed_link);
-          }}
-        />
-      </label>
+      <span className={styles.title}>
+        <GuideLabel htmlFor="curve-engraving-z-high-speed" title={t.ce_z_high_speed} topic="curveZ" />
+        <button
+          aria-label={help_center.visit_help_center}
+          className={styles.icon}
+          onClick={() => browser.open(t.ce_z_high_speed_link)}
+          type="button"
+        >
+          <ExportOutlined />
+        </button>
+      </span>
       <Switch
         checked={checked}
         className={styles.switch}

@@ -29,11 +29,11 @@ const Backlash = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-it
       getChanges={getBacklashOverrideChanges}
       id="backlash-override"
       title={t.adjust_backlash}
-      tooltip={t.adjust_backlash_desc}
       type={type}
     >
       <NumberBlock
         configKey="backlash"
+        guide="backlash"
         hasSlider
         id="backlash"
         max={10}

@@ -8,30 +8,153 @@ exports[`test HalftoneBlock should render correctly 1`] = `
     <span
       class="title"
     >
-      Halftone
       <span
-        aria-label="question-circle"
-        class="anticon anticon-question-circle icon"
-        role="img"
-        tabindex="-1"
+        class="guided"
       >
-        <svg
-          aria-hidden="true"
-          data-icon="question-circle"
-          fill="currentColor"
-          focusable="false"
-          height="1em"
-          viewBox="64 64 896 896"
-          width="1em"
+        <span
+          class="trigger"
         >
-          <path
-            d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-          />
-          <path
-            d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-          />
-        </svg>
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="20"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+            width="20"
+          >
+            <g
+              fill="currentColor"
+              stroke="none"
+            >
+              <g>
+                <circle
+                  cx="4"
+                  cy="5"
+                  r="1.2"
+                />
+                <circle
+                  cx="11"
+                  cy="5"
+                  r="2.1"
+                />
+                <circle
+                  cx="19"
+                  cy="5"
+                  r="3"
+                />
+              </g>
+              <g>
+                <circle
+                  cx="4"
+                  cy="12"
+                  r="1.2"
+                />
+                <circle
+                  cx="11"
+                  cy="12"
+                  r="2.1"
+                />
+                <circle
+                  cx="19"
+                  cy="12"
+                  r="3"
+                />
+              </g>
+              <g>
+                <circle
+                  cx="4"
+                  cy="19"
+                  r="1.2"
+                />
+                <circle
+                  cx="11"
+                  cy="19"
+                  r="2.1"
+                />
+                <circle
+                  cx="19"
+                  cy="19"
+                  r="3"
+                />
+              </g>
+            </g>
+          </svg>
+          <span
+            class="name"
+          >
+            Halftone
+          </span>
+          <button
+            aria-describedby="setting-help-_r_0_-text"
+            aria-expanded="false"
+            aria-label="About Halftone"
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-label="question-circle"
+                class="anticon anticon-question-circle icon"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="question-circle"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                  />
+                  <path
+                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                  />
+                </svg>
+              </span>
+            </span>
+          </button>
+        </span>
+        <span
+          class="visually-hidden"
+          id="setting-help-_r_0_-text"
+        >
+          FM varies the spacing between dots to create shades. AM varies dot size on a regular grid.
+        </span>
       </span>
+      <button
+        aria-label="Visit Help Center"
+        class="icon"
+        type="button"
+      >
+        <span
+          aria-label="export"
+          class="anticon anticon-export"
+          role="img"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="export"
+            fill="currentColor"
+            fill-rule="evenodd"
+            focusable="false"
+            height="1em"
+            viewBox="64 64 896 896"
+            width="1em"
+          >
+            <path
+              d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
+            />
+          </svg>
+        </span>
+      </button>
     </span>
     <select
       class="inline-select"
@@ -59,30 +182,153 @@ exports[`test HalftoneBlock should render correctly when type is modal 1`] = `
     <span
       class="title"
     >
-      Halftone
       <span
-        aria-label="question-circle"
-        class="anticon anticon-question-circle icon"
-        role="img"
-        tabindex="-1"
+        class="guided"
       >
-        <svg
-          aria-hidden="true"
-          data-icon="question-circle"
-          fill="currentColor"
-          focusable="false"
-          height="1em"
-          viewBox="64 64 896 896"
-          width="1em"
+        <span
+          class="trigger"
         >
-          <path
-            d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
-          />
-          <path
-            d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
-          />
-        </svg>
+          <svg
+            aria-hidden="true"
+            fill="none"
+            height="20"
+            stroke="currentColor"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            stroke-width="1.8"
+            viewBox="0 0 24 24"
+            width="20"
+          >
+            <g
+              fill="currentColor"
+              stroke="none"
+            >
+              <g>
+                <circle
+                  cx="4"
+                  cy="5"
+                  r="1.2"
+                />
+                <circle
+                  cx="11"
+                  cy="5"
+                  r="2.1"
+                />
+                <circle
+                  cx="19"
+                  cy="5"
+                  r="3"
+                />
+              </g>
+              <g>
+                <circle
+                  cx="4"
+                  cy="12"
+                  r="1.2"
+                />
+                <circle
+                  cx="11"
+                  cy="12"
+                  r="2.1"
+                />
+                <circle
+                  cx="19"
+                  cy="12"
+                  r="3"
+                />
+              </g>
+              <g>
+                <circle
+                  cx="4"
+                  cy="19"
+                  r="1.2"
+                />
+                <circle
+                  cx="11"
+                  cy="19"
+                  r="2.1"
+                />
+                <circle
+                  cx="19"
+                  cy="19"
+                  r="3"
+                />
+              </g>
+            </g>
+          </svg>
+          <span
+            class="name"
+          >
+            Halftone
+          </span>
+          <button
+            aria-describedby="setting-help-_r_2_-text"
+            aria-expanded="false"
+            aria-label="About Halftone"
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only button"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <span
+                aria-label="question-circle"
+                class="anticon anticon-question-circle icon"
+                role="img"
+              >
+                <svg
+                  aria-hidden="true"
+                  data-icon="question-circle"
+                  fill="currentColor"
+                  focusable="false"
+                  height="1em"
+                  viewBox="64 64 896 896"
+                  width="1em"
+                >
+                  <path
+                    d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"
+                  />
+                  <path
+                    d="M623.6 316.7C593.6 290.4 554 276 512 276s-81.6 14.5-111.6 40.7C369.2 344 352 380.7 352 420v7.6c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8V420c0-44.1 43.1-80 96-80s96 35.9 96 80c0 31.1-22 59.6-56.1 72.7-21.2 8.1-39.2 22.3-52.1 40.9-13.1 19-19.9 41.8-19.9 64.9V620c0 4.4 3.6 8 8 8h48c4.4 0 8-3.6 8-8v-22.7a48.3 48.3 0 0130.9-44.8c59-22.7 97.1-74.7 97.1-132.5.1-39.3-17.1-76-48.3-103.3zM472 732a40 40 0 1080 0 40 40 0 10-80 0z"
+                  />
+                </svg>
+              </span>
+            </span>
+          </button>
+        </span>
+        <span
+          class="visually-hidden"
+          id="setting-help-_r_2_-text"
+        >
+          FM varies the spacing between dots to create shades. AM varies dot size on a regular grid.
+        </span>
       </span>
+      <button
+        aria-label="Visit Help Center"
+        class="icon"
+        type="button"
+      >
+        <span
+          aria-label="export"
+          class="anticon anticon-export"
+          role="img"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="export"
+            fill="currentColor"
+            fill-rule="evenodd"
+            focusable="false"
+            height="1em"
+            viewBox="64 64 896 896"
+            width="1em"
+          >
+            <path
+              d="M880 912H144c-17.7 0-32-14.3-32-32V144c0-17.7 14.3-32 32-32h360c4.4 0 8 3.6 8 8v56c0 4.4-3.6 8-8 8H184v656h656V520c0-4.4 3.6-8 8-8h56c4.4 0 8 3.6 8 8v360c0 17.7-14.3 32-32 32zM770.87 199.13l-52.2-52.2a8.01 8.01 0 014.7-13.6l179.4-21c5.1-.6 9.5 3.7 8.9 8.9l-21 179.4c-.8 6.6-8.9 9.4-13.6 4.7l-52.4-52.4-256.2 256.2a8.03 8.03 0 01-11.3 0l-42.4-42.4a8.03 8.03 0 010-11.3l256.1-256.3z"
+            />
+          </svg>
+        </span>
+      </button>
     </span>
     <select
       class="inline-select"

@@ -1,7 +1,6 @@
 import React, { memo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Switch, Tooltip } from 'antd';
+import { Switch } from 'antd';
 import classNames from 'classnames';
 
 import ObjectPanelItem from '@core/app/components/beambox/RightPanel/ObjectPanelItem';
@@ -15,6 +14,7 @@ import { getLayerByName } from '@core/helpers/layer/layer-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './Block.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 
 const CommonLineBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element => {
@@ -61,12 +61,9 @@ const CommonLineBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'p
     <ObjectPanelItem.Item content={toggle} id="common_line" label={label} onClick={handleToggle} />
   ) : (
     <div className={classNames(styles.panel, styles.switch)}>
-      <label className={styles.title} htmlFor="common_line">
-        {label}
-      </label>
-      <Tooltip title={hint}>
-        <QuestionCircleOutlined className={styles.hint} tabIndex={0} />
-      </Tooltip>
+      <span className={styles.title}>
+        <GuideLabel htmlFor="common_line" title={label} topic="commonLine" />
+      </span>
       {toggle}
     </div>
   );

@@ -19,6 +19,7 @@ const FrequencyBlock = ({ type = 'default' }: Props): React.ReactNode => {
   return (
     <NumberBlock
       configKey="frequency"
+      guide="frequency"
       id="frequency"
       max={limit.max}
       min={limit.min}

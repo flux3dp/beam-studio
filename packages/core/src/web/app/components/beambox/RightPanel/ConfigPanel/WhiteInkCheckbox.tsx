@@ -14,6 +14,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import ObjectPanelItem from '../ObjectPanelItem';
 
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 import styles from './WhiteInkCheckbox.module.scss';
 import WhiteInkSettingsModal from './WhiteInkSettingsModal';
@@ -57,9 +58,13 @@ const WhiteInkCheckbox = ({ type = 'default' }: Props): ReactNode => {
     <>
       {type === 'default' ? (
         <div className={styles.panel}>
-          <Checkbox checked={value > 0} className="white-ink-checkbox" onChange={(e) => handleChange(e.target.checked)}>
-            <div className={styles.title}>{t.white_ink}</div>
-          </Checkbox>
+          <GuideLabel htmlFor="white-ink-enabled" title={t.white_ink} topic="whiteInk" />
+          <Checkbox
+            checked={value > 0}
+            className="white-ink-checkbox"
+            id="white-ink-enabled"
+            onChange={(e) => handleChange(e.target.checked)}
+          />
           {value > 0 && (
             <button
               aria-label={t.white_ink_settings}

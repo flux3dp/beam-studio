@@ -9,6 +9,9 @@ exports[`test PulseWidthBlock should render correctly 1`] = `
       pulseWidth
     </p>
     <p>
+      guide: pulseWidth
+    </p>
+    <p>
       id: 
       pulseWidth
     </p>

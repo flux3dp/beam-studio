@@ -2,6 +2,7 @@ import React from 'react';
 
 import { fireEvent, render, waitFor } from '@testing-library/react';
 
+import en from '@core/app/lang/en';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 
 jest.mock('./AdvancedPowerPanel', () => ({ onClose }: any) => (
@@ -515,7 +516,7 @@ describe('test PowerBlock', () => {
       const { getByRole } = render(<PowerBlock />);
 
       expect(getByRole('button', { name: 'About Power' })).toHaveAccessibleDescription(
-        expect.stringContaining('UV power is set by the frequency'),
+        en.beambox.right_panel.laser_panel.frequency_hint_uv,
       );
     });
 

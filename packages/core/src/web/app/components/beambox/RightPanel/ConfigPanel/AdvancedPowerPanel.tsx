@@ -13,6 +13,7 @@ import useI18n from '@core/helpers/useI18n';
 import type { ConfigItem } from '@core/interfaces/ILayerConfig';
 
 import styles from './AdvancedPowerPanel.module.scss';
+import GuideLabel from './guide/GuideLabel';
 import initState from './initState';
 
 interface Props {
@@ -26,6 +27,7 @@ const AdvancedPowerPanel = ({ onClose }: Props): React.JSX.Element => {
       right_panel: { laser_panel: t },
     },
     global: tGlobal,
+    material_test_generator: limits,
   } = useI18n();
 
   const { getState, update } = useConfigPanelStore();
@@ -81,13 +83,14 @@ const AdvancedPowerPanel = ({ onClose }: Props): React.JSX.Element => {
     >
       <ConfigProvider theme={ConfigModalBlock}>
         <div className={styles.desc}>
-          {t.pwm_advanced_desc}
+          <GuideLabel title={t.pwm_advanced_desc} topic="minPower" />
           <div className={styles.gray}>{t.pwm_advanced_hint}</div>
         </div>
         <div className={styles.block}>
           <div className={styles.header}>
             <span className={styles.input}>
               <InputNumber
+                aria-label={limits.min}
                 controls={false}
                 max={power}
                 min={0}
@@ -103,7 +106,16 @@ const AdvancedPowerPanel = ({ onClose }: Props): React.JSX.Element => {
               <span className={styles.unit}>%</span>
             </span>
             <span className={styles.input}>
-              <InputNumber controls={false} disabled max={power} min={0} precision={0} size="small" value={power} />
+              <InputNumber
+                aria-label={limits.max}
+                controls={false}
+                disabled
+                max={power}
+                min={0}
+                precision={0}
+                size="small"
+                value={power}
+              />
               <span className={styles.unit}>%</span>
             </span>
           </div>
@@ -121,8 +133,8 @@ const AdvancedPowerPanel = ({ onClose }: Props): React.JSX.Element => {
             value={[displayValue.minPower.value, power]}
           />
           <div className={styles.footer}>
-            <span>Min</span>
-            <span>Max</span>
+            <span>{limits.min}</span>
+            <span>{limits.max}</span>
           </div>
         </div>
       </ConfigProvider>

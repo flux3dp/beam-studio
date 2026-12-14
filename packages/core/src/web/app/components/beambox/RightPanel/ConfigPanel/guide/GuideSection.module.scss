@@ -1,0 +1,28 @@
+@use '@core/styles/variables' as variables;
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-block: 12px;
+
+  & + & {
+    border-top: 1px solid variables.$panelBorderColor;
+  }
+
+  > h4 {
+    margin: 0 0 4px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    color: #546375;
+    overflow-wrap: anywhere;
+  }
+
+  .hint {
+    font-size: 12px;
+    line-height: 16px;
+    margin: -4px 0 4px;
+    color: variables.$secondary-gray;
+  }
+}

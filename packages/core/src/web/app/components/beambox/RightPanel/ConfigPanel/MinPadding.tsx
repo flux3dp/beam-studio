@@ -28,11 +28,11 @@ const MinPadding = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-
       getChanges={getMinPaddingOverrideChanges}
       id="min-padding-override"
       title={t.adjust_min_overscanning}
-      tooltip={t.adjust_min_overscanning_desc}
       type={type}
     >
       <NumberBlock
         configKey="minPadding"
+        guide="overscan"
         id="minPadding"
         max={500}
         min={0}

@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 
-import { QuestionCircleOutlined } from '@ant-design/icons';
+import { ExportOutlined } from '@ant-design/icons';
 import classNames from 'classnames';
 
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
@@ -14,11 +14,13 @@ import browser from '@core/implementations/browser';
 
 import ObjectPanelItem from '../ObjectPanelItem';
 
+import GuideLabel from './guide/GuideLabel';
 import styles from './HalftoneBlock.module.scss';
 import initState from './initState';
 
 const HalftoneBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'panel-item' }): React.JSX.Element => {
-  const lang = useI18n().beambox.right_panel.laser_panel;
+  const i18n = useI18n();
+  const lang = i18n.beambox.right_panel.laser_panel;
 
   const { change, halftone } = useConfigPanelStore();
 
@@ -58,8 +60,15 @@ const HalftoneBlock = ({ type = 'default' }: { type?: 'default' | 'modal' | 'pan
   ) : (
     <div className={classNames(styles.panel)}>
       <span className={styles.title}>
-        {lang.halftone}
-        <QuestionCircleOutlined className={styles.icon} onClick={() => browser.open(lang.halftone_link)} />
+        <GuideLabel title={lang.halftone} topic="halftone" />
+        <button
+          aria-label={i18n.welcome_page.help_center.visit_help_center}
+          className={styles.icon}
+          onClick={() => browser.open(lang.halftone_link)}
+          type="button"
+        >
+          <ExportOutlined />
+        </button>
       </span>
       <Select
         className={styles['inline-select']}

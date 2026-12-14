@@ -1013,6 +1013,55 @@ export interface ILang {
         frequency: string;
         frequency_hint_uv: string;
         gradient_only: string;
+        guide: {
+          groups: {
+            color: string;
+            cooling: string;
+            cutting: string;
+            engraving: string;
+            nozzle: string;
+            optics: string;
+            path: string;
+            slicing: string;
+          };
+          offset: string;
+          tips: {
+            amDensity: string;
+            autoFocus: string;
+            bidirectional: string;
+            capInterval: string;
+            colorStrength: string;
+            crossHatch: string;
+            curveZ: string;
+            diode: string;
+            dottingTime: string;
+            dwellTime: string;
+            engravingMode: string;
+            fillAngle: string;
+            fillInterval: string;
+            frequency: string;
+            halftone: string;
+            height: string;
+            ink: string;
+            intensity: string;
+            minPower: string;
+            multipass: string;
+            pointSpacing: string;
+            pulseWidth: string;
+            refresh: string;
+            refreshInterval: string;
+            reverse: string;
+            stripeAngle: string;
+            stripeSpacing: string;
+            whiteInk: string;
+            whiteMultipass: string;
+            whiteRepeat: string;
+            whiteSaturation: string;
+            whiteSpeed: string;
+            wobbleDiameter: string;
+            wobbleStep: string;
+          };
+        };
         halftone: string;
         halftone_link: string;
         height: string;
@@ -1021,9 +1070,9 @@ export interface ILang {
         high_quality: string;
         high_quality_desc: string;
         ink_saturation: string;
-        kerf?: string;
+        kerf: string;
         kerf_already_applied?: string;
-        kerf_desc?: string;
+        kerf_desc: string;
         kerf_error?: string;
         kerf_unsupported?: string;
         laser_frequency: string;
@@ -1087,8 +1136,8 @@ export interface ILang {
         repeat: string;
         repeat_desc: string;
         reverse: string;
-        score_only?: string;
-        score_only_desc?: string;
+        score_only: string;
+        score_only_desc: string;
         single_color: string;
         single_color_desc: string;
         slider: {

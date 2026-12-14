@@ -18,6 +18,7 @@ import {
 } from '@core/helpers/layer/layer-config-helper';
 import { getLayerByName } from '@core/helpers/layer/layer-helper';
 import units from '@core/helpers/units';
+import useI18n from '@core/helpers/useI18n';
 import type { ConfigKey } from '@core/interfaces/ILayerConfig';
 
 import { ObjectPanelContext } from '../contexts/ObjectPanelContext';
@@ -27,6 +28,10 @@ import objectPanelItemStyles from '../ObjectPanelItem.module.scss';
 import styles from './Block.module.scss';
 import ConfigSlider from './ConfigSlider';
 import ConfigValueDisplay from './ConfigValueDisplay';
+import { GuideDiagram } from './guide/Artwork';
+import { getGuideText } from './guide/getGuideText';
+import GuideLabel from './guide/GuideLabel';
+import type { GuideTopic } from './guide/topics';
 import initState from './initState';
 import ParameterHelp, { ParameterDescription, ParameterLabel, ParameterRow } from './ParameterHelp';
 import useRangeNotice from './useRangeNotice';
@@ -35,6 +40,7 @@ interface Props {
   configKey: ConfigKey;
   /** not detect inch or mm, always use props unit */
   forceUsePropsUnit?: boolean;
+  guide?: GuideTopic;
   hasSlider?: boolean;
   id?: string;
   lightTitle?: boolean;
@@ -57,6 +63,7 @@ interface Props {
 const NumberBlock = ({
   configKey: key,
   forceUsePropsUnit,
+  guide,
   hasSlider,
   id,
   lightTitle,
@@ -68,11 +75,13 @@ const NumberBlock = ({
   sliderStep,
   step = 1,
   title,
-  tooltip,
+  tooltip: plainTooltip,
   type = 'default',
   unit,
   warning,
 }: Props): React.ReactNode => {
+  const lang = useI18n();
+  const tooltip = guide ? [getGuideText(lang)[guide], plainTooltip].filter(Boolean).join('\n') : plainTooltip;
   const isPanelType = useMemo(() => type === 'panel-item', [type]);
   const warningId = useId();
   const helpTextId = useId();
@@ -189,11 +198,16 @@ const NumberBlock = ({
     >
       <ParameterRow type={type}>
         <span className={classNames(styles.title, { [styles.light]: lightTitle })}>
-          <ParameterLabel title={title}>
-            {tooltip && !isPanelType && <ParameterHelp description={tooltip} title={title} />}
-          </ParameterLabel>
+          {guide && !isPanelType ? (
+            <GuideLabel description={tooltip} title={title} topic={guide} />
+          ) : (
+            <ParameterLabel title={title}>
+              {tooltip && !isPanelType && <ParameterHelp description={tooltip} title={title} />}
+            </ParameterLabel>
+          )}
         </span>
         {/* on mobile the help text sits in the open editor instead of behind a button */}
+        {guide && isPanelType && <GuideDiagram topic={guide} />}
         {tooltip && isPanelType && <ParameterDescription id={helpTextId}>{tooltip}</ParameterDescription>}
         <ConfigValueDisplay
           ariaDescribedBy={
