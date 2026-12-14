@@ -1,3 +1,4 @@
+import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { MY_MATERIALS_ID, RECENTS_LIMIT } from '@core/app/constants/material-catalog/constants';
 import * as storageStore from '@core/app/stores/storageStore';
 import type { Material } from '@core/interfaces/IMaterial';
@@ -403,6 +404,16 @@ describe('legacy migration', () => {
     expect(bucketPresets[0].settings['*']!['5']).toMatchObject({ multipass: 3, power: 50 });
     expect(bucketPresets[1].settings['*']!['*']).toMatchObject({ power: 80, speed: 5 });
     expect(bucketPresets.every(({ origin }) => origin === 'user')).toBe(true);
+  });
+
+  test('a legacy laser preset stays available on every laser module, a printing one on its own', () => {
+    const { bucketPresets } = convertLegacyPresets([
+      { module: LayerModule.LASER_10W_DIODE, name: 'Saved on 10W', power: 80, speed: 5 },
+      { module: LayerModule.PRINTER, multipass: 3, name: 'Print' },
+    ] as never[]);
+
+    expect(Object.keys(bucketPresets[0].settings['*']!)).toEqual(['*']);
+    expect(Object.keys(bucketPresets[1].settings['*']!)).toEqual([`${LayerModule.PRINTER}`]);
   });
 
   test('initMaterialStore migrates once and never writes the presets key', () => {

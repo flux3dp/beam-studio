@@ -1,3 +1,4 @@
+import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import { presetMappings } from '@core/app/constants/material-catalog/mapping';
 import type { Preset } from '@core/interfaces/ILayerConfig';
 import type { MaterialPreset } from '@core/interfaces/IMaterial';
@@ -39,7 +40,9 @@ export const convertLegacyPresets = (legacy: Preset[] | undefined): LegacyConver
       id: generateUserId(),
       name: name ?? key ?? 'preset',
       origin: 'user',
-      settings: { '*': { [module ?? '*']: values } },
+      // As the legacy list did: a printing preset belongs to its module, any other preset is
+      // offered on every module (its `module` only records where it was saved from)
+      settings: { '*': { [module !== undefined && printingModules.has(module) ? module : '*']: values } },
     });
 
     if (hide && bucketPresets.length > 0) {
