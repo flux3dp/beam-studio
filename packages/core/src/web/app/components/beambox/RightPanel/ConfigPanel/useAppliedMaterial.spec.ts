@@ -73,6 +73,13 @@ describe('useAppliedMaterial', () => {
     act(() => useConfigPanelStore.getState().change({ frequency: 100.02, power: 48.9 } as never));
     rerender();
     expect(result.current.applied?.isModified).toBe(false);
+
+    // A frequency-only preset (the default UV ones): the power on the layer is what the frequency
+    // stands for, not the forced default
+    mockResolveWithOverlay.mockReturnValue({ frequency: 40, speed: 7 });
+    act(() => useConfigPanelStore.getState().change({ frequency: 40, power: 100 } as never));
+    rerender();
+    expect(result.current.applied?.isModified).toBe(false);
     mockIsPromarkUV.mockReturnValue(false);
   });
 

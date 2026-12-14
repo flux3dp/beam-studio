@@ -36,6 +36,8 @@ const isText: Check = (value) => isString(value) || recordOf(isString)(value);
  * from a legacy file may carry keys of any shape, and apply only reads the config keys it knows.
  */
 const isSettings = recordOf(recordOf(isRecord));
+/** An overlay cell may also rename the preset; the name is rendered as is */
+const isOverlay = recordOf(recordOf(shapeOf({ name: optional(isString) })));
 
 // Every optional field of IMaterial.d.ts is listed: the browser reads them all without checking
 const variantShape = {
@@ -88,7 +90,7 @@ export const isMaterialLibrary = (data: unknown): data is MaterialLibraryExport 
   optional(listOf(isVariant))(data.userVariants) &&
   optional(listOf(isString))(data.disabledPresetIds) &&
   optional(listOf(isString))(data.pinnedVariantIds) &&
-  optional(recordOf(isSettings))(data.presetOverrides);
+  optional(recordOf(isOverlay))(data.presetOverrides);
 
 /** A legacy preset export: a list of flat preset objects */
 export const isLegacyPresetList = listOf(isRecord);

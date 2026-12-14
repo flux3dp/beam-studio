@@ -65,9 +65,11 @@ export const useAppliedMaterial = (): AppliedMaterialState => {
     // (per-DPI rows share the preset), never part of the applied identity
     const { dpi: _declaredDpi, ...compareValues } = values;
 
-    // Promark UV derives the frequency from the power on apply (writeUvPowerFrequency), so next
-    // to a power it is not the preset's own value
-    if (compareValues.power !== undefined && isPromarkUV()) delete compareValues.frequency;
+    // Promark UV: apply derives one of power and frequency from the other (writeUvPowerFrequency),
+    // so only the one the preset declares is its own value; power wins when it has both
+    const isUV = isPromarkUV();
+
+    if (isUV && compareValues.power !== undefined) delete compareValues.frequency;
 
     // Compared against what apply wrote: a forced key the preset leaves out got its default
     // (a preset without a repeat means repeat 1), so changing it is a change too
@@ -75,6 +77,9 @@ export const useAppliedMaterial = (): AppliedMaterialState => {
     const appliedValues: Record<string, unknown> = { ...compareValues };
 
     for (const key of getConfigKeys(module)) {
+      // Not the UV power: apply overwrites its forced default with what the frequency stands for
+      if (isUV && key === 'power') continue;
+
       if (appliedValues[key] === undefined && (forcedKeys as ReadonlyArray<string>).includes(key)) {
         appliedValues[key] = defaultConfig[key];
       }

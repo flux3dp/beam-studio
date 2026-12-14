@@ -54,6 +54,7 @@ describe('isMaterialLibrary', () => {
     ],
     ['a non-numeric thickness', file({ userVariants: [{ id: 'v1', materialId: 'm1', thicknessNum: '3' }] })],
     ['ids that are not strings', file({ disabledPresetIds: [1] })],
+    ['an override name that is not a string', file({ presetOverrides: { p1: { fbb2: { '15': { name: {} } } } } })],
     ['regions that are not a list', file({ userMaterials: [{ ...material, regions: {} }] })],
     ['variants that are not a list', file({ userMaterials: [{ ...material, variants: 'x' }] })],
     ['a malformed preset inside a material', file({ userMaterials: [{ ...material, presets: [{ id: 1 }] }] })],
