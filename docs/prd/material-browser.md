@@ -208,7 +208,7 @@ The 2026-06-26 draft was written before the code. Its goals G1–G7, requirement
 ## 9. Performance & packaging
 
 - Catalog build is lazy and memoized per unit; first browser open pays it once.
-- Cover photos: 53 JPEGs ≤640px under `assets/img/material-catalog/`; user covers are stored as data URLs inside `materials`, so a storage quota overrun is surfaced as an alert rather than dropped silently.
+- Cover photos: 53 JPEGs, 640px square, under `assets/img/material-catalog/`; user covers are stored as data URLs inside `materials`, so a storage quota overrun is surfaced as an alert rather than dropped silently.
 - Catalog cache is in-memory only (web localStorage quota); the bundle is the offline fallback.
 
 ## 10. Rollout
