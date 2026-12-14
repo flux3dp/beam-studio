@@ -6,7 +6,7 @@ import { sprintf } from 'sprintf-js';
 import { match, P } from 'ts-pattern';
 
 import { getThicknessLabel } from '@core/helpers/api/material-catalog/thickness';
-import { getMaterialDisplayName } from '@core/helpers/api/material-catalog/utils';
+import { getMaterialDisplayName, getTagLabel } from '@core/helpers/api/material-catalog/utils';
 import useI18n from '@core/helpers/useI18n';
 import type { Material, MaterialVariant } from '@core/interfaces/IMaterial';
 
@@ -72,7 +72,7 @@ const MaterialCard = ({
           <Space size={[4, 4]} wrap>
             {material.tags.map((tag) => (
               <Tag bordered={false} className={styles.tag} key={tag}>
-                {tag}
+                {getTagLabel(tag)}
               </Tag>
             ))}
           </Space>

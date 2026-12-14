@@ -392,6 +392,11 @@ const lang: ILang = {
           hinoki: 'Ξύλο Hinoki',
           my_materials: 'Τα υλικά μου',
         },
+        tags: {
+          crystal: 'Κρύσταλλο',
+          mdf: 'MDF',
+          rubber: 'Καουτσούκ',
+        },
       },
       categories: {
         acrylic: 'Ακρυλικά',

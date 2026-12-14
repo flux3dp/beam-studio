@@ -129,6 +129,25 @@ export const getMaterialDisplayName = (material: Material): string => {
   return resolveLocalizedString(material.name) ?? material.id;
 };
 
+const tagNameKeys: Record<string, string> = {
+  plywood: 'wood_plywood',
+  'solid wood': 'wood_solid',
+  'stainless steel': 'stainless_steel',
+};
+
+/** Bundled tags are English words: shown in the app's own wording where it has one, else as written */
+export const getTagLabel = (tag: string): string => {
+  const { catalog, categories } = i18n.lang.beambox.material_browser;
+  const key = tagNameKeys[tag] ?? tag;
+
+  return (
+    catalog.tags[key] ??
+    (categories as Record<string, string>)[key] ??
+    (i18n.lang.beambox.right_panel.laser_panel.dropdown.materials as Record<string, string>)[key] ??
+    tag
+  );
+};
+
 export const getPresetDisplayName = (preset: MaterialPreset): string => {
   if (preset.nameKey) {
     // Bundled presets are named by operation, the same strings the legacy dropdown composes its labels from

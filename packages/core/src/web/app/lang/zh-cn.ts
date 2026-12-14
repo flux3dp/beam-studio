@@ -392,6 +392,11 @@ const lang: ILang = {
           hinoki: '桧木',
           my_materials: '我的材质',
         },
+        tags: {
+          crystal: '水晶',
+          mdf: '密度板',
+          rubber: '橡胶',
+        },
       },
       categories: {
         acrylic: '亚克力',

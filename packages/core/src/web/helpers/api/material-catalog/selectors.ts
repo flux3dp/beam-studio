@@ -16,6 +16,7 @@ import type {
 import {
   getMaterialDisplayName,
   getPresetDisplayName,
+  getTagLabel,
   isMaterialVisibleInRegion,
   resolvePresetOverlay,
   resolvePresetValues,
@@ -53,7 +54,7 @@ export const searchMaterials = (materials: Material[], query: string): Material[
       getMaterialDisplayName(material).toLowerCase().includes(q) ||
       material.category.includes(q) ||
       i18n.lang.beambox.material_browser.categories[material.category].toLowerCase().includes(q) ||
-      material.tags?.some((tag) => tag.toLowerCase().includes(q)),
+      material.tags?.some((tag) => tag.toLowerCase().includes(q) || getTagLabel(tag).toLowerCase().includes(q)),
   );
 };
 

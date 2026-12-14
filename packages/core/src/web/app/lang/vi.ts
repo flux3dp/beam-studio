@@ -392,6 +392,11 @@ const lang: ILang = {
           hinoki: 'Gỗ Hinoki',
           my_materials: 'Vật liệu của tôi',
         },
+        tags: {
+          crystal: 'Pha lê',
+          mdf: 'MDF',
+          rubber: 'Cao su',
+        },
       },
       categories: {
         acrylic: 'Mica',

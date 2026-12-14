@@ -392,6 +392,11 @@ const lang: ILang = {
           hinoki: 'Hinokihout',
           my_materials: 'Mijn materialen',
         },
+        tags: {
+          crystal: 'Kristal',
+          mdf: 'MDF',
+          rubber: 'Rubber',
+        },
       },
       categories: {
         acrylic: 'Acryl',

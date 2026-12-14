@@ -20,7 +20,7 @@ import type { LayerModuleType } from '@core/app/constants/layer-module/layer-mod
 import { useMaterialStore } from '@core/app/stores/materialStore';
 import { getPresetsForContext, getVisibleVariants } from '@core/helpers/api/material-catalog/selectors';
 import { getThicknessLabel } from '@core/helpers/api/material-catalog/thickness';
-import { getMaterialDisplayName, resolveLocalizedString } from '@core/helpers/api/material-catalog/utils';
+import { getMaterialDisplayName, getTagLabel, resolveLocalizedString } from '@core/helpers/api/material-catalog/utils';
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 import type { PresetModel } from '@core/interfaces/ILayerConfig';
@@ -144,7 +144,7 @@ const MaterialDetail = ({ machineLabel, material, model, module, region }: Mater
               <Space size={[6, 6]} wrap>
                 {material.tags.map((tag) => (
                   <Tag bordered={false} key={tag}>
-                    {tag}
+                    {getTagLabel(tag)}
                   </Tag>
                 ))}
               </Space>

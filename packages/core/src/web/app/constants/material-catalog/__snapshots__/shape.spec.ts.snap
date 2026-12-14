@@ -82,6 +82,9 @@ exports[`bundled catalog shape for a fixed preset set 1`] = `
         },
       },
     ],
+    "tags": [
+      "solid wood",
+    ],
     "variants": [
       {
         "id": "wood_solid-3mm",

@@ -7,6 +7,7 @@ import {
   getMaterialDisplayName,
   getMaterialRegion,
   getPresetDisplayName,
+  getTagLabel,
   isMaterialVisibleInRegion,
   resolveLocalizedString,
   resolvePresetSettings,
@@ -124,6 +125,13 @@ describe('localized names', () => {
     };
 
     expect(getPresetDisplayName(preset)).toBe('Deep Cut');
+  });
+
+  test('getTagLabel uses the app wording for a known tag and keeps any other as written', () => {
+    expect(getTagLabel('rubber')).toBe('Rubber');
+    expect(getTagLabel('plastic')).toBe('Plastics');
+    expect(getTagLabel('solid wood')).toBe('Solid Wood');
+    expect(getTagLabel('FLUX Shop US')).toBe('FLUX Shop US');
   });
 
   test('getMaterialDisplayName falls back to localized name then id', () => {

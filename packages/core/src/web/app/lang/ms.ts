@@ -392,6 +392,11 @@ const lang: ILang = {
           hinoki: 'Kayu Hinoki',
           my_materials: 'Bahan Saya',
         },
+        tags: {
+          crystal: 'Kristal',
+          mdf: 'MDF',
+          rubber: 'Getah',
+        },
       },
       categories: {
         acrylic: 'Akrilik',
