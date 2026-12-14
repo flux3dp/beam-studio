@@ -121,8 +121,12 @@ export const stageMaterialPreset = (
 
 /**
  * Resolve an applied material/preset from stored refs. Order: presetId (authoritative)
- * → configName matched against catalog legacyKeys and user preset names (files
- * authored in old mode or before this feature). Null = Manual.
+ * → configName as a catalog key (files authored in old mode, or a catalog id that is gone)
+ * → configName as a user preset name, only for a layer that never had a presetId (legacy
+ * user presets stored their name). Null = Manual.
+ *
+ * A presetId that no longer resolves is a deleted preset: its name is not a reference, and
+ * matching it would hand the layer to a same-named preset of another material.
  */
 export const resolveMaterialRef = ({
   configName,
@@ -153,15 +157,19 @@ export const resolveMaterialRef = ({
 
   if (!configName || configName.trim() === '') return null;
 
-  // Catalog presets by legacy key
+  // Catalog presets by key: the preset that IS the key first, so a copy sharing it as its
+  // legacyKey (US shop materials) never wins over its source
+  const byKey = materialCatalogCache.findPresetById(configName);
+
+  if (byKey) return byKey;
+
   for (const material of materialCatalogCache.getCatalogSync().materials) {
     const preset = material.presets.find(({ legacyKey }) => legacyKey === configName);
 
     if (preset) return { material, preset };
   }
 
-  // User presets by display name (legacy user presets stored name in configName)
-  return findUser((preset) => getPresetDisplayName(preset) === configName);
+  return presetId ? null : findUser((preset) => getPresetDisplayName(preset) === configName);
 };
 
 /** Layer-element flavor of resolveMaterialRef */

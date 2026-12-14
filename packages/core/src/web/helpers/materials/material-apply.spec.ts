@@ -60,6 +60,7 @@ import {
   refreshLayerMaterialPreset,
   resetMaterialApplyInit,
   resolveLayerMaterialRef,
+  resolveMaterialRef,
   stageMaterialPreset,
   switchPresetDpiGroup,
   toLegacyPreset,
@@ -248,6 +249,31 @@ describe('material-apply', () => {
 
       expect(switchPresetDpiGroup(target as never, 'high')).toBe(true);
       expect(target.attrs).toMatchObject({ configName: ' ', presetId: 'wood_engraving_high' });
+    });
+  });
+
+  describe('resolveMaterialRef', () => {
+    const userPreset = { id: 'user_1', materialId: 'acrylic', name: 'My cut', origin: 'user', settings: {} };
+
+    beforeEach(() => useMaterialStore.setState({ userPresets: [userPreset] } as never));
+    afterEach(() => useMaterialStore.setState({ userPresets: [] } as never));
+
+    test('a user preset name is a reference only for a layer that never had a presetId', () => {
+      // Legacy file: the name is all there is
+      expect(resolveMaterialRef({ configName: 'My cut' })?.preset.id).toBe('user_1');
+      // The layer's own preset was deleted; another material happens to have one of that name
+      expect(resolveMaterialRef({ configName: 'My cut', presetId: 'user_deleted' })).toBeNull();
+    });
+
+    test('a key shared with a copy resolves to the source preset', () => {
+      const copy = materialCatalogCache.findPresetById('jpp_rowmark_baltic_birch__wood_3mm_cutting')!;
+
+      expect(copy.preset.legacyKey).toBe('wood_3mm_cutting');
+      expect(resolveMaterialRef({ configName: 'wood_3mm_cutting' })?.material.id).toBe('wood');
+      // ... also when the id that was applied is gone
+      expect(resolveMaterialRef({ configName: 'wood_3mm_cutting', presetId: 'gone' })?.preset.id).toBe(
+        'wood_3mm_cutting',
+      );
     });
   });
 
