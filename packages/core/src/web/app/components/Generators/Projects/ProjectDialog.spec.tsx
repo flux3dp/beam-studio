@@ -5,6 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import en from '@core/app/lang/en';
 import { useScreenStore } from '@core/app/stores/screenStore';
 
+import { BUILD_QUIET_MS } from '../../dialogs/RecipeGenerator/constants';
 import { forgetAllSettings, getRememberedSettings, rememberSettings } from '../rememberedSettings';
 
 import type { Outcome } from './build';
@@ -43,11 +44,22 @@ jest.mock(
 const submit = () => screen.getByRole('button', { name: 'Import to Canvas' });
 const resetLabel = en.generators.general.reset_to_default;
 
+// Drive the preview debounce and flush the mocked build before reading the rendered controls.
+const advancePreview = () =>
+  act(async () => {
+    await jest.advanceTimersByTimeAsync(BUILD_QUIET_MS);
+  });
+
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.useFakeTimers();
   forgetAllSettings();
   useScreenStore.setState({ isMobile: false });
   mockBuild.mockResolvedValue(result(200));
+});
+
+afterEach(() => {
+  jest.useRealTimers();
 });
 
 test('reset is explicit and restores focus to the first setting instead of the preview mode', async () => {
@@ -93,7 +105,8 @@ test('the compact reset keeps its accessible name and locks during import of rem
 
   expect(reset).toHaveAttribute('title', resetLabel);
   expect(reset).toBeEnabled();
-  await waitFor(() => expect(submit()).toBeEnabled());
+  await advancePreview();
+  expect(submit()).toBeEnabled();
   fireEvent.click(submit());
   expect(reset).toBeDisabled();
   fireEvent.click(reset);
@@ -113,18 +126,21 @@ test('ignores a late preview, blocks oversize plans and only remembers a success
     )
     .mockResolvedValueOnce(result(301));
   render(<ProjectDialog onClose={close} project={project} />);
-  await waitFor(() => expect(mockBuild).toHaveBeenCalledTimes(1));
+  await advancePreview();
+  expect(mockBuild).toHaveBeenCalledTimes(1);
 
   const width = screen.getByRole('textbox', { name: 'Outer width' });
 
   fireEvent.change(width, { target: { value: '90' } });
   expect(submit()).toBeDisabled();
-  await screen.findByRole('alert');
+  await advancePreview();
+  expect(screen.getByRole('alert')).toBeInTheDocument();
   await act(async () => complete(result(150)));
   expect(submit()).toBeDisabled();
   expect(screen.getByRole('img', { name: /301 × 10/ })).toBeVisible();
   fireEvent.change(width, { target: { value: '80' } });
-  await waitFor(() => expect(submit()).toBeEnabled());
+  await advancePreview();
+  expect(submit()).toBeEnabled();
   mockImport.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
   fireEvent.click(submit());
   await screen.findByRole('alert');
@@ -146,14 +162,16 @@ test('sweeps only appear on the material view when the clock hardware is measure
   const dial = projects.find((p) => p.id === 'G21')!;
 
   render(<ProjectDialog onClose={close} project={dial} />);
-  await waitFor(() => expect(submit()).toBeEnabled());
+  await advancePreview();
+  expect(submit()).toBeEnabled();
 
   const preview = () => screen.getByRole('img', { name: /Clock dial/ });
 
   expect(preview().querySelector('[data-clock-sweep]')).toBeNull();
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Movement fit' }));
   fireEvent.click(await screen.findByText('Measured'));
-  await waitFor(() => expect(preview().querySelector('[data-clock-sweep] circle')).toHaveAttribute('r', '720'));
+  await advancePreview();
+  expect(preview().querySelector('[data-clock-sweep] circle')).toHaveAttribute('r', '720');
   fireEvent.click(screen.getByText('Cut paths'));
   expect(preview().querySelector('[data-clock-sweep]')).toBeNull();
   fireEvent.change(screen.getByRole('textbox', { name: 'Dial thickness' }), { target: { value: '6' } });
@@ -174,7 +192,8 @@ test('the first sheet alone previews engraving and sheet navigation never change
 
   mockBuild.mockResolvedValueOnce({ build: kit });
   render(<ProjectDialog onClose={close} project={frame} />);
-  await waitFor(() => expect(submit()).toBeEnabled());
+  await advancePreview();
+  expect(submit()).toBeEnabled();
 
   const preview = screen.getByRole('img', { name: /Arch photo frame/ });
 
@@ -199,11 +218,13 @@ test('starts a kit in 3D and keeps explicit flat views on parameter changes', as
 
   mockBuild.mockResolvedValue({ build });
   render(<ProjectDialog onClose={close} project={project} />);
-  expect(await screen.findByTestId('assembled')).toBeInTheDocument();
+  await advancePreview();
+  expect(screen.getByTestId('assembled')).toBeInTheDocument();
   fireEvent.click(screen.getByText('Cut paths'));
   expect(screen.queryByTestId('assembled')).toBeNull();
   fireEvent.change(screen.getByRole('textbox', { name: 'Outer width' }), { target: { value: '91' } });
-  await waitFor(() => expect(submit()).toBeEnabled());
+  await advancePreview();
+  expect(submit()).toBeEnabled();
   expect(screen.queryByTestId('assembled')).toBeNull();
   fireEvent.click(screen.getByText('3D'));
   expect(screen.getByTestId('assembled')).toBeInTheDocument();
