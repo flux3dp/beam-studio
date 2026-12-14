@@ -11,6 +11,7 @@ import { generateUserId } from '@core/app/stores/materialStore/utils';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import Select from '@core/app/widgets/AntdSelect';
 import type { ResolvedPresetRow } from '@core/helpers/api/material-catalog/selectors';
+import { resolvePresetOverlay } from '@core/helpers/api/material-catalog/utils';
 import { isPromarkUV } from '@core/helpers/layer/layer-config-helper';
 import { uvFrequencyToPower, uvPowerToFrequency } from '@core/helpers/layer/uvPowerFrequency';
 import units from '@core/helpers/units';
@@ -167,7 +168,15 @@ const PresetEditorModal = ({
     if (isEdit && editingRow) {
       // User presets write back to the cell this context resolves from; defaults
       // become [Customized] overlays at the context cell.
-      updatePreset(editingRow.presetId, model, `${module}`, { ...values, name });
+      // A catalog name left as shown is not a rename: storing it would freeze the language and
+      // the "- 250 DPI" suffix it had when the editor opened
+      const { displayName, preset, presetId } = editingRow;
+      const isRenamed =
+        preset.origin === 'user' ||
+        name !== displayName ||
+        Boolean(resolvePresetOverlay(materialStore.presetOverrides, presetId, model, module)?.name);
+
+      updatePreset(presetId, model, `${module}`, { ...values, ...(isRenamed && { name }) });
     } else if (presetEditor.materialId) {
       addPreset(presetEditor.materialId, {
         id: generateUserId(),
