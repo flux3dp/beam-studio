@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Koble fra',
           empty_hint_desktop: 'Klikk på en node for å redigere den, eller klikk på banens omriss for å legge til en. Trykk på Esc for å avslutte.',
           empty_hint_mobile: 'Trykk på en node for å redigere den, eller trykk på banens omriss for å legge til en.',
+          extend: 'Forleng eller koble sammen',
           node_type: 'Nodetype',
           round: 'Rund',
           sharp: 'Skarp',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Innramming',
     hint: {
       landscape_tools: 'Sveip opp på verktøylinjen til venstre for flere verktøy, eller snu telefonen til stående for å bruke verktøylinjen nederst.',
-      pen: 'Klikk for å legge til et punkt. Dra for å lage en kurve. Klikk på det første punktet for å lukke banen, eller trykk på Esc for å la den være åpen.',
-      pen_touch: 'Trykk for å legge til et punkt. Dra for å lage en kurve. Trykk på det første punktet for å lukke banen, eller trykk på det siste punktet igjen for å la den være åpen.',
+      pen: 'Klikk for å legge til et punkt, dra for å lage en kurve. Velg et endepunkt for å forlenge eller koble sammen og startpunktet for å lukke. Avslutt med Esc.',
+      pen_touch: 'Trykk for å legge til et punkt, dra for å lage en kurve. Velg et endepunkt for å forlenge eller koble sammen og startpunktet for å lukke. Trykk på siste punkt for å avslutte.',
       polygon: 'Trykk + / -tasten for å øke / redusere sider.',
       polygon_draw: 'Dra ut fra midten. Trykk på + eller − mens du drar for å endre antall sider. Hold inne Shift for å låse vinkelen.',
       polygon_draw_touch: 'Dra utover fra midten for å tegne en mangekant.',

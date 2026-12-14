@@ -7,6 +7,7 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
+import { usePenHistory } from '@core/app/svgedit/path/penHistory';
 
 const getSVGAsync = jest.fn();
 
@@ -91,6 +92,19 @@ describe('should render correctly', () => {
       expect(undo).not.toHaveBeenCalled();
       expect(redo).not.toHaveBeenCalled();
       expect(deleteSelected).not.toHaveBeenCalled();
+    });
+
+    test('uses draft availability until the Pen gesture ends', () => {
+      useHistoryStore.setState({ canRedo: false, canUndo: true });
+
+      const { getByTitle } = render(<CommonTools hide={false} />);
+
+      act(() => usePenHistory.setState({ draft: { canRedo: true, canUndo: false, redo, undo } }));
+      expect(getByTitle(undoTitle)).toBeDisabled();
+      expect(getByTitle(redoTitle)).toBeEnabled();
+      act(() => usePenHistory.setState({ draft: null }));
+      expect(getByTitle(undoTitle)).toBeEnabled();
+      expect(getByTitle(redoTitle)).toBeDisabled();
     });
 
     test('follow the history and selection stores', () => {

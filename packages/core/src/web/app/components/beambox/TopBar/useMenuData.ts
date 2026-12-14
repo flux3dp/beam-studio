@@ -17,7 +17,7 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
-import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
+import { useDrawingHistory } from '@core/app/svgedit/path/penHistory';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { discoverManager } from '@core/helpers/api/discover';
 import { checkBM24C } from '@core/helpers/checkFeature';
@@ -85,8 +85,7 @@ const useMenuData = (email?: string): MenuNode[] => {
   // same source as SelectMachineButton, so the menu marks the machine the top bar shows
   const { selectedDevice } = use(CanvasContext);
   const disabledKeys = useMenuItemStatusStore((state) => state.disabledKeys);
-  const canUndo = useHistoryStore((state) => state.canUndo);
-  const canRedo = useHistoryStore((state) => state.canRedo);
+  const { canRedo, canUndo } = useDrawingHistory();
 
   const standardToolbar = useGlobalPreferenceStore((state) => state.standard_toolbar);
   const arrangeButtons = useGlobalPreferenceStore((state) => state.arrange_buttons);

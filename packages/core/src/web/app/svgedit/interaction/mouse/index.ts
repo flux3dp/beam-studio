@@ -177,7 +177,7 @@ const mouseDown = async (evt: MouseEvent) => {
     mouseTarget = svgRoot;
   }
 
-  if (mouseTarget === svgCanvas.selectorManager.selectorParentGroup && selectedElements[0]) {
+  if (currentMode !== 'path' && mouseTarget === svgCanvas.selectorManager.selectorParentGroup && selectedElements[0]) {
     // if it is a selector grip, then it must be a single element selected,
     // set the mouseTarget to that and update the mode to rotate/resize
     const grip = evt.target as SVGElement;
@@ -475,7 +475,7 @@ const mouseDown = async (evt: MouseEvent) => {
     }
     case 'path':
     case 'pathedit':
-      if (autoAlign.isEnabled()) {
+      if (autoAlign.isEnabled() && !(currentMode === 'path' && svgCanvas.pathActions.penTarget(startX, startY))) {
         [startX, startY] = findAndDrawAlignPoints(startX, startY);
       }
 
@@ -484,7 +484,7 @@ const mouseDown = async (evt: MouseEvent) => {
 
       const res = svgCanvas.pathActions.mouseDown(evt, mouseTarget, startX, startY) as null | { x: number; y: number };
 
-      if (res?.x) {
+      if (res) {
         const { x: newX, y: newY } = res;
 
         startX = newX;
@@ -717,7 +717,7 @@ const mouseMove = (evt: MouseEvent) => {
   autoAlign.clearAlignLines();
 
   if (!started) {
-    if (autoAlign.isEnabled() && currentMode === 'path') {
+    if (currentMode === 'path' && !svgCanvas.pathActions.penTarget(realX, realY) && autoAlign.isEnabled()) {
       findAndDrawAlignPoints(realX, realY);
     }
 
@@ -895,8 +895,13 @@ const mouseMove = (evt: MouseEvent) => {
     }
     // update path stretch line coordinates
     case 'path':
-    case 'pathedit':
-      if (evt.shiftKey) {
+    case 'pathedit': {
+      const target = currentMode === 'path' && svgCanvas.pathActions.penTarget(x, y);
+
+      if (target) {
+        x = target.x;
+        y = target.y;
+      } else if (evt.shiftKey) {
         const { path } = svgedit.path;
         const x1 = path?.dragging ? path.dragging[0] : startX;
         const y1 = path?.dragging ? path.dragging[1] : startY;
@@ -918,6 +923,7 @@ const mouseMove = (evt: MouseEvent) => {
       svgCanvas.pathActions.mouseMove(x, y);
 
       break;
+    }
     case 'textedit':
       svgCanvas.textActions.mouseMove(mouseX, mouseY);
       break;

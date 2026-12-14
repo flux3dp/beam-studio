@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Ontkoppelen',
           empty_hint_desktop: 'Klik op een knooppunt om het te bewerken, of klik op de omtrek van het pad om er een toe te voegen. Druk op Esc om te voltooien.',
           empty_hint_mobile: 'Tik op een knooppunt om het te bewerken, of tik op de omtrek van het pad om er een toe te voegen.',
+          extend: 'Verlengen of verbinden',
           node_type: 'Knooppunttype',
           round: 'Rond',
           sharp: 'Scherp',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Kadrering',
     hint: {
       landscape_tools: 'Veeg omhoog op de linkerwerkbalk voor meer hulpmiddelen, of houd uw telefoon rechtop om de onderste werkbalk te gebruiken.',
-      pen: 'Klik om een punt toe te voegen. Sleep om een curve te maken. Klik op het eerste punt om het pad te sluiten, of druk op Esc om het open te laten.',
-      pen_touch: 'Tik om een punt toe te voegen. Sleep om een curve te maken. Tik op het eerste punt om het pad te sluiten, of tik nogmaals op het laatste punt om het open te laten.',
+      pen: 'Klik voor een punt, sleep voor een bocht. Kies een eindpunt om te verlengen of verbinden, het beginpunt om te sluiten. Esc om te stoppen.',
+      pen_touch: 'Tik voor een punt, sleep voor een bocht. Kies een eindpunt om te verlengen of verbinden, het beginpunt om te sluiten. Tik op het laatste punt om te stoppen.',
       polygon: 'Druk op + / - om het aantal zijden te verhogen / verlagen.',
       polygon_draw: 'Sleep vanuit het midden. Druk tijdens het slepen op + of − om het aantal zijden te wijzigen. Houd Shift ingedrukt om de hoek vast te zetten.',
       polygon_draw_touch: 'Sleep vanuit het midden naar buiten om een veelhoek te tekenen.',

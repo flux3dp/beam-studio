@@ -5,6 +5,7 @@ import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { isMobile } from '@core/app/stores/screenStore';
 import { insertKeyboardShape } from '@core/app/svgedit/operations/insertKeyboardShape';
+import selectionManager from '@core/app/svgedit/selection';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import type { HashMapKey } from '@core/helpers/hashHelper';
 import { isAtPage } from '@core/helpers/hashHelper';
@@ -57,6 +58,10 @@ const exitPathPreview = () => {
  */
 const drawWith = (mode: CanvasMouseMode) => () => {
   leaveNodeEditing();
+
+  // Match the Pen button. A selected path's resize handles can cover its free ends.
+  if (mode === 'path') selectionManager.clearSelection();
+
   setMouseMode(mode);
 };
 

@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Koppla från',
           empty_hint_desktop: 'Klicka på en nod för att redigera den, eller klicka på banans kontur för att lägga till en. Tryck på Esc för att avsluta.',
           empty_hint_mobile: 'Tryck på en nod för att redigera den, eller tryck på banans kontur för att lägga till en.',
+          extend: 'Förläng eller sammanfoga',
           node_type: 'Nodtyp',
           round: 'Rund',
           sharp: 'Skarp',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Bildkomposition',
     hint: {
       landscape_tools: 'Svep uppåt i det vänstra verktygsfältet för fler verktyg, eller vrid telefonen till stående läge för att använda det nedre verktygsfältet.',
-      pen: 'Klicka för att lägga till en punkt. Dra för att skapa en kurva. Klicka på den första punkten för att stänga banan, eller tryck på Esc för att lämna den öppen.',
-      pen_touch: 'Tryck för att lägga till en punkt. Dra för att skapa en kurva. Tryck på den första punkten för att stänga banan, eller tryck på den sista punkten igen för att lämna den öppen.',
+      pen: 'Klicka för att lägga till en punkt, dra för att böja. Välj en ändpunkt för att förlänga eller sammanfoga och startpunkten för att stänga. Avsluta med Esc.',
+      pen_touch: 'Tryck för att lägga till en punkt, dra för att böja. Välj en ändpunkt för att förlänga eller sammanfoga och startpunkten för att stänga. Tryck på sista punkten för att avsluta.',
       polygon: 'Tryck på + / - tangenten för att öka / minska sidor.',
       polygon_draw: 'Dra från mitten. Tryck på + eller − medan du drar för att ändra antalet sidor. Håll ned Shift för att låsa vinkeln.',
       polygon_draw_touch: 'Dra utåt från mitten för att rita en polygon.',

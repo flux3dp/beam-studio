@@ -35,6 +35,14 @@ import type { ISVGPath, ISVGPathSeg } from '@core/interfaces/ISVGPath';
 import type ISVGPathElement from '@core/interfaces/ISVGPathElement';
 
 import Path from '../path/Path';
+import {
+  commitPenExtension,
+  endpointsOf,
+  findPenTarget,
+  type PenEndpoint,
+  resetPenTargets,
+} from '../path/penEndpoints';
+import { usePenHistory } from '../path/penHistory';
 import Segment from '../path/Segment';
 import { remapElement } from '../transform/coords';
 import { getBBox } from '../utils/getBBox';
@@ -68,16 +76,19 @@ let previousMode: CanvasMouseMode = 'select';
 let modeOnMouseDown = '';
 let hasMoved = false;
 let hasCreatedPoint = false;
+let penOrigin: null | PenEndpoint = null;
 let drawnPath: ISVGPathElement | null = null;
-// Esc while a path is being drawn finishes it. The handler is taken away through what
-// shortcuts.on() returns: shortcuts.off(['Escape']) compares against the lower-cased key and
-// never matched, so every path drawn used to leave this handler and one more clickSelect behind,
-// and one Esc while editing nodes then ran them all and deselected the path as well.
-let unregisterDrawingEscape: (() => void) | null = null;
+const removedAnchors: ISVGPathSeg[] = [];
+// Use the exact disposers from shortcuts.on. shortcuts.off compares lower-cased keys
+// and left a second Escape handler active after each drawing.
+let stopPenShortcuts: (() => void) | null = null;
 
-const stopFinishingOnEscape = (): void => {
-  unregisterDrawingEscape?.();
-  unregisterDrawingEscape = null;
+const stopPenHistory = (): void => {
+  stopPenShortcuts?.();
+  stopPenShortcuts = null;
+  removedAnchors.length = 0;
+
+  if (usePenHistory.getState().draft) usePenHistory.setState({ draft: null });
 };
 
 const wrapPrecision = (data: number[]) => data.map((d) => d.toFixed(5));
@@ -210,9 +221,15 @@ const getSourceSegmentAt = (path: Path, x: number, y: number) => {
   }
 };
 
-export const finishPath = (toEditMode = true) => {
+export const finishPath = (toEditMode = true, target: null | PenEndpoint = null) => {
+  const origin = penOrigin;
+  const zoom = workareaManager.zoomRatio;
+  const outgoing = firstCtrl && { x: firstCtrl[0] / zoom, y: firstCtrl[1] / zoom };
+
+  penOrigin = null;
+  resetPenTargets();
   autoAlign.clearAlignLines();
-  stopFinishingOnEscape();
+  stopPenHistory();
 
   if (!drawnPath) {
     const pathPointGripContainer = document.getElementById('pathpointgrip_container');
@@ -233,9 +250,26 @@ export const finishPath = (toEditMode = true) => {
   document.getElementById('path_stretch_line')?.remove();
   document.getElementById('pathpointgrip_container')?.remove();
 
-  if (!element.isConnected || element.pathSegList.numberOfItems < 2) {
+  if (!element.isConnected || (!target && element.pathSegList.numberOfItems < 2)) {
     element.remove();
     setMouseMode(previousMode);
+
+    return;
+  }
+
+  if (origin || target) {
+    element.remove();
+
+    const result = commitPenExtension(element, origin, target, outgoing);
+
+    if (!result) return;
+
+    svgedit.path.removePath(result.element.id);
+    svgCanvas.addCommandToHistory(result.command);
+
+    if (toEditMode) svgCanvas.pathActions.toEditMode(result.element);
+
+    svgCanvas.call('changed', [result.element]);
 
     return;
   }
@@ -330,6 +364,151 @@ const toSelectMode = (elem?: EventTarget | null): void => {
   RightPanelController.updatePathEditPanel();
 };
 
+const penTarget = (x: number, y: number) => {
+  if (subpath || newPoint) return null;
+
+  return findPenTarget(x, y, workareaManager.zoomRatio, drawnPath, penOrigin);
+};
+
+const stretchLine = () => {
+  let stretchy = svgedit.utilities.getElem('path_stretch_line');
+
+  if (!stretchy) {
+    stretchy = document.createElementNS(NS.SVG, 'path');
+    svgedit.utilities.assignAttributes(stretchy, {
+      fill: 'none',
+      id: 'path_stretch_line',
+      stroke: SELECTION_COLOR,
+      'stroke-width': '0.5',
+    });
+    stretchy = svgedit.utilities.getElem('selectorParentGroup').appendChild(stretchy);
+  }
+
+  stretchy.setAttribute('display', 'inline');
+
+  return stretchy;
+};
+
+const stepPen = (redo: boolean) => {
+  if (!drawnPath?.isConnected || newPoint) return;
+
+  const segments = drawnPath.pathSegList;
+  const count = segments.numberOfItems;
+
+  if (redo) {
+    const segment = removedAnchors.pop();
+
+    if (!segment) return;
+
+    segments.appendItem(segment);
+  } else {
+    // An existing endpoint belongs to the original object, outside the draft's undo scope.
+    if (count <= (penOrigin ? 1 : 0)) return;
+
+    removedAnchors.push(segments.getItem(count - 1).clone());
+    segments.removeItem(count - 1);
+  }
+
+  resetPenTargets();
+  autoAlign.clearAlignLines();
+  document.getElementById('pathpointgrip_container')?.remove();
+  document.getElementById('path_stretch_line')?.remove();
+
+  if (autoAlign.isEnabled()) autoAlign.collectAlignPoints();
+
+  const zoom = workareaManager.zoomRatio;
+  const offset = subpath ? svgedit.path.path.segs.length : 0;
+
+  for (let i = 0; i < segments.numberOfItems; i++) {
+    const { x, y } = segments.getItem(i);
+
+    svgedit.path.addDrawingPoint(i + offset, x * zoom, y * zoom, x, y);
+
+    if (autoAlign.isEnabled()) autoAlign.addAlignPoint(x, y);
+
+    if (i === segments.numberOfItems - 1) {
+      stretchLine().setAttribute('d', ['M', x * zoom, y * zoom, x * zoom, y * zoom].join(' '));
+    }
+  }
+
+  svgCanvas.unsafeAccess.setStarted(segments.numberOfItems > 0);
+  publishPenHistory();
+};
+
+const publishPenHistory = () => {
+  if (!drawnPath) return;
+
+  const canUndo = drawnPath.pathSegList.numberOfItems > (penOrigin ? 1 : 0);
+  const canRedo = removedAnchors.length > 0;
+  const { draft } = usePenHistory.getState();
+
+  if (draft?.canUndo === canUndo && draft.canRedo === canRedo) return;
+
+  usePenHistory.setState({ draft: { canRedo, canUndo, redo: () => stepPen(true), undo: () => stepPen(false) } });
+};
+
+const beginPen = (x: number, y: number, origin: null | PenEndpoint) => {
+  const isContinuousDrawing = useGlobalPreferenceStore.getState()['continuous_drawing'];
+  const mouseX = x * workareaManager.zoomRatio;
+  const mouseY = y * workareaManager.zoomRatio;
+  const stretchy = stretchLine();
+
+  penOrigin = origin;
+  previousMode = isContinuousDrawing ? 'path' : 'select';
+  modeOnMouseDown = 'path';
+
+  const d = `M${x},${y} `;
+
+  drawnPath = svgCanvas.addSvgElementFromJson<ISVGPathElement>({
+    attr: {
+      d,
+      fill: 'none',
+      id: svgCanvas.getNextId(),
+      opacity: svgCanvas.getCurrentShape().opacity / 2,
+      'stroke-width': 1,
+    },
+    curStyles: true,
+    element: 'path',
+  });
+
+  updateElementColor(drawnPath);
+  // set stretchy line to first point
+  stretchy.setAttribute('d', ['M', ...wrapPrecision([mouseX, mouseY, mouseX, mouseY])].join(' '));
+
+  const index = subpath ? svgedit.path.path.segs.length : 0;
+
+  svgedit.path.addDrawingPoint(index, mouseX, mouseY, x, y);
+  stopPenHistory();
+
+  const stopFinish = shortcuts.on(['Escape', 'Enter'], () => finishPath(!isContinuousDrawing));
+  const stopDelete = shortcuts.on(['Backspace', 'Delete'], () => stepPen(false), { isBlocking: true });
+
+  stopPenShortcuts = () => {
+    stopFinish();
+    stopDelete();
+  };
+  publishPenHistory();
+};
+
+const selectedEndpoint = (): null | PenEndpoint => {
+  const path: ISVGPath | null = svgedit.path.path;
+
+  if (!path || path.selectedControlPoint || path.selected_pts.length !== 1) return null;
+
+  return endpointsOf(path.elem).find((end) => end.index === path.selected_pts[0]) ?? null;
+};
+
+const extendPath = () => {
+  const endpoint = selectedEndpoint();
+
+  if (!endpoint) return;
+
+  toSelectMode();
+  setMouseMode('path');
+  beginPen(endpoint.x, endpoint.y, endpoint);
+  svgCanvas.unsafeAccess.setStarted(true);
+};
+
 const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, startY: number) => {
   const currentMode = getMouseMode();
   const currentZoom = workareaManager.zoomRatio;
@@ -346,53 +525,35 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
   if (currentMode === 'path') {
     const isContinuousDrawing = useGlobalPreferenceStore.getState()['continuous_drawing'];
 
-    previousMode = isContinuousDrawing ? 'path' : 'select';
+    // A new click after undoing every point starts a new draft and drops the redo branch.
+    if (drawnPath?.pathSegList.numberOfItems === 0) clear();
 
-    let stretchy = svgedit.utilities.getElem('path_stretch_line');
+    const hit = penTarget(x, y);
+
+    if (hit) {
+      x = hit.x;
+      y = hit.y;
+      mouseX = x * currentZoom;
+      mouseY = y * currentZoom;
+      resetPenTargets();
+
+      if (drawnPath) {
+        finishPath(!isContinuousDrawing, hit);
+
+        return null;
+      }
+    }
 
     newPoint = [x, y];
 
     if (autoAlign.isEnabled()) autoAlign.addAlignPoint(x, y);
 
-    if (!stretchy) {
-      stretchy = document.createElementNS(NS.SVG, 'path');
-      svgedit.utilities.assignAttributes(stretchy, {
-        fill: 'none',
-        id: 'path_stretch_line',
-        stroke: SELECTION_COLOR,
-        'stroke-width': '0.5',
-      });
-      stretchy = svgedit.utilities.getElem('selectorParentGroup').appendChild(stretchy);
-    }
-
-    stretchy.setAttribute('display', 'inline');
-
-    let index;
-
-    // if pts array is empty, create path element with M at current point
     if (!drawnPath) {
-      const d = `M${x},${y} `;
-
-      drawnPath = svgCanvas.addSvgElementFromJson<ISVGPathElement>({
-        attr: {
-          d,
-          fill: 'none',
-          id: svgCanvas.getNextId(),
-          opacity: svgCanvas.getCurrentShape().opacity / 2,
-          'stroke-width': 1,
-        },
-        curStyles: true,
-        element: 'path',
-      });
-
-      updateElementColor(drawnPath);
-      // set stretchy line to first point
-      stretchy.setAttribute('d', ['M', ...wrapPrecision([mouseX, mouseY, mouseX, mouseY])].join(' '));
-      index = subpath ? svgedit.path.path.segs.length : 0;
-      svgedit.path.addDrawingPoint(index, mouseX, mouseY, x, y);
-      stopFinishingOnEscape();
-      unregisterDrawingEscape = shortcuts.on(['Escape'], () => finishPath(!isContinuousDrawing));
+      beginPen(x, y, hit);
     } else {
+      const stretchy = stretchLine();
+      let index;
+
       // determine if we clicked on an existing point
       const segments = drawnPath.pathSegList;
       let i = segments.numberOfItems;
@@ -429,7 +590,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
         // the first point was clicked on and there are less than 3 points
         // then leave the path open
         // otherwise, close the path
-        if (i === 0 && len >= 2) {
+        if (!penOrigin && i === 0 && len >= 2) {
           // Create end segment
           const absX = segments.getItem(0).x;
           const absY = segments.getItem(0).y;
@@ -451,7 +612,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
 
           segments.appendItem(newSegment);
           segments.appendItem(drawnPath.createSVGPathSegClosePath());
-        } else if (len < 2) {
+        } else if (!penOrigin && len < 2) {
           return false;
         }
 
@@ -519,6 +680,8 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
         }
 
         drawnPath.pathSegList.appendItem(newSegment);
+        removedAnchors.length = 0;
+        publishPenHistory();
 
         // set stretchy line to latest point
         stretchy.setAttribute('d', ['M', mouseX, mouseY, mouseX, mouseY].join(' '));
@@ -631,10 +794,9 @@ const mouseMove = (mouseX: number, mouseY: number) => {
     const segments = drawnPath.pathSegList;
     const index = segments.numberOfItems - 1;
 
-    if (newPoint) {
-      // First point
-      //  if (!index) {return;}
+    if (index < 0) return;
 
+    if (newPoint) {
       const ptX = newPoint[0];
       const ptY = newPoint[1];
 
@@ -973,6 +1135,8 @@ const reorient = (selectedElements: SVGElement[]): void => {
 };
 
 export const clear = () => {
+  resetPenTargets();
+  penOrigin = null;
   currentPath = null;
   hasMoved = false;
   hasCreatedPoint = false;
@@ -982,7 +1146,7 @@ export const clear = () => {
     document.getElementById('pathpointgrip_container')?.remove();
     drawnPath.remove();
     drawnPath = null;
-    stopFinishingOnEscape();
+    stopPenHistory();
     firstCtrl = null;
     newPoint = null;
     svgCanvas.unsafeAccess.setStarted(false);
@@ -1000,6 +1164,8 @@ export const clear = () => {
 // Installing a new document can still roll back until history publishes the swap. Keep the old
 // edit intact until then and never hand a detached element back to the selection manager.
 useHistoryStore.subscribe(() => {
+  resetPenTargets();
+
   if ((drawnPath && !drawnPath.isConnected) || (svgedit.path.path && !svgedit.path.path.elem.isConnected)) clear();
 });
 
@@ -1051,12 +1217,16 @@ const resetOrientation = (path: null | SVGElement) => {
 };
 
 const zoomChange = (oldZoom: number, newZoom: number) => {
+  resetPenTargets();
+
   const currentMode = getMouseMode();
 
   if (currentMode === 'pathedit') {
     svgedit.path.path.update();
   } else if (currentMode === 'path') {
     if (drawnPath) {
+      if (firstCtrl) firstCtrl = [(firstCtrl[0] * newZoom) / oldZoom, (firstCtrl[1] * newZoom) / oldZoom];
+
       svgedit.path.updateDrawingPoints();
       svgedit.path.updateControlLines();
 
@@ -1686,6 +1856,7 @@ const pathActions = {
   addSubPath,
   booleanOperation,
   booleanOperationByPaperjs,
+  canExtend: () => Boolean(selectedEndpoint()),
   clear,
   clonePathNode,
   connectNodes,
@@ -1694,6 +1865,7 @@ const pathActions = {
   convertPathSegToDPath,
   deletePathNode,
   disconnectNode,
+  extendPath,
   finishPath,
   fixEnd,
   getNodePoint,
@@ -1705,6 +1877,7 @@ const pathActions = {
   mouseUp,
   moveNode,
   opencloseSubPath,
+  penTarget,
   reorient,
   resetOrientation,
   reverseDPath,

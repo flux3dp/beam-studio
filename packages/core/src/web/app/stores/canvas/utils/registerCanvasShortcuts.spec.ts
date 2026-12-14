@@ -33,6 +33,10 @@ jest.mock('./mouseMode', () => ({
   setMouseMode: (...args: unknown[]) => mockSetMouseMode(...args),
 }));
 
+const mockClearSelection = jest.fn();
+
+jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: () => mockClearSelection() }));
+
 const mockClickSelect = jest.fn();
 
 jest.mock('@core/app/actions/canvas/clickSelect', () => ({
@@ -80,6 +84,10 @@ describe('registerCanvasShortcuts', () => {
     handlers.c();
     expect(mockSetMouseMode).toHaveBeenLastCalledWith('ellipse');
     handlers.p();
+    expect(mockClearSelection).toHaveBeenCalledTimes(1);
+    expect(mockClearSelection.mock.invocationCallOrder[0]).toBeGreaterThan(
+      mockLeaveNodeEditing.mock.invocationCallOrder[2],
+    );
     expect(mockSetMouseMode).toHaveBeenLastCalledWith('path');
     handlers['\\']();
     expect(mockSetMouseMode).toHaveBeenLastCalledWith('line');

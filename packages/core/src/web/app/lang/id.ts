@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Putuskan',
           empty_hint_desktop: 'Klik node untuk menyuntingnya, atau klik garis jalur untuk menambahkan node. Tekan Esc untuk selesai.',
           empty_hint_mobile: 'Ketuk node untuk menyuntingnya, atau ketuk garis jalur untuk menambahkan node.',
+          extend: 'Perpanjang atau sambung',
           node_type: 'Jenis node',
           round: 'Bulat',
           sharp: 'Tajam',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Pembingkaian',
     hint: {
       landscape_tools: 'Geser ke atas pada bilah alat kiri untuk alat lainnya, atau putar ponsel ke posisi tegak untuk menggunakan bilah alat bawah.',
-      pen: 'Klik untuk menambahkan titik. Seret untuk membuat kurva. Klik titik pertama untuk menutup jalur, atau tekan Esc untuk membiarkannya terbuka.',
-      pen_touch: 'Ketuk untuk menambahkan titik. Seret untuk membuat kurva. Ketuk titik pertama untuk menutup jalur, atau ketuk titik terakhir lagi untuk membiarkannya terbuka.',
+      pen: 'Klik untuk menambah titik, seret untuk melengkungkan. Pilih ujung untuk memperpanjang atau menyambung, titik awal untuk menutup. Esc untuk selesai.',
+      pen_touch: 'Ketuk untuk menambah titik, seret untuk melengkungkan. Pilih ujung untuk memperpanjang atau menyambung, titik awal untuk menutup. Ketuk titik terakhir untuk selesai.',
       polygon: 'Tekan tombol + / - untuk menambah / mengurangi sisi.',
       polygon_draw: 'Seret dari tengah. Saat menyeret, tekan + atau − untuk mengubah jumlah sisi. Tahan Shift untuk mengunci sudut.',
       polygon_draw_touch: 'Seret ke luar dari tengah untuk menggambar poligon.',

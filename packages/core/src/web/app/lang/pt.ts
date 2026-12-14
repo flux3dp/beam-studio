@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Desconectar',
           empty_hint_desktop: 'Clique em um nó para editá-lo ou clique no contorno do caminho para adicionar um. Pressione Esc para concluir.',
           empty_hint_mobile: 'Toque em um nó para editá-lo ou toque no contorno do caminho para adicionar um.',
+          extend: 'Estender ou unir',
           node_type: 'Tipo de nó',
           round: 'Arredondado',
           sharp: 'Afiado',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Enquadramento',
     hint: {
       landscape_tools: 'Deslize para cima na barra de ferramentas à esquerda para ver mais ferramentas ou coloque o telefone na vertical para usar a barra de ferramentas inferior.',
-      pen: 'Clique para adicionar um ponto. Arraste para criar uma curva. Clique no primeiro ponto para fechar o caminho ou pressione Esc para deixá-lo aberto.',
-      pen_touch: 'Toque para adicionar um ponto. Arraste para criar uma curva. Toque no primeiro ponto para fechar o caminho ou toque novamente no último ponto para deixá-lo aberto.',
+      pen: 'Clique para adicionar um ponto e arraste para curvar. Escolha uma extremidade para estender ou unir e o início para fechar. Esc para terminar.',
+      pen_touch: 'Toque para adicionar um ponto e arraste para curvar. Escolha uma extremidade para estender ou unir e o início para fechar. Toque no último ponto para terminar.',
       polygon: 'Pressione as teclas + / - para aumentar / diminuir os lados.',
       polygon_draw: 'Arraste a partir do centro. Enquanto arrasta, pressione + ou − para alterar os lados. Mantenha Shift pressionado para travar o ângulo.',
       polygon_draw_touch: 'Arraste do centro para fora para desenhar um polígono.',

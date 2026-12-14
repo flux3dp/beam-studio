@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Disconnetti',
           empty_hint_desktop: 'Fai clic su un nodo per modificarlo oppure sul contorno del percorso per aggiungerne uno. Premi Esc per terminare.',
           empty_hint_mobile: 'Tocca un nodo per modificarlo oppure tocca il contorno del percorso per aggiungerne uno.',
+          extend: 'Estendi o unisci',
           node_type: 'Tipo nodo',
           round: 'Arrotondato',
           sharp: 'Affilato',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Inquadratura',
     hint: {
       landscape_tools: 'Scorri verso l’alto la barra degli strumenti a sinistra per altri strumenti, oppure ruota il telefono in verticale per usare la barra degli strumenti in basso.',
-      pen: 'Fai clic per aggiungere un punto. Trascina per creare una curva. Fai clic sul primo punto per chiudere il percorso oppure premi Esc per lasciarlo aperto.',
-      pen_touch: 'Tocca per aggiungere un punto. Trascina per creare una curva. Tocca il primo punto per chiudere il percorso oppure tocca di nuovo l’ultimo punto per lasciarlo aperto.',
+      pen: 'Fai clic per aggiungere un punto, trascina per curvare. Scegli un estremo per estendere o unire e l’inizio per chiudere. Esc per terminare.',
+      pen_touch: 'Tocca per aggiungere un punto, trascina per curvare. Scegli un estremo per estendere o unire e l’inizio per chiudere. Tocca l’ultimo punto per terminare.',
       polygon: 'Premere + / - per aumentare / diminuire i lati.',
       polygon_draw: 'Trascina dal centro. Durante il trascinamento, premi + o − per cambiare il numero di lati. Tieni premuto Maiusc per bloccare l’angolo.',
       polygon_draw_touch: 'Trascina dal centro verso l’esterno per disegnare un poligono.',

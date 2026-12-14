@@ -8,8 +8,8 @@ import TopBarIcons from '@core/app/icons/top-bar/TopBarIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
-import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import historyUtils from '@core/app/svgedit/history/utils';
+import { useDrawingHistory } from '@core/app/svgedit/path/penHistory';
 import { useWarpDraft } from '@core/app/svgedit/warp/draft';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -36,8 +36,9 @@ function CommonTools({ hide }: Props): React.ReactNode {
   const t = useI18n().topbar.menu;
   const isMobile = useIsMobile();
   const editingShape = useWarpDraft((state) => Boolean(state.draft));
-  const canUndo = useHistoryStore((state) => state.canUndo) || editingShape;
-  const canRedo = useHistoryStore((state) => state.canRedo) || editingShape;
+  const history = useDrawingHistory();
+  const canUndo = history.canUndo || editingShape;
+  const canRedo = history.canRedo || editingShape;
   const hasSelection = useSelectedElementStore((state) => state.selectedElement !== null);
   // in path edit, Delete removes the selected nodes rather than a selected element
   const isPathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');

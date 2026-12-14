@@ -4,9 +4,9 @@ import { CanvasMode } from '@core/app/constants/canvasMode';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
-import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import { hasClipboardData } from '@core/app/svgedit/operations/clipboard';
 import { useClipboardStore } from '@core/app/svgedit/operations/clipboard/useClipboardStore';
+import { useDrawingHistory } from '@core/app/svgedit/path/penHistory';
 import { useWarpDraft } from '@core/app/svgedit/warp/draft';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 
@@ -27,7 +27,7 @@ export function useToolbarState() {
   const drawing = useCanvasStore((state) => state.mode === CanvasMode.Draw);
   const pathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');
   const innerEngraving = useInnerEngravingActive();
-  const { canRedo, canUndo } = useHistoryStore();
+  const { canRedo, canUndo } = useDrawingHistory();
   const linkedCloudFile = useSyncExternalStore(subscribeTitle, isLinkedCloudFile);
   const version = useClipboardStore((state) => state.writeVersion);
   const [canPaste, setCanPaste] = useState(false);

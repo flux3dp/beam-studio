@@ -125,7 +125,7 @@ describe('test TopBarHints', () => {
     useCanvasStore.setState({ mouseMode: 'path' });
     render(<TopBarHints />);
     expect(getStatus()).toHaveTextContent(
-      'Click to add a point. Drag to make a curve. Click the first point to close the path, or press Esc to leave it open.',
+      'Click to add a point, drag to curve. Click an endpoint to extend or join, the start to close. Esc to finish.',
     );
 
     act(() => useCanvasStore.setState({ mouseMode: 'pathedit' }));
@@ -142,7 +142,7 @@ describe('test TopBarHints', () => {
 
     act(() => useCanvasStore.setState({ mouseMode: 'path' }));
     rerender(<TopBarHints />);
-    expect(getStatus()).toHaveTextContent('Tap to add a point.');
+    expect(getStatus()).toHaveTextContent('Tap an endpoint to extend or join');
 
     act(() => {
       useCanvasStore.setState({ mouseMode: 'select' });

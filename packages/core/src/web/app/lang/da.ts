@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Afbryd',
           empty_hint_desktop: 'Klik på en node for at redigere den, eller klik på stiens omrids for at tilføje en. Tryk på Esc for at afslutte.',
           empty_hint_mobile: 'Tryk på en node for at redigere den, eller tryk på stiens omrids for at tilføje en.',
+          extend: 'Forlæng eller forbind',
           node_type: 'Nodetype',
           round: 'Rund',
           sharp: 'Skarp',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Indramning',
     hint: {
       landscape_tools: 'Stryg opad på venstre værktøjslinje for at se flere værktøjer, eller vend telefonen på højkant for at bruge den nederste værktøjslinje.',
-      pen: 'Klik for at tilføje et punkt. Træk for at lave en kurve. Klik på det første punkt for at lukke stien, eller tryk på Esc for at lade den være åben.',
-      pen_touch: 'Tryk for at tilføje et punkt. Træk for at lave en kurve. Tryk på det første punkt for at lukke stien, eller tryk på det sidste punkt igen for at lade den være åben.',
+      pen: 'Klik for at tilføje et punkt, træk for at bøje. Vælg et endepunkt for at forlænge eller forbinde og startpunktet for at lukke. Afslut med Esc.',
+      pen_touch: 'Tryk for at tilføje et punkt, træk for at bøje. Vælg et endepunkt for at forlænge eller forbinde og startpunktet for at lukke. Tryk på sidste punkt for at afslutte.',
       polygon: 'Tryk på + / - tasten for at øge / mindske sider.',
       polygon_draw: 'Træk ud fra midten. Tryk på + eller − under trækket for at ændre antallet af sider. Hold Shift nede for at låse vinklen.',
       polygon_draw_touch: 'Træk udad fra midten for at tegne en polygon.',

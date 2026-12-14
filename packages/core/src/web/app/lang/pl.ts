@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Odłączyć',
           empty_hint_desktop: 'Kliknij węzeł, aby go edytować, lub kliknij kontur ścieżki, aby dodać nowy. Naciśnij Esc, aby zakończyć.',
           empty_hint_mobile: 'Stuknij węzeł, aby go edytować, lub stuknij kontur ścieżki, aby dodać nowy.',
+          extend: 'Przedłuż lub połącz',
           node_type: 'Typ węzła',
           round: 'Okrągłe',
           sharp: 'Ostre',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Kadrowanie',
     hint: {
       landscape_tools: 'Przesuń w górę na lewym pasku narzędzi, aby zobaczyć więcej narzędzi, lub obróć telefon pionowo, aby użyć dolnego paska narzędzi.',
-      pen: 'Kliknij, aby dodać punkt. Przeciągnij, aby utworzyć krzywą. Kliknij pierwszy punkt, aby zamknąć ścieżkę, lub naciśnij Esc, aby pozostawić ją otwartą.',
-      pen_touch: 'Stuknij, aby dodać punkt. Przeciągnij, aby utworzyć krzywą. Stuknij pierwszy punkt, aby zamknąć ścieżkę, lub ponownie stuknij ostatni punkt, aby pozostawić ją otwartą.',
+      pen: 'Kliknij, aby dodać punkt, przeciągnij, aby utworzyć krzywą. Wybierz koniec, aby przedłużyć lub połączyć, a początek, aby zamknąć. Esc kończy rysowanie.',
+      pen_touch: 'Dotknij, aby dodać punkt, przeciągnij, aby utworzyć krzywą. Wybierz koniec, aby przedłużyć lub połączyć, a początek, aby zamknąć. Dotknij ostatniego punktu, aby zakończyć.',
       polygon: 'Naciśnij klawisz + / -, aby zwiększyć / zmniejszyć ilość boków.',
       polygon_draw: 'Przeciągnij od środka. Podczas przeciągania naciśnij + lub −, aby zmienić liczbę boków. Przytrzymaj Shift, aby zablokować kąt.',
       polygon_draw_touch: 'Przeciągnij od środka na zewnątrz, aby narysować wielokąt.',

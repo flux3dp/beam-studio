@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Déconnecter',
           empty_hint_desktop: 'Cliquez sur un nœud pour le modifier, ou sur le contour du tracé pour en ajouter un. Appuyez sur Échap pour terminer.',
           empty_hint_mobile: 'Touchez un nœud pour le modifier, ou touchez le contour du tracé pour en ajouter un.',
+          extend: 'Prolonger ou joindre',
           node_type: 'Type de nœud',
           round: 'Arrondi',
           sharp: 'Angle vif',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Cadrage',
     hint: {
       landscape_tools: 'Balayez vers le haut la barre d’outils de gauche pour plus d’outils, ou tenez votre téléphone à la verticale pour utiliser la barre d’outils du bas.',
-      pen: 'Cliquez pour ajouter un point. Faites glisser pour créer une courbe. Cliquez sur le premier point pour fermer le tracé, ou appuyez sur Échap pour le laisser ouvert.',
-      pen_touch: 'Touchez pour ajouter un point. Faites glisser pour créer une courbe. Touchez le premier point pour fermer le tracé, ou touchez à nouveau le dernier point pour le laisser ouvert.',
+      pen: 'Cliquez pour ajouter un point, faites glisser pour courber. Sélectionnez une extrémité pour prolonger ou joindre, le début pour fermer. Échap pour terminer.',
+      pen_touch: 'Touchez pour ajouter un point, faites glisser pour courber. Sélectionnez une extrémité pour prolonger ou joindre, le début pour fermer. Touchez le dernier point pour terminer.',
       polygon: 'Appuyez sur les touches + / - pour augmenter / diminuer les côtés.',
       polygon_draw: 'Faites glisser depuis le centre. Pendant le glissement, appuyez sur + ou − pour changer le nombre de côtés. Maintenez Maj pour verrouiller l’angle.',
       polygon_draw_touch: 'Faites glisser depuis le centre vers l’extérieur pour dessiner un polygone.',

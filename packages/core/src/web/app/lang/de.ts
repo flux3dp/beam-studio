@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Trennen',
           empty_hint_desktop: 'Klicken Sie auf einen Knoten, um ihn zu bearbeiten, oder auf die Pfadkontur, um einen hinzuzufügen. Drücken Sie Esc zum Beenden.',
           empty_hint_mobile: 'Tippen Sie auf einen Knoten, um ihn zu bearbeiten, oder auf die Pfadkontur, um einen hinzuzufügen.',
+          extend: 'Verlängern oder verbinden',
           node_type: 'Knotentyp',
           round: 'Glatt',
           sharp: 'Scharf',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Bildausschnitt',
     hint: {
       landscape_tools: 'Wischen Sie in der linken Werkzeugleiste nach oben, um weitere Werkzeuge zu sehen, oder halten Sie Ihr Telefon hochkant, um die untere Werkzeugleiste zu verwenden.',
-      pen: 'Klicken Sie, um einen Punkt hinzuzufügen. Ziehen Sie, um eine Kurve zu erstellen. Klicken Sie auf den ersten Punkt, um den Pfad zu schließen, oder drücken Sie Esc, um ihn offen zu lassen.',
-      pen_touch: 'Tippen Sie, um einen Punkt hinzuzufügen. Ziehen Sie, um eine Kurve zu erstellen. Tippen Sie auf den ersten Punkt, um den Pfad zu schließen, oder tippen Sie erneut auf den letzten Punkt, um ihn offen zu lassen.',
+      pen: 'Klicken setzt einen Punkt, Ziehen erzeugt eine Kurve. Endpunkt zum Verlängern oder Verbinden wählen, Startpunkt zum Schließen. Esc zum Beenden.',
+      pen_touch: 'Tippen setzt einen Punkt, Ziehen erzeugt eine Kurve. Endpunkt zum Verlängern oder Verbinden wählen, Startpunkt zum Schließen. Letzten Punkt zum Beenden antippen.',
       polygon: 'Press + / - key to increse / decrease sides.',
       polygon_draw: 'Ziehen Sie von der Mitte aus. Drücken Sie beim Ziehen + oder −, um die Anzahl der Seiten zu ändern. Halten Sie Shift gedrückt, um den Winkel zu fixieren.',
       polygon_draw_touch: 'Ziehen Sie von der Mitte nach außen, um ein Vieleck zu zeichnen.',

@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Katkaise yhteys',
           empty_hint_desktop: 'Muokkaa solmua napsauttamalla sitä tai lisää solmu napsauttamalla polun ääriviivaa. Lopeta painamalla Esc.',
           empty_hint_mobile: 'Muokkaa solmua napauttamalla sitä tai lisää solmu napauttamalla polun ääriviivaa.',
+          extend: 'Jatka tai yhdistä',
           node_type: 'Solmun tyyppi',
           round: 'Pyöreä',
           sharp: 'Terävä',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Kehystys',
     hint: {
       landscape_tools: 'Pyyhkäise vasemmassa työkalupalkissa ylöspäin nähdäksesi lisää työkaluja tai käännä puhelin pystyasentoon käyttääksesi alareunan työkalupalkkia.',
-      pen: 'Lisää piste napsauttamalla. Luo käyrä vetämällä. Sulje polku napsauttamalla ensimmäistä pistettä tai jätä se avoimeksi painamalla Esc.',
-      pen_touch: 'Lisää piste napauttamalla. Luo käyrä vetämällä. Sulje polku napauttamalla ensimmäistä pistettä tai jätä se avoimeksi napauttamalla viimeistä pistettä uudelleen.',
+      pen: 'Lisää piste napsauttamalla, kaarra vetämällä. Jatka tai yhdistä valitsemalla päätepiste. Sulje valitsemalla alkupiste. Lopeta Esc-näppäimellä.',
+      pen_touch: 'Lisää piste napauttamalla, kaarra vetämällä. Jatka tai yhdistä valitsemalla päätepiste. Sulje valitsemalla alkupiste. Lopeta napauttamalla viimeistä pistettä.',
       polygon: 'Paina +-näppäintä lisätäksesi/vähentääksesi sivuja.',
       polygon_draw: 'Vedä keskeltä. Muuta sivujen määrää vetäessäsi painamalla + tai −. Lukitse kulma pitämällä Shift painettuna.',
       polygon_draw_touch: 'Piirrä monikulmio vetämällä keskeltä ulospäin.',

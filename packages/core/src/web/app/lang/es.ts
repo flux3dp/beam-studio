@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Desconectar',
           empty_hint_desktop: 'Haga clic en un nodo para editarlo o haga clic en el contorno del trazado para añadir uno. Pulse Esc para terminar.',
           empty_hint_mobile: 'Toque un nodo para editarlo o toque el contorno del trazado para añadir uno.',
+          extend: 'Extender o unir',
           node_type: 'Tipo de nodo',
           round: 'Circular',
           sharp: 'Afilada',
@@ -4707,8 +4708,8 @@ const lang: ILang = {
     frame_task: 'Bastidor móvil',
     hint: {
       landscape_tools: 'Deslice hacia arriba en la barra de herramientas izquierda para ver más herramientas, o gire el teléfono en vertical para usar la barra de herramientas inferior.',
-      pen: 'Haga clic para añadir un punto. Arrastre para crear una curva. Haga clic en el primer punto para cerrar el trazado o pulse Esc para dejarlo abierto.',
-      pen_touch: 'Toque para añadir un punto. Arrastre para crear una curva. Toque el primer punto para cerrar el trazado o vuelva a tocar el último punto para dejarlo abierto.',
+      pen: 'Haz clic para añadir un punto y arrastra para curvar. Elige un extremo para extender o unir y el inicio para cerrar. Esc para terminar.',
+      pen_touch: 'Toca para añadir un punto y arrastra para curvar. Elige un extremo para extender o unir y el inicio para cerrar. Toca el último punto para terminar.',
       polygon: 'Pulse la tecla + / - para aumentar / disminuir los lados.',
       polygon_draw: 'Arrastre desde el centro. Mientras arrastra, pulse + o − para cambiar el número de lados. Mantenga pulsado Shift para bloquear el ángulo.',
       polygon_draw_touch: 'Arrastre hacia fuera desde el centro para dibujar un polígono.',

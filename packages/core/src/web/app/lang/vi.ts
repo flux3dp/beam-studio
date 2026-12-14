@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Ngắt kết nối',
           empty_hint_desktop: 'Nhấp vào một nút để chỉnh sửa, hoặc nhấp vào đường viền của đường dẫn để thêm nút. Nhấn Esc để kết thúc.',
           empty_hint_mobile: 'Chạm vào một nút để chỉnh sửa, hoặc chạm vào đường viền của đường dẫn để thêm nút.',
+          extend: 'Kéo dài hoặc nối',
           node_type: 'Kiểu node',
           round: 'Tròn',
           sharp: 'Sắc nét',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Đóng khung',
     hint: {
       landscape_tools: 'Vuốt lên trên thanh công cụ bên trái để xem thêm công cụ, hoặc xoay điện thoại về hướng dọc để dùng thanh công cụ phía dưới.',
-      pen: 'Nhấp để thêm điểm. Kéo để tạo đường cong. Nhấp vào điểm đầu tiên để khép đường dẫn, hoặc nhấn Esc để để hở.',
-      pen_touch: 'Chạm để thêm điểm. Kéo để tạo đường cong. Chạm vào điểm đầu tiên để khép đường dẫn, hoặc chạm lại điểm cuối cùng để để hở.',
+      pen: 'Nhấp để thêm điểm, kéo để tạo đường cong. Chọn điểm cuối để kéo dài hoặc nối, điểm đầu để khép kín. Nhấn Esc để kết thúc.',
+      pen_touch: 'Chạm để thêm điểm, kéo để tạo đường cong. Chọn điểm cuối để kéo dài hoặc nối, điểm đầu để khép kín. Chạm điểm cuối cùng để kết thúc.',
       polygon: 'Nhấn phím + / - để tăng / giảm số cạnh',
       polygon_draw: 'Kéo từ tâm ra. Trong khi kéo, nhấn + hoặc − để thay đổi số cạnh. Giữ Shift để khóa góc.',
       polygon_draw_touch: 'Kéo từ tâm ra ngoài để vẽ đa giác.',

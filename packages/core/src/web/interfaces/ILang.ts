@@ -1334,6 +1334,7 @@ export interface ILang {
           disconnect: string;
           empty_hint_desktop: string;
           empty_hint_mobile: string;
+          extend: string;
           node_type: string;
           round: string;
           sharp: string;

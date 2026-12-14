@@ -3,6 +3,7 @@ import { canSwitchCanvas, prepareCanvasChange } from '@core/app/svgedit/canvases
 import { getCommandLayerGroups, getRedoCanvas, getUndoCanvas } from '@core/app/svgedit/canvases/historyCanvas';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { usePenHistory } from '@core/app/svgedit/path/penHistory';
 import { cancelWarp } from '@core/app/svgedit/warp/draft';
 import shortcuts, { isFocusingOnInputs } from '@core/helpers/shortcuts';
 
@@ -35,6 +36,10 @@ export const undo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
 
     return;
   }
+
+  const { draft } = usePenHistory.getState();
+
+  if (draft) return draft.undo();
 
   // a step made on another canvas shows that canvas, so the user sees what was undone
   const command = undoManager.getNextUndoCommand();
@@ -72,6 +77,10 @@ export const redo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
 
     return;
   }
+
+  const { draft } = usePenHistory.getState();
+
+  if (draft) return draft.redo();
 
   const command = undoManager.getNextRedoCommand();
   const canvasId = getRedoCanvas(command);

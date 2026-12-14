@@ -1332,6 +1332,7 @@ const lang: ILang = {
           disconnect: 'Odpojit',
           empty_hint_desktop: 'Kliknutím na uzel jej upravíte, kliknutím na obrys cesty přidáte nový. Stisknutím Esc úpravy ukončíte.',
           empty_hint_mobile: 'Klepnutím na uzel jej upravíte, klepnutím na obrys cesty přidáte nový.',
+          extend: 'Prodloužit nebo spojit',
           node_type: 'Typ uzlu',
           round: 'Zaoblený',
           sharp: 'Ostrý',
@@ -4708,8 +4709,8 @@ const lang: ILang = {
     frame_task: 'Rámování',
     hint: {
       landscape_tools: 'Pro další nástroje přejeďte prstem nahoru po levém panelu nástrojů, nebo otočte telefon na výšku a použijte spodní panel nástrojů.',
-      pen: 'Kliknutím přidáte bod. Tažením vytvoříte křivku. Kliknutím na první bod cestu uzavřete, stisknutím Esc ji ponecháte otevřenou.',
-      pen_touch: 'Klepnutím přidáte bod. Tažením vytvoříte křivku. Klepnutím na první bod cestu uzavřete, opětovným klepnutím na poslední bod ji ponecháte otevřenou.',
+      pen: 'Kliknutím přidejte bod, tažením křivku. Koncový bod prodlouží nebo spojí cesty, počáteční bod cestu uzavře. Esc dokončí kreslení.',
+      pen_touch: 'Klepnutím přidejte bod, tažením křivku. Koncový bod prodlouží nebo spojí cesty, počáteční bod cestu uzavře. Klepnutím na poslední bod skončíte.',
       polygon: 'Pro zvyšování / snižování stran využívejte klávesy + / -.',
       polygon_draw: 'Táhněte od středu. Během tažení měňte počet stran klávesou + nebo −. Podržením Shift zamknete úhel.',
       polygon_draw_touch: 'Táhněte od středu ven a nakreslete mnohoúhelník.',

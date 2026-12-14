@@ -10,6 +10,7 @@ const deleteSelected = jest.fn();
 const mockSetSharp = jest.fn();
 const mockSetRound = jest.fn();
 const mockDisconnectNode = jest.fn();
+const mockExtendPath = jest.fn();
 const toSelectMode = jest.fn();
 const mockClickSelect = jest.fn();
 
@@ -55,7 +56,9 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     callback({
       Canvas: {
         pathActions: {
+          canExtend: () => !mockPath.selectedControlPoint,
           disconnectNode: (...args) => mockDisconnectNode(...args),
+          extendPath: () => mockExtendPath(),
           setRound: (...args) => mockSetRound(...args),
           setSharp: (...args) => mockSetSharp(...args),
           toSelectMode: (...args) => toSelectMode(...args),
@@ -96,6 +99,33 @@ describe('test PathEditPanel', () => {
 
     expect(getByRole('combobox', { name: 'Vertex corners' })).toBeInTheDocument();
     expect(getByRole('group', { name: 'Vertex corners' })).toBeInTheDocument();
+  });
+
+  test.each([false, true])('mobile=%s offers Extend or Join only for one free endpoint', (isMobile) => {
+    useScreenStore.setState({ isMobile });
+    useCanvasStore.setState({ mouseMode: 'pathedit' });
+
+    const node = mockPath.nodePoints[2];
+
+    mockPath.nodePoints[2] = Object.assign({}, node, { nextSeg: {} });
+
+    try {
+      const { getByRole, rerender } = render(<PathEditPanel />);
+      const extend = getByRole('button', { name: 'Extend or Join' });
+
+      extend.focus();
+      fireEvent.click(extend);
+      expect(mockExtendPath).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).not.toBe(extend);
+      mockPath.selected_pts = [0, 2];
+      rerender(<PathEditPanel />);
+      expect(getByRole('button', { name: 'Connect' })).toBeEnabled();
+      mockPath.selected_pts = [0];
+      rerender(<PathEditPanel />);
+      expect(getByRole('button', { name: 'Connect' })).toBeDisabled();
+    } finally {
+      mockPath.nodePoints[2] = node;
+    }
   });
 
   test('should render correctly', () => {

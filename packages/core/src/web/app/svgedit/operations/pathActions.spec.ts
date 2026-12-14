@@ -38,6 +38,9 @@ jest.mock('@core/app/svgedit/autoAlign', () => ({
   isEnabled: () => false,
 }));
 jest.mock('@core/app/svgedit/currentFileManager', () => ({ setHasUnsavedChanges: jest.fn() }));
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({
+  getCurrentLayerElement: () => document.getElementById('layer'),
+}));
 jest.mock('@core/app/svgedit/selection', () => ({
   clearSelection: jest.fn(),
   selectOnly: (...args: unknown[]) => mockSelectOnly(...args),
@@ -46,18 +49,37 @@ jest.mock('@core/app/svgedit/selector', () => ({}));
 jest.mock('@core/app/svgedit/text/textactions', () => ({}));
 jest.mock('@core/app/svgedit/transform/coords', () => ({}));
 jest.mock('@core/app/svgedit/utils/getBBox', () => ({ getBBox: () => ({ height: 40, width: 40, x: 0, y: 0 }) }));
-jest.mock('@core/app/svgedit/warp/draft', () => ({ finishWarp: jest.fn() }));
+jest.mock('@core/app/svgedit/warp/draft', () => ({ cancelWarp: () => false, finishWarp: jest.fn() }));
+jest.mock('@core/app/svgedit/canvases/canvasManager', () => ({}));
 jest.mock('@core/app/svgedit/workarea', () => ({ zoomRatio: 1 }));
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 jest.mock('@core/helpers/path/simplifyPath', () => ({}));
-jest.mock('@core/helpers/shortcuts', () => ({ on: () => mockUnregister }));
+
+const mockUnregisterDelete = jest.fn();
+const mockShortcuts: Record<string, () => void> = {};
+
+jest.mock('@core/helpers/shortcuts', () => ({
+  isFocusingOnInputs: () => false,
+  isInBaseScope: () => true,
+  on: (keys: string[], handler: () => void) => {
+    keys.forEach((key) => {
+      mockShortcuts[key] = handler;
+    });
+
+    return keys.includes('Escape') ? mockUnregister : mockUnregisterDelete;
+  },
+}));
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { BatchCommand, InsertElementCommand, RemoveElementCommand } from '@core/app/svgedit/history/history';
-import { UndoManager } from '@core/app/svgedit/history/undoManager';
-import { readCorners } from '@core/app/svgedit/vertexCorners/model';
+import undoManager, { UndoManager } from '@core/app/svgedit/history/undoManager';
+import { redo, undo } from '@core/app/svgedit/history/utils';
+import { usePenHistory } from '@core/app/svgedit/path/penHistory';
+import { findPenTarget } from '@core/app/svgedit/path/penEndpoints';
+import * as curveModel from '@core/app/svgedit/text/curve/model';
+import { readCorners, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 
 import initPathActions from './pathActions';
 
@@ -440,4 +462,294 @@ test('re-entering through the text path group restores the group once and leaves
   expect(getPath()).toBeNull();
   expect(mockSelectOnly).toHaveBeenCalledTimes(1);
   expect(mockSelectOnly).toHaveBeenCalledWith([group], true);
+});
+
+describe('Pen endpoint gestures', () => {
+  test.each([
+    [10, 100, 'M140 10L100 10L10 10L50 10'],
+    [10, 140, 'M100 10L140 10L10 10L50 10'],
+    [50, 100, 'M10 10L50 10L100 10L140 10'],
+    [50, 140, 'M10 10L50 10L140 10L100 10'],
+  ] as const)('joins %i to %i in one undoable step', (start, end, expected) => {
+    const first = addPath('M10 10H50', 'first');
+    const second = addPath('M100 10H140', 'second');
+    const other = addPath('M210 20H230', 'other');
+
+    first.setAttribute('stroke', 'red');
+
+    const original = getLayer().innerHTML;
+
+    setMouseMode('path');
+    drawPoint(start, 10);
+    drawPoint(end, 10);
+
+    expect(getLayer().children).toHaveLength(2);
+    expect(first.getAttribute('d')).toBe(expected);
+    expect(first.getAttribute('stroke')).toBe('red');
+    expect(getPath().elem).toBe(first);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+    const [join] = mockAddHistory.mock.calls[0];
+
+    join.unapply(handler);
+    expect(first.getAttribute('d')).toBe('M10 10H50');
+    expect(getLayer().innerHTML).toBe(original);
+    expect(first.nextSibling).toBe(second);
+    expect(second.nextSibling).toBe(other);
+    join.apply(handler);
+    expect(second.isConnected).toBe(false);
+    expect(first.getAttribute('d')).toBe(expected);
+  });
+
+  test('extends from node editing, preserving a curve and adding the dragged handle', () => {
+    const line = addPath('M10 10C20 30 40 30 50 10');
+
+    actions.toEditMode(line);
+    getPath().addPtsToSelection(0);
+    expect(actions.canExtend()).toBe(true);
+    actions.extendPath();
+    expect(getMouseMode()).toBe('path');
+    actions.mouseDown(new MouseEvent('mousedown'), getLayer(), 10, 50);
+    actions.mouseMove(20, 50);
+    actions.mouseUp(new MouseEvent('mouseup'));
+    actions.finishPath();
+    expect(line.getAttribute('d')).toBe('M10 50C0 50 10 10 10 10C20 30 40 30 50 10');
+    expect(getLayer().children).toHaveLength(1);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+  });
+
+  test('does not commit an empty continuation', () => {
+    const line = addPath('M10 10L50 10');
+    const markup = line.outerHTML;
+
+    setMouseMode('path');
+    drawPoint(50, 10);
+    actions.finishPath();
+    expect(mockAddHistory).not.toHaveBeenCalled();
+    expect(getLayer().innerHTML).toBe(markup);
+  });
+
+  test('joins coincident ends once and retains the rest of a compound path', () => {
+    const line = addPath('M50 10H100 M0 50H30V80Z');
+
+    addPath('M10 10H50', 'second');
+    setMouseMode('path');
+    drawPoint(50, 10);
+    drawPoint(50, 10);
+    expect(line.isConnected).toBe(false);
+    expect(getPath().elem.getAttribute('d')).toBe('M10 10L50 10L100 10M0 50L30 50L30 80L0 50z');
+  });
+
+  test('can start in blank space and draw into an existing path', () => {
+    const line = addPath('M50 10H100');
+
+    setMouseMode('path');
+    drawPoint(10, 10);
+    drawPoint(30, 40);
+    drawPoint(50, 10);
+    expect(line.getAttribute('d')).toBe('M10 10L30 40L50 10L100 10');
+    expect(getLayer().children).toHaveLength(1);
+  });
+
+  test('closes the active contour through a new point', () => {
+    const line = addPath('M10 10H50');
+
+    setMouseMode('path');
+    drawPoint(50, 10);
+    drawPoint(30, 60);
+    drawPoint(10, 10);
+    expect(line.getAttribute('d')).toBe('M10 10L50 10L30 60L10 10z');
+    expect(getPath().nodePoints).toHaveLength(3);
+  });
+
+  test('keeps both dragged bridge handles and reverses the second curve and arc', () => {
+    const line = addPath('M10 10H50');
+
+    addPath('M100 10A20 20 10 0 1 140 10C160 30 180 30 200 10', 'second');
+    setMouseMode('path');
+    drawPoint(50, 10);
+    actions.mouseDown(new MouseEvent('mousedown'), getLayer(), 80, 50);
+    actions.mouseMove(100, 50);
+    actions.mouseUp(new MouseEvent('mouseup'));
+    drawPoint(200, 10);
+    expect(line.getAttribute('d')).toBe(
+      'M10 10L50 10C50 10 60 50 80 50C100 50 200 10 200 10C180 30 160 30 140 10A20 20 10 0 0 100 10',
+    );
+  });
+
+  test('keeps editable corners and control metadata on surviving anchors', () => {
+    const line = addPath('M10 10H50V60');
+    const other = addPath('M150 10Q180 30 200 10', 'second');
+
+    writeCorners(line, { corners: { 1: { size: 5, style: 'round' } }, source: line.getAttribute('d')!, version: 1 });
+    other.setAttribute('data-nodeTypes', '{"1":1}');
+    other.setAttribute('data-segInfo', '{"1":1}');
+
+    const before = getLayer().innerHTML;
+
+    setMouseMode('path');
+    drawPoint(10, 10);
+    drawPoint(150, 10);
+    expect(readCorners(line)).toMatchObject({
+      corners: { 3: { size: 5, style: 'round' } },
+      source: 'M200 10Q180 30 150 10L10 10L50 10L50 60',
+    });
+    expect(line.getAttribute('data-nodeTypes')).toBe('{"0":1}');
+    expect(line.hasAttribute('data-segInfo')).toBe(false);
+    mockAddHistory.mock.calls[0][0].unapply(handler);
+    expect(getLayer().innerHTML).toBe(before);
+  });
+
+  test('maps transformed artwork into the survivor’s local coordinates, keeping its transform', () => {
+    const line = addPath('M10 10H50');
+    const other = addPath('M20 10H60', 'second');
+    const translation = (e: number): DOMMatrix =>
+      ({
+        a: 1,
+        b: 0,
+        c: 0,
+        d: 1,
+        e,
+        f: 0,
+        inverse: () => translation(-e),
+        multiply: (m: DOMMatrix) => translation(e + m.e),
+        transformPoint: ({ x, y }: { x: number; y: number }) => ({ x: x + e, y }),
+      }) as DOMMatrix;
+    const mockMatrix = jest
+      .spyOn(curveModel, 'matrixToCanvas')
+      .mockImplementation((elem) => translation(elem === line ? 100 : 200));
+
+    line.setAttribute('transform', 'translate(100 0)');
+    other.setAttribute('transform', 'translate(200 0)');
+
+    try {
+      useGlobalPreferenceStore.setState({ continuous_drawing: true });
+      setMouseMode('path');
+      drawPoint(150, 10);
+      drawPoint(170, 60);
+      drawPoint(220, 10);
+      expect(line.getAttribute('d')).toBe('M10 10L50 10L70 60L120 10L160 10');
+      expect(line.getAttribute('transform')).toBe('translate(100 0)');
+      expect(getMouseMode()).toBe('path');
+    } finally {
+      mockMatrix.mockRestore();
+    }
+  });
+
+  test('uses fixed screen-space targets and distinct extend, close and join badges', () => {
+    const line = addPath('M10 10H50');
+
+    addPath('M100 10H140', 'second');
+    setMouseMode('path');
+
+    const icon = () => document.querySelector('#pen-endpoint-target path')?.getAttribute('d');
+
+    expect(findPenTarget(55, 10, 2, null, null)).toBeNull();
+    expect(findPenTarget(53, 10, 2, null, null)?.element).toBe(line);
+
+    const plus = icon();
+
+    drawPoint(50, 10);
+    actions.penTarget(10, 10);
+
+    const loop = icon();
+
+    actions.penTarget(100, 10);
+    expect(new Set([plus, loop, icon()])).toHaveProperty('size', 3);
+    expect(document.getElementById('pen-endpoint-target')).toHaveAttribute('pointer-events', 'none');
+    actions.clear();
+    drawPoint(50, 70);
+    drawPoint(110, 110);
+    actions.penTarget(50, 70);
+    expect(icon()).toBe(loop);
+  });
+
+  test('document undo and redo operate on draft anchors until Enter commits the gesture', () => {
+    const first = addPath('M0 0H30', 'first');
+    const documentUndo = jest.spyOn(undoManager, 'undo');
+    const documentRedo = jest.spyOn(undoManager, 'redo');
+
+    setMouseMode('path');
+    drawPoint(100, 100);
+    drawPoint(130, 120);
+    actions.mouseDown(new MouseEvent('mousedown'), getLayer(), 160, 130);
+    actions.mouseMove(185, 135);
+    actions.mouseUp(new MouseEvent('mouseup'));
+
+    const draft = getLayer().lastElementChild!;
+    const drawn = draft.getAttribute('d');
+
+    undo();
+    expect(draft.getAttribute('d')).toBe('M 100 100 L 130 120');
+    expect(document.getElementById('drawingPoint_2')).toBeNull();
+    expect(usePenHistory.getState().draft).toMatchObject({ canRedo: true, canUndo: true });
+    redo();
+    expect(draft.getAttribute('d')).toBe(drawn);
+    expect(document.getElementById('drawingPoint_2')).not.toBeNull();
+    mockShortcuts.Backspace();
+    drawPoint(160, 160);
+    expect(usePenHistory.getState().draft?.canRedo).toBe(false);
+    redo();
+    expect(draft.getAttribute('d')).toMatch(/L 160 160$/);
+    expect(documentUndo).not.toHaveBeenCalled();
+    expect(documentRedo).not.toHaveBeenCalled();
+    expect(first.getAttribute('d')).toBe('M0 0H30');
+    expect(mockAddHistory).not.toHaveBeenCalled();
+    mockShortcuts.Enter();
+    expect(usePenHistory.getState().draft).toBeNull();
+    expect(mockUnregisterDelete).toHaveBeenCalledTimes(1);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+    documentUndo.mockRestore();
+    documentRedo.mockRestore();
+  });
+
+  test('undo can remove the initial draft point and redo can bring it back', () => {
+    setMouseMode('path');
+    drawPoint(10, 10);
+    undo();
+    undo();
+    expect(usePenHistory.getState().draft).toMatchObject({ canRedo: true, canUndo: false });
+    expect(document.getElementById('drawingPoint_0')).toBeNull();
+    redo();
+    drawPoint(30, 50);
+    undo();
+    undo();
+    drawPoint(80, 80);
+    drawPoint(120, 120);
+    actions.finishPath();
+    expect(getLayer().children).toHaveLength(1);
+    expect(getPath().elem.getAttribute('d')).toBe('M 80 80 L 120 120');
+  });
+
+  test('resumed-path undo stops before the original endpoint', () => {
+    const original = addPath('M10 10H50');
+
+    setMouseMode('path');
+    drawPoint(50, 10);
+    drawPoint(100, 50);
+    undo();
+    undo();
+    expect(original.getAttribute('d')).toBe('M10 10H50');
+    expect(usePenHistory.getState().draft).toMatchObject({ canRedo: true, canUndo: false });
+    redo();
+    actions.finishPath();
+    expect(original.getAttribute('d')).toBe('M10 10L50 10L100 50');
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+  });
+
+  test('only highlights eligible ends and removes the overlay on a tool switch', () => {
+    addPath('M10 10H50V50Z', 'closed');
+    addPath('M60 10H80', 'hidden').setAttribute('display', 'none');
+    addPath('M90 10H110', 'locked').setAttribute('data-lock', 'true');
+    addPath('M120 10H140', 'licensed').setAttribute('data-np', '1');
+
+    const line = addPath('M150 10H180');
+
+    setMouseMode('path');
+    for (const x of [10, 60, 90, 120]) expect(actions.penTarget(x, 10)).toBeNull();
+    expect(actions.penTarget(153, 10)?.element).toBe(line);
+    expect(document.getElementById('pen-endpoint-target')).not.toBeNull();
+    setMouseMode('select');
+    expect(document.getElementById('pen-endpoint-target')).toBeNull();
+  });
 });

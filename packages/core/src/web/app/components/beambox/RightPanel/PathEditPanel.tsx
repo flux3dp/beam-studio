@@ -3,12 +3,15 @@ import React, { useEffect } from 'react';
 import { Button, ConfigProvider, Divider, Space, Tooltip } from 'antd';
 import classNames from 'classnames';
 
+import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { textButtonTheme } from '@core/app/constants/antd-config';
+import type { NodeLinkType } from '@core/app/constants/link-type-constants';
 import { TrashIcon } from '@core/app/icons/icons';
 import PathEditIcons from '@core/app/icons/path-edit-panel/PathEditIcons';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import type Path from '@core/app/svgedit/path/Path';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -21,8 +24,8 @@ import VertexCornerOptions from './OptionsBlocks/VertexCornerOptions';
 import styles from './PathEditPanel.module.scss';
 import { focusCanvas } from './utils/focusCanvas';
 
-let svgedit;
-let svgEditor;
+let svgedit: { path: { path: Path } };
+let svgEditor: ISVGEditor;
 let svgCanvas: ISVGCanvas;
 
 getSVGAsync((globalSVG) => {
@@ -42,7 +45,7 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
   const lang = i18n.beambox.right_panel.object_panel.path_edit_panel;
   const isPathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');
   const forceUpdate = useForceUpdate();
-  const onNodeTypeChange = (newType) => {
+  const onNodeTypeChange = (newType: NodeLinkType) => {
     svgedit.path.path.setSelectedNodeType(newType);
   };
 
@@ -58,7 +61,7 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
   let containsSharpNodes = false;
   let containsRoundNodes = false;
   const isDisabled = !currentPath || currentPath.selected_pts.length === 0;
-  let selectedNodeTypes = [];
+  let selectedNodeTypes: NodeLinkType[] = [];
   const selectedNodes = currentPath?.selected_pts
     .map((index) => currentPath.nodePoints[index])
     .filter((point) => point);
@@ -79,6 +82,11 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
     }
   }
 
+  const canExtend =
+    isPathEditing &&
+    selectedNodes?.length === 1 &&
+    Boolean(selectedNodes[0].prevSeg) !== Boolean(selectedNodes[0].nextSeg) &&
+    svgCanvas.pathActions.canExtend();
   const canConnect = selectedNodes?.length === 2 && selectedNodes.every((point) => !point.prevSeg || !point.nextSeg);
   const canDisconnect = selectedNodes?.length === 1 && selectedNodes[0].prev && selectedNodes[0].next;
   const hasSelectedControlPoint = Boolean(currentPath?.selectedControlPoint);
@@ -113,11 +121,13 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
       {isMobile && emptyHint}
       <ConfigProvider theme={textButtonTheme}>
         <Space.Compact aria-label={lang.node_type} block role="group">
-          {[
-            { icon: <PathEditIcons.Corner />, name: lang.corner, value: LINKTYPE_CORNER },
-            { icon: <PathEditIcons.Smooth />, name: lang.smooth, value: LINKTYPE_SMOOTH },
-            { icon: <PathEditIcons.Symmetry />, name: lang.symmetric, value: LINKTYPE_SYMMETRIC },
-          ].map(({ icon, name, value }) => {
+          {(
+            [
+              { icon: <PathEditIcons.Corner />, name: lang.corner, value: LINKTYPE_CORNER },
+              { icon: <PathEditIcons.Smooth />, name: lang.smooth, value: LINKTYPE_SMOOTH },
+              { icon: <PathEditIcons.Symmetry />, name: lang.symmetric, value: LINKTYPE_SYMMETRIC },
+            ] as const
+          ).map(({ icon, name, value }) => {
             const isPressed = selectedNodeTypes.includes(value);
             const button = (
               <Button
@@ -175,12 +185,19 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
           <Button
             block
             className={styles.button}
-            disabled={!canConnect}
+            disabled={!canConnect && !canExtend}
             icon={<PathEditIcons.Connect />}
-            onClick={() => svgCanvas.pathActions.connectNodes()}
+            onClick={() => {
+              if (canExtend) {
+                svgCanvas.pathActions.extendPath();
+                focusCanvas();
+              } else {
+                svgCanvas.pathActions.connectNodes();
+              }
+            }}
             shape={buttonShape}
           >
-            <span className={styles.label}>{lang.connect}</span>
+            <span className={styles.label}>{canExtend ? lang.extend : lang.connect}</span>
           </Button>
           <Button
             block
