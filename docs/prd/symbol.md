@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| **狀態** | 草稿：設計由作者於 2026-12-08 決定，2026-12-09 修訂（同分頁編輯模式、跨圖層延到 V2、匯入匯出格式）。尚未實作。 |
+| **狀態** | 實作中：PR 1–5 與 V2（跨圖層實例、跨分頁貼上）已在本機分支 `symbol-p1`…`symbol-p5` 實作並有單元測試，尚未開 PR。效能數字尚未實測（第 7 節）。設計由作者於 2026-12-08 決定，2026-12-09 修訂（同分頁編輯模式、跨圖層延到 V2、匯入匯出格式），2026-12-14 決定 V2 與 V1 一起實作。 |
 | **作者** | 軟體團隊 |
 | **建立日期** | 2026-12-08 |
-| **目標產品** | Beam Studio 桌面版（Electron）與網頁版。常用庫先做桌面版（第 9 節 #1）。不支援內雕（3D）模式。 |
+| **目標產品** | Beam Studio 桌面版（Electron）與網頁版。常用庫先做桌面版（第 9 節 #1）。不支援內雕（3D）模式：內雕文件中停用所有 Symbol 入口（5.12 節）。 |
 | **負責領域** | SVG 編輯器／畫布物件 |
-| **相關程式碼** | 新增：`packages/core/src/web/app/svgedit/symbolDef/`（模型、轉換、套用、解除連結、編輯模式）、`packages/core/src/web/app/components/beambox/SymbolEditMode/`（編輯模式的頂部列與基準點十字）、`packages/core/src/web/app/components/beambox/SymbolLibrary/`（抽屜）、`packages/core/src/web/helpers/symbolLibrary/`（常用庫儲存與匯入匯出）。修改：見 4.2 節表格。未標套件前綴的路徑皆位於 `packages/core/src/web/` 下。 |
+| **相關程式碼** | 新增：`app/svgedit/symbolDef/`（模型、轉換、套用、解除連結、貼上、圖層 hook；`editMode/` 編輯模式與基準點十字；`library/` symbol 檔、插入、匯入匯出、常用庫編輯分頁）、`app/components/SymbolsDrawer/`（抽屜）、`app/components/beambox/TopBar/SymbolEditControls.tsx`（編輯模式的取消／套用）、`app/components/dialogs/ExportSymbolsModal/`、`app/components/settings/categories/Editor/Symbol.tsx`、`@core/implementations/symbolLibrary`（`apps/app/src/implementations/symbolLibrary.ts`、`apps/web/src/implementations/symbolLibrary.ts`）。修改：見 4.2 節表格。未標套件前綴的路徑皆位於 `packages/core/src/web/` 下。 |
 | **參考產品** | AutoCAD Block（定義／參照、Block Editor、基準點、0 圖層）、Illustrator Symbol、Figma Component。研究紀錄在產出本 PRD 的對話中；本設計借用的 AutoCAD 行為列於 2.4 節。 |
 
 ---
@@ -30,7 +30,7 @@
 - 在檔案內，兩者分開存放：圖層參數屬於畫布，定義只記錄圖層 **名稱**（AutoCAD 模型，見 2.4 節）。所以同一個檔案中，所有實例的同一個圖層共用一組參數。
 - 離開檔案時，兩者打包在一起：symbol 檔（6.3 節）、常用庫項目、跨分頁的剪貼簿（6.2 節）都帶著完整的 symbol，插入另一個檔案時再依 5.11 節 A 處理同名圖層。
 
-V1 的實例只在單一圖層；資料模型從一開始就以圖層分組，跨圖層實例在 V2 開放（第 3 節）。
+資料模型從一開始就以圖層分組。V1 的實例只在單一圖層；V2 開放跨圖層實例：實例在定義用到的每個圖層各有一個 **部件**，部件之間以跨圖層群組（#1085）的共用 id 連結（5.1、5.4 節）。V2 已和 V1 一起實作（2026-12-14）。
 
 編輯 symbol 在 **同一個分頁內** 進入編輯模式：畫布暫時只顯示定義內容，套用或取消後還原（5.6 節）。這樣網頁版也能使用，且不需要跨分頁同步。
 
@@ -42,6 +42,7 @@ V1 的實例只在單一圖層；資料模型從一開始就以圖層分組，�
 |---|---|---|
 | Symbol | `symbolDef` | 定義：存在 `<defs>` 中，可重複使用的內容 |
 | 實例 | `symbolInstance` | 畫布上連結到某個定義的複本，有自己的變形 |
+| 部件 | `instance part` | 實例在單一圖層上的 `<g>`；定義用到幾個圖層，實例就有幾個部件（V2） |
 | 基準點 | `basePoint` | 定義座標系的原點，實例的變形以它為準 |
 | 轉換為 Symbol | `convertToSymbol` | 把選取內容變成定義，原選取成為第一個實例 |
 | 編輯 Symbol／編輯模式 | `symbolEditMode` | 在同一分頁中暫時只顯示並編輯定義內容 |
@@ -75,8 +76,10 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 - `helpers/symbol-helper/symbolMaker.ts` 的 `makeSymbol` 把匯入的 SVG 包成 `<symbol>`，放進 `#svg_defs > defs`（`app/svgedit/utils/findDef.ts`）。這個位置在 `#svgcontent` 之外，只有序列化時才會移進去。
 - 複製、貼上、複製一份、陣列都會把 symbol 深拷貝成新 id（`app/svgedit/operations/clipboard/helpers/paste.ts` 的 `pasteRef`），所以**目前不存在兩個 `<use>` 共用同一個 symbol 的情況**。
 - 圖層顏色會寫進 symbol 的子元素（`helpers/color/setElementsColor.ts`）。畫布上顯示的點陣替身（`<symbol id="…_image">`）依某一個 use 的縮放與 fullcolor 狀態產生。兩個位在不同圖層或不同縮放的實例會互相覆蓋。
-- `svgCanvas.removeUnusedDefs`（`app/svgedit/svgcanvas.ts:1710`）會刪掉沒有被引用的 defs。它在存檔（`helpers/file/export/handlers/save.ts:29,76`）、輸出、雲端存檔和 Print and Cut 時執行，所以沒有實例的定義會被刪掉。
-- 引用的計算掃描整個 `svgcontent`，**包含 `<defs>` 內部**：`removeUnusedDefElems`（`svgcanvas.ts:1250`）遍歷 `svgcontent` 的所有元素，`deleteUseRef`（`app/svgedit/operations/delete.ts:29`）也在 `svgcontent` 上找引用。因此定義內的 `<use>` 會被算成對匯入 SVG `<symbol>` 的引用，不會被誤刪。
+- `svgCanvas.removeUnusedDefs`（`app/svgedit/svgcanvas.ts:1714`）反覆呼叫 `removeUnusedDefElems`（`svgcanvas.ts:1235`），刪掉沒有被引用的 defs。它在存檔（`helpers/file/export/handlers/save.ts:29,76`）、輸出、雲端存檔和 Print and Cut 時執行。
+  - 它只處理 `#svgcontent` **之內**的 `<defs>`，引用也只在 `#svgcontent` 內計算。`#svg_defs`（`makeSymbol` 與 Symbol 定義所在之處）是 `#svgcontent` 的兄弟節點，編輯期間不在掃描範圍內。（本 PRD 初稿寫成「掃描包含 `<defs>` 內部」，與程式不符，2026-12-14 更正。）
+  - 為了保險，`isDefUsed` 仍讓 `symbol[data-symbol-def]` 一律保留，沒有實例的定義不會因為這條路徑被刪。
+- `deleteUseRef`（`app/svgedit/operations/delete.ts:29`）原本只在 `#svgcontent` 找 `<use>` 的引用。定義在 `#svg_defs`，所以刪掉最後一個實例時，定義內 `<use>` 指向的匯入 SVG `<symbol>` 會被誤刪；本功能加上對 `#svg_defs` 中定義內 `<use>` 的檢查。
 
 ### 2.2 群組、選取、圖層
 
@@ -135,7 +138,7 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 
 ### 目標
 
-1. 把一個或多個物件轉成 symbol，原本的選取成為第一個實例。V1 只支援單一圖層的選取；跨圖層選取在 V2 開放，V1 的資料模型與選取邏輯先預留（5.1、5.4 節）。
+1. 把一個或多個物件轉成 symbol，原本的選取成為第一個實例。選取可以跨多個圖層（V2，5.1、5.4 節）。
 2. 點擊實例的任一部分，就會選取（或取消選取）整個實例。
 3. 實例有自己的位置、大小與旋轉，定義修改後仍保留。
 4. 在同一分頁的編輯模式中編輯 symbol：新增、刪除、移動元素，修改圖層參數，新增圖層。套用時更新所有實例；取消則捨棄。桌面版與網頁版都支援。
@@ -143,12 +146,12 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 
 ### 非目標（V1）
 
-- 跨圖層實例（V2）。
+- ~~跨圖層實例~~：V2 已實作（2026-12-14）。
 - 實例對定義內容的局部覆寫（Figma 式）。
 - 常用庫 symbol 與畫布複本保持連結（AutoCAD Xref 式）。
 - 巢狀 symbol（定義內含實例）。
 - 0 圖層／「跟隨實例圖層」的部件，以及每實例的圖層插槽。資料模型保留 `data-symbol-slot`（6.1 節）。是否在後續版本支援待定（第 9 節 #2）。
-- 內雕（3D）模式。該模式下隱藏轉換、常用庫和編輯。
+- 內雕（3D）模式。該模式下停用轉換、插入、編輯與 Symbols 抽屜，貼上的實例變成一般群組（5.12 節）。
 - 對實例做 Boolean 與 Offset。Offset 的主因是匯入的 SVG（`<use>`）無法 offset（2.3 節）。
 - 在作業系統的檔案管理員（Finder、檔案總管）顯示 symbol 檔縮圖。需要原生擴充（Quick Look extension、Windows thumbnail handler），不做。
 - 編輯模式中顯示畫布其他內容作為參考（5.6 節）。
@@ -156,7 +159,7 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 ## 4. 情境
 
 - **S1 轉換**：選取物件 → Actions 面板 → Conversions →「轉換為 Symbol」→ 命名（預設「Symbol N」）。選取內容成為實例 #1。
-- **S2 放置更多**：複製一份、複製貼上或陣列一個實例，每份都是同一個 symbol 的新實例。
+- **S2 放置更多**：複製一份、複製貼上（同一分頁或跨分頁）或陣列一個實例，每份都是同一個 symbol 的新實例。
 - **S3 選取**：點擊任一部分即選取整個實例。
 - **S4 變形**：在尺寸面板或用控制點移動、縮放、旋轉實例。
 - **S5 編輯**：Actions →「編輯 Symbol」、雙擊實例，或從「此檔案」清單進入編輯模式，編輯後套用或取消。
@@ -178,9 +181,13 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 - 選取圖層「Cut」上的一個 rect 和一個 path → Conversions → 轉換為 Symbol → 輸入「Badge」→ 確定。
   - 結果：變成一個被選取的物件，物件面板顯示 symbol 面板（5.5 節），圖層面板不變。
   - 復原一次，恢復原本的兩個物件並保持選取。
-- 邊界：選取跨兩個圖層 → V1 按鈕停用，提示「目前只支援同一圖層的物件」。
+- 選取「Cut」上的 rect 和「Engrave」上的 path → 轉換為 Symbol（V2）。
+  - 結果：定義有「Cut」與「Engrave」兩個圖層群組；實例在兩個圖層各有一個部件，變形相同，並共用一個跨圖層群組 id。兩個部件一起被選取，物件面板顯示 symbol 面板。
+  - 復原一次，恢復原本的兩個物件。
+- 邊界：選取中有物件不在任何圖層 → 按鈕停用。
+- 邊界：內雕文件 → 「轉換為 Symbol」不出現（5.12 節）。
 - 邊界：選取內容包含實例或 pass-through 物件 → 按鈕停用，提示說明原因（不支援巢狀；pass-through 物件帶有切片用的 clip-path）。
-- 邊界：選取內容包含 params label → 允許。label 依所在圖層渲染，同一定義的實例都在同一圖層，結果一致。
+- 邊界：選取內容包含 params label → 允許。label 依所在圖層渲染，同一定義同一圖層的部件都在同一個圖層，結果一致。
 - 邊界：編輯模式中隱藏「轉換為 Symbol」（不支援巢狀）。
 - 邊界：名稱空白時用「Symbol N」，N 取檔案中「Symbol N」格式名稱的最小未使用數字；名稱已在檔案中使用時加數字後綴。
 
@@ -189,11 +196,16 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 - 對實例做 3×2 陣列，得到同一個 symbol 的六個實例。若定義含可變文字，每份的實例 offset 增加 `i + j*column`，和目前的陣列規則一致。
 - 同一分頁複製貼上實例 → 實例一律放在定義記錄的圖層，不管目前選的是哪個圖層（不同於一般物件的貼上規則，2.3 節）。
 - 複製實例 → 編輯並套用 → 貼上 → 貼上的實例使用**最新的**定義內容。目標檔案中已有同 id 的定義時，一律以目標檔案的定義重建，不使用剪貼簿裡的內容。
-- 在分頁 A 複製實例，貼到分頁 B（另一個檔案）：比照從常用庫插入（S9）處理。剪貼簿帶有定義與它用到的圖層參數。
+- 在分頁 A 複製實例，貼到分頁 B（另一個檔案）：比照從常用庫插入（S9）處理。剪貼簿帶有每個用到的定義的 symbol 檔，內含定義與它用到的圖層參數（6.2 節）。
   - B 已有同 id 的定義：直接使用 B 的定義，不詢問。
-  - B 沒有同 id 的定義：複製定義進 B。同名但不同 id 時依 5.11 節 B 處理。
+  - B 沒有同 id 的定義：複製定義進 B（新 id），貼上的實例改指向它。同名但不同 id 時依 5.11 節 B 處理。
   - 圖層一律依定義：同名圖層依 5.11 節 A；缺少的圖層以剪貼簿的參數建立，參數轉換與從常用庫插入相同。
+  - 在 A、B 的詢問中選取消 → 該定義不加入，它的實例貼上為一般群組；其他物件照常貼上。
+  - 貼上與加入定義是同一個復原步驟。
+- 跨圖層實例（V2）：複製貼上後，各部件放回定義記錄的同名圖層，同一次貼上中同一個實例的部件共用一個新實例 id。複製之後定義新增或移除了圖層，貼上的實例依目前的定義補齊或移除部件。
 - 邊界：在編輯模式中貼上實例 → 貼上為一般群組（解除連結），不支援巢狀。
+- 邊界：內雕文件中貼上實例 → 一般群組，再照內雕的貼上規則處理（5.12 節）。
+- 邊界：只有原生剪貼簿（`NativeClipboard`）跨得了分頁。沒有剪貼簿權限、退回記憶體剪貼簿時，跨分頁貼上沒有資料，和一般物件相同。
 
 **S3 選取**
 - 點擊實例的任一子物件 → 選取整個實例。按住 Shift 再點一次 → 取消選取。
@@ -201,7 +213,10 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
   - 解散群組 → 只移除跨圖層群組，實例仍是實例；再選取實例解散（或「解除連結」）→ 才解除連結。復原依序還原。
   - 套用編輯後，實例仍在群組中。
   - 邊界：轉換為 Symbol 時，被轉換的物件身上的群組 id 會移除（實例取代它們在群組中的位置；選取一定是完整的最外層群組，見 5.4 節），定義內容不帶群組 id。
-- （V2）跨圖層實例：點擊它在「Cut」的部分，也會選到它在「Engrave」的部分，選取框涵蓋兩者。
+- 跨圖層實例（V2）：點擊它在「Cut」的部件，也會選到它在「Engrave」的部件，選取框涵蓋兩者；物件面板顯示 symbol 面板，不是多選。按住 Shift 點擊任一部件 → 整個實例取消選取。
+  - 解散（快捷鍵或編輯選單）→ 解除連結。部件保留共用的群組 id，仍是一個跨圖層群組；再解散一次才各自分開。復原依序還原。
+  - 「Engrave」鎖定時，點擊「Engrave」的部件選不到；點擊「Cut」的部件仍會選起整個實例（跨圖層群組的鎖定規則，#1085）。
+  - 已知限制：單一圖層的實例被包進同圖層的 `<g>` 後，再編輯定義加上第二個圖層，新部件放在該圖層的最上層，不在任何群組中；`<g>` 裡的部件不是圖層的直接子物件，不算跨圖層群組成員，兩者因此各自被選取。解除連結或先解散 `<g>` 即可恢復一般行為。
 
 **S4 變形**
 - 解除比例鎖定後縮放，旋轉 30°，再進入編輯 Symbol → 移動一個元素 → 套用。結果：實例保留 30° 旋轉和非等比縮放，被移動的元素出現在變形後的座標中。
@@ -229,7 +244,8 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
   - 選「套用」或「捨棄」：離開編輯模式後，若檔案本身有未儲存的變更（包含剛套用的），再照現有流程詢問「儲存／不儲存／取消」。兩個詢問分開出現，各自只回答一件事。
   - 編輯模式沒有修改、但檔案有未儲存變更 → 直接離開編輯模式，只出現現有的存檔詢問。
 - 編輯期間 Ctrl/Cmd+Z 只復原編輯模式中的操作，不會復原到進入編輯前的動作。
-- 邊界：編輯期間刪光所有內容 → 套用停用，提示「Symbol 不能是空的」。
+- 邊界：編輯期間刪光所有內容 → 按「套用」時提示「Symbol 沒有內容，請先繪製後再套用。」，留在編輯模式（按鈕不停用）。
+- 邊界：內雕文件 → 沒有任何入口；`enterSymbolEditMode` 直接回傳 false（5.12 節）。
 - 邊界：編輯期間存檔、匯出、Go、Frame、開檔等被停用的快捷鍵與選單 → 不動作。
 - 邊界：編輯期間刪除、合併、改名、排序圖層 → 停用。
 
@@ -242,10 +258,11 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
   - 取消則不做任何事。
   - 復原一次可還原全部。
 - 改名 symbol 用到的圖層 → 定義裡的圖層名稱一起更新，之後套用不會重建舊名稱的圖層。
-- 合併圖層 → 定義中的圖層名稱改寫為合併目標，依原本的圖層堆疊順序串接內容，並重建受影響的實例，維持每個實例每個圖層只有一個 `<g>`（5.1 節）。
+- 合併圖層 → 定義中的圖層名稱改寫為合併目標。一個定義在兩個被合併的圖層都有內容時，兩個圖層群組依定義中的順序串接成一個，並重建它的實例，維持每個實例每個圖層只有一個部件（5.1 節）。
 - 把實例移到其他圖層（圖層選單、物件面板圖層選擇、右鍵選單）→ 依 5.11 節 C 決定：
   - 維持在原圖層：實例不移動，其他被選取的一般物件照常移動。
-  - 改寫定義：定義的圖層名稱改成目標圖層，所有實例一起移過去。
+  - 改寫定義：定義所有圖層群組改成目標圖層並串接成一個，所有實例重建在目標圖層上（跨圖層實例因此變成單一圖層）。移動後選取包含重建後的實例。
+  - 定義只有一個圖層、且就是目標圖層的實例不會觸發詢問。
 
 **S8–S11 常用庫**
 - 左側面板新增「Symbols」按鈕，開啟的抽屜有「此檔案」和「常用庫」兩個分頁，每個項目顯示縮圖與名稱。編輯模式中停用。
@@ -292,18 +309,18 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 | `recalculateDimensions`（`app/svgedit/transform/recalculate.ts`） | `svgcanvas.ts`、`operations/move.ts`、`operations/flip.ts`、`operations/disassembleUse.ts`、`interaction/mouse/index.ts`、`text/textactions.ts`、`text/textedit/renderText.ts`、`pass-through/sliceWorkarea.ts`、`actions/beambox/font-funcs.ts` | 所有非實例的元素與群組照舊計算；只有 `g[data-symbol-instance]` 保留自身變形 |
 | `getMouseTarget`（`svgcanvas.ts:1042`） | `interaction/mouse/index.ts`、`operations/pathActions.ts` | 非實例元素、暫時群組與路徑編輯的目標判斷不變 |
 | 選取判斷：`getVisibleElementsAndBBoxes`、`selectAll`、`selectAllInCurrentLayer`、`mouse/index.ts` 的圖層檢查 | 框選、點選、全選 | **不修改**。編輯模式靠暫存其他物件達成（5.6 節），不需要新的過濾條件 |
-| `removeUnusedDefs`（`svgcanvas.ts:1710`） | `handlers/save.ts`、`handlers/export.ts`、`handlers/cloud.ts`、`export-funcs.ts`、`export-funcs-swiftray.ts`、`dialogs/PrintAndCut/index.tsx` | 仍會移除未被引用的 `<symbol>`／`<clipPath>` 等；只有 `symbol[data-symbol-def]` 豁免 |
-| `groupSelectedElements`／`ungroupSelectedElement`（`group/group.ts:61`、`139`） | `ObjectPanel` 群組／解散按鈕、`Workarea.tsx` 右鍵選單、`menuActions.ts` 的群組／解散、快捷鍵 | 群組不改；解散只在單獨選取實例時新增解除連結分支，跨圖層群組、`<g>`、`<use>` 的解散照舊，且跨圖層群組優先 |
+| `removeUnusedDefs`（`svgcanvas.ts:1714`） | `handlers/save.ts`、`handlers/export.ts`、`handlers/cloud.ts`、`export-funcs.ts`、`export-funcs-swiftray.ts`、`dialogs/PrintAndCut/index.tsx` | 仍會移除未被引用的 `<symbol>`／`<clipPath>` 等；只有 `symbol[data-symbol-def]` 豁免 |
+| `groupSelectedElements`／`ungroupSelectedElement`（`group/group.ts:61`、`139`） | `ObjectPanel` 群組／解散按鈕、`Workarea.tsx` 右鍵選單、`menuActions.ts` 的群組／解散、快捷鍵 | 群組不改；解散只在選取剛好是一個實例時新增解除連結分支：單一部件，或跨圖層實例的全部部件、且整組的 id 就是實例自己的最內層 id（`getInstanceGroupId`）。其他跨圖層群組、`<g>`、`<use>` 的解散照舊，且外層的跨圖層群組優先 |
 | 雙擊（`interaction/mouse/index.ts:1464`） | 畫布 `dblclick` | 文字、文字路徑群組與路徑編輯的雙擊行為不變；只新增實例分支 |
-| `selectedElementStore.ts` 的 `nodeType`、`canUngroup`、`canUngroupOrDisassemble` | ObjectPanel、ActionsPanel、OptionsPanel、DimensionPanel、`Workarea.tsx` 右鍵選單、`beambox-global-interaction.ts` 選單狀態 | 既有 node type 推導方式與啟用條件不變；`canUngroup` 不改；`canUngroupOrDisassemble` 只新增 `symbol_instance`；另新增 `symbol_instance` 與編輯模式下的 `canConvertToSymbol` |
-| `ActionsPanel.tsx` | RightPanel | 除了在 Conversions 新增「轉換為 Symbol」，各類型既有的段落與按鈕不變 |
+| `selectedElementStore.ts` 的 `nodeType`、`canUngroup`、`canUngroupOrDisassemble` | ObjectPanel、ActionsPanel、OptionsPanel、DimensionPanel、`Workarea.tsx` 右鍵選單、`beambox-global-interaction.ts` 選單狀態 | 既有 node type 推導方式與啟用條件不變；`canUngroup` 不改；`canUngroupOrDisassemble` 只新增 `symbol_instance`；另新增 `symbol_instance` 與 `canConvertToSymbol`（編輯模式與內雕文件中為 false）。暫時群組原本一律是 `multi_select`（`docs/prd/cross-layer-group.md` 的不可改變行為）；只有剛好是一個實例的全部部件時改為 `symbol_instance`（`getSelectedInstanceParts`），`canGroup` 對它為 false |
+| `ActionsPanel.tsx` | RightPanel | 除了在 Conversions 新增「轉換為 Symbol」，各類型既有的段落與按鈕不變；暫時群組只在剛好是一個實例的全部部件時改顯示實例的動作 |
 | `OptionsPanel.tsx`、`DimensionPanel/` | ObjectPanel | 既有類型不變 |
-| `clipboard/class/Clipboard.ts`、`NativeClipboard.ts`、`MemoryClipboard.ts` | 複製、剪下 | 非實例元素的 `data-origin-layer` 規則與剪貼簿內容不變；實例另外附帶定義與圖層參數 |
-| `clipboard/actions/paste.ts`、`clipboard/helpers/paste.ts`（`pasteRef`、`handlePastedRef`） | 貼上、`helpers/layer/layer-helper.ts`（`cloneLayer`）、`pass-through/sliceWorkarea.ts` | 非實例元素的目標圖層規則不變（2.3 節）；`<use>` 的 symbol 仍在每次貼上時深拷貝；只有實例走新路徑 |
-| `clipboard/actions/array.ts` | `clipboard/actions/index.ts` → 陣列對話框 | 非實例元素的可變文字 offset 仍增加 `i + j*column` |
+| `clipboard/class/Clipboard.ts`、`NativeClipboard.ts`、`interfaces/Clipboard.ts`（`ClipboardData.symbols`、`ClipboardCore.getSymbolPackages`） | 複製、剪下、貼上 | 非實例元素的 `data-origin-layer` 規則與剪貼簿內容不變；只有含實例時，`NativeClipboard` 另外附帶用到的定義的 symbol 檔。序列化失敗時只記錄錯誤，複製照常。`MemoryClipboard` 不變（`getSymbolPackages` 回傳空物件） |
+| `clipboard/actions/paste.ts`、`clipboard/helpers/paste.ts`（`pasteRef`、`handlePastedRef`） | 貼上、`helpers/layer/layer-helper.ts`（`cloneLayer`）、`pass-through/sliceWorkarea.ts` | 非實例元素的目標圖層規則不變（2.3 節）；`<use>` 的 symbol 仍在每次貼上時深拷貝；只有實例走新路徑。含跨分頁實例時，貼上前會等待 5.11 節 A、B 的詢問；不含實例時不出現任何詢問，貼上結果不變 |
+| `clipboard/actions/array.ts` | `clipboard/actions/index.ts` → 陣列對話框 | 非實例元素的可變文字 offset 仍增加 `i + j*column`；實例的每個部件都加上同樣的實例 offset |
 | `deleteLayers`（`helpers/layer/deleteLayer.ts:36`） | `LayerPanel/LayerContextMenu.tsx`、`LayerPanel/LayerList.tsx` | 刪除沒被 symbol 使用的圖層時，不出現新對話框，行為照舊 |
-| `mergeLayers`（`helpers/layer/layer-helper.ts:338`） | `LayerPanel/LayerContextMenu.tsx` | 不涉及 symbol 的合併不變 |
-| `moveToOtherLayer`（`helpers/layer/layer-helper.ts:487`） | `SelLayerBlock.tsx`、`ConfigPanel.tsx`、`Workarea.tsx` | 選取中沒有實例時，不出現新對話框，行為照舊 |
+| `mergeLayers`（`helpers/layer/layer-helper.ts`） | `LayerPanel/LayerContextMenu.tsx` | 不涉及 symbol 的合併不變；涉及時在同一個批次指令中改寫圖層名稱、串接同名的定義圖層群組並重建實例 |
+| `moveSelectedToLayer`（`helpers/layer/moveToLayer.ts`，由 `moveToOtherLayer` 呼叫） | `SelLayerBlock.tsx`、`ConfigPanel.tsx`、`Workarea.tsx` | 選取中沒有實例時，不出現新對話框，行為照舊 |
 | `layerManager.setCurrentLayerName`（`layerManager.ts:159`） | `svgcanvas.renameCurrentLayer` ← `LayerPanel.tsx:133` | 沒有 symbol 的圖層，改名結果與復原不變 |
 | `UndoManager`（`app/svgedit/history/undoManager.ts`） | 所有歷史指令 | 未進入編輯模式時，堆疊行為不變；只新增暫存與還原堆疊的方法 |
 | `helpers/shortcuts.ts`、`menubar/AbstractMenu.ts` | 所有快捷鍵與選單 | 未進入編輯模式時，所有快捷鍵與選單照舊；編輯模式只套用允許清單 |
@@ -321,25 +338,28 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 | `interfaces/Preference.d.ts`、`stores/globalPreferenceStore.ts`（新增三個選填 key） | 所有讀寫偏好設定的地方 | 既有 key 與預設值不變；新 key 不在 `DEFAULT_PREFERENCE`，未設定時視為總是詢問 |
 | 偏好設定 `categories/Editor/index.tsx`（新增 Symbol 小節） | `SettingsContent.tsx` | 工作區域、文字、效能三個小節的項目與順序不變 |
 | 重置 Beam Studio（`SettingsModal.tsx:66`） | 設定 | **不修改**；常用庫不放在 `storage`，因此不受影響 |
+| 跨圖層群組（`group/crossLayerGroup.ts`、`SelectionManager`） | 選取、群組、對齊、Smart Nest | **不修改**。跨圖層實例的部件只是帶著共用 id 的群組成員，直接沿用既有的擴充、鎖定與角度規則 |
+| 內雕的貼上與畫布（`helpers/addOn/innerEngraving.ts` 只被讀取） | 內雕模式 | **不修改**內雕程式；Symbol 這邊在內雕文件中停用自己的入口（5.12 節） |
 
 ## 5. 設計
 
 ### 5.1 模型
 
 - **定義**：放在 `#svg_defs > defs` 的 `<symbol data-symbol-def="<uuid>" data-symbol-name="…" data-symbol-version="1">`。
-  - 每個圖層一個 `<g data-symbol-layer="<圖層名稱>">`，子元素是該圖層的定義內容。V1 的定義只有一個圖層群組，格式與 V2 相同。
+  - 每個圖層一個 `<g data-symbol-layer="<圖層名稱>">`，子元素是該圖層的定義內容，依轉換或套用當時的圖層堆疊順序排列。
   - 座標以基準點為原點（基準點即 `0,0`）。
-- **實例**：定義用到的每個圖層，各有一個 `<g data-symbol-instance="<uuid>" data-symbol-ref="<定義 uuid>" transform="matrix(…)">`，直接放在該圖層中。
+- **實例**：定義用到的每個圖層，各有一個部件 `<g data-symbol-instance="<uuid>" data-symbol-ref="<定義 uuid>" transform="matrix(…)">`，直接放在該圖層中。
+  - 同一實例的部件共用實例 uuid 與 `transform`。超過一個部件時，部件另外共用一個最內層的跨圖層群組 id（`data-group-ids` 的最後一個，`symbolDef/instance.ts` 的 `linkInstanceParts`），選取、對齊、鎖定因此直接沿用 #1085。
   - 子元素是定義對應圖層群組的複本，使用新 id。
   - `transform` **就是**實例的變形（從基準點座標轉換到畫布）。
   - 選填的 `data-symbol-vt-offset` 存放實例的可變文字 offset。
   - 每個實例在每個圖層只有一個 `<g>`：實例群組與定義的圖層群組依名稱一對一對應，套用時直接重建。
-- **套用**：對每個實例 id，依定義重建它在各圖層的群組。
-  - 定義新用到的圖層，建立群組；不再使用的圖層，移除群組。
+- **套用**：對每個實例 id，依定義重建它在各圖層的部件（`symbolDef/instance.ts` 的 `syncInstanceParts`）。
+  - 已有部件的圖層，以 `cloneNode(false)` 換上新內容，保留 id、變形與群組 id；定義新用到的圖層，以第一個部件為樣板建立部件（缺少的畫布圖層一併建立）；不再使用的圖層，移除部件。最後補上共用的群組 id。
   - 沿用原本的變形與可變文字 offset。
   - 逐群組執行 `updateElementColor`，讓圖層顏色生效。
   - 以上全部包成一個批次指令。
-- **定義內含匯入 SVG 的 `<use>`**：每個實例複本中的 `<use>` 都指向同一個匯入 SVG `<symbol>`，套用時不深拷貝它。既有的引用計算已涵蓋 `<defs>` 內部（2.1 節），所以不會被誤刪。
+- **定義內含匯入 SVG 的 `<use>`**：每個實例複本中的 `<use>` 都指向同一個匯入 SVG `<symbol>`，套用時不深拷貝它。`deleteUseRef` 另外檢查定義內的 `<use>`（2.1 節），所以刪掉最後一個實例時不會被誤刪。
 
 為什麼用 defs 裡的 `<symbol>`：它不會被渲染，原本就能經過 `svgCanvasToString` 完整存取，也不需要處理圖層。為什麼每個圖層一個群組：圖層是 DOM 容器（2.2 節），一個實例無法用單一節點跨越多個圖層。
 
@@ -364,10 +384,14 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 ### 5.4 選取與群組
 
 - `getMouseTarget` 本來就會回傳實例群組。
-- （V2）實例跨多個圖層時，選取範圍會擴充到所有 `g[data-symbol-instance=<相同 id>]`，透過既有的多選流程形成暫時群組。
-- **群組**：和同圖層物件群組時，實例成為 `<g>` 的子物件，套用時仍會更新。和其他圖層的物件群組時走跨圖層群組（2.2 節），實例留在原圖層，只多 `data-group-ids`；V1「實例只在單一圖層」的限制因此不受影響，原本「會把實例搬到別的圖層時停用」的規則不再需要。
+- 跨圖層實例（V2）的部件共用最內層的跨圖層群組 id（5.1 節），所以點選任一部件時，既有的 `expandToGroups` 就把所有部件經由暫時群組選起；不需要另寫選取擴充。
+  - 暫時群組剛好是一個實例的全部部件時，視為選取一個實例（`symbolDef/getters.ts` 的 `getSelectedInstanceParts`）：物件面板顯示實例面板，雙擊、「編輯 Symbol」、「加入常用庫」都以第一個部件為準。
+  - 解散時，若整組的 id 就是實例自己的最內層 id，改為解除連結；解除連結後部件保留這個 id，仍是一個跨圖層群組，再解散一次才分開（`ungroupSelectedElement`）。
+  - 解除連結後選取所有部件（`multiSelect`），單一部件時照舊 `selectOnly`。
+  - 已知限制：見 4.1 節 S3（部件在同圖層 `<g>` 中時不算跨圖層群組成員）。
+- **群組**：和同圖層物件群組時，實例成為 `<g>` 的子物件，套用時仍會更新。和其他圖層的物件群組時走跨圖層群組（2.2 節），實例留在原圖層，只多 `data-group-ids`；原本「會把實例搬到別的圖層時停用」的規則不再需要。跨圖層實例的部件在外層群組 id 之後才是實例自己的 id，所以實例可以再和其他物件群組。
   - 選到群組中的實例時，整組成員經由暫時群組選起，移動、旋轉等沿用多選流程，實例的變形照 5.2 節保留。
-  - 解散一次只剝一層：選取剛好是一整個跨圖層群組時，先移除群組 id（`getWholeGroupId` 優先於實例判斷，`group/group.ts` 的 `ungroupSelectedElement`）；單獨選取實例時才是解除連結。
+  - 解散一次只剝一層：選取剛好是一整個跨圖層群組時，先移除群組 id（`getWholeGroupId` 優先於實例判斷，`group/group.ts` 的 `ungroupSelectedElement`）；選取剛好是一個實例時才是解除連結（單一部件，或跨圖層實例而整組 id 是實例自己的 id）。
   - 套用重建實例時以 `cloneNode(false)` 取代實例群組，`data-group-ids` 跟著保留（`symbolDef/redefine.ts`）。解除連結就地改寫實例群組，群組 id 也保留。
   - 定義內容不帶群組 id（`symbolDef/instance.ts` 的 `removeGroupIds`）：所有實例都是定義的複本，若帶著 id，把兩個實例解除連結再解散後，兩份內容會被同一個 id 併成一個群組。轉換（連同復原紀錄）、套用與從常用庫加入時都會清除。轉換的選取一定是完整的最外層群組（選取時已擴充），所以清除不會讓群組外的成員失去同伴。
 - **解散群組**：對實例而言等於解除連結，會移除 `data-symbol-*`，並把變形重新計算進子物件。對包含實例的一般群組做解散，則是一般的解散。
@@ -385,7 +409,7 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 
 ### 5.5 物件面板
 
-- `nodeType` 新增 `symbol_instance`：選取單一實例時使用。
+- `nodeType` 新增 `symbol_instance`：選取單一實例時使用，包括剛好是一個跨圖層實例全部部件的暫時群組。
 - **尺寸**：X、Y、W、H 與旋轉。比例鎖預設開啟，可切換；允許非等比縮放。
 - **選項**：隱藏。
 - **動作**：Array、編輯 Symbol、解除連結、加入常用庫。不顯示 Offset、Conversions 與 Optimizations（Offset 見第 3 節非目標）。
@@ -412,8 +436,8 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 
 **編輯模式中**：
 
-- 快捷鍵：以 `shortcuts.enterScope()` 進入一個只包含允許項目的範圍。
-- 選單：在 `AbstractMenu` 派發處套用同一份允許清單。
+- 選單與選單的加速鍵：在 `AbstractMenu` 派發處套用允許清單（`symbolDef/editMode/gate.ts` 的 `checkMenuActionInSymbolEdit`）。
+- 快捷鍵：實作時沒有使用 `shortcuts.enterScope()`（與原設計不同）。快捷鍵大多對應選單項目，已由上一項攔下；其餘會出問題的動作（開檔、拖放開檔、圖層刪除／合併／改名／排序、相機預覽）在動作本身呼叫 `blockedBySymbolEdit`。被擋下時顯示提示。
 - 允許：繪圖工具、選取、變形、復原／重做、複製／貼上／刪除、群組、對齊、匯入圖片與 SVG、縮放視圖、修改圖層參數、新增圖層、切換圖層隱藏與鎖定。
 - 停用：
   - 存檔、另存、匯出、雲端存檔、開檔、新檔、範例檔；
@@ -426,8 +450,8 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 
 **套用**：
 
-1. 內容 = 每個圖層目前的所有子物件。全部為空時套用停用。
-2. 平移 −P 回到定義座標，依圖層名稱分組，產生新的定義內容；沒有內容的圖層不列入定義。
+1. 內容 = 每個圖層目前的所有子物件。全部為空時顯示提示並留在編輯模式。
+2. 平移 −P 回到定義座標，每個有內容的圖層產生一個定義圖層群組（依圖層堆疊順序）；沒有內容的圖層不列入定義。
 3. 比較圖層屬性和進入時的快照，記下被修改的圖層與新增的圖層。
 4. 移除編輯內容，把暫存的物件放回各圖層，還原主 undo 堆疊。
 5. 在主堆疊上加入一個批次指令，內容包括：
@@ -441,17 +465,21 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 
 **離開確認**：`toggleUnsavedChangedDialog` 在編輯模式中先詢問「套用／捨棄／繼續編輯」（5.11 節 F）。選套用或捨棄後離開編輯模式，再進入原本的未存檔流程；兩個詢問分開出現（4.1 節 S5）。選「繼續編輯」時回傳取消，不進入未存檔流程。網頁版用 `beforeunload` 提示。
 
-**常用庫的 symbol**：開一個新的編輯分頁（桌面版）或瀏覽器分頁（網頁版，路由 `#/studio/beambox?symbolLibraryId=<id>` 之類，PR 4 決定）。內容是一份新文件，依常用庫記錄的圖層參數建立圖層，並直接進入編輯模式。套用時寫回常用庫，然後關閉分頁。這個分頁不需要父分頁，因此不需要跨分頁傳遞畫布內容。
+**常用庫的 symbol**：開一個新的編輯分頁（桌面版）或瀏覽器分頁（網頁版，路由 `#/studio/beambox?symbolLibraryId=<id>`，`library/constants.ts` 的 `LIBRARY_EDIT_PARAM`）。內容是一份新文件，依常用庫記錄的圖層參數建立圖層，並直接進入編輯模式。套用時寫回常用庫，然後關閉分頁。這個分頁不需要父分頁，因此不需要跨分頁傳遞畫布內容。
 
 ### 5.7 圖層操作
 
-- `deleteLayers`、`mergeLayers`、改名與 `moveToOtherLayer`，在修改前呼叫 `symbolDef` 的 hook。hook 找出 `data-symbol-layer` 相符的定義，顯示 4.1 節 S7 的對話框，並在同一個批次指令中改寫定義與實例。
-- 圖層隱藏與鎖定依各圖層群組作用。實例有一部分在鎖定圖層上時，無法透過這個部分選取，但可以透過非鎖定圖層的其他部分選取並移動（V2，和 AutoCAD 一致，2.4 節）。
+- `deleteLayers`、`mergeLayers`、改名與 `moveSelectedToLayer`，在修改前呼叫 `symbolDef/layerOps.ts` 的 hook。hook 找出 `data-symbol-layer` 相符的定義，顯示 4.1 節 S7 的對話框，並在同一個批次指令中改寫定義與實例：
+  - 刪除（`confirmDeleteSymbolLayers`、`removeSymbolsOnLayers`）：只移除該圖層的定義圖層群組；部件隨圖層一起刪除。定義因此變空時，連同所有實例移除。
+  - 改名（`renameSymbolLayers`）：只改寫 `data-symbol-layer`。
+  - 合併：改名後以 `normalizeSymbolLayers` 串接同名的定義圖層群組，並重建實例。
+  - 移到其他圖層（`rewriteSymbolLayer`）：所有定義圖層群組改名、串接，實例重建在目標圖層。
+- 圖層隱藏與鎖定依各部件作用。實例有部件在鎖定圖層上時，無法透過這個部件選取，但可以透過其他圖層的部件選取並移動整個實例（跨圖層群組的規則，和 AutoCAD 一致，2.4 節）。
 
 ### 5.8 可變文字
 
 - 定義中的元素保有自己的 `data-vt-offset`。重建時加上實例的 `data-symbol-vt-offset`，所以每個複本的 offset 等於定義 offset 加實例 offset。
-- 對實例做陣列時，增加的是實例 offset（`array.ts` 新增分支），而不是複本的 offset。
+- 對實例做陣列時，增加的是實例 offset（`array.ts` 新增分支），而不是複本的 offset。跨圖層實例的每個部件都加上同樣的 offset，包括目前沒有可變文字的部件（之後編輯可能加入）。
 - 複製貼上時保持不變，和目前規則一致。
 - 可變文字仍只支援 Promark。
 
@@ -468,14 +496,14 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
   - 寫入時先寫 symbol 檔再更新索引，然後透過 main 廣播常用庫變更（新增 IPC 事件），所有分頁的抽屜重新載入。
   - 縮圖嵌在 symbol 檔中（6.3 節），列出清單時直接讀取。
 - **網頁版**（PR 5）：
-  - 透過 `idb-keyval` 使用 IndexedDB，寫入後以 `BroadcastChannel('symbol-library')` 通知其他頁面。
+  - 使用 IndexedDB，寫入後以 `BroadcastChannel('symbol-library')` 通知其他頁面。實作時沒有引入 `idb-keyval`，改為自行包裝的少量 IndexedDB 呼叫（`apps/web/src/implementations/symbolLibrary.ts`），避免新增依賴。
   - 第一次寫入時呼叫 `navigator.storage.persist()`。即使成功，使用者清除網站資料、解除安裝 PWA、無痕模式，或瀏覽器拒絕 persist 時仍可能遺失資料，所以抽屜顯示定期匯出的提醒。
 - **介面**：兩者都位於 `@core/implementations/symbolLibrary` 之後，提供非同步 API：`list`、`get`、`put`、`remove`、`subscribe`。
 - **插入（不保持連結）**，跨分頁貼上（S2）也走同一流程：
   1. 以新 uuid 複製定義。
   2. 處理圖層與名稱衝突（5.11 節 A、B）。
-  3. 缺少的圖層以 symbol 檔的參數建立，走既有的跨機型圖層轉換流程（開啟其他機型檔案時使用的那條，PR 4 時找出並引用）。
-  4. 放置一個實例。
+  3. 缺少的圖層以 symbol 檔的參數建立；來自其他機型時，走開啟其他機型檔案時的流程（`toggleModuleAfterWorkareaChange`、`postPresetChange`）。
+  4. 放置一個實例（每個定義圖層一個部件）。跨分頁貼上不在這裡放置，由貼上本身放置（`symbolDef/clipboard.ts` 的 `addPastedSymbolDefs` 只做前三步，再把貼上的實例指向新定義）。
 
 ### 5.10 復原
 
@@ -500,6 +528,16 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 
 合併圖層與改名圖層不詢問，直接同步定義。
 
+### 5.12 內雕（3D）文件
+
+內雕畫布同時把物件存在 stl store，編輯模式無法暫存，跨圖層、圖層參數的語意也不同，所以內雕文件中不提供 Symbol（判斷皆用 `helpers/addOn/innerEngraving.ts` 的 `isInnerEngravingActive`）：
+
+- 「轉換為 Symbol」不出現（`selectedElementStore` 的 `canConvertToSymbol`）；`getConvertBlockReason` 回傳 `inner_engraving`（對應訊息「內雕文件不支援 Symbol」）。
+- Symbols 抽屜無法開啟；切換到內雕時自動關閉（`SymbolsDrawer/index.tsx`）。
+- 插入（`insertSymbolInstance`、`insertSymbolFile`）與進入編輯模式（`enterSymbolEditMode`）直接回傳。
+- 貼上的實例先變成一般群組（`preparePastedSymbols`），再照內雕的貼上規則擠出或略過；跨分頁貼上也不加入定義。
+- 已有實例的 2D 文件切換成內雕時，實例如何處理尚未驗證（第 9 節 #22）。
+
 ## 6. 資料格式
 
 ### 6.1 SVG 屬性（需加入 `sanitize.js`）
@@ -511,23 +549,25 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 | `symbol` | `data-symbol-version` | 格式版本，`1` |
 | `g` | `data-symbol-layer` | 定義中圖層群組的圖層名稱 |
 | `g` | `data-symbol-slot` | 保留給跟隨圖層的部件或插槽；V1 不使用 |
-| `g` | `data-symbol-instance` | 實例 uuid（同一實例的各圖層群組共用） |
+| `g` | `data-symbol-instance` | 實例 uuid（同一實例的各部件共用） |
 | `g` | `data-symbol-ref` | 定義 uuid |
 | `g` | `data-symbol-vt-offset` | 實例的可變文字 offset（整數） |
 
 ### 6.2 剪貼簿
 
-複製實例時，剪貼簿除了既有的元素資料，另外附帶：
+複製實例時，`NativeClipboard` 在既有的 `ClipboardData`（`interfaces/Clipboard.ts`）上另外附帶：
 
 ```ts
-interface SymbolClipboardData {
-  defs: string[];   // 用到的定義，序列化後的 <symbol>（含內部引用的匯入 SVG symbol 與 clipPath 等）
-  layers: string;   // 定義用到的圖層，格式同 6.3 節的圖層 <g>
-  workarea: WorkAreaModel; // 參數轉換用
+interface ClipboardData {
+  // …既有欄位
+  symbols?: Record<string, string>; // 定義 id → 該定義的 symbol 檔文字（6.3 節），不含縮圖
 }
 ```
 
-同一分頁貼上時只用到定義 id；跨分頁貼上時才使用以上內容（S2）。
+- 一個 symbol 檔已經包含定義、它引用的匯入 SVG symbol 與 clipPath 等、它用到的圖層參數與機型，跨分頁插入需要的都在裡面，所以不另訂格式（`symbolDef/clipboard.ts` 的 `serializeSymbolPackages`，呼叫 `serializeFileSymbol(id, { withThumbnail: false })`）。
+- 讀取時存在 `NativeClipboard`，由 `ClipboardCore.getSymbolPackages()` 取得。
+- 同一分頁貼上時只用到定義 id（定義已在文件中）；跨分頁貼上時才使用 symbol 檔（S2）。
+- 記憶體剪貼簿只在同一分頁內，不附帶。
 
 ### 6.3 Symbol 檔（匯入匯出與桌面版常用庫）
 
@@ -563,29 +603,35 @@ interface SymbolClipboardData {
 
 ## 7. 效能
 
-- 套用會重建所有實例。目標：參考用 Mac 上，50 個元素的 symbol 有 200 個實例時，套用在 2 秒內完成。PR 2 實測，並把數字記錄在這裡。
+- 套用會重建所有實例。目標：參考用 Mac 上，50 個元素的 symbol 有 200 個實例時，套用在 2 秒內完成。**尚未實測**（PR 2 原訂；開 PR 前補上數字）。跨圖層實例的重建量是部件數，而不是實例數。
 - 實例超過 20 個時，套用顯示 `progressCaller.openSteppingProgress`，逐實例更新進度（AGENTS.md 開發提示第 9 點）。
-- 進入與離開編輯模式只搬移 DOM 節點，不序列化；目標是 1 萬個元素的畫布在 200 ms 內完成。PR 2 實測。
+- 進入與離開編輯模式只搬移 DOM 節點，不序列化；目標是 1 萬個元素的畫布在 200 ms 內完成。**尚未實測**。
 - 常用庫的大型資料一律不經過 `storage` 或 IPC 廣播；廣播只帶變更的 id。
+- 複製實例時要序列化它用到的定義（內嵌圖片），定義大時複製會變慢；不產生縮圖以節省時間。尚未實測。
 
 ## 8. 上線計畫：PR 拆分
 
 1. **模型與單一圖層實例**：
    - 先驗證 5.2 節。
    - 轉換、選取、物件面板、解除連結，以及同一分頁的貼上／複製一份／陣列語意。
-   - 跨分頁貼上實例暫時貼為一般群組，PR 4 再改為比照插入。
+   - 跨分頁貼上實例暫時貼為一般群組，之後改為比照插入（已隨 V2 實作）。
    - `removeUnusedDefs` 豁免、sanitize、存檔與開檔完整往返、復原、params label 跳過 `<defs>`。
    - 以簡易對話框提供「此檔案」清單（S12）。
 2. **編輯模式（桌面版與網頁版）**：暫存與還原、undo 堆疊暫存、允許清單、TopBar、雙擊進入、套用／取消、離開確認、進度條、效能實測。
 3. **圖層操作與可變文字**：刪除、改名、合併、移到其他圖層的 hook，可變文字 offset，切片時解除連結。
 4. **常用庫（桌面版）**：
    - 檔案儲存與索引、抽屜（此檔案＋常用庫）。
-   - 插入與衝突處理（5.11 節 A、B），跨分頁貼上改為比照插入。
+   - 插入與衝突處理（5.11 節 A、B）。跨分頁貼上原列在這裡，實際隨 V2 一起完成。
    - 常用庫編輯分頁、加入常用庫。
    - Symbol 檔、zip、資料夾的匯入匯出，以及檔案選單項目。
 5. **常用庫（網頁版）**：IndexedDB、BroadcastChannel、persist 與提醒、常用庫編輯頁、資料夾匯入。
 
-V2：跨圖層實例（各圖層群組、選取擴充、鎖定圖層的部分選取）。原列的「群組限制」已由跨圖層群組（#1085）解決，見 5.4 節。
+V2（已實作，2026-12-14，`symbol-p5`）：
+- 跨圖層實例：轉換、套用、插入、貼上、圖層操作都以部件處理；選取與鎖定沿用跨圖層群組（#1085），見 5.1、5.4、5.7 節。原列的「群組限制」也由 #1085 解決。
+- 跨分頁貼上比照插入（S2、6.2 節）。
+- 內雕文件停用 Symbol（5.12 節）。
+
+目前的本機分支對應：`symbol-p1`＝PR 1、`symbol-p2`＝PR 2、`symbol-p3`＝PR 3、`symbol-p4`＝PR 4、`symbol-p5`＝PR 5 加 V2 與後續修正（皆從 `feat/symbol` 的 PRD commit 疊上）。
 
 每個 PR 都要更新本 PRD 的狀態列。
 
@@ -608,10 +654,12 @@ V2：跨圖層實例（各圖層群組、選取擴充、鎖定圖層的部分選
 15. ~~偏好設定~~：A、B、C 放在偏好設定「編輯器 > Symbol」小節（文字與效能之間），可選總是詢問或固定選項；D、E 暫不做（2026-12-10）。
 16. ~~跨分頁貼上~~：比照從常用庫插入，總是依定義的圖層（2026-12-09）。
 17. ~~實例移到其他圖層~~：詢問維持在原圖層或改寫定義（5.11 節 C，2026-12-09）。
-18. ~~跨圖層實例~~：V2；V1 預留資料模型（2026-12-09）。
+18. ~~跨圖層實例~~：V2；V1 預留資料模型（2026-12-09）。V2 與 V1 一起實作，部件以跨圖層群組的共用 id 連結（2026-12-14）。
 19. ~~Offset~~：V1 不支援實例的 Offset，主因是匯入的 SVG 無法 offset（2026-12-09）。
 20. ~~重置 Beam Studio~~：不影響常用庫（2026-12-09）。
 21. 圖示與畫布標記：1.2 節列出的暫代與借用圖示，交給設計定案後替換。
+22. 已有實例的 2D 文件切換成內雕時，實例怎麼處理：目前沒有特別處理，需要驗證後決定（解除連結，或保留讓切回 2D 後仍可用）。
+23. 部件在同圖層 `<g>` 中、定義又新增圖層時的已知限制（4.1 節 S3）：是否值得處理（例如重建時把新部件也包進對應的群組），待使用回饋。
 
 ## 10. 風險與後續
 
@@ -619,27 +667,31 @@ V2：跨圖層實例（各圖層群組、選取擴充、鎖定圖層的部分選
 - **既有 `<symbol>` 相關程式**：可能會遍歷 defs 中所有 `symbol`（點陣替身重繪、`switchImageSymbolForAll`、`getRealSymbol`），這些都必須跳過 `[data-symbol-def]`。PR 1 時全部搜尋並測試。
 - **編輯模式的允許清單**：新增的快捷鍵或選單項目若沒有列入清單，編輯模式中會被停用。這是安全的預設，但要在清單旁加註說明，提醒新增功能時決定是否允許。
 - **編輯模式中使用 `document` 全域查詢的程式**：被暫存的節點不在 DOM 中，以 id 查找它們的程式會找不到。編輯期間存檔、輸出等已停用；PR 2 時搜尋 `getElementById`／`querySelector` 的使用端，確認允許清單內的功能不受影響。
-- **檔案大小**：同步複本會讓每個實例都複製一份內容。對一般雷射工作可接受；PR 2 實測 200 個實例的檔案。
-- **後續項目**：跨圖層實例（V2）、實例局部覆寫、保持連結的常用 symbol、巢狀 symbol、跟隨圖層的部件、基準點設定介面、編輯模式中顯示畫布參考內容。
+- **檔案大小**：同步複本會讓每個實例都複製一份內容。對一般雷射工作可接受；200 個實例的檔案尚未實測。
+- **跨分頁貼上的剪貼簿大小**：定義含大圖時，剪貼簿文字會變大（圖片以 data URI 內嵌）。既有的 `imageData` 已有同樣的情形。
+- **後續項目**：實例局部覆寫、保持連結的常用 symbol、巢狀 symbol、跟隨圖層的部件、基準點設定介面、編輯模式中顯示畫布參考內容。
 
 ## 11. 測試計畫
 
 對應 4.1 節。
 
 - **單元測試（Jest，加 `--runInBand`）**：
-  - `symbolDef` 的轉換、套用、解除連結與各圖層重建
+  - `symbolDef` 的轉換、套用、解除連結與各圖層重建，含跨圖層實例的部件同步（`syncInstanceParts`、`placeInstance`、`linkInstanceParts`）
   - 重新計算的繞道：移動、縮放、旋轉實例時，子物件不變
   - `removeUnusedDefs` 豁免；定義內 `<use>` 引用的匯入 SVG symbol 不被刪除
   - 6.1 節所有屬性的 sanitize 往返
-  - 貼上與陣列語意：同一分頁、跨分頁、目標已有同 id 定義、複製後編輯再貼上，含可變文字 offset
+  - 貼上與陣列語意：同一分頁、跨分頁（`symbolDef/clipboard.ts`：附帶 symbol 檔、加入缺少的定義、取消時貼為一般群組）、目標已有同 id 定義、複製後編輯再貼上、跨圖層實例的部件共用新 id 並補齊部件，含可變文字 offset
   - 編輯模式：進入後畫布只剩定義內容；取消後 DOM 與 undo 堆疊和進入前相同；套用後主堆疊只多一個指令，復原後回到進入前狀態
   - 編輯模式允許清單：被停用的快捷鍵與選單不動作；離開編輯模式後全部恢復
-  - 圖層刪除、改名、合併、移到其他圖層的 hook
-  - 解散的優先順序（跨圖層群組 → 實例解除連結）；定義內容不帶跨圖層群組 id
+  - 圖層刪除（部分與清空）、改名、合併（串接同名定義圖層群組）、移到其他圖層的 hook
+  - 內雕文件：轉換檢查回傳 `inner_engraving`、`canConvertToSymbol` 為 false、貼上的實例變成一般群組
+  - 選取：暫時群組剛好是一個實例的全部部件時為 `symbol_instance`（`getSelectedInstanceParts`）
+  - 解散的優先順序（外層跨圖層群組 → 實例解除連結 → 解除後的部件群組）；定義內容不帶跨圖層群組 id
   - Symbol 檔讀寫與三種匯入來源的判斷
   - 常用庫索引重建與變更通知
 - **整合測試（手動）**：
-  - 在 Beambox II 文件上驗證 S1–S7、S12–S14（桌面版與網頁版）
+  - 在 Beambox II 文件上驗證 S1–S7、S12–S14（桌面版與網頁版），含跨圖層實例
+  - 兩個分頁（網頁版：兩個瀏覽器分頁）間複製貼上實例，含名稱與圖層衝突、取消詢問
   - 編輯模式中關閉分頁、關閉 app、網頁重新整理的離開確認，含「symbol 與檔案都有變更時分開詢問」
   - 編輯模式中修改圖層顏色後套用、復原、取消（S5）
   - 解除連結：Actions 按鈕、編輯選單、快捷鍵可用；物件面板解散按鈕與右鍵選單「解散群組」停用（和 `<use>` 相同）
