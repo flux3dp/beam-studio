@@ -1,7 +1,9 @@
 import { type LayerModuleType, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { LaserType } from '@core/app/constants/promark-constants';
 import { dpiValueMap } from '@core/app/constants/resolutions';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import i18n from '@core/helpers/i18n';
+import { uvFrequencyToPower } from '@core/helpers/layer/uvPowerFrequency';
 import units from '@core/helpers/units';
 import type { PresetModel } from '@core/interfaces/ILayerConfig';
 import type { PresetValues } from '@core/interfaces/IMaterial';
@@ -19,6 +21,7 @@ export const getPresetDisplayParams = (
   { model, module }: { model: PresetModel; module: LayerModuleType },
 ): PresetParamPill[] => {
   const lang = i18n.lang.beambox.right_panel.laser_panel;
+  const innerEngravingLang = i18n.lang.inner_engraving_settings;
   const pills: PresetParamPill[] = [];
   const push = (label: string, value: number | string | undefined, unit = '') => {
     if (value !== undefined) pills.push({ label, value: `${value}${unit}` });
@@ -39,8 +42,12 @@ export const getPresetDisplayParams = (
 
   if (model.startsWith('fpm1_')) {
     const isMopa = model.startsWith('fpm1_1');
+    const isUV = model === 'fpm1_inner_engraving' || model.startsWith(`fpm1_${LaserType.UV}_`);
+    // The default UV presets carry a frequency only; the power it stands for is what the panel shows
+    const uvPower =
+      isUV && values.frequency !== undefined ? Math.round(uvFrequencyToPower(values.frequency) * 10) / 10 : undefined;
 
-    push(lang.strength, values.power, '%');
+    push(lang.strength, values.power ?? uvPower, '%');
     pushSpeed(values.speed);
 
     if (isMopa) {
@@ -51,6 +58,9 @@ export const getPresetDisplayParams = (
     }
 
     push(lang.frequency, values.frequency, ' kHz');
+    // Inner engraving: what tells the dotting presets apart
+    push(innerEngravingLang.point_spacing, values.stlPointSpacing, ' mm');
+    push(innerEngravingLang.layer_height, values.stlLayerSpacing, ' mm');
 
     return pills;
   }
