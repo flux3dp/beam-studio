@@ -20,7 +20,7 @@ import { SYMBOL_FORMAT_VERSION, SymbolAttr } from './constants';
 import { getConvertBlockReason } from './convertCheck';
 import type { ConvertBlockReason } from './convertCheck';
 import { getSymbolDefs, getSymbolName } from './getters';
-import { createInstanceGroup, getPlacementTransform } from './instance';
+import { createInstanceGroup, getPlacementTransform, removeGroupIds } from './instance';
 
 let svgCanvas: ISVGCanvas;
 
@@ -79,6 +79,8 @@ export const convertElementsToSymbol = (
 
   last.parentNode!.insertBefore(instance, last.nextSibling);
   batchCmd.addSubCommand(new history.InsertElementCommand(instance));
+
+  ordered.forEach((elem) => removeGroupIds(elem, batchCmd));
 
   const moveCmd = moveElements(
     ordered.map(() => -cx),

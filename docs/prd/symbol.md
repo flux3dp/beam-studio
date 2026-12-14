@@ -83,7 +83,7 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 - `getMouseTarget`（`app/svgedit/svgcanvas.ts:1042`）會往上找到圖層底下的最上層子元素，所以點擊 `<g>` 的任一子物件時，本來就會選到整個群組。遇到 `data-tempgroup` 時則找到多選的暫時群組（L1182）。
 - 沒有「進入群組」或隔離模式。雙擊（`interaction/mouse/index.ts:1464`）只處理文字、文字路徑群組，以及離開路徑編輯。
 - 多選時會在 `#svgcontent` 下建立暫時的 `<g data-tempgroup>`。子物件記住 `data-original-layer`，解散時放回原圖層（`app/svgedit/selection/SelectionManager.ts`）。
-- `groupSelectedElements`（`svgcanvas.ts:2611`）會把跨圖層的選取搬到最上面的圖層。**目前沒有真正的跨圖層群組**，相關實作已排入近期工作，但完成時間還未定。
+- 跨圖層群組已於 #1085 上線（`docs/prd/cross-layer-group.md`）。`groupSelectedElements`（`app/svgedit/group/group.ts:61`）群組不同圖層的物件時，不再把它們搬進同一個圖層：每個成員留在原圖層，只帶一個共用的 `data-group-ids`。選到任一成員時，透過暫時群組選起所有成員（`app/svgedit/group/crossLayerGroup.ts` 的 `expandToGroups`）。同一圖層的選取照舊包成 `<g>`。
 - **群組的變形會被推進子物件**。`recalculateDimensions`（`app/svgedit/transform/recalculate.ts:302` 之後）會把群組的位移和 `[T][S][-T]` 縮放推到子物件上，只有旋轉留在 `<g>` 上。5.2 節的設計需要讓實例繞過這個處理。
 - 鎖定與隱藏圖層的判斷分散在多處：`getVisibleElementsAndBBoxes`（`svgcanvas.ts:787`，框選與感應範圍）、`getMouseTarget`（`svgcanvas.ts:1093`）、`selectAll`（L1019）、`selectAllInCurrentLayer`（L986）、`interaction/mouse/index.ts:235` 與 `:1095`。5.6 節的編輯模式刻意不改動這些判斷。
 - 圖層是 DOM 容器（`g.layer`）：
@@ -197,6 +197,10 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 
 **S3 選取**
 - 點擊實例的任一子物件 → 選取整個實例。按住 Shift 再點一次 → 取消選取。
+- 實例與其他圖層的物件群組：選取「預設圖層」上的實例和「圖層 1」上的橢圓 → 物件面板「群組」。結果：實例仍在「預設圖層」、橢圓仍在「圖層 1」，兩者帶相同的 `data-group-ids`。點擊實例 → 實例與橢圓一起被選取。
+  - 解散群組 → 只移除跨圖層群組，實例仍是實例；再選取實例解散（或「解除連結」）→ 才解除連結。復原依序還原。
+  - 套用編輯後，實例仍在群組中。
+  - 邊界：轉換為 Symbol 時，被轉換的物件身上的群組 id 會移除（實例取代它們在群組中的位置；選取一定是完整的最外層群組，見 5.4 節），定義內容不帶群組 id。
 - （V2）跨圖層實例：點擊它在「Cut」的部分，也會選到它在「Engrave」的部分，選取框涵蓋兩者。
 
 **S4 變形**
@@ -289,7 +293,7 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 | `getMouseTarget`（`svgcanvas.ts:1042`） | `interaction/mouse/index.ts`、`operations/pathActions.ts` | 非實例元素、暫時群組與路徑編輯的目標判斷不變 |
 | 選取判斷：`getVisibleElementsAndBBoxes`、`selectAll`、`selectAllInCurrentLayer`、`mouse/index.ts` 的圖層檢查 | 框選、點選、全選 | **不修改**。編輯模式靠暫存其他物件達成（5.6 節），不需要新的過濾條件 |
 | `removeUnusedDefs`（`svgcanvas.ts:1710`） | `handlers/save.ts`、`handlers/export.ts`、`handlers/cloud.ts`、`export-funcs.ts`、`export-funcs-swiftray.ts`、`dialogs/PrintAndCut/index.tsx` | 仍會移除未被引用的 `<symbol>`／`<clipPath>` 等；只有 `symbol[data-symbol-def]` 豁免 |
-| `groupSelectedElements`／`ungroupSelectedElement`（`svgcanvas.ts:2611`、`2866`） | `ObjectPanel` 群組／解散按鈕、選單的群組／解散、快捷鍵 | 非實例選取的群組與解散照舊；`<use>` 仍是拆解 |
+| `groupSelectedElements`／`ungroupSelectedElement`（`group/group.ts:61`、`139`） | `ObjectPanel` 群組／解散按鈕、`Workarea.tsx` 右鍵選單、`menuActions.ts` 的群組／解散、快捷鍵 | 群組不改；解散只在單獨選取實例時新增解除連結分支，跨圖層群組、`<g>`、`<use>` 的解散照舊，且跨圖層群組優先 |
 | 雙擊（`interaction/mouse/index.ts:1464`） | 畫布 `dblclick` | 文字、文字路徑群組與路徑編輯的雙擊行為不變；只新增實例分支 |
 | `selectedElementStore.ts` 的 `nodeType`、`canUngroup`、`canUngroupOrDisassemble` | ObjectPanel、ActionsPanel、OptionsPanel、DimensionPanel、`Workarea.tsx` 右鍵選單、`beambox-global-interaction.ts` 選單狀態 | 既有 node type 推導方式與啟用條件不變；`canUngroup` 不改；`canUngroupOrDisassemble` 只新增 `symbol_instance`；另新增 `symbol_instance` 與編輯模式下的 `canConvertToSymbol` |
 | `ActionsPanel.tsx` | RightPanel | 除了在 Conversions 新增「轉換為 Symbol」，各類型既有的段落與按鈕不變 |
@@ -361,12 +365,16 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 
 - `getMouseTarget` 本來就會回傳實例群組。
 - （V2）實例跨多個圖層時，選取範圍會擴充到所有 `g[data-symbol-instance=<相同 id>]`，透過既有的多選流程形成暫時群組。
-- **群組**：和同圖層物件群組是允許的，實例成為子物件，套用時仍會更新。若群組會把實例搬到別的圖層（選取中有其他圖層的物件），則停用，等跨圖層群組完成後再處理（2.2 節）。
+- **群組**：和同圖層物件群組時，實例成為 `<g>` 的子物件，套用時仍會更新。和其他圖層的物件群組時走跨圖層群組（2.2 節），實例留在原圖層，只多 `data-group-ids`；V1「實例只在單一圖層」的限制因此不受影響，原本「會把實例搬到別的圖層時停用」的規則不再需要。
+  - 選到群組中的實例時，整組成員經由暫時群組選起，移動、旋轉等沿用多選流程，實例的變形照 5.2 節保留。
+  - 解散一次只剝一層：選取剛好是一整個跨圖層群組時，先移除群組 id（`getWholeGroupId` 優先於實例判斷，`group/group.ts` 的 `ungroupSelectedElement`）；單獨選取實例時才是解除連結。
+  - 套用重建實例時以 `cloneNode(false)` 取代實例群組，`data-group-ids` 跟著保留（`symbolDef/redefine.ts`）。解除連結就地改寫實例群組，群組 id 也保留。
+  - 定義內容不帶群組 id（`symbolDef/instance.ts` 的 `removeGroupIds`）：所有實例都是定義的複本，若帶著 id，把兩個實例解除連結再解散後，兩份內容會被同一個 id 併成一個群組。轉換（連同復原紀錄）、套用與從常用庫加入時都會清除。轉換的選取一定是完整的最外層群組（選取時已擴充），所以清除不會讓群組外的成員失去同伴。
 - **解散群組**：對實例而言等於解除連結，會移除 `data-symbol-*`，並把變形重新計算進子物件。對包含實例的一般群組做解散，則是一般的解散。
 - **解散群組各入口的啟用條件**：現況並不一致，對 `<use>` 而言只有部分入口可用：
   - 物件面板的解散按鈕（`ObjectPanel.tsx:148`、`:284`）與畫布右鍵選單（`Workarea.tsx:108`）看 `canUngroup`，只有 `nodeType === 'g'` 時啟用（`selectedElementStore.ts:109`），選到 `<use>` 時停用。
   - 編輯選單的「解散群組」看 `canUngroupOrDisassemble`（`beambox-global-interaction.ts:100`），`g` 與 `<use>` 都啟用。
-  - 快捷鍵直接呼叫 `ungroupSelectedElement`（`svgcanvas.ts:2866`），遇到 `<use>` 時改為拆解。
+  - 快捷鍵直接呼叫 `ungroupSelectedElement`（`group/group.ts:139`，#1085 從 `svgcanvas.ts` 搬出），遇到 `<use>` 時改為拆解。
   - 實例比照 `<use>`：`<use>` 不能拆解的入口，實例也不能解除連結。
     - `canUngroup` 維持只看 `nodeType === 'g'`；實例的 `nodeType` 是 `symbol_instance`，所以物件面板的解散按鈕與右鍵選單自然停用，不需修改。
     - `canUngroupOrDisassemble` 把 `symbol_instance` 算進去，編輯選單的「解散群組」啟用。
@@ -577,7 +585,7 @@ interface SymbolClipboardData {
    - Symbol 檔、zip、資料夾的匯入匯出，以及檔案選單項目。
 5. **常用庫（網頁版）**：IndexedDB、BroadcastChannel、persist 與提醒、常用庫編輯頁、資料夾匯入。
 
-V2：跨圖層實例（各圖層群組、選取擴充、群組限制、鎖定圖層的部分選取）。
+V2：跨圖層實例（各圖層群組、選取擴充、鎖定圖層的部分選取）。原列的「群組限制」已由跨圖層群組（#1085）解決，見 5.4 節。
 
 每個 PR 都要更新本 PRD 的狀態列。
 
@@ -627,6 +635,7 @@ V2：跨圖層實例（各圖層群組、選取擴充、群組限制、鎖定圖
   - 編輯模式：進入後畫布只剩定義內容；取消後 DOM 與 undo 堆疊和進入前相同；套用後主堆疊只多一個指令，復原後回到進入前狀態
   - 編輯模式允許清單：被停用的快捷鍵與選單不動作；離開編輯模式後全部恢復
   - 圖層刪除、改名、合併、移到其他圖層的 hook
+  - 解散的優先順序（跨圖層群組 → 實例解除連結）；定義內容不帶跨圖層群組 id
   - Symbol 檔讀寫與三種匯入來源的判斷
   - 常用庫索引重建與變更通知
 - **整合測試（手動）**：

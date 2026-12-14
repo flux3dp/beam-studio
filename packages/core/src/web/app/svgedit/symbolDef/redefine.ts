@@ -7,7 +7,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 import { SymbolAttr } from './constants';
 import { getDefLayerGroups, getInstanceGroups } from './getters';
-import { fillInstanceGroup } from './instance';
+import { fillInstanceGroup, removeGroupIds } from './instance';
 
 /** Instances above this count are rebuilt with a progress bar (docs/prd/symbol.md §7) */
 const PROGRESS_THRESHOLD = 20;
@@ -69,6 +69,10 @@ export const redefineSymbol = async (
   batchCmd: IBatchCommand,
 ): Promise<number> => {
   const oldDefLayerGroups = getDefLayerGroups(def);
+
+  // edit mode content may carry them, eg. a pasted cross-layer group moved onto one layer
+  removeGroupIds(newDefLayerGroup);
+
   const layerChanged =
     oldDefLayerGroups[0]?.getAttribute(SymbolAttr.defLayer) !== newDefLayerGroup.getAttribute(SymbolAttr.defLayer);
 

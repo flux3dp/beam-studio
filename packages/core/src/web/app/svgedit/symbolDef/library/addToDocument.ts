@@ -18,6 +18,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { SymbolAttr } from '../constants';
 import { getUniqueSymbolName } from '../convertToSymbol';
 import { getDefLayerGroups, getSymbolDefs, getSymbolName } from '../getters';
+import { removeGroupIds } from '../instance';
 import { redefineSymbol } from '../redefine';
 
 import type { ParsedSymbolFile } from './symbolFile';
@@ -173,6 +174,7 @@ const buildDefLayerGroups = (
       const content = svgCanvas.getCurrentDrawing().copyElem(document.importNode(child, true) as Element) as Element;
 
       replaceReferences(content, idMap);
+      removeGroupIds(content);
       copy.appendChild(content);
     });
 

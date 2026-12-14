@@ -1,5 +1,8 @@
 import NS from '@core/app/constants/namespaces';
+import { GROUP_ANGLES_ATTR, GROUP_IDS_ATTR } from '@core/app/svgedit/group/crossLayerGroup';
+import history from '@core/app/svgedit/history/history';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { SymbolAttr } from './constants';
@@ -12,6 +15,26 @@ getSVGAsync(({ Canvas }) => {
 });
 
 const copyWithNewIds = (elem: Element): Element => svgCanvas.getCurrentDrawing().copyElem(elem) as Element;
+
+const GROUP_ATTRS = [GROUP_IDS_ATTR, GROUP_ANGLES_ATTR];
+
+/**
+ * Removes cross-layer group ids from `root` and its descendants. Definition content holds none: every
+ * instance is a copy of it, so the ids would make the content of instances that are unlinked and
+ * ungrouped later join one group (docs/prd/symbol.md §5.4). The instance takes the group's place.
+ */
+export const removeGroupIds = (root: Element, batchCmd?: IBatchCommand): void => {
+  [root, ...Array.from(root.querySelectorAll(GROUP_ATTRS.map((attr) => `[${attr}]`).join(',')))].forEach((elem) => {
+    const oldValues = Object.fromEntries(
+      GROUP_ATTRS.filter((attr) => elem.hasAttribute(attr)).map((attr) => [attr, elem.getAttribute(attr)]),
+    );
+
+    if (Object.keys(oldValues).length === 0) return;
+
+    GROUP_ATTRS.forEach((attr) => elem.removeAttribute(attr));
+    batchCmd?.addSubCommand(new history.ChangeElementCommand(elem, oldValues));
+  });
+};
 
 /**
  * Copies of the definition content of one layer, with fresh ids. The variable text offsets of the
