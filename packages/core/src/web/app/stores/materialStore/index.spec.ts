@@ -239,6 +239,22 @@ describe('materialStore actions', () => {
     expect(state.recents).toHaveLength(0);
   });
 
+  test('a write the storage refuses (quota) is rolled back instead of staying on screen', () => {
+    useMaterialStore.getState().addMaterial(userMaterial('kept'));
+
+    const spy = jest.spyOn(storageStore, 'setStorage').mockImplementation(() => {
+      throw new Error('QuotaExceededError');
+    });
+    const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    useMaterialStore.getState().addMaterial(userMaterial('too-big'));
+    spy.mockRestore();
+    consoleSpy.mockRestore();
+
+    expect(useMaterialStore.getState().userMaterials.map(({ id }) => id)).toEqual(['kept']);
+    expect(storageStore.getStorage('materials')!.userMaterials.map(({ id }) => id)).toEqual(['kept']);
+  });
+
   test('addVariant attaches to any material; deleteVariant cascades the presets scoped to it', () => {
     // 'wood-3mm' is a catalog material id — user variants attach without touching the catalog
     useMaterialStore.getState().addVariant('wood', { id: 'v1', thicknessNum: 6, thicknessUnit: 'mm' });

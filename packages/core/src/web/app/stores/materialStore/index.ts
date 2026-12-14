@@ -47,6 +47,7 @@ export const useMaterialStore = create(
         // Surface it: silently dropping the write looks like the edit saved until reload.
         console.error('Failed to persist material library:', error);
         alertCaller.popUpError({ message: i18n.lang.beambox.material_browser.storage_full });
+        set(getInitialState());
       }
     };
     /** Applies a state patch, then persists the user-data slice */
