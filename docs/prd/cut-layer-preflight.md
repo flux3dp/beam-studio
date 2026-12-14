@@ -56,3 +56,5 @@ The check runs on the design before clipping, fonts and conversion. Stroke appea
 Map cases 1 and 2 to GoButton/handleExportAlerts.spec.ts, cases 1–4 to helpers/layer/check-cut-layer-fill.spec.ts. Validate the legacy artwork without sending it to a machine.
 
 Offline Chrome verification on 2026-12-14 used the original BEAM and AI files from #76992. Both opened with three visible layers and no preset keys. Neither showed a warning on appearance alone. Assigning the built-in cutting preset identified all three layers in a single warning. Cancel had focus and Escape returned false. The AI file retained its separate work-area warning ahead of this check. No device was connected.
+
+For the Start → Continue path, use a numeric ID or an ID containing a colon on a referenced symbol. The next speed check must resolve both href forms without interpreting the ID as a CSS selector. It restores bitmap previews even if reading a vector fails. A move-only path, zero-length line, degenerate rectangle or single-point polyline alongside a bitmap cannot count as a usable stroke.

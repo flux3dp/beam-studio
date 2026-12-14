@@ -18,6 +18,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { getStorage } from '@core/app/stores/storageStore';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
+import { resolveLocalHref } from '@core/app/svgedit/utils/href';
 import { getAutoFeeder } from '@core/helpers/addOn';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import alertConfig from '@core/helpers/api/alert-config';
@@ -278,8 +279,7 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
 
       for (let i = 0; i < uses.length; i++) {
         const use = uses[i];
-        const href = use.getAttribute('xlink:href');
-        const elem = document.querySelector(`${href}`);
+        const elem = resolveLocalHref(use);
 
         if (!elem) continue;
 
@@ -309,30 +309,26 @@ export const handleExportAlerts = async (device: IDeviceInfo, lang: ILang): Prom
       };
     };
 
-    SymbolMaker.switchImageSymbolForAll(false);
+    const curveLayers: string[] = [];
+    const vectorLayers: string[] = [];
 
-    const { curveLayers, vectorLayers } = layers.reduce(
-      (acc, layer) => {
+    try {
+      SymbolMaker.switchImageSymbolForAll(false);
+
+      for (const layer of layers) {
         const { curve, vector } = isLayerTooFast(layer);
 
-        if (curve || vector) {
-          const layerName = toDisplayLayerName(getLayerName(layer));
+        if (!curve && !vector) continue;
 
-          if (curve) {
-            acc.curveLayers.push(layerName);
-          }
+        const layerName = toDisplayLayerName(getLayerName(layer));
 
-          if (vector) {
-            acc.vectorLayers.push(layerName);
-          }
-        }
+        if (curve) curveLayers.push(layerName);
 
-        return acc;
-      },
-      { curveLayers: [] as string[], vectorLayers: [] as string[] },
-    );
-
-    SymbolMaker.switchImageSymbolForAll(true);
+        if (vector) vectorLayers.push(layerName);
+      }
+    } finally {
+      SymbolMaker.switchImageSymbolForAll(true);
+    }
 
     if (curveLayers.length > 0) {
       await new Promise<void>((resolve) => {

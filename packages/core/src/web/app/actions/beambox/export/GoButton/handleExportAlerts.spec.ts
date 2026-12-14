@@ -1,4 +1,5 @@
 import i18n from '@core/helpers/i18n';
+import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import { handleExportAlerts } from './handleExportAlerts';
@@ -190,6 +191,39 @@ describe('test handleExportAlerts vector speed limit warning', () => {
     expect(args.footerLayout).toBe('stack-below-600');
     expect(args.message).toMatch(/\nOpening Preferences stops this export\.$/);
     expect(speedAlerts()).toHaveLength(1);
+  });
+
+  test.each([
+    ['xlink:href', '0007'],
+    ['xlink:href', '12:part'],
+    ['href', 'outline'],
+  ])('Continue still checks the speed of a symbol with %s="#%s"', async (attr, id) => {
+    document.body.innerHTML = `<svg id="svgcontent" xmlns:xlink="http://www.w3.org/1999/xlink">
+      <defs><symbol id="${id}"><path d="M0 0h10" fill="none" stroke="black"/></symbol></defs>
+      <g class="layer" data-test-name="Artwork"><image href="sample"/></g>
+      <g class="layer" data-speed="100" data-test-name="Outline"><use ${attr}="#${id}"/></g>
+    </svg>`;
+    mockCutWarnings.mockImplementationOnce(([artwork]) => ({ missingVectors: [artwork], mixed: false }));
+    mockPopUp.mockImplementationOnce(({ buttons }) => buttons[1].onClick());
+    press(1);
+
+    await expect(handleExportAlerts(beamo, i18n.lang)).resolves.toBe(true);
+    expect(mockPopUp.mock.calls[0][0].id).toBe('cut-layer-no-vector');
+    expect(speedAlerts()).toHaveLength(1);
+    expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenNthCalledWith(1, false);
+    expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenNthCalledWith(2, true);
+  });
+
+  test('restores image symbols if reading vector geometry fails', async () => {
+    const layer = document.querySelector('g.layer')!;
+
+    jest.spyOn(layer, 'querySelectorAll').mockImplementationOnce(() => {
+      throw new Error('Cannot read geometry');
+    });
+
+    await expect(handleExportAlerts(beamo, i18n.lang)).rejects.toThrow('Cannot read geometry');
+    expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenNthCalledWith(1, false);
+    expect(SymbolMaker.switchImageSymbolForAll).toHaveBeenNthCalledWith(2, true);
   });
 
   test.each([false, true])(
