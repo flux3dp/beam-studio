@@ -8,10 +8,12 @@ import { defaultEngraveDpiOptions, dpiValueMap, valueDpiMap } from '@core/app/co
 import type { EngraveDpiValue } from '@core/app/constants/resolutions';
 import { useMaterialStore } from '@core/app/stores/materialStore';
 import { generateUserId } from '@core/app/stores/materialStore/utils';
+import { useStorageStore } from '@core/app/stores/storageStore';
 import Select from '@core/app/widgets/AntdSelect';
 import type { ResolvedPresetRow } from '@core/helpers/api/material-catalog/selectors';
 import { isPromarkUV } from '@core/helpers/layer/layer-config-helper';
 import { uvFrequencyToPower, uvPowerToFrequency } from '@core/helpers/layer/uvPowerFrequency';
+import units from '@core/helpers/units';
 import useI18n from '@core/helpers/useI18n';
 import type { PresetModel } from '@core/interfaces/ILayerConfig';
 import type { Material, PresetValues } from '@core/interfaces/IMaterial';
@@ -67,6 +69,11 @@ const PresetEditorModal = ({
   const isPromark = model.startsWith('fpm1_');
   const isMopa = model.startsWith('fpm1_1');
   const isEdit = presetEditor.mode === 'edit';
+  // Speed is stored in mm/s and shown in the user's unit, like SpeedBlock and the preset list
+  const isInch = useStorageStore((state) => state.isInch);
+  const shownSpeed = (speed: number | undefined) =>
+    isInch && speed !== undefined ? units.convertUnit(speed, 'inch', 'mm', 2) : speed;
+  const storedSpeed = isEdit ? editingRow?.values.speed : 10;
   // On Promark UV the power stands for a frequency (uvPowerFrequency.ts) and wins when applied,
   // so the two fields move together, as they do in the layer panel
   const isUV = isPromark && isPromarkUV();
@@ -80,7 +87,7 @@ const PresetEditorModal = ({
   // Numeric fields per machine context (same branching as getPresetDisplayParams)
   const laserFields = [
     { label: laserPanelLang.strength, max: 100, min: 0, name: 'power' },
-    { label: laserPanelLang.speed, min: 0, name: 'speed' },
+    { addonAfter: isInch ? 'in/s' : 'mm/s', label: laserPanelLang.speed, min: 0, name: 'speed' },
     { label: laserPanelLang.repeat, min: 1, name: 'repeat' },
   ];
   const numberFields = match({ isMopa, isPrinting, isPromark })
@@ -121,7 +128,7 @@ const PresetEditorModal = ({
         power: values.power,
         pulseWidth: values.pulseWidth,
         repeat: values.repeat,
-        speed: values.speed,
+        speed: shownSpeed(values.speed),
       });
     } else {
       form.resetFields();
@@ -133,7 +140,7 @@ const PresetEditorModal = ({
               name: '',
               power: 50,
               repeat: 1,
-              speed: 10,
+              speed: shownSpeed(10),
               ...(isUV && { frequency: round(uvPowerToFrequency(50)) }),
             },
       );
@@ -150,6 +157,12 @@ const PresetEditorModal = ({
     );
 
     if (dpi !== undefined && !isPrinting) values.dpi = valueDpiMap[dpi];
+
+    if (isInch && values.speed !== undefined) {
+      // An untouched field keeps the stored value: converting 0.39 in/s back would turn 10 mm/s into 9.9
+      values.speed =
+        values.speed === shownSpeed(storedSpeed) ? storedSpeed : units.convertUnit(values.speed, 'mm', 'inch', 1);
+    }
 
     if (isEdit && editingRow) {
       // User presets write back to the cell this context resolves from; defaults
