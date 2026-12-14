@@ -4,17 +4,7 @@ jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[])
 jest.mock('@core/helpers/api/alert-config', () => ({ read: () => false, write: jest.fn() }));
 // the shared __mock__ returns a fixed value, the tests need the real attribute lookup
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
-  getData: (layer: Element, key: string) => {
-    const value = layer.getAttribute(`data-${key}`);
-
-    if (key === 'module') return Number(value ?? 15);
-
-    if (key === 'repeat') return Number(value ?? 1);
-
-    if (key === 'ref') return value === '1';
-
-    return value;
-  },
+  getData: (layer: Element, key: string) => layer.getAttribute(`data-${key}`),
 }));
 
 import doLayersContainsVector from './check-vector';
@@ -153,6 +143,21 @@ describe('check-cut-layer-fill', () => {
       expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
     });
 
+    test.each(['<path d="M1 1Z"/>', '<line x1="1" x2="1"/>', '<rect width="0"/>', '<polyline points="1,1"/>'])(
+      'a zero-length stroke cannot cover up a missing cut in %s',
+      (markup) => {
+        const layer = setup('', image + markup);
+        const item = layer.lastElementChild!;
+
+        item.setAttribute('fill', 'none');
+        item.setAttribute('stroke', 'black');
+        Object.assign(item, { getTotalLength: () => 0 });
+        expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
+        Object.assign(item, { getTotalLength: () => 1 });
+        expect(getCutLayerWarnings([layer]).mixed).toBe(true);
+      },
+    );
+
     test('resolves cycles, cached symbols and independent wireframe instances', () => {
       const defs =
         '<symbol id="a"><use href="#b"/>' +
@@ -173,6 +178,9 @@ describe('check-cut-layer-fill', () => {
     test.each([
       ['data-module', '5'],
       ['data-ref', '1'],
+      ['data-ref', 'true'],
+      ['data-repeat', '-1'],
+      ['data-fullcolor', '1'],
       ['display', 'none'],
       ['data-repeat', '0'],
     ])('skips non-output layers with %s = %s', (name, value) => {
@@ -189,6 +197,8 @@ describe('check-cut-layer-fill', () => {
         expect(getCutLayerWarnings([layer]).missingVectors).toHaveLength(0);
         layer.setAttribute('data-common-line', '1');
         expect(getCutLayerWarnings([layer]).missingVectors).toEqual([layer]);
+        layer.setAttribute('data-kerf', '0.1');
+        expect(getCutLayerWarnings([layer]).missingVectors).toHaveLength(0);
       }
 
       expect(getCutLayerWarnings([setup('', '<title>L</title>')]).missingVectors).toHaveLength(0);

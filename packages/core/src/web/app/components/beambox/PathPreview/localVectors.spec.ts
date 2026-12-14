@@ -51,7 +51,7 @@ it('sends compensated paths once and stops before simulation if a hole would col
 
 it('simulates each shared edge once per pass while keeping the editable strokes', async () => {
   document.body.innerHTML =
-    '<svg id="svgcontent"><g class="layer" data-common-line="1" data-repeat="2"><line x2="20"/><path d="M20 0H0"/></g></svg>';
+    '<svg id="svgcontent"><g class="layer" data-common-line="1" stroke="black" fill="none" data-repeat="2"><line x2="20"/><path d="M20 0H0"/></g></svg>';
 
   const original = document.body.innerHTML;
 

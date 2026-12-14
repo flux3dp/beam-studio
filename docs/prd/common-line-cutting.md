@@ -56,6 +56,7 @@ Reduce duplicate exposure without changing the design. Preserve per-layer passes
 - `app/svgedit/svgcanvas.ts` → Swiftray jobs and estimates — preserve bitmap and clipping preparation and produce the same straight geometry as Ghost.
 - Same serializer → save, autosave, clipboard and SVG export — serialize all original shapes and transforms.
 - `app/components/beambox/PathPreview/localVectors.ts` → PathPreview — preserve cancellation, worker ordering, repeat values, supported job checks and simulation fallback.
+- `helpers/layer/check-cut-layer-fill.ts` → Start — share the layer eligibility rules. Kerf disables common-line intent, leaving explicit cutting presets active.
 - Colocated specs for panel, layer helpers and simulation — keep previous assertions for unrelated functionality.
 
 ## Design
@@ -96,3 +97,5 @@ Opening contours may affect downstream path ordering and rapid travel. Review Pa
 ### Offline results
 
 On 2026-12-14 all 220 tests across 12 targeted Jest suites passed with `--runInBand`, including XML reopening through the shipping sanitizer. Targeted ESLint passed. The local Swiftray analyzer processed the original rectangle layer after detached common-line preparation. The analyzer ran offscreen for fbb1b with path reordering disabled. All 40 shapes remained active with unchanged bounds, no skipped strokes and 160 → 94 marked segments. At 10 mm/s the estimate went from 732.22 to 416.93 seconds. Cut length changed from 7,200 to 4,080 mm for one pass and 14,400 to 8,160 mm for two. The text and other artwork were excluded. The check does not cover hardware, actual elapsed time, or the full source document.
+
+An offline Chrome import of #79712 also verified 160 → 94 → 160 segments when switching the option on and back off. All 40 editable shapes remained and the project serializer retained the opt-in flag. An unpainted or transparent stroke must never cover another cut. Shape defaults follow SVG defaults unless the object inherits explicit editor paint.

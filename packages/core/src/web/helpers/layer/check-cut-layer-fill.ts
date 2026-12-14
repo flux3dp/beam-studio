@@ -1,8 +1,8 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import { CanvasElements } from '@core/app/constants/canvasElements';
-import { laserModules } from '@core/app/constants/layer-module/layer-modules';
 import { presetNames } from '@core/app/constants/presetNames';
+import { isCommonLineLayer, isLaserOutputLayer } from '@core/app/svgedit/commonLine/eligibility';
 import alertConfig from '@core/helpers/api/alert-config';
 import i18n from '@core/helpers/i18n';
 import { getData } from '@core/helpers/layer/layer-config-helper';
@@ -80,6 +80,21 @@ export const hasCutLayerWithFill = (layers: Element[]): boolean =>
 const definitions = new Set(['clipPath', 'defs', 'marker', 'mask', 'pattern', 'symbol']);
 const zero = (value: null | string) => Number.parseFloat(value ?? '') === 0;
 
+// A move-only path or a degenerate primitive cannot supply the missing cut. Measure
+// only until the first usable stroke. Text is outlined later and has no geometry API.
+const hasLength = (elem: Element): boolean => {
+  const shape = elem as SVGGeometryElement;
+
+  if (!shape.getTotalLength) return true;
+
+  try {
+    return shape.getTotalLength() > 0;
+  } catch {
+    // A definition in a detached SVG may not be measurable in this browser.
+    return true;
+  }
+};
+
 // Inspect the editable scene, including the original content behind bitmap preview symbols.
 // The same symbol can occur in wireframe and normal mode. Never treat a clip outline as a cut.
 const inspectCutLayer = (layer: Element) => {
@@ -124,7 +139,7 @@ const inspectCutLayer = (layer: Element) => {
       }
 
       if (wireframe) {
-        stroke = true;
+        stroke ||= hasLength(elem);
       } else if (tag !== 'line' && isFilled(elem, style)) {
         fill = true;
       } else {
@@ -138,7 +153,7 @@ const inspectCutLayer = (layer: Element) => {
           !zero(style.strokeWidth || elem.getAttribute('stroke-width')) &&
           !zero(style.strokeOpacity || elem.getAttribute('stroke-opacity'))
         ) {
-          stroke = true;
+          stroke ||= hasLength(elem);
         }
       }
     } else {
@@ -158,13 +173,7 @@ export const getCutLayerWarnings = (layers: Element[]) => {
   for (const layer of layers) {
     const preset = isCutPreset(getData(layer, 'configName'));
 
-    if (!preset && layer.getAttribute('data-common-line') !== '1') continue;
-
-    const module = getData(layer, 'module');
-
-    if (getData(layer, 'ref') || getData(layer, 'repeat') === 0 || (module != null && !laserModules.has(module))) {
-      continue;
-    }
+    if (!(preset ? isLaserOutputLayer(layer) : isCommonLineLayer(layer))) continue;
 
     const { fill, stroke } = inspectCutLayer(layer);
 

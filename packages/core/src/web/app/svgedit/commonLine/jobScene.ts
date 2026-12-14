@@ -1,13 +1,13 @@
 import paper from 'paper';
 
 import { promarkModels } from '@core/app/actions/beambox/constant';
-import { laserModules, LayerModule, type LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import NS from '@core/app/constants/namespaces';
 import { href } from '@core/app/svgedit/bitmapInstances/model';
 import { pruneToCanvas } from '@core/app/svgedit/canvases/scope';
 import { elementMatrix, shapePath } from '@core/app/svgedit/dashes/geometry';
 import { cornerAttribute } from '@core/app/svgedit/vertexCorners/model';
 
+import { isCommonLineLayer } from './eligibility';
 import { LineIndex, readEdges, trimmedPath } from './geometry';
 
 const prepared = new WeakSet<Element>();
@@ -28,19 +28,6 @@ const geometry = new Set([
 ]);
 
 export const isCommonLineJobPath = (node: Element) => prepared.has(node);
-
-function enabled(layer: Element): boolean {
-  if (!layer.matches('g.layer[data-common-line="1"]')) return false;
-
-  const moduleId = Number(layer.getAttribute('data-module') ?? LayerModule.LASER_UNIVERSAL) as LayerModuleType;
-
-  return (
-    laserModules.has(moduleId) &&
-    Number(layer.getAttribute('data-kerf')) === 0 &&
-    Number(layer.getAttribute('data-repeat') ?? 1) > 0 &&
-    !layer.matches('[data-ref="1"],[data-ref="true"],[data-fullcolor="1"]')
-  );
-}
 
 function replacement(node: Element, d: string): Element {
   const path = node.ownerDocument.createElementNS(NS.SVG, 'path');
@@ -76,7 +63,7 @@ function paintOf(node: Element, inherited: Paint): null | Paint {
     ['collapse', 'hidden'].includes(style?.visibility || node.getAttribute('visibility') || '') ||
     Number(style?.opacity || node.getAttribute('opacity') || 1) !== 1 ||
     Number(style?.strokeOpacity || node.getAttribute('stroke-opacity') || 1) !== 1 ||
-    Number(style?.strokeWidth || node.getAttribute('stroke-width') || 1) === 0 ||
+    Number.parseFloat(style?.strokeWidth || node.getAttribute('stroke-width') || '1') <= 0 ||
     (dashed && dashed !== 'none') ||
     (filter && filter !== 'none' && !filter.startsWith('url(#filter#')) ||
     (clip && clip !== 'none' && !(node.matches('g.layer') && clip === 'url(#scene_mask)'))
@@ -127,9 +114,12 @@ function mergeLayer(layer: Element, referenced: Set<string>) {
     }
 
     if (
-      paint.stroke === 'none' ||
+      /^(?:none|transparent|inherit|currentcolor|var\(|rgba\(|hsla\(|#[\da-f]{4}(?:[\da-f]{4})?$)/i.test(
+        paint.stroke,
+      ) ||
       paint.stroke.startsWith('url(') ||
-      (paint.fill !== 'none' &&
+      (node.localName !== 'line' &&
+        paint.fill !== 'none' &&
         Number((node as SVGElement).style?.fillOpacity || node.getAttribute('fill-opacity') || 1) !== 0) ||
       Number(node.getAttribute('rx')) !== 0 ||
       Number(node.getAttribute('ry')) !== 0
@@ -157,7 +147,7 @@ function mergeLayer(layer: Element, referenced: Set<string>) {
     return true;
   }
 
-  if (!visit(layer, new paper.Matrix(), { fill: 'none', stroke: '' }, 0)) return;
+  if (!visit(layer, new paper.Matrix(), { fill: 'black', stroke: 'none' }, 0)) return;
 
   lines.trimOverlaps();
 
@@ -180,7 +170,7 @@ export function commonLineJobScene(
     promarkModels.has(workarea ?? '') ||
     workarea === 'fuv1' ||
     source.getAttribute('data-inner-engraving') === 'true' ||
-    !Array.from(source.children).some(enabled)
+    !Array.from(source.children).some(isCommonLineLayer)
   ) {
     return source;
   }
@@ -197,7 +187,7 @@ export function commonLineJobScene(
     if (link.startsWith('#')) referenced.add(link.slice(1));
   }
 
-  for (const layer of Array.from(root.children).filter(enabled)) {
+  for (const layer of Array.from(root.children).filter(isCommonLineLayer)) {
     mergeLayer(layer, referenced);
     layer.removeAttribute('data-common-line');
   }

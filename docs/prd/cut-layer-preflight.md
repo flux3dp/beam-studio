@@ -32,6 +32,7 @@ Help a user notice the difference before sending a job. Do not trace, create or 
 
 - `helpers/layer/check-cut-layer-fill.ts` — ConfigPanel and MaterialPicker/applyMaterialPreset retain the existing preset selection reminder and opt-out. The existing shape and white-fill rules remain available.
 - `app/actions/beambox/export/GoButton/handleExportAlerts.ts` — handleExportClick still stops immediately on false. Preserve power, work-area, focus, feeder, lens and speed checks in order.
+- `app/svgedit/commonLine/eligibility.ts` — job preparation and preflight agree about disabled output layers. Kerf disables merging only. It does not cancel a cutting preset.
 - `app/lang/*.ts`, `interfaces/ILang.ts` — existing callers, translation keys, placeholders and the older warning remain unchanged.
 
 ## Design and data contracts

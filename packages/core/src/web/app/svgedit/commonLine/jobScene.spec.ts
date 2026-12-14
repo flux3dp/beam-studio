@@ -22,7 +22,7 @@ const svg = (body: string) =>
     .documentElement;
 
 const layer = (content: string, attrs = '') =>
-  '<g class="layer" data-common-line="1" ' + attrs + '>' + content + '</g>';
+  '<g class="layer" data-common-line="1" fill="none" stroke="black" ' + attrs + '>' + content + '</g>';
 const line = '<line x2="100"/>';
 const travel = (root: Element) =>
   Array.from(root.querySelectorAll('path,rect,line,polygon,polyline')).reduce(
@@ -51,7 +51,10 @@ it('round trips the layer setting and editable geometry through the project sani
     getReverseNS: () => Object.fromEntries(Object.entries(NS).map(([key, value]) => [value, key])),
     NS,
     sanitize: {} as { sanitizeSvg: (node: Element) => void },
-    utilities: { getHref: (node: Element) => node.getAttributeNS(NS.XLINK, 'href') },
+    utilities: {
+      getHref: (node: Element) => node.getAttributeNS(NS.XLINK, 'href'),
+      getUrlFromAttr: (value: string) => value.match(/^url\((.+)\)$/)?.[1],
+    },
   };
   const source = svg(layer(line + line));
   const opened = new DOMParser().parseFromString(new XMLSerializer().serializeToString(source), 'image/svg+xml');
@@ -162,11 +165,26 @@ it('only modifies eligible strokes, never references, filled, hidden, raster, da
     '<g id="group">' + line + '</g><use href="#group"/>',
     '<line stroke="none" x2="100"/>',
     '<line stroke-opacity="0" x2="100"/>',
+    '<line stroke="transparent" x2="100"/>',
+    '<line style="stroke: rgba(0,0,0,0)" x2="100"/>',
+    '<line stroke-width="0px" x2="100"/>',
   ].join('');
   const source = svg(layer(keep + line + line));
   const job = commonLineJobScene(source);
 
   expect(job.querySelector('g')!.innerHTML).toBe(svg(layer(keep + line)).querySelector('g')!.innerHTML);
+});
+
+it('does not let missing paint or a default fill erase a cut', () => {
+  const root = svg(
+    '<g class="layer" data-common-line="1"><line x2="100"/><path d="M0 0h100" stroke="black"/>' +
+      '<line id="visible" stroke="blue" x2="100"/><line id="second" stroke="blue" x2="100"/></g>',
+  );
+  const job = commonLineJobScene(root);
+
+  expect(job.querySelector('#visible')).not.toBeNull();
+  expect(job.querySelector('#second')).toBeNull();
+  expect(job.querySelectorAll('line,path')).toHaveLength(3);
 });
 
 it('keeps settings independent on the active canvas and never merges across layers', () => {
