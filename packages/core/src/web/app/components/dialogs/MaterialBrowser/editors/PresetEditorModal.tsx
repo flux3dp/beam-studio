@@ -10,6 +10,8 @@ import { useMaterialStore } from '@core/app/stores/materialStore';
 import { generateUserId } from '@core/app/stores/materialStore/utils';
 import Select from '@core/app/widgets/AntdSelect';
 import type { ResolvedPresetRow } from '@core/helpers/api/material-catalog/selectors';
+import { isPromarkUV } from '@core/helpers/layer/layer-config-helper';
+import { uvFrequencyToPower, uvPowerToFrequency } from '@core/helpers/layer/uvPowerFrequency';
 import useI18n from '@core/helpers/useI18n';
 import type { PresetModel } from '@core/interfaces/ILayerConfig';
 import type { Material, PresetValues } from '@core/interfaces/IMaterial';
@@ -18,6 +20,8 @@ import { useMaterialBrowserStore } from '../useMaterialBrowserStore';
 import { getVariantTargetOptions } from '../utils/materialTargetOptions';
 
 import styles from './PresetEditorModal.module.scss';
+
+const round = (value: number) => Math.round(value * 10) / 10;
 
 interface FormValues {
   dottingTime?: number;
@@ -63,6 +67,15 @@ const PresetEditorModal = ({
   const isPromark = model.startsWith('fpm1_');
   const isMopa = model.startsWith('fpm1_1');
   const isEdit = presetEditor.mode === 'edit';
+  // On Promark UV the power stands for a frequency (uvPowerFrequency.ts) and wins when applied,
+  // so the two fields move together, as they do in the layer panel
+  const isUV = isPromark && isPromarkUV();
+  const linkUvFields = ({ frequency, power }: Partial<FormValues>) => {
+    if (!isUV) return;
+
+    if (typeof frequency === 'number') form.setFieldValue('power', round(uvFrequencyToPower(frequency)));
+    else if (typeof power === 'number') form.setFieldValue('frequency', round(uvPowerToFrequency(power)));
+  };
 
   // Numeric fields per machine context (same branching as getPresetDisplayParams)
   const laserFields = [
@@ -115,7 +128,14 @@ const PresetEditorModal = ({
       form.setFieldsValue(
         isPrinting
           ? { ink: 3, multipass: 3, name: '', repeat: 1 }
-          : { dpi: 250, name: '', power: 50, repeat: 1, speed: 10 },
+          : {
+              dpi: 250,
+              name: '',
+              power: 50,
+              repeat: 1,
+              speed: 10,
+              ...(isUV && { frequency: round(uvPowerToFrequency(50)) }),
+            },
       );
     }
     // eslint-disable-next-line hooks/exhaustive-deps
@@ -158,7 +178,7 @@ const PresetEditorModal = ({
       title={isEdit ? t.preset_editor.title_edit : t.preset_editor.title_new}
       width={480}
     >
-      <Form form={form} layout="vertical">
+      <Form form={form} layout="vertical" onValuesChange={linkUvFields}>
         <Form.Item
           label={t.preset_editor.name}
           name="name"
