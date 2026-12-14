@@ -100,6 +100,11 @@ exports[`design token parity with the pre-token build scoped Ant Design themes i
       },
     },
   },
+  "neutralSliderTokens": {
+    "colorPrimary": "#494949",
+    "colorPrimaryBorder": "#7c7c7c",
+    "colorPrimaryBorderHover": "#494949",
+  },
   "objectPanelInputTheme": {
     "components": {
       "InputNumber": {
