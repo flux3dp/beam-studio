@@ -210,7 +210,21 @@ describe('By source layer placement', () => {
     expect(doc.getElementById('B')?.getAttribute('transform')).toBe('translate(5 0) scale(2)');
   });
 
+  it('keeps named and anonymous sibling groups in the same coordinate system', async () => {
+    const result = await preflight(`<g transform="translate(-100 0)">
+      <g transform="scale(2)"><circle cx="60" cy="4" r="1"/></g>
+      <g id="A" transform="translate(120 0)"><path d="M0 0h2v2z"/></g></g>`);
+    const doc = new DOMParser().parseFromString(result.byLayer!, 'image/svg+xml');
+
+    expect(result.normalized).toBeUndefined();
+    expect(doc.getElementById('A')?.getAttribute('transform')).toBe('translate(-100 0) translate(120 0)');
+    expect(doc.querySelector('circle')?.parentElement?.getAttribute('transform')).toBe('translate(-100 0) scale(2)');
+    expect(doc.getElementById('A')?.parentElement?.hasAttribute('transform')).toBe(false);
+  });
+
   it.each([
+    '<g transform="translate(5 0)"><g/><g/></g>',
+    '<g transform="translate(5 0)"><g id="A"/><g><g id="B"/></g></g>',
     '<g id="parent" transform="translate(5 0)"><g id="A"/></g>',
     '<g clip-path="url(#clip)" transform="translate(5 0)"><g id="A"/></g>',
     '<g transform="translate(5 0)"><path d="M0 0h2"/><g id="A"/></g>',

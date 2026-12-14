@@ -1,7 +1,8 @@
 import NS from '@core/app/constants/namespaces';
 
 // The layer divider extracts the first named group without its anonymous ancestors.
-// Move a pure wrapper's transform onto its named children only in the by-layer upload.
+// Move a pure wrapper's transform onto every child group in the by-layer upload.
+// Anonymous siblings remain together in the unlayered part and need the same transform.
 export const prepareLayerTransforms = (doc: Document): string | undefined => {
   const root = doc.documentElement;
 
@@ -45,13 +46,13 @@ export const prepareLayerTransforms = (doc: Document): string | undefined => {
     }
 
     if (
-      !children.length ||
+      !children.some((child) => child.id) ||
       children.some(
         (child) =>
           child.namespaceURI !== NS.SVG ||
           child.localName !== 'g' ||
-          !child.id ||
-          references.has(`#${child.id}`) ||
+          (!child.id && child.querySelector('g[id]')) ||
+          (child.id && references.has(`#${child.id}`)) ||
           /transform/i.test(child.getAttribute('style') ?? ''),
       )
     ) {
