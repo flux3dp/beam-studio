@@ -871,8 +871,6 @@ export const writeUvPowerFrequency = (
   { frequency, power }: { frequency?: number; power?: number },
   opts: { batchCmd?: IBatchCommand } = {},
 ): void => {
-  console.log('writeUvPowerFrequency called with:', { frequency, power });
-
   if (power !== undefined) {
     const clampedPower = Math.max(UV_POWER_LIMIT.min, Math.min(power, UV_POWER_LIMIT.max));
     // at 100% the frequency given (the preset's, or the layer's own) stays when it is already in
