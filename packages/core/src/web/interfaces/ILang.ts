@@ -1268,7 +1268,6 @@ export interface ILang {
             custom: string;
             dashed: string;
             dense: string;
-            disabled: string;
             dotted: string;
             gap: string;
             length: string;

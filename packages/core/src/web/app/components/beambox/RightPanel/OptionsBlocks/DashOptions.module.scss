@@ -26,12 +26,6 @@
       min-width: 0;
     }
   }
-
-  .hint {
-    display: block;
-    margin: 4px 0 0 28px;
-    line-height: 16px;
-  }
 }
 .row,
 .field {
@@ -49,10 +43,6 @@
   svg {
     font-size: 24px;
   }
-}
-.hint {
-  color: variables.$tertiary-gray;
-  font-size: 12px;
 }
 .fields {
   display: grid;
@@ -73,8 +63,5 @@
     flex-direction: column;
     gap: 0;
     white-space: nowrap;
-  }
-  .hint {
-    max-width: 120px;
   }
 }

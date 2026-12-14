@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Brugerdefineret',
             dashed: 'Streger',
             dense: 'Dette mønster giver for mange segmenter. Øg længden på stregerne eller mellemrummene.',
-            disabled: 'Slå udfyldning fra for at bruge stiplede linjer.',
             dotted: 'Prikker',
             gap: 'Mellemrum',
             length: 'Streglængde',

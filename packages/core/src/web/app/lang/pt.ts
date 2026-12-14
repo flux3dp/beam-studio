@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Personalizado',
             dashed: 'Traços',
             dense: 'Este padrão gera demasiados segmentos. Aumente o comprimento do traço ou o espaçamento.',
-            disabled: 'Desative o preenchimento para usar linhas tracejadas.',
             dotted: 'Pontos',
             gap: 'Espaço',
             length: 'Comprimento do traço',

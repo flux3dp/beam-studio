@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Egendefinert',
             dashed: 'Streker',
             dense: 'Dette mønsteret gir for mange segmenter. Øk streklengden eller mellomrommet.',
-            disabled: 'Slå av fyll for å bruke stiplede linjer.',
             dotted: 'Prikker',
             gap: 'Mellomrom',
             length: 'Streklengde',

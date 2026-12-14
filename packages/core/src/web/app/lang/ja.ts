@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'カスタム',
             dashed: '破線',
             dense: 'このパターンでは線分が多すぎます。線分の長さか間隔を大きくしてください。',
-            disabled: '破線を使うにはインフィルをオフにしてください。',
             dotted: '点線',
             gap: '間隔',
             length: '線分の長さ',

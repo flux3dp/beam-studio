@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Benutzerdefiniert',
             dashed: 'Gestrichelt',
             dense: 'Dieses Muster erzeugt zu viele Segmente. Vergrößere die Strichlänge oder den Abstand.',
-            disabled: 'Schalte die Füllung aus, um gestrichelte Linien zu verwenden.',
             dotted: 'Gepunktet',
             gap: 'Lücke',
             length: 'Strichlänge',

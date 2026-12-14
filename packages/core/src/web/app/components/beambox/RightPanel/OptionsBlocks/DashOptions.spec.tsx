@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -10,6 +10,7 @@ const mockAlert = jest.fn();
 const mockHistory = jest.fn();
 const mockChanged = jest.fn();
 
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({ checkVector: jest.fn() }));
 jest.mock('@core/app/svgedit/history/undoManager', () => ({}));
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockAlert(...args) }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
@@ -64,16 +65,30 @@ test.each([false, true])(
     expect(screen.queryByRole('combobox')).toBeNull();
   },
 );
-test('any filled selection member disables the control with a visible reason, including after undo', async () => {
-  const a = make('rect', { fill: 'red' });
+test('enabling dashes transfers fill to stroke in the same undo step for a mixed selection', async () => {
+  const a = make('rect', { fill: 'red', 'fill-opacity': '0.8', stroke: 'none' });
+  const b = make('rect', { stroke: 'blue' });
 
-  mount([a, make('rect')]);
-  expect(toggle()).toBeDisabled();
-  expect(screen.getByText(t.dash.disabled)).toBeInTheDocument();
-  fireEvent.click(toggle());
-  expect(mockHistory).not.toHaveBeenCalled();
-  a.setAttribute('fill', 'none');
-  await waitFor(() => expect(toggle()).toBeEnabled());
+  mount([a, b]);
+  expect(toggle()).toBeEnabled();
+  await act(async () => fireEvent.click(toggle()));
+  expect(a).toHaveAttribute('fill', 'none');
+  expect(a).toHaveAttribute('stroke', 'red');
+  expect(b).toHaveAttribute('stroke', 'blue');
+  expect(mockHistory).toHaveBeenCalledTimes(1);
+
+  const command = mockHistory.mock.calls[0][0];
+
+  window.svgedit.transformlist = { getTransformList: () => null, removeElementFromListMap: jest.fn() };
+  window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 };
+  await act(async () => command.unapply());
+  expect(a).toHaveAttribute('fill', 'red');
+  expect(a).toHaveAttribute('fill-opacity', '0.8');
+  expect(a).toHaveAttribute('stroke', 'none');
+  expect(b).not.toHaveAttribute('stroke-dasharray');
+  await act(async () => command.apply());
+  expect(a).toHaveAttribute('stroke-dasharray', '20 10');
+  expect(a).toHaveAttribute('fill-opacity', '0');
 });
 test('mixed enable state uses one command and clearing removes both attributes', async () => {
   const a = make('rect', { 'stroke-dasharray': '2 3', 'stroke-dashoffset': '-1' });

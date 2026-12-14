@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Custom',
             dashed: 'Dashed',
             dense: 'This pattern creates too many segments. Increase the dash or gap length.',
-            disabled: 'Turn off Infill to use dashed lines.',
             dotted: 'Dotted',
             gap: 'Gap',
             length: 'Dash length',

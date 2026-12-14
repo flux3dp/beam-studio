@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Personnalisé',
             dashed: 'Tirets',
             dense: 'Ce motif génère trop de segments. Augmentez la longueur des tirets ou leur espacement.',
-            disabled: 'Désactivez le remplissage pour utiliser les lignes en pointillés.',
             dotted: 'Points',
             gap: 'Espacement',
             length: 'Longueur du tiret',

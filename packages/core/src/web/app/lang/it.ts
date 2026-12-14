@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Personalizzato',
             dashed: 'Tratteggiato',
             dense: 'Questo motivo genera troppi segmenti. Aumenta la lunghezza del tratto o dello spazio.',
-            disabled: 'Disattiva il riempimento per usare le linee tratteggiate.',
             dotted: 'Punteggiato',
             gap: 'Spazio',
             length: 'Lunghezza del tratto',

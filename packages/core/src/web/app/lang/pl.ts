@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Własny',
             dashed: 'Kreski',
             dense: 'Ten wzór tworzy zbyt wiele odcinków. Zwiększ długość kreski lub odstęp.',
-            disabled: 'Wyłącz wypełnienie, aby użyć linii przerywanych.',
             dotted: 'Kropki',
             gap: 'Odstęp',
             length: 'Długość kreski',

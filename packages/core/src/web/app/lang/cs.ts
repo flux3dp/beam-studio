@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Vlastní',
             dashed: 'Čárkovaná',
             dense: 'Tento vzor vytváří příliš mnoho úseků. Zvětšete délku čárky nebo mezery.',
-            disabled: 'Chcete-li použít přerušovanou čáru, vypněte výplň.',
             dotted: 'Tečkovaná',
             gap: 'Mezera',
             length: 'Délka čárky',

@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Personalitzat',
             dashed: 'Guions',
             dense: 'Aquest patró genera massa segments. Augmenta la longitud del guió o de l’espai.',
-            disabled: 'Desactiva el farciment per utilitzar línies discontínues.',
             dotted: 'Punts',
             gap: 'Espai',
             length: 'Longitud del guió',

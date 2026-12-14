@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Kustom',
             dashed: 'Garis putus-putus',
             dense: 'Pola ini menghasilkan terlalu banyak segmen. Perbesar panjang garis atau jaraknya.',
-            disabled: 'Nonaktifkan isian untuk menggunakan garis putus-putus.',
             dotted: 'Titik-titik',
             gap: 'Jarak',
             length: 'Panjang garis',

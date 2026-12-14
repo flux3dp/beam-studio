@@ -9,6 +9,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { clearDashes, editDashes } from '@core/app/svgedit/dashes/edit';
 import { dashArray, dashed, dashOffset, dotted, hasComplexPath, readPattern } from '@core/app/svgedit/dashes/pattern';
+import layerManager from '@core/app/svgedit/layer/layerManager';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -58,7 +59,6 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
     return () => observer.disconnect();
   }, [elems]);
 
-  const disabled = elems.some((elem) => svgCanvas.calcElemFilledInfo(elem).isAnyFilled);
   const arrays = elems.map(readPattern);
   const active = arrays.some((array) => array.length > 0);
   const mixed = active && arrays.some((array) => !array.length);
@@ -76,13 +76,25 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
     refresh();
   };
   const toggle = () => {
-    if (disabled) return;
-
     if (!active && elems.some(hasComplexPath)) {
       alertCaller.popUp({ message: t.warning, messageIcon: 'notice' });
     }
 
-    apply(active ? clearDashes : () => ({ [dashArray]: dashed.join(' ') }));
+    if (active) {
+      apply(clearDashes);
+
+      return;
+    }
+
+    // Match setElementUnfill and record the stroke and fill together with the pattern.
+    const filled = new Set(elems.filter((elem) => svgCanvas.calcElemFilledInfo(elem).isAnyFilled));
+
+    apply((elem) => ({
+      ...(filled.has(elem) && { fill: 'none', 'fill-opacity': '0', stroke: elem.getAttribute('fill') || '#333' }),
+      [dashArray]: dashed.join(' '),
+    }));
+
+    if (filled.size) layerManager.checkVector();
   };
   const field = (label: string, values: number[], commit: (value: number) => void, key: string, min?: number) => (
     <label className={styles.field} key={key}>
@@ -113,19 +125,10 @@ export default function DashOptions({ elems, infill }: DashOptionsProps): React.
             <OptionPanelIcons.DashedLine />
             {t.title}
           </label>
-          <SelectionSwitch
-            aria-description={disabled ? t.disabled : undefined}
-            aria-label={t.title}
-            checked={active && !disabled}
-            disabled={disabled}
-            id="dashed-line"
-            mixed={mixed && !disabled}
-            onChange={toggle}
-          />
+          <SelectionSwitch aria-label={t.title} checked={active} id="dashed-line" mixed={mixed} onChange={toggle} />
         </div>
       </div>
-      {disabled && <span className={styles.hint}>{t.disabled}</span>}
-      {active && !disabled && !mixed && (
+      {active && !mixed && (
         <div className={styles.fields}>
           <div className={styles.field}>
             <span aria-hidden>{t.pattern}</span>

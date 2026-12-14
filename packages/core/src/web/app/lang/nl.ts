@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Aangepast',
             dashed: 'Streepjes',
             dense: 'Dit patroon levert te veel segmenten op. Vergroot de streeplengte of de tussenruimte.',
-            disabled: 'Schakel de vulling uit om stippellijnen te gebruiken.',
             dotted: 'Stippen',
             gap: 'Tussenruimte',
             length: 'Streeplengte',

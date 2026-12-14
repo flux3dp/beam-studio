@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Tersuai',
             dashed: 'Sempang',
             dense: 'Corak ini menghasilkan terlalu banyak segmen. Tingkatkan panjang sempang atau jaraknya.',
-            disabled: 'Matikan isian untuk menggunakan garis putus-putus.',
             dotted: 'Titik',
             gap: 'Jarak',
             length: 'Panjang sempang',

@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Anpassat',
             dashed: 'Streckad',
             dense: 'Det här mönstret skapar för många segment. Öka strecklängden eller mellanrummet.',
-            disabled: 'Stäng av fyllningen för att använda streckade linjer.',
             dotted: 'Prickad',
             gap: 'Mellanrum',
             length: 'Strecklängd',

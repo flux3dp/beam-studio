@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: '自訂',
             dashed: '虛線',
             dense: '此樣式會產生過多線段。請增加線段長度或間距。',
-            disabled: '關閉填充即可使用虛線。',
             dotted: '點線',
             gap: '間距',
             length: '線段長度',

@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Mukautettu',
             dashed: 'Katkoviiva',
             dense: 'Tämä kuvio tuottaa liian monta osaa. Kasvata viivan pituutta tai väliä.',
-            disabled: 'Poista täyttö käytöstä, jos haluat käyttää katkoviivoja.',
             dotted: 'Pisteviiva',
             gap: 'Väli',
             length: 'Viivan pituus',

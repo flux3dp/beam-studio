@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Personalizado',
             dashed: 'Guiones',
             dense: 'Este patrón genera demasiados segmentos. Aumenta la longitud del guion o del espacio.',
-            disabled: 'Desactiva el relleno para usar líneas discontinuas.',
             dotted: 'Puntos',
             gap: 'Espacio',
             length: 'Longitud del guion',

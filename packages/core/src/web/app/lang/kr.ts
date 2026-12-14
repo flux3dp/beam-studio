@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: '사용자 지정',
             dashed: '파선',
             dense: '이 패턴은 선분을 너무 많이 생성합니다. 선분 길이나 간격을 늘리세요.',
-            disabled: '점선을 사용하려면 채우기를 끄세요.',
             dotted: '점 모양',
             gap: '간격',
             length: '선분 길이',

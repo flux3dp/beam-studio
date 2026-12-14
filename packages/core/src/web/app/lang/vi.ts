@@ -1266,7 +1266,6 @@ const lang: ILang = {
             custom: 'Tùy chỉnh',
             dashed: 'Nét đứt',
             dense: 'Kiểu nét này tạo quá nhiều đoạn. Hãy tăng độ dài nét hoặc khoảng cách.',
-            disabled: 'Tắt lấp đầy để dùng nét đứt.',
             dotted: 'Nét chấm',
             gap: 'Khoảng cách',
             length: 'Độ dài nét',
