@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Masukkan angka positif yang menghasilkan ukuran gambar yang valid.',
         m: 'Meter (m)',
         mm: 'Milimeter (mm)',
+        omit_centerlines: 'Abaikan garis tengah yang melampaui batas gambar (%d)',
         parse_error: 'Tidak dapat membaca file DXF ini.',
         size: 'Ukuran setelah impor (lebar × tinggi): %1$s × %2$s mm',
         title: 'Impor DXF',

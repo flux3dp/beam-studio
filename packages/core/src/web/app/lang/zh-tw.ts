@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: '請輸入大於零且能換算出有效圖面尺寸的數值。',
         m: '公尺（m）',
         mm: '公釐（mm）',
+        omit_centerlines: '排除超出圖面範圍的中心線（%d 條）',
         parse_error: '無法讀取這個 DXF 檔案。',
         size: '匯入後尺寸（寬 × 高）：%1$s × %2$s mm',
         title: '匯入 DXF',

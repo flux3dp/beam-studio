@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Ange ett positivt tal som ger en giltig ritningsstorlek.',
         m: 'Meter (m)',
         mm: 'Millimeter (mm)',
+        omit_centerlines: 'Uteslut centrumlinjer som går utanför ritningen (%d)',
         parse_error: 'Det gick inte att läsa den här DXF-filen.',
         size: 'Storlek efter import (bredd × höjd): %1$s × %2$s mm',
         title: 'Importera DXF',

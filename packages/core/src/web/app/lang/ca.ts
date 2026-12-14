@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Introdueix un nombre positiu que doni una mida de dibuix vàlida.',
         m: 'Metres (m)',
         mm: 'Mil·límetres (mm)',
+        omit_centerlines: 'Exclou les línies de centre que sobresurten del dibuix (%d)',
         parse_error: "No s'ha pogut llegir aquest fitxer DXF.",
         size: "Mida després d'importar (amplada × alçada): %1$s × %2$s mm",
         title: 'Importa DXF',

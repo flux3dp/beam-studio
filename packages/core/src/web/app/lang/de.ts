@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Geben Sie eine positive Zahl ein, die eine gültige Zeichnungsgröße ergibt.',
         m: 'Meter (m)',
         mm: 'Millimeter (mm)',
+        omit_centerlines: 'Überstehende Mittellinien ausschließen (%d)',
         parse_error: 'Diese DXF-Datei konnte nicht gelesen werden.',
         size: 'Größe nach dem Import (Breite × Höhe): %1$s × %2$s mm',
         title: 'DXF importieren',

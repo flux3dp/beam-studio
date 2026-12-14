@@ -53,7 +53,7 @@ describe('test DxfUnitDialog', () => {
     expect(getByLabelText(t.custom_scale)).toHaveValue(scale);
     expect(queryByText(t.check_unit)).not.toBeInTheDocument();
     fireEvent.click(okButton());
-    expect(onOk).toHaveBeenCalledWith(Number(scale));
+    expect(onOk).toHaveBeenCalledWith({ factor: Number(scale), omitCenterlines: false });
   });
 
   it('shows 1000 mils as 25.4 mm while allowing a different scale', () => {
@@ -62,7 +62,7 @@ describe('test DxfUnitDialog', () => {
     expect(getByText('Size after import (width × height): 25.4 × 12.7 mm')).toBeInTheDocument();
     fireEvent.change(getByLabelText(t.custom_scale), { target: { value: '0.5' } });
     fireEvent.click(okButton());
-    expect(onOk).toHaveBeenCalledWith(0.5);
+    expect(onOk).toHaveBeenCalledWith({ factor: 0.5, omitCenterlines: false });
   });
 
   it.each([undefined, 0, 3])('starts on millimetres with the unit check hint for $INSUNITS %s', (insunits) => {
@@ -83,6 +83,27 @@ describe('test DxfUnitDialog', () => {
     expect(getByRole('combobox', { name: t.drawing_unit })).toHaveFocus();
   });
 
+  it('keeps all lines by default and previews the optional smaller drawing at the chosen scale', () => {
+    const onOk = jest.fn();
+    const { getByRole, getByText } = render(
+      <DxfUnitDialog
+        bbox={{ height: 10, width: 30 }}
+        centerlines={{ bbox, count: 2 }}
+        insunits={5}
+        onCancel={jest.fn()}
+        onOk={onOk}
+      />,
+    );
+    const toggle = getByRole('checkbox');
+
+    expect(toggle).not.toBeChecked();
+    expect(getByText('Size after import (width × height): 300 × 100 mm')).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(getByText('Size after import (width × height): 20 × 10 mm')).toBeInTheDocument();
+    fireEvent.click(getByRole('button', { name: i18n.lang.alert.ok }));
+    expect(onOk).toHaveBeenCalledWith({ factor: 10, omitCenterlines: true });
+  });
+
   it('resolves the chosen factor once on OK', () => {
     const { chooseUnit, okButton, onCancel, onOk } = renderDialog(4);
 
@@ -90,7 +111,7 @@ describe('test DxfUnitDialog', () => {
     fireEvent.click(okButton());
     fireEvent.click(okButton());
     expect(onOk).toHaveBeenCalledTimes(1);
-    expect(onOk).toHaveBeenCalledWith(25.4);
+    expect(onOk).toHaveBeenCalledWith({ factor: 25.4, omitCenterlines: false });
     expect(onCancel).not.toHaveBeenCalled();
   });
 
@@ -116,7 +137,7 @@ describe('test DxfUnitDialog', () => {
       expect(getByText('Size after import (width × height): 5 × 2.5 mm')).toBeInTheDocument();
       fireEvent.change(input, { target: { value: '0.1234567' } });
       fireEvent.click(okButton());
-      expect(onOk).toHaveBeenCalledWith(0.1234567);
+      expect(onOk).toHaveBeenCalledWith({ factor: 0.1234567, omitCenterlines: false });
     });
 
     it.each([
@@ -170,7 +191,7 @@ describe('test DxfUnitDialog', () => {
 
     expect(queryByText(/Size after import/)).not.toBeInTheDocument();
     fireEvent.click(okButton());
-    expect(onOk).toHaveBeenCalledWith(1);
+    expect(onOk).toHaveBeenCalledWith({ factor: 1, omitCenterlines: false });
   });
 });
 

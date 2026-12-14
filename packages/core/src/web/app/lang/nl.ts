@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Voer een positief getal in dat een geldige tekeningsgrootte oplevert.',
         m: 'Meter (m)',
         mm: 'Millimeter (mm)',
+        omit_centerlines: 'Hartlijnen buiten de grenzen van de tekening uitsluiten (%d)',
         parse_error: 'Kan dit DXF-bestand niet lezen.',
         size: 'Grootte na importeren (breedte × hoogte): %1$s × %2$s mm',
         title: 'DXF importeren',

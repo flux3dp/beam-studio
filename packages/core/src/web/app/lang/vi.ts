@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Hãy nhập một số dương cho ra kích thước bản vẽ hợp lệ.',
         m: 'Mét (m)',
         mm: 'Milimét (mm)',
+        omit_centerlines: 'Loại trừ các đường tâm vượt quá phạm vi bản vẽ (%d)',
         parse_error: 'Không thể đọc tệp DXF này.',
         size: 'Kích thước sau khi nhập (rộng × cao): %1$s × %2$s mm',
         title: 'Nhập DXF',

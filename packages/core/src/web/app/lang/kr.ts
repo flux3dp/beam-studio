@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: '유효한 도면 크기가 되는 양수를 입력하세요.',
         m: '미터(m)',
         mm: '밀리미터(mm)',
+        omit_centerlines: '도면 범위를 벗어난 중심선 제외 (%d개)',
         parse_error: '이 DXF 파일을 읽을 수 없습니다.',
         size: '가져온 후 크기(너비 × 높이): %1$s × %2$s mm',
         title: 'DXF 가져오기',

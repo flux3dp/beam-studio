@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Zadejte kladné číslo, které dává platnou velikost výkresu.',
         m: 'Metry (m)',
         mm: 'Milimetry (mm)',
+        omit_centerlines: 'Vynechat osové čáry přesahující výkres (%d)',
         parse_error: 'Tento soubor DXF nelze přečíst.',
         size: 'Velikost po importu (šířka × výška): %1$s × %2$s mm',
         title: 'Importovat DXF',

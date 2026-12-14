@@ -117,7 +117,7 @@ describe('test importDxf', () => {
     async (insunits) => {
       mockParseString.mockReturnValue(parsedWithUnit(insunits));
       mockToSVG.mockReturnValueOnce({ bbox: { height: 1, width: 2 }, outputLayers: {} });
-      mockShowDxfDpiSelector.mockResolvedValue(25.4);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 25.4, omitCenterlines: false });
 
       expect(await importDxf(makeDxfBlob())).toBe('imported');
       expect(mockShowDxfDpiSelector).toHaveBeenCalledWith({ bbox: { height: 1, width: 2 }, insunits });
@@ -133,7 +133,7 @@ describe('test importDxf', () => {
       throw new Error('cannot measure');
     });
     jest.spyOn(console, 'error').mockImplementation(() => {});
-    mockShowDxfDpiSelector.mockResolvedValue(1);
+    mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
 
     expect(await importDxf(makeDxfBlob())).toBe('imported');
     expect(mockShowDxfDpiSelector).toHaveBeenCalledWith({ bbox: null, insunits: 4 });
@@ -157,7 +157,7 @@ describe('test importDxf', () => {
       if (kind === 'document') notifyDocumentReplaced();
       else useCanvasesStore.setState({ activeCanvasId: 'c-back' });
 
-      return 1;
+      return { factor: 1, omitCenterlines: false };
     });
 
     expect(await importDxf(makeDxfBlob())).toBe('cancelled');
@@ -170,7 +170,7 @@ describe('test importDxf', () => {
 
   it('does not finalize a pending preview against the next document', async () => {
     mockParseString.mockReturnValue(parsedWithUnit(4));
-    mockShowDxfDpiSelector.mockResolvedValue(1);
+    mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
     mockMakeImageSymbol.mockImplementationOnce(async () => {
       notifyDocumentReplaced();
 
@@ -184,7 +184,7 @@ describe('test importDxf', () => {
 
   it('shows the translated progress caption while converting', async () => {
     mockParseString.mockReturnValue(parsedWithUnit(4));
-    mockShowDxfDpiSelector.mockResolvedValue(1);
+    mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
 
     await importDxf(makeDxfBlob());
 
@@ -227,7 +227,7 @@ describe('test importDxf', () => {
   ])('does not change history when conversion produces %s geometry', async (_, outputLayers) => {
     mockParseString.mockReturnValue(parsedWithUnit(4));
     mockToSVG.mockReturnValue({ bbox: { height: 1, width: 1 }, outputLayers });
-    mockShowDxfDpiSelector.mockResolvedValue(1);
+    mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
 
     expect(await importDxf(makeDxfBlob())).toBe('failed');
     expect(mockPopUpError).toHaveBeenCalledTimes(1);
@@ -236,7 +236,7 @@ describe('test importDxf', () => {
 
   it('handles final conversion errors before adding layers', async () => {
     mockParseString.mockReturnValue(parsedWithUnit(4));
-    mockShowDxfDpiSelector.mockResolvedValue(1);
+    mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
     mockToSVG.mockReturnValueOnce({ bbox: { height: 1, width: 1 } }).mockImplementationOnce(() => {
       throw new Error('conversion failed');
     });
@@ -297,7 +297,7 @@ describe('test importDxf', () => {
       new Blob([`0\nSECTION\n2\nBLOCKS\n${blocks}0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities}0\nENDSEC\n0\nEOF`]);
 
     it('undo and redo include the DXF source and keep unrelated definitions', async () => {
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
       mockDefs.innerHTML = '<symbol id="existing"/>';
       expect(await importDxf(new Blob([LINE_2_BY_1]))).toBe('imported');
       expect(mockDefs.childElementCount).toBe(2);
@@ -324,7 +324,7 @@ describe('test importDxf', () => {
         .replace('LINE', ' line  ')
         .replaceAll('\n', '\r');
 
-      mockShowDxfDpiSelector.mockResolvedValue(25.4);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 25.4, omitCenterlines: false });
       mockReadAlertConfig.mockReturnValue(false);
       expect(await importDxf(new Blob(['\uFEFF\n', text]))).toBe('imported');
       expect(mockShowDxfDpiSelector).toHaveBeenCalledWith({ bbox: { height: 1, width: 2 }, insunits: 1 });
@@ -334,7 +334,7 @@ describe('test importDxf', () => {
     it('uses the declared legacy Big5 code page and preserves escaped layer names', async () => {
       const file = layerDrawing(header('AC1009'), new Uint8Array([0xb9, 0xcf]), '\\U+5C64');
 
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
       mockReadAlertConfig.mockReturnValue(false);
       expect(await importDxf(file)).toBe('imported');
       expect(mockSetSelectedLayers).toHaveBeenCalledWith(['圖層']);
@@ -347,7 +347,7 @@ describe('test importDxf', () => {
       ['UTF-8 BOM', `\uFEFF${header('AC1018')}`, 'ø'],
       ['headerless UTF-8', '', 'ø'],
     ])('resolves ambiguous bytes C3 B8 as %s', async (_, prefix, name) => {
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
 
       expect(await importDxf(layerDrawing(prefix, new Uint8Array([0xc3, 0xb8])))).toBe('imported');
       expect(mockSetSelectedLayers).toHaveBeenCalledWith([name]);
@@ -355,7 +355,7 @@ describe('test importDxf', () => {
     });
 
     it('preserves already decoded clipboard text even with an old Big5 header', async () => {
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
 
       expect(await importDxfFromText(header('AC1018') + LINE_2_BY_1.replace('8\n0\n', '8\nø\n'))).toBe(true);
       expect(mockSetSelectedLayers).toHaveBeenCalledWith(['ø']);
@@ -363,7 +363,7 @@ describe('test importDxf', () => {
     });
 
     it('retains the Windows-1252 fallback when no code page is given', async () => {
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
 
       expect(await importDxf(layerDrawing('', new Uint8Array([0xe9])))).toBe('imported');
       expect(mockSetSelectedLayers).toHaveBeenCalledWith(['é']);
@@ -385,7 +385,7 @@ describe('test importDxf', () => {
     it.each(['ANSI_950', 'UNKNOWN'])('keeps valid UTF-8 if the %s decoder cannot read the file', async (page) => {
       const prefix = header('AC1018').replace('ANSI_950', page);
 
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
       expect(await importDxf(layerDrawing(prefix, '圖'))).toBe('imported');
       expect(mockSetSelectedLayers).toHaveBeenCalledWith(['圖']);
     });
@@ -396,7 +396,7 @@ describe('test importDxf', () => {
       ['A\uFFFDB', header('AC1027')],
     ])('reads UTF-8 layer name %s without inferring a version from it', async (name, prefix) => {
       mockReadAlertConfig.mockReturnValue(false);
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
       expect(await importDxf(layerDrawing(prefix, name))).toBe('imported');
       expect(mockSetSelectedLayers).toHaveBeenCalledWith([name]);
       expect(mockPopUp).not.toHaveBeenCalled();
@@ -406,7 +406,7 @@ describe('test importDxf', () => {
       const anchor = '0\nLINE\n8\nAxis\n10\n0\n20\n0\n11\n1\n21\n1\n';
       const insert = '0\nINSERT\n8\nCut\n2\npart\n10\n20\n20\n10\n41\n2\n42\n3\n50\n90\n70\n2\n71\n2\n44\n8\n45\n5\n';
 
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
       expect(await importDxf(drawing(anchor + insert))).toBe('imported');
       expect(mockShowDxfDpiSelector).toHaveBeenCalledWith({ bbox: { height: 22, width: 20 }, insunits: undefined });
       expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Axis', 'Cut']);
@@ -418,8 +418,32 @@ describe('test importDxf', () => {
       expect(paths).toContain('M150,40 L120,0 ');
     });
 
+    it.each([false, true])('omits only the outlying centerlines when requested (%s)', async (omitCenterlines) => {
+      const extents =
+        '0\nSECTION\n2\nHEADER\n9\n$EXTMIN\n10\n0\n20\n0\n30\n0\n9\n$EXTMAX\n10\n12\n20\n6\n30\n0\n0\nENDSEC\n';
+      const line = (type: string, x1: number, x2: number) =>
+        ['0', 'LINE', '8', 'Part', '6', type, '10', x1, '20', 1, '11', x2, '21', 2, ''].join('\n');
+      const entities =
+        line('CENTERX2', -100, 200) +
+        line('center2', 40, -20) +
+        line('CENTER', 1, 11) +
+        line('Continuous', -1, 13) +
+        '0\nTEXT\n1\nLabel\n';
+
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines });
+      expect(await importDxf(new Blob([extents, drawing(entities)]))).toBe('imported');
+      expect(mockShowDxfDpiSelector).toHaveBeenCalledWith(
+        expect.objectContaining({
+          bbox: { height: 1, width: 300 },
+          centerlines: { bbox: { height: 1, width: 14 }, count: 2 },
+        }),
+      );
+      expect(mockDefs.querySelectorAll('path')).toHaveLength(omitCenterlines ? 2 : 4);
+      expect(mockPopUp).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining('TEXT') }));
+    });
+
     it('reports unsupported geometry while importing the other entities', async () => {
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
 
       const mixed = LINE_2_BY_1.replace('0\nENDSEC', '0\nTEXT\n1\nHello\n0\nHATCH\n0\nENDSEC');
 
@@ -438,7 +462,7 @@ describe('test importDxf', () => {
       ['oversized array', drawing('0\nINSERT\n2\nPart\n70\n99999\n71\n99999\n')],
       ['invalid point', new Blob([LINE_2_BY_1.replace('11\n2', '11\nxyz')])],
     ])('rejects %s before committing artwork', async (_, file) => {
-      mockShowDxfDpiSelector.mockResolvedValue(1);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
       jest.spyOn(console, 'error').mockImplementation(() => {});
       expect(await importDxf(file)).toBe('failed');
       expect(mockAddCommandToHistory).not.toHaveBeenCalled();
@@ -454,7 +478,7 @@ describe('test importDxf', () => {
       ['ft', 304.8],
       ['custom 2.5', 2.5],
     ])('imports a 2 x 1 drawing in %s at 2 x 1 times the unit, in millimetres', async (_, factor) => {
-      mockShowDxfDpiSelector.mockResolvedValue(factor);
+      mockShowDxfDpiSelector.mockResolvedValue({ factor, omitCenterlines: false });
 
       expect(await importDxf(new Blob([LINE_2_BY_1]))).toBe('imported');
       expect(mockShowDxfDpiSelector).toHaveBeenCalledWith({ bbox: { height: 1, width: 2 }, insunits: undefined });

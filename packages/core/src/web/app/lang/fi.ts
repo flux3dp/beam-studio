@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Anna positiivinen luku, joka tuottaa kelvollisen piirustuksen koon.',
         m: 'Metrit (m)',
         mm: 'Millimetrit (mm)',
+        omit_centerlines: 'Jätä piirustuksen ulkopuolelle ulottuvat keskilinjat pois (%d)',
         parse_error: 'Tätä DXF-tiedostoa ei voitu lukea.',
         size: 'Koko tuonnin jälkeen (leveys × korkeus): %1$s × %2$s mm',
         title: 'Tuo DXF',

@@ -2,6 +2,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import type { DxfDrawingSize } from '@core/app/components/dialogs/DxfUnitDialog';
+import { isMeasurable } from '@core/app/components/dialogs/DxfUnitDialog/utils';
 import alertConstants from '@core/app/constants/alert-constants';
 import NS from '@core/app/constants/namespaces';
 import history from '@core/app/svgedit/history/history';
@@ -24,12 +25,9 @@ import { getBBox } from '../../utils/getBBox';
 import { setHref } from '../../utils/href';
 
 import { captureImportDestination } from './vectorImport/destination';
+import type { DxfDrawing } from './vectorImport/dxfCenterlines';
+import { withoutOutlyingCenterlines } from './vectorImport/dxfCenterlines';
 import { readDxf } from './vectorImport/readDxf';
-
-interface DxfDrawing {
-  entities: unknown[] & { skipped?: Set<string> };
-  header?: { insunits?: number };
-}
 
 interface DxfOutput {
   bbox: DxfDrawingSize;
@@ -112,24 +110,32 @@ const importDxf = async (
   }
 
   const insunits = parsed.header?.insunits;
-  let drawingSize: DxfDrawingSize | null = null;
+  const measure = (drawing: DxfDrawing): DxfDrawingSize | null => {
+    try {
+      // Measure once per drawing at unit scale so changing the unit needs no conversion.
+      const { bbox } = Dxf2Svg.toSVG(drawing, 1);
 
-  try {
-    // measured once at one canvas unit per drawing unit, so the dialog can preview any scale
-    const { bbox } = Dxf2Svg.toSVG(parsed, 1);
+      return { height: bbox.height, width: bbox.width };
+    } catch (error) {
+      console.error('Failed to measure DXF:', error);
 
-    drawingSize = { height: bbox.height, width: bbox.width };
-  } catch (error) {
-    console.error('Failed to measure DXF:', error);
-  }
-
-  // millimetres per drawing unit
-  const unitLength = await dialogCaller.showDxfDpiSelector({
+      return null;
+    }
+  };
+  const drawingSize = measure(parsed);
+  const alternative = withoutOutlyingCenterlines(parsed);
+  const reduced = alternative && measure(alternative);
+  const centerlines =
+    alternative && isMeasurable(reduced) && (reduced.width > 0 || reduced.height > 0)
+      ? { bbox: reduced, count: parsed.entities.length - alternative.entities.length }
+      : undefined;
+  const selection = await dialogCaller.showDxfDpiSelector({
     bbox: drawingSize,
+    centerlines,
     insunits: insunits === undefined || insunits === null ? undefined : Number(insunits),
   });
 
-  if (!unitLength || !isCurrent()) {
+  if (!selection || !isCurrent()) {
     return 'cancelled';
   }
 
@@ -141,7 +147,9 @@ const importDxf = async (
   let converted: DxfOutput;
 
   try {
-    converted = Dxf2Svg.toSVG(parsed, unitLength * 10);
+    const drawing = selection.omitCenterlines && alternative && centerlines ? alternative : parsed;
+
+    converted = Dxf2Svg.toSVG(drawing, selection.factor * 10);
   } catch (error) {
     console.error('Failed to convert DXF:', error);
 

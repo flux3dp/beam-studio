@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: '有効な図面サイズになる正の数値を入力してください。',
         m: 'メートル（m）',
         mm: 'ミリメートル（mm）',
+        omit_centerlines: '図面の範囲を超える中心線を除外（%d 本）',
         parse_error: 'この DXF ファイルを読み込めませんでした。',
         size: 'インポート後のサイズ（幅 × 高さ）：%1$s × %2$s mm',
         title: 'DXF をインポート',

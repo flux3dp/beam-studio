@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Wpisz liczbę dodatnią, która daje prawidłowy rozmiar rysunku.',
         m: 'Metry (m)',
         mm: 'Milimetry (mm)',
+        omit_centerlines: 'Pomiń osie wykraczające poza obszar rysunku (%d)',
         parse_error: 'Nie można odczytać tego pliku DXF.',
         size: 'Rozmiar po imporcie (szerokość × wysokość): %1$s × %2$s mm',
         title: 'Importuj DXF',

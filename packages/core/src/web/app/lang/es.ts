@@ -648,6 +648,7 @@ const lang: ILang = {
         invalid_scale: 'Introduzca un número positivo que dé un tamaño de dibujo válido.',
         m: 'Metros (m)',
         mm: 'Milímetros (mm)',
+        omit_centerlines: 'Excluir las líneas de centro que sobrepasan el dibujo (%d)',
         parse_error: 'No se pudo leer este archivo DXF.',
         size: 'Tamaño tras la importación (ancho × alto): %1$s × %2$s mm',
         title: 'Importar DXF',

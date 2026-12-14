@@ -650,6 +650,7 @@ export interface ILang {
         invalid_scale: string;
         m: string;
         mm: string;
+        omit_centerlines: string;
         parse_error: string;
         size: string;
         title: string;

@@ -52,6 +52,13 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 - Scenario 2. On the second canvas, set a speed on the empty default layer. Import an SVG whose first part names another layer and whose last part names that default layer. Keep the original layer and speed. A layer with the same display name on the first canvas stays untouched.
 - Scenario 3. Import an AC1018 file declaring ANSI_950 with bytes `C3 B8` in a layer name. Select the layer named 繪. The same bytes in AC1021 or later, or with a UTF-8 BOM, mean ø. Pasting the Unicode text ø with the AC1018 header must preserve ø. Accept a valid UTF-8 layer name containing U+FFFD. Reject invalid UTF-8 in a modern file before the unit dialog or any canvas mutation.
 
+### Recoverable drawing imports
+
+- With a valid DXF drawing extent, import a sheet crossed by a long CENTER, CENTER2 or CENTERX2 line. The unit dialog starts with all geometry included. Offer a checkbox to omit just the centerlines that cross opposite boundaries. Switching the checkbox updates the measured size in the chosen units. OK imports the previewed geometry. Cancel leaves the canvas unchanged. Keep normal geometry, in-bounds centerlines, skipped-entity warnings and insert references intact. Hide the option for missing extents or when exclusion leaves no measurable art.
+- Import by color with a saved list of layer settings. Use the matching row even when an old configuration lacks a lookup table or the table points to another color. Reusing an existing layer preserves its settings.
+- Import a PDF-compatible drawing where the converter wraps a single path in a rectangular clip. Allow disassembly when the clip provably encloses the painted path. Keep effective clips, masks and unrecognized transform combinations intact.
+- Import a translucent, stroke-only text run as paths in a simple SVG. Keep its stroke opacity when outlining and avoid adding a page clip. Preserve composite opacity for filled text, multiple text runs and independently styled paints.
+
 ## Must not change
 
 - `@core/helpers/symbol-helper/updateImageSymbol.ts` — `symbolMaker.ts` receives a PNG object URL for the latest preview, with the same bounds, color treatment and stroke margin. Keep the Safari path and discard stale results.
@@ -125,6 +132,8 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
   - `top-bar/workarea-modules.spec.ts` — select the requested work area and honor the save flag.
 
 ## Design
+
+In `import/importDxf.ts` consider top-level lines with explicit center linetypes against finite `$EXTMIN` and `$EXTMAX` coordinates. Measure the alternative drawing only when such lines cross the sheet. Pass the alternative size to `DxfUnitDialog` and use its choice only for that import. Do not change the unit factor to fit a sheet or apply a previous drawing's choice. Color selection in `import/appendUseElement.ts` uses the saved list shown by `LayerColorConfig.tsx`. Redundant clip removal belongs to the detached drawing and must never relax the disassembly checks on genuine clips.
 
 **Large divided drawings.** `../svgcanvas.ts` sanitizes the detached document before either path conversion. `import/vectorImport/preparePaths.ts` handles absolute move, line, cubic and close commands with a single positive axis-aligned scaling matrix and coordinates below the editor rounding precision. It retains explicit closing segments and uses the editor's point transform. Relative commands, high precision coordinates, editable corners, rotation and unsupported syntax continue through the standard conversion. Yield between paths after about 16 ms and verify the active destination before adoption. Individual long paths and browser layout can still exceed that interval.
 
