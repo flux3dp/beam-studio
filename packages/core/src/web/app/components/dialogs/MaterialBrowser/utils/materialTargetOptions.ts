@@ -2,9 +2,9 @@ import type { LayerModuleType } from '@core/app/constants/layer-module/layer-mod
 import { MY_MATERIALS_ID } from '@core/app/constants/material-catalog/constants';
 import { materialCatalogCache } from '@core/helpers/api/material-catalog/materialCatalogCache';
 import type { VariantUserData } from '@core/helpers/api/material-catalog/selectors';
-import { getVisibleVariants } from '@core/helpers/api/material-catalog/selectors';
+import { getVisibleMaterials, getVisibleVariants } from '@core/helpers/api/material-catalog/selectors';
 import { getThicknessLabel } from '@core/helpers/api/material-catalog/thickness';
-import { getMaterialDisplayName } from '@core/helpers/api/material-catalog/utils';
+import { getMaterialDisplayName, getMaterialRegion } from '@core/helpers/api/material-catalog/utils';
 import i18n from '@core/helpers/i18n';
 import type { PresetModel } from '@core/interfaces/ILayerConfig';
 import type { Material } from '@core/interfaces/IMaterial';
@@ -16,7 +16,8 @@ export const getMaterialTargetOptions = (userMaterials: Material[]): Array<{ lab
   return [
     { label: i18n.lang.beambox.material_browser.catalog.materials.my_materials, value: MY_MATERIALS_ID },
     ...userMaterials.filter(({ id }) => id !== MY_MATERIALS_ID).map(toOption),
-    ...materialCatalogCache.getCatalogSync().materials.map(toOption),
+    // Not the ones this region never lists: a preset filed there could not be found again
+    ...getVisibleMaterials(materialCatalogCache.getCatalogSync().materials, getMaterialRegion()).map(toOption),
   ];
 };
 

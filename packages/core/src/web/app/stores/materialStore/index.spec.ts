@@ -314,6 +314,19 @@ describe('materialStore actions', () => {
     });
   });
 
+  test('updatePreset removes a value passed as undefined from a user preset', () => {
+    useMaterialStore.getState().addMaterial(userMaterial('m'));
+    useMaterialStore.getState().addPreset('m', {
+      id: 'p',
+      name: 'p',
+      origin: 'user',
+      settings: { '*': { '*': { power: 40, repeat: 3, speed: 20 } } },
+    });
+    useMaterialStore.getState().updatePreset('p', '*', '*', { power: 41, repeat: undefined });
+
+    expect(useMaterialStore.getState().userPresets[0].settings['*']!['*']).toEqual({ power: 41, speed: 20 });
+  });
+
   test('addVariant attaches to any material; deleteVariant cascades the presets scoped to it', () => {
     // 'wood-3mm' is a catalog material id — user variants attach without touching the catalog
     useMaterialStore.getState().addVariant('wood', { id: 'v1', thicknessNum: 6, thicknessUnit: 'mm' });

@@ -153,8 +153,13 @@ const PresetEditorModal = ({
 
   const handleOk = async () => {
     const { dpi, name, ...raw } = await form.validateFields();
+    // A cleared field is dropped, except on the user's own preset, where undefined tells the
+    // store to remove the value (a catalog edit falls back to the default instead)
+    const isUserEdit = isEdit && editingRow?.preset.origin === 'user';
     const values: PresetValues & { name?: string } = Object.fromEntries(
-      Object.entries(raw).filter(([, value]) => value !== undefined && value !== null),
+      Object.entries(raw)
+        .map(([key, value]) => [key, value ?? undefined])
+        .filter(([, value]) => isUserEdit || value !== undefined),
     );
 
     if (dpi !== undefined && !isPrinting) values.dpi = valueDpiMap[dpi];

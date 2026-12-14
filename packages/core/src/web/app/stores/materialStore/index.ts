@@ -362,7 +362,12 @@ export const useMaterialStore = create(
               ...preset.settings,
               [scopeKey]: {
                 ...preset.settings[scopeKey],
-                [cellKey]: { ...preset.settings[scopeKey]?.[cellKey], ...values },
+                // An undefined value removes the key: the preset stops setting that parameter
+                [cellKey]: Object.fromEntries(
+                  Object.entries({ ...preset.settings[scopeKey]?.[cellKey], ...values }).filter(
+                    ([, value]) => value !== undefined,
+                  ),
+                ),
               },
             },
           };
