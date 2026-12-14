@@ -19,7 +19,7 @@ export default function StartOffsetBlock({ hasMultiValue, onValueChange, value }
 
   return isMobile ? (
     <ObjectPanelItem.Number
-      decimal={0}
+      decimal={1}
       hasMultiValue={hasMultiValue}
       id="start_offset"
       label={LANG.start_offset}
@@ -37,7 +37,7 @@ export default function StartOffsetBlock({ hasMultiValue, onValueChange, value }
         max={100}
         min={0}
         onChange={onValueChange}
-        precision={0}
+        precision={1}
         unit="%"
         value={value}
       />

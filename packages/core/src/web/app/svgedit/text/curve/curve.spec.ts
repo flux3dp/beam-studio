@@ -37,7 +37,7 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
 }));
 
 import { canPickPath, commitCurve, selectGuide } from './commands';
-import { arcCurve, makeCurveGroup, measureText, supportsCurve } from './model';
+import { arcCurve, makeCurveGroup, measureText, positionCurve, supportsCurve } from './model';
 import { linkedPath, observeTextGuides, resolveGuide } from './sync';
 
 let index = 0;
@@ -78,7 +78,10 @@ test('arc midpoint follows the baseline, with opposite sweeps and a minimum long
   const metrics = measureText(text);
 
   expect(metrics).toMatchObject({ cx: 70, cy: 90, diameter: 10 });
-  expect(metrics.min * 5 * Math.PI).toBeGreaterThan(metrics.advance);
+  expect(metrics.min * 10 * Math.PI).toBeGreaterThanOrEqual(metrics.advance);
+  expect((metrics.min - 0.1) * 10 * Math.PI).toBeLessThan(metrics.advance);
+  expect(arcCurve(metrics, metrics.min, false).d).toBe('M70 122 A16 16 0 0 1 70 90 A16 16 0 0 1 70 122');
+  expect(arcCurve(metrics, metrics.min, true).d).toBe('M70 58 A16 16 0 0 0 70 90 A16 16 0 0 0 70 58');
   expect(arcCurve(metrics, 10, false).d).toContain('A50 50 0 0 1');
   expect(arcCurve(metrics, 10, true).d).toContain('A50 50 0 0 0');
   expect(supportsCurve(text)).toBe(true);
@@ -184,4 +187,71 @@ test('guide follows edits and replacement of the source, survives deletion and s
   group.parentElement!.append(path);
   await Promise.resolve();
   expect(guide).toHaveAttribute('d', 'M30 20 H300');
+});
+
+test.each(['rect', 'circle', 'ellipse', 'polygon', 'polyline', 'line'])(
+  'binds a %s atomically and restores the original on undo',
+  (tag) => {
+    const source = document.createElementNS('http://www.w3.org/2000/svg', tag) as SVGGeometryElement;
+
+    source.id = 'newShape';
+    for (const [name, value] of Object.entries({
+      'data-object-name': 'Guide',
+      height: '120',
+      points: '0 0 200 20 10 10',
+      r: '45',
+      rx: '22',
+      ry: '33',
+      stroke: '#777',
+      width: '140',
+      x2: '180',
+    })) {
+      source.setAttribute(name, value);
+    }
+    path.before(source);
+    expect(canPickPath(source)).toBe(true);
+    commitCurve(text, { d: 'M0 0H180', source, start: 18.5 }, nextId);
+
+    const guide = document.querySelector('[data-text-guide]')!;
+    const replacement = document.getElementById('newShape')!;
+
+    expect(replacement.localName).toBe('path');
+    expect(replacement.nextSibling).toBe(path);
+    expect(replacement.getAttribute('d')).toMatch(/^M/);
+    expect(replacement).toHaveAttribute('data-object-name', 'Guide');
+    expect(replacement).toHaveAttribute('stroke', '#777');
+    expect(guide).toHaveAttribute('data-text-guide', 'newShape');
+    expect(document.querySelector('textPath')).toHaveAttribute('startOffset', '18.5%');
+    expect(document.querySelector('text')).toHaveAttribute('text-anchor', 'start');
+    expect(mockAdd).toHaveBeenCalledTimes(1);
+
+    const [batch] = mockAdd.mock.calls[0];
+
+    batch.unapply();
+    expect(document.getElementById('newShape')).toBe(source);
+    expect(source.nextSibling).toBe(path);
+    expect(text.isConnected).toBe(true);
+    batch.apply();
+    expect(guide.isConnected).toBe(true);
+    expect(document.getElementById('newShape')).toBe(replacement);
+  },
+);
+
+test('clamps an open start to the remaining advance and lets a closed one cross its seam', () => {
+  const original = Object.getOwnPropertyDescriptor(SVGElement.prototype, 'getTotalLength');
+
+  Object.defineProperty(SVGElement.prototype, 'getTotalLength', { configurable: true, value: () => 400 });
+  try {
+    expect(positionCurve({ d: 'M0 0H400' }, 100)).toMatchObject({ max: 75, start: 37.5 });
+    expect(positionCurve({ d: 'M0 0H400' }, 500)).toBeNull();
+
+    const curve = { ...positionCurve({ d: 'm0 0H100V100H0Z', source: path }, 100)!, start: 95 };
+    const group = makeCurveGroup(text, curve, 'closed');
+
+    expect(group.querySelector('path')).toHaveAttribute('d', 'M0 0H100V100H0Z M0 0H100V100H0Z');
+    expect(group.querySelector('textPath')).toHaveAttribute('startOffset', '47.5%');
+  } finally {
+    if (original) Object.defineProperty(SVGElement.prototype, 'getTotalLength', original);
+    else Reflect.deleteProperty(SVGElement.prototype, 'getTotalLength');
+  }
 });

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented in the editor. Arc, linked path, hidden guide, resize and edit workflows verified in Chrome and Cypress Electron. |
+| Status | Implemented in the editor. Full circles, shape conversion, wrapped start positions and transformed guides verified in Chrome and Cypress Electron on 2026-12-14. |
 | Author | Astra |
 | Created | 2026-12-14 |
 | Target product | Beam Studio desktop and web, 2D editor |
@@ -41,9 +41,15 @@ Reduce the steps from a straight label to an arc, preserve typography, keep laye
 | H | Drag opposite corner and side grips on an arc in either direction. Repeat after rotating and moving, undo, redo and reopen. | Release retains the last live glyph bounds and opposite anchor to within 1 CSS pixel. A single gesture is one history step. Font size, offsets and the local path stay editable. |
 | I | Bind to a longer path, resize, double-click, replace text, select characters and exit. Change the source and undo it. | The edit frame, caret, selection and displayed dimensions follow the transformed label. Typing may change its natural width. Entering and leaving edit alone must not move it. The original path remains independent. Set width to 120 mm then height to 53 mm with the ratio unlocked. Both fields track the displayed label on reselection. |
 | J | On a short arc or linked path select all, type more characters than fit, then shorten the label. | Keep the entire string editable, follow SVG clipping and bound only visible characters. The caret remains at the nearest visible end while typing past it. The frame does not stretch to the document origin. |
+| K | Choose a rectangle, rounded rectangle, ellipse, circle, polygon, polyline or line in Paths. Move Start Position to 0%, 25% and near the seam. Cancel, then apply and undo. | Show the first glyph at that fraction of the path length. Limit an open path to the range that fits. Let closed shapes wrap across the seam. Apply converts just the chosen shape into an editable path with the same identity, paint, grouping, transform, layer and order. Cancel and one Undo preserve the original shape. |
+| L | Choose 360° in both directions and drag back toward a shallow arc. | The minimum diameter fits one complete turn. The midpoint stays on the original baseline and neither endpoint clips a letter. |
+| M | Apply Arc, resize and rotate. Reveal its path. Repeat with hidden imported guides and with a scaled saved label. | Check the start, midpoint, end, bounds and node grips against the original baseline. Selection alone must not move the label. The exposed stroke has editable coordinates in the destination layer. |
 
 ## Must not change
 
+- `app/actions/beambox/textPathEdit.ts` → TextOptions — keep legacy start offsets, anchors and undo. Report closed-path positions as fractions of one turn.
+- `app/components/beambox/RightPanel/TextCurve` → ObjectPanel — preserve focus, dismissal and preview isolation. Shape conversion and binding share a single history entry.
+- `app/components/beambox/RightPanel/OptionsBlocks/TextOptions/components/StartOffsetBlock.tsx` → TextOptions — keep 0–100% input on desktop and mobile, including multi-value display. Retain one decimal place.
 - `app/components/beambox/SvgEditor/SvgEditor.module.scss` → Workarea — use geometric precision for path text on the canvas only. Keep ordinary text metrics, other SVG artwork and the saved markup unchanged.
 - `app/actions/beambox/svg-editor.ts` → context panel updates — preserve group position, line and shape fields. Use pre-rotation transformed width and height for a curve, including after changing another field.
 - `app/svgedit/operations/import/importSvg/index.tsx` → file import — move every new label and source by the same origin translation, preserve selection, history and original layer assignment.
@@ -73,7 +79,9 @@ Reduce the steps from a straight label to an arc, preserve typography, keep laye
 
 **Entry and hierarchy.** Use a curved baseline glyph and a full action label. Start with Arc since it needs no drawing preparation. Reuse the inspector width, paired choices, 12 px vertical rhythm and primary Apply / secondary Cancel order of Deform. Use small, meaningful drawings of the two arc directions. Keep keyboard focus visible. Provide accessible control names and localized status text alongside icons. On a small screen use a bottom sheet with independent scrolling.
 
-**Geometry.** Measure rendered advance in SVG units. Seed diameter near the line width for a readable moderate bend. Use a circular arc centered on the baseline midpoint. Keep the span at 110% of the text advance, capped at half a circle to avoid oversized off-bed guides. The lower bound is twice the advance divided by π, rounded up with margin. Display diameter in mm at 10 SVG units/mm. Draw a subtle guide in the preview only. Center the text at 50% to balance unused space on either side. On Paths retain the source direction. Large differences between path length and advance are visible before applying.
+**Geometry.** Measure rendered advance in SVG units. Seed diameter near the line width for a readable moderate bend. Use a circular arc centered on the baseline midpoint. Limit the 110% guide margin to a single turn. The lower diameter in mm is the advance divided by π and by ten, rounded upward to a tenth. Split major arcs at the midpoint so the endpoints may coincide. Paths uses a percentage from the first point in source direction. Default to centering the line. Show the starting position on the preview. Use the same SVG geometry during selection and conversion.
+
+**Closed paths.** Chromium clips letters after the last point. Keep the artwork as one turn and give only the hidden guide a second turn for wrapping. A private marker identifies the offset scale. Existing imported offsets and centered arcs keep their SVG semantics. Hide the temporary overlay from all saves.
 
 **Transform and edit.** Keep the baseline and its glyphs in one local coordinate space. Store a leading editable rotation and the remaining affine transform on the wrapper. Read the same mapping for selection, caret and pointer hit testing. Only the original path can update a linked baseline. Test H, I and J in a real SVG renderer, recording bounds before and after mouseup and comparing undo and redo.
 
@@ -82,6 +90,8 @@ Use SVG `text-rendering: geometricPrecision` on the workarea's path labels to av
 **Interaction.** Switching options preserves the draft. Focus the panel on entry. Escape or Cancel discards, selecting another object closes, and Apply is explicit. The live preview uses a clone outside svgcontent and temporary styling to hide the selected original and its handles. Keep previews out of history, machine output and saved files. Explain how to hide the created path layer to omit its stroke. Zero power is an initial setting, not a promise about machine motion.
 
 ## Data contracts
+
+For a closed single-contour shape, `path[data-text-guide-wrap="1"]` holds two absolute-start laps. The native percentage is half the displayed percentage. Opening a linked contour changes this marker to `0` and restores the one-lap offset. The opposite transition restores the second lap. Unguided arcs and imported references without a marker retain their original anchor and offset. Conversion uses the same geometry as the preview and retains the source ID and paint.
 
 A 2.7 placement can carry `guide.index`, a positive import-local integer identifying a painted path with the same geometry. A matching temporary `data-guide-index` in a divided part identifies the paint and layer, independent of part order. Strip this marker before symbol import. Insert a fresh editable path from the validated placement geometry for simple laser paths. Link its generated ID to each local guide only after the parts have been inserted. Do not infer identity from identical path coordinates or import source identifiers into the editor. Composite paints, dashes, effects and print paths retain normal symbol handling.
 
@@ -96,7 +106,7 @@ Build the Object List projection when needed. Limit draft updates to one label a
 ## Rollout
 
 1. Ship the inspector and reversible SVG command together with their tests.
-2. Ship guide exposure, persistence and source synchronization in the same release. Gate on A–G. Existing documents need no eager migration.
+2. Ship guide exposure, persistence and source synchronization in the same release. Gate on A–M. Existing documents need no eager migration.
 
 ## Open decisions
 
@@ -109,7 +119,9 @@ Compound paths have gaps and arbitrary direction. The rendered preview is the fi
 
 ## Test plan
 
-On 2026-12-14 the related 221 Jest suites passed 2,080 tests and 227 snapshots. The four Cypress Electron specs for curves, local SVG import, design preview and text history passed 29 tests without retries against the production web bundle with the development service worker.
+Scenarios K–M were verified on 2026-12-14. In Chrome 159 a rotated rounded rectangle and ellipse retained all seven letters at 95.5% before and after Apply, Undo, Redo and SVG reload. A line kept its requested 25.5% offset. Both full-circle directions kept all glyphs visible. A saved arc with 4.11018× scale revealed a 372.90 mm wide guide in layer coordinates. The five sampled points on a rotated SVG imported from a definition remained within 0.001 CSS pixel of the original. Cypress covers both converted shapes and both full-circle directions in `apps/web/cypress/e2e/right-panel/text-curve.spec.ts`.
+
+On 2026-12-14 the related 228 Jest suites covered 2,164 tests and 227 snapshots. All snapshots and 2,163 tests passed in the combined run. One ShapeTransform keyboard test timed out and passed on rerun with the same timeout. The four Cypress Electron specs for curves, local SVG import, design preview and text history passed 34 tests without retries against the production web bundle with the development service worker.
 
 On 2026-12-14 in Chrome 159 at 1280 × 800 an upward arc measured 208.7 × 95.6 CSS pixels at the last pointer move and 148.9 × 56.1 after release before the fix. In the production build with geometric precision, both readings were 208.3 × 95.3. A second resize from the opposite corner held at 239 × 116. A rotated and nonuniformly scaled linked label retained its 177.2 × 173 pixel bounds and position after source edit, undo and SVG reload. The panel and measured canvas bounds both retained 120.00 × 53.00 mm after editing and reselecting. A legacy inline node moved by 50 × −30 CSS pixels with its grip following the transformed path to within one pixel. Cross-layer SVG placement checks both local path data and the relative screen transform after import and history replay.
 

@@ -19,7 +19,7 @@ exports[`test StartOffsetBlock should render correctly 1`] = `
         UnitInput: 
         <p>
           precision: 
-          0
+          1
         </p>
         <p>
           underline
@@ -58,7 +58,7 @@ exports[`test StartOffsetBlock should render correctly 2`] = `
         UnitInput: 
         <p>
           precision: 
-          0
+          1
         </p>
         <p>
           underline
@@ -97,7 +97,7 @@ exports[`test StartOffsetBlock should render correctly 3`] = `
         UnitInput: 
         <p>
           precision: 
-          0
+          1
         </p>
         <p>
           underline
@@ -131,7 +131,7 @@ exports[`test StartOffsetBlock should render correctly in mobile 1`] = `
     max:
     100
     decimal:
-    0
+    1
     value:
     0
     unit:
@@ -162,7 +162,7 @@ exports[`test StartOffsetBlock should render correctly with multiple values 1`] 
         UnitInput: 
         <p>
           precision: 
-          0
+          1
         </p>
         <p>
           underline
@@ -196,7 +196,7 @@ exports[`test StartOffsetBlock should render correctly with multiple values in m
     max:
     100
     decimal:
-    0
+    1
     value:
     0
     unit:

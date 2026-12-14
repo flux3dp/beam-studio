@@ -1,4 +1,4 @@
-import { pathCurve } from './model';
+import { closedGuide, guideData, pathCurve, wrapAttribute } from './model';
 
 export function resolveGuide(group: SVGGElement) {
   const label = group.querySelector('textPath');
@@ -32,7 +32,19 @@ function syncGuide(guide: SVGPathElement, source: SVGPathElement) {
 
   if (!d) return;
 
-  if (d !== guide.getAttribute('d')) guide.setAttribute('d', d);
+  const wrap = guide.hasAttribute(wrapAttribute) && closedGuide(d);
+  const data = guideData(d, wrap);
+
+  if (guide.hasAttribute(wrapAttribute) && wrap !== (guide.getAttribute(wrapAttribute) === '1')) {
+    const label = group.querySelector('textPath');
+    const offset = Number.parseFloat(label?.getAttribute('startOffset') ?? '');
+
+    if (Number.isFinite(offset)) label?.setAttribute('startOffset', offset * (wrap ? 0.5 : 2) + '%');
+
+    guide.setAttribute(wrapAttribute, wrap ? '1' : '0');
+  }
+
+  if (data !== guide.getAttribute('d')) guide.setAttribute('d', data);
 
   guide.removeAttribute('transform');
 }

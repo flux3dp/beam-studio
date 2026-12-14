@@ -6,14 +6,19 @@ import { sprintf } from 'sprintf-js';
 
 import { buildProjection } from '@core/app/components/ObjectList/projection';
 import { getScopedLayers } from '@core/app/components/ObjectList/scope';
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { canPickPath, commitCurve } from '@core/app/svgedit/text/curve/commands';
-import { arcCurve, measureText, pathCurve } from '@core/app/svgedit/text/curve/model';
+import { arcCurve, measureText, pathCurve, positionCurve } from '@core/app/svgedit/text/curve/model';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import { previewCurve } from './preview';
 import styles from './TextCurve.module.scss';
+
+const sliderTheme = {
+  token: { colorPrimary: '#494949', colorPrimaryBorder: '#7c7c7c', colorPrimaryBorderHover: '#494949' },
+};
 
 let nextId: () => string;
 
@@ -35,6 +40,7 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
   const [diameter, setDiameter] = useState<null | number>(metrics.diameter);
   const [down, setDown] = useState(false);
   const [mode, setMode] = useState<'arc' | 'paths'>('arc');
+  const [start, setStart] = useState<number>();
   const [key, setKey] = useState<string>();
   const options = useMemo(() => {
     if (mode !== 'paths') return [];
@@ -48,36 +54,40 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
     return layers.flatMap((layer) => {
       if (layer.isHidden || layer.isLocked) return [];
 
-      return layer.objects.flatMap(({ element, key: value, label, suffix }) =>
+      return layer.objects.flatMap(({ element, key: value, label, suffix, typeLabel }) =>
         canPickPath(element)
-          ? [{ label: [label, suffix, '·', layer.displayName].filter(Boolean).join(' '), path: element, value }]
+          ? [
+              {
+                label: [label, suffix, '·', layer.displayName].filter(Boolean).join(' '),
+                path: element,
+                typeLabel,
+                value,
+              },
+            ]
           : [],
       );
     });
   }, [lang, mode]);
   const selected = options.find((item) => item.value === key) ?? options[0];
   const invalid = !diameter || diameter < metrics.min;
+  const mapped = useMemo(() => {
+    if (!selected) return null;
+
+    return positionCurve(pathCurve(selected.path, text, shapePath(selected.path)), metrics.advance);
+  }, [metrics, selected, text]);
+  const placement = useMemo(
+    () => mapped && { ...mapped, start: Math.max(0, Math.min(mapped.max, start ?? mapped.start)) },
+    [mapped, start],
+  );
   const curve = useMemo(() => {
     const transform = text.getAttribute('transform') || undefined;
 
-    if (mode === 'paths') {
-      if (!selected) return null;
-
-      const mapped = pathCurve(selected.path, text);
-      const probe = selected.path.cloneNode(false) as SVGPathElement;
-
-      probe.removeAttribute('transform');
-      probe.setAttribute('d', mapped.d);
-
-      if (!mapped.d || probe.getTotalLength() < metrics.advance) return null;
-
-      return { ...mapped, transform };
-    }
+    if (mode === 'paths') return placement ? { ...placement, transform } : null;
 
     if (invalid) return null;
 
     return { ...arcCurve(metrics, diameter!, down), transform };
-  }, [diameter, down, invalid, metrics, mode, selected, text]);
+  }, [diameter, down, invalid, metrics, mode, placement, text]);
 
   useLayoutEffect(() => {
     if (curve) return previewCurve(text, curve);
@@ -151,20 +161,26 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
                 value={diameter}
               />
             </div>
-            <ConfigProvider
-              theme={{
-                token: { colorPrimary: '#494949', colorPrimaryBorder: '#7c7c7c', colorPrimaryBorderHover: '#494949' },
-              }}
-            >
-              <Slider
-                aria-label={t.diameter}
-                max={metrics.diameter * 4}
-                min={metrics.min}
-                onChange={setDiameter}
-                step={0.1}
-                value={diameter ?? metrics.min}
-              />
-            </ConfigProvider>
+            <div className={styles.range}>
+              <Button
+                aria-pressed={diameter === metrics.min}
+                id="curve-full-circle"
+                onClick={() => setDiameter(metrics.min)}
+                size="small"
+              >
+                360°
+              </Button>
+              <ConfigProvider theme={sliderTheme}>
+                <Slider
+                  aria-label={t.diameter}
+                  max={metrics.diameter * 4}
+                  min={metrics.min}
+                  onChange={setDiameter}
+                  step={0.1}
+                  value={diameter ?? metrics.min}
+                />
+              </ConfigProvider>
+            </div>
           </div>
           <span aria-live="polite" className={styles.hint}>
             {invalid ? sprintf(t.minimum, metrics.min) : t.guide}
@@ -175,14 +191,51 @@ export default function TextCurve({ mobile, onClose, text }: TextCurveProps) {
           {selected && (
             <Select
               aria-label={t.paths}
-              onChange={setKey}
+              onChange={(value) => {
+                setKey(value);
+                setStart(undefined);
+              }}
               optionFilterProp="label"
               options={options}
               showSearch
               value={selected.value}
             />
           )}
+          {placement && (
+            <div>
+              <div className={styles.field}>
+                <label htmlFor="curve-start">{lang.beambox.document_panel.start_position}</label>
+                <InputNumber<number>
+                  id="curve-start"
+                  max={placement.max}
+                  min={0}
+                  onChange={(value) => setStart(value ?? undefined)}
+                  precision={1}
+                  step={0.1}
+                  suffix="%"
+                  value={placement.start}
+                />
+              </div>
+              <ConfigProvider theme={sliderTheme}>
+                <Slider
+                  aria-label={lang.beambox.document_panel.start_position}
+                  disabled={placement.max === 0}
+                  max={placement.max || 100}
+                  min={0}
+                  onChange={setStart}
+                  step={0.1}
+                  tooltip={{ formatter: (value) => value + '%' }}
+                  value={placement.start}
+                />
+              </ConfigProvider>
+            </div>
+          )}
           <span aria-live="polite" className={styles.hint}>
+            {selected && selected.path.localName !== 'path' && (
+              <strong className={styles.conversion}>
+                {selected.typeLabel} → {lang.topbar.tag_names.path}
+              </strong>
+            )}
             {!selected ? t.empty : curve ? t.linked : t.short}
           </span>
         </>

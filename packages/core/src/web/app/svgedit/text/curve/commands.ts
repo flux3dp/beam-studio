@@ -1,5 +1,7 @@
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import NS from '@core/app/constants/namespaces';
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
+import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
@@ -10,16 +12,51 @@ import { writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
-import { type Curve, makeCurveGroup, matrixToCanvas } from './model';
+import { type Curve, guideFrame, makeCurveGroup, pathCurve, wrapAttribute } from './model';
 import { linkedPath } from './sync';
 
-export function canPickPath(path: SVGElement): path is SVGPathElement {
+export function canPickPath(path: SVGElement): path is SVGGeometryElement {
   return (
-    path.localName === 'path' &&
-    !!path.getAttribute('d') &&
+    path.matches(dashShapes) &&
+    (path.localName !== 'path' || !!path.getAttribute('d')) &&
     !path.closest('defs, [display="none"], [data-lock], [data-textpath-g]') &&
     !isNounProjectElement(path)
   );
+}
+
+const shapeAttributes = new Set([
+  'cx',
+  'cy',
+  'height',
+  'points',
+  'r',
+  'rx',
+  'ry',
+  'width',
+  'x',
+  'x1',
+  'x2',
+  'y',
+  'y1',
+  'y2',
+]);
+
+// Keep the conversion and the text binding in one undo step. The generic To Path
+// action takes some paint from the selection, which here belongs to the label.
+function convertSource(source: SVGGeometryElement, command: IBatchCommand) {
+  const path = document.createElementNS(NS.SVG, 'path');
+  const parent = source.parentNode!;
+
+  for (const attr of source.attributes) {
+    if (!shapeAttributes.has(attr.name)) path.setAttributeNS(attr.namespaceURI, attr.name, attr.value);
+  }
+
+  path.setAttribute('d', shapePath(source));
+  command.addSubCommand(new history.RemoveElementCommand(source, source.nextSibling, parent));
+  parent.replaceChild(path, source);
+  command.addSubCommand(new history.InsertElementCommand(path));
+
+  return path;
 }
 
 export function commitCurve(text: SVGTextElement, curve: Curve, nextId: () => string) {
@@ -35,7 +72,8 @@ export function commitCurve(text: SVGTextElement, curve: Curve, nextId: () => st
     command.addSubCommand(new history.ChangeElementCommand(source, { id: null }));
   }
 
-  const group = makeCurveGroup(text, curve, nextId());
+  const target = source && source.localName !== 'path' ? convertSource(source, command) : source;
+  const group = makeCurveGroup(text, { ...curve, source: target }, nextId());
 
   group.id = nextId();
   selectionManager.clearSelection(true);
@@ -125,14 +163,30 @@ export function selectGuide(group: SVGGElement, guide: SVGPathElement, nextId: (
 
     target = document.createElementNS(NS.SVG, 'path');
     target.id = nextId();
-    target.setAttribute('d', d);
+
+    // Expose one lap in destination coordinates. A matrix on the new path would
+    // make the inspector and subsequent node edits use the unscaled local size.
+    const data = local.getAttribute(wrapAttribute) === '1' ? (d.match(/^[^Zz]*[Zz]/)?.[0] ?? d) : d;
+    const mapped = pathCurve(local, destination, data);
+
+    if (!mapped.d) {
+      if (!command.isEmpty()) command.unapply();
+
+      return;
+    }
+
+    target.setAttribute('d', mapped.d);
     target.setAttribute('fill', 'none');
     target.setAttribute('stroke', destination.getAttribute('data-color') || '#333333');
     target.setAttribute('vector-effect', 'non-scaling-stroke');
 
-    const transform = matrixToCanvas(destination).inverse().multiply(matrixToCanvas(local));
+    // A deleted source may have left an independent movement frame behind.
+    const oldFrame = group.getAttribute(guideFrame);
 
-    if (!transform.isIdentity) target.setAttribute('transform', transform.toString());
+    if (oldFrame) {
+      group.removeAttribute(guideFrame);
+      command.addSubCommand(new history.ChangeElementCommand(group, { [guideFrame]: oldFrame }));
+    }
 
     destination.append(target);
     command.addSubCommand(new history.InsertElementCommand(target));

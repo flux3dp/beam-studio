@@ -4,8 +4,11 @@ import NS from '@core/app/constants/namespaces';
 
 export interface Curve {
   d: string;
-  source?: SVGPathElement;
+  length?: number;
+  source?: SVGGeometryElement;
+  start?: number;
   transform?: string;
+  wrap?: boolean;
 }
 
 export const supportsCurve = (text: Element) =>
@@ -17,19 +20,27 @@ export const supportsCurve = (text: Element) =>
 export function measureText(text: SVGTextElement) {
   const advance = text.getComputedTextLength();
   const { x, y } = text.getStartPositionOfChar(0);
-  const min = Math.max(1, Math.ceil((advance * 2.04) / Math.PI) / 10);
+  const min = Math.max(1, Math.ceil(advance / Math.PI) / 10);
 
   return { advance, cx: x + advance / 2, cy: y, diameter: Math.max(Math.ceil(advance / 10), min), min };
 }
 
-export function arcCurve({ advance, cx, cy }: ReturnType<typeof measureText>, diameter: number, down: boolean): Curve {
+export function arcCurve(
+  { advance, cx, cy, min }: ReturnType<typeof measureText>,
+  diameter: number,
+  down: boolean,
+): Curve {
   // Keep the guide close to the text even when the circle would extend far beyond the bed.
   const r = diameter * 5;
-  const angle = Math.min(Math.PI / 2, (advance * 0.55) / r);
-  const half = r * Math.sin(angle);
+  const angle = diameter === min ? Math.PI : Math.min(Math.PI, (advance * 0.55) / r);
+  const half = angle === Math.PI ? 0 : r * Math.sin(angle);
   const y = cy + (down ? -1 : 1) * r * (1 - Math.cos(angle));
 
-  return { d: `M${cx - half} ${y} A${r} ${r} 0 0 ${down ? 0 : 1} ${cx + half} ${y}` };
+  const arc = `A${r} ${r} 0 0 ${down ? 0 : 1}`;
+  // An SVG arc whose two endpoints coincide draws nothing. Split long arcs at the baseline.
+  const middle = angle > Math.PI / 2 ? ` ${arc} ${cx} ${cy}` : '';
+
+  return { d: `M${cx - half} ${y}${middle} ${arc} ${cx + half} ${y}` };
 }
 
 // Use SVG transforms, not screen coordinates. Hidden layers have no reliable screen CTM.
@@ -85,12 +96,10 @@ export function updateGuideFrame(group: SVGGElement, previous: null | string, cu
   }
 }
 
-export function pathCurve(path: SVGPathElement, parent: Element): Curve {
+export function pathCurve(path: SVGGeometryElement, parent: Element, data = path.getAttribute('d') ?? ''): Curve {
   const frame = parent.getAttribute(guideFrame);
   const canvas = frame ? matrixToCanvas(parent.parentElement).multiply(localTransform(frame)) : matrixToCanvas(parent);
   const matrix = canvas.inverse().multiply(matrixToCanvas(path));
-
-  const data = path.getAttribute('d') ?? '';
 
   if (matrix.isIdentity) return { d: data, source: path };
 
@@ -107,6 +116,40 @@ export function pathCurve(path: SVGPathElement, parent: Element): Curve {
   } catch {
     return { d: '', source: path };
   }
+}
+
+export const wrapAttribute = 'data-text-guide-wrap';
+
+export function closedGuide(d: string) {
+  return /[zZ]\s*$/.test(d) && !/[mM]/.test(d.trim().slice(1));
+}
+
+// A second lap lets Chromium lay out the end of a label across the closing seam.
+// Use an absolute move so a relative starting command cannot translate the second lap.
+export function guideData(d: string, wrap: boolean) {
+  if (!wrap) return d;
+
+  const lap = d.trim().replace(/^m/, 'M');
+
+  return lap + ' ' + lap;
+}
+
+export function positionCurve(curve: Curve, advance: number) {
+  if (!curve.d || !Number.isFinite(advance) || advance <= 0) return null;
+
+  const path = document.createElementNS(NS.SVG, 'path');
+
+  path.setAttribute('d', curve.d);
+
+  const length = path.getTotalLength();
+
+  if (!Number.isFinite(length) || length < advance) return null;
+
+  const wrap = closedGuide(curve.d);
+  const available = (1 - advance / length) * 100;
+  const max = wrap ? 100 : Math.floor(available * 10) / 10;
+
+  return { ...curve, length, max, start: Math.min(max, Math.round(available * 5) / 10), wrap };
 }
 
 export function makeCurveGroup(text: SVGTextElement, curve: Curve, guideId: string) {
@@ -127,7 +170,10 @@ export function makeCurveGroup(text: SVGTextElement, curve: Curve, guideId: stri
     copy.removeAttribute(key);
   }
   guide.id = guideId;
-  guide.setAttribute('d', curve.d);
+  guide.setAttribute('d', guideData(curve.d, !!curve.wrap));
+
+  if (curve.wrap) guide.setAttribute(wrapAttribute, '1');
+
   guide.setAttribute('display', 'none');
   guide.setAttribute('stroke', 'none');
   guide.setAttribute('fill', 'none');
@@ -140,8 +186,8 @@ export function makeCurveGroup(text: SVGTextElement, curve: Curve, guideId: stri
   }
   copy.removeAttribute('transform');
   copy.setAttribute('data-textpath', '1');
-  copy.setAttribute('text-anchor', 'middle');
-  label.setAttribute('startOffset', '50%');
+  copy.setAttribute('text-anchor', curve.start === undefined ? 'middle' : 'start');
+  label.setAttribute('startOffset', (curve.start ?? 50) / (curve.wrap ? 2 : 1) + '%');
   label.setAttribute('href', '#' + guideId);
   label.setAttribute('vector-effect', 'non-scaling-stroke');
   label.textContent = text.textContent;

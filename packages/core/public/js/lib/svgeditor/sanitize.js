@@ -419,6 +419,7 @@
     metadata: ['class', 'id'],
     path: [
       'data-text-guide',
+      'data-text-guide-wrap',
       'display',
       'data-recipe-cut',
       'data-vertex-corners',

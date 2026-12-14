@@ -2,6 +2,7 @@ import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/handleHistoryActionOptions';
 import selectionManager from '@core/app/svgedit/selection';
+import { wrapAttribute } from '@core/app/svgedit/text/curve/model';
 import { resolveGuide } from '@core/app/svgedit/text/curve/sync';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { HistoryActionOptions, IBatchCommand, ICommand } from '@core/interfaces/IHistory';
@@ -216,7 +217,10 @@ async function editPath(element: SVGGElement): Promise<void> {
 }
 
 const getStartOffset = (elem: SVGTextPathElement): number => {
-  return Number.parseInt(elem.getAttribute('startOffset') || '0', 10);
+  const group = elem.closest<SVGGElement>('g[data-textpath-g]');
+  const wrapped = group && resolveGuide(group)?.getAttribute(wrapAttribute) === '1';
+
+  return Number.parseFloat(elem.getAttribute('startOffset') || '0') * (wrapped ? 2 : 1);
 };
 
 const getVerticalAlign = (elem: SVGTextPathElement): VerticalAlign => {
@@ -232,7 +236,9 @@ const getVerticalAlign = (elem: SVGTextPathElement): VerticalAlign => {
 const setStartOffset = (val: number, elem: SVGGElement): void => {
   const textPaths = Array.from(elem.querySelectorAll('textPath'));
 
-  svgCanvas.changeSelectedAttribute('startOffset', `${val}%`, textPaths);
+  const wrapped = resolveGuide(elem)?.getAttribute(wrapAttribute) === '1';
+
+  svgCanvas.changeSelectedAttribute('startOffset', `${wrapped ? val / 2 : val}%`, textPaths);
 };
 
 const setVerticalAlign = (position: VerticalAlign, elem: SVGGElement): void => {

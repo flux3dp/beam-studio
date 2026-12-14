@@ -20,7 +20,9 @@ function startEditor() {
   });
 }
 
-function openCurve(mode: 'down' | 'linked' | 'up') {
+function draftCurve(
+  source = '<path id="curve-source" d="M500 2650Q1500 1700 3200 2200" transform="translate(10 15)" fill="none" stroke="#333"/>',
+) {
   startEditor();
   cy.get('#svgcontent > g.layer')
     .first()
@@ -28,12 +30,16 @@ function openCurve(mode: 'down' | 'linked' | 'up') {
       layer.insertAdjacentHTML(
         'beforeend',
         '<text id="curve-label" font-family="Arial" font-postscript="ArialMT" fill="#333" font-size="180" x="1200" y="1600"><tspan x="1200" y="1600">Welcome</tspan></text>' +
-          '<path id="curve-source" d="M500 2650Q1500 1700 3200 2200" transform="translate(10 15)" fill="none" stroke="#333"/>',
+          source,
       );
     });
   cy.get(label).click();
   cy.showPanel('objects');
   cy.get('#curve-text').click();
+}
+
+function openCurve(mode: 'down' | 'linked' | 'up') {
+  draftCurve();
   if (mode === 'linked') cy.contains('#text-curve-panel label', 'Paths').click();
   if (mode === 'down') cy.contains('#text-curve-panel button', 'Down').click();
   cy.contains('#text-curve-panel button', 'Apply').click();
@@ -75,6 +81,88 @@ function drag(target: string, dx: number, dy: number, resizing = true) {
 }
 
 describe('editable text curves', () => {
+  for (const tag of ['rect', 'ellipse'] as const) {
+    it('wraps a label across the seam and converts the chosen ' + tag + ' only on Apply', () => {
+      const geometry =
+        tag === 'rect'
+          ? 'x="500" y="850" width="1550" height="1470" rx="80"'
+          : 'cx="1900" cy="1700" rx="1200" ry="980"';
+
+      draftCurve(
+        '<' +
+          tag +
+          ' ' +
+          geometry +
+          ' id="shape" transform="rotate(-10 1600 1800)" fill="none" stroke="#333" data-object-name="Outline"/>',
+      );
+      cy.contains('#text-curve-panel label', 'Paths').click();
+      cy.get('#curve-start').type('{selectall}95.5{enter}');
+      cy.get('#text-curve-preview circle').should('exist');
+      cy.contains('#text-curve-panel button', 'Cancel').click();
+      cy.get(tag + '#shape').should('exist');
+      cy.get('#curve-text').click();
+      cy.contains('#text-curve-panel label', 'Paths').click();
+      cy.get('#curve-start').type('{selectall}95.5{enter}');
+      cy.get('#text-curve-preview text').then(({ 0: draft }) => {
+        const box = bounds(draft);
+
+        cy.contains('#text-curve-panel button', 'Apply').click();
+        cy.get('path#shape').should('have.attr', 'data-object-name', 'Outline');
+        cy.get(guide).should('have.attr', 'data-text-guide', 'shape');
+        cy.get(label).should(({ 0: text }) => {
+          sameBox(bounds(text), box);
+          const svgText = text as unknown as SVGTextElement;
+
+          for (let i = 0; i < svgText.getNumberOfChars(); i++)
+            expect(svgText.getExtentOfChar(i).width).to.be.greaterThan(0);
+        });
+        cy.get('[title^="Undo ("]').click();
+        cy.get(tag + '#shape').should('exist');
+        cy.get(label + ' tspan').should('have.text', 'Welcome');
+        cy.get('[title^="Redo ("]').click();
+        cy.get(label).should(({ 0: text }) => sameBox(bounds(text), box));
+      });
+    });
+  }
+
+  for (const direction of ['Up', 'Down']) {
+    it('retains a full ' + direction + ' circle when revealing its scaled guide', () => {
+      draftCurve();
+      cy.contains('#text-curve-panel button', direction).click();
+      cy.get('#curve-full-circle').click();
+      cy.contains('#text-curve-panel button', 'Apply').click();
+      drag('#selectorGrip_resize_se', 48, 37);
+      cy.get(label).then(({ 0: text }) => {
+        const before = bounds(text);
+        const group = text.parentElement as unknown as SVGGElement;
+        const path = group.querySelector('path')!;
+        const length = path.getTotalLength();
+        const pts = [0, 0.25, 0.5, 0.75, 1].map((t) =>
+          path.getPointAtLength(t * length).matrixTransform(group.getScreenCTM()!),
+        );
+
+        expect(pts[0].x).to.be.closeTo(pts[4].x, 0.05);
+        expect(pts[0].y).to.be.closeTo(pts[4].y, 0.05);
+        expect(Math.abs(pts[2].y - pts[0].y)).to.be.greaterThan(10);
+        cy.get('#edit_path').click();
+        cy.get('g[data-text-guide-layer] path').should(({ 0: exposed }) => {
+          const stroke = exposed as unknown as SVGPathElement;
+
+          expect(stroke.hasAttribute('transform')).to.equal(false);
+          pts.forEach(({ x, y }, i) => {
+            const actual = stroke
+              .getPointAtLength((stroke.getTotalLength() * i) / 4)
+              .matrixTransform(stroke.getScreenCTM()!);
+
+            expect(actual.x).to.be.closeTo(x, 1);
+            expect(actual.y).to.be.closeTo(y, 1);
+          });
+        });
+        cy.get(label).should(({ 0: after }) => sameBox(bounds(after), before));
+      });
+    });
+  }
+
   for (const transformed of [false, true]) {
     it('tracks nodes while editing a ' + (transformed ? 'transformed' : 'plain') + ' inline guide', () => {
       startEditor();
