@@ -12,6 +12,7 @@ import { getPresetDisplayName, resolvePresetValues } from '@core/helpers/api/mat
 import {
   applyPreset,
   clampLayerConfigLimits,
+  CUSTOM_PRESET_CONSTANT,
   forcedKeys,
   getConfigKeys,
   getData,
@@ -237,6 +238,10 @@ export const switchPresetDpiGroup = (
  * New-mode replacement for postPresetChange: re-resolves every layer's material ref
  * after workarea/watt/module changes, re-applies merged values, and degrades
  * unresolvable refs to Manual while keeping the layer's raw parameters.
+ *
+ * A layer whose parameters were edited by hand (the ConfigPanel blocks mark it with
+ * configName = CUSTOM_PRESET_CONSTANT) keeps them and becomes Manual, as in legacy mode:
+ * values tuned for the previous machine must not read as this material's preset.
  */
 export const postMaterialPresetChange = (): void => {
   const presetModel = getPresetModel(useDocumentStore.getState().workarea);
@@ -246,7 +251,8 @@ export const postMaterialPresetChange = (): void => {
 
     if (!layerElement) return;
 
-    const ref = resolveLayerMaterialRef(layerElement);
+    const isHandEdited = getData(layerElement, 'configName') === CUSTOM_PRESET_CONSTANT;
+    const ref = isHandEdited ? null : resolveLayerMaterialRef(layerElement);
 
     if (ref) {
       const module = (getData(layerElement, 'module') as LayerModuleType) ?? LayerModule.LASER_UNIVERSAL;

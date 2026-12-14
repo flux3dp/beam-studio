@@ -12,6 +12,7 @@ const mockWriteDataLayer = jest.fn((layer: FakeLayer, key: string, value: unknow
 jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   applyPreset: (...args: unknown[]) => mockApplyPreset(...args),
   clampLayerConfigLimits: (...args: unknown[]) => mockClamp(...args),
+  CUSTOM_PRESET_CONSTANT: ' ',
   forcedKeys: ['speed', 'power', 'repeat'],
   getConfigKeys: () => ['speed', 'power', 'repeat', 'zStep'],
   getData: (layer: FakeLayer, key: string) => layer?.attrs?.[key],
@@ -239,6 +240,28 @@ describe('material-apply', () => {
       expect(mockApplyPreset.mock.calls[0][2]).toMatchObject({ applyName: false });
       expect(target.attrs.presetId).toBe('wood_3mm_cutting');
       expect(target.attrs.materialId).toBe('wood');
+      expect(mockClamp).toHaveBeenCalledWith(target);
+    });
+
+    test('keeps hand-edited parameters and turns the layer Manual', () => {
+      const target = layer({
+        configName: ' ', // CUSTOM_PRESET_CONSTANT, written by the ConfigPanel blocks on a manual edit
+        materialId: 'wood',
+        module: LayerModule.LASER_UNIVERSAL,
+        power: 33,
+        presetId: 'wood_3mm_cutting',
+      });
+
+      mockGetAllLayers.mockReturnValue([{ getGroup: () => target }]);
+      postMaterialPresetChange();
+
+      expect(mockApplyPreset).not.toHaveBeenCalled();
+      expect(target.attrs).toMatchObject({
+        configName: undefined,
+        materialId: undefined,
+        power: 33,
+        presetId: undefined,
+      });
       expect(mockClamp).toHaveBeenCalledWith(target);
     });
 
