@@ -220,7 +220,16 @@ describe('materialStore actions', () => {
       .addPreset('m1', { id: 'p1', name: 'Cut', origin: 'user', settings: {}, variantId: 'm1-3mm' });
     useMaterialStore.getState().toggleFavorite('m1');
     useMaterialStore.getState().pushRecent('m1', 'p1');
+
+    // As in the app: every storage write runs the store's resync subscriber
+    const { setStorage } = storageStore;
+    const spy = jest.spyOn(storageStore, 'setStorage').mockImplementation((key, value) => {
+      setStorage(key, value);
+      storageListeners.forEach((listener) => listener());
+    });
+
     useMaterialStore.getState().deleteMaterial('m1');
+    spy.mockRestore();
 
     const state = useMaterialStore.getState();
 
