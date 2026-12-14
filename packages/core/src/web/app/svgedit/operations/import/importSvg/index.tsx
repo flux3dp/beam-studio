@@ -23,6 +23,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type { ILang } from '@core/interfaces/ILang';
 import type { ImportType } from '@core/interfaces/ImportSvg';
 
+import { prepareAffinityLayers } from '../vectorImport/affinityLayers';
 import { captureImportDestination } from '../vectorImport/destination';
 import { prepareLayerTransforms } from '../vectorImport/layerTransforms';
 import { prepareSvg } from '../vectorImport/prepareSvg';
@@ -184,13 +185,19 @@ export async function performSvgPreChecks(
       }
     }
 
-    // All checks passed, or user agreed to continue through the combined warning
+    // Only the by-layer upload uses the mutable DOM. Other modes keep the original normalization.
+    const source = detectSvgSource(doc);
+    const affinity = (!source || source === 'affinity') && prepareAffinityLayers(doc, source === 'affinity');
+    const byLayer =
+      prepareLayerTransforms(doc) ??
+      (affinity ? new XMLSerializer().serializeToString(doc.documentElement) : undefined);
+
     return {
-      byLayer: prepareLayerTransforms(doc),
+      byLayer,
       elementCount,
       normalized,
       proceed: true,
-      source: detectSvgSource(doc),
+      source,
       totalPathDCommands,
     };
   } catch (error) {
