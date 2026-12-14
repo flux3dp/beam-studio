@@ -4446,6 +4446,17 @@ export interface ILang {
       empty: string;
       save_copy: string;
     };
+    services: {
+      interrupted: string;
+      missing: string;
+      permission: string;
+      repeated: string;
+      restored: string;
+      starting: string;
+      startup: string;
+      unconfirmed: string;
+      unknown: string;
+    };
   };
   tab_panel: {
     apply: string;

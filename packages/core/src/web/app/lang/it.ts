@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Questo file di progetto è vuoto (0 byte).',
       save_copy: 'Cerca una versione precedente nella cartella del salvataggio automatico. Se ne trovi una, aprila e usa «Salva con nome» per salvarne una copia con un nuovo nome.',
     },
+    services: {
+      interrupted: 'Connessione a %s interrotta. Riconnessione in corso…',
+      missing: 'File necessario non trovato. Salva il lavoro e reinstalla Beam Studio.',
+      permission: 'Accesso negato. Chiedi all’amministratore di verificare i permessi di esecuzione.',
+      repeated: 'Il servizio si arresta ripetutamente. Salva il lavoro e riavvia Beam Studio. Se il problema persiste, contatta l’assistenza.',
+      restored: 'Connessione a %s ripristinata. Verifica lo stato del lavoro sulla macchina prima di inviarlo di nuovo.',
+      starting: 'Connessione a %s in corso. Attendere.',
+      startup: 'Impossibile connettersi a %s all’avvio.',
+      unconfirmed: 'La connessione a Promark non è ancora confermata.',
+      unknown: 'Se il problema persiste, salva il lavoro e riavvia Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Applica linguette',

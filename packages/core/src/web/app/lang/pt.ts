@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Este arquivo de projeto está vazio (0 bytes).',
       save_copy: 'Procure uma versão anterior na pasta de salvamento automático. Se encontrar uma, abra-a e use “Salvar como” para salvar uma cópia com um novo nome.',
     },
+    services: {
+      interrupted: 'Conexão com %s interrompida. Reconectando…',
+      missing: 'Um arquivo necessário não foi encontrado. Salve seu trabalho e reinstale o Beam Studio.',
+      permission: 'Acesso negado. Peça ao administrador para verificar as permissões de execução.',
+      repeated: 'O serviço para repetidamente. Salve seu trabalho e reinicie o Beam Studio. Se o problema persistir, entre em contato com o suporte.',
+      restored: 'Conexão com %s restabelecida. Verifique o estado do trabalho na máquina antes de enviá-lo novamente.',
+      starting: 'Conectando a %s. Aguarde.',
+      startup: 'Não foi possível conectar a %s na inicialização.',
+      unconfirmed: 'A conexão com a Promark ainda não foi confirmada.',
+      unknown: 'Se o problema persistir, salve seu trabalho e reinicie o Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Aplicar abas',

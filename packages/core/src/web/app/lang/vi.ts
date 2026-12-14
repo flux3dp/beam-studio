@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Tệp dự án này trống (0 byte).',
       save_copy: 'Hãy tìm phiên bản trước trong thư mục Tự động lưu. Nếu tìm thấy, hãy mở phiên bản đó và chọn “Lưu dưới dạng” để lưu bản sao với tên mới.',
     },
+    services: {
+      interrupted: 'Mất kết nối với %s. Đang kết nối lại…',
+      missing: 'Không tìm thấy tệp cần thiết. Hãy lưu công việc và cài đặt lại Beam Studio.',
+      permission: 'Quyền truy cập bị từ chối. Hãy nhờ quản trị viên kiểm tra quyền chạy dịch vụ.',
+      repeated: 'Dịch vụ liên tục dừng. Hãy lưu công việc và khởi động lại Beam Studio. Nếu sự cố vẫn tiếp diễn, hãy liên hệ bộ phận hỗ trợ.',
+      restored: 'Đã kết nối lại với %s. Kiểm tra trạng thái công việc trên máy trước khi gửi lại.',
+      starting: 'Đang kết nối với %s. Vui lòng chờ.',
+      startup: 'Không thể kết nối với %s khi khởi động.',
+      unconfirmed: 'Chưa xác nhận kết nối với Promark.',
+      unknown: 'Nếu sự cố vẫn tiếp diễn, hãy lưu công việc và khởi động lại Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Áp dụng tab',

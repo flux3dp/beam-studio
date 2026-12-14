@@ -37,6 +37,7 @@ import {
 } from '@core/helpers/maintenance/runTracker';
 import MonitorStatus from '@core/helpers/monitor-status';
 import OutputError from '@core/helpers/output-error';
+import { promarkReconnectNotice, serviceNotice } from '@core/helpers/serviceNotice';
 import type { VariableTextElemHandler } from '@core/helpers/variableText';
 import { withVariableTextOnly } from '@core/helpers/variableText';
 import VersionChecker from '@core/helpers/version-checker';
@@ -430,7 +431,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       // Swiftray disconnected
       Progress.openNonstopProgress({
         id,
-        message: i18n.lang.message.swiftray_disconnected,
+        message: serviceNotice('Swiftray', 'interrupted'),
         onCancel: onClose,
       });
       this.setState((prev) => ({
@@ -441,7 +442,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       Alert.popUp({
         buttonType: AlertConstants.CONFIRM_CANCEL,
         id,
-        message: i18n.lang.message.swiftray_reconnected,
+        message: serviceNotice('Swiftray', 'restored'),
         onCancel: onClose,
         onConfirm: () => {},
       });
@@ -452,7 +453,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         buttonType: AlertConstants.CUSTOM,
         callbacks: [onClose],
         id,
-        message: i18n.lang.message.swiftray_reconnected,
+        message: promarkReconnectNotice(),
       });
     }
   }

@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'File proyek ini kosong (0 byte).',
       save_copy: 'Cari versi sebelumnya di folder Simpan Otomatis. Jika ada, buka versi tersebut lalu pilih «Simpan Sebagai» untuk menyimpan salinan dengan nama baru.',
     },
+    services: {
+      interrupted: 'Koneksi ke %s terputus. Menghubungkan kembali…',
+      missing: 'File yang diperlukan tidak ditemukan. Simpan pekerjaan Anda dan instal ulang Beam Studio.',
+      permission: 'Akses ditolak. Minta administrator memeriksa izin untuk menjalankan layanan.',
+      repeated: 'Layanan terus berhenti. Simpan pekerjaan Anda dan mulai ulang Beam Studio. Jika masalah berlanjut, hubungi dukungan.',
+      restored: 'Terhubung kembali ke %s. Periksa status pekerjaan di mesin sebelum mengirimnya lagi.',
+      starting: 'Sedang menghubungkan ke %s. Harap tunggu.',
+      startup: 'Tidak dapat terhubung ke %s saat aplikasi dimulai.',
+      unconfirmed: 'Koneksi ke Promark belum dikonfirmasi.',
+      unknown: 'Jika masalah berlanjut, simpan pekerjaan Anda dan mulai ulang Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Terapkan Tab',

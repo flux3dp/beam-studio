@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Soubor projektu je prázdný (0 bajtů).',
       save_copy: 'Ve složce automatického ukládání vyhledejte starší verzi. Pokud ji najdete, otevřete ji a pomocí příkazu „Uložit jako“ uložte kopii pod novým názvem.',
     },
+    services: {
+      interrupted: 'Spojení se službou %s bylo přerušeno. Obnovuje se…',
+      missing: 'Chybí požadovaný soubor. Uložte práci a přeinstalujte Beam Studio.',
+      permission: 'Přístup byl odepřen. Požádejte správce o kontrolu oprávnění ke spuštění.',
+      repeated: 'Služba se opakovaně zastavuje. Uložte práci a restartujte Beam Studio. Pokud problém přetrvává, kontaktujte podporu.',
+      restored: 'Spojení se službou %s bylo obnoveno. Před opětovným odesláním zkontrolujte stav úlohy na zařízení.',
+      starting: 'Probíhá připojování ke službě %s. Vyčkejte.',
+      startup: 'Při spuštění se nepodařilo připojit ke službě %s.',
+      unconfirmed: 'Připojení k zařízení Promark zatím nebylo potvrzeno.',
+      unknown: 'Pokud problém přetrvává, uložte práci a restartujte Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Použít záložky',

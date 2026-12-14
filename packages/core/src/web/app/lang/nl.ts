@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Dit projectbestand is leeg (0 bytes).',
       save_copy: 'Kijk in de map voor automatisch opslaan of er een eerdere versie is. Zo ja, open die versie en kies ‘Opslaan als’ om een kopie onder een nieuwe naam op te slaan.',
     },
+    services: {
+      interrupted: 'Verbinding met %s verbroken. Opnieuw verbinden…',
+      missing: 'Een vereist bestand is niet gevonden. Sla uw werk op en installeer Beam Studio opnieuw.',
+      permission: 'Toegang geweigerd. Vraag uw beheerder de uitvoeringsrechten te controleren.',
+      repeated: 'De service stopt herhaaldelijk. Sla uw werk op en start Beam Studio opnieuw. Neem contact op met de ondersteuning als het probleem aanhoudt.',
+      restored: 'Verbinding met %s hersteld. Controleer de taakstatus op de machine voordat u de taak opnieuw verzendt.',
+      starting: 'Bezig met verbinden met %s. Even geduld.',
+      startup: 'Kan bij het opstarten geen verbinding maken met %s.',
+      unconfirmed: 'De verbinding met Promark is nog niet bevestigd.',
+      unknown: 'Als het probleem aanhoudt, slaat u uw werk op en start u Beam Studio opnieuw.',
+    },
   },
   tab_panel: {
     apply: 'Tabs toepassen',

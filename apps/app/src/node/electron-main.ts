@@ -26,6 +26,7 @@ import { BackendEvents, MenuEvents, MiscEvents, SvgEvents } from '@core/app/cons
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import { getNativeBackgroundColor, initNativeAppearanceFromStore, registerAppearanceEvents } from './appearance';
+import type { GhostStop } from './backend-manager';
 import BackendManager from './backend-manager';
 import bootstrap from './bootstrap';
 import { getDeepLinkUrl, handleDeepLinkUrl } from './deep-link-helper';
@@ -52,7 +53,7 @@ let DEBUG = false;
 const fileOpens = createPendingFileOpens((filePath) => tabManager?.sendToFocusedView(MiscEvents.OpenFile, filePath));
 
 const globalData: {
-  backend: { alive: boolean; failedToStart?: boolean; logFile?: string; port?: number };
+  backend: Partial<GhostStop> & { alive: boolean; logFile?: string; port?: number };
   devices: { [key: string]: IDeviceInfo };
 } = { backend: { alive: false }, devices: {} };
 let logger: { write: (data: string) => void };
@@ -126,13 +127,15 @@ if (process.platform === 'linux') {
 function onGhostUp(data: { port: number }) {
   globalData.backend.alive = true;
   globalData.backend.failedToStart = false;
+  globalData.backend.reason = undefined;
   globalData.backend.port = data.port;
   tabManager?.sendToAllViews(BackendEvents.BackendUp, globalData.backend);
 }
 
-function onGhostDown(info?: { failedToStart: boolean }) {
+function onGhostDown(info: GhostStop) {
   globalData.backend.alive = false;
-  globalData.backend.failedToStart = Boolean(info?.failedToStart);
+  globalData.backend.failedToStart = info.failedToStart;
+  globalData.backend.reason = info.reason;
   globalData.backend.port = undefined;
   // The renderer waits silently for a port, since a first launch can be slow. Tell it when the
   // backend exited without ever coming up, so waiting longer is pointless.

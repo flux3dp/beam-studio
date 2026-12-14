@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Tämä projektitiedosto on tyhjä (0 tavua).',
       save_copy: 'Etsi aiempaa versiota automaattisen tallennuksen kansiosta. Jos löydät sellaisen, avaa se ja tallenna kopio uudella nimellä valitsemalla ”Tallenna nimellä”.',
     },
+    services: {
+      interrupted: 'Yhteys palveluun %s katkesi. Yhdistetään uudelleen…',
+      missing: 'Tarvittavaa tiedostoa ei löytynyt. Tallenna työsi ja asenna Beam Studio uudelleen.',
+      permission: 'Käyttö estetty. Pyydä järjestelmänvalvojaa tarkistamaan suoritusoikeudet.',
+      repeated: 'Palvelu pysähtyy toistuvasti. Tallenna työsi ja käynnistä Beam Studio uudelleen. Jos ongelma jatkuu, ota yhteyttä tukeen.',
+      restored: 'Yhteys palveluun %s palautui. Tarkista työn tila laitteesta ennen kuin lähetät sen uudelleen.',
+      starting: 'Yhdistetään palveluun %s. Odota hetki.',
+      startup: 'Yhteyden muodostaminen palveluun %s epäonnistui käynnistyksen aikana.',
+      unconfirmed: 'Yhteyttä Promarkiin ei ole vielä vahvistettu.',
+      unknown: 'Jos ongelma jatkuu, tallenna työsi ja käynnistä Beam Studio uudelleen.',
+    },
   },
   tab_panel: {
     apply: 'Käytä välilehtiä',

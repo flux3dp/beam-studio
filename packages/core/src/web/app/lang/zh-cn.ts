@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: '这个项目文件是空的（0 字节）。',
       save_copy: '请在自动保存文件夹中查找较早的版本。如果找到，请打开该版本，再选择“另存为”，用新文件名保存副本。',
     },
+    services: {
+      interrupted: '与 %s 的连接已中断，正在重新连接。',
+      missing: '找不到必要文件。请保存工作文件，然后重新安装 Beam Studio。',
+      permission: '访问被拒绝。请联系管理员检查运行权限。',
+      repeated: '服务反复停止。请保存工作文件，然后重启 Beam Studio。如果问题仍然存在，请联系客服。',
+      restored: '已重新连接 %s。再次发送前，请先在机器上确认任务状态。',
+      starting: '正在连接 %s，请稍候。',
+      startup: '启动时无法连接 %s。',
+      unconfirmed: '尚未确认是否已重新连接 Promark。',
+      unknown: '如果问题仍然存在，请保存工作文件，然后重启 Beam Studio。',
+    },
   },
   tab_panel: {
     apply: '应用桥接',

@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Den här projektfilen är tom (0 byte).',
       save_copy: 'Leta efter en tidigare version i mappen för automatisk sparning. Om du hittar en öppnar du den och väljer ”Spara som” för att spara en kopia med ett nytt namn.',
     },
+    services: {
+      interrupted: 'Anslutningen till %s bröts. Ansluter igen…',
+      missing: 'En nödvändig fil hittades inte. Spara ditt arbete och installera om Beam Studio.',
+      permission: 'Åtkomst nekad. Be administratören kontrollera behörigheten att starta tjänsten.',
+      repeated: 'Tjänsten stannar upprepade gånger. Spara ditt arbete och starta om Beam Studio. Kontakta supporten om problemet kvarstår.',
+      restored: 'Anslutningen till %s har återställts. Kontrollera jobbets status på maskinen innan du skickar det igen.',
+      starting: 'Ansluter till %s. Vänta lite.',
+      startup: 'Det gick inte att ansluta till %s vid start.',
+      unconfirmed: 'Anslutningen till Promark har ännu inte bekräftats.',
+      unknown: 'Om problemet kvarstår, spara ditt arbete och starta om Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Tillämpa flikar',

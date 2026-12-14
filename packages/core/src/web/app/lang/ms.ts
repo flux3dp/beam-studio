@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Fail projek ini kosong (0 bait).',
       save_copy: 'Cari versi terdahulu dalam folder Simpan Automatik. Jika ada, buka versi itu dan pilih “Simpan Sebagai” untuk menyimpan salinan dengan nama baharu.',
     },
+    services: {
+      interrupted: 'Sambungan ke %s terputus. Sedang menyambung semula…',
+      missing: 'Fail yang diperlukan tidak ditemui. Simpan kerja anda dan pasang semula Beam Studio.',
+      permission: 'Akses ditolak. Minta pentadbir menyemak kebenaran untuk menjalankan perkhidmatan.',
+      repeated: 'Perkhidmatan berulang kali terhenti. Simpan kerja anda dan mulakan semula Beam Studio. Jika masalah berterusan, hubungi sokongan.',
+      restored: 'Sambungan ke %s dipulihkan. Semak status tugas pada mesin sebelum menghantarnya semula.',
+      starting: 'Sedang menyambung ke %s. Sila tunggu.',
+      startup: 'Tidak dapat menyambung ke %s semasa permulaan.',
+      unconfirmed: 'Sambungan ke Promark masih belum disahkan.',
+      unknown: 'Jika masalah berterusan, simpan kerja anda dan mulakan semula Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Guna Tab',

@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Ce fichier de projet est vide (0 octet).',
       save_copy: 'Recherchez une version antérieure dans le dossier de sauvegarde automatique. Si vous en trouvez une, ouvrez-la et utilisez « Enregistrer sous » pour en conserver une copie sous un autre nom.',
     },
+    services: {
+      interrupted: 'Connexion à %s interrompue. Reconnexion en cours…',
+      missing: 'Un fichier nécessaire est introuvable. Enregistrez votre travail et réinstallez Beam Studio.',
+      permission: 'Accès refusé. Demandez à votre administrateur de vérifier les droits d’exécution.',
+      repeated: 'Le service s’arrête à plusieurs reprises. Enregistrez votre travail et redémarrez Beam Studio. Si le problème persiste, contactez l’assistance.',
+      restored: 'Connexion à %s rétablie. Vérifiez l’état de la tâche sur la machine avant de la renvoyer.',
+      starting: 'Connexion à %s en cours. Veuillez patienter.',
+      startup: 'Impossible de se connecter à %s au démarrage.',
+      unconfirmed: 'La connexion à Promark reste à confirmer.',
+      unknown: 'Si le problème persiste, enregistrez votre travail et redémarrez Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Appliquer les onglets',

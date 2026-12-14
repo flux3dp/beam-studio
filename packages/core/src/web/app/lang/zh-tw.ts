@@ -4772,6 +4772,17 @@ const lang: ILang = {
       empty: '這個專案檔是空檔（0 位元組）。',
       save_copy: '請到自動儲存資料夾尋找較早的版本。若有找到，請開啟該版本，再用「另存新檔」以新檔名儲存副本。',
     },
+    services: {
+      interrupted: '與 %s 的連線中斷，正在重新連線。',
+      missing: '找不到必要檔案。請儲存工作檔案，再重新安裝 Beam Studio。',
+      permission: '存取遭拒。請洽管理員確認執行權限。',
+      repeated: '服務反覆停止。請儲存工作檔案，再重新啟動 Beam Studio。若問題持續發生，請聯絡客服。',
+      restored: '%s 已重新連線。再次送出前，請先在機器上確認工作狀態。',
+      starting: '正在連線到 %s，請稍候。',
+      startup: '啟動時無法連線到 %s。',
+      unconfirmed: '尚未確認是否已連回 Promark。',
+      unknown: '若問題持續發生，請儲存工作檔案，再重新啟動 Beam Studio。',
+    },
   },
   tab_panel: {
     apply: '套用橋接',

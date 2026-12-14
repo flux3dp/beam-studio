@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Ten plik projektu jest pusty (0 bajtów).',
       save_copy: 'Poszukaj wcześniejszej wersji w folderze automatycznego zapisywania. Jeśli ją znajdziesz, otwórz ją i wybierz „Zapisz jako”, aby zapisać kopię pod nową nazwą.',
     },
+    services: {
+      interrupted: 'Utracono połączenie z usługą %s. Trwa ponowne łączenie…',
+      missing: 'Nie znaleziono wymaganego pliku. Zapisz pracę i zainstaluj ponownie Beam Studio.',
+      permission: 'Odmowa dostępu. Poproś administratora o sprawdzenie uprawnień do uruchamiania.',
+      repeated: 'Usługa wielokrotnie się zatrzymuje. Zapisz pracę i uruchom ponownie Beam Studio. Jeśli problem się powtarza, skontaktuj się z pomocą techniczną.',
+      restored: 'Przywrócono połączenie z usługą %s. Przed ponownym wysłaniem zadania sprawdź jego stan na urządzeniu.',
+      starting: 'Trwa łączenie z usługą %s. Proszę czekać.',
+      startup: 'Nie udało się połączyć z usługą %s podczas uruchamiania.',
+      unconfirmed: 'Nie potwierdzono jeszcze połączenia z urządzeniem Promark.',
+      unknown: 'Jeśli problem się powtarza, zapisz pracę i uruchom ponownie Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Zastosuj zakładki',

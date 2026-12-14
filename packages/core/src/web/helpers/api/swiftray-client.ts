@@ -7,6 +7,7 @@ import constant, { promarkModels } from '@core/app/actions/beambox/constant';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import alertConstants from '@core/app/constants/alert-constants';
+import type { ServiceFailure } from '@core/app/constants/ipcEvents';
 import { BackendEvents } from '@core/app/constants/ipcEvents';
 import { SWIFTRAY_PORT } from '@core/app/constants/swiftray-constants';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
@@ -20,6 +21,7 @@ import isDev from '@core/helpers/is-dev';
 import isWeb from '@core/helpers/is-web';
 import { booleanConfig, getDefaultConfig } from '@core/helpers/layer/layer-config-helper';
 import Logger from '@core/helpers/logger';
+import { promarkReconnectNotice, serviceNotice } from '@core/helpers/serviceNotice';
 import type { RequirementKey } from '@core/helpers/version-checker';
 import versionChecker from '@core/helpers/version-checker';
 import communicator from '@core/implementations/communicator';
@@ -117,6 +119,8 @@ class SwiftrayClient extends EventEmitter {
 
   private status: TStatus = 'init';
 
+  private failure?: ServiceFailure;
+
   private lastPromark: IDeviceInfo | null = null;
 
   /** rejecters of the action() calls still waiting for a 'callback', so a close can fail them */
@@ -168,24 +172,59 @@ class SwiftrayClient extends EventEmitter {
     this.socket.onmessage = this.handleMessage.bind(this);
   }
 
+  private get isManagedLocal(): boolean {
+    return !isWeb() && getOS() !== 'Linux' && this.url === `ws://localhost:${SWIFTRAY_PORT}`;
+  }
+
+  private showUnavailable() {
+    const waiting = this.status === 'init' && !this.failure;
+    const phase = this.status === 'init' ? (waiting ? 'starting' : 'startup') : 'interrupted';
+
+    MessageCaller.openMessage({
+      content: serviceNotice('Swiftray', phase, this.failure),
+      duration: waiting ? 3 : 0,
+      key: 'swiftray-error-hint',
+      level: waiting ? MessageLevel.INFO : MessageLevel.ERROR,
+      onClick: () => MessageCaller.closeMessage('swiftray-error-hint'),
+    });
+  }
+
+  private async checkStartupFailure() {
+    // Give the UI time to mount. An early socket refusal is normal during the daemon's first launch.
+    if (!this.isManagedLocal || this.retryCount === 0) return;
+
+    const socket = this.socket;
+
+    try {
+      const failure: ServiceFailure | undefined = await communicator.invoke(BackendEvents.GetSwiftrayFailure);
+
+      if (this.socket !== socket || this.readyState === WebSocket.OPEN || !failure || this.failure === failure) return;
+
+      this.failure = failure;
+      this.showUnavailable();
+    } catch {
+      // IPC unavailable. The socket alone cannot diagnose a startup failure.
+    }
+  }
+
   private async updateStatus(newStatus: TStatus): Promise<void> {
     if (newStatus === 'disconnected') {
       if (this.status !== 'connected') {
+        // The socket opened but dropped again while Promark selection was still pending.
+        if (this.status === 'disconnected' && this.retryCount === 0) this.showUnavailable();
+
         return;
       }
 
-      MessageCaller.openMessage({
-        content: i18n.lang.message.swiftray_disconnected,
-        key: 'swiftray-error-hint',
-        level: MessageLevel.ERROR,
-      });
+      this.showUnavailable();
       this.emit('disconnected');
 
       const device = TopBarController.getSelectedDevice();
 
-      this.lastPromark = promarkModels.has(device?.model) ? device : null;
+      this.lastPromark = device && promarkModels.has(device.model) ? device : null;
     } else if (newStatus === 'connected' && this.status === 'disconnected') {
-      // Reconnect to Promark
+      // Reconnect to Promark. A later disconnect invalidates this attempt.
+      const socket = this.socket;
       let device = TopBarController.getSelectedDevice();
       let retry = 8;
       let reconnect = false;
@@ -196,17 +235,23 @@ class SwiftrayClient extends EventEmitter {
         retry -= 1;
       }
 
-      if (promarkModels.has(device?.model)) {
-        const resp = await deviceMaster.select(device);
+      if (this.socket !== socket || this.readyState !== WebSocket.OPEN) return;
+
+      if (device && promarkModels.has(device.model)) {
+        const resp = await deviceMaster.select(device).catch(() => ({ success: false }));
+
+        if (this.socket !== socket || this.readyState !== WebSocket.OPEN) return;
 
         reconnect = resp.success;
         console.log('Reconnect to Promark', reconnect);
       }
 
+      const unconfirmed = !reconnect && (this.lastPromark || (device && promarkModels.has(device.model)));
+
       MessageCaller.openMessage({
-        content: i18n.lang.message.swiftray_reconnected,
+        content: unconfirmed ? promarkReconnectNotice() : serviceNotice('Swiftray', 'restored'),
         key: 'swiftray-error-hint',
-        level: MessageLevel.SUCCESS,
+        level: unconfirmed ? MessageLevel.WARNING : MessageLevel.SUCCESS,
       });
       this.emit('reconnected', reconnect);
     }
@@ -216,6 +261,11 @@ class SwiftrayClient extends EventEmitter {
 
   private async handleOpen() {
     console.log('Connected to Swiftray server 🎉');
+    this.failure = undefined;
+    MessageCaller.closeMessage('swiftray-error-hint');
+
+    if (this.isManagedLocal) communicator.send(BackendEvents.SwiftrayReady);
+
     this.updateStatus('connected');
     this.retryCount = 0;
 
@@ -232,6 +282,7 @@ class SwiftrayClient extends EventEmitter {
     this.pending.forEach((reject) => reject(new Error('Swiftray disconnected')));
     this.pending.clear();
     this.updateStatus('disconnected');
+    void this.checkStartupFailure();
     this.retry();
   }
 
@@ -290,11 +341,7 @@ class SwiftrayClient extends EventEmitter {
         if (timeout) timer = setTimeout(() => reject(new Error(`Swiftray ${action} timeout`)), timeout);
 
         if (this.readyState !== WebSocket.OPEN && action !== 'list') {
-          MessageCaller.openMessage({
-            content: i18n.lang.message.swiftray_disconnected,
-            key: 'swiftray-error-hint',
-            level: MessageLevel.ERROR,
-          });
+          this.showUnavailable();
         }
 
         const dataString = JSON.stringify({ data: payload, path, type: 'action' });

@@ -4718,6 +4718,17 @@ const lang: ILang = {
       empty: 'Este archivo de proyecto está vacío (0 bytes).',
       save_copy: 'Busca una versión anterior en la carpeta de guardado automático. Si encuentras una, ábrela y usa «Guardar como» para guardar una copia con otro nombre.',
     },
+    services: {
+      interrupted: 'Se perdió la conexión con %s. Reconectando…',
+      missing: 'No se encontró un archivo necesario. Guarde su trabajo y vuelva a instalar Beam Studio.',
+      permission: 'Acceso denegado. Pida al administrador que revise los permisos de ejecución.',
+      repeated: 'El servicio se detiene repetidamente. Guarde su trabajo y reinicie Beam Studio. Si el problema persiste, contacte con el soporte técnico.',
+      restored: 'Se restableció la conexión con %s. Compruebe el estado del trabajo en la máquina antes de volver a enviarlo.',
+      starting: 'Conectando con %s. Espere un momento.',
+      startup: 'No se pudo conectar con %s durante el inicio.',
+      unconfirmed: 'Aún no se ha confirmado la conexión con Promark.',
+      unknown: 'Si el problema persiste, guarde su trabajo y reinicie Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Aplicar pestañas',

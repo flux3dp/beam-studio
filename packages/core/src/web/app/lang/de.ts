@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Diese Projektdatei ist leer (0 Byte).',
       save_copy: 'Suchen Sie im Ordner für automatisches Speichern nach einer früheren Version. Falls Sie eine finden, öffnen Sie sie und speichern Sie über „Speichern als“ eine Kopie unter einem neuen Namen.',
     },
+    services: {
+      interrupted: 'Verbindung mit %s unterbrochen. Neuer Verbindungsversuch…',
+      missing: 'Eine erforderliche Datei wurde nicht gefunden. Speichern Sie Ihre Arbeit und installieren Sie Beam Studio neu.',
+      permission: 'Zugriff verweigert. Bitten Sie Ihre IT-Administration, die Ausführungsrechte zu prüfen.',
+      repeated: 'Der Dienst wird wiederholt beendet. Speichern Sie Ihre Arbeit und starten Sie Beam Studio neu. Wenden Sie sich an den Support, falls das Problem weiterhin auftritt.',
+      restored: 'Verbindung mit %s wiederhergestellt. Prüfen Sie vor dem erneuten Senden den Auftragsstatus an der Maschine.',
+      starting: 'Verbindung mit %s wird hergestellt. Bitte warten.',
+      startup: 'Beim Start konnte keine Verbindung mit %s hergestellt werden.',
+      unconfirmed: 'Die Verbindung zu Promark wurde noch nicht bestätigt.',
+      unknown: 'Falls das Problem weiterhin auftritt, speichern Sie Ihre Arbeit und starten Sie Beam Studio neu.',
+    },
   },
   tab_panel: {
     apply: 'Tabs anwenden',

@@ -4719,6 +4719,17 @@ const lang: ILang = {
       empty: 'Denne projektfil er tom (0 byte).',
       save_copy: 'Se efter en tidligere version i mappen til automatisk lagring. Hvis du finder en, skal du åbne den og bruge „Gem som“ til at gemme en kopi med et nyt navn.',
     },
+    services: {
+      interrupted: 'Forbindelsen til %s blev afbrudt. Opretter forbindelse igen…',
+      missing: 'En nødvendig fil blev ikke fundet. Gem dit arbejde, og geninstaller Beam Studio.',
+      permission: 'Adgang nægtet. Bed din administrator om at kontrollere tilladelserne til at starte tjenesten.',
+      repeated: 'Tjenesten stopper gentagne gange. Gem dit arbejde, og genstart Beam Studio. Kontakt support, hvis problemet fortsætter.',
+      restored: 'Forbindelsen til %s er genoprettet. Kontrollér jobbets status på maskinen, før du sender det igen.',
+      starting: 'Opretter forbindelse til %s. Vent venligst.',
+      startup: 'Kunne ikke oprette forbindelse til %s ved opstart.',
+      unconfirmed: 'Forbindelsen til Promark er endnu ikke bekræftet.',
+      unknown: 'Hvis problemet fortsætter, skal du gemme dit arbejde og genstarte Beam Studio.',
+    },
   },
   tab_panel: {
     apply: 'Anvend faner',

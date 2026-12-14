@@ -40,11 +40,15 @@ export const TabEvents = {
 } as const;
 
 // Backend status events
+export type ServiceFailure = 'missing' | 'permission' | 'repeated' | 'unknown';
+
 export const BackendEvents = {
   BackendUp: 'backend-up',
   CheckBackendStatus: 'check-backend-status',
   CheckSwiftray: 'check-swiftray',
+  GetSwiftrayFailure: 'get-swiftray-failure',
   NotifyBackendStatus: 'notify-backend-status',
+  SwiftrayReady: 'swiftray-ready',
 } as const;
 
 // Update manager events
