@@ -43,7 +43,7 @@ const showGhostHint = (content: string) => {
 export const updateGhostStatus = (alive: boolean, reason?: ServiceFailure): void => {
   ghostFailure = reason;
 
-  // A single exit after a successful connection merits a hint, not a #802 consent prompt.
+  // Reserve the consent prompt for persistent failures.
   if (!alive && wasConnected && !interrupted && !hasAlerted) {
     interrupted = true;
     showGhostHint(serviceNotice('FLUXGhost', 'interrupted'));
@@ -80,14 +80,15 @@ const popBackendErrorAlert = () => {
 
   interrupted = wasConnected;
 
+  const errorCode = '#802';
   const phase = interrupted ? 'interrupted' : 'startup';
   const message = serviceNotice('FLUXGhost', phase, ghostFailure ?? 'unknown');
 
   alertCaller.popById('backend-error');
   alertCaller.popUp(
     withErrorReportConsent(
-      { id: 'backend-error', message: `#802 ${message}`, type: alertConstants.SHOW_POPUP_ERROR },
-      { device: null, errorCode: '#802' },
+      { id: 'backend-error', message: `${errorCode} ${message}`, type: alertConstants.SHOW_POPUP_ERROR },
+      { device: null, errorCode },
     ),
   );
   showGhostHint(serviceNotice('FLUXGhost', phase));
