@@ -18,6 +18,8 @@ import {
   moduleBaseConfig,
   writeDataLayer,
 } from '@core/helpers/layer/layer-config-helper';
+import { isMaterialBrowserActive } from '@core/helpers/materials/isMaterialBrowserActive';
+import { refreshLayerMaterialPreset } from '@core/helpers/materials/material-apply';
 import presetHelper from '@core/helpers/presets/preset-helper';
 
 export const changeLayersModule = async (
@@ -88,6 +90,7 @@ export const changeLayersModule = async (
   const newPresetsList = presetHelper.getPresetsList(workarea, newValue);
   const batchCmd = new history.BatchCommand('Change layer module');
   const isBM2IR = workarea === 'fbm2' && newValue === LayerModule.LASER_1064;
+  const isBrowserActive = isMaterialBrowserActive();
 
   layers.forEach((layer) => {
     const configName = getData(layer, 'configName');
@@ -97,10 +100,14 @@ export const changeLayersModule = async (
 
     writeDataLayer(layer, 'module', newValue, { batchCmd });
 
+    // New mode: the layer's material ref decides, not the legacy list (it knows neither the
+    // browser-only presets nor the user's edits to a catalog preset)
+    const hasPreset = isBrowserActive ? refreshLayerMaterialPreset(layer, { batchCmd }) : Boolean(newPreset);
+
     if (newValue === LayerModule.UV_PRINT) writeDataLayer(layer, 'repeat', 0, { batchCmd });
     else if (repeat === 0) writeDataLayer(layer, 'repeat', 1, { batchCmd });
 
-    if (!newPreset) {
+    if (!hasPreset) {
       writeDataLayer(layer, 'configName', undefined, { batchCmd });
 
       if (isCurrentPrinting && !isChangingToPrinting) {
@@ -117,7 +124,7 @@ export const changeLayersModule = async (
 
         if (currentSpeed && currentSpeed > 150) writeDataLayer(layer, 'speed', 150, { batchCmd });
       }
-    } else if (newPreset !== oldPreset) {
+    } else if (!isBrowserActive && newPreset && newPreset !== oldPreset) {
       applyPreset(layer, newPreset, { batchCmd });
     }
 

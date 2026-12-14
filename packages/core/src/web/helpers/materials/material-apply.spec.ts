@@ -57,6 +57,7 @@ import {
   initMaterialApply,
   initMaterialBrowser,
   postMaterialPresetChange,
+  refreshLayerMaterialPreset,
   resetMaterialApplyInit,
   resolveLayerMaterialRef,
   stageMaterialPreset,
@@ -345,6 +346,19 @@ describe('material-apply', () => {
       expect(target.attrs.presetId).toBe('wood_engraving');
       expect(target.attrs.configName).toBe('wood_engraving');
       expect(target.attrs.materialId).toBe('wood');
+    });
+
+    test('refreshLayerMaterialPreset keeps its writes in the caller batch and reports the outcome', () => {
+      const batchCmd = {} as never;
+      const applied = layer({ module: LayerModule.LASER_UNIVERSAL, presetId: 'wood_3mm_cutting' });
+
+      expect(refreshLayerMaterialPreset(applied as never, { batchCmd })).toBe(true);
+      expect(mockApplyPreset.mock.calls[0][2]).toEqual({ applyName: false, batchCmd });
+
+      const printing = layer({ module: LayerModule.PRINTER, presetId: 'wood_3mm_cutting' });
+
+      expect(refreshLayerMaterialPreset(printing as never, { batchCmd })).toBe(false);
+      expect(mockWriteDataLayer).toHaveBeenCalledWith(printing, 'presetId', undefined, { batchCmd });
     });
 
     test('degrades refs with no settings for the current module', () => {

@@ -253,56 +253,54 @@ export const switchPresetDpiGroup = (
 };
 
 /**
- * New-mode replacement for postPresetChange: re-resolves every layer's material ref
- * after workarea/watt/module changes, re-applies merged values, and degrades
- * unresolvable refs to Manual while keeping the layer's raw parameters.
+ * Bring one layer's applied material preset in line with its machine and module, after
+ * either changed: apply the values of its per-DPI group member for the new context, or turn
+ * the layer Manual (raw parameters kept) when the preset has none there.
  *
  * A layer whose parameters were edited by hand (the ConfigPanel blocks mark it with
- * configName = CUSTOM_PRESET_CONSTANT) keeps them and becomes Manual, as in legacy mode:
- * values tuned for the previous machine must not read as this material's preset.
+ * configName = CUSTOM_PRESET_CONSTANT) keeps them and becomes Manual too, as in legacy mode:
+ * values tuned for the previous context must not read as this material's preset.
+ *
+ * @returns whether the layer still has a preset applied
  */
-export const postMaterialPresetChange = (): void => {
-  const presetModel = getPresetModel(useDocumentStore.getState().workarea);
+export const refreshLayerMaterialPreset = (layer: Element, opts: { batchCmd?: IBatchCommand } = {}): boolean => {
+  const isHandEdited = getData(layer, 'configName') === CUSTOM_PRESET_CONSTANT;
+  const ref = isHandEdited ? null : resolveLayerMaterialRef(layer);
+  const module = (getData(layer, 'module') as LayerModuleType) ?? LayerModule.LASER_UNIVERSAL;
+  const model = getPresetModel(useDocumentStore.getState().workarea);
+  // The member for the layer's DPI (wood_engraving_high scopes only to HEXA RF; fbb2 has just the base)
+  const member = ref && pickDpiGroupMember(ref, getData(layer, 'dpi'), model, module);
 
+  if (!member) {
+    for (const key of ['materialId', 'presetId', 'configName'] as const) {
+      if (getData(layer, key)) writeDataLayer(layer, key, undefined, opts);
+    }
+
+    return false;
+  }
+
+  // Unlike an explicit Apply, a context change respects the layer's current DPI: no dpi write
+  applyPreset(layer, toLegacyPreset(member.preset, member.values, module), { ...opts, applyName: false });
+
+  if (member.preset.id !== ref.preset.id) {
+    writeDataLayer(layer, 'configName', member.preset.legacyKey ?? getPresetDisplayName(member.preset), opts);
+  }
+
+  // Refs may have resolved through the configName fallback — persist them
+  writeDataLayer(layer, 'materialId', ref.material.id, opts);
+  writeDataLayer(layer, 'presetId', member.preset.id, opts);
+
+  return true;
+};
+
+/** New-mode replacement for postPresetChange: refreshes every layer after a workarea / watt change */
+export const postMaterialPresetChange = (): void => {
   layerManager.getAllLayers().forEach((layer) => {
     const layerElement = layer.getGroup();
 
     if (!layerElement) return;
 
-    const isHandEdited = getData(layerElement, 'configName') === CUSTOM_PRESET_CONSTANT;
-    const ref = isHandEdited ? null : resolveLayerMaterialRef(layerElement);
-
-    if (ref) {
-      const module = (getData(layerElement, 'module') as LayerModuleType) ?? LayerModule.LASER_UNIVERSAL;
-      // The member of the preset's per-DPI group for the layer's DPI on the new machine
-      // (wood_engraving_high scopes only to HEXA RF; fbb2 has just the base)
-      const { preset, values } = pickDpiGroupMember(ref, getData(layerElement, 'dpi'), presetModel, module) ?? {
-        preset: ref.preset,
-        values: null,
-      };
-
-      if (values && preset.id !== ref.preset.id) {
-        writeDataLayer(layerElement, 'configName', preset.legacyKey ?? getPresetDisplayName(preset));
-      }
-
-      if (values) {
-        // Unlike an explicit Apply, a context change respects the layer's current DPI: no dpi write
-        applyPreset(layerElement, toLegacyPreset(preset, values, module), { applyName: false });
-        // Refs may have resolved through the configName fallback — persist them
-        writeDataLayer(layerElement, 'materialId', ref.material.id);
-        writeDataLayer(layerElement, 'presetId', preset.id);
-      } else {
-        // No settings for this machine/module: degrade to Manual, keep raw params
-        writeDataLayer(layerElement, 'materialId', undefined);
-        writeDataLayer(layerElement, 'presetId', undefined);
-        writeDataLayer(layerElement, 'configName', undefined);
-      }
-    } else if (getData(layerElement, 'presetId') || getData(layerElement, 'configName')) {
-      writeDataLayer(layerElement, 'materialId', undefined);
-      writeDataLayer(layerElement, 'presetId', undefined);
-      writeDataLayer(layerElement, 'configName', undefined);
-    }
-
+    refreshLayerMaterialPreset(layerElement);
     clampLayerConfigLimits(layerElement);
   });
 };
