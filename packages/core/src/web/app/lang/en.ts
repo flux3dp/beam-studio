@@ -4776,6 +4776,11 @@ Machines > ‘Promark Name’ > Promark Settings`,
       received: 'Received a readable image',
       test: 'Check the camera connection',
     },
+    import_colors: {
+      description: 'When you import an SVG by color, new layers use these values. Existing layers with the same name keep their settings.',
+      empty: 'No colors configured yet. Choose Edit to set them up.',
+      pending: 'Choose Apply to save your changes.',
+    },
     multipoint: {
       next: 'Click to take another photo · Esc to finish',
       touch: 'Tap to take another photo · × to finish',

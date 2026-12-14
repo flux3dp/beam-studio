@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: 'Lesbares Bild empfangen',
       test: 'Kameraverbindung prüfen',
     },
+    import_colors: {
+      description: 'Beim Aufteilen einer SVG nach Farbe erhalten neue Ebenen diese Werte. Vorhandene Ebenen mit demselben Namen behalten ihre Einstellungen.',
+      empty: 'Noch keine Farben eingerichtet. Wähle „Bearbeiten“, um sie festzulegen.',
+      pending: 'Mit „Anwenden“ speicherst du die Änderungen.',
+    },
     multipoint: {
       next: 'Klicken für das nächste Foto · Esc zum Beenden',
       touch: 'Tippen für das nächste Foto · × zum Beenden',

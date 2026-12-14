@@ -6,6 +6,7 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
+import normalizeLayerColor from '@core/helpers/color/normalizeLayerColor';
 import rgbToHex from '@core/helpers/color/rgbToHex';
 import i18n from '@core/helpers/i18n';
 import { getData, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
@@ -104,8 +105,9 @@ export function selectImportLayer(
         // The dialog reads the saved rows. The legacy index can be absent or point to a different color.
         const rows = storage.get('layer-color-config')?.array;
         const config =
-          Array.isArray(rows) &&
-          rows.find((row) => typeof row?.color === 'string' && row.color.toUpperCase() === requestedLayerName);
+          Array.isArray(rows) && // Prefer the key that already worked if an old palette also contains a conflicting shorthand.
+          (rows.find((row) => typeof row?.color === 'string' && row.color.toUpperCase() === requestedLayerName) ??
+            rows.find((row) => normalizeLayerColor(row?.color) === requestedLayerName));
 
         if (config && [config.power, config.speed, config.repeat].every(Number.isFinite)) {
           writeDataLayer(newLayer, 'power', Math.max(Math.min(config.power, 100), 0));

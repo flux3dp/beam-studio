@@ -4450,6 +4450,11 @@ export interface ILang {
       received: string;
       test: string;
     };
+    import_colors: {
+      description: string;
+      empty: string;
+      pending: string;
+    };
     multipoint: {
       next: string;
       touch: string;

@@ -1,0 +1,61 @@
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.description {
+  margin: 8px 0 14px;
+  line-height: 1.6;
+}
+
+.empty {
+  padding: 16px;
+  border-radius: 6px;
+}
+
+.palette {
+  overflow: auto;
+  margin-bottom: 12px;
+
+  table {
+    width: 100%;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 8px;
+    font-weight: 400;
+    text-align: end;
+  }
+
+  th:first-child {
+    white-space: nowrap;
+    text-align: start;
+  }
+
+  thead th {
+    font-weight: 500;
+  }
+
+  @media (max-width: 600px) {
+    th,
+    td {
+      padding: 8px 4px;
+    }
+  }
+}
+
+.swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: 8px;
+  vertical-align: -2px;
+  border: 1px solid;
+  border-radius: 4px;
+}

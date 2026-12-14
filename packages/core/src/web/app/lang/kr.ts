@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: '읽을 수 있는 이미지를 받았습니다',
       test: '카메라 연결 확인',
     },
+    import_colors: {
+      description: '색상별로 SVG를 가져오면 새 레이어에 이 값이 적용됩니다. 이름이 같은 기존 레이어는 원래 설정을 유지합니다.',
+      empty: '설정된 색상이 없습니다. 편집을 눌러 설정하세요.',
+      pending: '적용을 눌러 변경 사항을 저장하세요.',
+    },
     multipoint: {
       next: '클릭하여 다음 사진 촬영 · Esc로 종료',
       touch: '탭하여 다음 사진 촬영 · ×로 종료',

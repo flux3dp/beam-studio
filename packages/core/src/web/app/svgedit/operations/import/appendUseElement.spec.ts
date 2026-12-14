@@ -96,32 +96,34 @@ describe('appendUseElement on a multi-canvas document', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it.each([undefined, { '#FF0000': 0 }, { '#FF0000': 9 }])(
-    'uses the matching saved color row when the legacy index is %j',
-    (dict) => {
-      setUp();
+  it.each([
+    ['#ff0000', undefined],
+    ['#ff0000', { '#FF0000': 0 }],
+    ['#ff0000', { '#FF0000': 9 }],
+    ['#f00', undefined],
+    ['rgb(255, 0, 0)', undefined],
+  ] as const)('uses the matching saved color %s when the legacy index is %j', (color, dict) => {
+    setUp();
 
-      const array = [
-        { color: '#0000FF', power: 7, repeat: 1, speed: 33 },
-        { color: '#ff0000', power: 0, repeat: 2, speed: 42 },
-      ];
-      const get = storage.get.bind(storage);
+    const array = [
+      { color: '#0000FF', power: 7, repeat: 1, speed: 33 },
+      ...(color === '#ff0000' ? [{ color: '#F00', power: 80, repeat: 7, speed: 12 }] : []),
+      { color, power: 0, repeat: 2, speed: 42 },
+    ];
+    const get = storage.get.bind(storage);
 
-      jest
-        .spyOn(storage, 'get')
-        .mockImplementation((key) => (key === 'layer-color-config' ? { array, dict } : get(key)));
-      selectImportLayer(new BatchCommand('Import'), 'rgb(100%, 0%, 0%)', {
-        targetModule: LayerModule.LASER_10W_DIODE,
-        type: 'color',
-      });
+    jest.spyOn(storage, 'get').mockImplementation((key) => (key === 'layer-color-config' ? { array, dict } : get(key)));
+    selectImportLayer(new BatchCommand('Import'), 'rgb(100%, 0%, 0%)', {
+      targetModule: LayerModule.LASER_10W_DIODE,
+      type: 'color',
+    });
 
-      const layer = layerManager.getLayerByDisplayName('#FF0000')!.getGroup();
+    const layer = layerManager.getLayerByDisplayName('#FF0000')!.getGroup();
 
-      expect(layer.getAttribute('data-strength')).toBe('0');
-      expect(layer.getAttribute('data-speed')).toBe('42');
-      expect(layer.getAttribute('data-repeat')).toBe('2');
-    },
-  );
+    expect(layer.getAttribute('data-strength')).toBe('0');
+    expect(layer.getAttribute('data-speed')).toBe('42');
+    expect(layer.getAttribute('data-repeat')).toBe('2');
+  });
 
   test('a later part named Layer 1 reuses the empty configured layer on Back', async () => {
     setUp();

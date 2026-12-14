@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: '已收到可读取的图像',
       test: '检查相机连接',
     },
+    import_colors: {
+      description: '按颜色导入 SVG 时，新建图层会套用对应参数。已有的同名图层保留原设置。',
+      empty: '尚未设置颜色参数。点击「编辑」开始设置。',
+      pending: '请点击「应用」保存更改。',
+    },
     multipoint: {
       next: '单击拍下一张 · 按 Esc 结束',
       touch: '轻点拍下一张 · 点按 × 结束',

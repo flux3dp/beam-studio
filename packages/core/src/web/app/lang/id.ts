@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: 'Gambar yang dapat dibaca telah diterima',
       test: 'Periksa koneksi kamera',
     },
+    import_colors: {
+      description: 'Saat mengimpor SVG berdasarkan warna, lapisan baru memakai nilai ini. Lapisan yang sudah ada dengan nama yang sama tetap memakai pengaturan sebelumnya.',
+      empty: 'Belum ada warna yang diatur. Pilih Edit untuk mengaturnya.',
+      pending: 'Pilih Terapkan untuk menyimpan perubahan.',
+    },
     multipoint: {
       next: 'Klik untuk mengambil foto lagi · Esc untuk selesai',
       touch: 'Ketuk untuk mengambil foto lagi · × untuk selesai',

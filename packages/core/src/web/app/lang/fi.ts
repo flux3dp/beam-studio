@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: 'Luettava kuva vastaanotettu',
       test: 'Tarkista kameran yhteys',
     },
+    import_colors: {
+      description: 'Kun tuot SVG-tiedoston väreittäin, uudet tasot saavat nämä arvot. Aiemmat samannimiset tasot säilyttävät asetuksensa.',
+      empty: 'Värejä ei ole vielä määritetty. Määritä ne valitsemalla Muokkaa.',
+      pending: 'Tallenna muutokset valitsemalla Käytä.',
+    },
     multipoint: {
       next: 'Ota seuraava kuva napsauttamalla · Lopeta painamalla Esc',
       touch: 'Ota seuraava kuva napauttamalla · Lopeta painamalla ×',

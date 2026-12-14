@@ -12,6 +12,7 @@ import {
   Engraving,
   Experimental,
   General,
+  ImportSettings,
   Module,
   Path,
   Privacy,
@@ -84,6 +85,7 @@ const SettingsContent = ({
       .with(SettingCategory.EDITOR, () => (
         <Editor subSectionTitleClass={styles['sub-section-title']} unitInputProps={unitInputProps} wrapped />
       ))
+      .with(SettingCategory.IMPORT, () => <ImportSettings />)
       .with(SettingCategory.ENGRAVING, () => <Engraving />)
       .with(SettingCategory.PATH, () => <Path unitInputProps={unitInputProps} />)
       .with(SettingCategory.MODULE, () => (

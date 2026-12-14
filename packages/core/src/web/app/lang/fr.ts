@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: 'Image lisible reçue',
       test: 'Vérifier la connexion de la caméra',
     },
+    import_colors: {
+      description: 'À l’import SVG par couleur, ces valeurs s’appliquent aux nouveaux calques. Les calques existants du même nom gardent leurs réglages.',
+      empty: 'Aucune couleur configurée. Sélectionnez Modifier pour commencer.',
+      pending: 'Sélectionnez Appliquer pour enregistrer.',
+    },
     multipoint: {
       next: 'Cliquez pour prendre une autre photo · Échap pour terminer',
       touch: 'Touchez pour prendre une autre photo · × pour terminer',

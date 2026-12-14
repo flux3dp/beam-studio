@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: 'Přijat čitelný snímek',
       test: 'Zkontrolujte připojení kamery',
     },
+    import_colors: {
+      description: 'Při rozdělení SVG podle barev se tyto hodnoty použijí pro nové vrstvy. Stávající vrstvy stejného názvu si své nastavení ponechají.',
+      empty: 'Barvy zatím nejsou nastavené. Nastavíte je tlačítkem Upravit.',
+      pending: 'Změny uložte tlačítkem Použít.',
+    },
     multipoint: {
       next: 'Kliknutím pořídíte další snímek · Esc pro ukončení',
       touch: 'Klepnutím pořídíte další snímek · × pro ukončení',

@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: 'Mottok et lesbart bilde',
       test: 'Sjekk kameratilkoblingen',
     },
+    import_colors: {
+      description: 'Når du importerer SVG etter farge, får nye lag disse verdiene. Eksisterende lag med samme navn beholder innstillingene.',
+      empty: 'Ingen farger er angitt ennå. Velg Rediger for å angi dem.',
+      pending: 'Velg Bruk for å lagre endringene.',
+    },
     multipoint: {
       next: 'Klikk for å ta et nytt bilde · Esc for å avslutte',
       touch: 'Trykk for å ta et nytt bilde · × for å avslutte',

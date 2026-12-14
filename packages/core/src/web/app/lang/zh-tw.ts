@@ -4776,6 +4776,11 @@ const lang: ILang = {
       received: '已收到可讀取的影像',
       test: '檢查相機連線',
     },
+    import_colors: {
+      description: 'SVG「依顏色分層」時只套用到新圖層。既有同名圖層保留原設定。',
+      empty: '還沒設定顏色參數。按「編輯」開始設定。',
+      pending: '按「套用」儲存變更。',
+    },
     multipoint: {
       next: '點一下拍下一張 · Esc 結束',
       touch: '點一下拍下一張 · 按 × 結束',

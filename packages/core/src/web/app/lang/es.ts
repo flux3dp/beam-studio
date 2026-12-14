@@ -4722,6 +4722,11 @@ const lang: ILang = {
       received: 'Se recibió una imagen legible',
       test: 'Comprobar la conexión de la cámara',
     },
+    import_colors: {
+      description: 'Al importar un SVG por color, las capas nuevas usan estos valores. Las capas existentes con el mismo nombre conservan sus ajustes.',
+      empty: 'Aún no hay colores configurados. Selecciona Editar para configurarlos.',
+      pending: 'Selecciona Aplicar para guardar los cambios.',
+    },
     multipoint: {
       next: 'Haz clic para tomar otra foto · Esc para terminar',
       touch: 'Toca para tomar otra foto · × para terminar',

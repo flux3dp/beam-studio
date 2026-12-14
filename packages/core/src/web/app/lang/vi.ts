@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: 'Đã nhận được ảnh có thể đọc được',
       test: 'Kiểm tra kết nối camera',
     },
+    import_colors: {
+      description: 'Khi nhập SVG theo màu, các lớp mới sẽ dùng các giá trị này. Các lớp hiện có cùng tên vẫn giữ nguyên cài đặt.',
+      empty: 'Chưa thiết lập màu. Chọn Chỉnh sửa để thiết lập.',
+      pending: 'Chọn Áp dụng để lưu thay đổi.',
+    },
     multipoint: {
       next: 'Nhấp để chụp ảnh tiếp theo · Nhấn Esc để kết thúc',
       touch: 'Chạm để chụp ảnh tiếp theo · Chạm × để kết thúc',

@@ -4723,6 +4723,11 @@ const lang: ILang = {
       received: 'Leesbaar beeld ontvangen',
       test: 'Cameraverbinding controleren',
     },
+    import_colors: {
+      description: 'Als je een SVG op kleur importeert, krijgen nieuwe lagen deze waarden. Bestaande lagen met dezelfde naam behouden hun instellingen.',
+      empty: 'Er zijn nog geen kleuren ingesteld. Kies Bewerken om ze in te stellen.',
+      pending: 'Kies Toepassen om je wijzigingen op te slaan.',
+    },
     multipoint: {
       next: 'Klik voor de volgende foto · Esc om te stoppen',
       touch: 'Tik voor de volgende foto · × om te stoppen',

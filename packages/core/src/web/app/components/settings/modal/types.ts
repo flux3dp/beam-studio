@@ -12,6 +12,7 @@ export enum SettingCategory {
   ENGRAVING = 'engraving',
   EXPERIMENTAL = 'experimental',
   GENERAL = 'general',
+  IMPORT = 'import',
   MODULE = 'module',
   PATH = 'path',
   PRIVACY = 'privacy',
