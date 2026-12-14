@@ -223,7 +223,6 @@ describe('PathPreview send to machine', () => {
           g1Time: 1,
           getSimTimeInfo: () => ({ index: 2, next: [3, -3], position: [2.5, 2.5] }),
         },
-        previewEngine: 'fluxghost',
         gcodeString:
           outcome === 'cancelled continuation'
             ? ''
@@ -231,6 +230,7 @@ describe('PathPreview send to machine', () => {
               ? 'G1 F7500\nG1 U10'
               : 'G1 F7500\nG1 U10\nG1 X2 Y2\nG1 X3 Y3',
         grid: { draw: jest.fn() },
+        previewEngine: 'fluxghost',
         taskController: controller,
       });
 
@@ -255,6 +255,7 @@ describe('PathPreview send to machine', () => {
           expect(mockConvert).not.toHaveBeenCalled();
           expect(alertCaller.popUpError).not.toHaveBeenCalled();
           expect(isCanvasSwitchLocked()).toBe(false);
+
           return;
         }
 

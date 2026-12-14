@@ -16,7 +16,12 @@ export const isCancellation = (error: unknown) =>
 
 // Only errors crossing a parser request boundary qualify for recovery. Scene preparation,
 // device settings, saving and opening the monitor run outside this boundary.
-export class ParserFailure extends Error {}
+export class ParserFailureError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ParserFailureError';
+  }
+}
 
 export const parserOperation = async <T>(
   engine: PathEngine,
@@ -62,6 +67,7 @@ export const parserOperation = async <T>(
 
   try {
     signal?.addEventListener('abort', cancel, { once: true });
+
     if (!onProgress) {
       Progress.openSteppingProgress({ caption, id, message: '', onCancel: cancel, showTips: true });
     }
@@ -82,10 +88,11 @@ export const parserOperation = async <T>(
     }
 
     finish('failed', error);
-    throw new ParserFailure(error instanceof Error ? error.message : String(error ?? ''));
+    throw new ParserFailureError(error instanceof Error ? error.message : String(error ?? ''));
   } finally {
     active = false;
     signal?.removeEventListener('abort', cancel);
+
     if (!onProgress) Progress.popById(id);
   }
 };

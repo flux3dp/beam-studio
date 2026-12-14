@@ -229,6 +229,7 @@ const fetchTaskCode = async (
         : await wrapUploadFile(thumbnail, scene.uploadFile.data, scene.uploadFile.uploadName);
 
     if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+
     if (retry) {
       parser = svgLaserParser({
         onClose: () => disconnect(new Error('FLUXGhost disconnected')),
@@ -236,6 +237,7 @@ const fetchTaskCode = async (
         type: 'svgeditor',
       });
     }
+
     const progress = {
       caption: retry ? i18n.lang.message.task_calculation_retry : undefined,
       interrupt: () => parser.interruptCalculation(),
@@ -283,9 +285,11 @@ const fetchTaskCode = async (
         const preparedConfig = retry?.config && { ...retry.config };
 
         if (preparedConfig) {
-          if (codeType === 'gcode') preparedConfig.gc = true;
-          else if (output === 'gcode') {
+          if (codeType === 'gcode') {
+            preparedConfig.gc = true;
+          } else if (output === 'gcode') {
             delete preparedConfig.mfg;
+
             if (retry?.shouldUseFastGradient) preparedConfig.fg = true;
           }
         }
@@ -331,10 +335,12 @@ const fetchTaskCode = async (
     if (output === 'gcode' && !opts.fgGcode) task.fileTimeCost = (await getTaskCode('fcode')).fileTimeCost;
 
     finishRetry?.('ok');
+
     return { ...task, thumbnail, thumbnailBlobURL };
   } catch (error) {
     if (signal?.aborted || isCancellation(error)) {
       finishRetry?.('cancelled');
+
       return null;
     }
 
@@ -581,6 +587,7 @@ export const getConvertEngine = (targetDevice?: IDeviceInfo, pinned?: PathEngine
     let engine: PathEngine = useSwiftray ? 'swiftray' : 'fluxghost';
     const retry = (input: RetryInput) => {
       engine = 'fluxghost';
+
       return fetchTaskCode(device, { ...opts, retry: input });
     };
     const result = useSwiftray
@@ -753,6 +760,7 @@ export default {
           ((await withVariableTextOnly(vtElemHandler, () => convertEngine(device), {
             bake: false,
           })) as null | VariableTextTask) ?? undefined;
+
         if (!vtTaskTinfo?.taskCodeBlob?.size) return;
       }
     }

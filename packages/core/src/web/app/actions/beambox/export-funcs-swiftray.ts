@@ -49,7 +49,7 @@ import { annotateLayerDpmm } from './export/annotateLayerDpmm';
 import generateThumbnail from './export/generate-thumbnail';
 import getPointCloudObjects from './export/getPointCloudObjects';
 import getStlObjects from './export/getStlObjects';
-import { isCancellation, ParserFailure, parserOperation } from './export/parserOperation';
+import { isCancellation, ParserFailureError, parserOperation } from './export/parserOperation';
 import { withTaskScene } from './export/withTaskScene';
 
 let svgCanvas: ISVGCanvas;
@@ -411,7 +411,7 @@ const fetchTaskCodeSwiftray = async (
   } catch (error) {
     if (signal?.aborted || isCancellation(error)) return {};
 
-    if (!(error instanceof ParserFailure)) throw error;
+    if (!(error instanceof ParserFailureError)) throw error;
 
     if (
       opts.retry &&
@@ -494,7 +494,7 @@ const fetchFramingTaskCode = async (hull: boolean): Promise<null | string> => {
 
     return await taskCodeBlob.text();
   } catch (error) {
-    if (error instanceof ParserFailure) popupError(error.message);
+    if (error instanceof ParserFailureError) popupError(error.message);
     else if (!isCancellation(error)) console.error('Error reading task code blob:', error);
 
     return null;

@@ -755,13 +755,13 @@ export default (parserOpts: { onClose?: () => void; onFatal?: (data: unknown) =>
     async getTaskCode(
       names: string[],
       opts: IBaseConfig & {
-        /** Reuse the settings already read for this exact job on a parser retry. */
-        preparedConfig?: IFcodeConfig;
         fileMode?: string;
         forceArgString?: string;
         onError?: (message: string) => void;
         onFinished: (blob: Blob, duration: number, metadata: TaskMetaData) => void;
         onProgressing?: (data: BackendProgressData) => void;
+        /** Reuse the settings already read for this exact job on a parser retry. */
+        preparedConfig?: IFcodeConfig;
       },
     ) {
       opts = opts || {};
@@ -793,10 +793,13 @@ export default (parserOpts: { onClose?: () => void; onFatal?: (data: unknown) =>
           opts.onProgressing?.(data);
         } else if (data.status === 'complete') {
           totalLength = data.length;
+
           if (!Number.isSafeInteger(totalLength) || totalLength <= 0) {
             opts.onError?.('Invalid task length');
+
             return;
           }
+
           duration = Math.floor(data.time) + 1;
           metadata = data.metadata;
         } else if (data instanceof Blob === true) {

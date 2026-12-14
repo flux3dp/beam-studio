@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented, verified with mocked parsers |
+| Status | Verified with mocked parsers and an offline FLUXGhost integration test |
 | Author | Astra |
 | Created | 2026-12-14 |
 | Target product | Beam Studio, shared desktop and web core |
@@ -83,3 +83,7 @@ Path ordering may vary across engines. Keep position-dependent operations pinned
 ## Test plan
 
 Run the export, parser, preview, Monitor, Beam Easy and Bug Report suites in band. Use mocked parser callbacks, socket failures and device selection to verify scenarios 1–4 without hardware or external submissions.
+
+### Offline integration check
+
+On 2026-12-14 an instrumented local web build in Chrome selected Swiftray and injected one failing Swiftray upload on a rectangle job. The local FLUXGhost parser produced valid FCode and GCode in separate runs. Each run made one Swiftray attempt and returned a five-second estimate. No machine connection or live hardware was involved.

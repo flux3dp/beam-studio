@@ -488,7 +488,7 @@ describe('Swiftray recovery through the export entry points', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    useGlobalPreferenceStore.setState({ 'path-engine': 'swiftray', fast_gradient: true });
+    useGlobalPreferenceStore.setState({ fast_gradient: true, 'path-engine': 'swiftray' });
     mockGetSvgString.mockReturnValue('<svg>圖層</svg>');
     mockFetchTaskCodeSwiftray.mockImplementation(jest.requireActual('./export-funcs-swiftray').fetchTaskCodeSwiftray);
     mockLoadSVG.mockResolvedValue({ success: true });
@@ -516,7 +516,9 @@ describe('Swiftray recovery through the export entry points', () => {
     expect(mockGetSvgString).toHaveBeenCalledTimes(1);
     expect(generateThumbnail).toHaveBeenCalledTimes(1);
     expect(mockUploadToSvgeditorAPI).toHaveBeenCalledTimes(1);
+
     const file = mockUploadToSvgeditorAPI.mock.calls[0][0];
+
     expect(file.thumbnailSize).toBe(5);
     expect(new TextDecoder().decode(file.data)).toBe('thumb<svg>圖層</svg>');
     expect(Progress.openSteppingProgress).toHaveBeenCalledWith(
@@ -548,6 +550,7 @@ describe('Swiftray recovery through the export entry points', () => {
     mockConvert.mockImplementationOnce((_type, handlers) => {
       handlers.onError('conversion failed');
       handlers.onFinished(swiftTask, 3, {});
+
       return Promise.reject(new Error('duplicate'));
     });
     await exportFuncs.uploadFcode(device, true);
@@ -603,11 +606,17 @@ describe('Swiftray recovery through the export entry points', () => {
     'reports a single final #806 after a Ghost %s failure',
     async (stage) => {
       mockLoadSVG.mockImplementationOnce((_file, { onError }) => onError('parser failure'));
-      if (stage === 'upload') mockUploadToSvgeditorAPI.mockResolvedValueOnce({ res: false, message: '<broken>' });
+
+      if (stage === 'upload') mockUploadToSvgeditorAPI.mockResolvedValueOnce({ message: '<broken>', res: false });
+
       if (stage === 'convert') mockGetTaskCode.mockRejectedValueOnce(new Error('convert failed'));
-      if (stage === 'empty')
+
+      if (stage === 'empty') {
         mockGetTaskCode.mockImplementationOnce((_names, { onFinished }) => onFinished(new Blob(), 0, {}));
+      }
+
       if (stage === 'disconnect') mockGetTaskCode.mockImplementationOnce(() => mockGhostSession.onClose?.());
+
       await exportFuncs.exportFcode(device);
       expect(mockLoadSVG).toHaveBeenCalledTimes(1);
       expect(mockUploadToSvgeditorAPI).toHaveBeenCalledTimes(1);
@@ -617,7 +626,9 @@ describe('Swiftray recovery through the export entry points', () => {
         expect.anything(),
         expect.objectContaining({ errorCode: '#806' }),
       );
+
       if (stage === 'upload') expect(mockPopUp.mock.calls[0][0].message).toContain('&lt;broken&gt;');
+
       expect(dialog.writeFileDialog).not.toHaveBeenCalled();
       expect(mockShowMonitor).not.toHaveBeenCalled();
       expect(recentOperations().at(-1)?.status).toBe('failed');
@@ -635,9 +646,12 @@ describe('Swiftray recovery through the export entry points', () => {
         mockConvert.mockRejectedValueOnce(new Error('offline'));
         mockGetTaskCode.mockImplementationOnce(() => cancel());
       }
+
       await exportFuncs.uploadFcode(device);
+
       const callbacks = engine === 'swiftray' ? mockConvert.mock.calls[0][1] : mockGetTaskCode.mock.calls[0][1];
       const updates = jest.mocked(Progress.update).mock.calls.length;
+
       callbacks.onProgressing({ message: 'late', percentage: 0.5 });
       callbacks.onFinished(taskCodeBlob, 42, {});
       callbacks.onError('late');
@@ -689,6 +703,7 @@ describe('Swiftray recovery through the export entry points', () => {
 
   it('honors preview cancellation before a rejected upload can trigger the fallback', async () => {
     const controller = new AbortController();
+
     mockLoadSVG.mockImplementationOnce(() => {
       controller.abort();
       throw new Error('disconnect');
