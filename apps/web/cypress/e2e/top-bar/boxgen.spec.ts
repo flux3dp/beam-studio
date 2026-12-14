@@ -76,7 +76,12 @@ const readPreviewSignature = (alias: string) => {
     .find('.ant-modal-body svg')
     .find('path')
     .then(($paths) => {
-      cy.wrap([...$paths].map((p) => p.getAttribute('d')).join('|')).as(alias);
+      cy.wrap(
+        $paths
+          .toArray()
+          .map((p) => p.getAttribute('d'))
+          .join('|'),
+      ).as(alias);
     });
   // Close the sub-dialog, returning to the Boxgen modal.
   cy.contains('.ant-modal-title', 'Import')
@@ -225,7 +230,7 @@ describe('box generator', () => {
 
     // Box shape layers are named "Box 1-N"; label layers "Box 1-N Label".
     cy.get('#svgcontent g.layer').then(($layers) => {
-      const titles = [...$layers].map((g) => g.querySelector('title')?.textContent ?? '');
+      const titles = $layers.toArray().map((g) => g.querySelector('title')?.textContent ?? '');
 
       expect(titles.some((t) => /^Box 1-\d+$/.test(t))).to.eq(true);
       expect(titles.some((t) => /^Box 1-\d+ Label$/.test(t))).to.eq(true);

@@ -9,8 +9,8 @@ it('decompose', () => {
   cy.get('#svg_1').click({ force: true });
   cy.showPanel('objects');
   cy.get('button#infill').click();
-  cy.get<SVGPathElement>('path#svg_1').then(([source]) => {
-    const originalLength = source.getTotalLength();
+  cy.get<SVGPathElement>('path#svg_1').then(($source) => {
+    const originalLength = $source[0].getTotalLength();
     cy.get('button#decompose_path').click();
     cy.get('path#svg_1').should('not.exist');
     cy.get<SVGPathElement>('path#svg_2, path#svg_3').should(($paths) => {

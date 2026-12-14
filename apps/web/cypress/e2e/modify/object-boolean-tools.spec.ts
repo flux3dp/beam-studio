@@ -117,7 +117,8 @@ describe('text and shapes boolean operation', () => {
   for (const [operation, [squareOnly, overlap, textOnly]] of Object.entries(operations)) {
     it(operation, () => {
       cy.get(`#${operation}`).click();
-      cy.get<SVGPathElement>('path#svg_6').should(([path]) => {
+      cy.get<SVGPathElement>('path#svg_6').should(($path) => {
+        const path = $path[0];
         const box = path.getBBox();
         const inside = (x: number, y: number) => path.isPointInFill(new DOMPoint(x, y));
 

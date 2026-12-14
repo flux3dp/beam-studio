@@ -33,7 +33,8 @@ describe('to path 2.0', () => {
   // Font metrics shift the glyph origin across platforms. Check the actual outlines,
   // including the counters in the substituted glyphs, independently of that translation.
   const verifyOutline = (width: number, height: number, length: number, contours: number) => {
-    cy.get<SVGPathElement>('path#svg_2').should(([path]) => {
+    cy.get<SVGPathElement>('path#svg_2').should(($path) => {
+      const path = $path[0];
       const box = path.getBBox();
 
       expect(box.width).to.be.closeTo(width, 1);
