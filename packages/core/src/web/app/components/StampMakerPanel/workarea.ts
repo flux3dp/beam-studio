@@ -1,5 +1,4 @@
-import { getWorkarea } from '@core/app/constants/workarea-constants';
-import { useDocumentStore } from '@core/app/stores/documentStore';
+import workareaManager from '@core/app/svgedit/workarea';
 
 /** Overshoot in mm in bed coordinates. No new warning if no padding was needed. */
 export function bedOverflow(image: SVGImageElement, changes: Record<string, number>): Array<[string, number]> {
@@ -12,7 +11,7 @@ export function bedOverflow(image: SVGImageElement, changes: Record<string, numb
 
   const { a, b, c, d, e, f } = root.inverse().multiply(matrix);
   const { height, width, x, y } = changes;
-  const { pxHeight, pxWidth } = getWorkarea(useDocumentStore.getState().workarea);
+  const { maxX, maxY, minX, minY } = workareaManager.boundary;
   const xs: number[] = [];
   const ys: number[] = [];
 
@@ -24,10 +23,10 @@ export function bedOverflow(image: SVGImageElement, changes: Record<string, numb
   }
 
   const edges: Array<[string, number]> = [
-    ['←', -Math.min(...xs) / 10],
-    ['→', (Math.max(...xs) - pxWidth) / 10],
-    ['↑', -Math.min(...ys) / 10],
-    ['↓', (Math.max(...ys) - pxHeight) / 10],
+    ['←', (minX - Math.min(...xs)) / 10],
+    ['→', (Math.max(...xs) - maxX) / 10],
+    ['↑', (minY - Math.min(...ys)) / 10],
+    ['↓', (Math.max(...ys) - maxY) / 10],
   ];
 
   return edges.filter(([, amount]) => amount > 1e-6);

@@ -1,9 +1,14 @@
+import workareaManager from '@core/app/svgedit/workarea';
+
 import { bedOverflow } from './workarea';
 
-jest.mock('@core/app/constants/workarea-constants', () => ({ getWorkarea: () => ({ pxHeight: 2000, pxWidth: 3000 }) }));
-jest.mock('@core/app/stores/documentStore', () => ({ useDocumentStore: { getState: () => ({ workarea: 'fbm1' }) } }));
+jest.mock('@core/app/svgedit/workarea', () => ({ boundary: {} }));
 
 describe('padded stamp at the work boundary', () => {
+  beforeEach(() => {
+    workareaManager.boundary = { maxX: 3000, maxY: 2000, minX: 0, minY: 0 };
+  });
+
   const object = (e: number) => {
     const transform = { a: 0, b: 1, c: -1, d: 0, e, f: 10 };
     const root = { getCTM: () => ({ inverse: () => ({ multiply: () => transform }) }) };
@@ -29,5 +34,15 @@ describe('padded stamp at the work boundary', () => {
 
   it('avoids a new size warning where no padding was needed', () => {
     expect(bedOverflow(object(300), {})).toEqual([]);
+  });
+
+  it('measures from the expanded top and bottom of the active workarea', () => {
+    workareaManager.boundary = { maxX: 3000, maxY: 5000, minX: 0, minY: -400 };
+
+    expect(bedOverflow(object(305), { ...expanded, width: 5400, x: -410 })).toEqual([]);
+    expect(bedOverflow(object(305), { ...expanded, width: 5415, x: -415 })).toEqual([
+      ['↑', 0.5],
+      ['↓', 1],
+    ]);
   });
 });
