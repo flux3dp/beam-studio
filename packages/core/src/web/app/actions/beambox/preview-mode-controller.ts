@@ -7,6 +7,7 @@ import AlertConstants from '@core/app/constants/alert-constants';
 import { PreviewMode } from '@core/app/constants/cameraConstants';
 import { setCameraPreviewState } from '@core/app/stores/cameraPreview';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { CameraFrameError } from '@core/helpers/api/CameraFrameError';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import checkOldFirmware from '@core/helpers/device/checkOldFirmware';
 import deviceMaster from '@core/helpers/device-master';
@@ -22,6 +23,7 @@ import AdorPreviewManager from '../camera/preview-helper/AdorPreviewManager';
 import Bb2Hx2PreviewManager from '../camera/preview-helper/Bb2Hx2PreviewManager';
 import Beamo2PreviewManager from '../camera/preview-helper/Beamo2PreviewManager';
 import BeamPreviewManager from '../camera/preview-helper/BeamPreviewManager';
+import { showCameraFailure } from '../camera/preview-helper/handlePreviewSetupError';
 import PromarkPreviewManager from '../camera/preview-helper/PromarkPreviewManager';
 
 const canvasEventEmitter = eventEmitterFactory.createEventEmitter('canvas');
@@ -274,12 +276,13 @@ class PreviewModeController {
   };
 
   onPreviewFail = (error: unknown): void => {
-    if (this.isPreviewMode) {
+    if (this.isPreviewMode && this.currentDevice && error instanceof CameraFrameError) {
+      showCameraFailure(this.currentDevice, error);
+    } else if (this.isPreviewMode) {
       console.log(error);
 
       const message: string = (error as Error).message || (error as any).text || '';
 
-      // #844 camera closed, #845 camera busy and anything else the preview loop throws
       Alert.popUpError(
         withErrorReportConsent(
           { message },

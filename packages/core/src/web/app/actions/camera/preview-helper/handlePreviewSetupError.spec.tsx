@@ -1,9 +1,17 @@
 import React from 'react';
 
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
+
+import { CameraFrameError } from '@core/helpers/api/CameraFrameError';
 
 import CalibrationDataMissingError from './CalibrationDataMissingError';
 import handlePreviewSetupError from './handlePreviewSetupError';
+
+const mockCheckPanelFrame = jest.fn();
+
+jest.mock('@core/helpers/device/camera/checkPanelFrame', () => ({
+  checkPanelFrame: (...args: unknown[]) => mockCheckPanelFrame(...args),
+}));
 
 const mockPopUp = jest.fn();
 const mockPopUpError = jest.fn();
@@ -59,17 +67,71 @@ describe('test handlePreviewSetupError', () => {
   it('should move the camera WS error into technical details', () => {
     handlePreviewSetupError(device, new Error('Camera WS closed unexpectedly'));
 
-    expect(mockWithErrorReportConsent).toHaveBeenCalledWith(expect.anything(), { device, errorCode: '#803' });
+    expect(mockWithErrorReportConsent).toHaveBeenCalledWith(expect.anything(), {
+      camera: expect.objectContaining({ stage: 'setup' }),
+      device,
+      errorCode: '#803',
+    });
 
     const alert = mockPopUpError.mock.calls[0][0];
 
-    expect(alert.message).toMatch(/^#803 Beam Studio couldn't connect to the machine's camera\./);
+    expect(alert.message).toMatch(/^#803 Couldn’t connect to the camera\./);
     expect(alert.message).not.toContain('Camera WS');
 
     const { container } = render(<>{alert.children}</>);
 
     expect(container.querySelector('details summary')).toHaveTextContent('Technical details');
     expect(container.querySelector('details pre')).toHaveTextContent('Camera WS closed unexpectedly');
+  });
+
+  it('offers a manual comparison on USB with different next steps and a report-local choice', () => {
+    const error = new CameraFrameError('closed', new Error('Camera WS token=secret'));
+
+    Object.assign(error.report, { captured: 2, reconnects: 1, total: 4 });
+    handlePreviewSetupError({ ...device, source: 'h2h' }, error);
+
+    const { children, message } = mockPopUpError.mock.calls[0][0];
+    const { camera } = mockWithErrorReportConsent.mock.calls[0][1];
+    const { container } = render(children);
+
+    expect(message).toMatch(/^#844/);
+    expect(container).toHaveTextContent('2 / 4');
+    expect(container).not.toHaveTextContent('secret');
+    expect(screen.queryByText('Test one frame')).toBeNull();
+    expect(screen.getByText(/When the machine is idle/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Image visible'));
+    expect(screen.getByText(/Check the connection/)).toBeInTheDocument();
+    expect(camera.panel).toBe('visible');
+    fireEvent.click(screen.getByText('No image'));
+    expect(screen.getByText(/contact FLUX support/)).toBeInTheDocument();
+    expect(camera.panel).toBe('blank');
+  });
+
+  it('only requests a test after a click and cancels on close', async () => {
+    let signal: AbortSignal | undefined;
+
+    mockCheckPanelFrame.mockImplementation((_device, request) => {
+      signal = request;
+
+      return new Promise(() => {});
+    });
+    handlePreviewSetupError({ ...device, ipaddr: '192.168.1.10', source: 'lan' }, new CameraFrameError('invalid'));
+
+    const { unmount } = render(mockPopUpError.mock.calls[0][0].children);
+
+    expect(mockCheckPanelFrame).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText('Test one frame'));
+    await screen.findByText('Connecting camera...');
+    expect(mockCheckPanelFrame).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('never suggests a machine panel on Promark', () => {
+    handlePreviewSetupError({ ...device, model: 'fpm1' }, new Error('Camera WS closed'));
+    render(mockPopUpError.mock.calls[0][0].children);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(screen.queryByText('Test one frame')).toBeNull();
   });
 
   it('should move other start errors into technical details', () => {

@@ -72,6 +72,22 @@ describe('test Alert', () => {
     mockGetHelpCenterURL.mockReturnValue('https://support.flux3dp.com/hc/en-us/articles/360001809676');
   });
 
+  it('can place consent after interactive diagnostics in the reading and keyboard order', () => {
+    const { getByRole, getByText } = render(
+      <Alert
+        data={{
+          ...mockData,
+          checkbox: { ...mockData.checkbox!, afterChildren: true },
+          children: <button>Check camera</button>,
+        }}
+      />,
+    );
+
+    expect(
+      getByText('Check camera').compareDocumentPosition(getByRole('checkbox')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('should render correctly', () => {
     const { baseElement } = render(<Alert data={mockData} />);
 

@@ -174,7 +174,7 @@ const Alert = ({
     const { text } = checkbox;
 
     return (
-      <div className={classNames(styles.checkbox, bodyRowClass)}>
+      <div className={classNames(styles.checkbox, !checkbox.afterChildren && bodyRowClass)}>
         <Checkbox onClick={() => setCheckboxChecked(!checkboxChecked)}>{text}</Checkbox>
       </div>
     );
@@ -368,8 +368,9 @@ const Alert = ({
       {renderConnectionGuide()}
       {renderCodeRow()}
       {renderCustomLinks()}
-      {renderCheckbox()}
+      {!checkbox?.afterChildren && renderCheckbox()}
       {children}
+      {checkbox?.afterChildren && renderCheckbox()}
     </Modal>
   );
 };

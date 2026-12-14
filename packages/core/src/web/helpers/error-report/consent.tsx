@@ -69,6 +69,29 @@ export const withErrorReportConsent = (alert: IAlert, options: UploadErrorReport
     // Attaching a design always requires explicit consent, even under automatic uploads.
     return match(options.scene ? 'ask' : preference)
       .with('always', () => {
+        // Wait for the comparison answer. The camera alert's Close button also handles Escape.
+        if (options.camera && alert.buttons) {
+          return {
+            ...alert,
+            buttons: alert.buttons.map((button) => ({
+              ...button,
+              onClick: () => {
+                if (getErrorReportPreference() === 'always') void uploadErrorReport(options);
+
+                button.onClick?.();
+              },
+            })),
+            children: (
+              <>
+                {alert.children}
+                <Typography.Text style={{ display: 'block', fontSize: 12, marginTop: 10 }} type="secondary">
+                  {i18n.lang.support.camera_check.auto}
+                </Typography.Text>
+              </>
+            ),
+          };
+        }
+
         void uploadErrorReport(options);
 
         return {
@@ -89,6 +112,7 @@ export const withErrorReportConsent = (alert: IAlert, options: UploadErrorReport
               ...alert,
               alwaysTriggerCheckboxCallbacks: true,
               checkbox: {
+                afterChildren: Boolean(options.camera),
                 // function form: runs on any button, and the button's own onClick still runs after it
                 callbacks: () => void uploadWithFeedback(options),
                 text: options.scene

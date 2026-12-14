@@ -50,6 +50,27 @@ describe('withErrorReportConsent', () => {
     mockHasChosen.mockReturnValue(true);
   });
 
+  test('camera comparisons wait for close under always, recheck consent and keep the button action', () => {
+    mockGetErrorReportPreference.mockReturnValue('always');
+
+    const camera = { panel: 'unchecked', reason: 'closed', reconnects: 0, stage: 'capture' } as const;
+    const onClick = jest.fn();
+    const result = withErrorReportConsent({ buttons: [{ onClick }], message: '#844' }, { camera, errorCode: '#844' });
+
+    expect(mockUploadErrorReport).not.toHaveBeenCalled();
+    Object.assign(camera, { panel: 'visible' });
+    result.buttons![0].onClick!();
+    expect(mockUploadErrorReport).toHaveBeenCalledWith({
+      camera: expect.objectContaining({ panel: 'visible' }),
+      errorCode: '#844',
+    });
+    expect(onClick).toHaveBeenCalledTimes(1);
+    mockGetErrorReportPreference.mockReturnValue('never');
+    result.buttons![0].onClick!();
+    expect(mockUploadErrorReport).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+
   test('never: returns the alert untouched and uploads nothing', () => {
     mockGetErrorReportPreference.mockReturnValue('never');
 

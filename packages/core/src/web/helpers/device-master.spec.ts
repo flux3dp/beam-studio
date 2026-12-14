@@ -387,11 +387,83 @@ describe('deviceMaster.popConnectionError', () => {
 describe('deviceMaster.takeOnePicture', () => {
   afterEach(() => jest.restoreAllMocks());
 
+  test('a reconnect failure keeps the first shot error and counts the attempt', async () => {
+    const first = new Error('unreadable image');
+    const onReconnect = jest.fn();
+
+    deviceMaster.currentDevice = {
+      camera: {
+        closeWs: jest.fn(),
+        getFisheyeSetting: jest.fn(),
+        getRotationAngles: jest.fn(),
+        oneShot: jest.fn().mockRejectedValue(first),
+      },
+    } as unknown as typeof deviceMaster.currentDevice;
+
+    const failed = { closeWs: jest.fn(), createWs: jest.fn().mockRejectedValue(new Error('socket lost')) };
+
+    mockNewCamera.mockReturnValueOnce(failed);
+
+    await expect(deviceMaster.takeOnePicture({ onReconnect })).rejects.toBe(first);
+    expect(onReconnect).toHaveBeenCalledTimes(1);
+    expect(failed.closeWs).toHaveBeenCalledTimes(1);
+    expect(deviceMaster.currentDevice?.camera).toBeNull();
+  });
+
+  test('a superseded reconnect releases its own socket and never configures or shoots on the replacement', async () => {
+    const first = new Error('dropped');
+    const replacement = { closeWs: jest.fn(), createWs: jest.fn(), oneShot: jest.fn(), setFisheyeParam: jest.fn() };
+    const reconnect = {
+      closeWs: jest.fn(),
+      createWs: () => deviceMaster.connectCamera(),
+    };
+
+    deviceMaster.currentDevice = {
+      camera: {
+        closeWs: jest.fn(),
+        getFisheyeSetting: () => ({ param: {} }),
+        getRotationAngles: jest.fn(),
+        oneShot: jest.fn().mockRejectedValue(first),
+      },
+    } as unknown as typeof deviceMaster.currentDevice;
+    mockNewCamera.mockReturnValueOnce(reconnect).mockReturnValueOnce(replacement);
+    await expect(deviceMaster.takeOnePicture()).rejects.toBe(first);
+    expect(reconnect.closeWs).toHaveBeenCalledTimes(1);
+    expect(deviceMaster.currentDevice?.camera).toBe(replacement);
+    expect(replacement.closeWs).not.toHaveBeenCalled();
+    expect(replacement.setFisheyeParam).not.toHaveBeenCalled();
+    expect(replacement.oneShot).not.toHaveBeenCalled();
+  });
+
+  test('a failure restoring camera settings preserves the first cause and releases only this camera', async () => {
+    const first = new Error('camera timeout');
+    const fresh = {
+      closeWs: jest.fn(),
+      createWs: jest.fn(),
+      setFisheyeParam: jest.fn().mockRejectedValue(new Error('restore failed')),
+    };
+
+    deviceMaster.currentDevice = {
+      camera: {
+        closeWs: jest.fn(),
+        getFisheyeSetting: () => ({ param: {} }),
+        getRotationAngles: jest.fn(),
+        oneShot: jest.fn().mockRejectedValue(first),
+      },
+    } as unknown as typeof deviceMaster.currentDevice;
+    mockNewCamera.mockReturnValueOnce(fresh);
+
+    await expect(deviceMaster.takeOnePicture()).rejects.toBe(first);
+    expect(fresh.closeWs).toHaveBeenCalledTimes(1);
+    expect(deviceMaster.currentDevice!.camera).toBeNull();
+  });
+
   test('a reconnect after a failed shot restores the pose check with the parameters', async () => {
     const setting = { param: { v: 4 }, poseCheck: true };
     const restored: string[] = [];
     const makeCamera = (oneShot: jest.Mock) => ({
       closeWs: jest.fn(),
+      createWs: jest.fn(),
       getFisheyeSetting: () => setting,
       getRotationAngles: () => undefined,
       oneShot,
@@ -403,9 +475,7 @@ describe('deviceMaster.takeOnePicture', () => {
 
     jest.spyOn(console, 'log').mockImplementation(() => {});
     deviceMaster.currentDevice = { camera: dropped } as any;
-    jest.spyOn(deviceMaster, 'connectCamera').mockImplementation(async () => {
-      deviceMaster.currentDevice!.camera = fresh as any;
-    });
+    mockNewCamera.mockReturnValueOnce(fresh);
 
     const res = await deviceMaster.takeOnePicture({ timeout: 5 });
 

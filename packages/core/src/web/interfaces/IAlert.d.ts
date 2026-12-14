@@ -25,6 +25,8 @@ export interface IAlert {
   callbacks?: Function | Function[];
   caption?: string;
   checkbox?: {
+    /** Place consent after any interactive troubleshooting steps. */
+    afterChildren?: boolean;
     callbacks: Function | Function[];
     text: string;
   };

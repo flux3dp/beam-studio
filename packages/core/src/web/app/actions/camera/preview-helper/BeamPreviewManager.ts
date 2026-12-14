@@ -74,7 +74,7 @@ class BeamPreviewManager extends BasePreviewManager implements PreviewManager {
       await callWithRetry(() => deviceMaster.rawSetAirPump(false));
       await callWithRetry(() => deviceMaster.rawSetWaterPump(false));
       this.showMessage({ content: lang.message.connectingCamera });
-      await callWithRetry(() => deviceMaster.connectCamera());
+      await this.connectPreviewCamera();
 
       return true;
     } catch (error) {

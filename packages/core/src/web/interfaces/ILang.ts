@@ -4417,6 +4417,26 @@ export interface ILang {
     title: string;
   };
   support: {
+    camera_check: {
+      auto: string;
+      blank: string;
+      captured: string;
+      check: string;
+      closed: string;
+      connect: string;
+      connection: string;
+      inconclusive: string;
+      invalid: string;
+      machine: string;
+      manual: string;
+      privacy: string;
+      question: string;
+      received: string;
+      reconnects: string;
+      timeout: string;
+      unchecked: string;
+      visible: string;
+    };
     connection: {
       feeder_mode: string;
       usb_discovery: string;

@@ -10,7 +10,7 @@ jest.mock('p-queue', () => ({
 jest.mock('@core/helpers/websocket', () => jest.fn());
 jest.mock('@core/helpers/rsa-key', () => jest.fn(() => 'pem'));
 jest.mock('@core/helpers/version-checker', () => jest.fn());
-jest.mock('@core/helpers/i18n', () => ({ lang: { message: { camera: {}, connectingCamera: 'connecting' } } }));
+
 jest.mock('@core/app/actions/progress-caller', () => ({
   checkIdExist: jest.fn(),
   openNonstopProgress: jest.fn(),
@@ -50,6 +50,59 @@ describe('Camera', () => {
   });
 
   describe('oneShot', () => {
+    test('a socket completion is a single closed-camera error', async () => {
+      const { camera } = setup();
+      const shot = camera.oneShot();
+
+      (camera as any).wsSubject.complete();
+      await expect(shot).rejects.toMatchObject({
+        message: expect.stringMatching(/^#844/),
+        report: { reason: 'closed' },
+      });
+    });
+
+    test('an unreadable frame after the retry limit retains #845 alone', async () => {
+      jest.useFakeTimers();
+
+      try {
+        const { camera, receive } = setup();
+
+        (camera as any).requireFrameRetry = 20;
+        (global as any).Image = class {};
+
+        const shot = camera.oneShot();
+
+        receive(new Blob(['bad']));
+
+        const assertion = expect(shot).rejects.toMatchObject({
+          message: expect.stringMatching(/^#845(?!.*#844)/),
+          report: { frameRetries: 20, reason: 'invalid' },
+        });
+
+        await jest.advanceTimersByTimeAsync(3000);
+        await assertion;
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    test('a frame timeout retains its cause and never claims a closed camera', async () => {
+      jest.useFakeTimers();
+
+      try {
+        const assertion = expect(setup().camera.oneShot()).rejects.toMatchObject({
+          cause: expect.objectContaining({ name: 'TimeoutError' }),
+          message: expect.not.stringMatching(/#844|#845/),
+          report: { reason: 'timeout' },
+        });
+
+        await jest.advanceTimersByTimeAsync(120000);
+        await assertion;
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     test('attaches the pose message that preceded the frame', async () => {
       const { camera, receive } = setup();
       const shot = camera.oneShot(false);

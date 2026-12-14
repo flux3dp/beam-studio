@@ -17,6 +17,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { useScreenStore } from '@core/app/stores/screenStore';
 import workareaManager from '@core/app/svgedit/workarea';
 import alertConfig from '@core/helpers/api/alert-config';
+import { CameraFrameError } from '@core/helpers/api/CameraFrameError';
 import type { TakePictureOptions } from '@core/helpers/device-master';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
@@ -26,6 +27,7 @@ import type { IMessage } from '@core/interfaces/IMessage';
 import type { PreviewManager } from '@core/interfaces/PreviewManager';
 
 import styles from './BasePreviewManager.module.scss';
+import callWithRetry from './callWithRetry';
 
 interface Message extends Omit<IMessage, 'level'> {
   level?: MessageLevel;
@@ -39,6 +41,7 @@ class BasePreviewManager implements PreviewManager {
   protected workarea: WorkAreaModel;
   protected workareaObj: WorkArea;
   protected ended = false;
+  private region?: { captured: number; reconnects: number; total: number };
   /** Background use: log instead of popping alerts */
   protected silent = false;
   /** Prepended to string message contents, e.g. "Auto preview: " */
@@ -76,6 +79,38 @@ class BasePreviewManager implements PreviewManager {
 
   protected closeMessage = (): void => {
     MessageCaller.closeMessage(this.progressId);
+  };
+
+  protected connectPreviewCamera = async () => {
+    const owner = deviceMaster.currentDevice;
+    let firstCause: unknown;
+    let attempts = 0;
+
+    try {
+      return await callWithRetry(
+        () => {
+          if (owner !== deviceMaster.currentDevice || (attempts && owner?.camera)) {
+            throw new Error('Camera connection cancelled');
+          }
+
+          attempts += 1;
+
+          return deviceMaster.connectCamera();
+        },
+        {
+          onRetry: (cause) => {
+            firstCause ??= cause;
+
+            if (owner !== deviceMaster.currentDevice || owner?.camera) throw cause;
+          },
+        },
+      );
+    } catch (cause) {
+      const error = new CameraFrameError('connect', firstCause ?? cause);
+
+      error.report.reconnects = Math.max(0, attempts - 1);
+      throw error;
+    }
   };
 
   public setup = async (): Promise<boolean> => {
@@ -180,6 +215,8 @@ class BasePreviewManager implements PreviewManager {
 
     const unregisterPauseShortcut = shortcuts.on(['Escape'], triggerPause, { isBlocking: true });
 
+    this.region = { captured: 0, reconnects: 0, total: points.length };
+
     try {
       for (let i = 0; i < points.length; i += 1) {
         if (this.ended) {
@@ -197,6 +234,8 @@ class BasePreviewManager implements PreviewManager {
           return false;
         }
 
+        this.region.captured += 1;
+
         if (isStopped) {
           break;
         }
@@ -208,7 +247,16 @@ class BasePreviewManager implements PreviewManager {
       }
 
       return true;
+    } catch (error) {
+      if (error instanceof CameraFrameError) {
+        if (isStopped || this.ended) return true;
+
+        Object.assign(error.report, this.region);
+      }
+
+      throw error;
     } finally {
+      this.region = undefined;
       unregisterPauseShortcut();
 
       // stop, error, failed photo or End Preview: take the message down (it no longer closes by itself)
@@ -324,11 +372,29 @@ class BasePreviewManager implements PreviewManager {
 
   async getPhotoFromMachine(opts: TakePictureOptions = {}): Promise<string> {
     const { lang } = i18n;
-    const { imgBlob, needCameraCableAlert } = (await deviceMaster.takeOnePicture(opts)) ?? {};
+    const counts = this.region ?? { captured: 0, reconnects: 0, total: 1 };
+    const getFrame = async () => {
+      try {
+        const result = await deviceMaster.takeOnePicture({
+          ...opts,
+          onReconnect: () => {
+            counts.reconnects += 1;
+          },
+        });
 
-    if (!imgBlob) {
-      throw new Error(lang.message.camera.ws_closed_unexpectedly);
-    } else if (needCameraCableAlert && !this.silent && !alertConfig.read('skip_camera_cable_alert')) {
+        if (!result?.imgBlob) throw new CameraFrameError('closed');
+
+        return { ...result, imgBlob: result.imgBlob };
+      } catch (cause) {
+        const error = CameraFrameError.fromShot(cause);
+
+        Object.assign(error.report, counts);
+        throw error;
+      }
+    };
+    const { imgBlob, needCameraCableAlert } = await getFrame();
+
+    if (needCameraCableAlert && !this.silent && !alertConfig.read('skip_camera_cable_alert')) {
       const shouldContinue = await new Promise<boolean>((resolve) => {
         alertCaller.popUp({
           buttonLabels: [lang.message.camera.abort_preview, lang.message.camera.continue_preview],

@@ -1,5 +1,6 @@
 import PreviewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-background-drawer';
 import { PreviewMode } from '@core/app/constants/cameraConstants';
+import type Camera from '@core/helpers/api/camera';
 import deviceMaster from '@core/helpers/device-master';
 import i18n from '@core/helpers/i18n';
 import type { FisheyeCameraParameters, FisheyePreviewManager } from '@core/interfaces/FisheyePreview';
@@ -8,7 +9,6 @@ import type { PreviewManager } from '@core/interfaces/PreviewManager';
 
 import BasePreviewManager from './BasePreviewManager';
 import CalibrationDataMissingError from './CalibrationDataMissingError';
-import callWithRetry from './callWithRetry';
 import FisheyePreviewManagerV1 from './FisheyePreviewManagerV1';
 import FisheyePreviewManagerV2 from './FisheyePreviewManagerV2';
 import handlePreviewSetupError from './handlePreviewSetupError';
@@ -27,6 +27,8 @@ class AdorPreviewManager extends BasePreviewManager implements PreviewManager {
   public setup = async (args?: { progressId?: string }): Promise<boolean> => {
     const { lang } = i18n;
     const { progressId } = args || {};
+    let camera: Camera | undefined;
+    let ready = false;
 
     if (progressId) {
       this.progressId = progressId;
@@ -34,7 +36,7 @@ class AdorPreviewManager extends BasePreviewManager implements PreviewManager {
 
     try {
       this.showMessage({ content: lang.message.connectingCamera });
-      await callWithRetry(() => deviceMaster.connectCamera());
+      camera = await this.connectPreviewCamera();
 
       let params: FisheyeCameraParameters;
 
@@ -51,18 +53,20 @@ class AdorPreviewManager extends BasePreviewManager implements PreviewManager {
         this.fisheyeManager = new FisheyePreviewManagerV2(this.device, params);
       }
 
-      const res = await this.fisheyeManager!.setupFisheyePreview({
+      ready = await this.fisheyeManager!.setupFisheyePreview({
         closeMessage: () => this.closeMessage(),
         updateMessage: (message: string) => this.showMessage({ content: message }),
       });
 
-      return res;
+      return ready;
     } catch (error) {
       console.error(error);
       handlePreviewSetupError(this.device, error);
 
       return false;
     } finally {
+      if (!ready && camera && deviceMaster.currentDevice?.camera === camera) deviceMaster.disconnectCamera();
+
       if (deviceMaster.currentControlMode === 'raw') {
         await deviceMaster.rawLooseMotor();
         this.showMessage({ content: lang.message.endingRawMode });

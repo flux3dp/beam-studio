@@ -75,7 +75,7 @@ const assertStarted = (result: unknown, lens: unknown): void => {
   throw Object.assign(new Error(`Unable to start the job: ${code}`), { error: [code] });
 };
 
-export type TakePictureOptions = { timeout?: number; useLowResolution?: boolean };
+export type TakePictureOptions = { onReconnect?: () => void; timeout?: number; useLowResolution?: boolean };
 
 class DeviceMaster {
   private deviceConnections: Map<string, IDeviceConnection>;
@@ -1978,13 +1978,15 @@ class DeviceMaster {
   }
 
   async connectCamera(shouldCrop = true) {
-    await this.openCamera(shouldCrop);
+    return this.openCamera(shouldCrop);
   }
 
   private async openCamera(shouldCrop: boolean, signal?: AbortSignal) {
     const { currentDevice } = this;
 
     if (!currentDevice) throw new Error('No device selected');
+
+    const previous = currentDevice.camera;
 
     if (currentDevice.cameraNeedsFlip === null) {
       if (constant.fcodeV2Models.has(currentDevice.info.model)) {
@@ -1994,21 +1996,34 @@ class DeviceMaster {
       }
     }
 
-    if (signal?.aborted || currentDevice !== this.currentDevice) throw new Error('Camera connection cancelled');
+    if (signal?.aborted || currentDevice !== this.currentDevice || currentDevice.camera !== previous) {
+      throw new Error('Camera connection cancelled');
+    }
 
     const camera = new Camera(shouldCrop, currentDevice.cameraNeedsFlip);
 
+    previous?.closeWs();
     currentDevice.camera = camera;
-    signal?.addEventListener(
-      'abort',
-      () => {
-        if (currentDevice.camera === camera) currentDevice.camera = null;
 
-        camera.closeWs();
-      },
-      { once: true },
-    );
-    await camera.createWs(currentDevice.info);
+    const release = () => {
+      if (currentDevice.camera !== camera) return;
+
+      currentDevice.camera = null;
+      camera.closeWs();
+    };
+
+    signal?.addEventListener('abort', release, { once: true });
+    try {
+      await camera.createWs(currentDevice.info);
+
+      if (currentDevice !== this.currentDevice || currentDevice.camera !== camera) {
+        throw new Error('Camera connection cancelled');
+      }
+    } catch (error) {
+      signal?.removeEventListener('abort', release);
+      release();
+      throw error;
+    }
 
     return camera;
   }
@@ -2058,9 +2073,10 @@ class DeviceMaster {
   }
 
   async takeOnePicture({
+    onReconnect,
     timeout = 30,
     useLowResolution = false,
-  }: { timeout?: number; useLowResolution?: boolean } = {}): Promise<null | {
+  }: TakePictureOptions = {}): Promise<null | {
     imgBlob?: Blob;
     needCameraCableAlert?: boolean;
     pose?: CameraPose;
@@ -2068,58 +2084,69 @@ class DeviceMaster {
     const startTime = Date.now();
     const cameraFishEyeSetting = this.currentDevice!.camera?.getFisheyeSetting();
     const fisheyeRotation = this.currentDevice!.camera?.getRotationAngles();
-    let lastErr: unknown = null;
+    let firstError: unknown = null;
 
     while (Date.now() - startTime < timeout * 1000) {
+      const camera = this.currentDevice?.camera;
+
+      if (!camera) return {};
+
       try {
-        const res = await this.currentDevice!.camera!.oneShot(useLowResolution);
+        const res = await camera.oneShot(useLowResolution);
 
         if (res) {
           return res;
         }
       } catch (err) {
-        console.log('Error when getting camera image', err);
-        lastErr = err;
+        firstError ??= err;
       }
 
       // return null result if camera is disconnected by other operation
-      if (!this.currentDevice?.camera) {
+      if (this.currentDevice?.camera !== camera) {
         return {};
       }
 
       // try to reconnect camera and retake
       this.disconnectCamera();
-      await this.connectCamera();
 
-      if (cameraFishEyeSetting) {
-        if (cameraFishEyeSetting.matrix) {
-          await this.setFisheyeMatrix(cameraFishEyeSetting.matrix, cameraFishEyeSetting.shouldCrop);
-        } else if (cameraFishEyeSetting.param) {
-          await this.setFisheyeParam(cameraFishEyeSetting.param);
+      if (Date.now() - startTime >= timeout * 1000) break;
 
-          if (cameraFishEyeSetting.objectHeight) {
-            await this.setFisheyeObjectHeight(cameraFishEyeSetting.objectHeight);
-          }
+      onReconnect?.();
 
-          if (cameraFishEyeSetting.levelingData) {
-            await this.setFisheyeLevelingData(cameraFishEyeSetting.levelingData);
-          }
+      const owner = this.currentDevice;
+      let fresh: Camera | null = null;
 
-          // A new camera connection starts without the check; the next shots would carry no pose verdict
-          if (cameraFishEyeSetting.poseCheck) {
-            await this.setPoseCheck(true);
-          }
+      try {
+        fresh = await this.connectCamera();
+
+        if (owner !== this.currentDevice || owner.camera !== fresh) return {};
+
+        // Keep settings on the session we just opened, even if another operation changes selection.
+        if (cameraFishEyeSetting?.matrix) {
+          await fresh.setFisheyeMatrix(cameraFishEyeSetting.matrix, cameraFishEyeSetting.shouldCrop);
+        } else if (cameraFishEyeSetting?.param) {
+          await fresh.setFisheyeParam(cameraFishEyeSetting.param);
+
+          if (cameraFishEyeSetting.objectHeight) await fresh.setFisheyeObjectHeight(cameraFishEyeSetting.objectHeight);
+
+          if (cameraFishEyeSetting.levelingData) await fresh.setFisheyeLevelingData(cameraFishEyeSetting.levelingData);
+
+          if (cameraFishEyeSetting.poseCheck) await fresh.setPoseCheck(true);
         }
+
+        if (fisheyeRotation) await fresh.set3dRotation(fisheyeRotation);
+
+        if (owner !== this.currentDevice || owner.camera !== fresh) return {};
+
+        if (Date.now() - startTime >= timeout * 1000) this.disconnectCamera();
+      } catch (error) {
+        if (fresh && owner === this.currentDevice && owner.camera === fresh) this.disconnectCamera();
+
+        throw firstError ?? error;
       }
     }
 
-    if (fisheyeRotation) {
-      await this.set3dRotation(fisheyeRotation);
-    }
-
-    if (lastErr) {
-      throw lastErr;
-    }
+    if (firstError) throw firstError;
 
     return null;
   }
