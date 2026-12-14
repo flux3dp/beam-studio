@@ -6,6 +6,13 @@ jest.mock('@core/app/svgedit/text/textedit/getters', () => ({
   isParamsLabel: mockIsParamsLabel,
 }));
 
+const mockIsInnerEngravingActive = jest.fn();
+
+jest.mock('@core/helpers/addOn/innerEngraving', () => ({
+  ...jest.requireActual('@core/helpers/addOn/innerEngraving'),
+  isInnerEngravingActive: () => mockIsInnerEngravingActive(),
+}));
+
 import type { StlObject } from '@core/app/stores/stlStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 
@@ -25,6 +32,7 @@ describe('selectedElementStore', () => {
     jest.clearAllMocks();
     mockIsFitText.mockReturnValue(false);
     mockIsParamsLabel.mockReturnValue(false);
+    mockIsInnerEngravingActive.mockReturnValue(false);
     useStlStore.setState({ objects: {} });
   });
 
@@ -89,6 +97,61 @@ describe('selectedElementStore', () => {
 
       expect(dataWithExtra.canGroup).toBe(true);
       expect(dataWithExtra.canUngroup).toBe(false);
+    });
+
+    it('should classify a temp group of all parts of one instance as symbol_instance', () => {
+      document.body.innerHTML = `
+        <svg id="svgcontent">
+          <g id="temp" data-tempgroup="true">
+            <g data-symbol-instance="i1" data-symbol-ref="def-a" data-group-ids="xg_i1" />
+            <g data-symbol-instance="i1" data-symbol-ref="def-a" data-group-ids="xg_i1" />
+            <rect data-imageborder="true" />
+          </g>
+        </svg>`;
+
+      const data = getDerivedData(document.getElementById('temp')!);
+
+      expect(data.nodeType).toBe('symbol_instance');
+      expect(data.nodeCategory).toBe('symbol_instance');
+      expect(data.canGroup).toBe(false);
+      expect(data.canUngroup).toBe(false);
+      expect(data.canUngroupOrDisassemble).toBe(true);
+      expect(data.isCrossLayerGroup).toBe(false);
+      expect(data.canConvertToSymbol).toBe(false);
+    });
+
+    it('should keep a temp group holding part of an instance a multi_select', () => {
+      document.body.innerHTML = `
+        <svg id="svgcontent">
+          <g class="layer"><title>Engrave</title>
+            <g data-symbol-instance="i1" data-symbol-ref="def-a" />
+          </g>
+          <g id="temp" data-tempgroup="true">
+            <g data-symbol-instance="i1" data-symbol-ref="def-a" />
+          </g>
+        </svg>`;
+
+      expect(getDerivedData(document.getElementById('temp')!).nodeType).toBe('multi_select');
+    });
+
+    it('should classify a single instance group as symbol_instance', () => {
+      const data = getDerivedData(makeElem('g', { 'data-symbol-instance': 'i1', 'data-symbol-ref': 'def-a' }));
+
+      expect(data.nodeType).toBe('symbol_instance');
+      expect(data.canGroup).toBe(false);
+      expect(data.canUngroup).toBe(false);
+      expect(data.canUngroupOrDisassemble).toBe(true);
+    });
+
+    it('should offer Convert to Symbol unless inner engraving is active', () => {
+      const rect = makeElem('rect');
+
+      expect(getDerivedData(rect).canConvertToSymbol).toBe(true);
+
+      mockIsInnerEngravingActive.mockReturnValue(true);
+
+      expect(getDerivedData(rect).canConvertToSymbol).toBe(false);
+      expect(getDerivedData(makeElem('g', { 'data-tempgroup': 'true' })).canConvertToSymbol).toBe(false);
     });
 
     it('should map a real group to ungroupable but not groupable', () => {

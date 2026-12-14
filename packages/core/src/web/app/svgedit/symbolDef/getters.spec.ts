@@ -4,6 +4,7 @@ import {
   getDefLayerNames,
   getGroupsOfInstance,
   getInstanceGroups,
+  getSelectedInstanceParts,
   getSymbolDef,
   getSymbolDefs,
   getSymbolName,
@@ -83,5 +84,55 @@ describe('symbol getters', () => {
     expect(containsSymbolInstance(document.getElementById('plain')!)).toBe(true);
     expect(containsSymbolInstance(document.getElementById('i1')!)).toBe(true);
     expect(containsSymbolInstance(document.querySelector('#i1 rect')!)).toBe(false);
+  });
+});
+
+describe('getSelectedInstanceParts', () => {
+  beforeEach(setupDocument);
+
+  const tempGroupOf = (...ids: string[]): SVGGElement => {
+    const tempGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g') as SVGGElement;
+
+    tempGroup.setAttribute('data-tempgroup', 'true');
+    // the selection moves the real elements into the temp group
+    ids.forEach((id) => tempGroup.appendChild(document.getElementById(id)!));
+    document.getElementById('svgcontent')!.appendChild(tempGroup);
+
+    return tempGroup;
+  };
+
+  test('an instance group is its own only part', () => {
+    const group = document.getElementById('i1')!;
+
+    expect(getSelectedInstanceParts(group)).toEqual([group]);
+  });
+
+  test('a temp group holding exactly all parts of one instance, image borders ignored', () => {
+    const nested = document.getElementById('nested')!;
+    const i3 = document.getElementById('i3')!;
+    const tempGroup = tempGroupOf('nested', 'i3');
+    const border = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    border.setAttribute('data-imageborder', 'true');
+    tempGroup.appendChild(border);
+
+    expect(getSelectedInstanceParts(tempGroup)).toEqual([nested, i3]);
+  });
+
+  test('null for parts of two instances', () => {
+    expect(getSelectedInstanceParts(tempGroupOf('i1', 'i2'))).toBeNull();
+  });
+
+  test('null for a subset of the parts of one instance', () => {
+    expect(getSelectedInstanceParts(tempGroupOf('i3'))).toBeNull();
+  });
+
+  test('null for a non-instance', () => {
+    expect(getSelectedInstanceParts(document.getElementById('plain'))).toBeNull();
+    expect(getSelectedInstanceParts(null)).toBeNull();
+  });
+
+  test('null for a temp group of a non-instance and an instance', () => {
+    expect(getSelectedInstanceParts(tempGroupOf('plain', 'i1'))).toBeNull();
   });
 });
