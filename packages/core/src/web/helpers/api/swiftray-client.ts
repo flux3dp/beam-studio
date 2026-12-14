@@ -543,11 +543,20 @@ class SwiftrayClient extends EventEmitter {
     }
 
     if (convertResult.success) {
+      // Preview only returns timing. Blob([undefined]) would otherwise look like a real GCode job.
+      if (type !== 'preview' && !(type === 'fcode' ? fullCode || convertResult.fcode : convertResult.gcode)) {
+        const error = { code: 0, message: 'Missing task data' };
+
+        eventListeners.onError(error.message);
+
+        return { error, success: false };
+      }
+
       const taskBlob = new Blob(
         [
           type === 'fcode'
             ? Buffer.from(fullCode.length ? fullCode : convertResult.fcode!, 'base64')
-            : convertResult.gcode!,
+            : (convertResult.gcode ?? ''),
         ],
         { type: 'text/plain' },
       );

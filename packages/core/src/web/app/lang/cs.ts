@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: 'Nelze se připojit k backendu, opakování připojení probíhá.',
     swiftray_reconnected: 'Backend byl znovu připojen, zkuste znovu odeslat úkol.',
     task_calculation_failed: '#806 Beam Studio nedokázalo tuto úlohu vypočítat. Zkuste návrh zjednodušit nebo ho rozdělit na menší úlohy a zkontrolujte, zda neobsahuje velmi velké obrázky. Pokud se to opakuje, použijte „Pomoc“ > „Nahlásit chybu“.',
+    task_calculation_retry: 'Swiftray nemohl úlohu vypočítat. Probíhá nový výpočet pomocí FLUXGhost…',
     task_open_failed: '#807 Beam Studio nedokázalo otevřít úlohu v okně „Přehled přístroje“. Zkuste to znovu. Pokud se to opakuje, použijte „Pomoc“ > „Nahlásit chybu“.',
     time_remaining: 'Zbývající čas:',
     tryingToConenctMachine: 'Pokouším se připojit k přístroji...',

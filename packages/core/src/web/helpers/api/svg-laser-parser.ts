@@ -517,55 +517,57 @@ export const getExportOpt = async (
     if (value && value > 0) config.engraving_erode = value;
   }
 
-  if (args) {
-    (Object.keys(config) as Array<keyof IFcodeConfig>).forEach((key) => {
-      if (['curve_engraving', 'loop_compensation', 'z_offset'].includes(key)) {
-        // Skip special keys
-      } else if (key === 'hardware_name') {
-        // hardware_name is deprecated, replaced with model, keep now for web version ghost
-        // may be removed in the future
-        args.push(`-${config[key]}`);
-      } else if (key === 'af' && config.z_offset) {
-        // Handle optional -af value
-        args.push('-af', config.z_offset.toString());
-      } else {
-        const keyArg = `-${key.replaceAll('_', '-')}`;
-
-        if (config[key] === true) {
-          args.push(keyArg);
-        } else if (config[key] === false) {
-          args.push(keyArg, 'false');
-        } else if (typeof config[key] === 'number') {
-          args.push(keyArg, config[key].toString());
-        } else if (Array.isArray(config[key])) {
-          args.push(keyArg, config[key].join());
-        } else if (typeof config[key] === 'object') {
-          args.push(keyArg, JSON.stringify(config[key]));
-        } else if (typeof config[key] === 'string') {
-          args.push(keyArg, config[key]);
-        }
-      }
-    });
-
-    let curveEngravingData: string | undefined;
-
-    if (config.curve_engraving) {
-      curveEngravingData = JSON.stringify(config.curve_engraving, (key, val) => {
-        if (typeof val === 'number') {
-          return Math.round(val * 1e3) / 1e3;
-        }
-
-        return val;
-      });
-    }
-
-    return { curveEngravingData, loopCompensation: config.loop_compensation };
-  }
+  if (args) return appendExportArgs(config, args);
 
   return { config };
 };
 
-export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
+const appendExportArgs = (config: IFcodeConfig, args: string[]) => {
+  (Object.keys(config) as Array<keyof IFcodeConfig>).forEach((key) => {
+    if (['curve_engraving', 'loop_compensation', 'z_offset'].includes(key)) {
+      // Skip special keys
+    } else if (key === 'hardware_name') {
+      // hardware_name is deprecated, replaced with model, keep now for web version ghost
+      // may be removed in the future
+      args.push(`-${config[key]}`);
+    } else if (key === 'af' && config.z_offset) {
+      // Handle optional -af value
+      args.push('-af', config.z_offset.toString());
+    } else {
+      const keyArg = `-${key.replaceAll('_', '-')}`;
+
+      if (config[key] === true) {
+        args.push(keyArg);
+      } else if (config[key] === false) {
+        args.push(keyArg, 'false');
+      } else if (typeof config[key] === 'number') {
+        args.push(keyArg, config[key].toString());
+      } else if (Array.isArray(config[key])) {
+        args.push(keyArg, config[key].join());
+      } else if (typeof config[key] === 'object') {
+        args.push(keyArg, JSON.stringify(config[key]));
+      } else if (typeof config[key] === 'string') {
+        args.push(keyArg, config[key]);
+      }
+    }
+  });
+
+  let curveEngravingData: string | undefined;
+
+  if (config.curve_engraving) {
+    curveEngravingData = JSON.stringify(config.curve_engraving, (key, val) => {
+      if (typeof val === 'number') {
+        return Math.round(val * 1e3) / 1e3;
+      }
+
+      return val;
+    });
+  }
+
+  return { curveEngravingData, loopCompensation: config.loop_compensation };
+};
+
+export default (parserOpts: { onClose?: () => void; onFatal?: (data: unknown) => void; type?: string }) => {
   parserOpts = parserOpts || {};
 
   const apiMethod = {
@@ -578,7 +580,10 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
   let onImportClose: (() => void) | undefined;
   const ws = Websocket({
     method: apiMethod,
-    onClose: () => onImportClose?.(),
+    onClose: () => {
+      onImportClose?.();
+      parserOpts.onClose?.();
+    },
     onError: (data) => events.onError(data),
 
     onFatal: (data) => {
@@ -750,6 +755,8 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
     async getTaskCode(
       names: string[],
       opts: IBaseConfig & {
+        /** Reuse the settings already read for this exact job on a parser retry. */
+        preparedConfig?: IFcodeConfig;
         fileMode?: string;
         forceArgString?: string;
         onError?: (message: string) => void;
@@ -767,7 +774,9 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
       let metadata: TaskMetaData;
 
       if (!opts.forceArgString) {
-        const { curveEngravingData, loopCompensation } = await getExportOpt(opts, args);
+        const { curveEngravingData, loopCompensation } = opts.preparedConfig
+          ? appendExportArgs(opts.preparedConfig, args)
+          : await getExportOpt(opts, args);
 
         if (loopCompensation !== undefined && loopCompensation >= 0) {
           await setParameter('loop_compensation', loopCompensation);
@@ -778,11 +787,16 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
         }
       }
 
+      events.onError = (data) => opts.onError?.(data?.message ?? data?.error?.toString() ?? 'FLUXGhost error');
       events.onMessage = (data) => {
         if (data.status === 'computing') {
           opts.onProgressing?.(data);
         } else if (data.status === 'complete') {
           totalLength = data.length;
+          if (!Number.isSafeInteger(totalLength) || totalLength <= 0) {
+            opts.onError?.('Invalid task length');
+            return;
+          }
           duration = Math.floor(data.time) + 1;
           metadata = data.metadata;
         } else if (data instanceof Blob === true) {
@@ -791,6 +805,8 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
 
           if (totalLength === blob.size) {
             opts.onFinished(blob, duration, metadata);
+          } else if (blob.size > totalLength) {
+            opts.onError?.('Invalid task length');
           }
         } else if (data.status === 'Error') {
           opts.onError?.(data.message);

@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: 'Kan geen verbinding maken met de backend, opnieuw verbinden.',
     swiftray_reconnected: 'Backend opnieuw verbonden, probeer de taak opnieuw te verzenden.',
     task_calculation_failed: '#806 Beam Studio kon deze taak niet berekenen. Probeer het ontwerp te vereenvoudigen of op te splitsen in kleinere taken, en controleer of er zeer grote afbeeldingen in staan. Blijft het gebeuren, gebruik dan Help > Fout melden.',
+    task_calculation_retry: 'Swiftray kon deze taak niet berekenen. Opnieuw berekenen met FLUXGhost…',
     task_open_failed: '#807 Beam Studio kon de taak niet openen in het Dashboard. Probeer het opnieuw. Blijft het gebeuren, gebruik dan Help > Fout melden.',
     time_remaining: 'Resterende tijd:',
     tryingToConenctMachine: 'Proberen te verbinden met machine...',

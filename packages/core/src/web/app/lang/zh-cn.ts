@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: '无法连接到后端，正在尝试重新连接。',
     swiftray_reconnected: '后端已重新连接，请尝试重新发送工作。',
     task_calculation_failed: '#806 Beam Studio 无法计算此任务。请尝试简化设计或拆分成几个较小的任务，并检查是否有尺寸过大的图片。如果问题仍然出现，请使用“帮助”>“错误报告”。',
+    task_calculation_retry: 'Swiftray 无法计算此任务，正在改用 FLUXGhost 重新计算…',
     task_open_failed: '#807 Beam Studio 无法在“仪表板”中打开此任务。请重试。如果问题仍然出现，请使用“帮助”>“错误报告”。',
     time_remaining: '剩余时间：',
     tryingToConenctMachine: '连接机器中...',

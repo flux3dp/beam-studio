@@ -11,7 +11,7 @@ jest.mock('@core/app/actions/progress-caller', () => ({
   popById: jest.fn(),
   update: jest.fn(),
 }));
-jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({}));
+jest.mock('@core/app/components/beambox/TopBar/contexts/TopBarController', () => ({ getSelectedDevice: jest.fn() }));
 jest.mock('@core/app/components/beambox/InnerEngraving/utils/coordinates', () => ({ MM_TO_SCENE: 10 }));
 jest.mock('@core/app/components/beambox/InnerEngraving/utils/engravable', () => ({}));
 jest.mock('@core/app/components/beambox/InnerEngraving/utils/material', () => ({}));

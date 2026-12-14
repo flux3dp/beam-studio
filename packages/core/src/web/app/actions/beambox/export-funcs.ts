@@ -2,7 +2,7 @@ import { sprintf } from 'sprintf-js';
 
 import Alert from '@core/app/actions/alert-caller';
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
-import { fetchTaskCodeSwiftray } from '@core/app/actions/beambox/export-funcs-swiftray';
+import { fetchTaskCodeSwiftray, type RetryInput } from '@core/app/actions/beambox/export-funcs-swiftray';
 import MonitorController from '@core/app/actions/monitor-controller';
 import Progress from '@core/app/actions/progress-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
@@ -60,6 +60,7 @@ import {
 import { annotateLayerBBox } from './export/annotateLayerBBox';
 import { annotateLayerDpmm } from './export/annotateLayerDpmm';
 import generateThumbnail from './export/generate-thumbnail';
+import { isCancellation, parserOperation, type PathEngine, type TaskProgress } from './export/parserOperation';
 import { withTaskScene } from './export/withTaskScene';
 
 let svgCanvas: ISVGCanvas;
@@ -70,11 +71,7 @@ getSVGAsync((globalSVG) => {
 
 const svgeditorParser = svgLaserParser({ type: 'svgeditor' });
 
-export interface TaskProgress {
-  message: string;
-  /** 0–100 */
-  percentage: number;
-}
+export type { TaskProgress };
 
 const formatBackendProgress = ({ message, percentage, translation_key }: BackendProgressData): TaskProgress => {
   if (
@@ -192,80 +189,164 @@ const prepareCanvasScene = (device: IDeviceInfo | null): Promise<null | Scene> =
     return { thumbnail, thumbnailBlobURL, uploadFile };
   });
 
-// Send svg string calculate taskcode, output Fcode in default
+interface ConversionOptions {
+  fgGcode?: boolean;
+  output?: 'fcode' | 'gcode';
+  signal?: AbortSignal;
+}
+
 const fetchTaskCode = async (
   device: IDeviceInfo | null = null,
-  opts: {
-    fgGcode?: boolean;
-    /** Receive the progress instead of the stepping progress dialogs (e.g. to embed it in a dialog) */
+  opts: ConversionOptions & {
+    /** Generated calibration scenes embed progress in their own dialog. */
     onProgress?: (progress: TaskProgress) => void;
-    output?: 'fcode' | 'gcode';
+    retry?: RetryInput;
     scene?: Scene;
   } = {},
 ) => {
-  let isCanceled = false;
-  // a generated scene (e.g. a calibration pattern) skips the canvas preparation
-  const scene = opts.scene ?? (await prepareCanvasScene(device));
+  const { onProgress, output = 'fcode', retry, signal } = opts;
+  const scene = retry?.scene ?? opts.scene ?? (await prepareCanvasScene(device));
 
-  if (!scene) return null;
+  if (!scene || signal?.aborted) return null;
 
-  const { thumbnail, thumbnailBlobURL, uploadFile } = scene;
-  const { onProgress } = opts;
-  const openProgress = (id: string) => {
-    if (onProgress) return;
-
-    Progress.openSteppingProgress({
-      caption: i18n.lang.beambox.popup.progress.calculating,
-      id,
-      message: '',
-      onCancel: async () => {
-        svgeditorParser.interruptCalculation();
-        isCanceled = true;
-      },
-      showTips: true,
-    });
-  };
-  const popProgress = (id: string) => {
-    if (!onProgress) Progress.popById(id);
-  };
-  const updateProgress = (id: string, progress: TaskProgress) => {
-    if (onProgress) onProgress(progress);
-    else Progress.update(id, { caption: i18n.lang.beambox.popup.progress.calculating, ...progress });
-  };
-  const reportProgress = (id: string, data: BackendProgressData) => updateProgress(id, formatBackendProgress(data));
-
-  openProgress('upload-scene');
-
+  const { thumbnail, thumbnailBlobURL } = scene;
   const documentState = useDocumentStore.getState();
   const globalPreference = useGlobalPreferenceStore.getState();
-  const finishUpload = startOperation('fluxghost', 'upload');
-  const uploading = svgeditorParser.uploadToSvgeditorAPI(uploadFile, {
-    // TODO: fallback dpmm for older backend, can remove after firmware ghost update
-    engraveDpi: globalPreference.engrave_dpi,
-    model: workareaManager.model,
-    onProgressing: (data: BackendProgressData) => reportProgress('upload-scene', data),
+  const model = workareaManager.model;
+  const finishRetry = retry && startOperation('fluxghost', 'fallback/swiftray');
+  // A parser socket owns one upload and one callback at a time. Isolate the retry so a
+  // cancelled or disconnected session can neither receive nor supply another job's bytes.
+  let disconnect!: (error: unknown) => void;
+  const disconnected = new Promise<never>((_, reject) => {
+    disconnect = reject;
   });
+  let parser = svgeditorParser;
 
-  const uploadRes = await Promise.resolve(uploading).catch((error) => {
-    finishUpload(isCanceled ? 'cancelled' : 'failed', error);
-    popProgress('upload-scene');
-    throw error;
-  });
+  try {
+    const uploadFile =
+      'thumbnailSize' in scene.uploadFile
+        ? scene.uploadFile
+        : await wrapUploadFile(thumbnail, scene.uploadFile.data, scene.uploadFile.uploadName);
 
-  finishUpload(
-    isCanceled ? 'cancelled' : uploadRes.res ? 'ok' : 'failed',
-    uploadRes.res ? undefined : uploadRes.message,
-  );
+    if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError');
+    if (retry) {
+      parser = svgLaserParser({
+        onClose: () => disconnect(new Error('FLUXGhost disconnected')),
+        onFatal: disconnect,
+        type: 'svgeditor',
+      });
+    }
+    const progress = {
+      caption: retry ? i18n.lang.message.task_calculation_retry : undefined,
+      interrupt: () => parser.interruptCalculation(),
+      onProgress,
+      signal,
+    };
 
-  if (isCanceled) return null;
+    await parserOperation('fluxghost', 'upload', progress, async (update) => {
+      const result = await Promise.race([
+        disconnected,
+        parser.uploadToSvgeditorAPI(uploadFile, {
+          engraveDpi: globalPreference.engrave_dpi,
+          model,
+          onProgressing: (data) => update(formatBackendProgress(data)),
+        }),
+      ]);
 
-  if (!uploadRes.res) {
-    popProgress('upload-scene');
+      if (!result.res) throw result.message;
+    });
+
+    let doesSupportDiodeAndAF = true;
+    let shouldUseFastGradient = globalPreference.fast_gradient !== false;
+    let supportPwm: boolean;
+    let supportJobOrigin: boolean;
+    let supportAccOverrideV1: boolean;
+
+    if (device) {
+      const vc = VersionChecker(device.version);
+      const isAdor = constant.adorModels.includes(device.model);
+
+      doesSupportDiodeAndAF = vc.meetRequirement('DIODE_AND_AUTOFOCUS');
+      shouldUseFastGradient = shouldUseFastGradient && vc.meetRequirement('FAST_GRADIENT');
+      supportPwm = vc.meetRequirement(isAdor ? 'ADOR_PWM' : 'PWM');
+      supportJobOrigin = vc.meetRequirement(isAdor ? 'ADOR_JOB_ORIGIN' : 'JOB_ORIGIN');
+      supportAccOverrideV1 = vc.meetRequirement('BEAMO_ACC_OVERRIDE');
+    }
+
+    const targetDevice = retry ? retry.device : device || TopBarController.getSelectedDevice();
+    const paddingAccel = retry?.config ? undefined : await getAdorPaddingAccel(targetDevice);
+    const addOnInfo = getAddOnInfo(model);
+
+    const getTaskCode = (codeType: 'fcode' | 'gcode') =>
+      parserOperation('fluxghost', 'convert/' + codeType, progress, async (update) => {
+        const mockGradient = codeType === 'gcode' && !opts.fgGcode;
+        const preparedConfig = retry?.config && { ...retry.config };
+
+        if (preparedConfig) {
+          if (codeType === 'gcode') preparedConfig.gc = true;
+          else if (output === 'gcode') {
+            delete preparedConfig.mfg;
+            if (retry?.shouldUseFastGradient) preparedConfig.fg = true;
+          }
+        }
+
+        const task = new Promise<{
+          fileTimeCost: number;
+          metadata: TaskMetaData;
+          taskCodeBlob: Blob;
+        }>((resolve, reject) => {
+          const submitted = parser.getTaskCode([], {
+            codeType,
+            device: targetDevice,
+            enableAutoFocus: doesSupportDiodeAndAF && documentState['enable-autofocus'] && addOnInfo.autoFocus,
+            enableDiode: doesSupportDiodeAndAF && documentState['enable-diode'] && addOnInfo.hybridLaser,
+            fileMode: '-f',
+            model,
+            onError: reject,
+            onFinished: (taskCodeBlob, fileTimeCost, metadata) => resolve({ fileTimeCost, metadata, taskCodeBlob }),
+            onProgressing: (data) => update(formatBackendProgress(data)),
+            paddingAccel,
+            preparedConfig,
+            shouldMockFastGradient: mockGradient,
+            shouldUseFastGradient: shouldUseFastGradient && !mockGradient,
+            supportAccOverrideV1,
+            supportJobOrigin,
+            supportPwm,
+          });
+
+          void Promise.resolve(submitted).catch(reject);
+        });
+
+        const result = await Promise.race([disconnected, task]);
+
+        if (!result.taskCodeBlob?.size || !Number.isFinite(result.fileTimeCost) || result.fileTimeCost < 0) {
+          throw new Error('Invalid FLUXGhost result');
+        }
+
+        return result;
+      });
+
+    const task = await getTaskCode(output);
+
+    if (output === 'gcode' && !opts.fgGcode) task.fileTimeCost = (await getTaskCode('fcode')).fileTimeCost;
+
+    finishRetry?.('ok');
+    return { ...task, thumbnail, thumbnailBlobURL };
+  } catch (error) {
+    if (signal?.aborted || isCancellation(error)) {
+      finishRetry?.('cancelled');
+      return null;
+    }
+
+    finishRetry?.('failed', error);
     Alert.popUp(
       withErrorReportConsent(
         {
           id: 'get-taskcode-error',
-          message: withTextDetail(i18n.lang.message.task_calculation_failed, uploadRes.message),
+          message: withTextDetail(
+            i18n.lang.message.task_calculation_failed,
+            error instanceof Error ? error.message : error,
+          ),
           type: AlertConstants.SHOW_POPUP_ERROR,
         },
         { device: null, errorCode: '#806', scene: () => ({ content: svgCanvas.getSvgString(), name: 'output.bvg' }) },
@@ -273,126 +354,9 @@ const fetchTaskCode = async (
     );
 
     return null;
+  } finally {
+    if (parser !== svgeditorParser) parser.dispose();
   }
-
-  updateProgress('upload-scene', { message: i18n.lang.message.uploading_fcode, percentage: 100 });
-
-  let doesSupportDiodeAndAF = true;
-  let shouldUseFastGradient = globalPreference.fast_gradient !== false;
-  let supportPwm: boolean;
-  let supportJobOrigin: boolean;
-  let supportAccOverrideV1: boolean;
-
-  if (device) {
-    const vc = VersionChecker(device.version);
-    const isAdor = constant.adorModels.includes(device.model);
-
-    doesSupportDiodeAndAF = vc.meetRequirement('DIODE_AND_AUTOFOCUS');
-    shouldUseFastGradient = shouldUseFastGradient && vc.meetRequirement('FAST_GRADIENT');
-    supportPwm = vc.meetRequirement(isAdor ? 'ADOR_PWM' : 'PWM');
-    supportJobOrigin = vc.meetRequirement(isAdor ? 'ADOR_JOB_ORIGIN' : 'JOB_ORIGIN');
-    supportAccOverrideV1 = vc.meetRequirement('BEAMO_ACC_OVERRIDE');
-  }
-
-  popProgress('upload-scene');
-  openProgress('fetch-task');
-
-  let didErrorOccur = false;
-  const targetDevice = device || TopBarController.getSelectedDevice();
-  const paddingAccel = await getAdorPaddingAccel(targetDevice);
-  const addOnInfo = getAddOnInfo(workareaManager.model);
-  const getTaskCode = (codeType: 'fcode' | 'gcode', getTaskCodeOpts = {}) =>
-    new Promise<null | {
-      fileTimeCost: number;
-      metadata: TaskMetaData;
-      taskCodeBlob: Blob;
-    }>((resolve, reject) => {
-      const finishTask = startOperation('fluxghost', 'convert/' + codeType);
-      const names: string[] = [];
-
-      const submitted = svgeditorParser.getTaskCode(names, {
-        codeType,
-        device: targetDevice,
-        enableAutoFocus: doesSupportDiodeAndAF && documentState['enable-autofocus'] && addOnInfo.autoFocus,
-        enableDiode: doesSupportDiodeAndAF && documentState['enable-diode'] && addOnInfo.hybridLaser,
-        fileMode: '-f',
-        model: workareaManager.model,
-        onError: (message: string) => {
-          finishTask(isCanceled ? 'cancelled' : 'failed', message);
-          popProgress('fetch-task');
-          Alert.popUp(
-            withErrorReportConsent(
-              {
-                id: 'get-taskcode-error',
-                message: withTextDetail(i18n.lang.message.task_calculation_failed, message),
-                type: AlertConstants.SHOW_POPUP_ERROR,
-              },
-              {
-                device: null,
-                errorCode: '#806',
-                scene: () => ({ content: svgCanvas.getSvgString(), name: 'output.bvg' }),
-              },
-            ),
-          );
-          didErrorOccur = true;
-          resolve(null);
-        },
-        onFinished: (taskBlob: Blob, timeCost: number, metadata: TaskMetaData) => {
-          finishTask(isCanceled ? 'cancelled' : 'ok');
-          updateProgress('fetch-task', { message: i18n.lang.message.uploading_fcode, percentage: 100 });
-          resolve({ fileTimeCost: timeCost, metadata, taskCodeBlob: taskBlob });
-        },
-        onProgressing: (data: BackendProgressData) => reportProgress('fetch-task', data),
-        shouldUseFastGradient,
-        ...getTaskCodeOpts,
-        paddingAccel,
-        supportAccOverrideV1,
-        supportJobOrigin,
-        supportPwm,
-      });
-
-      void Promise.resolve(submitted).catch((error) => {
-        finishTask(isCanceled ? 'cancelled' : 'failed', error);
-        popProgress('fetch-task');
-        reject(error);
-      });
-    });
-  const { output = 'fcode' } = opts;
-  const { fgGcode = false } = opts;
-  const taskCodeRes = await getTaskCode(
-    output,
-    output === 'gcode' && !fgGcode
-      ? {
-          shouldMockFastGradient: true,
-          shouldUseFastGradient: false,
-        }
-      : undefined,
-  );
-
-  if (!taskCodeRes) return null;
-
-  const { metadata, taskCodeBlob } = taskCodeRes;
-  let { fileTimeCost } = taskCodeRes;
-
-  if (output === 'gcode' && !fgGcode) {
-    const fcodeRes = await getTaskCode('fcode');
-
-    if (!fcodeRes) return null;
-
-    fileTimeCost = fcodeRes.fileTimeCost;
-  }
-
-  popProgress('fetch-task');
-
-  if (isCanceled || didErrorOccur) return null;
-
-  return {
-    fileTimeCost,
-    metadata,
-    taskCodeBlob,
-    thumbnail,
-    thumbnailBlobURL,
-  };
 };
 
 // Modified from fetchTaskCode
@@ -600,17 +564,31 @@ const openTaskInDeviceMonitor = async (
   await MonitorController.showMonitor(device, Mode.PREVIEW, task, autoStart, vtTaskTinfo, vtElemHandler);
 };
 
-export const getConvertEngine = (targetDevice?: IDeviceInfo) => {
+export const getConvertEngine = (targetDevice?: IDeviceInfo, pinned?: PathEngine) => {
   const currentWorkarea = workareaManager.model;
   const isPromark = promarkModels.has(currentWorkarea);
 
+  const requiresSwiftray =
+    isPromark || targetDevice?.source === 'swiftray' || (targetDevice && promarkModels.has(targetDevice.model));
   const useSwiftray =
-    hasSwiftray &&
-    swiftrayClient.readyState === WebSocket.OPEN &&
-    (isPromark ||
-      useGlobalPreferenceStore.getState()['path-engine'] === 'swiftray' ||
-      targetDevice?.source === 'swiftray');
-  const convertEngine = useSwiftray ? fetchTaskCodeSwiftray : fetchTaskCode;
+    requiresSwiftray ||
+    (pinned
+      ? pinned === 'swiftray'
+      : hasSwiftray &&
+        swiftrayClient.readyState === WebSocket.OPEN &&
+        useGlobalPreferenceStore.getState()['path-engine'] === 'swiftray');
+  const convertEngine = async (device: IDeviceInfo | null = null, opts: ConversionOptions = {}) => {
+    let engine: PathEngine = useSwiftray ? 'swiftray' : 'fluxghost';
+    const retry = (input: RetryInput) => {
+      engine = 'fluxghost';
+      return fetchTaskCode(device, { ...opts, retry: input });
+    };
+    const result = useSwiftray
+      ? await fetchTaskCodeSwiftray(device, { ...opts, retry: pinned ? undefined : retry })
+      : await fetchTaskCode(device, opts);
+
+    return result?.taskCodeBlob ? { ...result, engine } : null;
+  };
 
   return { convertEngine, useSwiftray };
 };
@@ -630,7 +608,6 @@ export default {
     const { convertEngine } = getConvertEngine();
     const res = await withCanvasLocked(() => convertEngine(device));
 
-    // Ghost returns null and Swiftray returns an empty object on cancellation or a reported error.
     if (!res?.taskCodeBlob) return;
 
     const { taskCodeBlob } = res;
@@ -660,19 +637,19 @@ export default {
     return { fcodeBlob, fileTimeCost: fileTimeCost ?? 0 };
   },
   getCachedPromarkTask: (serial: string): PreviewTask | undefined => promarkTaskCache[serial],
-  getFastGradientGcode: async (): Promise<Blob | null> => {
-    const { convertEngine } = getConvertEngine();
-    const res = await convertEngine(null, { fgGcode: true, output: 'gcode' });
+  getFastGradientGcode: async (engine?: PathEngine, signal?: AbortSignal): Promise<Blob | null> => {
+    const { convertEngine } = getConvertEngine(undefined, engine);
+    const res = await convertEngine(null, { fgGcode: true, output: 'gcode', signal });
 
     if (!res) return null;
 
     return res.taskCodeBlob;
   },
-  getFcode: async (): Promise<{ fcodeBlob?: Blob; fileTimeCost: number }> => {
+  getFcode: async (signal?: AbortSignal): Promise<{ engine?: PathEngine; fcodeBlob?: Blob; fileTimeCost: number }> => {
     const { convertEngine } = getConvertEngine();
-    const res = await convertEngine(null);
+    const res = await convertEngine(null, { signal });
 
-    return { fcodeBlob: res?.taskCodeBlob, fileTimeCost: res?.fileTimeCost || 0 };
+    return { engine: res?.engine, fcodeBlob: res?.taskCodeBlob, fileTimeCost: res?.fileTimeCost || 0 };
   },
   /** Fcode of a generated scene for the selected device (fluxghost parser; the canvas is untouched) */
   getFcodeFromSvgString: async (
@@ -692,16 +669,23 @@ export default {
 
     return res?.taskCodeBlob;
   },
-  getGcode: async (): Promise<{
+  getGcode: async (
+    engine?: PathEngine,
+    signal?: AbortSignal,
+  ): Promise<{
     fileTimeCost: number;
     gcodeBlob?: Blob;
     useSwiftray: boolean;
   }> => {
-    const { convertEngine, useSwiftray } = getConvertEngine();
-    const res = await convertEngine(null, { output: 'gcode' });
+    const { convertEngine, useSwiftray } = getConvertEngine(undefined, engine);
+    const res = await convertEngine(null, { output: 'gcode', signal });
     const { fileTimeCost, taskCodeBlob } = res ?? {};
 
-    return { fileTimeCost: fileTimeCost || 0, gcodeBlob: taskCodeBlob, useSwiftray };
+    return {
+      fileTimeCost: fileTimeCost || 0,
+      gcodeBlob: taskCodeBlob,
+      useSwiftray: res ? res.engine === 'swiftray' : useSwiftray,
+    };
   },
   getMetadata: async (device?: IDeviceInfo): Promise<TaskMetaData> => {
     const { convertEngine } = getConvertEngine();
@@ -769,6 +753,7 @@ export default {
           ((await withVariableTextOnly(vtElemHandler, () => convertEngine(device), {
             bake: false,
           })) as null | VariableTextTask) ?? undefined;
+        if (!vtTaskTinfo?.taskCodeBlob?.size) return;
       }
     }
 

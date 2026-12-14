@@ -3438,6 +3438,7 @@ export interface ILang {
     swiftray_disconnected: string;
     swiftray_reconnected: string;
     task_calculation_failed: string;
+    task_calculation_retry: string;
     task_open_failed: string;
     time_remaining: string;
     tryingToConenctMachine: string;

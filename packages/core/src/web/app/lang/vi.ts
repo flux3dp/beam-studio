@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: 'Không thể kết nối với backend, đang thử kết nối lại.',
     swiftray_reconnected: 'Backend đã được kết nối lại, vui lòng thử gửi lại công việc.',
     task_calculation_failed: '#806 Beam Studio không thể tính toán công việc này. Hãy thử đơn giản hóa thiết kế hoặc chia thành các công việc nhỏ hơn, và kiểm tra xem có hình ảnh nào quá lớn không. Nếu lỗi vẫn tiếp diễn, hãy dùng "Trợ giúp" > "Báo cáo lỗi".',
+    task_calculation_retry: 'Swiftray không thể tính toán công việc này. Đang tính lại bằng FLUXGhost…',
     task_open_failed: '#807 Beam Studio không thể mở công việc trong "Bảng điều khiển". Hãy thử lại. Nếu lỗi vẫn tiếp diễn, hãy dùng "Trợ giúp" > "Báo cáo lỗi".',
     time_remaining: 'Thời gian còn lại:',
     tryingToConenctMachine: 'Đang thử kết nối với máy...',

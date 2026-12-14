@@ -140,3 +140,33 @@ it('bounds both stages while retaining the font conversion timeout and scale', a
   await expect(next).resolves.toMatchObject({ res: true });
   expect(jest.getTimerCount()).toBe(0);
 });
+
+it('serializes resolved settings without reading the live document again and rejects missing task bytes', async () => {
+  const parser = svgLaserParser({});
+  const onError = jest.fn();
+  const onFinished = jest.fn();
+
+  await parser.getTaskCode([], {
+    model: 'fbm1',
+    onError,
+    onFinished,
+    preparedConfig: { gc: true, hardware_name: 'beamo', job_origin: [12, 34], model: 'fbm1' },
+  });
+
+  expect(mockSend).toHaveBeenCalledWith('go  -f -gc -beamo -job-origin 12,34 -model fbm1');
+  mockSocket.onMessage({ status: 'complete' });
+  expect(onError).toHaveBeenCalledWith('Invalid task length');
+  expect(onFinished).not.toHaveBeenCalled();
+});
+
+it('routes close and transport failures to the current retry session', async () => {
+  const onClose = jest.fn();
+  const onError = jest.fn();
+  const parser = svgLaserParser({ onClose });
+
+  await parser.getTaskCode([], { forceArgString: 'go', model: 'fbm1', onError, onFinished: jest.fn() });
+  mockSocket.onError({ message: 'offline' });
+  expect(onError).toHaveBeenCalledWith('offline');
+  mockSocket.onClose({ code: 1000 });
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

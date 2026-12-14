@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: 'Verbindung zum Backend fehlgeschlagen, erneuter Verbindungsversuch.',
     swiftray_reconnected: 'Das Backend wurde erneut verbunden, versuchen Sie erneut, den Auftrag zu senden.',
     task_calculation_failed: '#806 Beam Studio konnte diesen Auftrag nicht berechnen. Vereinfachen Sie das Design oder teilen Sie es in kleinere Aufträge auf, und prüfen Sie, ob sehr große Bilder darin sind. Wenn das Problem weiterhin auftritt, nutzen Sie Hilfe > Fehlerbericht.',
+    task_calculation_retry: 'Swiftray konnte diesen Auftrag nicht berechnen. Neuberechnung mit FLUXGhost…',
     task_open_failed: '#807 Beam Studio konnte den Auftrag nicht im Dashboard öffnen. Versuchen Sie es erneut. Wenn das Problem weiterhin auftritt, nutzen Sie Hilfe > Fehlerbericht.',
     time_remaining: 'Verbleibende Zeit:',
     tryingToConenctMachine: 'Versuch, eine Verbindung zur Maschine herzustellen...',

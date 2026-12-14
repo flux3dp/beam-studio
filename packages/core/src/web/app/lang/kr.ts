@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: '백엔드에 연결할 수 없습니다. 다시 연결을 시도 중입니다.',
     swiftray_reconnected: '백엔드가 다시 연결되었습니다. 작업을 다시 보내세요.',
     task_calculation_failed: '#806 Beam Studio에서 이 작업을 계산하지 못했습니다. 디자인을 단순하게 하거나 작은 작업 여러 개로 나누어 보고, 너무 큰 이미지가 없는지 확인하세요. 문제가 계속되면 "도움말" > "버그 신고"를 이용하세요.',
+    task_calculation_retry: 'Swiftray에서 작업을 계산하지 못했습니다. FLUXGhost로 다시 계산하는 중…',
     task_open_failed: '#807 Beam Studio에서 "대시보드"의 작업을 열지 못했습니다. 다시 시도하세요. 문제가 계속되면 "도움말" > "버그 신고"를 이용하세요.',
     time_remaining: '남은 시간:',
     tryingToConenctMachine: '기계에 연결을 시도 중입니다...',

@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: 'Tidak dapat menyambung ke backend, mencuba untuk menyambung semula.',
     swiftray_reconnected: 'Backend telah disambung semula, sila cuba hantar kerja semula.',
     task_calculation_failed: '#806 Beam Studio tidak dapat mengira tugas ini. Cuba ringkaskan reka bentuk atau pecahkan kepada beberapa tugas yang lebih kecil, dan semak sama ada terdapat imej yang sangat besar. Jika masalah berulang, gunakan "Bantuan" > "Laporan Pepijat".',
+    task_calculation_retry: 'Swiftray tidak dapat mengira tugas ini. Mengira semula dengan FLUXGhost…',
     task_open_failed: '#807 Beam Studio tidak dapat membuka tugas dalam "Papan Pemuka". Cuba lagi. Jika masalah berulang, gunakan "Bantuan" > "Laporan Pepijat".',
     time_remaining: 'Masa yang tinggal:',
     tryingToConenctMachine: 'Cuba sambung ke mesin...',

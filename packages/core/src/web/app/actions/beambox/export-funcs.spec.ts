@@ -42,16 +42,46 @@ jest.mock('@core/app/svgedit/workarea', () => ({
 const mockUploadToSvgeditorAPI = jest.fn();
 const mockGetTaskCode = jest.fn();
 
-jest.mock('@core/helpers/api/svg-laser-parser', () => () => ({
-  getTaskCode: (...args: any[]) => mockGetTaskCode(...args),
-  interruptCalculation: jest.fn(),
-  uploadToSvgeditorAPI: (...args: any[]) => mockUploadToSvgeditorAPI(...args),
+const mockDispose = jest.fn();
+const mockInterrupt = jest.fn();
+const mockGetExportOpt = jest.fn();
+const mockLoadSVG = jest.fn();
+const mockConvert = jest.fn();
+const mockInterruptSwift = jest.fn();
+let mockGhostSession: { onClose?: () => void };
+
+jest.mock('@core/helpers/api/svg-laser-parser', () => ({
+  __esModule: true,
+  default: (options: typeof mockGhostSession) => {
+    mockGhostSession = options;
+
+    return {
+      dispose: mockDispose,
+      getTaskCode: (...args: unknown[]) => mockGetTaskCode(...args),
+      interruptCalculation: mockInterrupt,
+      uploadToSvgeditorAPI: (...args: unknown[]) => mockUploadToSvgeditorAPI(...args),
+    };
+  },
+  getExportOpt: (...args: unknown[]) => mockGetExportOpt(...args),
 }));
 
 jest.mock('@core/helpers/api/swiftray-client', () => ({
   hasSwiftray: true,
-  swiftrayClient: { readyState: 1 },
+  swiftrayClient: {
+    convert: (...args: unknown[]) => mockConvert(...args),
+    interruptCalculation: () => mockInterruptSwift(),
+    loadSVG: (...args: unknown[]) => mockLoadSVG(...args),
+    readyState: 1,
+  },
 }));
+
+jest.mock('@core/app/svgedit/stl/photoPlane', () => ({ preparePhotoPlaneElementsForExport: () => jest.fn() }));
+jest.mock('@core/app/svgedit/stl/photoTo3d', () => ({}));
+jest.mock('@core/app/svgedit/stl/photoTo3d/runPhotoTo3d', () => ({}));
+jest.mock('@core/helpers/layer/convertBitmapToInfilledRect', () => jest.fn());
+jest.mock('@core/helpers/layer/convertClipPath', () => jest.fn(() => jest.fn()));
+jest.mock('./export/getPointCloudObjects', () => jest.fn());
+jest.mock('./export/getStlObjects', () => jest.fn());
 
 jest.mock('@core/helpers/device/promark/lens-profiles', () => ({
   getDocumentLensProfile: () => ({ key: 'lens-key' }),
@@ -114,6 +144,8 @@ import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { KerfError } from '@core/app/svgedit/kerf/error';
+import workareaManager from '@core/app/svgedit/workarea';
+import { recentOperations } from '@core/helpers/bug-report/trace';
 import i18n from '@core/helpers/i18n';
 import updateImagesResolution from '@core/helpers/image/updateImagesResolution';
 import { convertAllTextToPath } from '@core/helpers/path/convertToPath';
@@ -121,6 +153,7 @@ import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import { hasVariableText } from '@core/helpers/variableText';
 import dialog from '@core/implementations/dialog';
 
+import { getAdorPaddingAccel } from './export/ador-utils';
 import generateThumbnail from './export/generate-thumbnail';
 import exportFuncs from './export-funcs';
 
@@ -445,5 +478,234 @@ describe('export-funcs', () => {
     });
 
     expect(mockShowMonitor.mock.lastCall[2]).toMatchObject({ fileName: 'file-name – Back' });
+  });
+});
+
+describe('Swiftray recovery through the export entry points', () => {
+  const swiftTask = new Blob(['swift']);
+  const device = { model: 'fbm1', version: '9.9.9' } as Parameters<typeof exportFuncs.uploadFcode>[0];
+  const config = { hardware_name: 'beamo', job_origin: [1, 2], model: 'fbm1' };
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    useGlobalPreferenceStore.setState({ 'path-engine': 'swiftray', fast_gradient: true });
+    mockGetSvgString.mockReturnValue('<svg>圖層</svg>');
+    mockFetchTaskCodeSwiftray.mockImplementation(jest.requireActual('./export-funcs-swiftray').fetchTaskCodeSwiftray);
+    mockLoadSVG.mockResolvedValue({ success: true });
+    mockGetExportOpt.mockResolvedValue({ config });
+    mockConvert.mockImplementation((_type, { onFinished }) => onFinished(swiftTask, 3, {}));
+    mockUploadToSvgeditorAPI.mockResolvedValue({ res: true });
+    mockGetTaskCode.mockImplementation((_names, { codeType, onFinished }) =>
+      onFinished(taskCodeBlob, codeType === 'gcode' ? 1 : 42, metadata),
+    );
+    mockSelect.mockResolvedValue({ success: true });
+  });
+
+  afterEach(() => {
+    Object.assign(workareaManager, { model: 'fbm1' });
+  });
+
+  it('uses the original bytes, records both engines and retains the preference after a disconnect', async () => {
+    mockLoadSVG.mockRejectedValueOnce(new Error('Swiftray disconnected'));
+    await expect(exportFuncs.getFcode()).resolves.toMatchObject({
+      engine: 'fluxghost',
+      fcodeBlob: taskCodeBlob,
+      fileTimeCost: 42,
+    });
+    expect(mockConvert).not.toHaveBeenCalled();
+    expect(mockGetSvgString).toHaveBeenCalledTimes(1);
+    expect(generateThumbnail).toHaveBeenCalledTimes(1);
+    expect(mockUploadToSvgeditorAPI).toHaveBeenCalledTimes(1);
+    const file = mockUploadToSvgeditorAPI.mock.calls[0][0];
+    expect(file.thumbnailSize).toBe(5);
+    expect(new TextDecoder().decode(file.data)).toBe('thumb<svg>圖層</svg>');
+    expect(Progress.openSteppingProgress).toHaveBeenCalledWith(
+      expect.objectContaining({
+        caption: i18n.lang.message.task_calculation_retry,
+        id: 'upload-scene',
+      }),
+    );
+    expect(
+      recentOperations()
+        .slice(-4)
+        .map(({ engine, stage, status }) => [engine, stage, status]),
+    ).toEqual([
+      ['swiftray', 'upload', 'failed'],
+      ['fluxghost', 'fallback/swiftray', 'ok'],
+      ['fluxghost', 'upload', 'ok'],
+      ['fluxghost', 'convert/fcode', 'ok'],
+    ]);
+    expect(mockDispose).toHaveBeenCalledTimes(1);
+    expect(mockPopUp).not.toHaveBeenCalled();
+    expect(mockWithErrorReportConsent).not.toHaveBeenCalled();
+    expect(useGlobalPreferenceStore.getState()['path-engine']).toBe('swiftray');
+    await expect(exportFuncs.estimateTime()).resolves.toBe(3);
+    expect(mockLoadSVG).toHaveBeenCalledTimes(2);
+    expect(mockUploadToSvgeditorAPI).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the dashboard once with the successful bytes and the same target and settings', async () => {
+    mockConvert.mockImplementationOnce((_type, handlers) => {
+      handlers.onError('conversion failed');
+      handlers.onFinished(swiftTask, 3, {});
+      return Promise.reject(new Error('duplicate'));
+    });
+    await exportFuncs.uploadFcode(device, true);
+    expect(getAdorPaddingAccel).toHaveBeenCalledTimes(1);
+    expect(mockGetExportOpt).toHaveBeenCalledTimes(1);
+    expect(mockGetTaskCode).toHaveBeenCalledWith([], expect.objectContaining({ device, preparedConfig: config }));
+    expect(mockSelect).toHaveBeenCalledTimes(1);
+    expect(mockShowMonitor).toHaveBeenCalledTimes(1);
+    expect(mockShowMonitor).toHaveBeenCalledWith(
+      device,
+      Mode.PREVIEW,
+      expect.objectContaining({ fcodeBlob: taskCodeBlob, metadata, taskImageURL: 'blob:thumb', taskTime: 42 }),
+      true,
+      undefined,
+      undefined,
+    );
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  it('discards partial GCode on preview failure and recalculates the timing pass with the same engine', async () => {
+    mockGetExportOpt.mockResolvedValueOnce({ config: { ...config, mfg: true } });
+    mockConvert
+      .mockImplementationOnce((_type, { onFinished }) => onFinished(swiftTask, 3, {}))
+      .mockRejectedValueOnce(new Error('preview failed'));
+    await expect(exportFuncs.getGcode()).resolves.toEqual({
+      fileTimeCost: 42,
+      gcodeBlob: taskCodeBlob,
+      useSwiftray: false,
+    });
+    expect(mockGetTaskCode.mock.calls.map(([, opts]) => [opts.codeType, opts.preparedConfig])).toEqual([
+      ['gcode', { ...config, gc: true, mfg: true }],
+      ['fcode', { ...config, fg: true }],
+    ]);
+    expect(mockUploadToSvgeditorAPI).toHaveBeenCalledTimes(1);
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  it('retries empty bytes and preserves fast-gradient GCode without a second timing pass', async () => {
+    mockConvert.mockImplementationOnce((_type, { onFinished }) => onFinished(new Blob(), 0, {}));
+    await expect(exportFuncs.getFastGradientGcode()).resolves.toBe(taskCodeBlob);
+    expect(mockGetTaskCode).toHaveBeenCalledTimes(1);
+    expect(mockGetTaskCode).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({
+        codeType: 'gcode',
+        shouldMockFastGradient: false,
+        shouldUseFastGradient: true,
+      }),
+    );
+  });
+
+  it.each(['upload', 'convert', 'empty', 'disconnect'])(
+    'reports a single final #806 after a Ghost %s failure',
+    async (stage) => {
+      mockLoadSVG.mockImplementationOnce((_file, { onError }) => onError('parser failure'));
+      if (stage === 'upload') mockUploadToSvgeditorAPI.mockResolvedValueOnce({ res: false, message: '<broken>' });
+      if (stage === 'convert') mockGetTaskCode.mockRejectedValueOnce(new Error('convert failed'));
+      if (stage === 'empty')
+        mockGetTaskCode.mockImplementationOnce((_names, { onFinished }) => onFinished(new Blob(), 0, {}));
+      if (stage === 'disconnect') mockGetTaskCode.mockImplementationOnce(() => mockGhostSession.onClose?.());
+      await exportFuncs.exportFcode(device);
+      expect(mockLoadSVG).toHaveBeenCalledTimes(1);
+      expect(mockUploadToSvgeditorAPI).toHaveBeenCalledTimes(1);
+      expect(mockDispose).toHaveBeenCalledTimes(1);
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      expect(mockWithErrorReportConsent).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ errorCode: '#806' }),
+      );
+      if (stage === 'upload') expect(mockPopUp.mock.calls[0][0].message).toContain('&lt;broken&gt;');
+      expect(dialog.writeFileDialog).not.toHaveBeenCalled();
+      expect(mockShowMonitor).not.toHaveBeenCalled();
+      expect(recentOperations().at(-1)?.status).toBe('failed');
+    },
+  );
+
+  it.each(['swiftray', 'ghost'])(
+    'settles on %s cancellation without a backend acknowledgement or late effects',
+    async (engine) => {
+      const cancel = () => jest.mocked(Progress.openSteppingProgress).mock.lastCall![0].onCancel!();
+
+      if (engine === 'swiftray') {
+        mockConvert.mockImplementationOnce(() => cancel());
+      } else {
+        mockConvert.mockRejectedValueOnce(new Error('offline'));
+        mockGetTaskCode.mockImplementationOnce(() => cancel());
+      }
+      await exportFuncs.uploadFcode(device);
+      const callbacks = engine === 'swiftray' ? mockConvert.mock.calls[0][1] : mockGetTaskCode.mock.calls[0][1];
+      const updates = jest.mocked(Progress.update).mock.calls.length;
+      callbacks.onProgressing({ message: 'late', percentage: 0.5 });
+      callbacks.onFinished(taskCodeBlob, 42, {});
+      callbacks.onError('late');
+      expect(Progress.update).toHaveBeenCalledTimes(updates);
+      expect(mockUploadToSvgeditorAPI).toHaveBeenCalledTimes(engine === 'ghost' ? 1 : 0);
+      expect(engine === 'swiftray' ? mockInterruptSwift : mockInterrupt).toHaveBeenCalledTimes(1);
+      expect(mockSelect).not.toHaveBeenCalled();
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(recentOperations().at(-1)?.status).toBe('cancelled');
+    },
+  );
+
+  it.each(['cancel', 'cancelled', 'The backend is currently busy.'])('does not retry %s', async (error) => {
+    mockLoadSVG.mockImplementationOnce((_file, { onError }) => onError(error));
+    await exportFuncs.exportFcode();
+    expect(mockPopUp).toHaveBeenCalledTimes(error.includes('busy') ? 1 : 0);
+    expect(mockWithErrorReportConsent).not.toHaveBeenCalled();
+    expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+  });
+
+  it.each(['fpm1', 'flv1', 'unknown'])('never sends %s to Ghost after a parser failure', async (model) => {
+    Object.assign(workareaManager, { model });
+    mockLoadSVG.mockRejectedValueOnce(new Error('offline'));
+    await exportFuncs.getFcode();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+    expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+  });
+
+  it('skips unsupported data, Swiftray devices and pinned preview continuations', async () => {
+    mockLoadSVG.mockRejectedValue(new Error('offline'));
+    mockGetSvgString.mockReturnValueOnce('<svg><rect data-stl="1"/></svg>');
+    await exportFuncs.getFcode();
+    await exportFuncs.uploadFcode({ ...device, source: 'swiftray' });
+    await exportFuncs.getGcode('swiftray');
+    expect(mockPopUp).toHaveBeenCalledTimes(3);
+    expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+    expect(mockSelect).not.toHaveBeenCalled();
+  });
+
+  it('does not mix settings changed after preparing the original upload', async () => {
+    mockLoadSVG.mockImplementationOnce(() => {
+      useGlobalPreferenceStore.setState({ fast_gradient: false });
+      throw new Error('disconnect');
+    });
+    await exportFuncs.getFcode();
+    expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+    expect(mockPopUp).toHaveBeenCalledTimes(1);
+  });
+
+  it('honors preview cancellation before a rejected upload can trigger the fallback', async () => {
+    const controller = new AbortController();
+    mockLoadSVG.mockImplementationOnce(() => {
+      controller.abort();
+      throw new Error('disconnect');
+    });
+    await exportFuncs.getFcode(controller.signal);
+    expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+    expect(mockPopUp).not.toHaveBeenCalled();
+  });
+
+  it('does not retry a device configuration failure, a cancelled selection or a rejected save', async () => {
+    mockGetExportOpt.mockRejectedValueOnce(new Error('device read'));
+    await expect(exportFuncs.uploadFcode(device)).rejects.toThrow('device read');
+    mockSelect.mockResolvedValueOnce({ success: false });
+    await exportFuncs.uploadFcode(device);
+    jest.mocked(dialog.writeFileDialog).mockRejectedValueOnce(new Error('save'));
+    await expect(exportFuncs.exportFcode(device)).rejects.toThrow('save');
+    expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+    expect(mockShowMonitor).not.toHaveBeenCalled();
   });
 });

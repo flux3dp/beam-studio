@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: 'バックエンドに接続できません。再接続を試みています。',
     swiftray_reconnected: 'バックエンドが再接続されました。ジョブを再送信してください。',
     task_calculation_failed: '#806 Beam Studio はこのジョブを計算できませんでした。デザインを簡略化するか、小さなジョブに分けてみてください。また、非常に大きな画像がないか確認してください。繰り返し発生する場合は、「ヘルプ」>「バグ報告」から報告してください。',
+    task_calculation_retry: 'Swiftray でジョブを計算できませんでした。FLUXGhost で再計算しています…',
     task_open_failed: '#807 Beam Studio は「ダッシュボード」でジョブを開けませんでした。もう一度お試しください。繰り返し発生する場合は、「ヘルプ」>「バグ報告」から報告してください。',
     time_remaining: '残り時間：',
     tryingToConenctMachine: 'マシンに接続しようとしています…',

@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: 'Yhteyttä backend-palvelimeen ei voitu muodostaa, yritetään uudelleen.',
     swiftray_reconnected: 'Backend on yhdistetty uudelleen, yritä lähettää tehtävä uudelleen.',
     task_calculation_failed: '#806 Beam Studio ei pystynyt laskemaan tätä työtä. Yritä yksinkertaistaa suunnitelmaa tai jakaa se pienempiin töihin ja tarkista, onko siinä hyvin suuria kuvia. Jos ongelma toistuu, valitse ”Ohje” > ”Virheraportti”.',
+    task_calculation_retry: 'Swiftray ei voinut laskea työtä. Lasketaan uudelleen FLUXGhostilla…',
     task_open_failed: '#807 Beam Studio ei pystynyt avaamaan työtä näkymässä ”Hallintapaneeli”. Yritä uudelleen. Jos ongelma toistuu, valitse ”Ohje” > ”Virheraportti”.',
     time_remaining: 'Aikaa jäljellä:',
     tryingToConenctMachine: 'Yritetään yhdistää laitteeseen...',

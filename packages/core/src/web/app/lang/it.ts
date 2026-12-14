@@ -3487,6 +3487,7 @@ const lang: ILang = {
     swiftray_disconnected: 'Impossibile connettersi al backend, tentativo di riconnessione.',
     swiftray_reconnected: 'Il backend è stato riconnesso, riprova a inviare il lavoro.',
     task_calculation_failed: '#806 Beam Studio non è riuscito a calcolare questo lavoro. Prova a semplificare il progetto o a dividerlo in lavori più piccoli e controlla che non ci siano immagini molto grandi. Se il problema si ripete, usa “Aiuto” > “Segnalazione bug”.',
+    task_calculation_retry: 'Swiftray non ha potuto calcolare il lavoro. Nuovo calcolo con FLUXGhost…',
     task_open_failed: '#807 Beam Studio non è riuscito ad aprire il lavoro nella “Dashboard”. Riprova. Se il problema si ripete, usa “Aiuto” > “Segnalazione bug”.',
     time_remaining: 'Tempo rimanente:',
     tryingToConenctMachine: 'Tentativo di connessione alla macchina...',
