@@ -7,6 +7,12 @@ import { prepareTemplateLayers } from './scoreLayers';
 
 type KitId = keyof typeof kits;
 
+// World-space camera offsets from the model center. Keep the wall mount nearly frontal.
+const viewDirections: Partial<Record<KitId, RecipePart['position']>> = {
+  'cardboard-deer-head': [0.07, -1, 0.052],
+  'workshop-storage-set': [0.445, -1, 0.377],
+};
+
 export function assemblyLayout(id: string, checksum: string) {
   if (!Object.hasOwn(kits, id)) return undefined;
 
@@ -71,7 +77,7 @@ export function withAssembly(scene: string, id: string, checksum: string, title:
     pages: sheets.map(({ indices }) => indices),
     parts,
   });
-  recordRecipeKit(title, parts, sheets, { template: true });
+  recordRecipeKit(title, parts, sheets, { template: true, viewDirection: viewDirections[id as KitId] });
 
   return new XMLSerializer().serializeToString(root);
 }
