@@ -18,23 +18,25 @@ import useStampStore from './useStampStore';
 const exportLayer = async (
   name: string,
   hexCode: string,
-  paths: SVGPathElement[],
+  paths: SVGElement[],
   shape: StampShape,
   sizeRatio: number,
   batchCmd: IBatchCommand,
   cutLayers?: CutLayer[],
-): Promise<SVGPathElement[]> => {
+): Promise<SVGGraphicsElement[]> => {
   const layer = createLayer(name, { hexCode, parentCmd: batchCmd });
 
   cutLayers?.push({ element: layer.layer, name: layer.name });
   layerManager.setSelectedLayers([layer.name]);
 
-  return exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio);
+  const guides = Array.from(shape.lettering?.values() ?? []).flatMap(({ guide }) => (guide ? [guide] : []));
+
+  return exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio, guides);
 };
 
 /**
  * Exports the current stamp to the canvas as two layers, placed in view as one piece (placeNewContent):
- * - engrave: frames + text outlines (filled)
+ * - engrave: frames + editable lettering (filled)
  * - outline: the outer contour of the outermost frame (cut)
  * A stamp face is a mirror image, so `flipHorizontal` mirrors the geometry here, not in the preview.
  * Every created element is selected afterwards so the import can be moved as one piece.
@@ -51,6 +53,23 @@ const exportToCanvasUnlocked = async (): Promise<void> => {
   flip();
 
   const engravePaths = shape.engrave.map((item) => {
+    const source = shape.lettering?.get(item);
+
+    if (source && source.bounds.width > 0 && source.bounds.height > 0) {
+      // Recover the fit, border inset and optional mirror from the final preview bounds.
+      const { bounds, text } = source;
+      const clone = text.cloneNode(true) as SVGTextElement;
+      const target = item.bounds;
+      const sx = ((state.flipHorizontal ? -1 : 1) * target.width) / bounds.width;
+      const sy = target.height / bounds.height;
+      const tx = (state.flipHorizontal ? target.right : target.left) - sx * bounds.x;
+      const ty = target.top - sy * bounds.y;
+
+      clone.setAttribute('transform', `matrix(${sx} 0 0 ${sy} ${tx} ${ty})`);
+
+      return clone;
+    }
+
     const path = pathItemToSvgPath(item);
 
     path.setAttribute('fill', '#000');

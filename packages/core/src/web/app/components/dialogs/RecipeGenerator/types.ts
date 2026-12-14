@@ -3,8 +3,21 @@ export type RecipeId = 'coaster' | 'nameplate';
 /** A font face picked for the text; `null` in a form means the editor's default font */
 export interface FontRef {
   family: string;
+  italic?: boolean;
   postscriptName: string;
+  weight?: number;
 }
+
+export interface LabelPlacement {
+  angle?: number;
+  size: number;
+  text: string;
+  x: number;
+  y: number;
+}
+
+export type TextInk = string | { d: string; em: number; text: string };
+export type Mark = string | { d: string; label: LabelPlacement };
 
 export type CoasterShape = 'circle' | 'rounded-square';
 export type CoasterMotif = 'leaf' | 'none';
@@ -119,6 +132,8 @@ export interface RecipeBuild {
   /** The face the lettering was outlined with; null when there is no text */
   font: FontRef | null;
   heightMm: number;
+  /** Engraving index to native text. The path at this index is only for preview and validation. */
+  labels?: Record<number, LabelPlacement>;
   /** One cut-index list per sheet. Paths are page-local. */
   pages?: number[][];
   /** Optional partition of the cuts into pieces for Assembly Lab. */

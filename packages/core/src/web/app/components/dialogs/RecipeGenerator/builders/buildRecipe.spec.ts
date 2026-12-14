@@ -27,6 +27,7 @@ const fakeFont = {
     })),
     positions: Array.from(text, () => ({ xAdvance: 650, xOffset: 0, yOffset: 0 })),
   }),
+  unitsPerEm: 1000,
 };
 
 const coaster = { font: null, motif: 'none', shape: 'circle', sizeMm: 90, text: '' } as const;
@@ -54,7 +55,11 @@ describe('buildRecipe', () => {
     expect(onLoadingFont).toHaveBeenCalledTimes(1);
     expect(mockGetFontObj).toHaveBeenCalledWith({ family: 'X', postscriptName: 'NotoSans-Regular' });
     expect(outcome).toMatchObject({
-      build: { engrave: [expect.any(String)], font: { family: 'Noto Sans', postscriptName: 'NotoSans-Regular' } },
+      build: {
+        engrave: [expect.any(String)],
+        font: { family: 'Noto Sans', postscriptName: 'NotoSans-Regular' },
+        labels: { 0: { size: expect.any(Number), text: 'Tea' } },
+      },
       ok: true,
     });
 

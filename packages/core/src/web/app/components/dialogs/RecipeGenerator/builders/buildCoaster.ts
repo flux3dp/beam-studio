@@ -1,10 +1,11 @@
 import { COASTER, SCENE_PER_MM } from '../constants';
-import type { CoasterValues, GeometryResult } from '../types';
+import type { CoasterValues, GeometryResult, Mark, TextInk } from '../types';
 
 import type { Box } from './geometry';
 import {
   circle,
   compound,
+  engraving,
   fitInto,
   fitText,
   isSoundGeometry,
@@ -21,7 +22,7 @@ import { MOTIF_PATHS } from './motifs';
  *
  * @param textPathData the lettering outlined in any unit (y down), or null without text
  */
-export const buildCoasterGeometry = (values: CoasterValues, textPathData: null | string): GeometryResult =>
+export const buildCoasterGeometry = (values: CoasterValues, textPathData: null | TextInk): GeometryResult =>
   withPaperProject((): GeometryResult => {
     const size = values.sizeMm * SCENE_PER_MM;
     const outline =
@@ -36,7 +37,7 @@ export const buildCoasterGeometry = (values: CoasterValues, textPathData: null |
     const textBox = hasMotif
       ? { ...square, height: side * COASTER.textShare, y: square.y + side * (1 - COASTER.textShare) }
       : square;
-    const engrave: string[] = [];
+    const engrave: Mark[] = [];
 
     if (values.motif !== 'none') {
       const motif = compound(MOTIF_PATHS[values.motif]);
@@ -53,10 +54,12 @@ export const buildCoasterGeometry = (values: CoasterValues, textPathData: null |
       engrave.push(lettering);
     }
 
-    if (!isSoundGeometry([outline], engrave)) throw new Error('Coaster geometry is not valid');
+    const marks = engraving(engrave);
+
+    if (!isSoundGeometry([outline], marks.engrave)) throw new Error('Coaster geometry is not valid');
 
     return {
-      build: { cut: [outline.pathData], engrave, heightMm: values.sizeMm, widthMm: values.sizeMm },
+      build: { cut: [outline.pathData], ...marks, heightMm: values.sizeMm, widthMm: values.sizeMm },
       ok: true,
     };
   });

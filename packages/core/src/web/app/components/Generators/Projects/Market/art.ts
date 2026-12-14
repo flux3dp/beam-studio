@@ -1,8 +1,9 @@
 import { compound, fitInto } from '../../../dialogs/RecipeGenerator/builders/geometry';
 import { MIN_TEXT_HEIGHT_MM } from '../../../dialogs/RecipeGenerator/constants';
+import type { TextInk } from '../../../dialogs/RecipeGenerator/types';
 import { contour } from '../Workshop/geometry';
 
-export const lettering = (ink: string, cx: number, cy: number, width: number, height: number) => {
+export const lettering = (ink: TextInk, cx: number, cy: number, width: number, height: number) => {
   const item = compound(ink);
 
   if (

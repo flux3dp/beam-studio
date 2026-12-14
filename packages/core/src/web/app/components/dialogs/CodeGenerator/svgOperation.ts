@@ -82,17 +82,16 @@ function getTranslateValues(transform: string): { x: number; y: number } {
 }
 
 /* Barcode */
-async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = false) {
+async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = false, captions?: string[]) {
   const ds = Array.of<string>();
 
   preProcessTextTag(svgElement);
 
-  const fontObj = await getFontObj(
-    fontFuncs.getFontOfPostscriptName(svgElement.querySelector('text')?.getAttribute('font-postscript')),
-  );
+  const name = svgElement.querySelector('text')?.getAttribute('font-postscript');
+  const fontObj = name && !captions ? await getFontObj(fontFuncs.getFontOfPostscriptName(name)) : undefined;
 
   svgElement.querySelectorAll('g').forEach((g) => {
-    const transform = getTranslateValues(g.getAttribute('transform'));
+    const transform = getTranslateValues(g.getAttribute('transform') ?? '');
 
     if (isInvert) {
       g.removeAttribute('transform');
@@ -108,7 +107,7 @@ async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = fals
 
       const { path } = svgCanvas.convertToPath(rect, true);
 
-      ds.push(path.getAttribute('d'));
+      ds.push(path.getAttribute('d') ?? '');
     });
 
     g.querySelectorAll('text').forEach((text) => {
@@ -120,9 +119,9 @@ async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = fals
 
       const tspan = document.createElementNS(NS.SVG, 'tspan');
 
-      if (isInvert) {
-        tspan.setAttribute('x', `${Number.parseFloat(text.getAttribute('x')) + transform.x}`);
-        tspan.setAttribute('y', `${Number.parseFloat(text.getAttribute('y')) + transform.y}`);
+      if (isInvert || captions) {
+        tspan.setAttribute('x', String(Number(text.getAttribute('x')) + transform.x));
+        tspan.setAttribute('y', String(Number(text.getAttribute('y')) + transform.y));
       }
 
       tspan.textContent = textContent;
@@ -130,9 +129,18 @@ async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = fals
       text.textContent = '';
       text.appendChild(tspan);
 
-      const { d } = convertTextToPathByFontkit(text, fontObj);
+      if (captions) {
+        text.setAttribute('x', tspan.getAttribute('x')!);
+        text.setAttribute('y', tspan.getAttribute('y')!);
+        text.setAttribute('fill', 'black');
+        captions.push(new XMLSerializer().serializeToString(text));
 
-      ds.push(d);
+        return;
+      }
+
+      const outline = convertTextToPathByFontkit(text, fontObj, false);
+
+      if (outline) ds.push(String(outline.d));
     });
   });
 
@@ -167,16 +175,18 @@ async function getSubtractedDFromBarcodeSvgElement(svgElement: SVGElement) {
 export async function importBarcodeSvgElement(
   svgElement: SVGElement,
   isInvert: boolean,
-  opts?: Partial<{ batchCmd: IBatchCommand; hidden: boolean }>,
+  opts?: Partial<{ batchCmd: IBatchCommand; editableCaption: boolean; hidden: boolean }>,
 ): Promise<SVGElement> {
+  // Variable barcodes must regenerate as a whole. Inverted captions are holes in the background.
+  const captions = opts?.editableCaption && !isInvert ? ([] as string[]) : undefined;
   const d = isInvert
     ? await getSubtractedDFromBarcodeSvgElement(svgElement)
-    : await getDFromBarcodeSvgElement(svgElement);
+    : await getDFromBarcodeSvgElement(svgElement, false, captions);
   const width = (svgElement.getAttribute('width') ?? '').replace('px', 'mm');
   const height = (svgElement.getAttribute('height') ?? '').replace('px', 'mm');
   const viewBox = svgElement.getAttribute('viewBox') ?? '';
   const svgString = `<svg width="${width}" height="${height}" viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg">
-  <path d="${d}" fill="black" fill-opacity="1"></path></svg>`;
+  <path d="${d}" fill="black" fill-opacity="1"></path>${captions?.join('') ?? ''}</svg>`;
 
   const newElements = await importSvgString(svgString, {
     hidden: opts?.hidden,

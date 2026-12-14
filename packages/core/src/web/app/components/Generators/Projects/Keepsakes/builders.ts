@@ -1,8 +1,15 @@
 import paper from 'paper';
 
-import { circle, compound, fitInto, fitText, roundedRect } from '../../../dialogs/RecipeGenerator/builders/geometry';
+import {
+  circle,
+  compound,
+  engraving,
+  fitInto,
+  fitText,
+  roundedRect,
+} from '../../../dialogs/RecipeGenerator/builders/geometry';
 import { SCENE_PER_MM as mm } from '../../../dialogs/RecipeGenerator/constants';
-import type { RecipePart } from '../../../dialogs/RecipeGenerator/types';
+import type { LabelPlacement, RecipePart, TextInk } from '../../../dialogs/RecipeGenerator/types';
 import { part } from '../parts';
 import type { Builder, Plan, ProjectId, WorkareaMm } from '../types';
 
@@ -24,7 +31,7 @@ const art = (d: string, x: number, y: number, width: number, height = width) => 
   return item.pathData;
 };
 
-const label = (d: string, x: number, y: number, width: number, height: number) =>
+const label = (d: TextInk, x: number, y: number, width: number, height: number) =>
   fitText(d, box(x, y, width, height), height);
 
 const glint = 'M0 -5Q.7 -.8 4 0Q.7 .8 0 5Q-.7 .8 -4 0Q-.7 -.8 0 -5Z';
@@ -49,13 +56,13 @@ const petTag: Builder = ({ lines, outline, values }) => {
 
   return {
     cut: [circle(w / 2, 0.15 * w, r).pathData, art(shield, w / 2, 0.55 * w, w, 1.1 * w)],
-    engrave: [
+    ...engraving([
       art(paw, w / 2, 0.434 * w, 0.315 * w),
       art(glint, 0.22 * w, 0.43 * w, 0.085 * w),
       art(glint, 0.78 * w, 0.43 * w, 0.085 * w),
       name,
       rule(w / 2, 0.9 * w, 0.2 * w),
-    ],
+    ]),
     heightMm: values.width * 1.1,
     widthMm: values.width,
   };
@@ -98,7 +105,7 @@ const tag: Builder = ({ lines, outline, values }) => {
     cut: layers
       ? [circle(cx, cy, r).pathData, plate(0, 0)]
       : [circle(cx, cy, r).pathData, circle(cx, baseY + h / 2, r).pathData, plate(-inset, inset), plate(baseY, 0)],
-    engrave: [
+    ...engraving([
       name,
       ...[-1, 1].map((side) => {
         const y = cy + side * 0.34 * faceHeight;
@@ -109,7 +116,7 @@ const tag: Builder = ({ lines, outline, values }) => {
           art(glint, textX + side * 0.37 * span, y, Math.min(0.13 * faceHeight, 0.1 * span))
         );
       }),
-    ],
+    ]),
     heightMm: layers ? values.height : (values.height - values.inset) * 2 + 3,
     parts: layers
       ? [part('Tag', [0, 1], stock, [0, 0, stock / 2])]
@@ -148,7 +155,7 @@ const luggage: Builder = ({ lines, outline, values }) => {
 
   return {
     cut: [roundedRect(box(w / 2, slotY, sw, sh), Math.min(mm, sh / 4)).pathData, edge],
-    engrave: [art(peaks, w / 2, top + room * 0.28, 0.74 * w, 0.38 * room), name, ...(code ? [code] : [])],
+    ...engraving([art(peaks, w / 2, top + room * 0.28, 0.74 * w, 0.38 * room), name, ...(code ? [code] : [])]),
     heightMm: values.height,
     widthMm: values.width,
   };
@@ -179,10 +186,10 @@ const arch: Builder = ({ lines, outline, values }) => {
 
   return {
     cut: [opening.pathData, edge],
-    engrave: [
+    ...engraving([
       art(sun + rays.join(''), w / 2, (crown + b) / 2, 0.74 * w, 0.76 * (crown + b)),
       ...(caption ? [caption] : []),
-    ],
+    ]),
     heightMm,
     widthMm,
   };
@@ -193,7 +200,7 @@ const batch = (
   width: number,
   height: number,
   count: number,
-  make: (index: number) => null | Pick<Plan, 'cut' | 'engrave' | 'parts'>,
+  make: (index: number) => null | Pick<Plan, 'cut' | 'engrave' | 'labels' | 'parts'>,
   area?: WorkareaMm,
   limit = 0,
 ): null | Plan => {
@@ -210,6 +217,7 @@ const batch = (
   const cut: string[] = [];
   const parts: RecipePart[] = [];
   const engrave: string[] = [];
+  const labels: Record<number, LabelPlacement> = {};
 
   for (let i = 0; i < count; i++) {
     const part = make(i);
@@ -218,10 +226,16 @@ const batch = (
 
     const page = Math.floor(i / capacity);
     const slot = i % capacity;
+    const offset = new paper.Point((slot % cols) * dx * mm, Math.floor(slot / cols) * dy * mm);
+
+    for (const [index, label] of Object.entries(part.labels ?? {})) {
+      labels[engrave.length + Number(index)] = { ...label, x: label.x + offset.x, y: label.y + offset.y };
+    }
+
     const move = (d: string) => {
       const path = compound(d);
 
-      path.translate(new paper.Point((slot % cols) * dx * mm, Math.floor(slot / cols) * dy * mm));
+      path.translate(offset);
 
       return path.pathData;
     };
@@ -246,6 +260,7 @@ const batch = (
   return {
     cut,
     engrave,
+    ...(Object.keys(labels).length && { labels }),
     heightMm: Math.ceil(capacity / cols) * dy - 3,
     ...(pages.length > 1 && { engravePages, pages }),
     ...(parts.length && { parts }),
@@ -335,7 +350,7 @@ const frame: Builder = (input) => {
 
   return {
     cut,
-    engrave: caption ? [caption] : [],
+    ...engraving(caption ? [caption] : []),
     heightMm: horizontal || separate ? outerHeight : outerHeight + back * (outerHeight + 3),
     ...(back && { parts }),
     ...(back && separate && { engraveOnFirstPage: true, pages: parts.map(({ cuts }) => cuts) }),
@@ -370,7 +385,7 @@ const markers: Builder = ({ lines, outline, values }) => {
 
     return {
       cut: [edge],
-      engrave: [name, art(sprig, (left + right) / 2, h * 0.245, Math.min(0.36 * h, 0.55 * (right - left)))],
+      ...engraving([name, art(sprig, (left + right) / 2, h * 0.245, Math.min(0.36 * h, 0.55 * (right - left)))]),
     };
   });
 };
@@ -399,7 +414,7 @@ const tickets: Builder = ({ lines, outline, values }) => {
     const serial = String(start + i).padStart(3, '0');
     const number = label(outline(serial), (w + split) / 2, h / 2, 0.215 * w, 0.23 * h);
 
-    return number ? { cut: [edge], engrave: [title, number, dots.join(''), ...bands] } : null;
+    return number ? { cut: [edge], ...engraving([title, number, dots.join(''), ...bands]) } : null;
   });
 };
 

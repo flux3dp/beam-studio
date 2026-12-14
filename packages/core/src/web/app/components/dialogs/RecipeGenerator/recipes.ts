@@ -13,6 +13,7 @@ import type {
   RecipeForms,
   RecipeId,
   RecipeValues,
+  TextInk,
 } from './types';
 
 const NUMBER = /^(\d+(?:[.,]\d*)?|[.,]\d+)$/;
@@ -36,7 +37,7 @@ const TEXT_FORMAT: FieldIssue = { code: 'text_format' };
 
 interface RecipeDefinition<R extends RecipeId> {
   /** Outlines and contours for valid values; the text path data is null when there is no text */
-  build: (values: RecipeValues[R], textPathData: null | string) => GeometryResult;
+  build: (values: RecipeValues[R], textPathData: null | TextInk) => GeometryResult;
   /** The factory defaults; a new object each call, so nobody can change them */
   getDefaults: () => RecipeForms[R];
   /** Physical size of the design from the form, when its numbers are valid */

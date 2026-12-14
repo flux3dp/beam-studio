@@ -1,4 +1,4 @@
-import type { RecipeBuild } from '../../dialogs/RecipeGenerator/types';
+import type { RecipeBuild, TextInk } from '../../dialogs/RecipeGenerator/types';
 
 type Digit = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
@@ -52,7 +52,7 @@ export interface ProjectInput {
   /** Trimmed, non-empty lines. Empty array on projects with no text. */
   lines: string[];
   /** Get a detached path string in font units. Available on text and numbered projects. */
-  outline: (text: string) => string;
+  outline: (text: string) => TextInk;
   values: Record<string, number>;
   /** Absent for catalog samples. Never scale the physical dimensions to fit. */
   workarea?: WorkareaMm;

@@ -136,6 +136,12 @@ export interface ParsedTemplate {
 }
 
 /** Built geometry for the current template + state. All items live inside `group` (removed on rebuild). */
+export interface StampLettering {
+  bounds: Bounds;
+  guide?: SVGPathElement;
+  text: SVGTextElement;
+}
+
 export interface StampShape {
   /** Bounds of the cut outline; export shifts everything so this lands at the canvas origin. */
   bounds: paper.Rectangle;
@@ -144,6 +150,8 @@ export interface StampShape {
   /** Frames + text glyphs (+ elements later) — the engrave layer. */
   engrave: paper.PathItem[];
   group: paper.Group;
+  /** Only independent inscriptions survive. Knockouts and inverted faces are compound paths. */
+  lettering?: Map<paper.PathItem, StampLettering>;
 }
 
 export interface TextOptionValues {

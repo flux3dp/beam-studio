@@ -149,7 +149,11 @@ export const buildStampShape = async (
 
   group.addChildren([...engrave, cut]);
 
-  return { bounds: cut.bounds.clone(), cut, engrave, group };
+  const lettering = new Map(
+    built.filter(({ item }) => engrave.includes(item)).map(({ item, source }) => [item, source]),
+  );
+
+  return { bounds: cut.bounds.clone(), cut, engrave, group, lettering };
 };
 
 /** Renders the engraved face into a standalone <svg viewBox="0 0 150 150"> for the preview. */

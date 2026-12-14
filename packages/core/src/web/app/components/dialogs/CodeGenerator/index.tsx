@@ -144,6 +144,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
       return;
     }
 
+    const editableCaption = tabKey === 'barcode' && !isInvert && !isVTToggleOn && !!svgElement.querySelector('text');
     const batchCmd = HistoryCommandFactory.createBatchCommand(
       tabKey === 'qrcode' ? 'Import QR code' : 'Import barcode',
     );
@@ -161,7 +162,10 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
         });
       }
     } else {
-      elem = await importBarcodeSvgElement(svgElement, isInvert, { batchCmd });
+      elem = await importBarcodeSvgElement(svgElement, isInvert, {
+        batchCmd,
+        ...(editableCaption && { editableCaption }),
+      });
     }
 
     if (elem && isVTToggleOn) {
@@ -170,13 +174,19 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
 
     if (elem) placeNewContent([elem as SVGGraphicsElement], batchCmd);
 
+    if (elem && editableCaption) {
+      const { default: disassembleUse } = await import('@core/app/svgedit/operations/disassembleUse');
+
+      await disassembleUse([elem], { parentCmd: batchCmd, showProgress: false, skipConfirm: true });
+    }
+
     if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 
     if (elem) rememberSettings('code', settings);
 
     svgElement.remove();
 
-    if (elem) selectionManager.selectOnly([elem], true);
+    if (elem && !editableCaption) selectionManager.selectOnly([elem], true);
 
     onClose();
   };

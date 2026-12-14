@@ -47,3 +47,39 @@ test('bundled Lobster goes to local assets and missing glyphs never yield an inc
   expect(mockGetFont).toHaveBeenCalledWith(expect.objectContaining({ postscriptName: 'Lobster-Regular' }));
   expect(result).toEqual({ fontIssue: { characters: ['芳'], code: 'missing_glyphs' } });
 });
+
+test('ticket captions and serials move with their own panels and remain individually editable', async () => {
+  const project = projects.find(({ id }) => id === 'G13')!;
+  const result = await buildProject(project, defaultForm(project));
+
+  if (!('build' in result)) throw new Error(JSON.stringify(result));
+
+  const labels = Object.values(result.build.labels!);
+
+  expect(labels.map(({ text }) => text)).toEqual([
+    'JAZZ NIGHT',
+    '001',
+    'JAZZ NIGHT',
+    '002',
+    'JAZZ NIGHT',
+    '003',
+    'JAZZ NIGHT',
+    '004',
+  ]);
+  expect(labels[2].x - labels[0].x).toBeCloseTo(830);
+  expect(labels[4].y - labels[0].y).toBeCloseTo(350);
+  expect(labels.every(({ size }) => size > 0)).toBe(true);
+});
+
+test('a ruler rotated to fit the work area also rotates the editable graduations', async () => {
+  const project = projects.find(({ id }) => id === 'G51')!;
+  const result = await buildProject(project, defaultForm(project), { height: 600, width: 80 });
+
+  if (!('build' in result)) throw new Error(JSON.stringify(result));
+
+  const labels = Object.values(result.build.labels!);
+
+  expect(labels.length).toBeGreaterThan(3);
+  expect(labels.every(({ angle }) => angle === 90)).toBe(true);
+  expect(labels[1].y).toBeGreaterThan(labels[0].y);
+});

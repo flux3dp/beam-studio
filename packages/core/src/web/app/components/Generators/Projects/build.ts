@@ -1,7 +1,7 @@
 import { getFontObj } from '@core/app/actions/beambox/font-funcs';
 import { getBundledFont } from '@core/helpers/fonts/bundledFonts';
 
-import { getDefaultFontRef, loadFont } from '../../dialogs/RecipeGenerator/builders/buildRecipe';
+import { getDefaultFontRef, loadFont, resolvedFont } from '../../dialogs/RecipeGenerator/builders/buildRecipe';
 import { withPaperProject } from '../../dialogs/RecipeGenerator/builders/geometry';
 import { getMissingCharacters, outlineText } from '../../dialogs/RecipeGenerator/builders/text';
 import type { FieldIssue, RecipeBuild } from '../../dialogs/RecipeGenerator/types';
@@ -51,7 +51,7 @@ export async function buildProject(project: Project, form: Form, workarea?: Work
       outline: (text) => {
         if (!face) throw new Error('No font for lettering');
 
-        return outlineText(face, text);
+        return { d: outlineText(face, text), em: face.unitsPerEm, text };
       },
       values,
       workarea,
@@ -68,7 +68,11 @@ export async function buildProject(project: Project, form: Form, workarea?: Work
     return { error: 'failed' };
   }
 
-  return { build: { ...plan, font } };
+  const faceRef = bundled
+    ? { family: bundled.family, italic: bundled.italic, postscriptName: bundled.postscriptName, weight: bundled.weight }
+    : font && resolvedFont(font);
+
+  return { build: { ...plan, font: faceRef } };
 }
 
 // Only default examples enter this cache, never text the user typed. Failed font loads can be retried.

@@ -97,6 +97,24 @@ describe('test svgOperation output', () => {
     );
   });
 
+  it('keeps a regular caption as positioned text and escapes the content', async () => {
+    const path = document.createElementNS(NS_SVG, 'path');
+    const svg = createBarcodeSvg();
+
+    svg.querySelector('text')!.textContent = 'A & B';
+    path.setAttribute('d', 'M10 10h4v100h-4z');
+    mockConvertToPath.mockReturnValue({ path });
+    await importBarcodeSvgElement(svg, false, { editableCaption: true });
+
+    const doc = new DOMParser().parseFromString(mockImportSvgString.mock.calls[0][0], 'image/svg+xml');
+
+    expect(doc.querySelector('text')?.textContent).toBe('A & B');
+    expect(doc.querySelector('tspan')?.getAttribute('x')).toBe('111');
+    expect(doc.querySelector('tspan')?.getAttribute('y')).toBe('132');
+    expect(doc.querySelector('path')?.getAttribute('d')).toBe('M10 10h4v100h-4z');
+    expect(mockConvertTextToPathByFontkit).not.toHaveBeenCalled();
+  });
+
   it('imports a barcode as one path at 1 px = 1 mm', async () => {
     const path = document.createElementNS(NS_SVG, 'path');
 

@@ -69,6 +69,33 @@ describe('StampGenerator exportToCanvas', () => {
     });
   });
 
+  it('mirrors live text in its fitted box without changing preview text', async () => {
+    const text = document.createElementNS(NS_SVG, 'text');
+    const item = { bounds: { height: 30, left: 60, right: 100, top: 5, width: 40 } };
+
+    text.textContent = 'Seal';
+    mockGetState.mockReturnValue({
+      shape: {
+        bounds: { x: 0, y: 0 },
+        cut: {},
+        engrave: [item],
+        group: { scale: jest.fn() },
+        lettering: new Map([[item, { bounds: { height: 10, width: 20, x: 5, y: 3 }, text }]]),
+      },
+      sizeRatio: 1,
+      state: { flipHorizontal: true },
+    });
+    mockExportPathsToSvgCanvas.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+    await exportToCanvas();
+
+    const [label] = mockExportPathsToSvgCanvas.mock.calls[0][0];
+
+    expect(label.localName).toBe('text');
+    expect(label.textContent).toBe('Seal');
+    expect(label).toHaveAttribute('transform', 'matrix(-2 0 0 3 110 -4)');
+    expect(text).not.toHaveAttribute('transform');
+  });
+
   it('selects every element created on both layers after adding the undo step', async () => {
     const engraved = [document.createElementNS(NS_SVG, 'path'), document.createElementNS(NS_SVG, 'path')];
     const outline = [document.createElementNS(NS_SVG, 'path')];

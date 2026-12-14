@@ -4,7 +4,7 @@ import fontFuncs, { getFontObj } from '@core/app/actions/beambox/font-funcs';
 import getDefaultFont from '@core/helpers/fonts/getDefaultFont';
 
 import { RECIPES } from '../recipes';
-import type { FontRef, IssueMap, RecipeBuild, RecipeId, RecipeValues } from '../types';
+import type { FontRef, IssueMap, RecipeBuild, RecipeId, RecipeValues, TextInk } from '../types';
 
 import { getMissingCharacters, outlineText } from './text';
 
@@ -31,6 +31,12 @@ export const loadFont = async ({ postscriptName }: FontRef): Promise<Font | null
   }
 };
 
+export function resolvedFont(font: FontRef): FontRef {
+  const face = fontFuncs.getFontOfPostscriptName(font.postscriptName);
+
+  return { ...font, italic: face?.italic, weight: face?.weight };
+}
+
 export type BuildOutcome = { build: RecipeBuild; ok: true } | { issues: IssueMap; ok: false };
 
 interface BuildOptions {
@@ -48,7 +54,7 @@ export const buildRecipe = async <R extends RecipeId>(
   { onLoadingFont }: BuildOptions = {},
 ): Promise<BuildOutcome> => {
   let font: FontRef | null = null;
-  let textPathData: null | string = null;
+  let textPathData: null | TextInk = null;
 
   if (values.text) {
     font = values.font ?? getDefaultFontRef();
@@ -62,10 +68,10 @@ export const buildRecipe = async <R extends RecipeId>(
 
     if (characters.length > 0) return { issues: { font: { characters, code: 'missing_glyphs' } }, ok: false };
 
-    textPathData = outlineText(fontObj, values.text);
+    textPathData = { d: outlineText(fontObj, values.text), em: fontObj.unitsPerEm, text: values.text };
   }
 
   const result = RECIPES[recipe].build(values, textPathData);
 
-  return result.ok === true ? { build: { ...result.build, font }, ok: true } : result;
+  return result.ok === true ? { build: { ...result.build, font: font && resolvedFont(font) }, ok: true } : result;
 };

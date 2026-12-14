@@ -7,6 +7,7 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import placeNewContent from '@core/app/svgedit/operations/placeNewContent';
 import selectionManager from '@core/app/svgedit/selection';
+import { applyBundledFontStyle } from '@core/helpers/fonts/bundledFonts';
 import { exportPathsToSvgCanvas } from '@core/helpers/generator/exportPaths';
 import { recipeSheets, recordRecipeKit } from '@core/helpers/generator/recipeKit';
 import i18n from '@core/helpers/i18n';
@@ -14,7 +15,7 @@ import { createLayer } from '@core/helpers/layer/layer-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 import { LAYER_COLORS } from './constants';
-import type { RecipeBuild, RecipeId } from './types';
+import type { FontRef, LabelPlacement, RecipeBuild, RecipeId } from './types';
 
 const ORIGIN = { x: 0, y: 0 };
 
@@ -28,12 +29,36 @@ const toPathElement = (d: string, filled: boolean): SVGPathElement => {
   return path;
 };
 
+const toTextElement = ({ angle, size, text, x, y }: LabelPlacement, font: FontRef): SVGTextElement => {
+  const elem = document.createElementNS(NS.SVG, 'text');
+  const span = document.createElementNS(NS.SVG, 'tspan');
+
+  elem.setAttribute('font-family', `'${font.family}'`);
+  elem.setAttribute('font-postscript', font.postscriptName);
+  elem.setAttribute('font-size', String(size));
+  elem.setAttribute('fill', '#000');
+  elem.setAttributeNS(NS.XML, 'xml:space', 'preserve');
+
+  if (font.weight) elem.setAttribute('font-weight', String(font.weight));
+
+  if (font.italic) elem.setAttribute('font-style', 'italic');
+
+  if (angle) elem.setAttribute('transform', `rotate(${angle} ${x} ${y})`);
+
+  span.setAttribute('x', String(x));
+  span.setAttribute('y', String(y));
+  span.textContent = text;
+  elem.appendChild(span);
+
+  return elem;
+};
+
 const addLayer = async (
   name: string,
   hexCode: string,
-  paths: SVGPathElement[],
+  paths: SVGElement[],
   batchCmd: IBatchCommand,
-): Promise<{ created: SVGPathElement[]; layer: CutLayer }> => {
+): Promise<{ created: SVGGraphicsElement[]; layer: CutLayer }> => {
   const layer = createLayer(name, { hexCode, parentCmd: batchCmd });
 
   // new paths go into the current layer
@@ -89,6 +114,13 @@ const importRecipeBuildUnlocked = async (
   isImporting = true;
 
   try {
+    if (build.labels && build.font) {
+      const { family, italic, postscriptName, weight } = build.font;
+
+      applyBundledFontStyle(postscriptName);
+      await document.fonts?.load(`${italic ? 'italic' : 'normal'} ${weight ?? 400} 16px ${JSON.stringify(family)}`);
+    }
+
     const t = i18n.lang.recipe_generator;
     const tLayers =
       typeof recipe === 'string'
@@ -101,12 +133,12 @@ const importRecipeBuildUnlocked = async (
     const title = typeof recipe === 'string' ? recipe : recipe.title;
     const batchCmd = new history.BatchCommand(`Import ${title}`);
     const restoreSelection = captureSelection();
-    const created: SVGPathElement[] = [];
+    const created: SVGGraphicsElement[] = [];
     const cuts: Array<{ created: SVGPathElement[]; indices: number[]; layer: CutLayer; marks?: SVGGElement }> = [];
     const engravingLayers = new Map<number, SVGGElement>();
 
     try {
-      const hidden: Array<{ created: SVGPathElement[]; layer: CutLayer }> = [];
+      const hidden: Array<{ created: SVGGraphicsElement[]; layer: CutLayer }> = [];
       const engravings = build.engravePages ?? [build.engrave.map((_, i) => i)];
       const addEngraving = async (i: number) => {
         const indices = engravings[i];
@@ -114,7 +146,11 @@ const importRecipeBuildUnlocked = async (
         if (!indices?.length) return;
 
         const name = sheets.length === 1 ? tLayers.engrave : `${tLayers.engrave} ${i + 1}/${sheets.length}`;
-        const marks = indices.map((index) => toPathElement(build.engrave[index], true));
+        const marks = indices.map((index) => {
+          const label = build.labels?.[index];
+
+          return label && build.font ? toTextElement(label, build.font) : toPathElement(build.engrave[index], true);
+        });
         const layer = await addLayer(name, LAYER_COLORS.engrave, marks, batchCmd);
 
         engravingLayers.set(i, layer.layer.element);
@@ -138,7 +174,11 @@ const importRecipeBuildUnlocked = async (
           batchCmd,
         );
 
-        cuts.unshift({ ...cut, indices, marks: engravingLayers.get(i) });
+        const paths = cut.created.filter((element): element is SVGPathElement => element.localName === 'path');
+
+        if (paths.length !== indices.length) throw new Error('Unexpected non-path cutting geometry');
+
+        cuts.unshift({ ...cut, created: paths, indices, marks: engravingLayers.get(i) });
       }
 
       created.push(...cuts[0].created);

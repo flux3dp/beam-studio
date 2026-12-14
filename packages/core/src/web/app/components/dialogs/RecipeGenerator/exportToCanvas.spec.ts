@@ -140,6 +140,26 @@ describe('importRecipeBuild', () => {
     expect(mockUnapply).not.toHaveBeenCalled();
   });
 
+  test('replaces just the fitted inscription with one editable text element', async () => {
+    await importRecipeBuild('coaster', {
+      ...coaster,
+      font: { family: 'Custom Face', postscriptName: 'CustomFace-Bold', weight: 700 },
+      labels: { 1: { size: 48, text: 'A & B', x: 15, y: 32 } },
+    });
+
+    const [motif, label] = mockExportPaths.mock.calls[0][0];
+
+    expect(motif.localName).toBe('path');
+    expect(label.localName).toBe('text');
+    expect(label).toHaveAttribute('font-postscript', 'CustomFace-Bold');
+    expect(label).toHaveAttribute('font-weight', '700');
+    expect(label).toHaveAttribute('font-size', '48');
+    expect(label.querySelector('tspan')).toHaveAttribute('x', '15');
+    expect(label.querySelector('tspan')).toHaveAttribute('y', '32');
+    expect(label.textContent).toBe('A & B');
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
   test('a custom project retains the operation order and one undo step', async () => {
     await importRecipeBuild({ title: 'Paw tag' }, coaster);
     expect(mockCreateLayer.mock.calls.map(([name]) => name)).toEqual(['Paw tag - Engrave', 'Paw tag - Cut']);

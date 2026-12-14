@@ -25,7 +25,7 @@ const exportBaseLayer = async (
   batchCmd: IBatchCommand,
   sizeRatio: number,
   cutLayers: CutLayer[],
-): Promise<SVGPathElement[]> => {
+): Promise<SVGGraphicsElement[]> => {
   const { layers: tLayers } = i18n.lang.keychain_generator;
   const { layer, name } = createLayer(tLayers.keychain, {
     hexCode: KEYCHAIN_COLORS.exploded.base,
@@ -88,7 +88,7 @@ const exportEngravingLayer = async (
   shape: KeyChainShape,
   batchCmd: IBatchCommand,
   sizeRatio: number,
-): Promise<SVGPathElement[]> => {
+): Promise<SVGGraphicsElement[]> => {
   if (shape.decorations.engraving.length === 0) return [];
 
   const { layers: tLayers } = i18n.lang.keychain_generator;
@@ -99,9 +99,13 @@ const exportEngravingLayer = async (
 
   layerManager.setSelectedLayers([name]);
 
-  const paths = await convertSvgElementsToPath(shape.decorations.engraving, shape.decorations.refPaths);
-
-  return exportPathsToSvgCanvas(paths, shape.bounds, batchCmd, sizeRatio);
+  return exportPathsToSvgCanvas(
+    shape.decorations.engraving,
+    shape.bounds,
+    batchCmd,
+    sizeRatio,
+    shape.decorations.refPaths,
+  );
 };
 
 /**
@@ -113,7 +117,7 @@ const exportEmbossLayers = async (
   batchCmd: IBatchCommand,
   sizeRatio: number,
   cutLayers: CutLayer[],
-): Promise<SVGPathElement[]> => {
+): Promise<SVGGraphicsElement[]> => {
   let combinedInnerPath = shape.innerPath?.clone() ?? null;
 
   if (shape.decorations.emboss.length > 0) {

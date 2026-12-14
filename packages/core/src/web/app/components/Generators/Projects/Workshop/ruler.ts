@@ -88,12 +88,14 @@ export const ruler: Builder = ({ outline, values, workarea }) => {
 
   const body = rect(0, 0, total, width, 1.8);
 
-  if (
+  const rotated = Boolean(
     workarea &&
-    (total > workarea.width + 1e-7 || width > workarea.height + 1e-7) &&
-    total <= workarea.height + 1e-7 &&
-    width <= workarea.width + 1e-7
-  ) {
+      (total > workarea.width + 1e-7 || width > workarea.height + 1e-7) &&
+      total <= workarea.height + 1e-7 &&
+      width <= workarea.width + 1e-7,
+  );
+
+  if (rotated) {
     const pivot = new paper.Point(0, 0);
     const offset = new paper.Point(width, 0);
 
@@ -103,5 +105,5 @@ export const ruler: Builder = ({ outline, values, workarea }) => {
     }
   }
 
-  return plan([body], holes, marks);
+  return plan([body], holes, marks, rotated);
 };

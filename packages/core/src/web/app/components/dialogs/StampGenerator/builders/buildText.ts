@@ -5,7 +5,7 @@ import NS from '@core/app/constants/namespaces';
 import { createTextElement, createTextPath } from '@core/helpers/generator/textElement';
 import { convertTextsToPath } from '@core/helpers/generator/textToPath';
 
-import type { Bounds, ParsedTemplate, StampState, StampTemplate, TextSlotDef } from '../types';
+import type { Bounds, ParsedTemplate, StampLettering, StampState, StampTemplate, TextSlotDef } from '../types';
 
 import { resolveOverlaps } from './resolveOverlaps';
 
@@ -116,8 +116,7 @@ export const keepClear = (box: Bounds, obstacle: Bounds, padding: number): Bound
 };
 
 /**
- * Builds one paper path item per enabled text slot, with glyphs already converted to outlines
- * via fontkit so preview and export share the same geometry. `elements` (built element items by
+ * Keep the editable source alongside the outline used for preview, fitting and Boolean operations. `elements` (built element items by
  * slot id) lets `clearOf` slots lay out around an icon's actual size.
  */
 export const buildTextPaths = async (
@@ -125,8 +124,8 @@ export const buildTextPaths = async (
   template: StampTemplate,
   state: StampState,
   elements: Record<string, paper.PathItem> = {},
-): Promise<Array<{ item: paper.PathItem; slot: TextSlotDef }>> => {
-  const items: Array<{ item: paper.PathItem; slot: TextSlotDef }> = [];
+): Promise<Array<{ item: paper.PathItem; slot: TextSlotDef; source: StampLettering }>> => {
+  const items: Array<{ item: paper.PathItem; slot: TextSlotDef; source: StampLettering }> = [];
 
   for (const slot of template.texts) {
     const values = state.texts[slot.id];
@@ -138,9 +137,9 @@ export const buildTextPaths = async (
       'bounds' in slot && obstacle && slot.clearOf
         ? { ...slot, bounds: keepClear(slot.bounds, obstacle, slot.clearOf.padding) }
         : slot;
-    const item = await buildTextSlot(parsed, laidOut, values);
+    const built = await buildTextSlot(parsed, laidOut, values, state.invertColor);
 
-    if (item) items.push({ item, slot });
+    if (built) items.push({ ...built, slot });
   }
 
   return items;
@@ -150,7 +149,8 @@ const buildTextSlot = async (
   parsed: ParsedTemplate,
   slot: TextSlotDef,
   values: StampState['texts'][string],
-): Promise<null | paper.PathItem> => {
+  inverted: boolean,
+): Promise<null | { item: paper.PathItem; source: StampLettering }> => {
   const { font, letterSpacing, lineSpacing, text } = values;
 
   if ('baseline' in slot) {
@@ -173,9 +173,12 @@ const buildTextSlot = async (
 
     if (line !== baseline) line.remove();
 
-    const [pathEl] = await convertTextsToPath([textEl], [refPath], { glyphScaleY });
+    // Native text follows the fitted em size. Stretch only the outlines consumed by a negative face.
+    const [pathEl] = await convertTextsToPath([textEl], [refPath], { glyphScaleY: inverted ? glyphScaleY : 1 });
 
-    return toPathItem(pathEl);
+    const item = toPathItem(pathEl);
+
+    return item ? { item, source: { bounds: item.bounds.clone(), guide: refPath, text: textEl } } : null;
   }
 
   const { bounds } = slot;
@@ -203,6 +206,8 @@ const buildTextSlot = async (
 
   if (!item) return null;
 
+  const original = item.bounds.clone();
+
   if (fit === 'stretch') {
     fitToBounds(item, bounds);
   } else {
@@ -214,5 +219,5 @@ const buildTextSlot = async (
     item.position = new paper.Point(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   }
 
-  return item;
+  return { item, source: { bounds: original, text: textEl } };
 };

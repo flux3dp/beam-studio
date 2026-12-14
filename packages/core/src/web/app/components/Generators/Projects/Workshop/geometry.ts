@@ -1,6 +1,6 @@
 import paper from 'paper';
 
-import { roundedRect } from '../../../dialogs/RecipeGenerator/builders/geometry';
+import { engraving, mark, roundedRect } from '../../../dialogs/RecipeGenerator/builders/geometry';
 import { SCENE_PER_MM } from '../../../dialogs/RecipeGenerator/constants';
 import { part } from '../parts';
 import type { Plan } from '../types';
@@ -34,7 +34,12 @@ export function swivel(
 }
 
 // All geometry stays in mm until the last step. Derive the footprint from the parts, including tabs.
-export const plan = (parts: paper.Path[], holes: paper.Path[] = [], marks: paper.PathItem[] = []): Plan => {
+export const plan = (
+  parts: paper.Path[],
+  holes: paper.Path[] = [],
+  marks: paper.PathItem[] = [],
+  rotated = false,
+): Plan => {
   const widthMm = Math.max(...parts.map(({ bounds }) => bounds.right));
   const heightMm = Math.max(...parts.map(({ bounds }) => bounds.bottom));
   const origin = new paper.Point(0, 0);
@@ -44,5 +49,16 @@ export const plan = (parts: paper.Path[], holes: paper.Path[] = [], marks: paper
     return item.pathData;
   };
 
-  return { cut: [...holes, ...parts].map(serialize), engrave: marks.map(serialize), heightMm, widthMm };
+  return {
+    cut: [...holes, ...parts].map(serialize),
+    ...engraving(
+      marks.map((item) => {
+        item.scale(SCENE_PER_MM, origin);
+
+        return mark(item, rotated);
+      }),
+    ),
+    heightMm,
+    widthMm,
+  };
 };

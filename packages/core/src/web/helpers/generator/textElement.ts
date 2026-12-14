@@ -73,6 +73,9 @@ export const createTextElement = async (
 
   const lines = content.split('\n');
   const lineHeight = fontSize * lineSpacing;
+
+  text.setAttribute('data-line-spacing', String(lineSpacing));
+
   const x = bounds ? bounds.x + bounds.width / 2 : 0;
   const y = bounds ? bounds.y + fontSize : fontSize;
 

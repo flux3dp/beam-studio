@@ -3,18 +3,21 @@ import paper from 'paper';
 import {
   circle,
   compound,
+  engraving,
   fitText,
   isSoundGeometry,
   roundedRect,
 } from '../../../dialogs/RecipeGenerator/builders/geometry';
 import { SCENE_PER_MM } from '../../../dialogs/RecipeGenerator/constants';
+import type { Mark, TextInk } from '../../../dialogs/RecipeGenerator/types';
 import { part } from '../parts';
 import type { Builder, Plan, ProjectId } from '../types';
 
 import { joined } from './joined';
 
-const finish = (cut: paper.PathItem[], labels: Array<null | string>): null | Plan => {
-  const engrave = labels.filter((s): s is string => !!s);
+const finish = (cut: paper.PathItem[], labels: Array<Mark | null>): null | Plan => {
+  const marks = engraving(labels.filter((s): s is Mark => !!s));
+  const { engrave } = marks;
 
   if (engrave.length !== labels.length || !isSoundGeometry(cut as Array<paper.CompoundPath | paper.Path>, engrave)) {
     return null;
@@ -22,10 +25,10 @@ const finish = (cut: paper.PathItem[], labels: Array<null | string>): null | Pla
 
   const bounds = cut.map((item) => item.bounds).reduce((a, b) => a.unite(b));
 
-  return { cut: cut.map((p) => p.pathData), engrave, heightMm: bounds.height / 10, widthMm: bounds.width / 10 };
+  return { cut: cut.map((p) => p.pathData), ...marks, heightMm: bounds.height / 10, widthMm: bounds.width / 10 };
 };
 
-const label = (d: string, x: number, y: number, width: number, height: number) =>
+const label = (d: TextInk, x: number, y: number, width: number, height: number) =>
   fitText(d, { height, width, x: x - width / 2, y: y - height / 2 }, height);
 
 const sparkle = (x: number, y: number, r: number) =>
@@ -122,7 +125,7 @@ const puzzle: Builder = ({ lines: [word], outline, values: { gap, stock, tile } 
   const height = opening + 200;
   const socketTop = 120;
   const cut: paper.PathItem[] = [];
-  const art: Array<null | string> = [];
+  const art: Array<Mark | null> = [];
   const tiles: Array<ReturnType<typeof part>> = [];
 
   for (const [i, letter] of letters.entries()) {
@@ -174,7 +177,7 @@ const crown = (x: number, y: number, scale: number) => {
 
 const cards: Builder = ({ lines, outline, values: { columns, height, width } }) => {
   const cut: paper.Path[] = [];
-  const art: Array<null | string> = [];
+  const art: Array<Mark | null> = [];
   const h = height * 10;
   let x = 0;
 

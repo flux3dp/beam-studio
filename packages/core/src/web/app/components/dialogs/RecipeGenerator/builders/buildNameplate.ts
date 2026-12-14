@@ -1,7 +1,7 @@
 import { NAMEPLATE, SCENE_PER_MM } from '../constants';
-import type { GeometryResult, NameplateValues } from '../types';
+import type { GeometryResult, NameplateValues, TextInk } from '../types';
 
-import { circle, fitText, isSoundGeometry, roundedRect, TEXT_TOO_SMALL, withPaperProject } from './geometry';
+import { circle, engraving, fitText, isSoundGeometry, roundedRect, TEXT_TOO_SMALL, withPaperProject } from './geometry';
 
 /**
  * Nameplate: a rounded rectangle (3 mm corners) to cut, optionally two 4 mm mounting holes on the
@@ -10,7 +10,7 @@ import { circle, fitText, isSoundGeometry, roundedRect, TEXT_TOO_SMALL, withPape
  *
  * @param textPathData the name outlined in any unit (y down)
  */
-export const buildNameplateGeometry = (values: NameplateValues, textPathData: string): GeometryResult =>
+export const buildNameplateGeometry = (values: NameplateValues, textPathData: TextInk): GeometryResult =>
   withPaperProject((): GeometryResult => {
     const width = values.widthMm * SCENE_PER_MM;
     const height = values.heightMm * SCENE_PER_MM;
@@ -34,12 +34,14 @@ export const buildNameplateGeometry = (values: NameplateValues, textPathData: st
     // internal contours are cut before the outer boundary releases the part
     const cut = [...holes, outline];
 
-    if (!isSoundGeometry(cut, [lettering])) throw new Error('Nameplate geometry is not valid');
+    const marks = engraving([lettering]);
+
+    if (!isSoundGeometry(cut, marks.engrave)) throw new Error('Nameplate geometry is not valid');
 
     return {
       build: {
         cut: cut.map((item) => item.pathData),
-        engrave: [lettering],
+        ...marks,
         heightMm: values.heightMm,
         widthMm: values.widthMm,
       },
