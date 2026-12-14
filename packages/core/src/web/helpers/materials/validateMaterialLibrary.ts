@@ -18,31 +18,63 @@ const recordOf =
   (check: Check): Check =>
   (value) =>
     isRecord(value) && Object.values(value).every(check);
+const oneOf =
+  (...allowed: unknown[]): Check =>
+  (value) =>
+    allowed.includes(value);
+/** Every field named must pass its check; a field left out of `shape` is not read by the app */
+const shapeOf =
+  (shape: Record<string, Check>): Check =>
+  (value) =>
+    isRecord(value) && Object.entries(shape).every(([key, check]) => check(value[key]));
+
+const isNumber: Check = (value) => typeof value === 'number' && Number.isFinite(value);
 /** LocalizedString */
-const isName: Check = (value) => isString(value) || recordOf(isString)(value);
-/** settings[scope][module] = values */
+const isText: Check = (value) => isString(value) || recordOf(isString)(value);
+/**
+ * settings[scope][module] = values. The values themselves are not checked: a preset migrated
+ * from a legacy file may carry keys of any shape, and apply only reads the config keys it knows.
+ */
 const isSettings = recordOf(recordOf(isRecord));
 
+// Every optional field of IMaterial.d.ts is listed: the browser reads them all without checking
+const variantShape = {
+  id: isString,
+  image: optional(isString),
+  thicknessDen: optional(isNumber),
+  thicknessNum: optional(isNumber),
+  thicknessUnit: optional(oneOf('inch', 'mm')),
+};
+const presetShape = {
+  groupId: optional(isString),
+  id: isString,
+  legacyKey: optional(isString),
+  name: optional(isText),
+  nameKey: optional(isString),
+  settings: isSettings,
+  variantId: optional(isString),
+};
+const hasName: Check = (value) => isRecord(value) && (value.name !== undefined || value.nameKey !== undefined);
+
 const isMaterial: Check = (value) =>
-  isRecord(value) &&
-  isString(value.id) &&
-  (MATERIAL_CATEGORIES as unknown[]).includes(value.category) &&
-  (isName(value.name) || isString(value.nameKey)) &&
-  Array.isArray(value.presets) &&
-  optional(isString)(value.image) &&
-  optional(isString)(value.coverColor) &&
-  optional(listOf(isString))(value.tags);
-const isPreset: Check = (value) =>
-  isRecord(value) &&
-  isString(value.id) &&
-  isString(value.materialId) &&
-  isName(value.name) &&
-  isSettings(value.settings);
-const isVariant: Check = (value) =>
-  isRecord(value) &&
-  isString(value.id) &&
-  isString(value.materialId) &&
-  [value.thicknessNum, value.thicknessDen].every((part) => part === undefined || typeof part === 'number');
+  hasName(value) &&
+  shapeOf({
+    category: oneOf(...MATERIAL_CATEGORIES),
+    coverColor: optional(isString),
+    description: optional(isText),
+    descriptionKey: optional(isString),
+    id: isString,
+    image: optional(isString),
+    name: optional(isText),
+    nameKey: optional(isString),
+    presets: listOf(shapeOf(presetShape)),
+    regions: optional(listOf(isString)),
+    shopLinks: optional(recordOf(isString)),
+    tags: optional(listOf(isString)),
+    variants: optional(listOf(shapeOf(variantShape))),
+  })(value);
+const isPreset: Check = (value) => hasName(value) && shapeOf({ ...presetShape, materialId: isString })(value);
+const isVariant = shapeOf({ ...variantShape, materialId: isString });
 
 /**
  * Whether a parsed file has the shape the store and the browser read without checking.

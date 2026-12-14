@@ -2,6 +2,7 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { getBundledCatalog } from '@core/app/constants/material-catalog';
 import { MY_MATERIALS_ID, RECENTS_LIMIT } from '@core/app/constants/material-catalog/constants';
 import * as storageStore from '@core/app/stores/storageStore';
+import { isMaterialLibrary } from '@core/helpers/materials/validateMaterialLibrary';
 import type { Material } from '@core/interfaces/IMaterial';
 
 import { initMaterialStore, resetMaterialStoreInit, useMaterialStore } from './index';
@@ -436,6 +437,9 @@ describe('materialStore actions', () => {
     const seed = toUserData(useMaterialStore.getState());
     // Through the file format: what exportMaterialLibrary writes and importMaterialLibrary parses
     const file = JSON.parse(JSON.stringify(useMaterialStore.getState().getExportData()));
+
+    // The import validator must never turn away what the app itself exports
+    expect(isMaterialLibrary(file)).toBe(true);
 
     useMaterialStore.setState(useMaterialStore.getInitialState(), true);
     useMaterialStore.getState().importData(file);
