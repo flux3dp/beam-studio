@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'Otevřít návod',
       pass: 'Prošlo',
       print: 'Tisk / PDF',
+      run: 'Spustit',
     },
     areas: {
       back_cover: 'Zadní kryt',

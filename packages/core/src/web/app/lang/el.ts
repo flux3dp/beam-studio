@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'Άνοιγμα οδηγού',
       pass: 'Πέρασε',
       print: 'Εκτύπωση / PDF',
+      run: 'Έναρξη',
     },
     areas: {
       back_cover: 'Πίσω κάλυμμα',

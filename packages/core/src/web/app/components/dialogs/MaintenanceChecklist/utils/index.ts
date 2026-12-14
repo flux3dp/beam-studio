@@ -9,6 +9,8 @@ export interface Selection {
   key: string;
   model: WorkAreaModel;
   nickname?: string;
+  /** Only a discovered machine can be connected for guided maintenance. */
+  uuid?: string;
 }
 
 /** Key prefix of a bare model entry: a schedule with no physical machine behind it. */

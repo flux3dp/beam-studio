@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: '打开教程',
       pass: '通过',
       print: '打印 / PDF',
+      run: '进行',
     },
     areas: {
       back_cover: '后盖',

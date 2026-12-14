@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'Åpne guide',
       pass: 'Bestått',
       print: 'Skriv ut / PDF',
+      run: 'Start',
     },
     areas: {
       back_cover: 'Bakdeksel',

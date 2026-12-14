@@ -3153,6 +3153,7 @@ export interface ILang {
       open_guide: string;
       pass: string;
       print: string;
+      run: string;
     };
     areas: {
       back_cover: string;

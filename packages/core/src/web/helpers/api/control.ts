@@ -999,6 +999,18 @@ class Control extends EventEmitter implements IControlSocket {
     throw new Error('Method not implemented.');
   };
 
+  // FLUXGhost's generic getter forwards the complete player reply, including its status.
+  getSensorReport = async (): Promise<string> => {
+    if (this.mode) throw new Error(ErrorConstants.CONTROL_SOCKET_MODE_ERROR);
+
+    const { response } = await this.useWaitOKResponse('play get get_i2c_sensor_report', 3000);
+    const { value } = response;
+
+    if (typeof value !== 'string' || !value.startsWith('ok ')) throw new Error('Invalid sensor response');
+
+    return value.slice(3);
+  };
+
   getDoorOpen = async () => {
     if (this.mode === 'raw') throw new Error('play get_door_open is not available in raw mode');
 

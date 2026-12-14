@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'ガイドを開く',
       pass: '合格',
       print: '印刷 / PDF',
+      run: '実行',
     },
     areas: {
       back_cover: '背面カバー',

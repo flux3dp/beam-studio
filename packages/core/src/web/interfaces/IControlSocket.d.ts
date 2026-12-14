@@ -45,6 +45,7 @@ interface IControlSocket extends EventEmitter {
   getLaserSpeed(): Promise<{ value: number }>;
   getMode(): Mode;
   getPreview(): Promise<unknown[]>;
+  getSensorReport?(): Promise<string>;
   readonly hasPendingTasks?: boolean;
   isConnected: boolean;
   isLineCheckMode: boolean;

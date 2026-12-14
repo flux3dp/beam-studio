@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'Öppna guide',
       pass: 'Godkänd',
       print: 'Skriv ut / PDF',
+      run: 'Starta',
     },
     areas: {
       back_cover: 'Bakre lucka',

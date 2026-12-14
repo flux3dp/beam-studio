@@ -3135,6 +3135,7 @@ const lang: ILang = {
       open_guide: 'Ver guía',
       pass: 'Apto',
       print: 'Imprimir / PDF',
+      run: 'Iniciar',
     },
     areas: {
       back_cover: 'Cubierta trasera',

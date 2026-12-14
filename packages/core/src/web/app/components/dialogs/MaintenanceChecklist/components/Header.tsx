@@ -58,26 +58,27 @@ const Header = (): React.JSX.Element => {
           <div className={styles['first-use']}>{t.first_use}</div>
         )}
       </div>
-      <UsageSummary />
-      <div className={styles.legend}>
-        <span className={styles.item}>
-          <span className={classNames(styles.dot, styles.upToDate)} />
-          {t.legend.up_to_date}
-        </span>
-        <span className={styles.item}>
-          <span className={classNames(styles.dot, styles.dueSoon)} />
-          {t.legend.due_soon}
-        </span>
-        <span className={styles.item}>
-          <span className={classNames(styles.dot, styles.overdue)} />
-          {t.legend.overdue}
-        </span>
-        <span className={styles.item}>
-          <span className={styles.ess}>{t.essential}</span>
-          {t.essential_hint}
-        </span>
+      <div className={styles.summary}>
+        <UsageSummary />
+        <div className={styles.legend}>
+          <span className={styles.item}>
+            <span className={classNames(styles.dot, styles.upToDate)} />
+            {t.legend.up_to_date}
+          </span>
+          <span className={styles.item}>
+            <span className={classNames(styles.dot, styles.dueSoon)} />
+            {t.legend.due_soon}
+          </span>
+          <span className={styles.item}>
+            <span className={classNames(styles.dot, styles.overdue)} />
+            {t.legend.overdue}
+          </span>
+          <span className={styles.item}>
+            <span className={styles.ess}>{t.essential}</span>
+            {t.essential_hint}
+          </span>
+        </div>
       </div>
-      {!record && <div className={styles.intro}>{t.intro}</div>}
       {/* records live only where they were entered; this is not part of the printed checklist */}
       <div className={styles.intro}>{isWeb() ? t.storage_note_web : t.storage_note_desktop}</div>
     </div>

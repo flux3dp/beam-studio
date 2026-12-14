@@ -3136,6 +3136,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       open_guide: 'Obrir guia',
       pass: 'Apte',
       print: 'Imprimir / PDF',
+      run: 'Inicia',
     },
     areas: {
       back_cover: 'Coberta posterior',

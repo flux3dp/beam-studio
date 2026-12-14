@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'Buka panduan',
       pass: 'Lulus',
       print: 'Cetak / PDF',
+      run: 'Mula',
     },
     areas: {
       back_cover: 'Penutup belakang',

@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'Handleiding openen',
       pass: 'Geslaagd',
       print: 'Printen / PDF',
+      run: 'Starten',
     },
     areas: {
       back_cover: 'Achterklep',

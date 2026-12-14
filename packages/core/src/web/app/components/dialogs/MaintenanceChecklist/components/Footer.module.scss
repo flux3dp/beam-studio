@@ -1,13 +1,22 @@
+@use '@core/styles/variables' as variables;
+
 .footer {
+  padding-top: 12px;
+  border-top: 1px solid variables.$panelBorderColor;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
+
+  @media (max-height: 720px), (max-width: 640px) {
+    .tip {
+      display: none;
+    }
+  }
   flex-wrap: wrap;
 
-  // its own row above the tip and the actions
   .reminder {
-    flex-basis: 100%;
+    flex: 1 1 260px;
     margin: 0;
     text-align: left;
   }
@@ -15,7 +24,9 @@
   .tip {
     text-align: left;
     font-size: 12px;
-    color: #9b9b9b;
+    order: 1;
+    width: 100%;
+    color: variables.$tertiary-gray;
   }
 
   .buttons {

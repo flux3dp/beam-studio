@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'Otwórz poradnik',
       pass: 'Zdany',
       print: 'Drukuj / PDF',
+      run: 'Uruchom',
     },
     areas: {
       back_cover: 'Tylna pokrywa',

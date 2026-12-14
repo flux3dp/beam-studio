@@ -1,4 +1,4 @@
-import React, { Fragment, useMemo } from 'react';
+import React, { useMemo } from 'react';
 
 import type { MaintenanceArea, MaintenanceTask } from '@core/app/constants/maintenance';
 import type { MaintenanceStatus } from '@core/helpers/maintenance/dueStatus';
@@ -56,12 +56,15 @@ const Body = (): React.JSX.Element => {
   }
 
   return (
-    <div className={styles.body}>
+    <div className={styles.body} key={selection.key}>
       {areas.map(({ area, tasks }) => (
-        <Fragment key={area}>
-          <div className={styles.area}>{t.areas[area]}</div>
+        <section aria-label={t.areas[area]} key={area}>
+          <h3 className={styles.area}>
+            {t.areas[area]} <span>{tasks.length}</span>
+          </h3>
           {tasks.map(({ status, task }) => (
             <TaskRow
+              inspection={selection.model === 'fbm2' && task.langKey === 'optical_inspection' ? selection : undefined}
               key={task.id}
               material={material}
               record={record?.tasks[task.id]}
@@ -70,7 +73,7 @@ const Body = (): React.JSX.Element => {
               usage={record?.usage}
             />
           ))}
-        </Fragment>
+        </section>
       ))}
     </div>
   );

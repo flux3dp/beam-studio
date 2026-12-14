@@ -1,6 +1,12 @@
 {
   "categories": [
     {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/components/dialogs/MaintenanceChecklist/optical/figures.ts",
+      "reason": "Technical illustrations shared with the FLUX Go alignment guide",
+      "unlimited": true
+    },
+    {
       "category": "tokens",
       "prefix": "packages/core/src/web/helpers/designTokens/",
       "reason": "The token manifest: the source of truth for app colours",

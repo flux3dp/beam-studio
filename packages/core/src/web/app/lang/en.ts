@@ -3189,6 +3189,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
       open_guide: 'Open guide',
       pass: 'Pass',
       print: 'Print / PDF',
+      run: 'Run',
     },
     areas: {
       back_cover: 'Back cover',

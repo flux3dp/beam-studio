@@ -3189,6 +3189,7 @@ const lang: ILang = {
       open_guide: '查看說明文章',
       pass: '通過',
       print: '列印 / PDF',
+      run: '進行',
     },
     areas: {
       back_cover: '後蓋',

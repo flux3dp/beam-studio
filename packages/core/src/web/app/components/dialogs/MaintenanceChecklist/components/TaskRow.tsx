@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
-import { CheckOutlined, InfoCircleOutlined } from '@ant-design/icons';
-import { Button, Select, Space, Tooltip } from 'antd';
+import { CheckOutlined, InfoCircleOutlined, PlayCircleOutlined } from '@ant-design/icons';
+import { Button, Popover, Select, Space, Spin } from 'antd';
 import classNames from 'classnames';
 import dayjs from 'dayjs';
 
@@ -14,10 +14,15 @@ import type { MachineUsage, TaskRecord, TaskResult } from '@core/helpers/mainten
 import useI18n from '@core/helpers/useI18n';
 import browser from '@core/implementations/browser';
 
+import { taskIcon } from '../taskIcon';
 import { useMaintenanceActions } from '../useMaintenanceActions';
+import { useMaintenanceStore } from '../useMaintenanceStore';
+import type { Selection } from '../utils';
 import { formatDueReasons, formatShortDate } from '../utils';
 
 import styles from './TaskRow.module.scss';
+
+const OpticalGuide = lazy(() => import('../optical'));
 
 /** Status dot color modifiers (paired with `.dot`). */
 const DOT_CLASS: Record<MaintenanceStatus, string> = {
@@ -31,6 +36,7 @@ const DOT_CLASS: Record<MaintenanceStatus, string> = {
 const POP_MS = 600;
 
 interface Props {
+  inspection?: Selection;
   material: MaterialKey;
   record: TaskRecord | undefined;
   status: MaintenanceStatus;
@@ -47,12 +53,14 @@ const DUE_CLASS: Record<MaintenanceStatus, string> = {
   overdue: styles.overdue,
 };
 
-const TaskRow = ({ material, record, status, task, usage }: Props): ReactNode => {
+const TaskRow = ({ inspection, material, record, status, task, usage }: Props): ReactNode => {
   const lang = useI18n();
   const t = lang.maintenance;
   const { markTask, setMaterial } = useMaintenanceActions();
   const { keyPoints, name } = t.tasks[task.langKey];
   const { cadence } = task;
+  const showGuide = useMaintenanceStore((state) => !!inspection && state.guide?.key === inspection.key);
+  const setGuide = useMaintenanceStore((state) => state.setGuide);
   const [popped, setPopped] = useState(false);
   const popTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -71,12 +79,12 @@ const TaskRow = ({ material, record, status, task, usage }: Props): ReactNode =>
   };
 
   const tooltip = (
-    <div>
+    <div className={styles.detail}>
       <div>{keyPoints}</div>
       {task.helpUrl && (
-        <a className={styles.guideLink} onClick={() => browser.open(task.helpUrl!)}>
+        <Button className={styles.guideLink} onClick={() => browser.open(task.helpUrl!)} type="link">
           {t.actions.open_guide}
-        </a>
+        </Button>
       )}
     </div>
   );
@@ -85,6 +93,7 @@ const TaskRow = ({ material, record, status, task, usage }: Props): ReactNode =>
     cadence.kind === 'time_by_material' ? (
       <>
         <Select
+          aria-label={t.cadence.by_material}
           className={styles.materialSelect}
           onChange={setMaterial}
           options={[
@@ -168,7 +177,7 @@ const TaskRow = ({ material, record, status, task, usage }: Props): ReactNode =>
       <Button
         icon={<CheckOutlined />}
         onClick={(e) => handleMark(task.actionType === 'check' ? 'checked' : 'done', e)}
-        type={status === 'overdue' ? 'primary' : 'default'}
+        type={status === 'overdue' && !inspection ? 'primary' : 'default'}
       >
         {task.actionType === 'check' ? t.actions.checked : t.actions.done}
       </Button>
@@ -176,24 +185,51 @@ const TaskRow = ({ material, record, status, task, usage }: Props): ReactNode =>
 
   return (
     <div className={styles.row}>
-      <span className={classNames(styles.dot, DOT_CLASS[status], { [styles.pop]: popped })} />
+      <img alt="" className={styles.art} draggable={false} src={taskIcon(task.langKey)} />
       <div className={styles.info}>
         <div className={styles.name}>
           <span>{name}</span>
           {task.essential && <span className={styles.ess}>{t.essential}</span>}
-          <Tooltip title={tooltip}>
-            <InfoCircleOutlined className={styles.infoIcon} />
-          </Tooltip>
+          <Popover content={tooltip} title={name} trigger={['click', 'hover']}>
+            <button aria-label={`${name} · ${t.actions.open_guide}`} className={styles.infoIcon} type="button">
+              <InfoCircleOutlined />
+            </button>
+          </Popover>
         </div>
         <div className={styles.meta}>
           {cadenceNode}
-          <span className={styles.sep}>·</span>
-          <span>{lastText}</span>
-          <span className={styles.sep}>·</span>
-          {dueNode}
+          {record?.lastDoneAt && (
+            <>
+              <span className={styles.sep}>·</span>
+              <span>{lastText}</span>
+            </>
+          )}
         </div>
       </div>
-      <div className={styles.act}>{action}</div>
+      <div className={styles.state}>
+        <span className={classNames(styles.dot, DOT_CLASS[status], { [styles.pop]: popped })} />
+        {dueNode}
+      </div>
+      <div className={styles.act}>
+        {inspection && (
+          <Button icon={<PlayCircleOutlined aria-hidden="true" />} onClick={() => setGuide(inspection)} type="primary">
+            {t.actions.run}
+          </Button>
+        )}
+        {action}
+      </div>
+      {inspection && showGuide && (
+        <Suspense fallback={<Spin fullscreen />}>
+          <OpticalGuide
+            onClose={() => setGuide()}
+            onComplete={() => {
+              markTask(task, 'done');
+              setGuide();
+            }}
+            selection={inspection}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

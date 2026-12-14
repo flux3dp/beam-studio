@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'Avaa ohje',
       pass: 'Hyväksytty',
       print: 'Tulosta / PDF',
+      run: 'Aloita',
     },
     areas: {
       back_cover: 'Takakansi',

@@ -3136,6 +3136,7 @@ const lang: ILang = {
       open_guide: 'Mở hướng dẫn',
       pass: 'Đạt',
       print: 'In / PDF',
+      run: 'Bắt đầu',
     },
     areas: {
       back_cover: 'Nắp sau',
