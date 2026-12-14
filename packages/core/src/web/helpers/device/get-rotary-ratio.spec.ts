@@ -74,6 +74,20 @@ describe('test getRotaryRatio', () => {
     expect(getRotaryRatio(mockAddOnInfo)).toBeCloseTo(0.5);
   });
 
+  test.each([
+    ['inner', 17],
+    ['outer', 20],
+  ] as const)('uses the %s ring diameter with the existing chuck calibration and scale', (surface, diameter) => {
+    mockGetState.mockReturnValue({
+      ...mockState,
+      'rotary-chuck-obj-d': 80,
+      'rotary-object': { ring: { innerDiameter: 17, surface, thickness: 1.5, tilt: 30, width: 6 }, shape: 'ring' },
+      'rotary-scale': 1.1,
+      'rotary-type': RotaryType.Chuck,
+    });
+    expect(getRotaryRatio(mockAddOnInfo)).toBeCloseTo((CHUCK_ROTARY_DIAMETER / diameter) * 1.1);
+  });
+
   test('chuck rotary with mirror', () => {
     mockGetState.mockReturnValue({
       ...mockState,

@@ -75,6 +75,7 @@ jest.mock('@core/helpers/api/swiftray-client', () => ({
   },
 }));
 
+jest.mock('@core/app/svgedit/warp/bitmap', () => ({ renderBitmap: jest.fn() }));
 jest.mock('@core/app/svgedit/stl/photoPlane', () => ({ preparePhotoPlaneElementsForExport: () => jest.fn() }));
 jest.mock('@core/app/svgedit/stl/photoTo3d', () => ({}));
 jest.mock('@core/app/svgedit/stl/photoTo3d/runPhotoTo3d', () => ({}));
@@ -140,7 +141,11 @@ jest.mock('./export/generate-thumbnail', () => jest.fn(() => ({ thumbnail: 'thum
 
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import Progress from '@core/app/actions/progress-caller';
+import { RotaryType } from '@core/app/constants/addOn';
 import { Mode } from '@core/app/constants/monitor-constants';
+import { defaults } from '@core/app/svgedit/rotary/geometry';
+import { defaultRing } from '@core/app/svgedit/rotary/ring';
+import type { PrepareJobScene } from '@core/interfaces/ISVGCanvas';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -689,6 +694,83 @@ describe('Swiftray recovery through the export entry points', () => {
 
   afterEach(() => {
     Object.assign(workareaManager, { model: 'fbm1' });
+  });
+
+  it.each([
+    ['swiftray', 'cone'],
+    ['fluxghost', 'cone'],
+    ['swiftray', 'sphere'],
+    ['fluxghost', 'sphere'],
+    ['swiftray', 'ring'],
+    ['fluxghost', 'ring'],
+  ] as const)('sends one compensated copy through %s for a %s and keeps the design editable', async (engine, shape) => {
+    const previous = useDocumentStore.getState();
+    const original = DOMMatrix.fromMatrix;
+    const root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+    const width = shape === 'ring' ? 40 : 1200;
+
+    root.id = 'svgcontent';
+    root.innerHTML = '<g class="layer"><rect x="200" y="300" width="' + width + '" height="200" fill="black"/></g>';
+    document.body.appendChild(root);
+    Object.assign(root, { getCTM: () => ({ inverse: () => ({ multiply: () => new DOMMatrix() }) }) });
+    Object.assign(root.querySelector('rect')!, {
+      getBBox: () => ({ height: 200, width, x: 200, y: 300 }),
+      getCTM: () => new DOMMatrix(),
+    });
+    DOMMatrix.fromMatrix = () => Object.assign(new DOMMatrix(), { transformPoint: (point: DOMPoint) => point });
+    Object.assign(workareaManager, { height: 3000, minY: 0, model: 'ado1', width: 4300 });
+
+    try {
+      useGlobalPreferenceStore.setState({ 'path-engine': engine });
+      useDocumentStore.setState({
+        'rotary-chuck-obj-d': shape === 'sphere' ? 200 : 80,
+        'rotary-object': { ...defaults, length: 120, rightDiameter: 40, ring: { ...defaultRing, tilt: 30 }, shape },
+        'rotary-type': RotaryType.Chuck,
+        rotary_mode: true,
+        workarea: 'ado1',
+      });
+      mockGetSvgString.mockImplementationOnce(async ({ prepareJobScene }: { prepareJobScene: PrepareJobScene }) => {
+        const scene = root.cloneNode(true) as Element;
+
+        await prepareJobScene(scene);
+
+        return scene.outerHTML;
+      });
+
+      await expect(exportFuncs.getFcode()).resolves.toMatchObject({ engine });
+
+      const xml =
+        engine === 'swiftray'
+          ? mockLoadSVG.mock.calls[0][0].data
+          : new TextDecoder().decode(mockUploadToSvgeditorAPI.mock.calls[0][0].data);
+
+      if (shape === 'ring') {
+        const matrix = xml
+          .match(/matrix\(([^)]+)\)/)?.[1]
+          .split(' ')
+          .map(Number);
+
+        expect(matrix).toHaveLength(6);
+        expect(matrix[0] * width).toBeCloseTo(34.641);
+        expect(matrix[3]).toBe(-1);
+        expect(matrix[4] + matrix[0] * 220).toBeCloseTo(220);
+        expect(matrix[5]).toBe(800);
+        expect(root.querySelector('rect')!.hasAttribute('transform')).toBe(false);
+      } else {
+        expect(xml).toContain(shape === 'sphere' ? 'M200 275' : 'M200 300');
+        expect(xml).toContain(shape === 'sphere' ? 'L1400 525' : 'L1400 600');
+      }
+
+      expect(mockGetSvgString).toHaveBeenCalledTimes(1);
+      expect(root.querySelector('rect')!.getAttribute('height')).toBe('200');
+      expect(root.querySelector('path')).toBeNull();
+    } finally {
+      root.remove();
+      DOMMatrix.fromMatrix = original;
+      useDocumentStore.setState(previous, true);
+      for (const key of ['height', 'minY', 'width']) Reflect.deleteProperty(workareaManager, key);
+    }
   });
 
   it('uses the original bytes, records both engines and retains the preference after a disconnect', async () => {

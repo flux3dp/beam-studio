@@ -1,5 +1,7 @@
 import grayscale from '@core/helpers/grayscale';
 
+import { rotaryField } from '../rotary/geometry';
+
 import type { BitmapResult, WorkerRequest } from './bitmap';
 import { createField, normalize } from './utils/field';
 import { checkSize, resample } from './utils/raster';
@@ -16,7 +18,7 @@ async function encode(canvas: OffscreenCanvas) {
   });
 }
 
-self.onmessage = async ({ data: { bitmap, box, image, points } }: MessageEvent<WorkerRequest>) => {
+self.onmessage = async ({ data: { bitmap, box, image, points, rotary } }: MessageEvent<WorkerRequest>) => {
   try {
     const { height, width } = bitmap;
 
@@ -46,8 +48,12 @@ self.onmessage = async ({ data: { bitmap, box, image, points } }: MessageEvent<W
 
     const frame = fitted.map((p) => normalize(p, box));
     const density = Math.max(width / worldWidth, height / worldHeight);
-    const output = resample(source, createField(points), frame, density, (fraction) =>
-      self.postMessage({ progress: Math.round(fraction * 85) }),
+    const output = resample(
+      source,
+      rotary ? rotaryField(rotary, box) : createField(points),
+      frame,
+      density,
+      (fraction) => self.postMessage({ progress: Math.round(fraction * 85) }),
     );
 
     canvas.width = output.pixels.width;

@@ -1,4 +1,5 @@
 import Progress from '@core/app/actions/progress-caller';
+import { prepareRotaryJob } from '@core/app/svgedit/rotary/prepare';
 import type { RegisterRevert } from '@core/helpers/file/export/utils/withExportChanges';
 import { withExportChanges } from '@core/helpers/file/export/utils/withExportChanges';
 import i18n from '@core/helpers/i18n';
@@ -10,11 +11,14 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 /** Keep all live canvas changes inside preparation, including partial outlines on font cancellation. */
 export const withTaskScene = <T>(
   svgCanvas: ISVGCanvas,
-  prepare: (register: RegisterRevert) => Promise<T>,
+  prepare: (register: RegisterRevert, rotary: ReturnType<typeof prepareRotaryJob>) => Promise<T>,
   framing?: { hull: boolean },
+  signal?: AbortSignal,
 ): Promise<null | T> =>
   withExportChanges(async (register) => {
     if (framing) register(await convertVariableText());
+
+    const rotary = prepareRotaryJob(signal);
 
     svgCanvas.removeUnusedDefs();
     register(() => SymbolMaker.switchImageSymbolForAll(true));
@@ -33,5 +37,5 @@ export const withTaskScene = <T>(
 
     register(revert);
 
-    return success ? prepare(register) : null;
+    return success ? prepare(register, rotary) : null;
   });

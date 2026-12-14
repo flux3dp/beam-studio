@@ -37,6 +37,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import VersionChecker from '@core/helpers/version-checker';
 import type { SwiftrayConvertType } from '@core/interfaces/IControlSocket';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
+import type { PrepareJobScene } from '@core/interfaces/ISVGCanvas';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { TaskMetaData } from '@core/interfaces/ITask';
 import type { IBaseConfig, IFcodeConfig } from '@core/interfaces/ITaskConfig';
@@ -91,8 +92,14 @@ const generateUploadFile = async (
   {
     clipJob = false,
     pointCloudObjects,
+    rotary,
     withStlObjects = true,
-  }: { clipJob?: boolean; pointCloudObjects?: Record<string, string>; withStlObjects?: boolean } = {},
+  }: {
+    clipJob?: boolean;
+    pointCloudObjects?: Record<string, string>;
+    rotary?: PrepareJobScene;
+    withStlObjects?: boolean;
+  } = {},
 ): Promise<IWrappedSwiftrayTaskFile> => {
   Progress.openNonstopProgress({
     id: 'retrieve-image-data',
@@ -107,8 +114,17 @@ const generateUploadFile = async (
     expandDashes: true,
     fixTopExpansion: true,
   };
-  const svgString = clipJob
-    ? await svgCanvas.getSvgString({ ...sceneOptions, prepareJobScene: convertClipPath })
+  const prepareJobScene = rotary
+    ? async (scene: Element) => {
+        if (clipJob) await convertClipPath(scene);
+
+        await rotary(scene);
+      }
+    : clipJob
+      ? convertClipPath
+      : undefined;
+  const svgString = prepareJobScene
+    ? await svgCanvas.getSvgString({ ...sceneOptions, prepareJobScene })
     : svgCanvas.getSvgString(sceneOptions);
   // inner engraving only: the meshes the `data-stl` placeholder rects in svgString refer to
   const stlObjects = withStlObjects ? await getStlObjects() : undefined;
@@ -261,64 +277,73 @@ const fetchTaskCodeSwiftray = async (
   const { signal } = opts;
   const model = workareaManager.model;
   const canvasId = useCanvasesStore.getState().activeCanvasId;
-  const scene = await withTaskScene(svgCanvas, async (register) => {
-    Progress.update('fetch-task-code', {
-      caption: i18n.lang.beambox.popup.progress.calculating,
-      message: 'Generating Thumbnail',
-    });
-
-    const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
-    let pointCloudObjects: Awaited<ReturnType<typeof getPointCloudObjects>>;
-
-    try {
-      pointCloudObjects = await getPointCloudObjects();
-    } catch (error) {
-      if (!(error instanceof PhotoTo3dCancelledError)) alertPhotoTo3dError(error);
-
-      return null;
-    }
-
-    // Collect the cloud payload before substituting the temporary projection rectangles.
-    register(preparePhotoPlaneElementsForExport());
-    Progress.update('fetch-task-code', {
-      caption: i18n.lang.beambox.popup.progress.calculating,
-      message: 'Splitting Full color layer',
-    });
-    annotateLayerDpmm(device);
-    register(removeCurveEngravingZSpeedAnnotation);
-    annotateCurveEngravingZSpeed(device);
-
-    const clipJob = needsJobClip();
-
-    try {
-      register(await updateImagesResolution());
-      register(await convertShapeToBitmap());
-      register(annotatePrintingColor());
-      register(await tempSplitFullColorLayers());
-
-      if (!clipJob) register(await convertClipPath());
-
-      register(annotateLayerBBox());
-
+  const scene = await withTaskScene(
+    svgCanvas,
+    async (register, rotary) => {
       Progress.update('fetch-task-code', {
         caption: i18n.lang.beambox.popup.progress.calculating,
-        message: 'Generating Upload File',
+        message: 'Generating Thumbnail',
       });
 
-      const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { clipJob, pointCloudObjects });
+      const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
+      let pointCloudObjects: Awaited<ReturnType<typeof getPointCloudObjects>>;
 
-      return { thumbnail, thumbnailBlobURL, uploadFile };
-    } catch (error) {
-      if (error instanceof KerfError) {
-        error.reportOnce((message) => Alert.popUpError({ message }));
-        throw error;
+      try {
+        pointCloudObjects = await getPointCloudObjects();
+      } catch (error) {
+        if (!(error instanceof PhotoTo3dCancelledError)) alertPhotoTo3dError(error);
+
+        return null;
       }
 
-      popupError(error instanceof Error ? error.message : String(error));
+      // Collect the cloud payload before substituting the temporary projection rectangles.
+      register(preparePhotoPlaneElementsForExport());
+      Progress.update('fetch-task-code', {
+        caption: i18n.lang.beambox.popup.progress.calculating,
+        message: 'Splitting Full color layer',
+      });
+      annotateLayerDpmm(device);
+      register(removeCurveEngravingZSpeedAnnotation);
+      annotateCurveEngravingZSpeed(device);
 
-      return null;
-    }
-  });
+      const clipJob = needsJobClip();
+
+      try {
+        register(await updateImagesResolution());
+        register(await convertShapeToBitmap());
+        register(annotatePrintingColor());
+        register(await tempSplitFullColorLayers());
+
+        if (!clipJob) register(await convertClipPath());
+
+        register(annotateLayerBBox());
+
+        Progress.update('fetch-task-code', {
+          caption: i18n.lang.beambox.popup.progress.calculating,
+          message: 'Generating Upload File',
+        });
+
+        const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, {
+          clipJob,
+          pointCloudObjects,
+          rotary,
+        });
+
+        return { thumbnail, thumbnailBlobURL, uploadFile };
+      } catch (error) {
+        if (error instanceof KerfError) {
+          error.reportOnce((message) => Alert.popUpError({ message }));
+          throw error;
+        }
+
+        popupError(error instanceof Error ? error.message : String(error));
+
+        return null;
+      }
+    },
+    undefined,
+    signal,
+  );
 
   if (!scene || signal?.aborted) return {};
 
@@ -444,7 +469,7 @@ const fetchFramingTaskCode = async (hull: boolean): Promise<null | string> => {
 
   const uploadFile = await withTaskScene(
     svgCanvas,
-    async (register) => {
+    async (register, rotary) => {
       Progress.update('fetch-task-code', {
         caption: i18n.lang.beambox.popup.progress.calculating,
         message: 'Simplifying bitmap',
@@ -469,7 +494,7 @@ const fetchFramingTaskCode = async (hull: boolean): Promise<null | string> => {
 
       // Framing only needs the outline of the projection rects, never the meshes themselves.
       try {
-        return await generateUploadFile('', '', { clipJob, withStlObjects: false });
+        return await generateUploadFile('', '', { clipJob, rotary, withStlObjects: false });
       } catch (error) {
         popupError(error instanceof Error ? error.message : String(error));
 

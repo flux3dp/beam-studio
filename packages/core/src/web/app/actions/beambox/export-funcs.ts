@@ -18,6 +18,7 @@ import { getActiveCanvasLabel } from '@core/app/svgedit/canvases/scope';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { expandGeneratedScene } from '@core/app/svgedit/dashes/jobScene';
 import { KerfError } from '@core/app/svgedit/kerf/error';
+import { prepareRotaryJob, RotaryJobError } from '@core/app/svgedit/rotary/prepare';
 import workareaManager from '@core/app/svgedit/workarea';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import { hasSwiftray, swiftrayClient } from '@core/helpers/api/swiftray-client';
@@ -48,6 +49,7 @@ import {
 import VersionChecker from '@core/helpers/version-checker';
 import dialog from '@core/implementations/dialog';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
+import type { PrepareJobScene } from '@core/interfaces/ISVGCanvas';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { BackendProgressData, TaskMetaData } from '@core/interfaces/ITask';
 import type { IWrappedTaskFile } from '@core/interfaces/IWrappedFile';
@@ -123,7 +125,7 @@ export const wrapUploadFile = async (
   });
 };
 
-const generateUploadFile = async (thumbnail: string, thumbnailUrl: string) => {
+const generateUploadFile = async (thumbnail: string, thumbnailUrl: string, rotary?: PrepareJobScene) => {
   Progress.openNonstopProgress({
     id: 'retrieve-image-data',
     message: i18n.lang.beambox.bottom_right_panel.retreive_image_data,
@@ -135,12 +137,18 @@ const generateUploadFile = async (thumbnail: string, thumbnailUrl: string) => {
   let svgString: string;
 
   try {
-    svgString = svgCanvas.getSvgString({
+    const options = {
       canvasId: useCanvasesStore.getState().activeCanvasId,
       expandDashes: true,
       fixTopExpansion: true,
-    });
+    };
+
+    svgString = rotary
+      ? await svgCanvas.getSvgString({ ...options, prepareJobScene: rotary })
+      : svgCanvas.getSvgString(options);
   } catch (error) {
+    if (error instanceof RotaryJobError) Alert.popUpError({ message: error.message });
+
     if (error instanceof KerfError) error.reportOnce((message) => Alert.popUpError({ message }));
 
     throw error;
@@ -159,37 +167,42 @@ interface Scene {
 }
 
 /** Prepare the current canvas as the parser's upload file; null when the text conversion failed */
-const prepareCanvasScene = (device: IDeviceInfo | null): Promise<null | Scene> =>
-  withTaskScene(svgCanvas, async (register) => {
-    Progress.update('fetch-task-code', {
-      caption: i18n.lang.beambox.popup.progress.calculating,
-      message: 'Generating Thumbnail',
-    });
+const prepareCanvasScene = (device: IDeviceInfo | null, signal?: AbortSignal): Promise<null | Scene> =>
+  withTaskScene(
+    svgCanvas,
+    async (register, rotary) => {
+      Progress.update('fetch-task-code', {
+        caption: i18n.lang.beambox.popup.progress.calculating,
+        message: 'Generating Thumbnail',
+      });
 
-    const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
+      const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
 
-    Progress.update('fetch-task-code', {
-      caption: i18n.lang.beambox.popup.progress.calculating,
-      message: 'Splitting Full color layer',
-    });
-    annotateLayerDpmm(device);
-    register(removeCurveEngravingZSpeedAnnotation);
-    annotateCurveEngravingZSpeed(device);
-    register(await updateImagesResolution());
-    register(await convertShapeToBitmap());
-    register(annotatePrintingColor());
-    register(await tempSplitFullColorLayers());
-    register(annotateLayerBBox());
+      Progress.update('fetch-task-code', {
+        caption: i18n.lang.beambox.popup.progress.calculating,
+        message: 'Splitting Full color layer',
+      });
+      annotateLayerDpmm(device);
+      register(removeCurveEngravingZSpeedAnnotation);
+      annotateCurveEngravingZSpeed(device);
+      register(await updateImagesResolution());
+      register(await convertShapeToBitmap());
+      register(annotatePrintingColor());
+      register(await tempSplitFullColorLayers());
+      register(annotateLayerBBox());
 
-    Progress.update('fetch-task-code', {
-      caption: i18n.lang.beambox.popup.progress.calculating,
-      message: 'Generating Upload File',
-    });
+      Progress.update('fetch-task-code', {
+        caption: i18n.lang.beambox.popup.progress.calculating,
+        message: 'Generating Upload File',
+      });
 
-    const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
+      const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, rotary);
 
-    return { thumbnail, thumbnailBlobURL, uploadFile };
-  });
+      return { thumbnail, thumbnailBlobURL, uploadFile };
+    },
+    undefined,
+    signal,
+  );
 
 interface ConversionOptions {
   fgGcode?: boolean;
@@ -207,7 +220,7 @@ const fetchTaskCode = async (
   } = {},
 ) => {
   const { onProgress, output = 'fcode', retry, signal } = opts;
-  const scene = retry?.scene ?? opts.scene ?? (await prepareCanvasScene(device));
+  const scene = retry?.scene ?? opts.scene ?? (await prepareCanvasScene(device, signal));
 
   if (!scene || signal?.aborted) return null;
 
@@ -718,6 +731,7 @@ export default {
   openTaskInDeviceMonitor,
   prepareFileWrappedFromSvgStringAndThumbnail: () =>
     withExportChanges(async (register) => {
+      const rotary = prepareRotaryJob();
       const { revert, success } = await convertAllTextToPath();
 
       register(revert);
@@ -728,7 +742,7 @@ export default {
 
       register(await updateImagesResolution());
 
-      const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL);
+      const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, rotary);
 
       return { thumbnailBlobURL, uploadFile };
     }),
