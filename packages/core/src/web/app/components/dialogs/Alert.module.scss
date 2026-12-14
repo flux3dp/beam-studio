@@ -1,5 +1,4 @@
 @use '@core/styles/mixins' as mixins;
-@use '@core/styles/variables' as variables;
 
 .illustration {
   display: block;
@@ -12,6 +11,35 @@
 
 $icon-size: 28px;
 $icon-margin: 8px;
+
+.heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  color: inherit;
+  font-size: 17px;
+  line-height: 1.4;
+
+  .number {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon {
+    font-size: 22px;
+  }
+
+  .caption {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+    font-weight: 600;
+    user-select: text;
+  }
+}
 
 .message-container {
   display: flex;
@@ -117,24 +145,43 @@ $icon-margin: 8px;
     white-space: normal;
   }
 
-  // "Error code 805" and Learn More: one start-aligned row that wraps on narrow screens
-  .code-row {
-    display: flex;
+  .with-help {
+    justify-content: flex-start;
+    align-items: baseline;
+    gap: 4px 12px;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-top: 8px;
 
-    .link {
+    .help {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       padding: 0;
+      height: auto;
+      min-height: 24px;
+      white-space: normal;
+    }
+
+    .external {
+      width: 12px;
+      height: 12px;
     }
   }
 
-  .error-code:global(.ant-typography-secondary) {
-    color: variables.$secondary-gray;
-    font-variant-numeric: tabular-nums;
-    font-size: 14px;
-    line-height: 22px;
+  .support {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin-block-start: 4px;
+    min-width: 0;
+  }
+
+  .detail {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
     user-select: text;
   }
 
@@ -203,6 +250,34 @@ $icon-margin: 8px;
 
     button + button {
       margin-inline-start: 0;
+    }
+  }
+}
+
+.compact {
+  @media (max-width: 480px) {
+    :global(.ant-modal-content) {
+      padding: 16px;
+    }
+  }
+
+  .footer {
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .right {
+      margin-inline-start: auto;
+    }
+
+    :global(.ant-btn) {
+      height: auto;
+      min-height: 32px;
+      white-space: normal;
+      overflow-wrap: anywhere;
+
+      @media (max-width: 599.98px) {
+        min-height: 40px;
+      }
     }
   }
 }

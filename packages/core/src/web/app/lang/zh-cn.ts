@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: '如果仍找不到机器，请先保存工作文件，再重新启动 Beam Studio 以重启后台服务。',
       wired_adapter: '请先在机器端接上兼容的 USB-A 转 RJ45 网卡。',
     },
+    guide: {
+      inconclusive: '测试无法确认结果',
+      panel: '在机器面板上检查',
+      received: '已收到可读取的图像',
+      test: '检查相机连接',
+    },
     no_vcredist: '请安装 Visual C++ Redistributable 2015<br/>可以在flux3dp.com找到',
     no_webgl: '您的系统不支持 WebGL，建议您使用其他电脑开启 Mozu Studio',
     origin: {

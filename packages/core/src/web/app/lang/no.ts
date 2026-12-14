@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: 'Hvis maskinen fortsatt ikke vises, lagrer du arbeidet og starter Beam Studio på nytt. Da starter også bakgrunnstjenesten på nytt.',
       wired_adapter: 'Koble først en kompatibel USB-A-til-RJ45-nettverksadapter til maskinen.',
     },
+    guide: {
+      inconclusive: 'Testen ga ikke et entydig resultat',
+      panel: 'Sjekk på maskinens skjerm',
+      received: 'Mottok et lesbart bilde',
+      test: 'Sjekk kameratilkoblingen',
+    },
     no_vcredist: 'Installer Visual C++ Redistributable 2015<br/>Den kan lastes ned på flux3dp.com',
     no_webgl: 'WebGL støttes ikke. Bruk en annen enhet.',
     origin: {

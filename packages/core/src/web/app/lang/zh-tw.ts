@@ -4770,6 +4770,12 @@ const lang: ILang = {
       usb_restart: '若仍找不到機器，請先儲存工作檔案，再重新開啟 Beam Studio 以重啟背景服務。',
       wired_adapter: '請先在機器端接上相容的 USB-A 轉 RJ45 網路轉接器。',
     },
+    guide: {
+      inconclusive: '測試無法確認結果',
+      panel: '從機器面板檢查',
+      received: '已收到可讀取的影像',
+      test: '檢查相機連線',
+    },
     no_vcredist: '請安裝 Visual C++ Redistributable 2015<br/>可以在 flux3dp.com 找到',
     no_webgl: '您的系統不支援 WebGL，建議您使用其他電腦開啟 Beam Studio',
     origin: {

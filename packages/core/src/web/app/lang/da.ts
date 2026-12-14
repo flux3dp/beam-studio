@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: 'Gem dit arbejde, og genstart Beam Studio for at genstarte baggrundstjenesten, hvis maskinen stadig ikke vises.',
       wired_adapter: 'Slut først en kompatibel USB-A til RJ45-ethernetadapter til maskinen.',
     },
+    guide: {
+      inconclusive: 'Testen gav ikke et entydigt resultat',
+      panel: 'Kontrollér på maskinens skærm',
+      received: 'Der er modtaget et læsbart billede',
+      test: 'Kontrollér kameraforbindelsen',
+    },
     no_vcredist: 'Installer venligst Visual C++ Redistributable 2015<br/>Det kan downloades på flux3dp.com',
     no_webgl: 'WebGL understøttes ikke. Brug venligst andre enheder.',
     origin: {

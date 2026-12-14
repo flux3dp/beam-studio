@@ -55,7 +55,7 @@ Clear upload progress in each case. Keep generic #830 for failures outside those
 
 ## Design and data contracts
 
-An optional per-launch observer in the guarded queue reports a failure category to Dashboard. The original exception goes to history and the existing detail formatter. Use only a rejected upload, a structured start refusal from FLUXGhost or a refused Swiftray lens start, or a start error of uncertain outcome. An unknown or malformed error remains uncertain. Keep single-string diagnostics such as TIMEOUT intact in the report code. Never infer acceptance from progress or a later status poll.
+An optional per-launch observer in the guarded queue reports a failure category to Dashboard. The original exception goes to history. The [support error heading](support-error-headings.md) shows #830. Machine codes go to the separate plain text detail field, which preserves underscores, permits copying and escapes markup through React. Use only a rejected upload, a structured start refusal from FLUXGhost or a refused Swiftray lens start, or a start error of uncertain outcome. An unknown or malformed error remains uncertain. Keep single-string diagnostics such as TIMEOUT intact in the report code. Never infer acceptance from progress or a later status poll.
 
 ## Rollout
 

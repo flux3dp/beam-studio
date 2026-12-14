@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: '기기가 계속 표시되지 않으면 작업을 저장하고 Beam Studio를 다시 시작하세요. 백그라운드 서비스도 다시 시작됩니다.',
       wired_adapter: '먼저 기기에 호환되는 USB-A-RJ45 이더넷 어댑터를 연결하세요.',
     },
+    guide: {
+      inconclusive: '테스트 결과를 확인할 수 없습니다',
+      panel: '기기 화면에서 확인',
+      received: '읽을 수 있는 이미지를 받았습니다',
+      test: '카메라 연결 확인',
+    },
     no_vcredist: 'Visual C++ Redistributable 2015를 설치해 주세요. flux3dp.com에서 다운로드 가능합니다.',
     no_webgl: 'WebGL이 지원되지 않습니다. 다른 기기를 사용해 주세요.',
     origin: {

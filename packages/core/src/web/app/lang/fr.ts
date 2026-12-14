@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: 'Si la machine ne s’affiche toujours pas, enregistrez votre travail et relancez Beam Studio pour redémarrer le service en arrière-plan.',
       wired_adapter: 'Branchez d’abord un adaptateur Ethernet USB-A vers RJ45 compatible sur la machine.',
     },
+    guide: {
+      inconclusive: 'Test non concluant',
+      panel: 'Vérifier sur l’écran de la machine',
+      received: 'Image lisible reçue',
+      test: 'Vérifier la connexion de la caméra',
+    },
     no_vcredist: 'Veuillez installer Visual C++ Redistributable 2015<br/>Cela peut être téléchargé sur flux3dp.com',
     no_webgl: "WebGL n'est pas pris en charge. Veuillez utiliser d'autres appareils.",
     origin: {

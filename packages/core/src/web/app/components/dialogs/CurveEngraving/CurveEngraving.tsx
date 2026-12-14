@@ -11,6 +11,7 @@ import previewModeBackgroundDrawer from '@core/app/actions/beambox/preview-mode-
 import curveEngravingModeController from '@core/app/actions/canvas/curveEngravingModeController';
 import Canvas from '@core/app/widgets/three/Canvas';
 import translateErrorMessage from '@core/helpers/device/curve-measurer/translateError';
+import { formatSupportMessage } from '@core/helpers/error/formatSupportMessage';
 import { loadPreviewImage } from '@core/helpers/image/previewImage';
 import isDev from '@core/helpers/is-dev';
 import useI18n from '@core/helpers/useI18n';
@@ -165,7 +166,7 @@ const CurveEngraving = ({ onClose }: Props): React.JSX.Element => {
         )}
         {measureError && (
           <>
-            <div className={styles.err}>{measureError.message}</div>
+            <div className={styles.err}>{formatSupportMessage(measureError.message)}</div>
             {measureError.link && (
               <Button
                 className={styles.info}

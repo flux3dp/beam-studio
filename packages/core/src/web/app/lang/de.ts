@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: 'Falls die Maschine weiterhin nicht angezeigt wird, speichern Sie Ihre Arbeit und starten Sie Beam Studio neu. Dadurch wird auch der Hintergrunddienst neu gestartet.',
       wired_adapter: 'Schließen Sie zuerst einen kompatiblen USB-A-auf-RJ45-Ethernetadapter an die Maschine an.',
     },
+    guide: {
+      inconclusive: 'Testergebnis nicht eindeutig',
+      panel: 'Am Maschinenbildschirm prüfen',
+      received: 'Lesbares Bild empfangen',
+      test: 'Kameraverbindung prüfen',
+    },
     no_vcredist: 'Bitte installieren Sie Visual C ++ Redistributable 2015 <br/> Das kann auf flux3dp.com heruntergeladen werden',
     no_webgl: 'WebGL wird nicht unterstützt. Bitte verwenden Sie andere Geräte.',
     origin: {

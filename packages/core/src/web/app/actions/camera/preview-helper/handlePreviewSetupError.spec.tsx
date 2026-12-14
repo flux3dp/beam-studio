@@ -127,6 +127,76 @@ describe('test handlePreviewSetupError', () => {
     expect(signal?.aborted).toBe(true);
   });
 
+  const lan = { ...device, ipaddr: '192.168.1.10', source: 'lan' };
+
+  it('starts with one optional photo test, reveals the panel on failure and retains the manual answer on retry', async () => {
+    mockCheckPanelFrame.mockResolvedValueOnce('inconclusive').mockResolvedValueOnce('received');
+    handlePreviewSetupError(lan, new CameraFrameError('invalid', undefined, 3));
+
+    const { camera } = mockWithErrorReportConsent.mock.calls[0][1];
+    const { container } = render(mockPopUpError.mock.calls[0][0].children);
+    const test = screen.getByRole('button', { name: 'Test one frame' });
+
+    expect(test).toHaveAccessibleDescription(/won’t be saved or uploaded/);
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(container.querySelector('details')).not.toHaveAttribute('open');
+    fireEvent.click(test);
+    await screen.findByText('Test inconclusive');
+    expect(screen.getByLabelText('Not checked')).toBeChecked();
+    expect(camera.panel).toBe('unchecked');
+    fireEvent.click(screen.getByText('No image'));
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await screen.findByText('Received a readable image');
+    expect(camera).toMatchObject({ panel: 'blank', test: 'received' });
+    expect(screen.getByText(/contact FLUX support/)).toBeVisible();
+    expect(screen.queryByText(/Check the connection/)).toBeNull();
+    fireEvent.click(screen.getByText('Technical details'));
+    expect(container.querySelector('details')).toHaveAttribute('open');
+    expect(container.querySelector('details')).toHaveTextContent('Retry × 3');
+  });
+
+  it('lets people bypass a photo and restores the selection when the manual check is reopened', () => {
+    handlePreviewSetupError(lan, new CameraFrameError('closed'));
+    render(mockPopUpError.mock.calls[0][0].children);
+
+    const toggle = screen.getByRole('button', { name: 'Check on the machine’s screen' });
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByText('Image visible'));
+    fireEvent.click(toggle);
+    expect(screen.queryByRole('radio')).toBeNull();
+    fireEvent.click(toggle);
+    expect(screen.getByLabelText('Image visible')).toBeChecked();
+    expect(mockCheckPanelFrame).not.toHaveBeenCalled();
+  });
+
+  it('gives connection guidance on a decoded frame and never infers a panel answer', async () => {
+    mockCheckPanelFrame.mockResolvedValueOnce('received');
+    handlePreviewSetupError(lan, new CameraFrameError('closed'));
+    render(mockPopUpError.mock.calls[0][0].children);
+    fireEvent.click(screen.getByText('Test one frame'));
+    await screen.findByText('Received a readable image');
+    expect(screen.getByText(/Check the connection/)).toBeVisible();
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(mockWithErrorReportConsent.mock.calls[0][1].camera).toMatchObject({ panel: 'unchecked', test: 'received' });
+  });
+
+  it('cancels a pending test without turning it into a failed test', async () => {
+    mockCheckPanelFrame.mockImplementationOnce(
+      (_device, signal: AbortSignal) =>
+        new Promise((resolve) => signal.addEventListener('abort', () => resolve('cancelled'))),
+    );
+    handlePreviewSetupError(lan, new CameraFrameError('closed'));
+    render(mockPopUpError.mock.calls[0][0].children);
+    fireEvent.click(screen.getByText('Test one frame'));
+    await screen.findByText('Connecting camera...');
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await screen.findByText('Test one frame');
+    expect(screen.queryByRole('radio')).toBeNull();
+    expect(mockWithErrorReportConsent.mock.calls[0][1].camera.test).toBe('cancelled');
+  });
+
   it('never suggests a machine panel on Promark', () => {
     handlePreviewSetupError({ ...device, model: 'fpm1' }, new Error('Camera WS closed'));
     render(mockPopUpError.mock.calls[0][0].children);

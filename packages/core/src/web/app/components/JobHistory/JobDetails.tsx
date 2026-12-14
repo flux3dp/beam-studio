@@ -3,6 +3,7 @@ import React, { useEffect, useId, useRef } from 'react';
 import { Button } from 'antd';
 import { sprintf } from 'sprintf-js';
 
+import { formatSupportMessage } from '@core/helpers/error/formatSupportMessage';
 import {
   formatClock,
   formatDateTime,
@@ -102,7 +103,7 @@ const JobDetails = ({ knownMachines, onBack, record }: JobDetailsProps): React.J
       )}
       {replayNote && (
         <p className={styles.note}>
-          {replayNote.message}
+          {formatSupportMessage(replayNote.message)}
           {replayNote.hint ? ` ${replayNote.hint}` : ''}
         </p>
       )}

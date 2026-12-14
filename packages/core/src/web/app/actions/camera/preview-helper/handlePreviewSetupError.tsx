@@ -63,7 +63,7 @@ export const showCameraFailure = (device: IDeviceInfo, error: CameraFrameError):
             report={report}
           />
         ),
-        footerLayout: 'stack-below-600',
+        compact: true,
         message,
         width: 520,
       },

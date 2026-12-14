@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: 'Jeśli maszyna nadal się nie pojawia, zapisz pracę i uruchom ponownie Beam Studio. Spowoduje to ponowne uruchomienie usługi w tle.',
       wired_adapter: 'Najpierw podłącz do maszyny zgodny adapter Ethernet z USB-A na RJ45.',
     },
+    guide: {
+      inconclusive: 'Wynik testu jest niejednoznaczny',
+      panel: 'Sprawdź na ekranie urządzenia',
+      received: 'Odebrano czytelny obraz',
+      test: 'Sprawdź połączenie z kamerą',
+    },
     no_vcredist: 'Zainstaluj pakiet redystrybucyjny Visual C++ 2015<br/>, który można pobrać ze strony flux3dp.com',
     no_webgl: 'WebGL nie jest obsługiwany. Użyj innych urządzeń.',
     origin: {
@@ -5170,7 +5176,7 @@ const lang: ILang = {
     rejected_range: '„%(field)s” bez zmian. Wprowadź wartość z zakresu %(range)s.',
   },
   update: {
-    cannot_reach_internet: 'Serwer #823 jest nieosiągalny<br/>Sprawdź połączenie internetowe',
+    cannot_reach_internet: '#823 Serwer jest nieosiągalny<br/>Sprawdź połączenie internetowe',
     download: 'AKTUALIZACJA ONLINE',
     firmware: {
       awaiting_result: 'Aktualizacja może nadal trwać.',
@@ -5190,7 +5196,7 @@ const lang: ILang = {
       message_pattern_1: '%s jest teraz gotowy do aktualizacji oprogramowania układowego.',
       message_pattern_2: '%s Firmware v%s jest już dostępny - Teraz masz v%s.',
       too_old_for_web: 'Bieżąca wersja oprogramowania układowego urządzenia to v%s.\nIf you want to use the online version of the Beam Studio, please update the machine firmware to the latest version.',
-      update_fail: 'Aktualizacja nieudana #822',
+      update_fail: '#822 Aktualizacja nieudana',
       update_success: 'Pomyślnie przesłano aktualizację oprogramowania układowego',
       upload_already_pending: 'Poczekaj, aż aktualizacja oprogramowania układowego w „%s” się zakończy, zanim rozpoczniesz kolejną aktualizację.',
       upload_firmware_title: 'Przesyłanie oprogramowania układowego (*.fxfw)',

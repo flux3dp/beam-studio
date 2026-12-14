@@ -44,7 +44,7 @@ Paths below are relative to packages/core/src/web.
 
 ## Design
 
-Use the standard responsive error alert. Show a compact capture summary, a user-requested secondary check on eligible machines, three radio answers for the physical panel, contextual guidance and collapsed technical details. Keep the panel answer independent of the test. Gate the test on current discovery identity and idle state, control and preview ownership, background activity and a private IPv4 LAN address. Never select, kick or take over a device for the test.
+Use the standard responsive error alert. Use [support error headings](support-error-headings.md) for numbered failures. Show the capture count and a user-requested test on eligible machines. Offer manual comparison directly, expand it after an inconclusive test, and show it immediately when it is the only option. Keep three radio answers, contextual guidance and collapsed technical details including retries and reconnects. Keep the panel answer independent of the test. Gate the test on current discovery identity and idle state, control and preview ownership, background activity and a private IPv4 LAN address. Never select, kick or take over a device for the test.
 
 ## Data contracts
 

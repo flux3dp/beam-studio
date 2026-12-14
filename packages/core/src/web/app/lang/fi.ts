@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: 'Jos konetta ei vieläkään näy, tallenna työsi ja käynnistä Beam Studio uudelleen. Myös taustapalvelu käynnistyy uudelleen.',
       wired_adapter: 'Liitä ensin koneeseen yhteensopiva USB-A–RJ45-Ethernet-sovitin.',
     },
+    guide: {
+      inconclusive: 'Testin tulos jäi epäselväksi',
+      panel: 'Tarkista laitteen näytöltä',
+      received: 'Luettava kuva vastaanotettu',
+      test: 'Tarkista kameran yhteys',
+    },
     no_vcredist: 'Asenna Visual C++ Redistributable 2015<br/>Sen voi ladata osoitteesta flux3dp.com',
     no_webgl: 'WebGL ei ole tuettu. Käytä muita laitteita.',
     origin: {

@@ -31,6 +31,8 @@ export interface IAlert {
     text: string;
   };
   children?: ReactNode;
+  /** Group the icon and caption and let footer actions share a row whenever they fit. */
+  compact?: boolean;
   device?: IDeviceInfo;
   /**
    * Opt-in footer layout. 'stack-below-600': left and right groups on one row with labels that
@@ -66,6 +68,8 @@ export interface IAlert {
   onYes?: Function;
   primaryButtonIndex?: number;
   reverse?: boolean;
+  /** Optional machine detail displayed as literal text, outside the HTML message. */
+  technicalDetail?: string;
   type?: string;
   width?: number;
 }

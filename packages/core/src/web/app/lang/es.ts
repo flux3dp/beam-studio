@@ -704,7 +704,7 @@ const lang: ILang = {
         message: 'Hemos actualizado el motor de cálculo de trabajos para mejorar el rendimiento y acelerar la generación de trabajos.\n¿Desea cambiar al nuevo motor acelerado?\nPuede desactivarlo en cualquier momento en %(preferences)s > %(editor)s > %(path_acceleration)s.',
       },
       pdf2svg: {
-        error_pdf2svg_not_found: 'Error #825: No se encuentra el comando pdf2svg. Por favor, instale pdf2svg con su gestor de programas (p.e., "yum install pdf2svg" o "apt-get install pdf2svg").',
+        error_pdf2svg_not_found: '#825 No se encuentra el comando pdf2svg. Por favor, instale pdf2svg con su gestor de programas (p.e., "yum install pdf2svg" o "apt-get install pdf2svg").',
         error_when_converting_pdf: '#824 Error al convertir PDF a SVG:',
       },
       progress: {
@@ -4715,6 +4715,12 @@ const lang: ILang = {
       usb_network: 'En la configuración de red del ordenador, comprueba si aparece una interfaz de red USB al conectar la máquina.',
       usb_restart: 'Si la máquina sigue sin aparecer, guarda tu trabajo y reinicia Beam Studio para reiniciar el servicio en segundo plano.',
       wired_adapter: 'Primero conecta a la máquina un adaptador Ethernet de USB-A a RJ45 compatible.',
+    },
+    guide: {
+      inconclusive: 'Prueba no concluyente',
+      panel: 'Comprobar en la pantalla de la máquina',
+      received: 'Se recibió una imagen legible',
+      test: 'Comprobar la conexión de la cámara',
     },
     no_vcredist: 'Por favor, instale Visual C++ Redistributable 2015. Puede descargarlo en flux3dp.com.',
     no_webgl: 'WebGL no es compatible. Por favor, utilice otros dispositivos.',

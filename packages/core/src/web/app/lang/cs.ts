@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: 'Pokud se stroj stále nezobrazuje, uložte práci a restartujte Beam Studio. Tím se restartuje i služba na pozadí.',
       wired_adapter: 'Nejprve ke stroji připojte kompatibilní ethernetový adaptér z USB-A na RJ45.',
     },
+    guide: {
+      inconclusive: 'Výsledek testu je neprůkazný',
+      panel: 'Zkontrolovat na displeji stroje',
+      received: 'Přijat čitelný snímek',
+      test: 'Zkontrolujte připojení kamery',
+    },
     no_vcredist: 'Nainstalujte prosím Visual C++ Redistributable 2015<br/> Ke stažení na flux3dp.com',
     no_webgl: 'WebGL není podporován. Použijte prosím jiná zařízení.',
     origin: {

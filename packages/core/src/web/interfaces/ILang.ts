@@ -4444,6 +4444,12 @@ export interface ILang {
       usb_restart: string;
       wired_adapter: string;
     };
+    guide: {
+      inconclusive: string;
+      panel: string;
+      received: string;
+      test: string;
+    };
     no_vcredist: string;
     no_webgl: string;
     origin: {

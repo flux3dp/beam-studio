@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: 'Jika mesin masih belum muncul, simpan pekerjaan Anda dan mulai ulang Beam Studio untuk memulai ulang layanan latar belakang.',
       wired_adapter: 'Sambungkan adaptor Ethernet USB-A ke RJ45 yang kompatibel ke mesin terlebih dahulu.',
     },
+    guide: {
+      inconclusive: 'Hasil pengujian belum meyakinkan',
+      panel: 'Periksa di layar mesin',
+      received: 'Gambar yang dapat dibaca telah diterima',
+      test: 'Periksa koneksi kamera',
+    },
     no_vcredist: 'Mohon instal Visual C++ Redistributable 2015<br/>Dapat diunduh di flux3dp.com',
     no_webgl: 'WebGL tidak didukung. Harap gunakan perangkat lain.',
     origin: {

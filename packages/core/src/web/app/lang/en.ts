@@ -4770,6 +4770,12 @@ Machines > ‘Promark Name’ > Promark Settings`,
       usb_restart: 'If the machine still doesn’t appear, save your work and restart Beam Studio to restart its background service.',
       wired_adapter: 'Connect a compatible USB-A to RJ45 Ethernet adapter to the machine first.',
     },
+    guide: {
+      inconclusive: 'Test inconclusive',
+      panel: 'Check on the machine’s screen',
+      received: 'Received a readable image',
+      test: 'Check the camera connection',
+    },
     no_vcredist: 'Please install Visual C++ Redistributable 2015<br/>That can be downloaded on flux3dp.com',
     no_webgl: 'WebGL is not supported. Please use other devices.',
     origin: {

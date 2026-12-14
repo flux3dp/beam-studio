@@ -4717,6 +4717,12 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       usb_restart: 'Si encara no apareix, desa la feina i reinicia el Beam Studio per reiniciar el servei en segon pla.',
       wired_adapter: 'Connecta primer un adaptador Ethernet USB-A a RJ45 compatible a la màquina.',
     },
+    guide: {
+      inconclusive: 'Prova no concloent',
+      panel: 'Comprova-ho a la pantalla de la màquina',
+      received: 'S’ha rebut una imatge que es pot llegir',
+      test: 'Comprova la connexió de la càmera',
+    },
     no_vcredist: 'Si us plau, instal·la Visual C++ Redistributable 2015<br/>Que es pot descarregar a flux3dp.com',
     no_webgl: 'WebGL no és compatible. Si us plau, utilitza altres dispositius.',
     origin: {

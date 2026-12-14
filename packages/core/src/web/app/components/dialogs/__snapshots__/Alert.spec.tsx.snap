@@ -162,6 +162,7 @@ exports[`test Alert should render correctly with help center link 1`] = `
         tabindex="-1"
       >
         <div
+          aria-describedby="_r_4_"
           aria-labelledby="test-id"
           aria-modal="true"
           class="ant-modal css-dev-only-do-not-override-hash container ant-zoom-appear ant-zoom-appear-prepare ant-zoom"
@@ -182,7 +183,27 @@ exports[`test Alert should render correctly with help center link 1`] = `
                   class="ant-modal-title"
                   id="test-id"
                 >
-                  Hello World
+                  <h2
+                    class="heading"
+                  >
+                    <span
+                      class="number"
+                    >
+                      <strong
+                        class="code"
+                        style="color: rgba(0, 0, 0, 0.88);"
+                        title="Error code 801"
+                      >
+                        #
+                        801
+                      </strong>
+                    </span>
+                    <span
+                      class="caption"
+                    >
+                      Hello World
+                    </span>
+                  </h2>
                 </div>
               </div>
               <div
@@ -193,29 +214,24 @@ exports[`test Alert should render correctly with help center link 1`] = `
                   src="https://www.flux3dp.com/icon.svg"
                 />
                 <div
-                  class="message-container"
+                  class="message-container with-help"
+                  id="_r_4_"
                 >
                   <div
                     class="message"
                   >
                     error
                   </div>
-                </div>
-                <div
-                  class="code-row"
-                >
-                  <span
-                    class="ant-typography ant-typography-secondary error-code css-dev-only-do-not-override-hash"
-                  >
-                    Error code 801
-                  </span>
                   <button
-                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link link"
+                    class="ant-btn css-dev-only-do-not-override-hash ant-btn-link ant-btn-color-primary ant-btn-variant-link ant-btn-sm help"
                     type="button"
                   >
                     <span>
                       Learn More
                     </span>
+                    <svgr-url
+                      class="external"
+                    />
                   </button>
                 </div>
                 <div

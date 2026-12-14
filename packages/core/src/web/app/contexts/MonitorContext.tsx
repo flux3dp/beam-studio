@@ -20,7 +20,6 @@ import promarkButtonHandler from '@core/helpers/device/promark/promark-button-ha
 import { toErrorList } from '@core/helpers/device/taskPausePrompt';
 import DeviceErrorHandler from '@core/helpers/device-error-handler';
 import DeviceMaster from '@core/helpers/device-master';
-import { withErrorDetail } from '@core/helpers/error/formatErrorDetail';
 import { withErrorReportConsent } from '@core/helpers/error-report/consent';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
@@ -1396,7 +1395,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           Alert.popUp(
             withErrorReportConsent(
               {
-                message: withErrorDetail(failureMessage, error),
+                message: failureMessage,
+                technicalDetail: codes.filter((code) => code.trim()).join('_'),
                 type: AlertConstants.SHOW_POPUP_ERROR,
               },
               {

@@ -1,0 +1,182 @@
+.check {
+  overflow-wrap: anywhere;
+  border-block-end: 1px solid;
+  padding-block-end: 8px;
+}
+
+.progress {
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+
+.steps {
+  margin-block-start: 16px;
+  padding: 16px;
+}
+
+.test,
+.retest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) fit-content(50%);
+  gap: 4px 12px;
+
+  .action {
+    align-self: center;
+    grid-area: 1 / 2 / 3;
+    min-height: 36px;
+    height: auto;
+    white-space: normal;
+  }
+}
+
+.privacy {
+  font-size: 13px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.arrow {
+  flex: none;
+  font-size: 11px;
+}
+
+.disclosure,
+.details summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+    border-radius: 4px;
+  }
+}
+
+.disclosure {
+  width: 100%;
+  background: none;
+  padding: 12px 0 0;
+  margin-block-start: 12px;
+  border: 0;
+  border-block-start: 1px solid;
+  font-weight: 500;
+
+  &[aria-expanded='true'] {
+    font-weight: 600;
+  }
+}
+
+.steps .answers {
+  display: flex;
+  gap: 0 16px;
+  flex-wrap: wrap;
+  margin-block-start: 6px;
+
+  :global(.ant-radio-wrapper) {
+    margin: 0;
+    min-height: 32px;
+    align-items: center;
+  }
+}
+
+.hint {
+  margin-block-start: 8px;
+  text-wrap: pretty;
+  user-select: text;
+}
+
+.details {
+  margin-block-start: 6px;
+  font-size: 13px;
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  &[open] .arrow {
+    transform: rotate(90deg);
+  }
+
+  .counters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    user-select: text;
+  }
+
+  pre {
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+    user-select: text;
+  }
+}
+
+@media (max-width: 480px) {
+  .steps {
+    padding: 12px;
+  }
+
+  .test {
+    grid-template-columns: minmax(0, 1fr);
+
+    .action {
+      grid-area: auto;
+      margin-block-start: 8px;
+    }
+  }
+
+  .retest {
+    align-items: center;
+
+    .privacy {
+      grid-column: 1 / -1;
+    }
+
+    .action {
+      grid-row: 1;
+      padding-inline: 10px;
+    }
+  }
+
+  .steps .answers {
+    column-gap: 8px;
+
+    :global(.ant-radio-wrapper > span:last-child) {
+      padding-inline: 6px 0;
+    }
+  }
+
+  .test .action,
+  .retest .action,
+  .disclosure,
+  .details summary,
+  .steps .answers :global(.ant-radio-wrapper) {
+    min-height: 40px;
+  }
+}
+
+@media (max-height: 600px) {
+  .steps {
+    margin-block-start: 10px;
+  }
+
+  .check {
+    padding-block-end: 2px;
+  }
+
+  .disclosure {
+    margin-block-start: 8px;
+    padding-block-start: 6px;
+  }
+}

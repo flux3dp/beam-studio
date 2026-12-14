@@ -422,7 +422,10 @@ describe('test MonitorContextProvider onPlay', () => {
       expect(mockAccept).not.toHaveBeenCalled();
       expect(onMonitorPlay).not.toHaveBeenCalled();
       expect(mockPopUp).toHaveBeenCalledTimes(1);
-      expect(mockPopUp.mock.calls[0][0].message).toBe(`${i18n.lang.support.receipt[reason]}\n${detail}`);
+      expect(mockPopUp.mock.calls[0][0]).toMatchObject({
+        message: i18n.lang.support.receipt[reason],
+        technicalDetail: detail,
+      });
       expect(mockConsent).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/^#830 /) }), {
         device: provider.props.device,
         errorCode: `#830_${detail}`,

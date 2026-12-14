@@ -4717,6 +4717,12 @@ const lang: ILang = {
       usb_restart: 'それでも機器が表示されない場合は、作業内容を保存してから Beam Studio を再起動してください。バックグラウンドサービスも再起動されます。',
       wired_adapter: 'まず、対応する USB-A → RJ45 イーサネットアダプターを機器側に接続してください。',
     },
+    guide: {
+      inconclusive: 'テストでは確認できませんでした',
+      panel: '本体の画面で確認する',
+      received: '読み取り可能な画像を受信しました',
+      test: 'カメラの接続を確認',
+    },
     no_vcredist: '「Visual C++ Redistributable 2015」をインストールしてください。<br/>それはflux3dp.comでダウンロードできます',
     no_webgl: 'WebGLはサポートされていません。他のデバイスを使用してください。',
     origin: {
