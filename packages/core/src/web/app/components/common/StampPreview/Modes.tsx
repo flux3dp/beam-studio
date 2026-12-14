@@ -12,11 +12,12 @@ export type Mode = '3d' | 'design' | 'imprint' | 'photo';
 interface ModesProps {
   disabled?: boolean;
   editLabel?: string;
+  imprintLabel?: string;
   mode: Mode;
   onChange: (value: Mode) => void;
 }
 
-export default function Modes({ disabled, editLabel, mode, onChange }: ModesProps) {
+export default function Modes({ disabled, editLabel, imprintLabel, mode, onChange }: ModesProps) {
   const {
     global,
     support: { stamp },
@@ -25,7 +26,7 @@ export default function Modes({ disabled, editLabel, mode, onChange }: ModesProp
     { icon: <EditOutlined />, id: 'design', label: editLabel ?? stamp.design },
     { icon: <CodeSandboxOutlined />, id: '3d', label: '3D' },
     { icon: <CameraOutlined />, id: 'photo', label: stamp.photo },
-    { icon: <StampIcon />, id: 'imprint', label: stamp.imprint },
+    { icon: <StampIcon />, id: 'imprint', label: imprintLabel ?? stamp.imprint },
   ] as const;
 
   return (

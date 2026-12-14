@@ -3,11 +3,8 @@ import { Vector3 } from 'three';
 import type { Model } from '@core/app/components/common/StampPreview/model';
 import { tintSurface } from '@core/app/components/common/StampPreview/surface';
 
-/** A new snapshot handle is published after each Konva commit. Read the cache only in a simulated view. */
-export interface BitmapFace {
-  flipHorizontal: boolean;
-  read: () => HTMLCanvasElement;
-}
+import { sampleContact } from './contact';
+import { createRelief } from './relief';
 
 interface Size {
   height: number;
@@ -30,56 +27,77 @@ export function physicalSize(image: SVGImageElement): null | Size {
 }
 
 export interface BitmapStamp {
-  face: BitmapFace;
+  canvas: HTMLCanvasElement;
+  contact: Uint8ClampedArray;
   mm: Size;
   pixels: Size;
 }
 
-/** Convert post-filter grayscale to remaining material. Konva composites the stamp image over white. */
-export function materialMask(data: Uint8ClampedArray) {
-  for (let i = 0; i < data.length; i += 4) {
-    data[i + 3] = 255 - ((255 - data[i]) * data[i + 3]) / 255;
-  }
-}
+/** Mirror the physical contact mask once. A descending shoulder transfers no ink. */
+export function paintBitmap(canvas: HTMLCanvasElement, bitmap: BitmapStamp) {
+  const { mm } = bitmap;
+  const scale = 1280 / Math.max(mm.width, mm.height);
+  const width = Math.max(1, Math.round(mm.width * scale));
+  const height = Math.max(1, Math.round(mm.height * scale));
 
-export function paintBitmap(canvas: HTMLCanvasElement, { face, mm, pixels }: BitmapStamp, side: 'die' | 'paper') {
-  const scale = 1024 / Math.max(mm.width, mm.height);
-
-  canvas.width = Math.max(1, Math.round(mm.width * scale));
-  canvas.height = Math.max(1, Math.round(mm.height * scale));
+  canvas.width = width;
+  canvas.height = height;
 
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+  const mask = ctx.createImageData(width, height);
+  const coverage = sampleContact(bitmap, width, height);
 
-  ctx.save();
-
-  // The cache holds the filtered local image before the node transform. Match the stage's export rectangle.
-  if (face.flipHorizontal === (side === 'die')) {
-    ctx.translate(canvas.width, 0);
-    ctx.scale(-1, 1);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      mask.data[4 * (y * width + width - 1 - x) + 3] = coverage[y * width + x];
+    }
   }
 
-  ctx.drawImage(face.read(), 0, 0, pixels.width, pixels.height, 0, 0, canvas.width, canvas.height);
-  ctx.restore();
-
-  const mask = ctx.getImageData(0, 0, canvas.width, canvas.height);
-
-  materialMask(mask.data);
   ctx.putImageData(mask, 0, 0);
-  tintSurface(canvas, side);
+  tintSurface(canvas, 'paper');
 }
 
-export function bitmapModel(stamp: BitmapStamp): Model {
-  const { height, width } = stamp.mm;
+export function bitmapModel({ canvas, mm, pixels }: BitmapStamp): Model {
+  const { height, width } = mm;
   const x = width / 2;
   const y = height / 2;
   const surface = document.createElement('canvas');
 
-  paintBitmap(surface, stamp, 'die');
-
   return {
+    drawRelief: createRelief(surface, canvas, mm, pixels),
     height,
     outline: [new Vector3(-x, -y), new Vector3(x, -y), new Vector3(x, y), new Vector3(-x, y)],
     surface,
     width,
   };
+}
+
+/** Full-resolution paper view. Preserve coverage, including partial ink on a grayscale die. */
+export function paintProof(canvas: HTMLCanvasElement, { contact, pixels: { height, width } }: BitmapStamp) {
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext('2d')!;
+  // Keep scratch space small even at the 16 MP limit.
+  const strip = ctx.createImageData(width, Math.min(64, height));
+
+  for (let top = 0; top < height; top += strip.height) {
+    const rows = Math.min(strip.height, height - top);
+    let offset = 0;
+
+    for (let y = 0; y < rows; y++) {
+      const end = (top + y + 1) * width;
+
+      for (let x = 1; x <= width; x++) {
+        const gray = 255 - contact[end - x];
+
+        strip.data[offset++] = gray;
+        strip.data[offset++] = gray;
+        strip.data[offset++] = gray;
+        strip.data[offset++] = 255;
+      }
+    }
+
+    ctx.putImageData(strip, 0, top, 0, 0, width, rows);
+  }
 }

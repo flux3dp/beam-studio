@@ -42,6 +42,10 @@ jest.mock('@core/app/widgets/FullWindowPanel/Sider', () => ({ children, classNam
 
 jest.mock('./Content', () => () => <div data-testid="sider-content">Content</div>);
 
+import { langs } from '@core/app/lang';
+
+import { useStampMakerPanelStore } from '../../store';
+
 import Sider from './index';
 
 describe('test Sider', () => {
@@ -50,6 +54,7 @@ describe('test Sider', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    useStampMakerPanelStore.getState().resetState();
   });
 
   it('should render correctly', () => {
@@ -90,23 +95,63 @@ describe('test Sider', () => {
     expect(getByTestId('sider-content')).toBeInTheDocument();
   });
 
-  it('should render OK button in footer', () => {
+  it('should render Apply button in footer', () => {
     const { getByText } = render(<Sider handleComplete={mockHandleComplete} onClose={mockOnClose} />);
 
-    const okButton = getByText('OK');
+    const applyButton = getByText(langs.en.support.stamp_ui.apply);
 
-    expect(okButton).toBeInTheDocument();
-    expect(okButton.closest('button')).toHaveClass('ant-btn-primary');
+    expect(applyButton).toBeInTheDocument();
+    expect(applyButton.closest('button')).toHaveClass('ant-btn-primary');
   });
 
-  it('should handle OK button click', () => {
+  it('should handle Apply button click', () => {
     const { getByText } = render(<Sider handleComplete={mockHandleComplete} onClose={mockOnClose} />);
 
-    const okButton = getByText('OK');
+    const applyButton = getByText(langs.en.support.stamp_ui.apply);
 
-    fireEvent.click(okButton);
+    fireEvent.click(applyButton);
 
     expect(mockHandleComplete).toHaveBeenCalled();
+  });
+
+  it('keeps dimensions and a warning visible while preventing an invalid apply', () => {
+    const { getByRole, getByText } = render(
+      <Sider
+        disabled
+        growth="Center unchanged."
+        handleComplete={mockHandleComplete}
+        inkSize="43 × 26.5 mm"
+        onClose={mockOnClose}
+        originalSize="48 × 30 mm"
+        outputSize="49 × 31 mm"
+        warning="Check the edges."
+      />,
+    );
+
+    expect(getByText('48 × 30 mm')).toBeInTheDocument();
+    expect(getByText('43 × 26.5 mm')).toBeInTheDocument();
+    expect(getByText('Center unchanged.')).toBeInTheDocument();
+    expect(getByText('49 × 31 mm')).toBeInTheDocument();
+    expect(getByRole('alert')).toHaveTextContent('Check the edges.');
+
+    const button = getByRole('button', { name: langs.en.support.stamp_ui.apply });
+
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    expect(mockHandleComplete).not.toHaveBeenCalled();
+  });
+
+  it('restores the original options as one undoable edit', () => {
+    const state = useStampMakerPanelStore.getState;
+
+    state().update({ inverted: false, margin: 1 });
+
+    const { getByRole } = render(<Sider handleComplete={mockHandleComplete} onClose={mockOnClose} />);
+
+    fireEvent.click(getByRole('button', { name: 'Restore defaults' }));
+    expect(state().options).toEqual(state().initial);
+    state().undo();
+    expect(state().options).toMatchObject({ inverted: false, margin: 1 });
   });
 
   it('should apply ConfigProvider theme', () => {

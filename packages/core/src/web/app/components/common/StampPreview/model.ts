@@ -1,6 +1,7 @@
 import { Euler, Vector3 } from 'three';
 
 export interface Model {
+  drawRelief?: (ctx: CanvasRenderingContext2D, projection: ReturnType<typeof project>, depth: number) => void;
   height: number;
   outline: Vector3[];
   surface: HTMLCanvasElement;
@@ -14,14 +15,16 @@ const layers = [
   { color: [71, 64, 62], depth: 0.8 },
   { color: [184, 71, 66], depth: 1.6 },
 ];
+// Skip a subpixel glue seam on the larger bitmap viewer. Keep the mounting depth the same.
+const bitmapLayers = [{ ...layers[0], depth: layers[0].depth + layers[1].depth }, ...layers.slice(2)];
 const relief = 0.48;
 const thickness = layers.reduce((sum, layer) => sum + layer.depth, relief);
 
 export const initialView = { pitch: 0.66, yaw: -0.47 };
-export type View = typeof initialView;
+export type View = typeof initialView & { panX?: number; panY?: number; zoom?: number };
 
 /** Orthographically project a convex die, with the camera always on the face side. */
-export function project(model: Model, { pitch, yaw }: View, viewport: { height: number; width: number }) {
+export function project(model: Model, { pitch, yaw, zoom = 1 }: View, viewport: { height: number; width: number }) {
   const rotation = new Euler(pitch, yaw, 0, 'YXZ');
   const depth = new Vector3(0, 0, 1).applyEuler(rotation);
   const x = new Vector3(1, 0, 0).applyEuler(rotation);
@@ -29,7 +32,7 @@ export function project(model: Model, { pitch, yaw }: View, viewport: { height: 
   const ring = model.outline.map((p) => p.clone().applyEuler(rotation));
   const extent = (axis: 'x' | 'y') =>
     2 * Math.max(...ring.map((p) => Math.abs(p[axis]))) + thickness * Math.abs(depth[axis]);
-  const scale = 0.83 * Math.min(viewport.width / extent('x'), viewport.height / extent('y'));
+  const scale = zoom * 0.83 * Math.min(viewport.width / extent('x'), viewport.height / extent('y'));
 
   return { depth, ring, scale, x, y };
 }
@@ -37,12 +40,13 @@ export function project(model: Model, { pitch, yaw }: View, viewport: { height: 
 export function renderModel(canvas: HTMLCanvasElement, model: Model, view: View) {
   const { height, width } = canvas;
   const ctx = canvas.getContext('2d')!;
-  const { depth, ring, scale, x, y } = project(model, view, canvas);
+  const projection = project(model, view, canvas);
+  const { depth, ring, scale, x, y } = projection;
   const { surface } = model;
 
   ctx.clearRect(0, 0, width, height);
   ctx.save();
-  ctx.translate(width / 2, height / 2);
+  ctx.translate(width * (0.5 + (view.panX ?? 0)), height * (0.5 + (view.panY ?? 0)));
   ctx.scale(scale, scale);
   ctx.translate((-depth.x * thickness) / 2, (-depth.y * thickness) / 2);
 
@@ -57,7 +61,7 @@ export function renderModel(canvas: HTMLCanvasElement, model: Model, view: View)
     .filter(({ normal }) => normal.z > 0);
 
   ctx.lineWidth = 0.8 / scale;
-  for (const layer of layers) {
+  for (const layer of model.drawRelief ? bitmapLayers : layers) {
     const dx = depth.x * layer.depth;
     const dy = depth.y * layer.depth;
 
@@ -80,6 +84,14 @@ export function renderModel(canvas: HTMLCanvasElement, model: Model, view: View)
   ctx.beginPath();
   for (const p of ring) ctx.lineTo(p.x, p.y);
   ctx.closePath();
+
+  if (model.drawRelief) {
+    model.drawRelief(ctx, projection, relief);
+    ctx.restore();
+
+    return;
+  }
+
   ctx.fillStyle = '#772d30';
   ctx.fill();
 

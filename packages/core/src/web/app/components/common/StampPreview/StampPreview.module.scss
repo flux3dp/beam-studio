@@ -202,6 +202,11 @@
   }
 }
 
+.zoom {
+  font-variant-numeric: tabular-nums;
+  min-width: 4ch;
+}
+
 .hint {
   display: flex;
   align-items: center;

@@ -97,3 +97,44 @@
   padding: 16px;
   object-fit: contain;
 }
+
+.status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 24px;
+  pointer-events: none;
+  color: tokens.role(text-secondary);
+}
+
+// Reference the actual monochrome engraving values regardless of the appearance.
+.legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding-top: 8px;
+  font-size: 13px;
+  flex-wrap: wrap;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+
+    &::before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      border: 1px solid tokens.role(text-disabled);
+      background: white;
+    }
+
+    &:nth-child(2)::before {
+      background: black;
+    }
+  }
+}
