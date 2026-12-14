@@ -7,7 +7,7 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 import { PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR } from '@core/app/svgedit/stl/constants';
 import { is3dProjection, isPhotoPlaneProjection, isStlProjection } from '@core/app/svgedit/stl/getters';
-import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
+import { getSelectedInstanceParts } from '@core/app/svgedit/symbolDef/getters';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { isAllSingleLineFont, isSingleLineFont } from '@core/helpers/fonts/singleLineFont';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
@@ -133,8 +133,9 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
         elem.getAttribute('data-fullcolor') === '1' ? [] : [<ImageOptions elem={elem} key="image" />],
       )
       .with('g', () => {
-        // the content of an instance is edited through its definition (docs/prd/symbol.md §5.5)
-        if (isSymbolInstance(matchedElem)) return [];
+        // the content of an instance is edited through its definition (docs/prd/symbol.md §5.5); the
+        // parts of a multi-layer instance come as a temporary group
+        if (getSelectedInstanceParts(matchedElem)) return [];
 
         if (matchedElem.getAttribute('data-textpath-g')) {
           const textElem = matchedElem.querySelector('text');

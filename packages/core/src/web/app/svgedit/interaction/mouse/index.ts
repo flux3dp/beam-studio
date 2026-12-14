@@ -19,7 +19,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import autoAlign from '@core/app/svgedit/autoAlign';
 import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
 import { enterSymbolEditMode } from '@core/app/svgedit/symbolDef/editMode/session';
-import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
+import { getSelectedInstanceParts } from '@core/app/svgedit/symbolDef/getters';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { setupPreviewMode } from '@core/helpers/device/camera/previewMode';
@@ -1473,9 +1473,12 @@ const dblClick = (evt: MouseEvent) => {
   const mouseTarget: Element = svgCanvas.getMouseTarget(evt);
   const { tagName } = mouseTarget;
 
+  // the parts of a multi-layer instance are selected as a temporary group
+  const instancePart = getSelectedInstanceParts(mouseTarget)?.[0];
+
   if (!['preview_color', 'text', 'textedit'].includes(currentMode)) {
-    if (isSymbolInstance(mouseTarget)) {
-      enterSymbolEditMode(mouseTarget.getAttribute(SymbolAttr.ref)!, mouseTarget);
+    if (instancePart) {
+      enterSymbolEditMode(instancePart.getAttribute(SymbolAttr.ref)!, instancePart);
     } else if (tagName === 'text') {
       if (isParamsLabel(mouseTarget)) {
         // A params label renders its layer's params, editing it by hand would be overwritten
