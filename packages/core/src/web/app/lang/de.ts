@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Bitte installieren Sie Visual C ++ Redistributable 2015 <br/> Das kann auf flux3dp.com heruntergeladen werden',
     no_webgl: 'WebGL wird nicht unterstützt. Bitte verwenden Sie andere Geräte.',
+    origin: {
+      align: 'Der gewählte Punkt im Motiv (%s) wird am Laserkopf ausgerichtet. Seine Y-Koordinate bestimmt die Drehachse.',
+      drag: 'Ziehe die blaue Linie auf der Arbeitsfläche nach oben oder unten, um die Drehachse zu positionieren.',
+      hidden: 'Blaue Mittellinie ausgeblendet',
+      visible: 'Blaue Mittellinie sichtbar',
+    },
     panels: {
       calibration_project: 'Erstellen oder öffnen Sie ein Projekt und wählen Sie dann im Menü „Maschinen“ die Option „Kalibrierungen“.',
       edit_image: 'Bild bearbeiten',

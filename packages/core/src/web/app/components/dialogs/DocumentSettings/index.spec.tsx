@@ -519,6 +519,53 @@ describe('test DocumentSettings', () => {
       expect(await findByText(tDocument.auto_shrink_unavailable)).toBeInTheDocument();
     });
 
+    it('previews rotary alignment for all nine origin choices without saving the draft', () => {
+      const { getByLabelText, getByRole, getByText, queryByText } = render(<DocumentSettings unmount={mockUnmount} />);
+      const start = getByLabelText('Start From');
+      const rotary = getByLabelText('Rotary');
+
+      expect(start).not.toHaveAttribute('aria-describedby');
+      fireEvent.click(rotary);
+      expect(start).toHaveAttribute('aria-describedby', 'rotaryOriginHelp');
+      expect(getByText('Blue center line visible')).toBeInTheDocument();
+
+      selectOption('Start From', 'Current Position');
+
+      const group = getByRole('radiogroup', { name: 'Job Origin' });
+
+      expect(group).toHaveAttribute('aria-describedby', 'rotaryOriginHelp');
+      expect(getByText('Blue center line hidden')).toBeInTheDocument();
+      expect(queryByText(tDocument.current_position_help)).not.toBeInTheDocument();
+
+      const positions = [
+        'Top Left',
+        'Top',
+        'Top Right',
+        'Left',
+        'Center',
+        'Right',
+        'Bottom Left',
+        'Bottom',
+        'Bottom Right',
+      ];
+
+      positions.forEach((name, index) => {
+        fireEvent.click(getByRole('radio', { name }));
+
+        const note = queryRequired(document, '#rotaryOriginHelp');
+
+        expect(note).toHaveTextContent(`(${name})`);
+        expect(note.querySelector('circle')).toHaveAttribute('cx', String(6 + (index % 3) * 14));
+        expect(note.querySelector('circle')).toHaveAttribute('cy', String(5 + Math.floor(index / 3) * 11));
+      });
+
+      fireEvent.click(rotary);
+      expect(getByText(tDocument.current_position_help)).toBeInTheDocument();
+      expect(queryByText('Blue center line hidden')).not.toBeInTheDocument();
+      expect(mockUpdate).not.toHaveBeenCalled();
+      expect(mockToggleDisplay).not.toHaveBeenCalled();
+    });
+
     it('explains Current Position only while it is selected', () => {
       mockGetState.mockReturnValue({ ...mockDocumentState, 'enable-job-origin': true, workarea: 'ado1' });
 

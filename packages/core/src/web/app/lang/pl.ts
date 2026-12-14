@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Zainstaluj pakiet redystrybucyjny Visual C++ 2015<br/>, który można pobrać ze strony flux3dp.com',
     no_webgl: 'WebGL nie jest obsługiwany. Użyj innych urządzeń.',
+    origin: {
+      align: 'Wybrany punkt projektu (%s) pokryje się z położeniem głowicy lasera. Jego współrzędna Y wyznacza oś obrotu.',
+      drag: 'Przeciągnij niebieską linię w górę lub w dół na obszarze roboczym, aby ustawić oś obrotu.',
+      hidden: 'Niebieska linia środkowa ukryta',
+      visible: 'Niebieska linia środkowa widoczna',
+    },
     panels: {
       calibration_project: 'Utwórz lub otwórz projekt, a następnie wybierz opcję Kalibracje w menu Maszyny.',
       edit_image: 'Edytuj obraz',

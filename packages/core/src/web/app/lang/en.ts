@@ -4772,6 +4772,12 @@ Machines > ‘Promark Name’ > Promark Settings`,
     },
     no_vcredist: 'Please install Visual C++ Redistributable 2015<br/>That can be downloaded on flux3dp.com',
     no_webgl: 'WebGL is not supported. Please use other devices.',
+    origin: {
+      align: 'The selected point on the artwork (%s) aligns with the laser head. Its Y coordinate sets the rotary axis.',
+      drag: 'Drag the blue line up or down on the canvas to position the rotary axis.',
+      hidden: 'Blue center line hidden',
+      visible: 'Blue center line visible',
+    },
     panels: {
       calibration_project: 'Create or open a project, then choose Calibration from the Machines menu.',
       edit_image: 'Edit image',

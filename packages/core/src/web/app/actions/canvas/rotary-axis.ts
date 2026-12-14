@@ -10,6 +10,7 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import workareaManager from '@core/app/svgedit/workarea';
+import { getRotaryReference } from '@core/helpers/addOn/rotaryReference';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import type { DocumentState } from '@core/interfaces/Preference';
 
@@ -92,7 +93,7 @@ canvasEventEmitter.on('document-settings-saved', updateBoundary);
 const toggleDisplay = (): void => {
   const { 'enable-job-origin': enableJobOrigin, rotary_mode: rotaryMode, workarea } = useDocumentStore.getState();
   const isJobOriginEnabled = Boolean(enableJobOrigin && getAddOnInfo(workarea).jobOrigin);
-  const visible = rotaryMode && !isJobOriginEnabled ? 'visible' : 'none';
+  const visible = getRotaryReference(rotaryMode, isJobOriginEnabled) === 'axis' ? 'visible' : 'none';
 
   rotaryLine?.setAttribute('display', visible);
   transparentRotaryLine?.setAttribute('display', visible);

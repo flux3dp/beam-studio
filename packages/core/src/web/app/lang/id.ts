@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Mohon instal Visual C++ Redistributable 2015<br/>Dapat diunduh di flux3dp.com',
     no_webgl: 'WebGL tidak didukung. Harap gunakan perangkat lain.',
+    origin: {
+      align: 'Titik desain yang dipilih (%s) disejajarkan dengan kepala laser. Koordinat Y titik ini menentukan sumbu putar.',
+      drag: 'Seret garis biru ke atas atau bawah pada kanvas untuk mengatur posisi sumbu putar.',
+      hidden: 'Garis tengah biru tersembunyi',
+      visible: 'Garis tengah biru terlihat',
+    },
     panels: {
       calibration_project: 'Buat atau buka proyek, lalu pilih Kalibrasi di menu Mesin.',
       edit_image: 'Edit gambar',

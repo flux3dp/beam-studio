@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Asenna Visual C++ Redistributable 2015<br/>Sen voi ladata osoitteesta flux3dp.com',
     no_webgl: 'WebGL ei ole tuettu. Käytä muita laitteita.',
+    origin: {
+      align: 'Kuvan valittu piste (%s) kohdistuu laserpäähän. Pisteen Y-koordinaatti määrittää pyörimisakselin.',
+      drag: 'Aseta pyörimisakseli vetämällä sinistä viivaa työalueella ylös tai alas.',
+      hidden: 'Sininen keskiviiva on piilotettu',
+      visible: 'Sininen keskiviiva näkyy',
+    },
     panels: {
       calibration_project: 'Luo tai avaa projekti ja valitse sitten Koneet-valikosta Kalibroinnit.',
       edit_image: 'Muokkaa kuvaa',

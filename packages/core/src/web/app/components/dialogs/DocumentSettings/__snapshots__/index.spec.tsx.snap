@@ -4397,6 +4397,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                             Start From
                           </label>
                           <div
+                            aria-describedby="rotaryOriginHelp"
                             class="ant-select ant-select-outlined control css-dev-only-do-not-override-hash ant-select-single ant-select-show-arrow"
                           >
                             <div
@@ -4411,6 +4412,7 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                                   <input
                                     aria-autocomplete="list"
                                     aria-controls="startFrom_list"
+                                    aria-describedby="rotaryOriginHelp"
                                     aria-expanded="false"
                                     aria-haspopup="listbox"
                                     aria-owns="startFrom_list"
@@ -4459,6 +4461,41 @@ exports[`test DocumentSettings should render correctly for ador 2`] = `
                                 </svg>
                               </span>
                             </span>
+                          </div>
+                        </div>
+                        <div
+                          aria-atomic="true"
+                          class="rotaryHint"
+                          id="rotaryOriginHelp"
+                          role="status"
+                        >
+                          <svg
+                            aria-hidden="true"
+                            fill="none"
+                            height="32"
+                            viewBox="0 0 40 32"
+                            width="40"
+                          >
+                            <rect
+                              height="22"
+                              opacity="0.48"
+                              rx="2"
+                              stroke="currentColor"
+                              width="28"
+                              x="6"
+                              y="5"
+                            />
+                            <path
+                              d="M1 16h38M17 11l3-3 3 3m-6 10 3 3 3-3"
+                              stroke="currentColor"
+                              stroke-width="2"
+                            />
+                          </svg>
+                          <div>
+                            <strong>
+                              Blue center line visible
+                            </strong>
+                            Drag the blue line up or down on the canvas to position the rotary axis.
                           </div>
                         </div>
                       </div>

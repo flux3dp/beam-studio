@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: '请安装 Visual C++ Redistributable 2015<br/>可以在flux3dp.com找到',
     no_webgl: '您的系统不支持 WebGL，建议您使用其他电脑开启 Mozu Studio',
+    origin: {
+      align: '图稿的“%s”会对齐激光头当前位置。旋转轴以此点的 Y 坐标为基准。',
+      drag: '上下拖动蓝线，即可调整旋转轴的位置。',
+      hidden: '画布会隐藏蓝色中心线',
+      visible: '画布会显示蓝色中心线',
+    },
     panels: {
       calibration_project: '请先新建或打开项目，再从“机器”菜单执行校准。',
       edit_image: '编辑图片',

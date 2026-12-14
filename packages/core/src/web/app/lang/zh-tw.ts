@@ -4772,6 +4772,12 @@ const lang: ILang = {
     },
     no_vcredist: '請安裝 Visual C++ Redistributable 2015<br/>可以在 flux3dp.com 找到',
     no_webgl: '您的系統不支援 WebGL，建議您使用其他電腦開啟 Beam Studio',
+    origin: {
+      align: '圖稿的「%s」會對齊雷射頭目前位置。旋轉軸以此點的 Y 座標為基準。',
+      drag: '上下拖曳藍線，即可調整旋轉軸的位置。',
+      hidden: '畫布會隱藏藍色中心線',
+      visible: '畫布會顯示藍色中心線',
+    },
     panels: {
       calibration_project: '請先新增或開啟專案，再從「機器」選單執行校正。',
       edit_image: '編輯圖片',

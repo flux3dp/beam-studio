@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Nainstalujte prosím Visual C++ Redistributable 2015<br/> Ke stažení na flux3dp.com',
     no_webgl: 'WebGL není podporován. Použijte prosím jiná zařízení.',
+    origin: {
+      align: 'Vybraný bod návrhu (%s) se zarovná s laserovou hlavou. Jeho souřadnice Y určuje osu otáčení.',
+      drag: 'Posunutím modré čáry na plátně nahoru nebo dolů nastavíte osu otáčení.',
+      hidden: 'Modrá středová čára je skrytá',
+      visible: 'Modrá středová čára je viditelná',
+    },
     panels: {
       calibration_project: 'Vytvořte nebo otevřete projekt a v nabídce Přístroje vyberte Kalibrace.',
       edit_image: 'Upravit obrázek',

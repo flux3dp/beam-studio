@@ -1025,6 +1025,7 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
               <JobOriginBlock
                 enableJobOrigin={enableJobOrigin}
                 jobOrigin={jobOrigin}
+                rotaryMode={Boolean(rotaryMode && addOnInfo.rotary)}
                 setEnableJobOrigin={setEnableJobOrigin}
                 setJobOrigin={setJobOrigin}
               />

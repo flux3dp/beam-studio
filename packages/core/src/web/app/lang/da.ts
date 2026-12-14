@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Installer venligst Visual C++ Redistributable 2015<br/>Det kan downloades på flux3dp.com',
     no_webgl: 'WebGL understøttes ikke. Brug venligst andre enheder.',
+    origin: {
+      align: 'Det valgte punkt på motivet (%s) flugter med laserhovedet. Punktets Y-koordinat bestemmer rotationsaksen.',
+      drag: 'Træk den blå linje op eller ned på lærredet for at placere rotationsaksen.',
+      hidden: 'Blå midterlinje er skjult',
+      visible: 'Blå midterlinje vises',
+    },
     panels: {
       calibration_project: 'Opret eller åbn et projekt, og vælg derefter Kalibreringer i menuen Maskiner.',
       edit_image: 'Rediger billede',

@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Veuillez installer Visual C++ Redistributable 2015<br/>Cela peut être téléchargé sur flux3dp.com',
     no_webgl: "WebGL n'est pas pris en charge. Veuillez utiliser d'autres appareils.",
+    origin: {
+      align: 'Le point du dessin (%s) s’aligne sur la tête laser. Sa coordonnée Y détermine l’axe rotatif.',
+      drag: 'Faites glisser la ligne bleue vers le haut ou le bas pour placer l’axe rotatif.',
+      hidden: 'Ligne centrale bleue masquée',
+      visible: 'Ligne centrale bleue visible',
+    },
     panels: {
       calibration_project: 'Créez ou ouvrez un projet, puis choisissez « Calibrages » dans le menu « Machines ».',
       edit_image: 'Modifier l’image',

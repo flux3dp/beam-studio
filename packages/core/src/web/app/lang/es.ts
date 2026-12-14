@@ -4718,6 +4718,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Por favor, instale Visual C++ Redistributable 2015. Puede descargarlo en flux3dp.com.',
     no_webgl: 'WebGL no es compatible. Por favor, utilice otros dispositivos.',
+    origin: {
+      align: 'El punto del diseño (%s) se alinea con el cabezal láser. Su coordenada Y determina el eje giratorio.',
+      drag: 'Arrastra la línea azul hacia arriba o abajo en el lienzo para situar el eje giratorio.',
+      hidden: 'Línea central azul oculta',
+      visible: 'Línea central azul visible',
+    },
     panels: {
       calibration_project: 'Crea o abre un proyecto y selecciona Calibración en el menú Máquinas.',
       edit_image: 'Editar imagen',

@@ -4446,6 +4446,12 @@ export interface ILang {
     };
     no_vcredist: string;
     no_webgl: string;
+    origin: {
+      align: string;
+      drag: string;
+      hidden: string;
+      visible: string;
+    };
     panels: {
       calibration_project: string;
       edit_image: string;

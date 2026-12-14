@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Installare Visual C++ Redistributable 2015<br/>Scaricabile da flux3dp.com',
     no_webgl: 'WebGL non è supportato. Utilizzare altri dispositivi.',
+    origin: {
+      align: 'Il punto del disegno (%s) si allinea alla testa laser. La sua coordinata Y determina l’asse rotante.',
+      drag: 'Trascina la linea blu verso l’alto o il basso sull’area di lavoro per posizionare l’asse rotante.',
+      hidden: 'Linea centrale blu nascosta',
+      visible: 'Linea centrale blu visibile',
+    },
     panels: {
       calibration_project: 'Crea o apri un progetto, poi scegli Calibrazioni dal menu Macchine.',
       edit_image: 'Modifica immagine',

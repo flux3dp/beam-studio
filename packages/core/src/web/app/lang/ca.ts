@@ -4719,6 +4719,12 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     },
     no_vcredist: 'Si us plau, instal·la Visual C++ Redistributable 2015<br/>Que es pot descarregar a flux3dp.com',
     no_webgl: 'WebGL no és compatible. Si us plau, utilitza altres dispositius.',
+    origin: {
+      align: 'El punt del disseny (%s) s’alinea amb el capçal làser. La seva coordenada Y determina l’eix giratori.',
+      drag: 'Arrossegueu la línia blava amunt o avall al llenç per situar l’eix giratori.',
+      hidden: 'Línia central blava oculta',
+      visible: 'Línia central blava visible',
+    },
     panels: {
       calibration_project: 'Crea o obre un projecte i tria Calibratge al menú Màquines.',
       edit_image: 'Edita la imatge',

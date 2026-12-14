@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Vui lòng cài đặt Visual C++ Redistributable 2015\nCó thể tải về tại flux3dp.com',
     no_webgl: 'WebGL không được hỗ trợ. Vui lòng sử dụng thiết bị khác.',
+    origin: {
+      align: 'Điểm đã chọn trên thiết kế (%s) được căn theo đầu laser. Tọa độ Y của điểm này xác định vị trí trục xoay.',
+      drag: 'Kéo đường màu xanh lên hoặc xuống trên vùng vẽ để định vị trục xoay.',
+      hidden: 'Ẩn đường tâm màu xanh',
+      visible: 'Hiện đường tâm màu xanh',
+    },
     panels: {
       calibration_project: 'Tạo hoặc mở một dự án, sau đó chọn Hiệu Chuẩn trong menu Máy.',
       edit_image: 'Chỉnh sửa hình ảnh',

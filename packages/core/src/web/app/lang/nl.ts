@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Installeer Visual C++ Redistributable 2015<br/>Downloadbaar op flux3dp.com',
     no_webgl: 'WebGL wordt niet ondersteund. Gebruik een ander apparaat.',
+    origin: {
+      align: 'Het punt op het ontwerp (%s) wordt uitgelijnd met de laserkop. De Y-coördinaat van dit punt bepaalt de rotatieas.',
+      drag: 'Sleep de blauwe lijn op het canvas omhoog of omlaag om de rotatieas te plaatsen.',
+      hidden: 'Blauwe middellijn verborgen',
+      visible: 'Blauwe middellijn zichtbaar',
+    },
     panels: {
       calibration_project: 'Maak of open een project en kies vervolgens Kalibraties in het menu Machines.',
       edit_image: 'Afbeelding bewerken',

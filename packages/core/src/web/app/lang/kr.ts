@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: 'Visual C++ Redistributable 2015를 설치해 주세요. flux3dp.com에서 다운로드 가능합니다.',
     no_webgl: 'WebGL이 지원되지 않습니다. 다른 기기를 사용해 주세요.',
+    origin: {
+      align: '디자인의 선택한 지점(%s)이 현재 레이저 헤드 위치에 맞춰집니다. 이 지점의 Y 좌표가 회전축의 기준이 됩니다.',
+      drag: '캔버스에서 파란색 선을 위아래로 드래그하여 회전축의 위치를 조정하세요.',
+      hidden: '파란색 중심선 숨김',
+      visible: '파란색 중심선 표시',
+    },
     panels: {
       calibration_project: '프로젝트를 만들거나 연 다음 기계 메뉴에서 캘리브레이션을 선택하세요.',
       edit_image: '이미지 편집',

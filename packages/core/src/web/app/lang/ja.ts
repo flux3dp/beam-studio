@@ -4719,6 +4719,12 @@ const lang: ILang = {
     },
     no_vcredist: '「Visual C++ Redistributable 2015」をインストールしてください。<br/>それはflux3dp.comでダウンロードできます',
     no_webgl: 'WebGLはサポートされていません。他のデバイスを使用してください。',
+    origin: {
+      align: '図柄の「%s」が現在のレーザーヘッド位置に合います。この点の Y 座標が回転軸の基準になります。',
+      drag: 'キャンバス上で青い線を上下にドラッグして、回転軸の位置を調整します。',
+      hidden: '青い中心線を非表示',
+      visible: '青い中心線を表示',
+    },
     panels: {
       calibration_project: 'プロジェクトを新規作成するか開いてから、「マシン」メニューで「キャリブレーション」を選択してください。',
       edit_image: '画像を編集',

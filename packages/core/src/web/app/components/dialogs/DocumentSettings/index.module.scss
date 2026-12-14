@@ -424,3 +424,28 @@
     margin-top: 8px;
   }
 }
+
+.rotaryHint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  align-self: stretch;
+  margin: 4px 16px 14px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: variables.$light-blue;
+  color: variables.$primary-gray;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+
+  svg {
+    flex: none;
+    color: variables.$primary-blue;
+  }
+
+  strong {
+    display: block;
+    font-weight: 600;
+  }
+}
