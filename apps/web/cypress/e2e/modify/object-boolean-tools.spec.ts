@@ -134,8 +134,12 @@ describe('text and shapes boolean operation', () => {
         const rightEdge = box.x + box.width;
         if (textOnly) {
           expect(rightEdge, 'C extends outside the square').to.be.greaterThan(850);
+        } else if (squareOnly) {
+          expect(rightEdge, 'subtraction preserves the square corners').to.be.closeTo(750, 0.1);
         } else {
-          expect(rightEdge, 'clipped at the edge of the square').to.be.closeTo(750, 0.1);
+          // The square can end in the gap between B and C. Only ink inside it survives intersection.
+          expect(box.x).to.be.at.least(-0.1);
+          expect(rightEdge).to.be.at.most(750.1);
         }
 
         if (squareOnly) {
