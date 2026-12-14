@@ -242,6 +242,21 @@ describe('test previewMode job-in-progress notice', () => {
     expect(mockController.checkDevice).toHaveBeenCalledTimes(1);
   });
 
+  test('a cancelled point gesture cannot start the camera after device checks', async () => {
+    const device = makeDevice('fbm1', status.IDLE);
+    const isCurrent = jest.fn().mockReturnValue(false);
+
+    mockGetDevice.mockResolvedValue({ device, isWorkareaMatched: true });
+    mockController.checkDevice.mockResolvedValue(true);
+
+    await setupPreviewMode({ fromCanvas: true, isCurrent });
+    expect(isCurrent).toHaveBeenCalledWith(device);
+    expect(mockController.start).not.toHaveBeenCalled();
+
+    await setupPreviewMode({ fromCanvas: true });
+    expect(mockController.start).toHaveBeenCalledTimes(1);
+  });
+
   test('setupPreviewMode without fromCanvas keeps its current behaviour', async () => {
     const device = makeDevice('fbm1', status.RUNNING);
 

@@ -4723,6 +4723,10 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       received: 'S’ha rebut una imatge que es pot llegir',
       test: 'Comprova la connexió de la càmera',
     },
+    multipoint: {
+      next: 'Fes clic per fer una altra foto · Esc per acabar',
+      touch: 'Toca per fer una altra foto · × per acabar',
+    },
     no_vcredist: 'Si us plau, instal·la Visual C++ Redistributable 2015<br/>Que es pot descarregar a flux3dp.com',
     no_webgl: 'WebGL no és compatible. Si us plau, utilitza altres dispositius.',
     origin: {

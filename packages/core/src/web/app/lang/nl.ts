@@ -4723,6 +4723,10 @@ const lang: ILang = {
       received: 'Leesbaar beeld ontvangen',
       test: 'Cameraverbinding controleren',
     },
+    multipoint: {
+      next: 'Klik voor de volgende foto · Esc om te stoppen',
+      touch: 'Tik voor de volgende foto · × om te stoppen',
+    },
     no_vcredist: 'Installeer Visual C++ Redistributable 2015<br/>Downloadbaar op flux3dp.com',
     no_webgl: 'WebGL wordt niet ondersteund. Gebruik een ander apparaat.',
     origin: {

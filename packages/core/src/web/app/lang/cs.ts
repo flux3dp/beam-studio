@@ -4723,6 +4723,10 @@ const lang: ILang = {
       received: 'Přijat čitelný snímek',
       test: 'Zkontrolujte připojení kamery',
     },
+    multipoint: {
+      next: 'Kliknutím pořídíte další snímek · Esc pro ukončení',
+      touch: 'Klepnutím pořídíte další snímek · × pro ukončení',
+    },
     no_vcredist: 'Nainstalujte prosím Visual C++ Redistributable 2015<br/> Ke stažení na flux3dp.com',
     no_webgl: 'WebGL není podporován. Použijte prosím jiná zařízení.',
     origin: {

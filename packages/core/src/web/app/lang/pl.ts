@@ -4723,6 +4723,10 @@ const lang: ILang = {
       received: 'Odebrano czytelny obraz',
       test: 'Sprawdź połączenie z kamerą',
     },
+    multipoint: {
+      next: 'Kliknij, aby zrobić kolejne zdjęcie · Esc, aby zakończyć',
+      touch: 'Stuknij, aby zrobić kolejne zdjęcie · ×, aby zakończyć',
+    },
     no_vcredist: 'Zainstaluj pakiet redystrybucyjny Visual C++ 2015<br/>, który można pobrać ze strony flux3dp.com',
     no_webgl: 'WebGL nie jest obsługiwany. Użyj innych urządzeń.',
     origin: {

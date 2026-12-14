@@ -4723,6 +4723,10 @@ const lang: ILang = {
       received: 'En läsbar bild har tagits emot',
       test: 'Kontrollera kameraanslutningen',
     },
+    multipoint: {
+      next: 'Klicka för att ta en ny bild · Esc för att avsluta',
+      touch: 'Tryck för att ta en ny bild · × för att avsluta',
+    },
     no_vcredist: 'Installera Visual C++ Redistributable 2015<br/>Det kan laddas ner på flux3dp.com',
     no_webgl: 'WebGL stöds inte. Använd en annan enhet.',
     origin: {

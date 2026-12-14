@@ -4450,6 +4450,10 @@ export interface ILang {
       received: string;
       test: string;
     };
+    multipoint: {
+      next: string;
+      touch: string;
+    };
     no_vcredist: string;
     no_webgl: string;
     origin: {

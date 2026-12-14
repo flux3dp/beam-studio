@@ -4723,6 +4723,10 @@ const lang: ILang = {
       received: 'Gambar yang dapat dibaca telah diterima',
       test: 'Periksa koneksi kamera',
     },
+    multipoint: {
+      next: 'Klik untuk mengambil foto lagi · Esc untuk selesai',
+      touch: 'Ketuk untuk mengambil foto lagi · × untuk selesai',
+    },
     no_vcredist: 'Mohon instal Visual C++ Redistributable 2015<br/>Dapat diunduh di flux3dp.com',
     no_webgl: 'WebGL tidak didukung. Harap gunakan perangkat lain.',
     origin: {

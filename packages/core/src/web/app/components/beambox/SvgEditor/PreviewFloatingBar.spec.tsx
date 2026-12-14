@@ -6,6 +6,8 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { PreviewMode } from '@core/app/constants/cameraConstants';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { setCameraPreviewState } from '@core/app/stores/cameraPreview';
+import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { useScreenStore } from '@core/app/stores/screenStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 
 import { LONG_PRESS_MS, PreviewFloatingBar } from './PreviewFloatingBar';
@@ -53,6 +55,8 @@ jest.mock('@core/helpers/locale-helper', () => ({ isNorthAmerica: false }));
 
 const mockCanvasState = { mode: CanvasMode.Draw, mouseMode: 'select' };
 
+jest.mock('@core/app/stores/canvas/utils/mouseMode', () => ({ setMouseMode: jest.fn() }));
+
 jest.mock('@core/app/stores/canvas/canvasStore', () => ({
   useCanvasStore: (selector: (state: typeof mockCanvasState) => unknown) => selector(mockCanvasState),
 }));
@@ -72,6 +76,7 @@ class MockPointerEvent extends MouseEvent {
 describe('test PreviewFloatingBar', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    useScreenStore.setState({ isMobile: false });
     mockCanvasState.mode = CanvasMode.Draw;
     mockCanvasState.mouseMode = 'preview';
     useDocumentStore.setState({ workarea: 'fbm2' });
@@ -82,9 +87,37 @@ describe('test PreviewFloatingBar', () => {
       isPreviewMode: true,
       isStarting: false,
       pendingPreviewMode: undefined,
+      pointPreview: undefined,
       previewMode: PreviewMode.REGION,
       supportedPreviewModes: [PreviewMode.REGION, PreviewMode.FULL_AREA],
     });
+  });
+
+  it('offers another manual capture only after success, with a touch exit on mobile', () => {
+    setCameraPreviewState({ pointPreview: { deviceUuid: 'a', ready: false } });
+    renderBar();
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select Preview Area' })).toBeDisabled();
+    act(() => setCameraPreviewState({ pointPreview: { deviceUuid: 'a', ready: true } }));
+    expect(screen.getByRole('status')).toHaveTextContent('Click to take another photo · Esc to finish');
+    act(() => useScreenStore.setState({ isMobile: true }));
+    expect(screen.getByRole('status')).toHaveTextContent('Tap to take another photo · × to finish');
+    fireEvent.click(screen.getByRole('button', { name: 'End Preview' }));
+    expect(mockEndPreviewMode).toHaveBeenCalledTimes(1);
+  });
+
+  it('disarms point input before switching to a full-area camera', async () => {
+    setCameraPreviewState({ pointPreview: { deviceUuid: 'a', ready: true } });
+    renderBar();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Capture Whole Work Area' }));
+    });
+
+    expect(setMouseMode).toHaveBeenCalledWith('select');
+    expect(mockSwitchPreviewMode).toHaveBeenCalledWith(PreviewMode.FULL_AREA);
+    expect(mockHandlePreviewClick).toHaveBeenCalledTimes(1);
   });
 
   it('should render nothing outside preview', () => {

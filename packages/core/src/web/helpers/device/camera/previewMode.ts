@@ -228,12 +228,15 @@ export const handlePreviewClick = async ({ showModal = false }: { showModal?: bo
 export const setupPreviewMode = async ({
   callback,
   fromCanvas = false,
+  isCurrent,
   showModal,
   waitForFullAreaCapture = false,
 }: {
   callback?: () => void;
   /** started by a canvas gesture (pre_preview): a running or paused job blocks it with a notice */
   fromCanvas?: boolean;
+  /** A point gesture may have been cancelled while waiting for the device. */
+  isCurrent?: (device: IDeviceInfo) => boolean;
   showModal?: boolean;
   waitForFullAreaCapture?: boolean;
 } = {}) => {
@@ -263,13 +266,11 @@ export const setupPreviewMode = async ({
   }
 
   try {
+    if (isCurrent && !isCurrent(device!)) return;
+
     await previewModeController.start(device!);
 
-    if (!previewModeController.isPreviewMode) {
-      isSettingUpPreview = false;
-
-      return;
-    }
+    if (!previewModeController.isPreviewMode || (isCurrent && !isCurrent(device!))) return;
 
     const { pendingPreviewMode } = useCameraPreviewStore.getState();
 
@@ -293,6 +294,8 @@ export const setupPreviewMode = async ({
   } catch (error) {
     console.error(error);
     handlePreviewSetupError(device!, error);
+
+    if (isCurrent && !isCurrent(device!)) return;
 
     // eslint-disable-next-line hooks/rules-of-hooks
     FnWrapper.useSelectTool();

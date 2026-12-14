@@ -4723,6 +4723,10 @@ const lang: ILang = {
       received: 'Luettava kuva vastaanotettu',
       test: 'Tarkista kameran yhteys',
     },
+    multipoint: {
+      next: 'Ota seuraava kuva napsauttamalla · Lopeta painamalla Esc',
+      touch: 'Ota seuraava kuva napauttamalla · Lopeta painamalla ×',
+    },
     no_vcredist: 'Asenna Visual C++ Redistributable 2015<br/>Sen voi ladata osoitteesta flux3dp.com',
     no_webgl: 'WebGL ei ole tuettu. Käytä muita laitteita.',
     origin: {

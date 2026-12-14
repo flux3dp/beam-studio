@@ -2,7 +2,6 @@
 import { match, P } from 'ts-pattern';
 
 import constant from '@core/app/actions/beambox/constant';
-import PreviewModeController from '@core/app/actions/beambox/preview-mode-controller';
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import { boundaryDrawer } from '@core/app/actions/canvas/boundaryDrawer';
 import canvasEvents from '@core/app/actions/canvas/canvasEvents';
@@ -21,7 +20,6 @@ import autoAlign from '@core/app/svgedit/autoAlign';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
 import { leaveWarpAt, useWarpDraft } from '@core/app/svgedit/warp/draft';
 import updateElementColor from '@core/helpers/color/updateElementColor';
-import { setupPreviewMode } from '@core/helpers/device/camera/previewMode';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
 import isWeb from '@core/helpers/is-web';
@@ -61,6 +59,7 @@ import wheelEventHandlerGenerator from '../wheelEventHandler';
 import { getDrawBox, getDrawEllipse } from './utils/getDrawBox';
 import { getEventPoint } from './utils/getEventPoint';
 import { initResizeTransform } from './utils/initResizeTransform';
+import { isPreviewBusy, previewGesture } from './utils/previewGesture';
 import { setRubberBoxStart } from './utils/setRubberBoxStart';
 
 let svgEditor: ISVGEditor;
@@ -240,6 +239,8 @@ const mouseDown = async (evt: MouseEvent) => {
       return;
     case 'preview':
     case 'pre_preview':
+      if (isPreviewBusy()) return;
+
       svgCanvas.unsafeAccess.setStarted(true);
       setRubberBoxStart(startMouseX, startMouseY);
       previewRegionIndicator.hide();
@@ -1028,22 +1029,6 @@ const mouseUp = async (evt: MouseEvent, blocked = false) => {
 
   const isContinuousDrawing = useGlobalPreferenceStore.getState()['continuous_drawing'];
 
-  const doPreview = () => {
-    const callback = () => {
-      if (TutorialController.getNextStepRequirement() === TutorialConstants.PREVIEW_PLATFORM) {
-        TutorialController.handleNextStep();
-      }
-    };
-
-    if (PreviewModeController.isPreviewMode) {
-      if (startX === realX && startY === realY) {
-        PreviewModeController.preview(realX, realY, { callback, last: true });
-      } else {
-        PreviewModeController.previewRegion(startX, startY, realX, realY, { callback, stoppable: true });
-      }
-    }
-  };
-
   const cleanUpRubberBox = () => {
     if (!rubberBox) return;
 
@@ -1083,10 +1068,8 @@ const mouseUp = async (evt: MouseEvent, blocked = false) => {
     case 'preview':
     case 'pre_preview':
       cleanUpRubberBox();
-      setMouseMode('select');
 
-      if (currentMode === 'pre_preview') setupPreviewMode({ callback: () => doPreview(), fromCanvas: true });
-      else doPreview();
+      if (!blocked) await previewGesture(startX, startY, realX, realY);
 
       return;
     case 'resize':

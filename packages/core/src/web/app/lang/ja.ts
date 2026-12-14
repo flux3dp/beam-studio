@@ -4723,6 +4723,10 @@ const lang: ILang = {
       received: '読み取り可能な画像を受信しました',
       test: 'カメラの接続を確認',
     },
+    multipoint: {
+      next: 'クリックして次の写真を撮影 · Esc で終了',
+      touch: 'タップして次の写真を撮影 · × で終了',
+    },
     no_vcredist: '「Visual C++ Redistributable 2015」をインストールしてください。<br/>それはflux3dp.comでダウンロードできます',
     no_webgl: 'WebGLはサポートされていません。他のデバイスを使用してください。',
     origin: {

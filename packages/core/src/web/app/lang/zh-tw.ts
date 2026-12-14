@@ -4776,6 +4776,10 @@ const lang: ILang = {
       received: '已收到可讀取的影像',
       test: '檢查相機連線',
     },
+    multipoint: {
+      next: '點一下拍下一張 · Esc 結束',
+      touch: '點一下拍下一張 · 按 × 結束',
+    },
     no_vcredist: '請安裝 Visual C++ Redistributable 2015<br/>可以在 flux3dp.com 找到',
     no_webgl: '您的系統不支援 WebGL，建議您使用其他電腦開啟 Beam Studio',
     origin: {

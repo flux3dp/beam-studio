@@ -4723,6 +4723,10 @@ const lang: ILang = {
       received: '已收到可读取的图像',
       test: '检查相机连接',
     },
+    multipoint: {
+      next: '单击拍下一张 · 按 Esc 结束',
+      touch: '轻点拍下一张 · 点按 × 结束',
+    },
     no_vcredist: '请安装 Visual C++ Redistributable 2015<br/>可以在flux3dp.com找到',
     no_webgl: '您的系统不支持 WebGL，建议您使用其他电脑开启 Mozu Studio',
     origin: {

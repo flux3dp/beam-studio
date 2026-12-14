@@ -4723,6 +4723,10 @@ const lang: ILang = {
       received: 'Đã nhận được ảnh có thể đọc được',
       test: 'Kiểm tra kết nối camera',
     },
+    multipoint: {
+      next: 'Nhấp để chụp ảnh tiếp theo · Nhấn Esc để kết thúc',
+      touch: 'Chạm để chụp ảnh tiếp theo · Chạm × để kết thúc',
+    },
     no_vcredist: 'Vui lòng cài đặt Visual C++ Redistributable 2015\nCó thể tải về tại flux3dp.com',
     no_webgl: 'WebGL không được hỗ trợ. Vui lòng sử dụng thiết bị khác.',
     origin: {
