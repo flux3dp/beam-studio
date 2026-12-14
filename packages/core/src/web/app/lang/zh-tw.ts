@@ -4814,6 +4814,9 @@ const lang: ILang = {
       unconfirmed: '尚未確認是否已連回 Promark。',
       unknown: '若問題持續發生，請儲存工作檔案，再重新啟動 Beam Studio。',
     },
+    short_job: {
+      travel_only: '這份工作只有空移，沒有雷射加工。請確認圖層已開啟輸出，且圖稿位於工作區內。',
+    },
   },
   tab_panel: {
     apply: '套用橋接',

@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'La connessione a Promark non è ancora confermata.',
       unknown: 'Se il problema persiste, salva il lavoro e riavvia Beam Studio.',
     },
+    short_job: {
+      travel_only: 'Questo lavoro contiene solo spostamenti a laser spento. Verifica che l’uscita dei livelli sia attiva e che il disegno sia all’interno dell’area di lavoro.',
+    },
   },
   tab_panel: {
     apply: 'Applica linguette',

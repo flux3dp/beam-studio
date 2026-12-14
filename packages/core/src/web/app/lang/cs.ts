@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Připojení k zařízení Promark zatím nebylo potvrzeno.',
       unknown: 'Pokud problém přetrvává, uložte práci a restartujte Beam Studio.',
     },
+    short_job: {
+      travel_only: 'Tato úloha obsahuje pouze přesuny s vypnutým laserem. Zkontrolujte, zda je povolen výstup vrstev a zda je návrh v pracovní oblasti.',
+    },
   },
   tab_panel: {
     apply: 'Použít záložky',

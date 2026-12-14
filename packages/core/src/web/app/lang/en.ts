@@ -4814,6 +4814,9 @@ Machines > ‘Promark Name’ > Promark Settings`,
       unconfirmed: 'The connection to Promark is still unconfirmed.',
       unknown: 'Save your work and restart Beam Studio if the problem persists.',
     },
+    short_job: {
+      travel_only: 'This job contains only moves with the laser off. Check that layer output is enabled and the artwork is inside the work area.',
+    },
   },
   tab_panel: {
     apply: 'Apply Tabs',

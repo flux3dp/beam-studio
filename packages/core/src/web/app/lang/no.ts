@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Tilkoblingen til Promark er ikke bekreftet ennå.',
       unknown: 'Hvis problemet vedvarer, lagrer du arbeidet og starter Beam Studio på nytt.',
     },
+    short_job: {
+      travel_only: 'Jobben inneholder bare bevegelser med laseren av. Sjekk at utdata for lagene er aktivert, og at motivet er innenfor arbeidsområdet.',
+    },
   },
   tab_panel: {
     apply: 'Bruk faner',

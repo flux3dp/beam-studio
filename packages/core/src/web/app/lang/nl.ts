@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'De verbinding met Promark is nog niet bevestigd.',
       unknown: 'Als het probleem aanhoudt, slaat u uw werk op en start u Beam Studio opnieuw.',
     },
+    short_job: {
+      travel_only: 'Deze taak bevat alleen bewegingen met de laser uit. Controleer of de uitvoer van de lagen is ingeschakeld en het ontwerp binnen het werkgebied valt.',
+    },
   },
   tab_panel: {
     apply: 'Tabs toepassen',

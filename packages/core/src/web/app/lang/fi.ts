@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Yhteyttä Promarkiin ei ole vielä vahvistettu.',
       unknown: 'Jos ongelma jatkuu, tallenna työsi ja käynnistä Beam Studio uudelleen.',
     },
+    short_job: {
+      travel_only: 'Työssä on vain siirtoliikkeitä laser sammutettuna. Tarkista, että tasojen tulostus on käytössä ja että kuvio on työalueella.',
+    },
   },
   tab_panel: {
     apply: 'Käytä välilehtiä',

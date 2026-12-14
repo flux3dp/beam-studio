@@ -61,6 +61,7 @@ import { annotateLayerBBox } from './export/annotateLayerBBox';
 import { annotateLayerDpmm } from './export/annotateLayerDpmm';
 import generateThumbnail from './export/generate-thumbnail';
 import { isCancellation, parserOperation, type PathEngine, type TaskProgress } from './export/parserOperation';
+import { showShortJobHint } from './export/shortJob';
 import { withTaskScene } from './export/withTaskScene';
 
 let svgCanvas: ISVGCanvas;
@@ -305,6 +306,7 @@ const fetchTaskCode = async (
         const task = new Promise<{
           fileTimeCost: number;
           metadata: TaskMetaData;
+          rawSeconds: number;
           taskCodeBlob: Blob;
         }>((resolve, reject) => {
           const submitted = parser.getTaskCode([], {
@@ -315,7 +317,8 @@ const fetchTaskCode = async (
             fileMode: '-f',
             model,
             onError: reject,
-            onFinished: (taskCodeBlob, fileTimeCost, metadata) => resolve({ fileTimeCost, metadata, taskCodeBlob }),
+            onFinished: (taskCodeBlob, fileTimeCost, metadata, rawSeconds) =>
+              resolve({ fileTimeCost, metadata, rawSeconds, taskCodeBlob }),
             onProgressing: (data) => update(formatBackendProgress(data)),
             paddingAccel,
             preparedConfig,
@@ -746,7 +749,9 @@ export default {
     let vtTaskTinfo: undefined | VariableTextTask;
     let vtElemHandler: undefined | VariableTextElemHandler;
 
-    if (hasVariableText({ visibleOnly: true })) {
+    const variableText = hasVariableText({ visibleOnly: true });
+
+    if (variableText) {
       // Update thumbnail with variable text placeholder
       SymbolMaker.switchImageSymbolForAll(false);
 
@@ -781,10 +786,10 @@ export default {
     }
 
     try {
-      const res = await deviceMaster.select(device);
+      const selection = await deviceMaster.select(device);
 
       // select shows its own connection error; a failed or cancelled selection must not open the dashboard
-      if (!res?.success || signal?.aborted) return;
+      if (!selection?.success || signal?.aborted) return;
 
       if (promarkModels.has(device.model)) {
         promarkTaskCache[device.serial] = {
@@ -805,6 +810,15 @@ export default {
         { blob: taskCodeBlob, metadata, taskTime: fileTimeCost, thumbnailUrl: thumbnailBlobURL },
         { autoStart, jobSource, vtElemHandler, vtTaskTinfo },
       );
+
+      void showShortJobHint({
+        blob: taskCodeBlob,
+        model: device.model,
+        rotary: jobSource.rotary,
+        seconds: 'rawSeconds' in res ? res.rawSeconds : fileTimeCost,
+        signal,
+        variableText,
+      });
     } catch (errMsg) {
       if (signal?.aborted) return;
 

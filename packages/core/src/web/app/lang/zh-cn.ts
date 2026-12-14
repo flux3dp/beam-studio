@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: '尚未确认是否已重新连接 Promark。',
       unknown: '如果问题仍然存在，请保存工作文件，然后重启 Beam Studio。',
     },
+    short_job: {
+      travel_only: '此任务只有空移，没有激光加工。请确认图层已启用输出，且图稿位于工作区内。',
+    },
   },
   tab_panel: {
     apply: '应用桥接',

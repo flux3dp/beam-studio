@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Promark への再接続はまだ確認できていません。',
       unknown: '問題が続く場合は、作業内容を保存し、Beam Studio を再起動してください。',
     },
+    short_job: {
+      travel_only: 'このジョブにはレーザーを照射しない移動のみが含まれています。レイヤーの出力が有効で、デザインが作業範囲内にあることを確認してください。',
+    },
   },
   tab_panel: {
     apply: 'タブを適用',

@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Sambungan ke Promark masih belum disahkan.',
       unknown: 'Jika masalah berterusan, simpan kerja anda dan mulakan semula Beam Studio.',
     },
+    short_job: {
+      travel_only: 'Kerja ini hanya mengandungi pergerakan semasa laser dimatikan. Pastikan output lapisan diaktifkan dan reka bentuk berada dalam kawasan kerja.',
+    },
   },
   tab_panel: {
     apply: 'Guna Tab',

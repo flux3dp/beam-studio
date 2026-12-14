@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Promark 재연결은 아직 확인되지 않았습니다.',
       unknown: '문제가 지속되면 작업을 저장한 후 Beam Studio를 다시 시작하세요.',
     },
+    short_job: {
+      travel_only: '이 작업에는 레이저가 꺼진 상태의 이동만 있습니다. 레이어 출력이 켜져 있고 디자인이 작업 영역 안에 있는지 확인하세요.',
+    },
   },
   tab_panel: {
     apply: '탭 적용',

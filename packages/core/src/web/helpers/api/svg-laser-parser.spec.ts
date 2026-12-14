@@ -4,7 +4,9 @@ let mockSocket: {
   onClose: (event: { code: number }) => void;
   onError: (error: unknown) => void;
   onFatal: (error: unknown) => void;
-  onMessage: (msg: { message?: string; status: string }) => void;
+  onMessage: (
+    msg: Blob | { length?: number; message?: string; metadata?: object; status: string; time?: number },
+  ) => void;
   onOpen?: () => void;
 };
 
@@ -173,4 +175,15 @@ it('routes open, close and transport failures to the current retry session', asy
   expect(onError).toHaveBeenCalledWith('offline');
   mockSocket.onClose({ code: 1000 });
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it('retains the raw estimate alongside the existing rounded duration', async () => {
+  const parser = svgLaserParser({});
+  const onFinished = jest.fn();
+  const metadata = { '3D_CURVE_TASK': '0' };
+
+  await parser.getTaskCode([], { forceArgString: 'go', model: 'fbm1', onFinished });
+  mockSocket.onMessage({ length: 3, metadata, status: 'complete', time: 2 });
+  mockSocket.onMessage(new Blob(['abc']));
+  expect(onFinished).toHaveBeenCalledWith(expect.any(Blob), 3, metadata, 2);
 });

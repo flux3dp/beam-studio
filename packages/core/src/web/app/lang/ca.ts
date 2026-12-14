@@ -4761,6 +4761,9 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
       unconfirmed: 'Encara no s’ha confirmat la connexió amb Promark.',
       unknown: 'Si el problema persisteix, deseu la feina i reinicieu Beam Studio.',
     },
+    short_job: {
+      travel_only: 'Aquest treball només conté desplaçaments amb el làser apagat. Comproveu que la sortida de les capes estigui activada i que el disseny sigui dins de l’àrea de treball.',
+    },
   },
   tab_panel: {
     apply: 'Aplicar pestanyes',

@@ -138,6 +138,7 @@ jest.mock('./export/annotateLayerBBox', () => ({ annotateLayerBBox: jest.fn(() =
 jest.mock('./export/annotateLayerDpmm', () => ({ annotateLayerDpmm: jest.fn() }));
 jest.mock('./export/generate-thumbnail', () => jest.fn(() => ({ thumbnail: 'thumb', thumbnailBlobURL: 'blob:thumb' })));
 
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import Progress from '@core/app/actions/progress-caller';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
@@ -146,6 +147,7 @@ import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore
 import { KerfError } from '@core/app/svgedit/kerf/error';
 import workareaManager from '@core/app/svgedit/workarea';
 import { recentOperations } from '@core/helpers/bug-report/trace';
+import { crc32 } from '@core/helpers/fcode/crc32';
 import i18n from '@core/helpers/i18n';
 import updateImagesResolution from '@core/helpers/image/updateImagesResolution';
 import { convertAllTextToPath } from '@core/helpers/path/convertToPath';
@@ -339,6 +341,190 @@ describe('export-funcs', () => {
         expect.objectContaining({ id: 'get-taskcode-error', message: i18n.lang.message.task_calculation_failed }),
       );
       expect(mockGetTaskCode).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('short full-job hints', () => {
+    const device = { model: 'fbm1', version: '9.9.9' } as Parameters<typeof exportFuncs.uploadFcode>[0];
+    const originalEngine = useGlobalPreferenceStore.getState()['path-engine'];
+    const encode = (s: string) => new TextEncoder().encode(s);
+    const u32 = (n: number) => new Uint8Array(new Uint32Array([n]).buffer);
+    const f32 = (n: number) => new Uint8Array(new Float32Array([n]).buffer);
+    const laser = 'VERSION=1\0HEAD_TYPE=LASER\0TIME_COST=1.00\0' + '3D_CURVE_TASK=0\0';
+    const fixture = (commands: number[] = [], fields = laser) => {
+      // Match v1 writer output, including the power limit, S reset and final return home.
+      const preamble = [1, 32, ...f32(0), 5, 32, ...f32(-0.15)];
+      const travel = (x: number, y: number) => [240, ...f32(7500), ...f32(x), ...f32(y)];
+      const reset = [32, ...f32(0), 129, ...f32(0)];
+      const script = Uint8Array.from([...preamble, ...travel(10, 10), ...commands, ...reset, ...travel(0, 0)]);
+      const chunk = (data: Uint8Array) => [...u32(data.length), ...data, ...u32(crc32(data))];
+
+      return Uint8Array.from([...encode('FCx0001\n'), ...chunk(script), ...chunk(encode(fields)), ...u32(0)]);
+    };
+
+    const prepare = (bytes = fixture(), fileTimeCost = 1) => {
+      const blob = Object.assign(new Blob([bytes]), { arrayBuffer: jest.fn().mockResolvedValue(bytes.buffer) });
+
+      mockFetchTaskCodeSwiftray.mockResolvedValueOnce({ fileTimeCost, metadata, taskCodeBlob: blob });
+
+      return blob;
+    };
+
+    beforeEach(() => {
+      useGlobalPreferenceStore.setState({ 'path-engine': 'swiftray' });
+      mockSelect.mockResolvedValue({ success: true });
+      jest.spyOn(MessageCaller, 'openMessage').mockResolvedValue(undefined);
+    });
+
+    afterEach(() => {
+      jest.restoreAllMocks();
+      useGlobalPreferenceStore.setState({ 'path-engine': originalEngine });
+    });
+
+    it.each([0, 1, 2])('hints once for travel at %s seconds with the original auto-start handoff', async (seconds) => {
+      const blob = prepare(fixture(), seconds);
+
+      await exportFuncs.uploadFcode(device, true);
+      expect(mockFetchTaskCodeSwiftray).toHaveBeenCalledTimes(1);
+      expect(mockSelect).toHaveBeenCalledTimes(1);
+      expect(mockShowMonitor).toHaveBeenCalledTimes(1);
+      expect(mockShowMonitor).toHaveBeenCalledWith(
+        device,
+        Mode.PREVIEW,
+        expect.objectContaining({ fcodeBlob: blob, taskTime: seconds }),
+        true,
+        undefined,
+        undefined,
+      );
+      expect(MessageCaller.openMessage).toHaveBeenCalledTimes(1);
+      expect(MessageCaller.openMessage).toHaveBeenCalledWith({
+        content: i18n.lang.support.short_job.travel_only,
+        duration: 7,
+        key: 'short-job-travel-only',
+        level: MessageLevel.INFO,
+      });
+      expect(mockPopUp).not.toHaveBeenCalled();
+    });
+
+    it('uses the unrounded Ghost duration without changing its Dashboard time', async () => {
+      const bytes = fixture();
+      const blob = Object.assign(new Blob([bytes]), { arrayBuffer: async () => bytes.buffer });
+
+      useGlobalPreferenceStore.setState({ 'path-engine': 'fluxghost' });
+      mockUploadToSvgeditorAPI.mockResolvedValueOnce({ res: true });
+      mockGetTaskCode.mockImplementationOnce((_names, { onFinished }) => onFinished(blob, 3, metadata, 2));
+      await exportFuncs.uploadFcode(device);
+      expect(mockShowMonitor.mock.calls[0][2].taskTime).toBe(3);
+      expect(MessageCaller.openMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['a tiny cut', fixture([32, ...f32(1), 160, ...f32(10.001)])],
+      ['bitmap', fixture([16, 1, 72, 16, 2, ...u32(32), 16, 3, ...u32(1), 16, 4, 16, 5, 160, ...f32(20), 16, 6])],
+      ['positive S', fixture([129, ...f32(1)])],
+      ['printer command', fixture([17, 4])],
+      ['Z move', fixture([136, ...f32(1)])],
+      ['curve', fixture([], laser.replace('TASK=0', 'TASK=1'))],
+      ['unknown command after travel', fixture([3])],
+      ['invalid coordinate', fixture([160, ...f32(Number.NaN)])],
+      ['missing metadata', fixture([], '')],
+      ['conflicting metadata', fixture([], laser + 'HEAD_TYPE=PRINTER\0')],
+      ['long duration in file', fixture([], laser.replace('1.00', '3.50'))],
+      ['bad script CRC', fixture().fill(42, 21, 22)],
+      ['missing terminator', fixture().slice(0, -1)],
+      ['v2', fixture().fill(50, 6, 7)],
+    ] as const)('sends %s once without a hint', async (_name, bytes) => {
+      prepare(bytes);
+      await exportFuncs.uploadFcode(device);
+      expect(mockShowMonitor).toHaveBeenCalledTimes(1);
+      expect(MessageCaller.openMessage).not.toHaveBeenCalled();
+      expect(mockPopUp).not.toHaveBeenCalled();
+    });
+
+    it.each([2.001, -1, Number.NaN, Infinity])('skips inspection for %s seconds', async (seconds) => {
+      const blob = prepare(fixture(), seconds);
+
+      await exportFuncs.uploadFcode(device);
+      expect(blob.arrayBuffer).not.toHaveBeenCalled();
+      expect(mockShowMonitor).toHaveBeenCalledTimes(1);
+    });
+
+    it('skips rotary, variable text, module machines and oversized jobs before reading any bytes', async () => {
+      const rotary = prepare();
+
+      useDocumentStore.setState({ rotary_mode: true });
+      try {
+        await exportFuncs.uploadFcode(device);
+      } finally {
+        useDocumentStore.setState({ rotary_mode: false });
+      }
+
+      const variable = prepare();
+
+      jest.mocked(hasVariableText).mockReturnValueOnce(true);
+      await exportFuncs.uploadFcode(device);
+
+      const moduleJob = prepare();
+
+      await exportFuncs.uploadFcode({ ...device, model: 'ado1' });
+
+      const large = prepare(new Uint8Array(1024 * 1024 + 1));
+
+      await exportFuncs.uploadFcode(device);
+      for (const blob of [rotary, variable, moduleJob, large]) expect(blob.arrayBuffer).not.toHaveBeenCalled();
+      expect(mockShowMonitor).toHaveBeenCalledTimes(4);
+    });
+
+    it('does not wait for a pending inspection or send again when it resolves', async () => {
+      let finish!: (buffer: ArrayBuffer) => void;
+      const blob = prepare();
+
+      blob.arrayBuffer.mockReturnValueOnce(
+        new Promise<ArrayBuffer>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      await exportFuncs.uploadFcode(device);
+      expect(mockShowMonitor).toHaveBeenCalledTimes(1);
+      expect(MessageCaller.openMessage).not.toHaveBeenCalled();
+      finish(fixture().buffer);
+      await Promise.resolve();
+      expect(MessageCaller.openMessage).toHaveBeenCalledTimes(1);
+      expect(mockShowMonitor).toHaveBeenCalledTimes(1);
+      expect(mockSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it('discards a slow result after another handoff', async () => {
+      let finish!: (buffer: ArrayBuffer) => void;
+
+      prepare().arrayBuffer.mockReturnValueOnce(
+        new Promise<ArrayBuffer>((resolve) => {
+          finish = resolve;
+        }),
+      );
+      await exportFuncs.uploadFcode(device);
+      prepare(fixture(), 5);
+      await exportFuncs.uploadFcode(device);
+      finish(fixture().buffer);
+      await Promise.resolve();
+      expect(MessageCaller.openMessage).not.toHaveBeenCalled();
+    });
+
+    it('drops a late read after cancellation and treats read failures as inconclusive', async () => {
+      const controller = new AbortController();
+      const blob = prepare();
+
+      blob.arrayBuffer.mockImplementationOnce(async () => {
+        controller.abort();
+
+        return fixture().buffer;
+      });
+      await exportFuncs.uploadFcode(device, false, controller.signal);
+      prepare().arrayBuffer.mockRejectedValueOnce(new Error('unreadable'));
+      await exportFuncs.uploadFcode(device);
+      expect(mockShowMonitor).toHaveBeenCalledTimes(2);
+      expect(MessageCaller.openMessage).not.toHaveBeenCalled();
+      expect(mockPopUp).not.toHaveBeenCalled();
     });
   });
 

@@ -4488,6 +4488,9 @@ export interface ILang {
       unconfirmed: string;
       unknown: string;
     };
+    short_job: {
+      travel_only: string;
+    };
   };
   tab_panel: {
     apply: string;

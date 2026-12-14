@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'A conexão com a Promark ainda não foi confirmada.',
       unknown: 'Se o problema persistir, salve seu trabalho e reinicie o Beam Studio.',
     },
+    short_job: {
+      travel_only: 'Este trabalho contém apenas movimentos com o laser desligado. Verifique se a saída das camadas está ativada e se o desenho está dentro da área de trabalho.',
+    },
   },
   tab_panel: {
     apply: 'Aplicar abas',

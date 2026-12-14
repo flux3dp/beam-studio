@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'La connexion à Promark reste à confirmer.',
       unknown: 'Si le problème persiste, enregistrez votre travail et redémarrez Beam Studio.',
     },
+    short_job: {
+      travel_only: 'Ce travail ne contient que des déplacements avec le laser éteint. Vérifiez que la sortie des calques est activée et que le dessin se trouve dans la zone de travail.',
+    },
   },
   tab_panel: {
     apply: 'Appliquer les onglets',

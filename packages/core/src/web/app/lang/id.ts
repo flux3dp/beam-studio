@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Koneksi ke Promark belum dikonfirmasi.',
       unknown: 'Jika masalah berlanjut, simpan pekerjaan Anda dan mulai ulang Beam Studio.',
     },
+    short_job: {
+      travel_only: 'Pekerjaan ini hanya berisi gerakan dengan laser mati. Pastikan keluaran lapisan diaktifkan dan desain berada di dalam area kerja.',
+    },
   },
   tab_panel: {
     apply: 'Terapkan Tab',

@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Nie potwierdzono jeszcze połączenia z urządzeniem Promark.',
       unknown: 'Jeśli problem się powtarza, zapisz pracę i uruchom ponownie Beam Studio.',
     },
+    short_job: {
+      travel_only: 'To zadanie zawiera tylko ruchy z wyłączonym laserem. Sprawdź, czy wyjście warstw jest włączone i czy projekt mieści się w obszarze roboczym.',
+    },
   },
   tab_panel: {
     apply: 'Zastosuj zakładki',

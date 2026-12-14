@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Chưa xác nhận kết nối với Promark.',
       unknown: 'Nếu sự cố vẫn tiếp diễn, hãy lưu công việc và khởi động lại Beam Studio.',
     },
+    short_job: {
+      travel_only: 'Công việc này chỉ có các chuyển động khi tắt laser. Hãy kiểm tra xem đầu ra của các lớp đã được bật và thiết kế có nằm trong vùng làm việc hay không.',
+    },
   },
   tab_panel: {
     apply: 'Áp dụng tab',

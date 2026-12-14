@@ -764,7 +764,7 @@ export default (parserOpts: {
         fileMode?: string;
         forceArgString?: string;
         onError?: (message: string) => void;
-        onFinished: (blob: Blob, duration: number, metadata: TaskMetaData) => void;
+        onFinished: (blob: Blob, duration: number, metadata: TaskMetaData, rawSeconds: number) => void;
         onProgressing?: (data: BackendProgressData) => void;
         /** Reuse the settings already read for this exact job on a parser retry. */
         preparedConfig?: IFcodeConfig;
@@ -778,6 +778,7 @@ export default (parserOpts: {
       let totalLength = 0;
       let blob;
       let metadata: TaskMetaData;
+      let rawSeconds: number;
 
       if (!opts.forceArgString) {
         const { curveEngravingData, loopCompensation } = opts.preparedConfig
@@ -806,6 +807,7 @@ export default (parserOpts: {
             return;
           }
 
+          rawSeconds = data.time;
           duration = Math.floor(data.time) + 1;
           metadata = data.metadata;
         } else if (data instanceof Blob === true) {
@@ -813,7 +815,7 @@ export default (parserOpts: {
           blob = new Blob(blobs);
 
           if (totalLength === blob.size) {
-            opts.onFinished(blob, duration, metadata);
+            opts.onFinished(blob, duration, metadata, rawSeconds);
           } else if (blob.size > totalLength) {
             opts.onError?.('Invalid task length');
           }

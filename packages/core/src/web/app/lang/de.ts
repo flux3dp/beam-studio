@@ -4761,6 +4761,9 @@ const lang: ILang = {
       unconfirmed: 'Die Verbindung zu Promark wurde noch nicht bestätigt.',
       unknown: 'Falls das Problem weiterhin auftritt, speichern Sie Ihre Arbeit und starten Sie Beam Studio neu.',
     },
+    short_job: {
+      travel_only: 'Dieser Auftrag enthält nur Fahrten mit ausgeschaltetem Laser. Prüfen Sie, ob die Ebenenausgabe aktiviert ist und das Motiv im Arbeitsbereich liegt.',
+    },
   },
   tab_panel: {
     apply: 'Tabs anwenden',
