@@ -200,4 +200,12 @@ describe('test handleExportAlerts power too high', () => {
     await handleExportAlerts({ model: 'fbg1', version: 'V2.0.79' } as IDeviceInfo, i18n.lang);
     expect(mockShowConfirmPromptDialog).not.toHaveBeenCalled();
   });
+
+  test('BeamGo is not sent to a firmware update for a PWM image', async () => {
+    document.querySelector('g.layer')!.innerHTML = '<image data-pwm="1"></image>';
+    mockPopUp.mockImplementation(({ onConfirm }) => onConfirm?.());
+
+    await handleExportAlerts({ model: 'fbg1', version: 'V2.0.79' } as IDeviceInfo, i18n.lang);
+    expect(mockExecuteFirmwareUpdate).not.toHaveBeenCalled();
+  });
 });
