@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { AimOutlined, CameraOutlined, ReloadOutlined } from '@ant-design/icons';
 import { Button, InputNumber, Select, Spin, Switch, Tooltip } from 'antd';
@@ -6,13 +6,13 @@ import { useShallow } from 'zustand/shallow';
 
 import ConfigSlider from '@core/app/components/beambox/RightPanel/ConfigPanel/ConfigSlider';
 import RotaryObjectFields from '@core/app/components/RotaryObject';
-import en from '@core/app/lang/en';
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { dimensions, isChuck } from '@core/app/svgedit/rotary/document';
 import {
+  axialWidth,
   type Dimensions,
   exceedsLength,
   obscured,
@@ -22,6 +22,7 @@ import {
   ringOf,
   touchesPole,
   withOffset,
+  withTilt,
 } from '@core/app/svgedit/rotary/geometry';
 import workareaManager from '@core/app/svgedit/workarea';
 import { detectWithOnnx, isOnnxAvailable } from '@core/helpers/contour/detectContours';
@@ -37,6 +38,7 @@ import styles from './ObjectPreview.module.scss';
 import PieceColors from './PieceColors';
 import { rotaryMesh } from './rotary';
 import RotaryViewBar, { type RotaryView } from './RotaryViewBar';
+import RotationSlider, { type RotationHandle } from './RotationSlider';
 import { runModel } from './runModel';
 import { createScene, type Model } from './scene';
 import { decodeArtwork, snapshot } from './snapshot';
@@ -146,15 +148,20 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
   const [cameraError, setCameraError] = useState(false);
   const artwork = useRef<Bounds | null>(null);
   const photographed = camera && capture?.url === url ? capture : undefined;
-  const { rotary_object: t = en.rotary_object!, rotary_settings: rotaryLabels } = useI18n();
+  const { rotary_object: t, rotary_settings: rotaryLabels } = useI18n();
   const inch = useStorageStore((state) => state.isInch);
   const chuck = useDocumentStore(isChuck);
   const settings = useDocumentStore(useShallow(dimensions));
   const [drag, setDrag] = useState<null | number>(null);
-  const input = useMemo(
-    () => (drag === null ? settings : { ...settings, object: withOffset(settings.object, drag) }),
-    [drag, settings],
-  );
+  const [tiltDraft, setTiltDraft] = useState<null | number>(null);
+  const rotation = useRef<RotationHandle>(null);
+  const rotate = useCallback((degrees: number) => scene.current?.setRotation(degrees), []);
+  const stopSpin = useCallback(() => setView((v) => (v.spinning ? { ...v, spinning: false } : v)), []);
+  const input = useMemo(() => {
+    if (tiltDraft !== null) return { ...settings, object: withTilt(settings.object, tiltDraft) };
+
+    return drag === null ? settings : { ...settings, object: withOffset(settings.object, drag) };
+  }, [drag, settings, tiltDraft]);
   const saveObject = (next: Dimensions) => {
     const patch = next.diameter === settings.diameter ? {} : { 'rotary-chuck-obj-d': next.diameter };
 
@@ -163,7 +170,7 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
   };
   const art = original?.rotaryArt ? (artwork.current ?? undefined) : undefined;
   const projection = useMemo(() => art && projectStock(input, chuck, art.width), [art, chuck, input]);
-  const { diameter, innerDiameter, length, right, ringTilt, shape } = projection ?? {};
+  const { coneTilt, diameter, innerDiameter, length, right, ringTilt, shape } = projection ?? {};
   const inside = ringTilt !== undefined;
   const material = shape === 'ring' ? ringMaterial : appearance.material;
   const model = useMemo(() => {
@@ -189,7 +196,11 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
   }, [chuck, diameter, innerDiameter, inside, length, original, photographed, right, shape]);
   const limit =
     projection && art
-      ? Math.max(0, Math.floor((projection.length - art.width - 2 * poleMargin(projection)) * 50 + 1e-6) / 100)
+      ? Math.max(
+          0,
+          Math.floor((projection.length - axialWidth(projection, art.width) - 2 * poleMargin(projection)) * 50 + 1e-6) /
+            100,
+        )
       : 0;
   const ringWarning =
     shape === 'ring' &&
@@ -295,7 +306,8 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
     if (!model || !canvas.current) return;
 
     try {
-      scene.current = createScene(canvas.current, model, selectPiece);
+      scene.current = createScene(canvas.current, model, selectPiece, (angle) => rotation.current?.sync(angle));
+      scene.current.setRotation(rotation.current?.angle ?? 0);
     } catch (error) {
       console.warn('3D renderer unavailable', error);
       setFailed(true);
@@ -312,8 +324,8 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
   }, [material, model, paint, piece, projection, shape]);
 
   useEffect(() => {
-    if (rotary) scene.current?.setRotaryView(view, ringTilt);
-  }, [model, ringTilt, rotary, view]);
+    if (rotary) scene.current?.setRotaryView(view, ringTilt ?? coneTilt);
+  }, [coneTilt, model, ringTilt, rotary, view]);
 
   const retry = () => {
     setCamera(false);
@@ -341,56 +353,73 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
           </div>
         )}
         {projection && !failed && <RotaryViewBar chuck={chuck} onChange={setView} view={view} />}
-        {projection && chuck && !failed && (
-          <div className={styles.placement}>
+        {projection && !failed && (
+          <div className={styles.placement} data-pair={chuck}>
             {ringWarning && (
               <span className={styles.warning} role="alert">
                 {ringWarning}
               </span>
             )}
-            <span title={t.drag}>{t.offset}</span>
-            <output>{offsetText}</output>
-            <button
-              aria-label={t.center_art}
-              disabled={!offset}
-              id="preview-rotary-center"
-              onClick={() => commitOffset(0)}
-              title={t.center_art}
-              type="button"
-            >
-              <svg
-                aria-hidden="true"
-                fill="none"
-                height="16"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.4"
-                viewBox="0 0 16 16"
-                width="16"
-              >
-                <path d="M8 2v12M1 8h4L3 6m2 2-2 2m12-2h-4l2-2m-2 2 2 2" />
-              </svg>
-            </button>
-            <div className={styles.rail}>
-              <ConfigSlider
-                ariaLabel={t.offset}
-                ariaValueText={offsetText}
-                disabled={!limit}
-                id="preview-rotary-drag"
-                max={limit || 1}
-                min={-limit || -1}
-                onChange={commitOffset}
-                onPreview={setDrag}
-                step={0.01}
-                value={limit ? committedOffset : 0}
-              />
-            </div>
+            {chuck && (
+              <div className={styles.slider}>
+                <span className={styles.offsetLabel} title={t.drag}>
+                  {t.offset}
+                  <span>{t.preview_only}</span>
+                </span>
+                <output>{offsetText}</output>
+                <button
+                  aria-label={t.center_art}
+                  disabled={!offset}
+                  id="preview-rotary-center"
+                  onClick={() => commitOffset(0)}
+                  title={t.center_art}
+                  type="button"
+                >
+                  <svg
+                    aria-hidden="true"
+                    fill="none"
+                    height="16"
+                    stroke="currentColor"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="1.4"
+                    viewBox="0 0 16 16"
+                    width="16"
+                  >
+                    <path d="M8 2v12M1 8h4L3 6m2 2-2 2m12-2h-4l2-2m-2 2 2 2" />
+                  </svg>
+                </button>
+                <div className={styles.rail}>
+                  <ConfigSlider
+                    ariaDescribedBy="preview-rotary-offset-note"
+                    ariaLabel={t.offset}
+                    ariaValueText={offsetText}
+                    disabled={!limit}
+                    id="preview-rotary-drag"
+                    max={limit || 1}
+                    min={-limit || -1}
+                    onChange={commitOffset}
+                    onPreview={setDrag}
+                    step={0.01}
+                    value={limit ? committedOffset : 0}
+                  />
+                </div>
+              </div>
+            )}
+            <RotationSlider onManual={stopSpin} onRotate={rotate} ref={rotation} />
           </div>
         )}
         {model && !failed && (
           <div className={styles.controls}>
-            <button aria-label={labels.fit} onClick={() => scene.current?.reset()} title={labels.fit} type="button">
+            <button
+              aria-label={labels.fit}
+              onClick={() => {
+                rotation.current?.reset();
+                scene.current?.reset();
+              }}
+              title={labels.fit}
+              type="button"
+            >
               <ReloadOutlined />
             </button>
             <button
@@ -409,7 +438,13 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
         <div className={styles.title}>{rotary ? (chuck ? rotaryLabels.chuck : rotaryLabels.roller) : labels.stock}</div>
         {rotary && (
           <section>
-            <RotaryObjectFields chuck={chuck} onChange={saveObject} value={input} width={art?.width} />
+            <RotaryObjectFields
+              chuck={chuck}
+              onChange={saveObject}
+              onTiltPreview={setTiltDraft}
+              value={input}
+              width={art?.width}
+            />
             {chuck && <span>{t.saved}</span>}
             {projection && art && !ringWarning && (
               <div className={styles.warning} role="status">

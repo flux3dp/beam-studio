@@ -2,12 +2,12 @@ import React from 'react';
 
 import { Cascader } from 'antd';
 
-import en from '@core/app/lang/en';
 import type { Ring } from '@core/app/svgedit/rotary/ring';
 import { ringSize, ringSizes, type RingSystem } from '@core/app/svgedit/rotary/ringSizes';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './index.module.scss';
+import RingHelp from './RingHelp';
 
 interface Props {
   id: string;
@@ -17,7 +17,7 @@ interface Props {
 }
 
 export default function RingSize({ id, isInch, onChange, ring }: Props) {
-  const { rotary_object: t = en.rotary_object! } = useI18n();
+  const { rotary_object: t } = useI18n();
   const options = (Object.keys(ringSizes) as RingSystem[]).map((key) => ({
     children: ringSizes[key].map(({ diameter, size }) => ({
       label: size + ' · Ø ' + (isInch ? (diameter / 25.4).toFixed(4) + ' in' : diameter.toFixed(2) + ' mm'),
@@ -29,7 +29,7 @@ export default function RingSize({ id, isInch, onChange, ring }: Props) {
 
   return (
     <div className={styles.sizes} data-testid="rotary-ring-size">
-      <label htmlFor={id}>{t.ring_size}</label>
+      <RingHelp htmlFor={id} ring={ring} title={t.ring_size} topic="size" />
       <Cascader
         allowClear={false}
         displayRender={(labels) => labels.join(' / ')}

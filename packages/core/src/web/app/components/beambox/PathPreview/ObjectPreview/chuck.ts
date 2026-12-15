@@ -197,6 +197,10 @@ export function createChuck(stock: ChuckStock, inside: boolean) {
   }
 
   // Stepper, pivot bracket, angle scales and the stationary bed.
+  const supports: Mesh[] = [];
+  const bed = new Group();
+
+  stand.add(bed);
   block(motor, black, -pivot, 0, 0, 1.98, 1.75, 1.73, 0.12);
   block(motor, rubber, -pivot - 0.83, 0, 0, 0.066, 1.77, 1.75, 0.06);
   block(motor, edge, -pivot - 1, 0, 0, 0.065, 1.52, 1.49, 0.06);
@@ -205,7 +209,7 @@ export function createChuck(stock: ChuckStock, inside: boolean) {
 
     plate.rotation.z = (side * Math.PI) / 2;
     stand.add(plate);
-    block(plate, black, 0.969, 0, 0.29 - floor / 2, 0.157, 1.53, floor + 0.35, 0.058);
+    supports.push(block(plate, black, 0.969, 0, 0.29 - floor / 2, 0.157, 1.53, floor + 0.35, 0.058));
     disc(plate, edge, 1.061, 0.754, 0.06);
     disc(plate, black, 1.112, 0.716, 0.069);
     ticks(plate, steel, 60, 1.155, 0.655, 0.012, 0.011, 0.05, Math.PI * 1.36);
@@ -219,9 +223,9 @@ export function createChuck(stock: ChuckStock, inside: boolean) {
 
   const baseLength = pivot + half + 2.28;
 
-  block(stand, black, baseLength / 2 - 1.38, 0, 0.108 - floor, baseLength, 2.75, 0.216, 0.055).name = 'chuck-bed';
+  block(bed, black, baseLength / 2 - 1.38, 0, 0.108 - floor, baseLength, 2.75, 0.216, 0.055).name = 'chuck-bed';
   for (const y of [-0.94, 0.94]) {
-    block(stand, rubber, baseLength / 2 - 1.38, y, 0.216 - floor, baseLength - 0.32, 0.055, 0.014);
+    block(bed, rubber, baseLength / 2 - 1.38, y, 0.216 - floor, baseLength - 0.32, 0.055, 0.014);
   }
 
   return {
@@ -234,15 +238,27 @@ export function createChuck(stock: ChuckStock, inside: boolean) {
     },
     pins: spindle.getObjectsByProperty('name', 'ring-pin'),
     position(standing: boolean, tilt: number | undefined) {
-      const direction = chuckDirection(tilt);
-      const pitch = radians(Math.abs(tilt ?? 0));
+      // A cone stays gripped on the right. A positive axis tilt lowers its free end.
+      const direction = chuckDirection(ring ? tilt : undefined);
+      const pitch = radians(direction * (tilt ?? 0));
+
+      // Keep the illustrative bed below both rims as a long cone dips towards it.
+      const clearance = (x: number, d: number) => (d * Math.cos(pitch)) / (2 * radius) - (pivot + x) * Math.sin(pitch);
+      const extra =
+        shape === 'cone' ? Math.max(0, Math.max(clearance(half, diameter), clearance(-half, right)) + 0.35 - floor) : 0;
+
+      bed.position.z = -extra;
+      for (const support of supports) {
+        support.position.z = 0.29 - (floor + extra) / 2;
+        support.scale.z = 1 + extra / (floor + 0.35);
+      }
 
       root.rotation.z = standing ? Math.PI / 2 : direction === 1 ? 0 : Math.PI;
       head.rotation.y = standing ? 0 : -pitch;
       stand.position.set(-pivot * Math.cos(pitch), 0, -pivot * Math.sin(pitch));
       motor.visible = stand.visible = !standing;
 
-      return -radius * (standing ? face + 0.84 : floor + pivot * Math.sin(pitch));
+      return -radius * (standing ? face + 0.84 : floor + extra + pivot * Math.sin(pitch));
     },
     root,
     spin(angle: number) {

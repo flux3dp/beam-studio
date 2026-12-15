@@ -4,6 +4,7 @@
 @use '@core/styles/variables' as variables;
 
 .stage {
+  container-type: inline-size;
   position: relative;
   flex: 1;
   overflow: hidden;
@@ -227,10 +228,10 @@
   left: 50%;
   transform: translateX(-50%);
   display: grid;
-  grid-template-columns: 1fr auto auto;
-  align-items: center;
-  width: min(344px, 86%);
-  gap: 2px 8px;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(280px, 68%);
+  gap: 8px 28px;
+  box-sizing: border-box;
   padding: 9px 13px 10px 16px;
   background: var(--bs-surface-raised, white);
   border: 1px solid variables.$panelBorderColor;
@@ -241,9 +242,16 @@
   font-size: 12px;
   font-weight: 500;
 
+  &[data-pair='true'] {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    width: min(584px, calc(100% - 154px));
+    left: max(50%, min(424px, calc(50% + 58px)));
+  }
+
   output {
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
     color: variables.$primary-blue;
   }
 
@@ -266,6 +274,55 @@
     &:enabled:hover {
       color: variables.$primary-blue;
     }
+  }
+}
+
+.slider {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+
+  & + &::before {
+    content: '';
+    position: absolute;
+    inset: 3px auto 3px -14px;
+    width: 1px;
+    background: variables.$panelBorderColor;
+  }
+}
+
+@container (max-width: 595px) {
+  .placement[data-pair='true'] {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    bottom: 52px;
+
+    .slider + .slider::before {
+      display: none;
+    }
+  }
+
+  .controls > span {
+    display: none;
+  }
+}
+
+.offsetLabel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  overflow-wrap: anywhere;
+
+  > span {
+    color: var(--bs-text-secondary, variables.$tertiary-gray);
+    background: var(--bs-surface-hover, variables.$backgroundColor);
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 11px;
   }
 }
 
@@ -307,7 +364,10 @@
   display: grid;
   justify-items: center;
   gap: 4px;
-  width: 84px;
+  width: clamp(88px, 9vw, 104px);
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  grid-template-columns: minmax(0, 1fr);
   padding: 5px 5px 12px;
   background: var(--bs-surface-raised, rgba(255, 255, 255, 0.97));
   border: 1px solid variables.$panelBorderColor;

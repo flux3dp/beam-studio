@@ -67,6 +67,11 @@ describe('Rotary object preview', () => {
     cy.get('[data-testid="rotary-ring"]').click();
     cy.contains('#document-rotary-surface .ant-segmented-item-selected', 'Inner');
     cy.get('#document-rotary-tilt').should('have.value', '25.0');
+    cy.get('#document-rotary-offset-note').should('contain', 'does not change the actual engraving position');
+    cy.get('button[aria-label="About Band width"]').click().should('have.attr', 'aria-expanded', 'true');
+    cy.get('.ant-popover:visible').should('contain', 'Measure between the two edges').find('svg').should('exist');
+    cy.get('button[aria-label="About Band width"]').type('{esc}').should('have.attr', 'aria-expanded', 'false');
+    cy.get('#document-rotary-width').should('have.value', '6.00');
     cy.contains('#document-rotary-entry .ant-segmented-item-selected', 'Left');
     cy.contains('#document-rotary-surface label', 'Outer').click();
     cy.get('#document-rotary-tilt').should('not.exist');
@@ -97,7 +102,13 @@ describe('Rotary object preview', () => {
     cy.get('#preview-rotary-spin').should('have.attr', 'aria-checked', 'false');
     cy.get('#preview-rotary-chuck').should('have.attr', 'aria-checked', 'true');
     cy.inputValueCloseTo('#preview-rotary-width', 7, 0.01);
-    cy.get('[data-testid="rotary-ring-size"] .ant-select-selector').click({ scrollBehavior: false });
+    cy.get('button[aria-label="About Inner diameter"]').focus().should('have.attr', 'aria-expanded', 'true');
+    cy.get('.ant-popover:visible').find('svg[viewBox="0 0 240 88"]').should('be.visible');
+    cy.get('button[aria-label="About Inner diameter"]').type('{esc}').should('have.attr', 'aria-expanded', 'false');
+    cy.get('#preview-rotary-drag [role=slider]').should('have.attr', 'aria-describedby', 'preview-rotary-offset-note');
+    cy.get('#preview-rotary-offset-note').should('contain', 'Preview only');
+    cy.contains('span', /^Preview only$/).should('be.visible');
+    cy.get('[data-testid="rotary-ring-size"] .ant-select-selector').click({ scrollBehavior: 'center' });
     cy.contains('.ant-cascader-menu-item', 'Japan · JIS').click({ scrollBehavior: false });
     cy.contains('.ant-cascader-menu-item', '13 · Ø 17.00 mm').click();
     cy.get('#preview-rotary-inner').should('have.value', '17.00');
@@ -116,12 +127,28 @@ describe('Rotary object preview', () => {
     cy.get('#preview-rotary-chuck').should('have.attr', 'aria-checked', 'true');
     cy.get('#preview-rotary-chuck').click();
     cy.get('#preview-rotary-spin').click().should('have.attr', 'aria-checked', 'true');
-    cy.get('#preview-rotary-spin').click().should('have.attr', 'aria-checked', 'false');
+    const rotation = '#preview-rotary-rotation [role=slider]';
+
+    cy.get(rotation).should(($handle) => expect(Number($handle.attr('aria-valuenow'))).to.be.greaterThan(0));
+    cy.get(rotation).focus().type('{end}');
+    cy.get('#preview-rotary-spin').should('have.attr', 'aria-checked', 'false');
+    cy.get(rotation).should('have.attr', 'aria-valuenow', '360');
+    cy.get(rotation).type('{leftarrow}');
     cy.get('#preview-rotary-machining').click().should('have.attr', 'aria-pressed', 'true');
     cy.get('#preview-rotary-chuck').should('have.attr', 'aria-checked', 'true');
+    cy.get(rotation).should('have.attr', 'aria-valuenow', '359');
+    cy.get('#preview-rotary-zero').click();
+    cy.get(rotation).should('have.attr', 'aria-valuenow', '0');
     cy.get('#preview-rotary-offset').should('have.value', '0.00');
     cy.contains('#preview-rotary-surface label', 'Inner').click();
     cy.get('#preview-rotary-perimeter').should('have.text', '53.41 mm');
+    cy.get('#preview-rotary-tilt-dial').focus().type('{uparrow}');
+    cy.get('#preview-rotary-tilt').should('have.value', '26.0');
+    fill('tilt', 60);
+    cy.get('#preview-rotary-ring-warp').should('have.attr', 'aria-checked', 'true').click();
+    cy.contains('Artwork exceeds the band width').should('be.visible');
+    cy.get('#preview-rotary-ring-warp').click();
+    cy.contains('Artwork exceeds the band width').should('not.exist');
     fill('tilt', 10);
     cy.contains('The rim blocks').should('exist');
     fill('tilt', 30);
@@ -168,13 +195,36 @@ describe('Rotary object preview', () => {
     cy.get('[data-testid="rotary-cone"]').click();
     fill('diameter', 80);
     fill('right', 40);
+    fill('length', 10);
+    cy.get('#document-rotary-level').should('be.disabled');
     fill('length', 120);
+    cy.get('#document-rotary-level').should('contain', '+9.5°').click();
+    cy.get('#document-rotary-cone-tilt').should('have.value', '9.5');
     cy.get('[data-testid="rotary-warp"]').should('have.attr', 'aria-checked', 'true');
     save();
     preview();
     cy.inputValueCloseTo('#preview-rotary-right', 40, 0.01);
+    cy.get('#preview-rotary-cone-tilt').should('have.value', '9.5');
+    cy.get('#preview-rotary-cone-tilt-dial')
+      .realMouseDown()
+      .then(($dial) => {
+        const { x, y, frameScale } = getCypressElementCoordinates($dial, 'center', false);
+        return fireCdpCommand('Input.dispatchMouseEvent', {
+          type: 'mouseMoved',
+          button: 'left',
+          buttons: 1,
+          x: x + 24 * frameScale,
+          y: y + 9 * frameScale,
+        });
+      });
+    cy.get('#preview-rotary-cone-tilt').should(($input) => expect(Number($input.val())).to.be.within(-24, -17));
+    cy.get('#preview-rotary-cone-tilt-dial').realMouseUp();
+    cy.get('#preview-rotary-cone-tilt-dial').should(($dial) =>
+      expect(Number($dial.attr('aria-valuenow'))).to.be.within(-24, -17),
+    );
+    fill('cone-tilt', -12.3);
     cy.get('[data-testid="rotary-warp"]').click().should('have.attr', 'aria-checked', 'false');
-    cy.get('#preview-rotary-drag [role=slider]').should('have.attr', 'aria-label', 'Artwork X offset');
+    cy.get('#preview-rotary-drag [role=slider]').should('have.attr', 'aria-label', 'Preview X offset');
     cy.get('#preview-rotary-drag [role=slider]').focus();
     cy.realPress('ArrowRight');
     cy.get('#preview-rotary-offset').should('have.value', '0.01');
@@ -229,6 +279,7 @@ describe('Rotary object preview', () => {
     cy.get('[data-testid="rotary-warp"]').should('have.attr', 'aria-checked', 'false');
     cy.get('[data-testid="rotary-cone"]').click();
     cy.inputValueCloseTo('#document-rotary-right', 40, 0.01);
+    cy.inputValueCloseTo('#document-rotary-cone-tilt', -12.3, 0.01);
     cy.get('[data-testid="rotary-warp"]').should('have.attr', 'aria-checked', 'true');
   });
 
@@ -255,7 +306,6 @@ describe('Rotary object preview', () => {
     preview(true);
     // Isolate the workpiece at the fixed scale used by the pixel checks below.
     cy.get('#preview-rotary-chuck').click().should('have.attr', 'aria-checked', 'false');
-    cy.get('button[aria-label="Top view"]').click();
 
     const column = (shift = 0) =>
       cy.get<HTMLCanvasElement>('canvas[aria-label="3D preview"]').then(
@@ -282,6 +332,16 @@ describe('Rotary object preview', () => {
             );
           }),
       );
+
+    column().then((initial) => {
+      cy.get('button[aria-label="Top view"]').click();
+      column().then((top) => expect(initial).to.deep.equal(top));
+      cy.get('#preview-rotary-rotation [role=slider]').focus().type('{end}');
+      column().then((full) => expect(full).to.deep.equal(initial));
+      cy.get('#preview-rotary-rotation').realClick();
+      column().then((back) => expect(back).to.not.deep.equal(initial));
+      cy.get('#preview-rotary-zero').click();
+    });
 
     cy.get('#preview-engraving-relief').should('have.attr', 'aria-checked', 'true');
     column().then((on) => {
@@ -348,6 +408,8 @@ describe('Rotary object preview', () => {
     cy.inputValueCloseTo('#preview-rotary-circumference', Math.PI * 60, 0.01);
     fill('diameter', 30);
     cy.get('#preview-rotary-drag,#preview-rotary-chuck').should('not.exist');
+    cy.get('#preview-rotary-rotation [role=slider]').focus().type('{rightarrow}');
+    cy.get('#preview-rotary-rotation [role=slider]').should('have.attr', 'aria-valuenow', '1');
     cy.get('#topbar-design').click();
     cy.get('button[aria-label="Document Settings"]:visible').first().click();
     cy.inputValueCloseTo('#document-rotary-diameter', 30, 0.01);

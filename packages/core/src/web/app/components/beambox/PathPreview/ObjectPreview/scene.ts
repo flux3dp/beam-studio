@@ -30,7 +30,7 @@ import {
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
-import { contactDiameter, type Projection } from '@core/app/svgedit/rotary/geometry';
+import { axialWidth, contactDiameter, type Projection } from '@core/app/svgedit/rotary/geometry';
 import { radians, reach } from '@core/app/svgedit/rotary/ring';
 
 import { chuckDirection, type ChuckStock, createChuck } from './chuck';
@@ -175,6 +175,7 @@ export function createScene(
   canvas: HTMLCanvasElement,
   { chuck, data, engraving, image, printing, ring, rotaryArt }: Model,
   onPick: (index: number) => void,
+  onRotation: (degrees: number) => void,
 ) {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true, canvas });
   const scene = new Scene();
@@ -341,6 +342,7 @@ export function createScene(
         if (lastTime) angle = (angle + (Math.min(now - lastTime, 100) * Math.PI) / 10000) % (2 * Math.PI);
 
         lastTime = now;
+        onRotation(Math.round((angle * 180) / Math.PI));
         orient();
         draw();
       }
@@ -353,9 +355,15 @@ export function createScene(
     const h = Math.max(1, canvas.clientHeight);
     const aspect = w / h;
     const fit = mounted
-      ? Math.max(extent.x / Math.max(aspect * 0.78, 0.01), extent.y / Math.max(0.44, Math.min(0.75, 1 - 223 / h))) / 2
+      ? Math.max(
+          extent.x / Math.max(aspect * Math.min(0.78, Math.max(0.48, 1 - 178 / w)), 0.01),
+          extent.y / Math.max(0.44, Math.min(0.75, 1 - 223 / h)),
+        ) / 2
       : standing
-        ? Math.max(height / aspect, tilt === undefined ? width + height * 0.42 : width * 0.77 + height * 0.67) * 0.78
+        ? Math.max(
+            height / aspect,
+            !ring || tilt === undefined ? width + height * 0.42 : width * 0.77 + height * 0.67,
+          ) * 0.78
         : ring
           ? Math.max((width + height * 0.55) / aspect, height + width * 0.25) * 0.8
           : Math.max((width + 0.32 * height) / aspect, height + 0.32 * width + mesh.scale.z * 0.5) * 0.69;
@@ -363,7 +371,7 @@ export function createScene(
     renderer.setSize(w, h, false);
 
     const shift = mounted ? fit * Math.min(0.15, 72 / h) : standing || ring ? fit * 0.1 : 0;
-    const horizontal = mounted ? -fit * aspect * 0.064 : 0;
+    const horizontal = mounted ? -fit * aspect * Math.max(0.064, Math.min(0.25, 106 / w)) : 0;
 
     Object.assign(camera, {
       bottom: -fit - shift,
@@ -407,29 +415,16 @@ export function createScene(
   };
   const reset = (top = false) => {
     camera.up.set(0, 1, 0);
-    angle = 0;
 
     if (rotaryArt) orient();
 
     if (standing) {
-      camera.position.set(0, top ? 0 : span * (tilt === undefined ? 1.1 : 2.5), span * 3);
+      camera.position.set(0, top ? 0 : span * (!ring || tilt === undefined ? 1.1 : 2.5), span * 3);
     } else if (!rotaryArt) {
       camera.position.set(top ? 0 : span * 0.55, top ? 0 : -span * 1.65, span * 3 + 50);
-    } else if (top) {
-      camera.position.set(0, span * 8, 0);
-    } else if (mounted && ring) {
-      // Look into the free opening without foreshortening the three pins.
-      const inside = tilt !== undefined;
-
-      camera.position.set(span * direction * (inside ? 1.5 : 2.5), span * (inside ? 5 : 3), span * 6);
-    } else if (mounted) {
-      camera.position.set(0, span * 6, span * 6);
-    } else if (tilt !== undefined) {
-      camera.position.set(span * direction * 0.9, span * 3, span * 1.7);
-    } else if (ring) {
-      camera.position.set(span * 1.6, span * 3, span * 0.7);
     } else {
-      camera.position.set(span * 0.55, span * 3 + 50, span * 1.65);
+      // Look down the laser axis. Keep the display pose and flat-stock camera independent.
+      camera.position.set(0, span * 8, 0);
     }
 
     camera.zoom = 1;
@@ -531,13 +526,17 @@ export function createScene(
       const show = Boolean(chuck && showChuck);
 
       if (standing !== upright || !Object.is(tilt, degrees) || mounted !== show) {
+        // Keep a user-orbited side view while the dial is adjusted so the slope can be inspected.
+        const nextDirection = chuckDirection(ring ? degrees : undefined);
+        const refit = standing !== upright || mounted !== show || direction !== nextDirection || tilt === undefined;
+
         tilt = degrees;
         standing = upright;
         rig.rotation.x = standing ? 0 : -Math.PI / 2;
         mounted = show;
 
         if (mounted && chuck && !fixture) {
-          fixture = createChuck(chuck, tilt !== undefined);
+          fixture = createChuck(chuck, Boolean(ring && tilt !== undefined));
           rig.add(fixture.root);
         }
 
@@ -545,7 +544,7 @@ export function createScene(
 
         const mountFloor = mounted ? fixture?.position(standing, tilt) : undefined;
 
-        direction = chuckDirection(tilt);
+        direction = nextDirection;
         rim.visible = mounted;
         rim.position.x = -direction;
 
@@ -575,9 +574,18 @@ export function createScene(
 
           surface.position.set(0, standing ? distance : 0, standing ? 0 : distance);
         }
-        reset();
+
+        if (refit) reset();
+        else orient();
       }
 
+      draw();
+    },
+    setRotation(degrees: number) {
+      if (!rotaryArt) return;
+
+      angle = radians(degrees);
+      orient();
       draw();
     },
     update(appearance: Appearance, selected: number, projection?: Projection) {
@@ -606,8 +614,13 @@ export function createScene(
         uniforms.radialSign.value = ringTilt === undefined ? -1 : 1;
         uniforms.offsetX.value = offsetX;
         uniforms.sphereRadius.value = autoWarp && projection.shape === 'sphere' ? diameter / 2 : 0;
+
+        const artWidth = axialWidth(projection, rotaryArt.width);
+
+        if (!Number.isFinite(artWidth)) uniforms.printBand.value.set(1, -1);
+
         uniforms.rotary.value.set(
-          rotaryArt.width,
+          Number.isFinite(artWidth) ? artWidth : rotaryArt.width,
           rotaryArt.height,
           Math.PI * (d + (gradient * length) / 2),
           Math.PI * gradient,

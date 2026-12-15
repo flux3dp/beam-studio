@@ -2,7 +2,6 @@ import React from 'react';
 
 import { Switch } from 'antd';
 
-import en from '@core/app/lang/en';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './ObjectPreview.module.scss';
@@ -20,7 +19,7 @@ interface Props {
 }
 
 export default function RotaryViewBar({ chuck, onChange, view }: Props) {
-  const { rotary_object: t = en.rotary_object! } = useI18n();
+  const { rotary_object: t } = useI18n();
 
   return (
     <div aria-label={t.view_controls} className={styles.viewBar} role="group">

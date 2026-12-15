@@ -13,6 +13,10 @@
 
   &.rotary {
     --preview-panel: clamp(236px, 23vw, 296px);
+
+    &:has([data-shape='ring'], [data-shape='cone']) {
+      --preview-panel: clamp(272px, 26vw, 340px);
+    }
   }
 }
 

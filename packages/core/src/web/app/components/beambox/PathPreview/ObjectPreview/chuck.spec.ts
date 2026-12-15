@@ -115,3 +115,33 @@ it.each<ChuckStock>([
     fixture.dispose();
   }
 });
+
+it.each([-30, -9.5, 9.5, 30])('keeps the chuck on the right and pads parallel at %s° cone tilt', (degrees) => {
+  const blank = { diameter: 80, length: 120, right: 40, shape: 'cone' as const };
+  const fixture = createChuck(blank, false);
+  const angle = (degrees * Math.PI) / 180;
+  const axis = new Vector3(Math.cos(angle), 0, Math.sin(angle));
+
+  try {
+    const floor = fixture.position(false, degrees);
+    const bed = fixture.root.getObjectByName('chuck-bed') as Mesh;
+
+    bed.geometry.computeBoundingBox();
+    for (const corner of [
+      bed.geometry.boundingBox!.min,
+      new Vector3(bed.geometry.boundingBox!.max.x, 0, bed.geometry.boundingBox!.min.z),
+    ]) {
+      expect(bed.localToWorld(corner.clone()).z).toBeCloseTo(floor, 5);
+    }
+    expect(floor).toBeLessThan(-60 * Math.sin(angle) - 40 * Math.cos(angle));
+    for (const pad of fixture.root.getObjectsByProperty('name', 'chuck-pad')) {
+      const a = pad.localToWorld(new Vector3(0, 0, 0));
+      const b = pad.localToWorld(new Vector3(1, 0, 0));
+
+      expect(a.x).toBeGreaterThan(0);
+      expect(b.sub(a).normalize().dot(axis)).toBeCloseTo(-1);
+    }
+  } finally {
+    fixture.dispose();
+  }
+});
