@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Initial implementation complete; full daemon build and hardware acceptance pending |
+| Status | Initial implementation complete; review round 1 fixed (2026-12-15); full daemon build and hardware acceptance pending |
 | Author | Codex, based on the 2026-11-24/27 BeamGo USB handoff |
 | Created | 2026-11-27 |
 | Target product | Beam Studio desktop, BeamGo HY-2328 V2.0.78 over USB |
@@ -70,7 +70,6 @@ BeamGo 的機器子功能表包含：
 
 | 欄位 | 範圍 | 精度 | 對應校正字 |
 |---|---|---|---|
-| 幅面大小 (mm) | 10–600 | 1 | 鏡頭參數 `03` |
 | XY 交換、X 反向、Y 反向 | 開 / 關 | — | 鏡頭參數 `03` |
 | 比例 X、Y | 0.1000–1.0000 | 0.0001 | 字 0、1 |
 | 枕狀變形 X、Y | 0.5000–1.5000 | 0.0001 | 字 2、3 |
@@ -78,6 +77,7 @@ BeamGo 的機器子功能表包含：
 | 梯狀變形 X、Y | 0.5000–1.5000 | 0.0001 | 字 6、7 |
 
 - 紅光比例、紅光偏移、鏡頭偏移（字 8–13）這次不提供編輯，寫回時必須原樣保留。
+- 幅面大小不提供編輯，校正頁不顯示該欄位：本版只支援 90 mm（2026-12-11，Open decision 5）。
 - 進入頁面時從機器讀取目前的值。按下儲存才寫入，寫入後讀回比對，不一致要顯示錯誤並提供「還原為寫入前的值」。
 - 儲存前在電腦端留一份寫入前的原始位元組，供還原使用。
 - 切換「XY 交換」時，比例、枕狀、平行、梯狀四組的 X、Y 值要一起對調（原廠 App 與 FLUX Go 都這樣做）。
@@ -94,13 +94,13 @@ BeamGo 的機器子功能表包含：
 
 - Swiftray 定期掃描序列埠，找到 `VID 0x303A` 的埠就嘗試探測。探測成功的裝置出現在 Beam Studio 的機器列表與「選擇裝置」視窗。
 - 顯示名稱沿用 FLUX Go 的規則：把名稱裡的 `HY-LASER` 換成 `BeamGo`，不分大小寫，其餘保留。例如 `HY-LASER-4831B7850C90` 顯示為 `BeamGo-4831B7850C90`。名稱取自硬體資訊的第五欄；該欄是空的就顯示 `BeamGo`。
-- 拔除 USB 後，裝置在列表更新週期內消失。
+- 拔除 USB 後，裝置在列表更新週期內消失，Electron 原生機器選單也一樣；另一台 Swiftray 裝置（Promark）仍接著時亦同。
 
 驗收條件：
 
 1. 插上 BeamGo 後 10 秒內出現在列表，名稱以 `BeamGo` 開頭，不出現 `HY-LASER` 字樣。
 2. 列表顯示 USB 圖示。
-3. 拔除後 20 秒內從列表消失。
+3. 拔除後 20 秒內從列表與原生機器選單消失；同時接著 Promark、只拔除 BeamGo 時亦同，Promark 的項目保留。
 4. 同時接著 Promark 時兩台都出現在列表（本版同時顯示，但一次只操作一台）。
 
 ### R4 送出工作與 Monitor（草稿第 4 點）
@@ -121,6 +121,10 @@ BeamGo 的機器子功能表包含：
 - **藍光機型的外框預覽是用雷射本身以低功率描繪，不是紅光指示器。** 要在介面上提示使用者配戴護目鏡，並提供功率設定。
 - 預覽功率是 1–100 的整數百分比，預設 15（與 FLUX Go 相同）。Beam Studio 在每次啟動預覽時用 `startFraming` 的 `framingPower` 欄位把目前的設定值傳給 Swiftray（第 6.1 節）。從 Monitor 啟動與從外框預覽視窗啟動都要帶這個值。
 - 預覽進行中調整功率時，先停止預覽、等機器回到閒置，再用新值重新啟動。
+- 外框預覽被安全門或傾斜中止後，錯誤視窗的「重試」只清除錯誤，機器維持閒置，不啟動任何工作；要再預覽由使用者重按外框。
+- 暫停中按「繼續」被機器拒絕（門未關、仍傾斜）時維持暫停，不算一次工作開始。
+- 路徑預覽以 G-code 解析，與 Promark 同一條路徑；不提供「從這裡開始」。
+- 已知限制，與 Promark 相同：Swiftray 每台裝置只保留最後一次上傳的工作，不分分頁。完成後的「重跑」不重新上傳，另一個分頁在這之間對同一台機器送過件的話，重跑的是那一份（Open decision 10）。
 
 驗收條件：
 
@@ -130,6 +134,9 @@ BeamGo 的機器子功能表包含：
 4. 外框預覽啟動後機器持續描繪，按停止後回到閒置。把預覽功率設成 5 % 與 30 % 各啟動一次，Swiftray 送出的預覽功率 record `12` 分別是 50 與 300。
 5. 超過 3,000 筆 record 的工作（例如大面積填充）能完整執行，進度條隨實際進度前進。
 6. 加工中拔除 USB，Beam Studio 顯示斷線，不會卡在「加工中」。
+7. 先完成一份工作，再以另一個圖形只做外框預覽，預覽中開門、關門後按「重試」：機器維持閒置，沒有任何出光。
+8. 加工中開門使工作暫停，門未關時按「繼續」：維持暫停並再次顯示門開警告；關門後按「繼續」接續完成。
+9. 路徑預覽畫出與畫布相同的路徑，側欄沒有「從這裡開始」。
 
 ### R5 停用相機預覽與旋轉軸（草稿第 5 點）
 
@@ -145,12 +152,15 @@ BeamGo 的機器子功能表包含：
 - 新圖層的預設是第一個材質（椴木合板）的填色參數：10 W 為功率 80 %、速度 300 mm/s、間距 0.1 mm。
 - 參數範圍：功率 1–100 %、速度 1–2000 mm/s（整數）、次數 1–100、填充間距 0.05–1 mm。
 - 頻率固定 10 kHz，不開放調整。脈寬與擺動不適用。
+- 從其他機型切換過來的圖層保留原本的頻率、脈寬與擺動值。匯出時一律以 BeamGo 的固定值送出，圖層上的值不改，切回原機型時仍在。
+- 漸層圖片不顯示 PWM 開關（振鏡工作沒有 PWM 雕刻）；帶有 PWM 設定的舊檔照一般漸層送出，不提示更新韌體。
+- 材質瀏覽器：49 筆預設由 `app/constants/material-catalog/mapping.ts::beamGoMaterialIds` 對應到材質目錄，有現成材質的併入，沒有的新增 BeamGo 專用材質。雕刻預設掛在整個材質，木板切割掛在合板 3 mm。
 - 第一階段依交接包 `docs/IMAGE-AND-FILL-RECORDS.md` 的建議，把填色與圖片轉為 `02` 跳轉／`01` 線段出光。圖片使用圖層速度；保留來源的打點時間資料，但不提供無作用的打點時間控制。
 - Beam Studio 的解析度選項是離散值：來源 DPI 對應最近的 127／254／508／1016 DPI，原始數字保留在 `app/constants/beamgo-presets.json::sourceDpi`。例如 318 DPI 對應 254 DPI，500 DPI 對應 508 DPI；這是目前整合的差異，不能宣稱圖片解析度與 FLUX Go 完全相同。
 - 20 W 竹板的來源填充間距 0.8 mm 原樣保留，材質實機驗收時應特別確認。
 - 10 W 與 20 W 的預設不同。FLUX Go 以硬體資訊第三欄是否含 `R1 Pro` 判定 20 W；目前的實機都回報 `HY-2328`，會被當成 10 W。本版提供機器設定中的 10／20 W 手動選項，依序號儲存，預設 10 W。
 
-驗收條件：新建 BeamGo 圖層的功率、速度、次數、填充間距與 `beamgo-defaults.json` 的 `newProjectDefaults.firstLayer10W` 一致；材質下拉選單的項目與數值與 `materialPresets` 一致。
+驗收條件：新建 BeamGo 圖層的功率、速度、次數、填充間距與 `beamgo-defaults.json` 的 `newProjectDefaults.firstLayer10W` 一致；材質下拉選單的項目與數值與 `materialPresets` 一致。在 beamo 工作區建立圖層後切到 BeamGo，不重設參數也能送件；切回 beamo 後該圖層的參數與切換前相同。
 
 ### R7 Swiftray 實作與共用介面（草稿第 7 點）
 
@@ -165,13 +175,13 @@ BeamGo 的機器子功能表包含：
 
 - 機器回報安全門開啟時，Beam Studio 跳出警告，文字沿用 Promark 既有的 `HARDWARE_ERROR_DOOR_OPENED`。
 - 機器傾斜時跳出對應的新警告。
-- 加工中發生時，本版停止工作，且不自動恢復，不可在錯誤未排除時繼續出光。
+- 加工中發生時，正式工作暫停，與 Promark 相同；錯誤排除後由使用者按「繼續」，不自動恢復，錯誤未排除時的繼續會被拒絕。外框預覽與尚未啟動（預載中）的工作沒有可接續的狀態，直接停止。（2026-12-11，Swiftray `68a77258`）
 
 驗收條件：
 
 1. 閒置時開門，按開始會被擋下並顯示警告。
-2. 加工中開門，10 秒內顯示警告，機器不再出光。
-3. 關門後警告可以關閉，能重新開始或繼續工作。
+2. 加工中開門，10 秒內顯示警告，機器暫停、不再出光。
+3. 關門後按「繼續」接續完成，或停止後重新開始。
 4. 安全門偵測關閉時（R2），開門不觸發警告。
 
 
@@ -199,6 +209,19 @@ Update this contract before each implementation step touches another shared modu
 - `interfaces/IDevice.d.ts` — discovery and DeviceMaster: optional Swiftray port is distinct from UUID; existing network-machine identity stays unchanged. `swiftray-client.forDevice` binds each control to its own port while sharing the WebSocket and pending response map.
 - `app/components/dialogs/PresetsManagementPanel/PresetsManagementPanel.tsx` — preset dialog: existing Promark/laser/printing editors remain unchanged; BeamGo gets its own supported fields.
 - `app/constants/resolutions.ts` — `getLayerDpmm`, SVG export and image resampling: existing models retain their resolution mapping; BeamGo's detailed option uses 40 px/mm (1016 DPI).
+- `helpers/api/discover.ts` — `apps/app/src/node/electron-main.ts::onDeviceUpdated` and the native machine menu: every Swiftray device that leaves the list gets one `alive: false`; a device still listed never does; FLUXGhost devices are untouched.
+- `app/svgedit/operations/changeWorkarea.ts` — `DocumentSettings`, `fit-device-workarea-alert.ts`, `importBvg.ts`, `RotarySettings.tsx`, `innerEngravingMode.ts`: add-on flags the new work area has no add-on for are turned off in the same undoable command; flags it supports are kept, and layer DPI and module handling stay as they were.
+- `app/actions/canvas/rotary-axis.ts` / `DocumentSettings/index.tsx` — canvas rotary line and document settings: the line follows the document store on any change (work area, undo); a work area with a rotary keeps the user's toggle.
+- `app/actions/beambox/export/GoButton/{exportTask,handleExportAlerts}.ts` — Go button: every other model keeps the Beambox firmware gates (usable version, old firmware, PWM); BeamGo skips them and is never sent to a firmware update.
+- `app/actions/beambox/export/normalizeBeamGoLayers.ts` (called from `export-funcs-swiftray.ts`) — Swiftray export of other galvo models: not called; for BeamGo the layer attributes are identical before and after the export.
+- `app/components/beambox/PathPreview/{PathPreview,SidePanel}.tsx` — path preview: Promark keeps the gcode path with its variable text, wobble and dotting; FLUXGhost models keep the fcode path and Start Here.
+- `app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/index.tsx` — image panel: Promark keeps the depth block, every non-galvo model keeps the PWM switch.
+- `app/components/dialogs/DeviceSelector.tsx` — device picker: FLUXGhost devices keep the USB icon by address; a Swiftray device shows the connection type it reports.
+- `app/router.tsx`, `helpers/checkFeature.ts` — setup router and model list: existing routes unchanged; BeamGo is offered on desktop only.
+- `helpers/layer/check-cut-layer-fill.ts` — preset switch and export fill warning: legacy and Material Browser cut presets still warn; BeamGo's cut preset does too.
+- `app/constants/material-catalog/mapping.ts`, `helpers/api/material-catalog/utils.ts` — Material Browser: every existing material, mapping and preset name is unchanged; the BeamGo presets resolve only for `fbg1_10` / `fbg1_20`.
+- `app/components/monitor/MonitorTask.module.scss`, `dialogs/FramingModal/index.module.scss` — Monitor and framing dialog of other models: layout unchanged; the added rules only match BeamGo's own classes (`.beamgo`, `.framing-power`, `.beamgo-framing`).
+- `apps/app/src/node/backend-manager.ts`, `apps/app/src/node/helpers/swiftrayProcess.ts` — desktop start-up: without `BEAM_STUDIO_EXTERNAL_SWIFTRAY=1` the bundled Swiftray is spawned and stale ones killed as before.
 - Backend shared-file caller contract is in the companion PRD. Other frontend shared-file changes must extend this list with their verified callers before implementation.
 
 ## Design
@@ -265,7 +288,7 @@ Retain `promarkModels` for Promark-specific features and introduce a separate ga
 
 Swiftray 目前沒有主動推送，按鈕與錯誤都靠輪詢。這次維持輪詢即可滿足需求：安全門與傾斜放在 `getStatus` 的 `error`，由 Monitor 每 1.5 秒的輪詢取得。
 
-R8 的閒置防護由啟動前的新鮮狀態讀取與拒絕回覆處理；加工中由控制器持續輪詢／接收事件後停止，Monitor 顯示錯誤。本版不新增 Monitor 關閉時的全域推送警告。
+R8 的閒置防護由啟動前的新鮮狀態讀取與拒絕回覆處理；加工中由控制器持續輪詢／接收事件後暫停（外框預覽與預載中則停止），Monitor 顯示錯誤。本版不新增 Monitor 關閉時的全域推送警告。
 
 
 ## Performance and packaging
@@ -284,12 +307,13 @@ USB is 921600 8N1, DTR/RTS false. One pending command per device; upload in bloc
 1. ~~M100 handling~~ — 2026-11-27: user approved accepting it as a successful no-op in the BeamGo controller.
 2. ~~Framing API~~ — 2026-11-27 handoff: `framingPower` integer 1–100, default 15, invalid values rejected; Promark ignores it.
 3. Implementation assumption: model `fbg1`, one operated device at a time, both devices visible in discovery; hardware IDs/types do not select laser behavior.
-4. Door/tilt during work: provisionally stop, never automatically resume; confirm firmware behavior in hardware acceptance. Unknown safety state blocks emission.
+4. ~~Door/tilt during work~~ — 2026-12-11: a running job pauses, like Promark, and resumes on the user's request once the error clears (Swiftray `68a77258`); framing and a job still preloading stop. Unknown safety state still blocks emission. Firmware behavior remains a hardware acceptance item.
 5. Field mismatch: block jobs/framing until calibration reports 90 mm; no automatic lens/calibration writes.
 6. Wattage: explicit 10/20 W choice stored per device, default 10 W; mirror compensation default off.
 7. Preview upper limit 100% follows the revised handoff provisionally; product may lower it consistently in frontend/backend.
 8. Filling/image geometry, dimensions/direction, disconnect behavior and safety-switch effects remain hardware acceptance items.
 9. Initial image encoding follows the handoff's line-scan recommendation; dot/bitset modes are deferred. Source DPI is retained and mapped to the closest existing Beam Studio resolution option.
+10. ~~Job ownership across tabs~~ — 2026-12-15: not handled here. Swiftray keeps one uploaded job per device whatever connection sent it, as it does for Promark; binding a start to its upload would change the protocol and both paths.
 
 ## Risks & follow-ups
 
@@ -314,3 +338,7 @@ Pause is host-maintained because firmware reports state 1 for both running and p
 - FLUXGhost hardware-free WebSocket smoke test: 17 passed, `ALL PASS`; no FLUXGhost source changes were made for this feature.
 - Swiftray BeamGo library/controller/manager and shared generator compiled with isolated Qt 6.7.2. Protocol/compiler fixtures and controller simulation passed. Full daemon and physical-device acceptance remain pending.
 - Test-computer instructions: paired Swiftray `tests/beamgo/README.md`. Images initially use line scanning; source DPI mapping is described under R6. No real laser was operated during this implementation.
+
+## Review round 1 (2026-12-15)
+
+Fixed after the cross-agent review of `f0770bc8b`: Retry after an aborted framing run (R4), a refused resume (R4), path preview (R4), layers from another machine and the PWM switch (R6), removal from the native machine menu (R3). The branch was rebased on the Material Browser and the BeamGo presets were mapped into its catalog (R6). Each has a Jest spec; none was exercised on hardware.
