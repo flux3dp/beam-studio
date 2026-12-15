@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import i18n from '@core/helpers/i18n';
 
 import QRCodeGenerator from './QRCodeGenerator';
+import { readQrMatrixSize } from './qrMatrixSize';
 
 const mockOpen = jest.fn();
 
@@ -116,5 +117,79 @@ describe('test QRCodeGenerator', () => {
     fireEvent.click(baseElement.querySelector('.label .anticon'));
     expect(mockOpen).toHaveBeenCalledTimes(1);
     expect(mockOpen).toHaveBeenCalledWith(i18n.lang.qr_code_generator.error_tolerance_link);
+  });
+});
+
+describe('QR module estimate', () => {
+  const props = {
+    isInvert: false,
+    maxSideLength: 210,
+    setIsInvert: jest.fn(),
+    setText: jest.fn(),
+    sideLength: 30,
+    text: 'https://flux3dp.com',
+  };
+
+  it('reads the real matrix at each error level and uses the import side in document units', () => {
+    const { rerender } = render(<QRCodeGenerator {...props} />);
+
+    expect(screen.getByRole('radiogroup', { name: 'Error Tolerance' })).toHaveAccessibleDescription(
+      /Module size ≈ 1\.20 mm · 25 × 25/,
+    );
+    expect(screen.getByRole('status')).toHaveTextContent('Test scan at the final size.');
+    fireEvent.click(screen.getByText('7%'));
+    expect(screen.getByRole('status')).toHaveTextContent('1.20 mm · 25 × 25');
+    rerender(<QRCodeGenerator {...props} sideLength={60} />);
+    expect(screen.getByRole('status')).toHaveTextContent('2.40 mm · 25 × 25');
+    rerender(<QRCodeGenerator {...props} isInch sideLength={25.4} />);
+    expect(screen.getByRole('status')).toHaveTextContent('0.0400 in · 25 × 25');
+    rerender(<QRCodeGenerator {...props} isInvert />);
+    fireEvent.click(screen.getByText('25%'));
+    expect(screen.getByRole('status')).toHaveTextContent('1.20 mm · 25 × 25');
+    fireEvent.click(screen.getByText('30%'));
+    expect(screen.getByRole('status')).toHaveTextContent('1.03 mm · 29 × 29');
+    rerender(<QRCodeGenerator {...props} errorLevel="L" text={'測試·😀'.repeat(18)} />);
+    expect(screen.getByRole('status')).toHaveTextContent('0.57 mm · 53 × 53');
+    // This matrix has a fully light row between its finder patterns and content.
+    rerender(<QRCodeGenerator {...props} text="1" />);
+    expect(screen.getByRole('status')).toHaveTextContent('1.43 mm · 21 × 21');
+  });
+
+  it('clears stale estimates for variable content, empty input and invalid lengths', () => {
+    const { rerender } = render(<QRCodeGenerator {...props} />);
+
+    for (const change of [
+      { isVariable: true },
+      { text: '' },
+      { sideLength: null },
+      { sideLength: Number.NaN },
+      { sideLength: 4 },
+      { sideLength: 211 },
+      { isSideLengthValid: false },
+    ]) {
+      expect(screen.getByRole('status')).toHaveTextContent('1.20 mm · 25 × 25');
+      rerender(<QRCodeGenerator {...props} {...change} />);
+      expect(screen.queryByRole('status')).not.toBeInTheDocument();
+      rerender(<QRCodeGenerator {...props} />);
+    }
+  });
+
+  it('omits the estimate when the SVG format changes or its bounds include a margin', () => {
+    const { container } = render(<QRCodeGenerator {...props} />);
+    const svg = container.querySelector('svg')!;
+
+    expect(readQrMatrixSize(svg, false)).toBe(25);
+    svg.setAttribute('viewBox', '0 0 29 29');
+    svg.children[0].setAttribute('d', 'M0,0 h29v29H0z');
+    expect(readQrMatrixSize(svg, false)).toBeNull();
+    svg.setAttribute('viewBox', '0 0 25 25');
+    svg.children[0].setAttribute('d', 'M0,0 h25v25H0z');
+    svg.children[1].setAttribute('transform', 'scale(0.9)');
+    expect(readQrMatrixSize(svg, false)).toBeNull();
+    svg.children[1].removeAttribute('transform');
+    svg.children[1].setAttribute('d', 'M0 0h25v25H0z');
+    expect(readQrMatrixSize(svg, false)).toBeNull();
+    svg.children[1].remove();
+    expect(readQrMatrixSize(svg, false)).toBeNull();
   });
 });

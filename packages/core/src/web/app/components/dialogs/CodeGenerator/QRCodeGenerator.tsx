@@ -1,4 +1,4 @@
-import React, { useId, useState } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { InfoCircleOutlined } from '@ant-design/icons';
 import { Flex, Input, Segmented, Switch } from 'antd';
@@ -13,8 +13,9 @@ import browser from '@core/implementations/browser';
 import styles from './QRCodeGenerator.module.scss';
 import QRCodePreview from './QRCodePreview';
 import type { QRcodeRef } from './QRCodePreview';
+import { readQrMatrixSize } from './qrMatrixSize';
 import type { ErrorLevel } from './sizeUtils';
-import { DEFAULT_ERROR_LEVEL, formatLength, MIN_QR_SIDE_LENGTH, parseLength } from './sizeUtils';
+import { DEFAULT_ERROR_LEVEL, formatLength, isLengthInRange, MIN_QR_SIDE_LENGTH, parseLength } from './sizeUtils';
 
 interface Props {
   /** error correction level; kept by the caller when given */
@@ -23,6 +24,7 @@ interface Props {
   isInvert: boolean;
   /** whether the side length (`sideLength`) is a number inside its range */
   isSideLengthValid?: boolean;
+  isVariable?: boolean;
   /** longest side length in mm, the shorter side of the work area */
   maxSideLength?: number;
   onErrorLevelChange?: (errorLevel: ErrorLevel) => void;
@@ -49,6 +51,7 @@ const QRCodeGenerator = ({
   isInch = false,
   isInvert,
   isSideLengthValid = true,
+  isVariable = false,
   maxSideLength = Number.MAX_SAFE_INTEGER,
   onErrorLevelChange,
   onSideLengthChange,
@@ -68,11 +71,30 @@ const QRCodeGenerator = ({
   const sideLengthId = useId();
   const unit = isInch ? 'in' : 'mm';
   const showSideLengthError = isSideLengthTouched && !isSideLengthValid;
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [moduleCount, setModuleCount] = useState<null | number>(null);
+  const moduleSizeId = `${sideLengthId}-module-size`;
+  const canMeasure =
+    !isVariable &&
+    !!text.trim() &&
+    isSideLengthValid &&
+    isLengthInRange(sideLength, MIN_QR_SIDE_LENGTH, maxSideLength, isInch);
+
+  useLayoutEffect(() => {
+    const svg = canMeasure ? previewRef.current?.querySelector<SVGSVGElement>('svg[role="img"]') : null;
+
+    setModuleCount(readQrMatrixSize(svg, isInvert));
+  }, [canMeasure, errorLevel, isInvert, text]);
+
+  const moduleSize =
+    canMeasure && moduleCount && sideLength !== null
+      ? (sideLength / moduleCount / (isInch ? 25.4 : 1)).toFixed(isInch ? 4 : 2)
+      : null;
 
   return (
     <GeneratorWorkspace
       preview={
-        <div className={styles.preview}>
+        <div className={styles.preview} ref={previewRef}>
           <PreviewHeading />
           <QRCodePreview errorLevel={errorLevel} isInvert={isInvert} ref={ref} value={text} />
         </div>
@@ -138,7 +160,24 @@ const QRCodeGenerator = ({
           {t.error_tolerance}
           <InfoCircleOutlined onClick={() => browser.open(t.error_tolerance_link)} />
         </div>
-        <Segmented<ErrorLevel> block onChange={setErrorLevel} options={errorOptions} value={errorLevel} />
+        <Segmented<ErrorLevel>
+          aria-describedby={moduleSize ? moduleSizeId : undefined}
+          aria-label={t.error_tolerance}
+          block
+          onChange={setErrorLevel}
+          options={errorOptions}
+          value={errorLevel}
+        />
+        {moduleSize && (
+          <output className={styles['module-size']} id={moduleSizeId}>
+            {t.module_size}{' '}
+            <bdi dir="ltr">
+              ≈ {moduleSize} {unit} · {moduleCount} × {moduleCount}
+            </bdi>
+            <br />
+            {t.test_scan}
+          </output>
+        )}
       </div>
       <Flex align="center" className={styles.toggle} justify="space-between">
         <span className={styles.label}>{t.invert}</span>
