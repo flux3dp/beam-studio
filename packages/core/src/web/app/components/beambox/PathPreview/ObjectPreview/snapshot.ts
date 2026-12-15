@@ -14,6 +14,7 @@ import type { Matrix, Outline } from './types';
 
 const dpmm = 10;
 const textureLimit = 2048;
+const ringLimit = 4096;
 const reliefLimit = 1536;
 const svgNS = 'http://www.w3.org/2000/svg';
 const serializer = new XMLSerializer();
@@ -88,7 +89,8 @@ function textureElement(
   return serializer.serializeToString(copy);
 }
 
-export async function snapshot(signal: AbortSignal, rotary = false) {
+export async function snapshot(signal: AbortSignal, mode: 'flat' | 'ring' | 'rotary' = 'flat') {
+  const rotary = mode !== 'flat';
   const root = document.querySelector<SVGSVGElement>('#svgcontent');
   const inverse = root?.getCTM()?.inverse();
 
@@ -249,11 +251,17 @@ export async function snapshot(signal: AbortSignal, rotary = false) {
   const padding = rotary ? 2 : 0;
   const tw = w + padding * 2;
   const th = h + padding * 2;
+  // A band several millimetres wide can fill the viewport. Rasterize the ink and
+  // height field on the same grid so the polished edge follows the actual glyph.
+  // Cap the long side and the worker pixel count independently for wrapped art.
+  const ringScale = Math.min(128 / dpmm, ringLimit / Math.max(tw, th), Math.sqrt(reliefLimit ** 2 / (tw * th)));
   const makeTexture = (items: Array<Blob | string>, mask = false) => {
-    // Eight samples per mm at normal sizes. The height field describes a soft bevel, not the color detail.
-    const scale = Math.min(mask ? 0.8 : 4, (mask ? reliefLimit : textureLimit) / Math.max(tw, th));
+    // On larger stock a lower-resolution height field gives a soft bevel.
+    const scale =
+      mode === 'ring' ? ringScale : Math.min(mask ? 0.8 : 4, (mask ? reliefLimit : textureLimit) / Math.max(tw, th));
+    const pixels = (size: number) => Math.min(ringLimit, Math.ceil(size * scale));
     const markup = [
-      `<svg xmlns="${svgNS}" viewBox="${left - padding} ${top - padding} ${tw} ${th}" width="${Math.ceil(tw * scale)}" height="${Math.ceil(th * scale)}" preserveAspectRatio="none"><defs>`,
+      `<svg xmlns="${svgNS}" viewBox="${left - padding} ${top - padding} ${tw} ${th}" width="${pixels(tw)}" height="${pixels(th)}" preserveAspectRatio="none"><defs>`,
       ...defs.values(),
       ...guideDefs,
       '</defs>',

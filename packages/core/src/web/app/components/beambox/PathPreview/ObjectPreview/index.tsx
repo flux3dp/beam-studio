@@ -118,7 +118,7 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
   const url = useCameraPreviewStore((state) => (state.isClean || state.isDrawing ? '' : state.backgroundUrl));
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<null | ReturnType<typeof createScene>>(null);
-  const [original, setOriginal] = useState<Model>();
+  const [original, setOriginal] = useState<Model & { ringDetail: boolean }>();
   const [capture, setCapture] = useState<Model & { url: string }>();
   const [percent, setPercent] = useState<number>();
   const [appearance, setAppearance] = useState<Appearance>(
@@ -168,6 +168,7 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
     useDocumentStore.getState().update({ ...patch, 'rotary-object': next.object });
     currentFileManager.setHasUnsavedChanges(true);
   };
+  const ringDetail = rotary && chuck && settings.object.shape === 'ring';
   const art = original?.rotaryArt ? (artwork.current ?? undefined) : undefined;
   const projection = useMemo(() => art && projectStock(input, chuck, art.width), [art, chuck, input]);
   const { coneTilt, diameter, innerDiameter, length, right, ringTilt, shape } = projection ?? {};
@@ -222,13 +223,15 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
   const available = Boolean(url) && canUseCamera();
 
   useEffect(() => {
-    if (original || failed) return;
+    // Keep the current preview visible while switching raster density. Changes
+    // within a profile (including inner/outer and live tilt) reuse both maps.
+    if (original?.ringDetail === ringDetail || failed) return;
 
     const controller = new AbortController();
     const { signal } = controller;
 
     const build = async () => {
-      const input = await snapshot(signal, rotary);
+      const input = await snapshot(signal, ringDetail ? 'ring' : rotary ? 'rotary' : 'flat');
 
       signal.throwIfAborted();
 
@@ -242,10 +245,11 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
         engraving: Boolean(input.engraving),
         image,
         printing: input.printing,
+        ringDetail,
         rotaryArt: rotary ? input.textureBox : undefined,
       });
 
-      if (!appearances.has(canvasId)) {
+      if (!original && !appearances.has(canvasId)) {
         setAppearance((previous) => ({
           ...previous,
           material: input.material,
@@ -264,7 +268,7 @@ export default function ObjectPreview({ appearances, canvasId, parts, rotary }: 
     });
 
     return () => controller.abort();
-  }, [appearances, canvasId, failed, original, rotary]);
+  }, [appearances, canvasId, failed, original, ringDetail, rotary]);
 
   useEffect(() => {
     if (!camera || !original || !artwork.current || photographed) return;

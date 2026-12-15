@@ -190,11 +190,13 @@ export function createScene(
 
   geometry.setAttribute('piecePaint', paint);
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+
+  // Keep the two ring maps on the same trilinear footprint at grazing angles.
+  if (!ring) texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+
   texture.needsUpdate = true;
   geometry.setAttribute('position', new BufferAttribute(data.positions, 3));
   geometry.setAttribute('normal', new BufferAttribute(data.normals, 3));
@@ -228,6 +230,7 @@ export function createScene(
     radialSign: { value: -1 },
     reliefMap: { value: reliefMap },
     reliefStrength: { value: 0 },
+    ringPixel: { value: 0 },
     rotary: { value: new Vector4() },
     rotaryBasis: { value: new Matrix3() },
     sphereRadius: { value: 0 },
@@ -253,7 +256,7 @@ export function createScene(
 
     shader.fragmentShader =
       (rotaryArt
-        ? 'uniform vec4 rotary; uniform vec2 printBand; uniform float offsetX, sphereRadius, radialSign; uniform mat3 rotaryBasis;\n'
+        ? 'uniform vec4 rotary; uniform vec2 printBand; uniform float offsetX, sphereRadius, radialSign, ringPixel; uniform mat3 rotaryBasis;\n'
         : '') +
       'varying vec4 vPaint; varying float faceNormal, stockZ; varying vec2 stockXY; uniform float colors, wood, lightInk, acrylic, hasMask, flatCoverage, overlayInk; uniform vec3 edge; uniform sampler2D reliefMap;\n' +
       shader.fragmentShader
@@ -347,6 +350,8 @@ export function createScene(
         draw();
       }
 
+      if (ring) uniforms.ringPixel.value = (camera.top - camera.bottom) / (camera.zoom * canvas.height);
+
       renderer.render(scene, camera);
     });
   };
@@ -368,7 +373,19 @@ export function createScene(
           ? Math.max((width + height * 0.55) / aspect, height + width * 0.25) * 0.8
           : Math.max((width + 0.32 * height) / aspect, height + 0.32 * width + mesh.scale.z * 0.5) * 0.69;
 
-    renderer.setSize(w, h, false);
+    // MSAA smooths triangle edges, not the highlights within an inscription.
+    // Supersample small ring views without increasing the cost of a large display.
+    const extra = ring ? Math.sqrt(2400000 / (w * h)) : 0;
+
+    const ratio = Math.min(2, Math.max(window.devicePixelRatio, extra));
+
+    if (
+      canvas.width !== Math.floor(w * ratio) ||
+      canvas.height !== Math.floor(h * ratio) ||
+      renderer.getPixelRatio() !== ratio
+    ) {
+      renderer.setDrawingBufferSize(w, h, ratio);
+    }
 
     const shift = mounted ? fit * Math.min(0.15, 72 / h) : standing || ring ? fit * 0.1 : 0;
     const horizontal = mounted ? -fit * aspect * Math.max(0.064, Math.min(0.25, 106 / w)) : 0;

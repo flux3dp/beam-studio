@@ -323,10 +323,44 @@ it('discards a snapshot cancelled during a shared font download', async () => {
 it('keeps rotary outlines on the texture and in the relief mask without cutting a solid', async () => {
   makeStroke();
 
-  const result = await snapshot(new AbortController().signal, true);
+  const result = await snapshot(new AbortController().signal, 'rotary');
 
   expect(result.outlines).toEqual([]);
   expect(previewGlyphs).not.toHaveBeenCalled();
   expect(await markup(result.engraving!)).toContain('<text');
   expect(result.textureBox.width).toBeGreaterThan(result.artwork.width);
+});
+
+it.each([
+  [42, 496],
+  [24, 152],
+  [1000, 1000],
+  [8, 99000],
+])('uses a bounded shared raster grid for %d × %d ring artwork without resizing the design', async (width, height) => {
+  const label = makeStroke();
+
+  Object.assign(label, { getBBox: () => ({ height, width, x: 0, y: 0 }) });
+
+  const signal = new AbortController().signal;
+  const ring = await snapshot(signal, 'ring');
+  const ordinary = await snapshot(signal, 'rotary');
+  const size = async (blob: Blob) => {
+    const svg = new DOMParser().parseFromString(await markup(blob), 'image/svg+xml').documentElement;
+
+    return [Number(svg.getAttribute('width')), Number(svg.getAttribute('height'))];
+  };
+  const [w, h] = await size(ring.texture);
+
+  expect(ring.textureBox).toEqual(ordinary.textureBox);
+  expect(ring.artwork).toEqual(ordinary.artwork);
+  expect(await size(ring.engraving!)).toEqual([w, h]);
+  expect(Math.max(w, h)).toBeLessThanOrEqual(4096);
+  expect(Math.min(w, h)).toBeGreaterThan(0);
+  expect(w * h).toBeLessThanOrEqual(2400000);
+
+  if (width === 42) {
+    expect([w, h]).toEqual([377, 4096]);
+    expect(await size(ordinary.texture)).toEqual([184, 2000]);
+    expect(await size(ordinary.engraving!)).toEqual([37, 400]);
+  }
 });

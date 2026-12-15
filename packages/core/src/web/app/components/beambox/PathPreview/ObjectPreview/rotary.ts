@@ -85,6 +85,21 @@ export const rotarySampling = `
   // transparent borders, especially on small, highly magnified rings.
   vec2 uvDx = dFdx(artUV), uvDy = dFdy(artUV);
   vec2 periodD = vec2(dFdx(period), dFdy(period));
+  float bevelScale = 1.0;
+  float reliefFilter = 1.0;
+  if (ringPixel > 0.0) {
+    // Thin triangles at the edge of a tilted bore can give a single fragment
+    // a huge derivative, pulling ink from a coarse mip into an empty area.
+    // On a constant-radius band the orthographic pixel footprint is known.
+    float footprint = ringPixel / max(0.15, abs(vNormal.z));
+    uvDx = vec2(footprint / rotary.x, 0.0);
+    uvDy = vec2(0.0, footprint / rotary.y);
+    periodD = vec2(0.0);
+    // Smooth the bevel over 0.04 mm even when zoomed into a small inscription.
+    const float bevelMm = 0.04;
+    reliefFilter = max(1.0, bevelMm / footprint);
+    bevelScale = clamp(bevelMm * float(textureSize(map, 0).y) / rotary.y, 1.0, 5.0);
+  }
   vec4 mark = vec4(0.0);
   // Empty turns have no depth. The relief texture encodes zero slope at byte 128,
   // not at zero (which would tilt the entire transparent rectangle).
@@ -105,9 +120,15 @@ export const rotarySampling = `
       if (inkSample.a * (1.0 - dot(inkSample.rgb, vec3(0.299, 0.587, 0.114))) >=
           mark.a * (1.0 - dot(mark.rgb, vec3(0.299, 0.587, 0.114)))) mark = inkSample;
       if (hasMask > 0.5) {
-        vec4 local = textureGrad(reliefMap, st, dx, dy);
+        vec4 local = textureGrad(reliefMap, st, dx * reliefFilter, dy * reliefFilter);
         if (local.a > groove.a) groove = local;
       }
+    }
+    if (ringPixel > 0.0) {
+      // Restore the filtered slope, fading to neutral at a fractional edge.
+      vec3 neutral = vec3(128.0 / 255.0, 128.0 / 255.0, 0.0);
+      float weight = smoothstep(0.0, 0.5, groove.a) * bevelScale;
+      groove.rgb = clamp(neutral + (groove.rgb - neutral) * weight, 0.0, 1.0);
     }
     inside = max(mark.a, groove.a) > 0.0 ? 1.0 : 0.0;
   }
