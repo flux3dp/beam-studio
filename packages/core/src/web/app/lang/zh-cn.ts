@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: '每格尺寸',
     placeholder: '输入网址或文字',
     side_length: '边长',
+    test_scan: '请按成品尺寸试扫。',
     title: '二维码生成器',
   },
   recipe_generator: {

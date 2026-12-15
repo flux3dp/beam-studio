@@ -4513,6 +4513,7 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     module_size: 'Mida del mòdul',
     placeholder: 'Introdueix un URL o text',
     side_length: 'Longitud del costat',
+    test_scan: 'Prova la lectura a la mida final.',
     title: 'Generador de codi QR',
   },
   recipe_generator: {

@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: 'Modulegrootte',
     placeholder: 'Voer een URL of tekst in',
     side_length: 'Zijdelengte',
+    test_scan: 'Test het scannen op het uiteindelijke formaat.',
     title: 'QR-codegenerator',
   },
   recipe_generator: {

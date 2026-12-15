@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: 'ขนาดต่อช่อง',
     placeholder: 'ป้อน URL หรือข้อความ',
     side_length: 'ความยาวด้าน',
+    test_scan: 'ลองสแกนที่ขนาดชิ้นงานจริง',
     title: 'ตัวสร้างคิวอาร์โค้ด',
   },
   recipe_generator: {

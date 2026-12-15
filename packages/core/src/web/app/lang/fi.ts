@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: 'Moduulin koko',
     placeholder: 'Kirjoita URL-osoite tai teksti',
     side_length: 'Sivun pituus',
+    test_scan: 'Testaa skannaus lopullisessa koossa.',
     title: 'QR-koodigeneraattori',
   },
   recipe_generator: {

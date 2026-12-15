@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: 'Μέγεθος μονάδας',
     placeholder: 'Εισαγάγετε URL ή κείμενο',
     side_length: 'Μήκος πλευράς',
+    test_scan: 'Δοκιμάστε τη σάρωση στο τελικό μέγεθος.',
     title: 'Δημιουργός κωδικού QR',
   },
   recipe_generator: {

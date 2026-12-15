@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: 'Ukuran modul',
     placeholder: 'Masukkan URL atau teks',
     side_length: 'Panjang sisi',
+    test_scan: 'Uji pemindaian pada ukuran akhir.',
     title: 'Pembuat Kode QR',
   },
   recipe_generator: {

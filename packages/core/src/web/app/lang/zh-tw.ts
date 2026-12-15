@@ -4566,6 +4566,7 @@ const lang: ILang = {
     module_size: '每格尺寸',
     placeholder: '輸入網址或文字',
     side_length: '邊長',
+    test_scan: '請按成品尺寸試掃。',
     title: 'QR Code 產生器',
   },
   recipe_generator: {

@@ -4239,6 +4239,7 @@ export interface ILang {
     module_size: string;
     placeholder: string;
     side_length: string;
+    test_scan: string;
     title: string;
   };
   recipe_generator: {

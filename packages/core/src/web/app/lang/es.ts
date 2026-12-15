@@ -4512,6 +4512,7 @@ const lang: ILang = {
     module_size: 'Tamaño del módulo',
     placeholder: 'Introduzca una URL o texto',
     side_length: 'Longitud del lado',
+    test_scan: 'Prueba a escanearlo al tamaño final.',
     title: 'Generador de código QR',
   },
   recipe_generator: {

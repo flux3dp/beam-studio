@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: '셀 크기',
     placeholder: 'URL 또는 텍스트 입력',
     side_length: '변 길이',
+    test_scan: '최종 크기로 스캔을 테스트하세요.',
     title: 'QR 코드 생성기',
   },
   recipe_generator: {

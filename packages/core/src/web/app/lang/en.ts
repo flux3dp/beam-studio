@@ -4566,6 +4566,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     module_size: 'Module size',
     placeholder: 'Enter a URL or text',
     side_length: 'Side length',
+    test_scan: 'Test scan at the final size.',
     title: 'QR Code Generator',
   },
   recipe_generator: {

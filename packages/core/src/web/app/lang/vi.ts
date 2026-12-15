@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: 'Kích thước mỗi ô',
     placeholder: 'Nhập URL hoặc văn bản',
     side_length: 'Độ dài cạnh',
+    test_scan: 'Hãy thử quét ở kích thước thành phẩm.',
     title: 'Tạo mã QR',
   },
   recipe_generator: {

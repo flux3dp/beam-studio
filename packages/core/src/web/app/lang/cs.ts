@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: 'Velikost modulu',
     placeholder: 'Zadejte URL nebo text',
     side_length: 'Délka strany',
+    test_scan: 'Ověřte načtení kódu ve výsledné velikosti.',
     title: 'Generátor QR kódu',
   },
   recipe_generator: {

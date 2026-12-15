@@ -4513,6 +4513,7 @@ const lang: ILang = {
     module_size: 'セルのサイズ',
     placeholder: 'URLまたはテキストを入力',
     side_length: '辺の長さ',
+    test_scan: '仕上がりサイズで読み取りを確認してください。',
     title: 'QRコードジェネレーター',
   },
   recipe_generator: {
