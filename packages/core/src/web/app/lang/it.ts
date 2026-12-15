@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Scollegare tutte le istanze di "%2$s" (%1$d)? Diventeranno gruppi semplici e non seguiranno più il simbolo.',
     use_canvas_layer: 'Usa il livello della tela',
     use_symbol_layer: 'Usa i parametri del simbolo',
+    vt_offset_definition: 'Scostamento (definizione)',
+    vt_offset_instance: 'Scostamento (istanza)',
     web_backup_reminder: 'I dati del browser possono essere cancellati. Esporta regolarmente la libreria come backup.',
   },
   tab_panel: {

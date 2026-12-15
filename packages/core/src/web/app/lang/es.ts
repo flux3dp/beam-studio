@@ -3205,6 +3205,8 @@ const lang: ILang = {
     unlink_all_confirm: '¿Desvincular las %d instancia(s) de "%s"? Pasarán a ser grupos normales y dejarán de seguir al símbolo.',
     use_canvas_layer: 'Usar capa del lienzo',
     use_symbol_layer: 'Usar parámetros del símbolo',
+    vt_offset_definition: 'Desplazamiento (definición)',
+    vt_offset_instance: 'Desplazamiento (instancia)',
     web_backup_reminder: 'Los datos del navegador pueden borrarse. Exporte su biblioteca periódicamente como copia de seguridad.',
   },
   tab_panel: {

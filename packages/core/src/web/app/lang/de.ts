@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Verknüpfung aller %d Instanz(en) von „%s“ aufheben? Sie werden zu normalen Gruppen und folgen dem Symbol nicht mehr.',
     use_canvas_layer: 'Ebene der Leinwand verwenden',
     use_symbol_layer: 'Symbolparameter verwenden',
+    vt_offset_definition: 'Versatz (Definition)',
+    vt_offset_instance: 'Versatz (Instanz)',
     web_backup_reminder: 'Browserdaten können gelöscht werden. Exportieren Sie Ihre Bibliothek regelmäßig als Sicherung.',
   },
   tab_panel: {

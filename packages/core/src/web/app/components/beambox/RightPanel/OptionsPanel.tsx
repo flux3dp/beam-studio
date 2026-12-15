@@ -7,7 +7,9 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStlStore } from '@core/app/stores/stlStore';
 import { PHOTO_TO_3D_ATTR, POINT_CLOUD_ATTR } from '@core/app/svgedit/stl/constants';
 import { is3dProjection, isPhotoPlaneProjection, isStlProjection } from '@core/app/svgedit/stl/getters';
-import { getSelectedInstanceParts } from '@core/app/svgedit/symbolDef/getters';
+import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
+import { getSelectedInstanceParts, getSymbolDef } from '@core/app/svgedit/symbolDef/getters';
+import { hasOffsetVariableText } from '@core/app/svgedit/symbolDef/vtOffset';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { isAllSingleLineFont, isSingleLineFont } from '@core/helpers/fonts/singleLineFont';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
@@ -22,6 +24,7 @@ import InFillBlock from './OptionsBlocks/InFillBlock';
 import MultiColorOptions from './OptionsBlocks/MultiColorOptions';
 import PolygonOptions from './OptionsBlocks/PolygonOptions';
 import RectOptions from './OptionsBlocks/RectOptions';
+import SymbolVtOffsetBlock from './OptionsBlocks/SymbolVtOffsetBlock';
 import TextOptions from './OptionsBlocks/TextOptions';
 import ThreeDOptions from './OptionsBlocks/ThreeDOptions';
 import useThreeDSourceOptions from './OptionsBlocks/useThreeDSourceOptions';
@@ -135,7 +138,21 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
       .with('g', () => {
         // the content of an instance is edited through its definition (docs/prd/symbol.md §5.5); the
         // parts of a multi-layer instance come as a temporary group
-        if (getSelectedInstanceParts(matchedElem)) return [];
+        const instanceParts = getSelectedInstanceParts(matchedElem);
+
+        if (instanceParts) {
+          const def = getSymbolDef(instanceParts[0].getAttribute(SymbolAttr.ref));
+
+          // what the instance has of its own: its variable text offset (§5.8)
+          return !isMobile && supportVariableBlock && def && hasOffsetVariableText(def)
+            ? [
+                <SymbolVtOffsetBlock
+                  key={`symbol-vt-${instanceParts[0].getAttribute(SymbolAttr.instance)}`}
+                  parts={instanceParts}
+                />,
+              ]
+            : [];
+        }
 
         if (matchedElem.getAttribute('data-textpath-g')) {
           const textElem = matchedElem.querySelector('text');
@@ -172,7 +189,7 @@ function OptionsPanel({ elem }: Props): React.JSX.Element {
       .otherwise(() => [colorOrInfill()]);
 
     return matchedOptions;
-  }, [elem, showColorPanel, showVariableBlock, isMobile, threeDSourceOptions, stlObjectKind]);
+  }, [elem, showColorPanel, showVariableBlock, supportVariableBlock, isMobile, threeDSourceOptions, stlObjectKind]);
 
   return isMobile ? (
     <div className={styles.container}>

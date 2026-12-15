@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'De koppeling van alle %d instantie(s) van "%s" verbreken? Ze worden gewone groepen en volgen het symbool niet meer.',
     use_canvas_layer: 'Laag van canvas gebruiken',
     use_symbol_layer: 'Symboolparameters gebruiken',
+    vt_offset_definition: 'Verschuiving (definitie)',
+    vt_offset_instance: 'Verschuiving (instantie)',
     web_backup_reminder: 'Browsergegevens kunnen worden gewist. Exporteer uw bibliotheek regelmatig als back-up.',
   },
   tab_panel: {

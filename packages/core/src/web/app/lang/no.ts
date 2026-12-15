@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Fjerne koblingen for alle %d forekomst(er) av "%s"? De blir vanlige grupper og følger ikke lenger symbolet.',
     use_canvas_layer: 'Bruk laget på lerretet',
     use_symbol_layer: 'Bruk symbolparametere',
+    vt_offset_definition: 'Forskyvning (definisjon)',
+    vt_offset_instance: 'Forskyvning (forekomst)',
     web_backup_reminder: 'Nettleserdata kan bli slettet. Eksporter biblioteket ditt regelmessig som sikkerhetskopi.',
   },
   tab_panel: {

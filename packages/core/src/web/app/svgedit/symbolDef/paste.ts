@@ -26,7 +26,8 @@ export const createPasteSymbolContext = (): PasteSymbolContext => ({ instanceIds
  *   definition first (clipboard symbol packages), so this is left for definitions deleted since;
  * - in the symbol edit mode and on the inner engraving canvas every instance is a plain group.
  *
- * @returns the layer the copy must be pasted on when it is an instance part: its definition layer
+ * @returns the layer the copy must be pasted on when it is an instance part or holds one: the
+ * definition layer of the instance
  */
 export const preparePastedSymbols = (copy: Element, context: PasteSymbolContext): null | string => {
   const groups = [...(isSymbolInstance(copy) ? [copy] : []), ...Array.from(copy.querySelectorAll(instanceSelector))];
@@ -51,7 +52,10 @@ export const preparePastedSymbols = (copy: Element, context: PasteSymbolContext)
     group.setAttribute(SymbolAttr.instance, newId);
     fillInstanceGroup(group as SVGGElement, defLayerGroup);
 
-    if (group === copy) targetLayerName = defLayerGroup.getAttribute(SymbolAttr.defLayer);
+    // the copy goes where its instance belongs, also when the instance is inside it (a group of an
+    // instance and other elements): on another layer the instance would leave the group at the
+    // next rebuild. The instances of one group were on one layer, so the first one tells.
+    targetLayerName ??= defLayerGroup.getAttribute(SymbolAttr.defLayer);
   });
 
   return targetLayerName;

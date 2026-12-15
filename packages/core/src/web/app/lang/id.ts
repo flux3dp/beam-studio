@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Putuskan tautan semua %d instans "%s"? Instans akan menjadi grup biasa dan tidak lagi mengikuti simbol.',
     use_canvas_layer: 'Gunakan Lapisan Kanvas',
     use_symbol_layer: 'Gunakan Parameter Simbol',
+    vt_offset_definition: 'Offset (definisi)',
+    vt_offset_instance: 'Offset (instans)',
     web_backup_reminder: 'Data browser dapat terhapus. Ekspor pustaka Anda secara berkala sebagai cadangan.',
   },
   tab_panel: {

@@ -96,12 +96,26 @@ describe('preparePastedSymbols', () => {
     expect(copy.querySelector('text')!.getAttribute('data-vt-offset')).toBe('4');
   });
 
-  test('rebuilds nested instances without moving the copy to their layer', () => {
-    const copy = parse('<g><g data-symbol-instance="old" data-symbol-ref="def-a" /></g>');
+  test('rebuilds nested instances and sends the group they are in to their layer', () => {
+    const copy = parse('<g><rect /><g data-symbol-instance="old" data-symbol-ref="def-a" /></g>');
 
-    expect(preparePastedSymbols(copy, createPasteSymbolContext())).toBeNull();
+    expect(preparePastedSymbols(copy, createPasteSymbolContext())).toBe('Engrave');
+    copy.firstElementChild!.remove();
     expect(copy.firstElementChild!.getAttribute('data-symbol-instance')).toBe('new-1');
     expect(copy.firstElementChild!.children).toHaveLength(2);
+  });
+
+  test('a group holding an instance of a symbol on several layers goes back to the layer it was copied from', () => {
+    const copy = parse('<g data-origin-layer="Engrave"><g data-symbol-instance="old" data-symbol-ref="def-b" /></g>');
+
+    expect(preparePastedSymbols(copy, createPasteSymbolContext())).toBe('Engrave');
+    expect(copy.querySelector('rect')!.getAttribute('width')).toBe('2');
+  });
+
+  test('a group whose instances all became plain groups is pasted like any element', () => {
+    const copy = parse('<g><g data-symbol-instance="old" data-symbol-ref="gone" /></g>');
+
+    expect(preparePastedSymbols(copy, createPasteSymbolContext())).toBeNull();
   });
 
   test('gives the parts of one copied instance one new id, filled from the layer they were copied from', () => {

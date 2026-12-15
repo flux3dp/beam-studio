@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Desvincular todas as %d instância(s) de "%s"? Elas se tornarão grupos comuns e não seguirão mais o símbolo.',
     use_canvas_layer: 'Usar camada da tela',
     use_symbol_layer: 'Usar parâmetros do símbolo',
+    vt_offset_definition: 'Deslocamento (definição)',
+    vt_offset_instance: 'Deslocamento (instância)',
     web_backup_reminder: 'Os dados do navegador podem ser apagados. Exporte sua biblioteca regularmente como backup.',
   },
   tab_panel: {

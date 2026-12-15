@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Katkaistaanko linkki kaikista symbolin "%2$s" esiintymistä (%1$d)? Niistä tulee tavallisia ryhmiä, eivätkä ne enää seuraa symbolia.',
     use_canvas_layer: 'Käytä kankaan tasoa',
     use_symbol_layer: 'Käytä symbolin parametreja',
+    vt_offset_definition: 'Siirtymä (määritys)',
+    vt_offset_instance: 'Siirtymä (esiintymä)',
     web_backup_reminder: 'Selaimen tiedot voidaan tyhjentää. Vie kirjastosi säännöllisesti varmuuskopioksi.',
   },
   tab_panel: {

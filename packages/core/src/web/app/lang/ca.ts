@@ -3206,6 +3206,8 @@ Màquines > ‘Nom Promark’ > Configuració de Promark`,
     unlink_all_confirm: 'Voleu desvincular les %d instància/es de "%s"? Esdevindran grups normals i ja no seguiran el símbol.',
     use_canvas_layer: 'Fer servir la capa del llenç',
     use_symbol_layer: 'Fer servir els paràmetres del símbol',
+    vt_offset_definition: 'Desplaçament (definició)',
+    vt_offset_instance: 'Desplaçament (instància)',
     web_backup_reminder: 'Les dades del navegador es poden esborrar. Exporteu la biblioteca periòdicament com a còpia de seguretat.',
   },
   tab_panel: {

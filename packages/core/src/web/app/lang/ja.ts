@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: '「%2$s」のインスタンス %1$d 個すべてのリンクを解除しますか？通常のグループになり、シンボルに追従しなくなります。',
     use_canvas_layer: 'キャンバスのレイヤを使用',
     use_symbol_layer: 'シンボルのパラメーターを使用',
+    vt_offset_definition: 'オフセット（定義）',
+    vt_offset_instance: 'オフセット（インスタンス）',
     web_backup_reminder: 'ブラウザのデータは消去されることがあります。バックアップとして定期的にライブラリをエクスポートしてください。',
   },
   tab_panel: {

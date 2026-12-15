@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Zrušit propojení všech instancí symbolu „%2$s“ (%1$d)? Stanou se z nich běžné skupiny a přestanou sledovat symbol.',
     use_canvas_layer: 'Použít vrstvu z plátna',
     use_symbol_layer: 'Použít parametry symbolu',
+    vt_offset_definition: 'Posun (definice)',
+    vt_offset_instance: 'Posun (instance)',
     web_backup_reminder: 'Data prohlížeče mohou být vymazána. Pravidelně exportujte knihovnu jako zálohu.',
   },
   tab_panel: {

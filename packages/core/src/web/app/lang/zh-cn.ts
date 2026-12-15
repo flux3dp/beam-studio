@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: '要取消“%2$s”全部 %1$d 个实例的链接吗？实例会变成普通群组，不再跟随元件更新。',
     use_canvas_layer: '使用画布图层',
     use_symbol_layer: '使用元件参数',
+    vt_offset_definition: '偏移（定义）',
+    vt_offset_instance: '偏移（实例）',
     web_backup_reminder: '浏览器数据可能被清除，请定期导出常用库备份。',
   },
   tab_panel: {

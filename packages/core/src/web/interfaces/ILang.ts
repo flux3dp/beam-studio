@@ -3091,6 +3091,8 @@ export interface ILang {
     unlink_all_confirm: string;
     use_canvas_layer: string;
     use_symbol_layer: string;
+    vt_offset_definition: string;
+    vt_offset_instance: string;
     web_backup_reminder: string;
   };
   tab_panel: {

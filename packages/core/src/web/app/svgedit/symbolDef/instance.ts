@@ -17,6 +17,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { SymbolAttr } from './constants';
 import { getDefLayerGroups } from './getters';
 import updateCopyColor from './updateCopyColor';
+import { getInstanceVtOffset } from './vtOffset';
 
 let svgCanvas: ISVGCanvas;
 
@@ -73,8 +74,6 @@ export const getDefLayerGroup = (def: Element, layerName: null | string | undefi
 
   return groups.find((group) => group.getAttribute(SymbolAttr.defLayer) === layerName) ?? null;
 };
-
-export const getInstanceVtOffset = (group: Element): number => Number(group.getAttribute(SymbolAttr.vtOffset)) || 0;
 
 /**
  * Replaces the children of an instance group with fresh copies of the definition content, without

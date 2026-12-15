@@ -197,6 +197,7 @@
 - 對實例按 Ctrl/Cmd+D，再進入編輯 Symbol → 新增一個圓 → 套用。結果：兩個實例都多了圓。
 - 對實例做 3×2 陣列，得到同一個 symbol 的六個實例。若定義含可變文字，每份的實例 offset 增加 `i + j*column`，和目前的陣列規則一致；實例包在一般群組裡一起陣列時也一樣（`clipboard/helpers/shiftVtOffsets.ts`）。
 - 同一分頁複製貼上實例 → 實例一律放在定義記錄的圖層，不管目前選的是哪個圖層（不同於一般物件的貼上規則，2.3 節）。
+  - 包著實例的一般群組也一樣：整個群組貼回實例所屬的定義圖層（複製時所在的圖層；該圖層已不在定義中時取定義的第一個圖層），不跟目前圖層。否則實例會在下次重建時離開群組、回到定義的圖層。
 - 複製實例 → 編輯並套用 → 貼上 → 貼上的實例使用**最新的**定義內容。目標檔案中已有同 id 的定義時，一律以目標檔案的定義重建，不使用剪貼簿裡的內容。
 - 在分頁 A 複製實例，貼到分頁 B（另一個檔案）：比照從常用庫插入（S9）處理。剪貼簿帶有每個用到的定義的 symbol 檔，內含定義與它用到的圖層參數（6.2 節）。
   - B 已有同 id 的定義：直接使用 B 的定義，不詢問。
@@ -269,7 +270,8 @@
 - 合併圖層 → 定義中的圖層名稱改寫為合併目標。一個定義在兩個被合併的圖層都有內容時，兩個圖層群組依定義中的順序串接成一個，並重建它的實例，維持每個實例每個圖層只有一個部件（5.1 節）。
 - 把實例移到其他圖層（圖層選單、物件面板圖層選擇、右鍵選單）→ 依 5.11 節 C 決定：
   - 維持在原圖層：實例不移動，其他被選取的一般物件照常移動。
-  - 改寫定義：定義所有圖層群組改成目標圖層並串接成一個，所有實例重建在目標圖層上（跨圖層實例因此變成單一圖層）。移動後選取包含重建後的實例。
+  - 移動元件（按鈕文字；原稱「改寫定義」）：定義所有圖層群組改成目標圖層並串接成一個，所有實例重建在目標圖層上（跨圖層實例因此變成單一圖層）。移動後選取包含重建後的實例。
+  - 選取的是包著實例的一般群組（例如「實例＋矩形」群組）時同樣詢問：維持在原圖層 → 整個群組留在原圖層，其他選取物件照常移動；移動元件 → 先移動群組，再改寫定義，群組裡的實例在群組內原地重建。群組裡的實例本來就屬於目標圖層時不詢問。
   - 定義只有一個圖層、且就是目標圖層的實例不會觸發詢問。
 
 **S8–S11 常用庫**
@@ -330,9 +332,10 @@
 | 雙擊（`interaction/mouse/index.ts:1464`） | 畫布 `dblclick` | 文字、文字路徑群組與路徑編輯的雙擊行為不變；只新增實例分支 |
 | `selectedElementStore.ts` 的 `nodeType`、`canUngroup`、`canUngroupOrDisassemble` | ObjectPanel、ActionsPanel、OptionsPanel、DimensionPanel、`Workarea.tsx` 右鍵選單、`beambox-global-interaction.ts` 選單狀態 | 既有 node type 推導方式與啟用條件不變；`canUngroup` 不改；`canUngroupOrDisassemble` 只新增 `symbol_instance`；另新增 `symbol_instance` 與 `canConvertToSymbol`（編輯模式與內雕文件中為 false）。暫時群組原本一律是 `multi_select`（`docs/prd/cross-layer-group.md` 的不可改變行為）；只有剛好是一個實例的全部部件時改為 `symbol_instance`（`getSelectedInstanceParts`），`canGroup` 對它為 false |
 | `ActionsPanel.tsx` | RightPanel | 除了在 Conversions 新增「轉換為 Symbol」，各類型既有的段落與按鈕不變；暫時群組只在剛好是一個實例的全部部件時改顯示實例的動作 |
-| `OptionsPanel.tsx`、`DimensionPanel/` | ObjectPanel | 既有類型不變 |
+| `OptionsPanel.tsx`、`DimensionPanel/` | ObjectPanel | 既有類型不變；實例只在定義含可變文字時多顯示「偏移（實例）」 |
+| `OptionsBlocks/VariableTextBlock.tsx` | `OptionsPanel.tsx`、`TextOptions` | 未進入編輯模式時標籤與行為不變；編輯模式中只把「偏移」的標籤換成「偏移（定義）」 |
 | `clipboard/class/Clipboard.ts`、`NativeClipboard.ts`、`interfaces/Clipboard.ts`（`ClipboardData.symbols`、`ClipboardCore.getSymbolPackages`） | 複製、剪下、貼上 | 非實例元素的 `data-origin-layer` 規則與剪貼簿內容不變；只有含實例時，`NativeClipboard` 另外附帶用到的定義的 symbol 檔。序列化失敗時只記錄錯誤，複製照常。`MemoryClipboard` 不變（`getSymbolPackages` 回傳空物件） |
-| `clipboard/actions/paste.ts`、`clipboard/helpers/paste.ts`（`pasteRef`、`handlePastedRef`） | 貼上、`helpers/layer/layer-helper.ts`（`cloneLayer`）、`pass-through/sliceWorkarea.ts` | 非實例元素的目標圖層規則不變（2.3 節）；`<use>` 的 symbol 仍在每次貼上時深拷貝；只有實例走新路徑。含跨分頁實例時，貼上前會等待 5.11 節 A、B 的詢問；不含實例時不出現任何詢問，貼上結果不變 |
+| `clipboard/actions/paste.ts`、`clipboard/helpers/paste.ts`（`pasteRef`、`handlePastedRef`） | 貼上、`helpers/layer/layer-helper.ts`（`cloneLayer`）、`pass-through/sliceWorkarea.ts` | 不含實例的元素（群組裡也沒有實例）目標圖層規則不變（2.3 節）；`<use>` 的 symbol 仍在每次貼上時深拷貝；只有實例走新路徑。含跨分頁實例時，貼上前會等待 5.11 節 A、B 的詢問；不含實例時不出現任何詢問，貼上結果不變 |
 | `clipboard/actions/array.ts`（offset 的計算移到 `clipboard/helpers/shiftVtOffsets.ts`） | `clipboard/actions/index.ts` → 陣列對話框 | 非實例元素的可變文字 offset 仍增加 `i + j*column`（元素本身帶 offset 時只加本身，否則加所有後代）；實例的每個部件都加上同樣的實例 offset，包在群組裡的實例也是 |
 | `deleteLayers`（`helpers/layer/deleteLayer.ts`） | `LayerPanel/LayerContextMenu.tsx`、`LayerPanel/LayerList.tsx` | 刪除沒被 symbol 使用的圖層時，不出現新對話框，行為照舊。函式改為 async（要等確認對話框），兩個呼叫端都不使用回傳值；編輯模式中不執行 |
 | `removeDefaultLayerIfEmpty`（`helpers/layer/deleteLayer.ts`） | `operations/import/importSvgString.ts`、`importDxf.ts`、`importSvg/utils/handleBitmapImport.ts` | 沒有 symbol 用到預設圖層、且不在編輯模式時，空的預設圖層照舊移除 |
@@ -348,7 +351,7 @@
 | `svg-editor.ts`（關閉前的未儲存判斷、拖放／開啟 `.beam`／`.bvg`） | 視窗關閉、檔案拖放與開啟 | 未進入編輯模式時不變；編輯模式中視為有未儲存變更，且不開啟會取代畫布的文件檔 |
 | `SvgEditor.tsx` | 編輯器頁面 | 既有的抽屜與版面不變；新增 Symbols 抽屜（行動版與內雕不顯示），以及網頁版以網址帶常用庫 id 進入編輯 |
 | `menuActions.ts`、`helpers/menubar/menuItemStatus.ts`、`apps/app/src/node/menu-manager.ts` | 選單動作與啟用狀態 | 既有項目不變；新增 `IMPORT_SYMBOLS`、`EXPORT_SYMBOLS`、`SYMBOLS_IN_FILE` 三個項目 |
-| `moveSelectedToLayer`（`helpers/layer/moveToLayer.ts`，由 `moveToOtherLayer` 呼叫） | `SelLayerBlock.tsx`、`ConfigPanel.tsx`、`Workarea.tsx` | 選取中沒有實例時，不出現新對話框，行為照舊 |
+| `moveSelectedToLayer`（`helpers/layer/moveToLayer.ts`，由 `moveToOtherLayer` 呼叫） | `SelLayerBlock.tsx`、`ConfigPanel.tsx`、`Workarea.tsx` | 選取中沒有實例、群組裡也沒有實例時，不出現新對話框，行為照舊 |
 | `layerManager.setCurrentLayerName`（`layerManager.ts:159`） | `svgcanvas.renameCurrentLayer` ← `LayerPanel.tsx:133` | 沒有 symbol 的圖層，改名結果與復原不變 |
 | `UndoManager`（`app/svgedit/history/undoManager.ts`） | 所有歷史指令 | 未進入編輯模式時，堆疊行為不變；只新增暫存與還原堆疊的方法 |
 | `helpers/shortcuts.ts`、`menubar/AbstractMenu.ts` | 所有快捷鍵與選單 | 未進入編輯模式時，所有快捷鍵與選單照舊；編輯模式只套用允許清單 |
@@ -517,6 +520,9 @@
 - 定義中的元素保有自己的 `data-vt-offset`。重建時加上實例的 `data-symbol-vt-offset`，所以每個複本的 offset 等於定義 offset 加實例 offset。
 - 對實例做陣列時，增加的是實例 offset（`clipboard/helpers/shiftVtOffsets.ts`），而不是複本的 offset。跨圖層實例的每個部件都加上同樣的 offset，包括目前沒有可變文字的部件（之後編輯可能加入）。
   - 包在一般群組裡的實例一樣要加：複本上的 offset 在下次重建（任何一次套用）時會由實例 offset 重寫，只改複本的話，陣列出來的各份會在重建後變回同一個值。
+- 介面上有兩個 offset：
+  - 編輯模式中，可變文字的「偏移」欄位標示為「偏移（定義）」（`VariableTextBlock.tsx`）：這是定義的值，所有實例共用。
+  - 選取實例時，物件面板顯示「偏移（實例）」（`OptionsBlocks/SymbolVtOffsetBlock.tsx`），只在支援可變文字的機型、且定義含編號或 CSV 可變文字時出現。修改時實例每個部件的 `data-symbol-vt-offset` 與部件內文字的 `data-vt-offset` 一起加上差值（`symbolDef/vtOffset.ts`），可復原，不重建實例。
 - 複製貼上時保持不變，和目前規則一致。
 - 可變文字仍只支援 Promark。
 
@@ -554,7 +560,7 @@
 |---|---|---|---|
 | A | 從常用庫插入、跨分頁貼上時，畫布已有同名圖層 | 使用畫布圖層／使用 symbol 的參數（建立加後綴的新圖層） | 偏好設定 |
 | B | 從常用庫插入、跨分頁貼上時，檔案已有同名但不同 id 的 symbol | 取代／兩者都保留 | 偏好設定 |
-| C | 把實例移到其他圖層 | 維持在原圖層／改寫定義並同步所有實例 | 偏好設定 |
+| C | 把實例移到其他圖層 | 維持在原圖層／移動元件（改寫定義並同步所有實例）；包著實例的群組也適用 | 偏好設定 |
 | D | 對含有實例的畫布切片（S14） | 確認（實例將解除連結）／取消 | 偏好設定候選（「不再提示」） |
 | E | 對實例解散群組（等於解除連結） | 目前不詢問；可考慮加上提醒 | 偏好設定候選（「不再提示」） |
 | F | 編輯模式中有修改，卻以套用以外的方式離開 | 套用／捨棄／繼續編輯 | 總是詢問 |
@@ -739,8 +745,8 @@ V2（已實作，2026-12-14，`symbol-p5`）：
 21. ~~圖示與畫布標記~~：抽屜按鈕與實例動作的圖示已自繪定案，不另外經過設計（2026-12-15，1.2 節）。抽屜佔位縮圖與基準點十字仍是暫代。
 22. 已有實例的 2D 文件切換成內雕時，實例怎麼處理：目前沒有特別處理，需要驗證後決定（解除連結，或保留讓切回 2D 後仍可用）。
 23. 部件在同圖層 `<g>` 中、定義又新增圖層時的已知限制（4.1 節 S3）：是否值得處理（例如重建時把新部件也包進對應的群組），待使用回饋。
-24. 包在一般群組裡的實例被帶到定義以外的圖層（把「實例＋一般物件」的群組貼到其他圖層，或用「移到圖層」移動該群組）：不會詢問 5.11 節 C，實例暫時留在新圖層；下次重建時，部件會回到定義的圖層最上層並離開群組。待決定：貼上時讓含實例的群組回到原圖層、移動時把群組內的實例納入 5.11 節 C，或在當下解除連結。
-25. 可變文字 offset 的介面：編輯模式中顯示的是定義的 offset，各實例另有自己的實例 offset（5.8 節），目前沒有欄位可以看或改實例 offset。待決定是否在編輯模式標示「偏移（定義）」，並在實例的物件面板加上「偏移（實例）」。
+24. ~~包在一般群組裡的實例被帶到定義以外的圖層~~：貼上時整個群組回到實例所屬的圖層；移到圖層時群組內的實例納入 5.11 節 C（S2、S7，2026-12-15）。
+25. ~~可變文字 offset 的介面~~：編輯模式標示「偏移（定義）」，實例的物件面板加上「偏移（實例）」（5.8 節，2026-12-15）。
 
 ## 10. 風險與後續
 

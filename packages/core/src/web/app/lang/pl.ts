@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Odłączyć wszystkie wystąpienia symbolu „%2$s” (%1$d)? Staną się zwykłymi grupami i nie będą już podążać za symbolem.',
     use_canvas_layer: 'Użyj warstwy z płótna',
     use_symbol_layer: 'Użyj parametrów symbolu',
+    vt_offset_definition: 'Przesunięcie (definicja)',
+    vt_offset_instance: 'Przesunięcie (wystąpienie)',
     web_backup_reminder: 'Dane przeglądarki mogą zostać wyczyszczone. Regularnie eksportuj bibliotekę jako kopię zapasową.',
   },
   tab_panel: {

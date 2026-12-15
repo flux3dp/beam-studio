@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Nyahpaut kesemua %d tika "%s"? Tika akan menjadi kumpulan biasa dan tidak lagi mengikut simbol.',
     use_canvas_layer: 'Guna Lapisan Kanvas',
     use_symbol_layer: 'Guna Parameter Simbol',
+    vt_offset_definition: 'Offset (definisi)',
+    vt_offset_instance: 'Offset (tika)',
     web_backup_reminder: 'Data pelayar boleh dikosongkan. Eksport pustaka anda secara berkala sebagai sandaran.',
   },
   tab_panel: {

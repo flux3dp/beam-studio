@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Rompre le lien des %d occurrence(s) de « %s » ? Elles deviendront de simples groupes et ne suivront plus le symbole.',
     use_canvas_layer: 'Utiliser le calque du canevas',
     use_symbol_layer: 'Utiliser les paramètres du symbole',
+    vt_offset_definition: 'Décalage (définition)',
+    vt_offset_instance: 'Décalage (occurrence)',
     web_backup_reminder: 'Les données du navigateur peuvent être effacées. Exportez régulièrement votre bibliothèque pour la sauvegarder.',
   },
   tab_panel: {

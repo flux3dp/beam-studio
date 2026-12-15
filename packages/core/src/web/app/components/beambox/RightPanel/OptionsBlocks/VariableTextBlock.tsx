@@ -8,6 +8,7 @@ import { showVariableTextSettings } from '@core/app/components/dialogs/VariableT
 import { objectPanelInputTheme, selectTheme } from '@core/app/constants/antd-config';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
+import { useIsSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import Select from '@core/app/widgets/AntdSelect';
 import UnitInput from '@core/app/widgets/UnitInput';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
@@ -42,7 +43,10 @@ const defaultTextConfigs: VariableTextConfig = {
 };
 
 const VariableTextBlock = ({ elems, id, withDivider = false }: Props) => {
-  const t = useI18n().beambox.right_panel.object_panel.option_panel;
+  const lang = useI18n();
+  const t = lang.beambox.right_panel.object_panel.option_panel;
+  // while a symbol is edited this is the offset of the definition; each instance adds its own (docs/prd/symbol.md §5.8)
+  const isSymbolEditing = useIsSymbolEditing();
   const [isToggleOn, setIsToggleOn] = React.useState(false);
   const [config, setConfig] = React.useState(defaultTextConfigs);
   const workarea = useWorkarea();
@@ -159,7 +163,7 @@ const VariableTextBlock = ({ elems, id, withDivider = false }: Props) => {
             </div>
             {(config.type.hasMultiValue || config.type.value !== VariableTextType.TIME) && (
               <div className={styles['option-block']}>
-                <div className={styles.label}>{t.offset}</div>
+                <div className={styles.label}>{isSymbolEditing ? lang.symbol.vt_offset_definition : t.offset}</div>
                 <UnitInput
                   className={styles.input}
                   controls={false}

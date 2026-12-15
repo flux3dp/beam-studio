@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Hủy liên kết toàn bộ %d bản sao của "%s"? Chúng sẽ trở thành nhóm thông thường và không còn theo biểu tượng nữa.',
     use_canvas_layer: 'Dùng lớp trên canvas',
     use_symbol_layer: 'Dùng thông số biểu tượng',
+    vt_offset_definition: 'Độ lệch (định nghĩa)',
+    vt_offset_instance: 'Độ lệch (bản sao)',
     web_backup_reminder: 'Dữ liệu trình duyệt có thể bị xóa. Hãy xuất thư viện thường xuyên để sao lưu.',
   },
   tab_panel: {

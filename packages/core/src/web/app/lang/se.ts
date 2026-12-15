@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: 'Bryta länken för alla %d instans(er) av "%s"? De blir vanliga grupper och följer inte längre symbolen.',
     use_canvas_layer: 'Använd arbetsytans lager',
     use_symbol_layer: 'Använd symbolens parametrar',
+    vt_offset_definition: 'Förskjutning (definition)',
+    vt_offset_instance: 'Förskjutning (instans)',
     web_backup_reminder: 'Webbläsardata kan rensas. Exportera ditt bibliotek regelbundet som säkerhetskopia.',
   },
   tab_panel: {

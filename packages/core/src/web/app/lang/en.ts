@@ -3207,6 +3207,8 @@ Machines > ‘Promark Name’ > Promark Settings`,
     unlink_all_confirm: 'Unlink all %d instance(s) of "%s"? They become plain groups and no longer follow the symbol.',
     use_canvas_layer: 'Use Canvas Layer',
     use_symbol_layer: 'Use Symbol Parameters',
+    vt_offset_definition: 'Offset (Definition)',
+    vt_offset_instance: 'Offset (Instance)',
     web_backup_reminder: 'Browser data can be cleared. Export your library regularly as a backup.',
   },
   tab_panel: {

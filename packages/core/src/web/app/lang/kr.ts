@@ -3206,6 +3206,8 @@ const lang: ILang = {
     unlink_all_confirm: '"%2$s"의 인스턴스 %1$d개를 모두 연결 해제하시겠습니까? 일반 그룹이 되며 더 이상 심볼을 따르지 않습니다.',
     use_canvas_layer: '캔버스 레이어 사용',
     use_symbol_layer: '심볼 매개변수 사용',
+    vt_offset_definition: '오프셋(정의)',
+    vt_offset_instance: '오프셋(인스턴스)',
     web_backup_reminder: '브라우저 데이터는 삭제될 수 있습니다. 백업을 위해 라이브러리를 정기적으로 내보내세요.',
   },
   tab_panel: {
