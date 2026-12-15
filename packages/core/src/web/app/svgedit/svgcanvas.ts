@@ -52,6 +52,7 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getAttributes } from '@core/helpers/element/attribute';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
+import { getImagesWithSource } from '@core/helpers/image/getImagesWithSource';
 import { initLayerConfig } from '@core/helpers/layer/layer-config-helper';
 import * as LayerHelper from '@core/helpers/layer/layer-helper';
 import logMemory from '@core/helpers/log-memory';
@@ -1657,7 +1658,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // Returns:
   // String or Binary containing image ids and image sources
   this.getImageSource = async () => {
-    const images = $('#svgcontent').find('image').toArray();
+    // the canvas and the symbol definitions, which are outside it
+    const images = getImagesWithSource();
     const ret = {};
 
     for (let i = 0; i < images.length; i++) {

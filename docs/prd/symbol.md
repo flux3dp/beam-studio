@@ -256,6 +256,7 @@
 
 **S6 解除連結**
 - 解除連結後，實例變成一般 `<g>`，外觀完全不變。之後套用不再更新它，定義仍保留。復原一次可恢復連結。
+  - 邊界：內容含旋轉過的群組、實例又經過非等比縮放時，復原後位置與形狀同樣回到解除前（子物件的 transform 一併記錄）。
 
 **S7 圖層操作**
 - 刪除 symbol 用到的圖層 → 確認對話框列出受影響的 symbol。例如：「刪除『Engrave』會從 2 個 symbol（7 個實例）中移除該圖層的內容；其中『Logo』將完全清空並移除（3 個實例）。」
@@ -312,6 +313,7 @@
 
 **S13 重新開啟**
 - 存成 `.beam`、關閉、重新開啟 → 實例仍以整體被選取，編輯後套用仍會更新。雲端存檔與開啟也一樣。
+  - 含圖片的元件：定義裡圖片的原圖也寫進 `.beam` 的原圖區塊。重新開啟後進入編輯並套用，實例的圖片仍有原圖，可以調整門檻、漸層或切回全彩。（定義不在畫布上，原本只收畫布上的圖片；實例由定義重建，少了這份原圖，重開後第一次套用就會讓所有實例失去原圖。）
 - 舊版 Beam Studio 開啟時，顯示相同的圖案，但變成一般群組；用舊版存檔後連結會消失（已接受，第 9 節 #3）。
 
 **S14 切片**
@@ -328,6 +330,7 @@
 | `getMouseTarget`（`svgcanvas.ts:1042`） | `interaction/mouse/index.ts`、`operations/pathActions.ts` | 非實例元素、暫時群組與路徑編輯的目標判斷不變 |
 | 選取判斷：`getVisibleElementsAndBBoxes`、`selectAll`、`selectAllInCurrentLayer`、`mouse/index.ts` 的圖層檢查 | 框選、點選、全選 | **不修改**。編輯模式靠暫存其他物件達成（5.6 節），不需要新的過濾條件 |
 | `removeUnusedDefs`（`svgcanvas.ts:1714`） | `handlers/save.ts`、`handlers/export.ts`、`handlers/cloud.ts`、`export-funcs.ts`、`export-funcs-swiftray.ts`、`dialogs/PrintAndCut/index.tsx` | 仍會移除未被引用的 `<symbol>`／`<clipPath>` 等；只有 `symbol[data-symbol-def]` 豁免 |
+| `svgCanvas.getImageSource`（`svgcanvas.ts`，圖片清單改由 `helpers/image/getImagesWithSource.ts` 提供） | `helpers/file/export/utils/beam.ts` 的 `generateBeamBuffer` → 存檔、自動存檔、雲端；讀回是 `beam-file-helper.ts` 的 `readImageSource` | 畫布上的圖片照舊寫入原圖區塊；只多收元件定義裡的圖片（匯入 SVG symbol 的圖片不收，和原本一樣）。`readImageSource` 以 id 在整份文件找圖，不需修改 |
 | `groupSelectedElements`／`ungroupSelectedElement`（`group/group.ts:61`、`139`） | `ObjectPanel` 群組／解散按鈕、`Workarea.tsx` 右鍵選單、`menuActions.ts` 的群組／解散、快捷鍵 | 群組不改；解散只在選取剛好是一個實例時新增解除連結分支：單一部件，或跨圖層實例的全部部件、且整組的 id 就是實例自己的最內層 id（`getInstanceGroupId`）。其他跨圖層群組、`<g>`、`<use>` 的解散照舊，且外層的跨圖層群組優先 |
 | 雙擊（`interaction/mouse/index.ts:1464`） | 畫布 `dblclick` | 文字、文字路徑群組與路徑編輯的雙擊行為不變；只新增實例分支 |
 | `selectedElementStore.ts` 的 `nodeType`、`canUngroup`、`canUngroupOrDisassemble` | ObjectPanel、ActionsPanel、OptionsPanel、DimensionPanel、`Workarea.tsx` 右鍵選單、`beambox-global-interaction.ts` 選單狀態 | 既有 node type 推導方式與啟用條件不變；`canUngroup` 不改；`canUngroupOrDisassemble` 只新增 `symbol_instance`；另新增 `symbol_instance` 與 `canConvertToSymbol`（編輯模式與內雕文件中為 false）。暫時群組原本一律是 `multi_select`（`docs/prd/cross-layer-group.md` 的不可改變行為）；只有剛好是一個實例的全部部件時改為 `symbol_instance`（`getSelectedInstanceParts`），`canGroup` 對它為 false |

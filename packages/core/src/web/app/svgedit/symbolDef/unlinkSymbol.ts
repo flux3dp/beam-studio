@@ -66,7 +66,9 @@ export const unlinkInstanceGroup = (group: SVGGElement): IBatchCommand => {
 
         if (!childTlist) return;
 
-        setStartTransform(child.getAttribute('transform'));
+        const oldTransform = child.getAttribute('transform');
+
+        setStartTransform(oldTransform);
 
         if (isTranslation) {
           const pushed = svgroot.createSVGTransform();
@@ -96,7 +98,13 @@ export const unlinkInstanceGroup = (group: SVGGElement): IBatchCommand => {
 
         const cmd = recalculateDimensions(child);
 
-        if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
+        if (cmd && !cmd.isEmpty()) {
+          batchCmd.addSubCommand(cmd);
+        } else if (child.getAttribute('transform') !== oldTransform) {
+          // a transform it leaves as written ([R][M] of a rotated group) gives no command, and the
+          // undo would put the instance transform back on top of it
+          batchCmd.addSubCommand(new history.ChangeElementCommand(child, { transform: oldTransform }));
+        }
       });
       setStartTransform(null);
     }

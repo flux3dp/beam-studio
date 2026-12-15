@@ -185,6 +185,45 @@ describe('unlinkSymbol', () => {
       expect(byId('u3').hasAttribute('transform')).toBe(false);
     });
 
+    test('undo restores a child transform that recalculateDimensions kept as written without a command', () => {
+      const child = byId('u1-rect');
+
+      child.setAttribute('transform', 'rotate(30,5,5)');
+      // the [R][M] of a rotated group: left on the element, nothing returned
+      mockRecalculateDimensions.mockImplementation((elem: Element) => {
+        elem.setAttribute('transform', 'rotate(30,15,25) matrix(1,0,0,1,10,20)');
+
+        return null;
+      });
+
+      const cmd = unlinkInstances([byId('u1')])!;
+
+      expect(child.getAttribute('transform')).toBe('rotate(30,15,25) matrix(1,0,0,1,10,20)');
+
+      cmd.unapply();
+      expect(child.getAttribute('transform')).toBe('rotate(30,5,5)');
+      expect(byId('u1').getAttribute('transform')).toBe('translate(10,20)');
+
+      cmd.apply();
+      expect(child.getAttribute('transform')).toBe('rotate(30,15,25) matrix(1,0,0,1,10,20)');
+      expect(byId('u1').hasAttribute('transform')).toBe(false);
+    });
+
+    test('a child transform recorded by recalculateDimensions is not recorded twice', () => {
+      const recorded = { apply: jest.fn(), elements: () => [], isEmpty: () => false, unapply: jest.fn() };
+
+      mockRecalculateDimensions.mockImplementation((elem: Element) => {
+        elem.setAttribute('x', '10');
+
+        return recorded;
+      });
+
+      const cmd = unlinkInstances([byId('u1')])!;
+
+      cmd.unapply();
+      expect(recorded.unapply).toHaveBeenCalledTimes(1);
+    });
+
     test('undo restores the link attributes and the transform', () => {
       const cmd = unlinkInstances([byId('u2')])!;
 

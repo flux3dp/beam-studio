@@ -10,7 +10,7 @@ const { svgedit } = window;
 const symbolDocument = `
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
   <defs>
-    <symbol id="def" data-symbol-def="def-uuid" data-symbol-name="Badge &amp; Co" data-symbol-version="1" data-unknown="x">
+    <symbol id="def" data-symbol-def="def-uuid" data-symbol-name="Badge &amp; Co" data-symbol-origin="src-uuid:1a2b" data-symbol-version="1" data-unknown="x">
       <g data-symbol-layer="Cut" data-symbol-slot="slot-1" data-unknown="x">
         <rect x="0" y="0" width="10" height="10" />
       </g>
