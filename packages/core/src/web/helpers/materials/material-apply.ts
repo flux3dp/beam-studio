@@ -35,6 +35,10 @@ export const resolveWithOverlay = (
   module: LayerModuleType,
 ): null | PresetValues => resolvePresetValues(preset, useMaterialStore.getState().presetOverrides, model, module);
 
+/** The presets.ts key a preset stands for. A per-DPI sibling has none of its own: its base member's */
+export const getPresetLegacyKey = (material: Material, preset: MaterialPreset): string | undefined =>
+  preset.legacyKey ?? material.presets.find(({ id }) => id === preset.groupId)?.legacyKey;
+
 /**
  * Adapter into the legacy apply pipeline. configName is written by applyPreset as
  * `isDefault ? key : name`, so migrated defaults keep their presets.ts key (old-mode
@@ -77,7 +81,7 @@ export const applyMaterialPreset = (
   }
 
   useMaterialStore.getState().pushRecent(material.id, preset.id);
-  checkPresetTutorialStep({ isDefault: preset.origin === 'default', key: preset.legacyKey });
+  checkPresetTutorialStep({ isDefault: preset.origin === 'default', key: getPresetLegacyKey(material, preset) });
 };
 
 /**

@@ -9,7 +9,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import type { ResolvedPresetRow } from '@core/helpers/api/material-catalog/selectors';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { doesLayerContainFill, isCutPreset, showCutLayerFillAlert } from '@core/helpers/layer/check-cut-layer-fill';
-import { applyMaterialPreset, stageMaterialPreset } from '@core/helpers/materials/material-apply';
+import { applyMaterialPreset, getPresetLegacyKey, stageMaterialPreset } from '@core/helpers/materials/material-apply';
 
 import { MATERIAL_BROWSER_DIALOG_ID, useMaterialBrowserStore } from '../useMaterialBrowserStore';
 
@@ -48,7 +48,11 @@ export const applyPresetRow = (row: ResolvedPresetRow, module: LayerModuleType):
   popDialogById(MATERIAL_BROWSER_DIALOG_ID);
 
   // Same warning as the legacy dropdown
-  if (row.preset.origin === 'default' && isCutPreset(row.preset.legacyKey) && layers.some(doesLayerContainFill)) {
+  if (
+    row.preset.origin === 'default' &&
+    isCutPreset(getPresetLegacyKey(material, row.preset)) &&
+    layers.some(doesLayerContainFill)
+  ) {
     showCutLayerFillAlert();
   }
 };

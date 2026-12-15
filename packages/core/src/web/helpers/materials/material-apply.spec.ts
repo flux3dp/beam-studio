@@ -116,6 +116,8 @@ describe('material-apply', () => {
 
       expect(target.attrs.dpi).toBe('high');
       expect(target.attrs.presetId).toBe('wood_engraving_high');
+      // The tutorial knows the operation by the base member's key
+      expect(mockCheckTutorial).toHaveBeenCalledWith({ isDefault: true, key: 'wood_engraving' });
 
       // The catalog is flat: values already merged at this dpi, no dpiOverrides ride along
       const applied = mockApplyPreset.mock.calls[0][1];
