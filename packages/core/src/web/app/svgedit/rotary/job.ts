@@ -13,8 +13,7 @@ import { mapPath, preparePath } from '../warp/utils/path';
 import { MAX_PIXELS } from '../warp/utils/raster';
 
 import { isHidden, outputLayers } from './bounds';
-import { exceedsLength, obscured, type Projection, rotaryField } from './geometry';
-import { radians } from './ring';
+import { exceedsLength, jobProjection, obscured, type Projection, projectionScale, rotaryField } from './geometry';
 
 const num = (node: Element, key: string) => Number(node.getAttribute(key));
 
@@ -55,25 +54,27 @@ function expandSymbol(use: SVGElement, symbols: Map<string, Element>) {
  * symbol definitions and bitmap sources, is never a warp destination. */
 export async function applyRotary(
   root: Element,
-  p: Projection,
+  projection: Projection,
   box: Box,
   bed: Box,
   signal: AbortSignal,
   progress: (percent: number) => void,
 ) {
+  const p = jobProjection(projection);
+
   if (root.isConnected || exceedsLength(p, box.width / 10) || obscured(p, box.width / 10)) {
     throw new Error('Rotary placement');
   }
 
-  const shift = p.offsetX * 10;
+  if (!p.autoWarp && p.ringTilt === undefined) return;
+
   // Register at the centre of the inner band. A tilted spindle projects axial
   // lengths by cos(tilt). At the opposite wall the rotary tangent is reversed.
-  const inner = p.ringTilt !== undefined;
-  const sx = Math.cos(radians(p.ringTilt ?? 0));
-  const tx = (1 - sx) * (box.x + box.width / 2) + sx * shift;
+  const sx = p.autoWarp ? projectionScale(p) : 1;
+  const tx = (1 - sx) * (box.x + box.width / 2);
   const ty = 2 * box.y + box.height;
-  const transform = inner ? 'matrix(' + sx + ' 0 0 -1 ' + tx + ' ' + ty + ') ' : 'translate(' + shift + ' 0) ';
-  const field = p.autoWarp ? rotaryField(p, box) : null;
+  const transform = 'matrix(' + sx + ' 0 0 -1 ' + tx + ' ' + ty + ') ';
+  const field = p.autoWarp && p.ringTilt === undefined ? rotaryField(p, box) : null;
   const symbols = new Map(Array.from(root.querySelectorAll('symbol[id]'), (node) => ['#' + node.id, node]));
   const layers = outputLayers(root);
   let pixelCount = 0;
@@ -113,7 +114,7 @@ export async function applyRotary(
         bbox[0] = bbox[0] * sx + tx;
         bbox[2] *= sx;
 
-        if (inner) bbox[1] = ty - 2 * bed.y - bbox[1] - bbox[3];
+        bbox[1] = ty - 2 * bed.y - bbox[1] - bbox[3];
 
         layer.setAttribute('data-bbox', bbox.join(','));
       }

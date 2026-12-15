@@ -7,6 +7,7 @@ export interface Ring {
   surface: 'inner' | 'outer';
   thickness: number;
   tilt: number;
+  warp?: boolean;
   width: number;
 }
 
@@ -18,6 +19,7 @@ export const defaultRing: Ring = {
   surface: 'inner',
   thickness: 1.5,
   tilt: 25,
+  warp: true,
   width: 6,
 };
 
@@ -28,6 +30,7 @@ export const validRing = (ring: Ring) =>
   Number.isFinite(ring.tilt) &&
   ring.tilt >= 0 &&
   ring.tilt <= 89 &&
+  (ring.warp === undefined || typeof ring.warp === 'boolean') &&
   [ring.innerDiameter, ring.thickness, ring.width].every((v) => typeof v === 'number' && v >= 0.01 && v <= 10000) &&
   outerDiameter(ring) <= 10000 &&
   Number.isFinite(ring.offsetX) &&
@@ -44,11 +47,17 @@ export const farEdge = (band: number, width: number, offset: number, angle: numb
 
 export function innerSetup(ring: Ring, artWidth: number) {
   const tilt = signedTilt(ring);
-  const depth = artWidth ? farEdge(ring.width, artWidth, ring.offsetX, tilt) : ring.width;
-  const minimum = (Math.atan2(Math.max(0, depth), ring.innerDiameter) * 180) / Math.PI;
+  // Uncompensated artwork spans w / cos(a). Solve d sin(a) > edge cos(a) + w/2
+  // for the limiting angle instead of reusing the width at the current tilt.
+  const raw = ring.warp === false;
+  const edge = artWidth ? farEdge(ring.width, raw ? 0 : artWidth, ring.offsetX, tilt) : ring.width;
+  const half = raw ? artWidth / 2 : 0;
+  const limit =
+    Math.atan2(edge, ring.innerDiameter) + Math.asin(Math.min(1, half / Math.hypot(edge, ring.innerDiameter)));
+  const minimum = Math.max(0, (limit * 180) / Math.PI);
 
   return {
-    heightChange: artWidth * Math.sin(radians(ring.tilt)),
+    heightChange: artWidth * (raw ? Math.tan(radians(ring.tilt)) : Math.sin(radians(ring.tilt))),
     minimum: (Math.floor(minimum * 10) + 1) / 10,
   };
 }

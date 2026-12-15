@@ -3,6 +3,7 @@ import type { DocumentState } from '@core/interfaces/Preference';
 
 import { parseRotary, serializeRotary } from './document';
 import {
+  axialWidth,
   chuckDiameter,
   contactDiameter,
   defaults,
@@ -37,7 +38,7 @@ test('outer wall drives the mesh, band width limits placement, roller and other 
   const value = { diameter: 80, object };
   const p = project(value, true, 4);
 
-  expect(p).toMatchObject({ autoWarp: false, diameter: 20, innerDiameter: 17, length: 6, offsetX: 0, right: 20 });
+  expect(p).toMatchObject({ autoWarp: true, diameter: 20, innerDiameter: 17, length: 6, offsetX: 0, right: 20 });
   expect(exceedsLength(p, 7)).toBe(true);
 
   const shifted = withOffset(object, 1);
@@ -109,3 +110,24 @@ test('the raised end controls how much of the inner wall is reachable at an offs
   expect(obscured({ ...opposite, ringTilt: -setup.minimum }, 4)).toBe(false);
   expect(obscured({ ...p, ringTilt: 0 }, 4)).toBe(true);
 });
+
+it.each(['left', 'right'] as const)(
+  'uses actual wall width for raw and compensated inner engraving from the %s',
+  (entry) => {
+    const setup = { ...ring, entry, tilt: 30, warp: false };
+    const raw = project({ diameter: 80, object: { ...object, ring: setup } }, true, 4);
+    const fixed = { ...raw, autoWarp: true };
+
+    expect(axialWidth(raw, 4)).toBeCloseTo(4.618802, 5);
+    expect(axialWidth(fixed, 4)).toBe(4);
+    expect(innerSetup(setup, 4).heightChange).toBeCloseTo(2.3094);
+    expect(exceedsLength(raw, 5.5)).toBe(true);
+    expect(exceedsLength(fixed, 5.5)).toBe(false);
+
+    const minimum = innerSetup(setup, 4).minimum;
+
+    expect(obscured({ ...raw, ringTilt: minimum - 0.1 }, 4)).toBe(true);
+    expect(obscured({ ...raw, ringTilt: minimum }, 4)).toBe(false);
+    expect(validRing({ ...setup, warp: 'invalid' } as unknown as typeof setup)).toBe(false);
+  },
+);

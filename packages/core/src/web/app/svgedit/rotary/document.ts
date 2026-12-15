@@ -1,7 +1,7 @@
 import { CHUCK_ROTARY_DIAMETER, getAddOnInfo, RotaryType } from '@core/app/constants/addOn';
 import type { DocumentState } from '@core/interfaces/Preference';
 
-import { defaults, type Dimensions, type RotaryObject, validLength } from './geometry';
+import { defaults, type Dimensions, MAX_CONE_TILT, type RotaryObject, validLength } from './geometry';
 import { defaultRing, validRing } from './ring';
 import { ringSize } from './ringSizes';
 
@@ -31,6 +31,7 @@ export function parseRotary(raw: null | string): Partial<DocumentState> {
   try {
     const {
       autoWarp,
+      coneTilt = 0,
       diameter,
       length,
       offsetX,
@@ -56,6 +57,8 @@ export function parseRotary(raw: null | string): Partial<DocumentState> {
       (shape === 'ring' && !ring) ||
       (ring !== undefined && (!ring || !validRing(ring))) ||
       typeof autoWarp !== 'boolean' ||
+      !Number.isFinite(coneTilt) ||
+      Math.abs(coneTilt) > MAX_CONE_TILT ||
       (sphereWarp !== undefined && typeof sphereWarp !== 'boolean') ||
       !validLength(diameter) ||
       !validLength(rollerDiameter) ||
@@ -72,6 +75,7 @@ export function parseRotary(raw: null | string): Partial<DocumentState> {
       // Older spherical jobs were sent without compensation. Keep those jobs unchanged.
       'rotary-object': {
         autoWarp,
+        coneTilt,
         length,
         offsetX,
         rightDiameter,
@@ -84,6 +88,7 @@ export function parseRotary(raw: null | string): Partial<DocumentState> {
             surface: ring.surface,
             thickness: ring.thickness,
             tilt: ring.tilt,
+            warp: ring.warp ?? true,
             width: ring.width,
           },
         }),

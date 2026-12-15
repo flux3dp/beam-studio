@@ -1,5 +1,4 @@
 import Progress from '@core/app/actions/progress-caller';
-import en from '@core/app/lang/en';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import workareaManager from '@core/app/svgedit/workarea';
 import i18n from '@core/helpers/i18n';
@@ -7,11 +6,11 @@ import type { PrepareJobScene } from '@core/interfaces/ISVGCanvas';
 
 import { measureArtwork } from './bounds';
 import { dimensions, isChuck, isRotary } from './document';
-import { exceedsLength, obscured, project } from './geometry';
+import { exceedsLength, jobProjection, obscured, project, projectionScale } from './geometry';
 
 export class RotaryJobError extends Error {
-  constructor(reason: 'ring_blocked' | 'ring_outside' | 'task_error' = 'task_error') {
-    super((i18n.lang.rotary_object ?? en.rotary_object!)[reason]);
+  constructor(reason: 'cone_invalid' | 'ring_blocked' | 'ring_outside' | 'task_error' = 'task_error') {
+    super(i18n.lang.rotary_object[reason]);
     this.name = 'RotaryJobError';
   }
 }
@@ -22,9 +21,16 @@ export function prepareRotaryJob(signal = new AbortController().signal): Prepare
   if (!isRotary(state) || !isChuck(state)) return;
 
   const settings = dimensions(state);
-  const { autoWarp, offsetX, shape } = project(settings, true, 0);
+  const profile = project(settings, true, 0);
+  const { autoWarp, shape } = profile;
 
-  if (!autoWarp && !offsetX && shape !== 'ring') return;
+  if (projectionScale(profile) <= 1e-6) {
+    return async () => {
+      throw new RotaryJobError('cone_invalid');
+    };
+  }
+
+  if (!autoWarp && shape !== 'ring') return;
 
   const root = document.querySelector<SVGSVGElement>('#svgcontent');
   const { height, minY, width } = workareaManager;
@@ -39,7 +45,7 @@ export function prepareRotaryJob(signal = new AbortController().signal): Prepare
     };
   }
 
-  const projection = project(settings, true, box.width / 10);
+  const projection = jobProjection(project(settings, true, box.width / 10));
 
   if (shape === 'ring') {
     if (exceedsLength(projection, box.width / 10)) {
@@ -54,7 +60,7 @@ export function prepareRotaryJob(signal = new AbortController().signal): Prepare
       };
     }
 
-    if (projection.ringTilt === undefined && !offsetX) return;
+    if (projection.ringTilt === undefined) return;
   }
 
   return async (scene) => {

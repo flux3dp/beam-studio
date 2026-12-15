@@ -62,7 +62,7 @@ test('uses the job bitmap and the vector projection with identical coordinates',
   jest
     .mocked(renderBitmap)
     .mockResolvedValueOnce({ box: { ...box, height: 400, y: 200 }, display: 'output', pixels: 1, source: 'output' });
-  await convert(root);
+  await convert(root, { ...p, offsetX: 20 });
   expect(renderBitmap).toHaveBeenCalledWith(
     expect.objectContaining({
       box,
@@ -81,18 +81,18 @@ test('uses the job bitmap and the vector projection with identical coordinates',
   expect(image.hasAttribute('origImage')).toBe(false);
 });
 
-test('shift alone preserves the original curve and its transform', async () => {
+test('a preview offset alone preserves the original curve and its transform', async () => {
   const root = svg('<path d="M200 300H1400" transform="rotate(12)"/>');
 
   await convert(root, { ...p, autoWarp: false, length: 140, offsetX: 5 });
-  expect(root.querySelector('path')!.getAttribute('transform')).toBe('translate(50 0) rotate(12)');
-  expect(root.querySelector('g')!.getAttribute('data-bbox')).toBe('250,300,1200,200');
+  expect(root.querySelector('path')!.getAttribute('transform')).toBe('rotate(12)');
+  expect(root.querySelector('g')!.getAttribute('data-bbox')).toBe('200,300,1200,200');
 });
 
 test('refuses partial compensation, double warp, off-stock and off-bed tasks', async () => {
   await expect(convert(svg('<text>missing outline</text>'))).rejects.toThrow();
   await expect(convert(svg('<image data-trapezoid="1"/>'))).rejects.toThrow();
-  await expect(convert(svg('<path d="M200 300H1400"/>'), { ...p, offsetX: -1 })).rejects.toThrow();
+  await expect(convert(svg('<path d="M200 300H1400"/>'), { ...p, length: 119 })).rejects.toThrow();
   await expect(convert(svg('<path d="M200 300H1400"/>'), { ...p, right: 5 })).rejects.toThrow();
 });
 
@@ -104,7 +104,7 @@ test('projects the full inner design about one centre, retains image/vector regi
 
   group.setAttribute('data-bbox', '200,300,40,60');
 
-  const object = { ...defaults, ring: { ...defaultRing, offsetX: 1, tilt: 60 }, shape: 'ring' as const };
+  const object = { ...defaults, ring: { ...defaultRing, offsetX: 10, tilt: 60 }, shape: 'ring' as const };
   const projection = project({ diameter: 80, object }, true, 4);
   const run = (ringTilt: number) =>
     applyRotary(root, { ...projection, ringTilt }, { ...box, width: 40 }, bed, new AbortController().signal, jest.fn());
@@ -116,10 +116,32 @@ test('projects the full inner design about one centre, retains image/vector regi
   const matrix = root.querySelector('path')!.getAttribute('transform')!;
   const values = matrix.slice(7, matrix.indexOf(')')).split(' ').map(Number);
 
-  [0.5, 0, 0, -1, 115, 800].forEach((n, i) => expect(values[i]).toBeCloseTo(n));
+  [0.5, 0, 0, -1, 110, 800].forEach((n, i) => expect(values[i]).toBeCloseTo(n));
   expect(root.querySelector('image')!.getAttribute('transform')).toBe(matrix + 'translate(0 0)');
 
   const bbox = group.getAttribute('data-bbox')!.split(',').map(Number);
 
-  [215, 440, 20, 60].forEach((n, i) => expect(bbox[i]).toBeCloseTo(n));
+  [210, 440, 20, 60].forEach((n, i) => expect(bbox[i]).toBeCloseTo(n));
+});
+
+it('turning off inner tilt correction retains the opposite tangent for paths and images', async () => {
+  const root = svg('<path d="M200 300H240"/><image x="200" y="300" width="40" height="200"/>');
+  const ring = { ...defaultRing, tilt: 30, warp: false };
+  const projection = project({ diameter: 80, object: { ...defaults, ring, shape: 'ring' } }, true, 4);
+
+  await applyRotary(root, projection, { ...box, width: 40 }, bed, new AbortController().signal, jest.fn());
+  for (const element of root.querySelectorAll('path,image')) {
+    expect(element.getAttribute('transform')?.trim()).toBe('matrix(1 0 0 -1 0 800)');
+  }
+});
+
+it('projects both ends of the cone without shifting the design centre', async () => {
+  const root = svg('<path d="M200 300H1400"/>');
+
+  await convert(root, { ...p, coneTilt: 9.5, offsetX: 30 });
+
+  const { maxX, minX } = new SVGPathData(root.querySelector('path')!.getAttribute('d')!).getBounds();
+
+  expect((maxX + minX) / 2).toBeCloseTo(800);
+  expect(maxX - minX).toBeCloseTo(Math.hypot(1200, 200), 2);
 });

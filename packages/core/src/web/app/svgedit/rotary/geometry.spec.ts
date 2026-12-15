@@ -4,14 +4,25 @@ import type { DocumentState } from '@core/interfaces/Preference';
 import { resample } from '../warp/utils/raster';
 
 import { dimensions, isChuck, isRotary, parseRotary, serializeRotary } from './document';
-import { defaults, diameterAt, exceedsLength, overlaps, project, rotaryField, touchesPole } from './geometry';
+import {
+  axialWidth,
+  defaults,
+  diameterAt,
+  exceedsLength,
+  levelAngle,
+  overlaps,
+  project,
+  projectionScale,
+  rotaryField,
+  touchesPole,
+} from './geometry';
 
 const object = { ...defaults, length: 120, rightDiameter: 40, shape: 'cone' as const };
 const settings = { diameter: 80, object };
 const cone = project(settings, true, 120);
 const box = { height: 200, width: 1200, x: 200, y: 300 };
 
-test('the same physical height survives both tapers, both sides of the centre and an X shift', () => {
+test('the same physical height survives both tapers, both sides of the centre and any preview offset', () => {
   for (const [p, width] of [
     [cone, 1200],
     [{ ...cone, diameter: 40, offsetX: 10, right: 80 }, 800],
@@ -24,7 +35,7 @@ test('the same physical height survives both tapers, both sides of the centre an
         const d = diameterAt(p, (x - box.x - width / 2) / 10);
         const arc = (((y - 400) / 10) * d) / p.diameter;
 
-        expect(x).toBeCloseTo(box.x + width * u + 10 * p.offsetX);
+        expect(x).toBeCloseTo(box.x + width * u);
         expect(arc).toBeCloseTo((v - 0.5) * 20);
       }
     }
@@ -97,7 +108,7 @@ test('the versioned root record restores dimensions without inheriting a previou
 const sphere = project({ diameter: 100, object: { ...defaults, shape: 'sphere' } }, true, 60);
 const sphereBox = { ...box, width: 600 };
 
-test('sphere compensation preserves the arc at both ends and re-evaluates it at the shifted position', () => {
+test('sphere compensation preserves the arc at both ends independently of preview placement', () => {
   expect(sphere.autoWarp).toBe(true);
 
   const field = rotaryField(sphere, sphereBox);
@@ -112,7 +123,7 @@ test('sphere compensation preserves the arc at both ends and re-evaluates it at 
     for (const u of [0, 0.15, 0.5, 0.85, 1]) {
       const { x, y } = shifted.map(u, 1);
 
-      expect(x).toBeCloseTo(200 + u * 600 + offsetX * 10);
+      expect(x).toBeCloseTo(200 + u * 600);
 
       const local = diameterAt(sphere, (x - 500) / 10);
 
@@ -147,7 +158,8 @@ test('only compensated spheres must clear both zero-circumference poles', () => 
 
     expect(touchesPole(pole, 60)).toBe(true);
     expect(touchesPole({ ...pole, autoWarp: false }, 60)).toBe(false);
-    expect(() => rotaryField(pole, sphereBox)).toThrow(RangeError);
+    expect(() => rotaryField(pole, sphereBox)).not.toThrow();
+    expect(() => rotaryField(pole, { ...sphereBox, width: 1000 })).toThrow(RangeError);
   }
   expect(touchesPole(sphere, 99.98)).toBe(false);
   expect(overlaps(sphere, { ...sphereBox, height: 260, width: 60 })).toBe(true);
@@ -166,4 +178,73 @@ test('old spheres keep natural projection while new files store each switch inde
   expect(
     project({ diameter: 100, object: { ...defaults, shape: 'sphere', sphereWarp: false } }, true, 60).autoWarp,
   ).toBe(false);
+});
+
+it.each([
+  [80, 40, 9.5],
+  [40, 80, -9.5],
+  [80, 80, 0],
+])('projects %d to %d mm around the contact midpoint with either pitch sign', (diameter, right, level) => {
+  const blank = { ...cone, diameter, right };
+
+  expect(levelAngle(blank)).toBe(level);
+  for (const coneTilt of [level, -24.7, 17, 0]) {
+    const tilted = project({ diameter, object: { ...object, coneTilt, rightDiameter: right } }, true, 120);
+    const field = rotaryField(tilted, box);
+    const angle = (coneTilt * Math.PI) / 180;
+    const scale = Math.cos(angle) - ((right - diameter) * Math.sin(angle)) / 240;
+
+    expect(tilted.autoWarp).toBe(right !== diameter || coneTilt !== 0);
+    expect(field.map(0.5, 0.5)).toEqual({ x: 800, y: 400 });
+    for (const u of [0, 0.1, 0.9, 1]) {
+      const position = (u - 0.5) * 120;
+      const { x, y } = field.map(u, 1);
+      const local = diameterAt(tilted, position);
+
+      expect((x - 800) / (10 * scale)).toBeCloseTo(position, 6);
+      expect(((y - 400) * local) / diameter).toBeCloseTo(100);
+    }
+    expect(axialWidth(tilted, 120)).toBe(120);
+    expect(axialWidth({ ...tilted, autoWarp: false }, 120)).toBeCloseTo(120 / scale);
+  }
+});
+
+it('matches tilted raster and vector bounds, including the projected axial width', () => {
+  const p = { ...cone, coneTilt: levelAngle(cone) };
+  const field = rotaryField(p, box);
+  const src = { data: new Uint8ClampedArray(120 * 20 * 4).fill(255), height: 20, width: 120 };
+  const { box: out } = resample(
+    src,
+    field,
+    [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 0, y: 1 },
+    ],
+    0.1,
+  );
+
+  expect(out.width).toBeCloseTo(1200 * projectionScale(p));
+  expect(out.x).toBeCloseTo(field.map(0, 0).x);
+  expect(out.x + out.width).toBeCloseTo(field.map(1, 1).x);
+  expect(out.height).toBeCloseTo(400);
+});
+
+it('validates signed cone angles and keeps old, roller and spherical profiles level', () => {
+  const raw = { ...object, diameter: 80, type: RotaryType.Chuck, version: 1 };
+  const read = (coneTilt: unknown) => parseRotary(JSON.stringify({ ...raw, coneTilt }))['rotary-object'];
+
+  expect(read(undefined)?.coneTilt).toBe(0);
+  for (const value of [-30, 0, 12.3, 30]) expect(read(value)?.coneTilt).toBe(value);
+  for (const value of [-31, 30.1, null, '9']) expect(read(value)).toBeUndefined();
+
+  const tilted = { ...object, coneTilt: -29 };
+
+  expect(project({ diameter: 80, object: tilted }, false, 120).coneTilt).toBeUndefined();
+  expect(project({ diameter: 80, object: { ...tilted, shape: 'sphere' } }, true, 20).coneTilt).toBeUndefined();
+
+  const hidden = { ...cone, coneTilt: -30, length: 5 };
+
+  expect(projectionScale(hidden)).toBeLessThan(0);
+  expect(() => rotaryField(hidden, { ...box, width: 20 })).toThrow(RangeError);
 });
