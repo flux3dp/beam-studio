@@ -138,7 +138,7 @@ describe('test ImageEditPanelStore', () => {
     });
   });
 
-  test('line start should clear undone history', () => {
+  test('only a committed stroke replaces undone history', () => {
     let state = useImageEditPanelStore.getState();
 
     state.addFilter('f1' as any);
@@ -152,11 +152,28 @@ describe('test ImageEditPanelStore', () => {
       { filter: 'f2', mode: 'magicWand' },
     ]);
 
-    state.lineStart({ points: [1, 0, 1, 0], strokeWidth: 100 });
+    const line = { points: [1, 0, 1, 0], strokeWidth: 100 };
+
+    state.lineStart(line);
+    expect(useImageEditPanelStore.getState().history.operations).toHaveLength(2);
+    state.lineFinish(false);
+    expect(useImageEditPanelStore.getState()).toMatchObject({
+      currentLine: null,
+      history: { index: 1 },
+      lines: [],
+      restoreMiss: false,
+    });
+    state.redo();
+    expect(useImageEditPanelStore.getState().filters).toEqual(['f1', 'f2']);
+    state.undo();
+    state.lineStart(line);
+    state.lineFinish();
     state = useImageEditPanelStore.getState();
-    expect(state.history.index).toBe(1);
-    expect(state.history.operations).toHaveLength(1);
-    expect(state.history.operations).toEqual([{ filter: 'f1', mode: 'magicWand' }]);
+    expect(state.history.index).toBe(2);
+    expect(state.history.operations).toEqual([
+      { filter: 'f1', mode: 'magicWand' },
+      { line, mode: 'eraser' },
+    ]);
   });
 
   test('line undo / redo', () => {

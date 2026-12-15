@@ -34,7 +34,7 @@ function Sider({ handleComplete, mode, onClose, setMode }: Props): React.JSX.Ele
 
   const tabItems: Tab[] = [
     {
-      children: <Eraser />,
+      children: <Eraser onClose={onClose} />,
       icon: (
         <Tooltip title={lang.eraser.title}>
           <span aria-label={lang.eraser.title}>

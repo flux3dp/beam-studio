@@ -11,7 +11,11 @@ import styles from './PanelContent.module.scss';
 
 const MAX_BRUSH_SIZE = 128;
 
-export default function Eraser(): React.JSX.Element {
+interface EraserProps {
+  onClose: () => void;
+}
+
+export default function Eraser({ onClose }: EraserProps): React.JSX.Element {
   const { eraser: lang } = useI18n().image_edit_panel;
   const brushMode = useImageEditPanelStore((state) => state.brushMode);
   const brushSize = useImageEditPanelStore(getBrushSize);
@@ -21,10 +25,27 @@ export default function Eraser(): React.JSX.Element {
   const setBrushSize = useImageEditPanelStore((state) => state.setBrushSize);
   const restoreHint = restoreMiss ? lang.restore_empty : lang.restore_description;
 
+  // The global shortcut dispatcher skips all inputs, including these radios.
+  const handleModeKey = (event: React.KeyboardEvent) => {
+    if (event.altKey || event.nativeEvent.isComposing) return;
+
+    const key = event.key.toLowerCase();
+    const modified = event.metaKey || event.ctrlKey;
+    const { redo, undo } = useImageEditPanelStore.getState();
+
+    if (!modified && key === 'escape') onClose();
+    else if (modified && key === 'z') (event.shiftKey ? redo : undo)();
+    else if (event.ctrlKey && key === 'y') redo();
+    else return;
+
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   return (
     <div className={styles.wrapper}>
       <div className={styles.title}>{lang.title}</div>
-      <div aria-label={lang.title} className={styles.modes} role="radiogroup">
+      <div aria-label={lang.title} className={styles.modes} onKeyDown={handleModeKey} role="radiogroup">
         <Radio.Group
           block
           buttonStyle="solid"

@@ -178,6 +178,19 @@ describe('Edit Image panel (bitmap image editing window)', () => {
     draw(210);
     check([255, 255, 0, 128, 0]);
     selectTab('eraser');
+    activeInput().clear().type('8').blur();
+    draw(50);
+    check([0, 255, 0, 128, 0]);
+    undoBtn().click();
+    check([255, 255, 0, 128, 0]);
+
+    // Missing the source, the transparent gap, and the removed wand target
+    // must all preserve Redo and leave Restore disabled.
+    draw(-20);
+    draw(130);
+    draw(210);
+    cy.get('input[name="image-eraser-mode"][value="restore"]').should('be.disabled');
+    redoBtn().should('be.enabled');
     activeInput().clear().type('50').blur();
     draw(50, 210);
     check([0, 0, 0, 0, 0]);

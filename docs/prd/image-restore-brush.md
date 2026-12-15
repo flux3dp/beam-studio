@@ -30,8 +30,8 @@ Recover only pixels hidden by the manual eraser during this editing session. Kee
 ## Acceptance criteria
 
 1. Select an image, open Edit Image and check Eraser starts in Erase at size 20. Restore is disabled. Erase across two opaque marks with size 76. Switch to Restore at size 36 and click only the second mark. Only the second returns. Switch back to find size 76. Both sizes accept 1–128.
-2. Erase across source alpha values 0, 128 and 255. Cover them fully with Restore twice and expect 0, 128 and 255. Repeat after removing the background with Magic Wand and rounding the corners. Both exclusions persist. A repair entirely outside erased, recoverable pixels gives feedback and preserves Redo. If the layer locks while editing, OK leaves the document unchanged and reports the lock.
-3. At 200% zoom, pan with Space and drag. No line appears. Restore a detail and use Undo then Redo. Only that repair disappears then returns. Back offers to discard or continue. OK keeps the edited result selected. Document Undo reverts the session at once. Reopening the edited bitmap starts with Restore disabled.
+2. Erase across source alpha values 0, 128 and 255. Cover them fully with Restore twice and expect 0, 128 and 255. Repeat after removing the background with Magic Wand and rounding the corners. Both exclusions persist. An empty repair gives feedback and preserves Redo. After undoing an erasure, try erasing outside the image, across transparent pixels or on the removed background. Restore stays disabled and Redo stays available. If the layer locks while editing, OK reports the lock without changing the document or view.
+3. At 200% zoom, pan with Space and drag. No line appears. Restore a detail and use Undo then Redo. Only that repair disappears then returns. With a brush radio focused, the usual Undo and Redo shortcuts still work. Back or Escape offers to discard or continue. OK keeps the edited result selected. Document Undo reverts the session at once. Reopening the edited bitmap starts with Restore disabled.
 
 ## Must not change
 
@@ -44,7 +44,7 @@ Paths below are relative to `packages/core/src/web/`.
 
 ## Design
 
-Use named radio controls and separate size settings. Replay the ordered strokes as a manual alpha mask on the same transparent layer. Erase adds coverage and Restore subtracts it. Draw the cached, filtered and rounded source outside the mask. The source supplies all visible colour and opacity. Check for overlap with recoverable pixels on release, before committing a repair. A single click uses a round dot because some canvas implementations skip zero-length strokes.
+Use named radio controls and separate size settings. Replay the ordered strokes as a manual alpha mask on the same transparent layer. Erase adds coverage and Restore subtracts it. Draw the cached, filtered and rounded source outside the mask. The source supplies all visible colour and opacity. On release, test overlap with visible pixels for Erase and recoverable pixels for Restore. Only a change commits history. A single click uses a round dot because some canvas implementations skip zero-length strokes.
 
 ## Data contracts
 
@@ -52,7 +52,7 @@ Only transient editor state changes. Each stroke carries its mode, image-space p
 
 ## Performance and packaging
 
-Reuse the layer for display and export. Bound overlap checks to the repair area. Store stroke geometry, with no image copies per history entry. No new runtime dependency.
+Reuse the layer for display and export. Probe the stroke bounds using a scratch canvas of at most 512 × 512 pixels. Stop at the first changed tile. Store stroke geometry, with no image copies per history entry. No new runtime dependency.
 
 ## Rollout
 

@@ -24,13 +24,15 @@ export const brushProps = ({ points, restore, strokeWidth }: LineItem) => {
   } as const;
 };
 
-// Only read pixels when releasing a restore stroke. Intersect its footprint with
-// the previous erasures and the filtered source, independent of pan and zoom.
-export const canRestoreStroke = (mask: Konva.Group, source: HTMLCanvasElement, line: LineItem): boolean => {
+const TILE_SIZE = 512;
+
+// Erase affects visible pixels. Restore affects the complementary subset of
+// the filtered source. Probe in image coordinates only on release.
+export const strokeChangesImage = (mask: Konva.Group, source: HTMLCanvasElement, line: LineItem): boolean => {
   const props = brushProps(line);
   const stroke = 'radius' in props ? new Circle(props) : new Line(props);
 
-  stroke.globalCompositeOperation('destination-in');
+  stroke.globalCompositeOperation(line.restore ? 'destination-in' : 'source-out');
 
   try {
     const bounds = stroke.getClientRect();
@@ -41,21 +43,37 @@ export const canRestoreStroke = (mask: Konva.Group, source: HTMLCanvasElement, l
 
     if (width <= 0 || height <= 0) return false;
 
-    const canvas = new SceneCanvas({ height, pixelRatio: 1, width, willReadFrequently: true });
+    // Bound the scratch canvas even for long diagonal strokes and stop at the first hit.
+    const canvas = new SceneCanvas({
+      height: Math.min(height, TILE_SIZE),
+      pixelRatio: 1,
+      width: Math.min(width, TILE_SIZE),
+      willReadFrequently: true,
+    });
     const context = canvas.getContext();
 
-    context.save();
-    context.translate(-x, -y);
-    mask.drawScene(canvas, mask);
-    stroke.drawScene(canvas);
-    context.restore();
-    context.globalCompositeOperation = 'destination-in';
-    context.drawImage(source, x, y, width, height, 0, 0, width, height);
+    for (let top = y; top < y + height; top += TILE_SIZE) {
+      for (let left = x; left < x + width; left += TILE_SIZE) {
+        const w = Math.min(TILE_SIZE, x + width - left);
+        const h = Math.min(TILE_SIZE, y + height - top);
 
-    const { data } = context.getImageData(0, 0, width, height);
+        context.clear();
+        context.save();
+        context.translate(-left, -top);
+        mask.drawScene(canvas, mask);
+        stroke.drawScene(canvas);
+        context.restore();
+        context.save();
+        context.globalCompositeOperation = 'destination-in';
+        context.drawImage(source, left, top, w, h, 0, 0, w, h);
+        context.restore();
 
-    for (let i = 3; i < data.length; i += 4) {
-      if (data[i]) return true;
+        const { data } = context.getImageData(0, 0, w, h);
+
+        for (let i = 3; i < data.length; i += 4) {
+          if (data[i]) return true;
+        }
+      }
     }
 
     return false;

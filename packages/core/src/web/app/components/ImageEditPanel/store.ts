@@ -85,14 +85,6 @@ interface ImageEditPanelStore extends State {
   undo: () => void;
 }
 
-const clearUndoneHistory = (history: HistoryState): HistoryState => {
-  const { index, operations } = history;
-
-  operations.length = index; // Clear all operations after the current index
-
-  return { index, operations };
-};
-
 const addItemToHistory = (history: HistoryState, item: HistoryOperation): HistoryState => {
   const { index, operations } = history;
 
@@ -126,7 +118,7 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
 
         if (!currentLine) return state;
 
-        if (!changed) return { currentLine: null, restoreMiss: true };
+        if (!changed) return { currentLine: null, restoreMiss: Boolean(currentLine.restore) };
 
         const operation: HistoryOperation = {
           line: currentLine,
@@ -153,12 +145,11 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
         return { currentLine: { ...currentLine, points: currentLine.points.concat([x, y]) } };
       }),
     lineStart: (line: LineItem) =>
-      set((state) => {
-        // An empty repair must leave Redo intact until we know the result.
-        if (state.brushMode === 'restore') return { currentLine: { ...line, restore: true }, restoreMiss: false };
-
-        return { currentLine: line, history: clearUndoneHistory(state.history) };
-      }),
+      set((state) => ({
+        // Commit history only after confirming that the stroke changes pixels.
+        currentLine: state.brushMode === 'restore' ? { ...line, restore: true } : line,
+        restoreMiss: false,
+      })),
     redo: () =>
       set((state) => {
         const { currentLine, filters, history, lines } = state;

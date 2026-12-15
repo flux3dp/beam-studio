@@ -12,13 +12,13 @@ describe('test Eraser', () => {
   beforeEach(() => useImageEditPanelStore.getState().resetState());
 
   it('should render correctly', () => {
-    const { container } = render(<Eraser />);
+    const { container } = render(<Eraser onClose={jest.fn()} />);
 
     expect(container).toMatchSnapshot();
   });
 
   it('keeps Erase selected by default and enables Restore only after a manual stroke', () => {
-    const { getByRole, getByTitle } = render(<Eraser />);
+    const { getByRole, getByTitle } = render(<Eraser onClose={jest.fn()} />);
     const restore = getByRole('radio', { name: 'Restore' });
     const state = useImageEditPanelStore.getState();
 
@@ -47,8 +47,37 @@ describe('test Eraser', () => {
     expect(getByRole('radio', { name: 'Erase' })).toBeChecked();
   });
 
+  it('keeps panel shortcuts on the mode radios without intercepting text edits', () => {
+    const onClose = jest.fn();
+    const { getByRole } = render(<Eraser onClose={onClose} />);
+    const state = useImageEditPanelStore.getState();
+
+    act(() => {
+      state.addLine(stroke);
+      state.addLine(stroke);
+    });
+
+    const restore = getByRole('radio', { name: 'Restore' });
+
+    fireEvent.click(restore);
+    restore.focus();
+    fireEvent.keyDown(restore, { key: 'z', metaKey: true });
+    expect(useImageEditPanelStore.getState().lines).toHaveLength(1);
+    fireEvent.keyDown(restore, { ctrlKey: true, key: 'Z', shiftKey: true });
+    expect(useImageEditPanelStore.getState().lines).toHaveLength(2);
+    fireEvent.keyDown(restore, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    const input = getByRole('spinbutton');
+
+    fireEvent.keyDown(input, { ctrlKey: true, key: 'z' });
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(useImageEditPanelStore.getState().lines).toHaveLength(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps the original brush range and remembers each size without adding history', () => {
-    const { getByRole } = render(<Eraser />);
+    const { getByRole } = render(<Eraser onClose={jest.fn()} />);
     const input = getByRole('spinbutton', { name: 'Brush Size' });
     const slider = getByRole('slider', { name: 'Brush Size' });
 

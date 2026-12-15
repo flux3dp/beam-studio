@@ -29,7 +29,7 @@ import TopBar from './components/TopBar';
 import styles from './index.module.scss';
 import type { LineItem } from './store';
 import { getBrushSize, useImageEditPanelStore } from './store';
-import { brushProps, canRestoreStroke } from './utils/brushMask';
+import { brushProps, strokeChangesImage } from './utils/brushMask';
 import { generateCursorSvg } from './utils/generateCursorSvg';
 import { getMagicWandFilter } from './utils/getMagicWandFilter';
 
@@ -124,18 +124,12 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
     if (!stroke) return;
 
-    if (!stroke.restore) {
-      lineFinish();
-
-      return;
-    }
-
     try {
       const mask = maskRef.current;
       const source = imageRef.current;
 
       const changed =
-        mask && source?.isCached() && canRestoreStroke(mask, source._getCachedSceneCanvas()._canvas, stroke);
+        mask && source?.isCached() && strokeChangesImage(mask, source._getCachedSceneCanvas()._canvas, stroke);
 
       lineFinish(Boolean(changed));
     } catch (error) {
@@ -243,35 +237,51 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   }, [fitScreenDimension, handleZoom]);
 
   const handleComplete = useCallback(() => {
+    const isLocked = () => {
+      if (!image.closest('[data-lock="true"]')) return false;
+
+      MessageCaller.openMessage({ content: layerLocked, level: MessageLevel.WARNING });
+
+      return true;
+    };
+
+    if (isLocked()) return;
+
     run(
       async (isCurrent) => {
         const stage = stageRef.current;
 
         if (!stage || !imageRef.current?.isCached()) throw new Error('Image not ready');
 
-        stage.scale({ x: 1, y: 1 });
-        stage.position({ x: 0, y: 0 });
+        const scale = stage.scale();
+        const position = stage.position();
+        let url: string;
 
-        // Wait for Konva to render the original resolution before capturing the stage.
-        await new Promise(requestAnimationFrame);
+        try {
+          stage.scale({ x: 1, y: 1 });
+          stage.position({ x: 0, y: 0 });
 
-        if (!isCurrent()) return;
+          // Wait for Konva to render the original resolution before capturing the stage.
+          await new Promise(requestAnimationFrame);
 
-        stage.batchDraw();
-        await new Promise(requestAnimationFrame);
+          if (!isCurrent()) return;
 
-        if (!isCurrent()) return;
+          stage.batchDraw();
+          await new Promise(requestAnimationFrame);
 
-        const url = stage.toDataURL(imageSize);
+          if (!isCurrent()) return;
+
+          url = stage.toDataURL(imageSize);
+        } finally {
+          if (stageRef.current === stage) {
+            stage.scale(scale);
+            stage.position(position);
+          }
+        }
+
         const display = await calculateBase64(url, isShading, threshold, isFullColor);
 
-        if (!isCurrent()) return;
-
-        if (image.closest('[data-lock="true"]')) {
-          MessageCaller.openMessage({ content: layerLocked, level: MessageLevel.WARNING });
-
-          return;
-        }
+        if (!isCurrent() || isLocked()) return;
 
         handleFinish(image, url, display);
         onClose();
