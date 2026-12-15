@@ -303,15 +303,14 @@ const fetchTaskCodeSwiftray = async (
   // a step that throws must not leave the temp modifications on the document
   try {
     // Prepare for Printing task & clean up temp modification
-    revertFunctions.push(
-      removeCurveEngravingZSpeedAnnotation,
-      await updateImagesResolution(),
-      await convertShapeToBitmap(),
-      annotatePrintingColor(),
-      await tempSplitFullColorLayers(),
-      await convertClipPath(),
-      annotateLayerBBox(),
-    );
+    // one push per step: a later step that throws must not lose the reverts before it
+    revertFunctions.push(removeCurveEngravingZSpeedAnnotation);
+    revertFunctions.push(await updateImagesResolution());
+    revertFunctions.push(await convertShapeToBitmap());
+    revertFunctions.push(annotatePrintingColor());
+    revertFunctions.push(await tempSplitFullColorLayers());
+    revertFunctions.push(await convertClipPath());
+    revertFunctions.push(annotateLayerBBox());
 
     Progress.update('fetch-task-code', {
       caption: i18n.lang.beambox.popup.progress.calculating,
