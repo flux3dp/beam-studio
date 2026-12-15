@@ -18,8 +18,29 @@
   outline: none;
 }
 
+.search {
+  margin: 4px 0 16px;
+}
+
+.clear {
+  border: 0;
+  padding: 0 4px;
+  background: transparent;
+  color: variables.$secondary-gray;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include core.keyboard-focus-ring;
+  }
+}
+
+.empty {
+  padding: 16px 0;
+  text-align: center;
+}
+
 .body {
-  max-height: calc(100vh - 240px);
+  max-height: max(96px, calc(100vh - 292px));
   overflow-y: auto;
   padding-right: 4px;
 
