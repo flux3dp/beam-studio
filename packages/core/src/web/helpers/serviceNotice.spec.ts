@@ -102,7 +102,11 @@ it('distinguishes slow FLUXGhost startup, #802 and runtime loss without replay o
   updateGhostStatus(true);
   jest.advanceTimersByTime(1500);
 
-  const first = { onclose: jest.fn(), readyState: WebSocket.OPEN, send: jest.fn() };
+  const first: { onclose: jest.Mock; readyState: WebSocket['readyState']; send: jest.Mock } = {
+    onclose: jest.fn(),
+    readyState: WebSocket.OPEN,
+    send: jest.fn(),
+  };
 
   mockConnect.mock.calls[0][0].onSettled(first, {});
   expect(alertCaller.popById).toHaveBeenLastCalledWith('backend-error');

@@ -23,9 +23,11 @@ const cone = project(settings, true, 120);
 const box = { height: 200, width: 1200, x: 200, y: 300 };
 
 test('the same physical height survives both tapers, both sides of the centre and any preview offset', () => {
+  const reverse = { ...cone, diameter: 40, offsetX: 10, right: 80 };
+
   for (const [p, width] of [
     [cone, 1200],
-    [{ ...cone, diameter: 40, offsetX: 10, right: 80 }, 800],
+    [reverse, 800],
   ] as const) {
     const field = rotaryField(p, { ...box, width });
 
