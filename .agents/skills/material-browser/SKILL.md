@@ -97,13 +97,14 @@ access (memoized per unit). Parameter values are **never duplicated** in mapping
 - Material ids are PM's `material_id`s, which for most materials are the keys of main's
   `laser_panel.dropdown.materials`. PM's `parent_material_id` is NOT modelled: a child (hinoki
   under solid wood, black acrylic under acrylic) is its own material, and a variant stays thickness only.
-- BeamGo (`fbg1_10` / `fbg1_20`) is not a PM package: its presets are `beamgo-presets.ts`, spread
-  into presets.ts, and `beamGoMappings` (mapping.ts) derives one mapping per key from that table —
-  `beamGoMaterialIds` matches the table's English material name to a material (existing ones where
-  one fits, else a BeamGo-only material with a literal name), engraving presets apply to the whole
-  material, and the one cut is plywood 3 mm. Their `nameKey` is the BeamGo mode (`line` / `fill`),
-  which `getPresetDisplayName` reads from `lang.beamgo`; the cut uses `cutting`. A material added
-  to the JSON needs an entry in `beamGoMaterialIds` (`index.spec.ts` fails without one).
+- BeamGo (`fbg1_10` / `fbg1_20`) is not a PM package: its presets are the typed table in
+  `beamgo-presets.ts`, spread into presets.ts. Each row carries a `materialId` from `materialDefs`
+  (an existing material where one fits, else a BeamGo-only one), and `beamGoMappings` (mapping.ts)
+  derives one mapping per key from it: engraving presets apply to the whole material, and the one
+  cut is plywood 3 mm. Their `nameKey` is the BeamGo mode (`line` / `fill`), which
+  `getPresetDisplayName` reads from `lang.beamgo`; the cut uses `cutting`. A new BeamGo material
+  needs a `materialDefs` entry with a `nameKey` and its name in every language file under
+  `material_browser.catalog.materials` (the legacy dropdown shows the same name).
 - `constants.ts` — `MATERIAL_CATEGORIES`, `CATEGORY_COLORS`, `MY_MATERIALS_ID`
   (`'user_bucket'`), `RECENTS_LIMIT`.
 - Names resolve through i18n. Materials: `beambox.material_browser.catalog.materials.<nameKey>`,
