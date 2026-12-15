@@ -1,4 +1,4 @@
-export const generateCursorSvg = (brushSize: number): string => {
+export const generateCursorSvg = (brushSize: number, restore = false): string => {
   const strokeWidth = (() => {
     if (brushSize <= 10) {
       return 2;
@@ -26,6 +26,7 @@ export const generateCursorSvg = (brushSize: number): string => {
     viewBox="0 0 10 10"
     >
       <circle cx="50%" cy="50%" r="${5 - strokeWidth / 2}"/>
+      ${restore && brushSize >= 12 ? '<path d="M3.5 5h3M5 3.5v3" stroke-linecap="round"/>' : ''}
     </svg>`;
 
   return encodeURIComponent(svg).replace(/'/g, '%27').replace(/"/g, '%22');

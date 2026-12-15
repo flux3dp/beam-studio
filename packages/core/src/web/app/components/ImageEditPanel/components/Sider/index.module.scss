@@ -1,6 +1,33 @@
+@use '@core/styles/tokens';
+
 .sider {
+  :global(html:not([data-appearance])) & {
+    @include tokens.light-role-defaults(text, text-secondary, surface-raised, divider);
+  }
+
   width: 356px;
   min-width: 356px;
+  background: tokens.role(surface-raised);
+  color: tokens.role(text);
+  border-color: tokens.role(divider);
+
+  .header,
+  .footer:not(:global(.mobile)) {
+    border-color: tokens.role(divider);
+  }
+
+  .header > :first-child,
+  .back:global(.ant-btn):enabled:hover {
+    color: tokens.role(text);
+  }
+
+  .back:global(.ant-btn) {
+    color: tokens.role(text-secondary);
+  }
+}
+
+.tools {
+  overflow-y: auto;
 }
 
 .icon {

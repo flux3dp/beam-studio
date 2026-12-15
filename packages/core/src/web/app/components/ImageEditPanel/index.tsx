@@ -2,10 +2,11 @@ import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from '
 
 import { Flex } from 'antd';
 import type Konva from 'konva';
-import { Layer, Line, Stage } from 'react-konva';
+import { Circle, Group, Layer, Line, Stage } from 'react-konva';
 import { match } from 'ts-pattern';
 
 import alertCaller from '@core/app/actions/alert-caller';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import { redoShortcut } from '@core/app/constants/menuItems';
 import FullWindowPanel from '@core/app/widgets/FullWindowPanel/FullWindowPanel';
@@ -26,7 +27,9 @@ import type { Mode } from './components/Sider';
 import Sider from './components/Sider';
 import TopBar from './components/TopBar';
 import styles from './index.module.scss';
-import { useImageEditPanelStore } from './store';
+import type { LineItem } from './store';
+import { getBrushSize, useImageEditPanelStore } from './store';
+import { brushProps, canRestoreStroke } from './utils/brushMask';
 import { generateCursorSvg } from './utils/generateCursorSvg';
 import { getMagicWandFilter } from './utils/getMagicWandFilter';
 
@@ -38,15 +41,22 @@ interface Props {
 
 const IMAGE_PADDING = 30;
 
+const BrushStroke = memo(function BrushStroke({ line }: { line: LineItem }) {
+  const props = brushProps(line);
+
+  return 'radius' in props ? <Circle {...props} /> : <Line {...props} />;
+});
+
 function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   const {
     beambox: { photo_edit_panel: langPhoto },
     image_edit_panel: lang,
+    object_list: { layer_locked: layerLocked },
   } = useI18n();
 
   const {
     addFilter,
-    brushSize,
+    brushMode,
     cornerRadius,
     currentLine,
     filters,
@@ -59,6 +69,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     tolerance,
     undo,
   } = useImageEditPanelStore();
+  const brushSize = useImageEditPanelStore(getBrushSize);
 
   const { isFullColor, isShading, threshold } = useMemo(
     () => ({
@@ -74,11 +85,10 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   const { run } = useImageEditTask(image, src);
   // only for display percentage, not for calculation
   const [zoomScale, setZoomScale] = useState(1);
-  const [operation, setOperation] = useState<'drag' | 'eraser' | 'magicWand' | null>(null);
   const [fitScreenDimension, setFitScreenDimension] = useState({ scale: 1, x: 0, y: 0 });
   const divRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Konva.Stage | null>(null);
-  const layerRef = useRef<Konva.Layer>(null);
+  const maskRef = useRef<Konva.Group>(null);
   const imageRef = useRef<KonvaImageRef>(null);
   const imageData = useRef<ImageData | null>(null);
 
@@ -108,13 +118,39 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     onScaleChanged: setZoomScale,
   });
 
+  const handleExitDrawing = useCallback(() => {
+    // A quick click can finish before the stage has re-rendered the first point.
+    const stroke = useImageEditPanelStore.getState().currentLine;
+
+    if (!stroke) return;
+
+    if (!stroke.restore) {
+      lineFinish();
+
+      return;
+    }
+
+    try {
+      const mask = maskRef.current;
+      const source = imageRef.current;
+
+      const changed =
+        mask && source?.isCached() && canRestoreStroke(mask, source._getCachedSceneCanvas()._canvas, stroke);
+
+      lineFinish(Boolean(changed));
+    } catch (error) {
+      lineFinish(false);
+      reportImageEditError(error);
+    }
+  }, [lineFinish]);
+
   useKeyDown({
-    keyUp: useCallback(() => setOperation(null), []),
+    keyDown: handleExitDrawing,
     predicate: useCallback(({ key }) => key === ' ', []),
   });
 
   useMouseDown({
-    mouseUp: useCallback(() => setOperation(null), []),
+    mouseDown: handleExitDrawing,
     predicate: useCallback(({ button }) => button === 1, []),
   });
 
@@ -122,7 +158,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     return match({ isDragging, mode })
       .with({ isDragging: true }, () => ({ cursor: 'grabbing' }))
       .with({ mode: 'eraser' }, () => ({
-        cursor: `url('data:image/svg+xml;utf8,${generateCursorSvg(brushSize)}') ${brushSize / 2} ${
+        cursor: `url('data:image/svg+xml;utf8,${generateCursorSvg(brushSize, brushMode === 'restore')}') ${brushSize / 2} ${
           brushSize / 2
         }, auto`,
       }))
@@ -130,7 +166,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
       .otherwise(() => {
         return { cursor: 'default' };
       });
-  }, [isDragging, mode, brushSize]);
+  }, [isDragging, mode, brushSize, brushMode]);
 
   const getPointerPositionFromStage = useCallback((stage: Konva.Stage) => {
     const scale = stage.scaleX();
@@ -173,11 +209,10 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
       const { x, y } = getPointerPositionFromStage(stage);
 
       if (mode === 'eraser') {
-        setOperation('eraser');
+        if (!imageRef.current?.isCached()) return;
+
         lineStart({ points: [x, y, x, y], strokeWidth: brushSize / scale });
       } else if (mode === 'magicWand') {
-        setOperation('magicWand');
-
         const data = await getImageData();
         const filter = getMagicWandFilter(data, { tolerance, x, y });
 
@@ -189,7 +224,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
   const handleMouseMove = useCallback(
     ({ target }: Konva.KonvaEventObject<MouseEvent>) => {
-      if (isDragging || operation !== 'eraser') {
+      if (isDragging || !useImageEditPanelStore.getState().currentLine) {
         return;
       }
 
@@ -197,16 +232,8 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
       lineMove(x, y);
     },
-    [isDragging, getPointerPositionFromStage, operation, lineMove],
+    [isDragging, getPointerPositionFromStage, lineMove],
   );
-
-  const handleExitDrawing = useCallback(() => {
-    setOperation(null);
-
-    if (operation === 'eraser') {
-      lineFinish();
-    }
-  }, [operation, lineFinish]);
 
   const handleReset = useCallback(() => {
     const stage = stageRef.current!;
@@ -240,12 +267,18 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
         if (!isCurrent()) return;
 
+        if (image.closest('[data-lock="true"]')) {
+          MessageCaller.openMessage({ content: layerLocked, level: MessageLevel.WARNING });
+
+          return;
+        }
+
         handleFinish(image, url, display);
         onClose();
       },
       { id: 'image-editing' },
     );
-  }, [image, imageSize, isFullColor, isShading, onClose, run, threshold]);
+  }, [image, imageSize, isFullColor, isShading, layerLocked, onClose, run, threshold]);
 
   useEffect(() => {
     let active = true;
@@ -348,13 +381,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
       onClose={handleClose}
       renderContents={() => (
         <>
-          <Sider
-            handleComplete={handleComplete}
-            mode={mode}
-            onClose={handleClose}
-            setMode={setMode}
-            setOperation={setOperation}
-          />
+          <Sider handleComplete={handleComplete} mode={mode} onClose={handleClose} setMode={setMode} />
           <Flex className={styles['w-100']} vertical>
             <TopBar handleReset={handleReset} handleZoomByScale={handleZoomByScale} zoomScale={zoomScale} />
             <div className={styles['outer-container']}>
@@ -363,42 +390,28 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
                   draggable={isDragging}
                   onMouseDown={handleMouseDown}
                   onMouseLeave={handleExitDrawing}
-                  onMousemove={handleMouseMove}
-                  onMouseup={handleExitDrawing}
-                  onWheel={handleWheel}
+                  onMouseMove={handleMouseMove}
+                  onMouseUp={handleExitDrawing}
+                  onWheel={(event) => {
+                    handleExitDrawing();
+                    handleWheel(event);
+                  }}
                   pixelRatio={1}
                   ref={stageRef}
                 >
-                  <Layer pixelRatio={1} ref={layerRef}>
+                  <Layer pixelRatio={1}>
+                    <Group listening={false} ref={maskRef}>
+                      {lines.map((line, i) => (
+                        <BrushStroke key={`line-${i}`} line={line} />
+                      ))}
+                    </Group>
+                    {currentLine && <BrushStroke line={currentLine} />}
                     <KonvaImage
                       cornerRadius={displayCornerRadius}
                       filters={filters}
                       ref={imageRef}
                       src={displayImage}
                     />
-                    {lines.map((line, i) => (
-                      <Line
-                        globalCompositeOperation="destination-out"
-                        key={`line-${i}`}
-                        lineCap="round"
-                        lineJoin="round"
-                        points={line.points}
-                        stroke="#df4b26"
-                        strokeWidth={line.strokeWidth}
-                        tension={0.5}
-                      />
-                    ))}
-                    {currentLine && (
-                      <Line
-                        globalCompositeOperation="destination-out"
-                        lineCap="round"
-                        lineJoin="round"
-                        points={currentLine.points}
-                        stroke="#df4b26"
-                        strokeWidth={currentLine.strokeWidth}
-                        tension={0.5}
-                      />
-                    )}
                   </Layer>
                 </Stage>
               </div>

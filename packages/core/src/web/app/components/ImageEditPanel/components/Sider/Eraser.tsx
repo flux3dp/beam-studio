@@ -1,32 +1,57 @@
 import React from 'react';
 
 import { QuestionCircleOutlined } from '@ant-design/icons';
-import { Flex, Form, InputNumber, Slider } from 'antd';
+import { Flex, Form, InputNumber, Radio, Slider } from 'antd';
 
 import useI18n from '@core/helpers/useI18n';
 
-import { useImageEditPanelStore } from '../../store';
+import { getBrushSize, useImageEditPanelStore } from '../../store';
 
 import styles from './PanelContent.module.scss';
 
 const MAX_BRUSH_SIZE = 128;
 
 export default function Eraser(): React.JSX.Element {
-  const { image_edit_panel: lang } = useI18n();
-  const brushSize = useImageEditPanelStore((state) => state.brushSize);
+  const { eraser: lang } = useI18n().image_edit_panel;
+  const brushMode = useImageEditPanelStore((state) => state.brushMode);
+  const brushSize = useImageEditPanelStore(getBrushSize);
+  const canRestore = useImageEditPanelStore((state) => state.lines.length > 0);
+  const restoreMiss = useImageEditPanelStore((state) => state.restoreMiss);
+  const setBrushMode = useImageEditPanelStore((state) => state.setBrushMode);
   const setBrushSize = useImageEditPanelStore((state) => state.setBrushSize);
+  const restoreHint = restoreMiss ? lang.restore_empty : lang.restore_description;
 
   return (
     <div className={styles.wrapper}>
-      <div className={styles.title}>{lang.eraser.title}</div>
-      <div className={styles['hint-text']}>
-        <QuestionCircleOutlined className={styles.icon} />
-        <span>{lang.eraser.description}</span>
+      <div className={styles.title}>{lang.title}</div>
+      <div aria-label={lang.title} className={styles.modes} role="radiogroup">
+        <Radio.Group
+          block
+          buttonStyle="solid"
+          name="image-eraser-mode"
+          onChange={({ target }) => setBrushMode(target.value)}
+          options={[
+            { label: lang.erase, value: 'erase' },
+            {
+              disabled: !canRestore,
+              label: lang.restore,
+              title: canRestore ? lang.restore_description : lang.restore_unavailable,
+              value: 'restore',
+            },
+          ]}
+          optionType="button"
+          value={brushMode}
+        />
+      </div>
+      <div className={styles['hint-text']} role="status">
+        <QuestionCircleOutlined aria-hidden className={styles.icon} />
+        <span>{brushMode === 'erase' ? lang.description : restoreHint}</span>
       </div>
       <Form layout="vertical">
-        <Form.Item label={`${lang.eraser.brush_size}:`}>
+        <Form.Item label={lang.brush_size}>
           <Flex align="center" gap={8} justify="between">
             <Slider
+              {...({ ariaLabelForHandle: lang.brush_size } as object)}
               className={styles.slider}
               max={MAX_BRUSH_SIZE}
               min={1}
@@ -35,6 +60,7 @@ export default function Eraser(): React.JSX.Element {
               value={brushSize}
             />
             <InputNumber
+              aria-label={lang.brush_size}
               max={MAX_BRUSH_SIZE}
               min={1}
               onChange={(val) => {

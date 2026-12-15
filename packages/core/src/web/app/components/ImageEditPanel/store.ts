@@ -3,8 +3,9 @@ import { match } from 'ts-pattern';
 import { create } from 'zustand';
 import { combine } from 'zustand/middleware';
 
-interface LineItem {
+export interface LineItem {
   points: number[];
+  restore?: boolean;
   strokeWidth: number;
 }
 
@@ -32,6 +33,7 @@ interface HistoryState {
 }
 
 interface State {
+  brushMode: 'erase' | 'restore';
   brushSize: number;
   /**
    * cornerRadius for displaying
@@ -46,10 +48,13 @@ interface State {
   filters: Filter[];
   history: HistoryState;
   lines: LineItem[];
+  restoreMiss: boolean;
+  restoreSize: number;
   tolerance: number;
 }
 
 const getDefaultState = (): State => ({
+  brushMode: 'erase',
   brushSize: 20,
   cornerRadius: 0,
   currentCornerRadius: 0,
@@ -57,17 +62,23 @@ const getDefaultState = (): State => ({
   filters: [],
   history: { index: 0, operations: [] },
   lines: [],
+  restoreMiss: false,
+  restoreSize: 36,
   tolerance: 40,
 });
+
+export const getBrushSize = (state: State): number =>
+  state.brushMode === 'restore' ? state.restoreSize : state.brushSize;
 
 interface ImageEditPanelStore extends State {
   addFilter: (filter: Filter) => void;
   addLine: (line: LineItem) => void;
-  lineFinish: () => void;
+  lineFinish: (changed?: boolean) => void;
   lineMove: (x: number, y: number) => void;
   lineStart: (line: LineItem) => void;
   redo: () => void;
   resetState: () => void;
+  setBrushMode: (mode: State['brushMode']) => void;
   setBrushSize: (value: number) => void;
   setCornerRadius: (value: number, addToHistory?: boolean) => void;
   setTolerance: (value: number) => void;
@@ -109,11 +120,13 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
 
         return { history: newHistory, lines: [...lines, line] };
       }),
-    lineFinish: () =>
+    lineFinish: (changed = true) =>
       set((state) => {
         const { currentLine, history, lines } = state;
 
         if (!currentLine) return state;
+
+        if (!changed) return { currentLine: null, restoreMiss: true };
 
         const operation: HistoryOperation = {
           line: currentLine,
@@ -137,15 +150,14 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
           return state;
         }
 
-        currentLine.points = currentLine.points.concat([x, y]);
-
-        return { currentLine: { ...currentLine } };
+        return { currentLine: { ...currentLine, points: currentLine.points.concat([x, y]) } };
       }),
     lineStart: (line: LineItem) =>
       set((state) => {
-        const newHistory = clearUndoneHistory(state.history);
+        // An empty repair must leave Redo intact until we know the result.
+        if (state.brushMode === 'restore') return { currentLine: { ...line, restore: true }, restoreMiss: false };
 
-        return { currentLine: line, history: newHistory };
+        return { currentLine: line, history: clearUndoneHistory(state.history) };
       }),
     redo: () =>
       set((state) => {
@@ -163,9 +175,7 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
             return { filters: [...filters], history: newHistory };
           })
           .with({ mode: 'eraser' }, ({ line }) => {
-            lines.push(line);
-
-            return { history: newHistory, lines };
+            return { history: newHistory, lines: [...lines, line], restoreMiss: false };
           })
           .with({ mode: 'cornerRadius' }, ({ newValue }) => {
             return {
@@ -177,7 +187,14 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
           .otherwise(() => state);
       }),
     resetState: () => set(getDefaultState()),
-    setBrushSize: (value: number) => set({ brushSize: value }),
+    setBrushMode: (brushMode: State['brushMode']) =>
+      set((state) => {
+        if (state.currentLine || (brushMode === 'restore' && !state.lines.length)) return state;
+
+        return { brushMode, restoreMiss: false };
+      }),
+    setBrushSize: (value: number) =>
+      set((state) => (state.brushMode === 'restore' ? { restoreSize: value } : { brushSize: value })),
     setCornerRadius: (value: number, addToHistory = true) =>
       set((state) => {
         const { currentCornerRadius, history } = state;
@@ -212,9 +229,12 @@ export const useImageEditPanelStore = create<ImageEditPanelStore>(
             return { filters: [...filters], history: newHistory };
           })
           .with({ mode: 'eraser' }, () => {
-            lines.pop();
-
-            return { history: newHistory, lines };
+            return {
+              brushMode: lines.length === 1 ? 'erase' : state.brushMode,
+              history: newHistory,
+              lines: lines.slice(0, -1),
+              restoreMiss: false,
+            };
           })
           .with({ mode: 'cornerRadius' }, ({ oldValue }) => {
             return {
