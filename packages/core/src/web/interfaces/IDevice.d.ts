@@ -41,6 +41,8 @@ export interface IReport {
   Beam_Air: number;
   disconnection?: number; // promark
   error: string[];
+  /** BeamGo: the last run was framing, not the uploaded job */
+  framing?: boolean;
   laser_pwr: number;
   prog: number;
   raw_laser: number;

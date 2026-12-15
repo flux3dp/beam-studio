@@ -145,7 +145,6 @@ interface Context extends State {
   onSelectFile: (fileName: string, fileInfo: any) => Promise<void>;
   onSelectFolder: (folderName: string, absolute?: boolean) => void;
   onStop: () => void;
-  setFramingRun: (value: boolean) => void;
   setMonitorMode: (value: Mode) => void;
   setShouldUpdateFileList: (val: boolean) => void;
   showUploadDialog: () => Promise<void>;
@@ -169,8 +168,6 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   isGalvo: boolean;
 
   /** Set by the task panel: the report does not tell a framing run from a job */
-  framingRun = false;
-  ranJob = false;
 
   autoStart?: boolean;
 
@@ -557,8 +554,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         if (report.st_id === ABORTED) {
           await DeviceMaster.quit();
 
-          // BeamGo: restart runs whatever job the machine holds, so only for a job this panel ran
-          if (this.framingRun || (this.props.device.model === 'fbg1' && !this.ranJob)) return;
+          // restart would run the uploaded job, which is not what was aborted
+          if (report.framing) return;
 
           this.onPlay();
         } else if (pauseStates.includes(report.st_id)) {
@@ -1091,7 +1088,6 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       return null;
     }
 
-    this.ranJob = true;
     eventEmitter.emit('PLAY');
     deviceEventEmitter.emit(DeviceOperationEvents.JobStarted, device);
 
@@ -1124,10 +1120,6 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     DeviceMaster.stop();
   };
 
-  setFramingRun = (value: boolean): void => {
-    this.framingRun = value;
-  };
-
   render(): React.JSX.Element {
     const { children, onClose } = this.props;
     const {
@@ -1139,7 +1131,6 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       onSelectFile,
       onSelectFolder,
       onStop,
-      setFramingRun,
       setMonitorMode,
       setShouldUpdateFileList,
       showUploadDialog,
@@ -1159,7 +1150,6 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           onSelectFile,
           onSelectFolder,
           onStop,
-          setFramingRun,
           setMonitorMode,
           setShouldUpdateFileList,
           showUploadDialog,

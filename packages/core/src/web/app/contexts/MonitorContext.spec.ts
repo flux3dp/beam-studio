@@ -27,19 +27,17 @@ jest.mock('@core/implementations/dialog', () => ({}));
 
 type Props = ConstructorParameters<typeof MonitorContextProvider>[0];
 
-/** The door opens on a BeamGo, the run is aborted, and the user answers the error with Retry */
-const retryAfterAbort = async (framingRun: boolean, ranJob = true) => {
+/** A BeamGo run is aborted and the user answers the error with Retry */
+const retryAfterAbort = async (framing: boolean) => {
   const monitor = new MonitorContextProvider({
     device: { model: 'fbg1' },
     mode: Mode.WORKING,
     onClose: jest.fn(),
   } as Props);
-  const report = { error: ['HARDWARE_ERROR', 'DOOR_OPENED'], prog: 0, st_id: 128 } as IReport;
+  const report = { error: ['HARDWARE_ERROR', 'DOOR_OPENED'], framing, prog: 0, st_id: 128 } as IReport;
 
   monitor.state = { ...monitor.state, report };
   monitor.applyTaskLens = jest.fn();
-  monitor.setFramingRun(framingRun);
-  monitor.ranJob = ranJob;
   await monitor.processReport(report);
   await jest.mocked(Alert.popUp).mock.calls[0][0].onRetry!();
   await new Promise(process.nextTick);
@@ -50,13 +48,6 @@ describe('retry after an aborted run', () => {
 
   test('a framing run is cleared but never turned into a job', async () => {
     await retryAfterAbort(true);
-
-    expect(DeviceMaster.quit).toHaveBeenCalledTimes(1);
-    expect(DeviceMaster.restart).not.toHaveBeenCalled();
-  });
-
-  test('a panel that did not run the job only clears the error', async () => {
-    await retryAfterAbort(false, false);
 
     expect(DeviceMaster.quit).toHaveBeenCalledTimes(1);
     expect(DeviceMaster.restart).not.toHaveBeenCalled();

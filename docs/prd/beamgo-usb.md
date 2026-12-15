@@ -122,7 +122,7 @@ BeamGo 的機器子功能表包含：
 - 預覽功率是 1–100 的整數百分比，預設 15（與 FLUX Go 相同）。Beam Studio 在每次啟動預覽時用 `startFraming` 的 `framingPower` 欄位把目前的設定值傳給 Swiftray（第 6.1 節）。從 Monitor 啟動與從外框預覽視窗啟動都要帶這個值。
 - 預覽進行中調整功率時，先停止預覽、等機器回到閒置，再用新值重新啟動。
 - 外框預覽被安全門或傾斜中止後，錯誤視窗的「重試」只清除錯誤，機器維持閒置，不啟動任何工作；要再預覽由使用者重按外框。
-- 「重試」只重跑這個儀表板自己啟動過的工作。新開的儀表板（重開，或另一個分頁）接手既有的中止狀態時，重試只清除錯誤。
+- 被中止的是外框還是工作，由 Swiftray 在狀態的 `framing` 回報（第 6.1 節），不靠儀表板自己記，所以重開的儀表板或另一個分頁按「重試」結果相同：外框只清除錯誤，正式工作重跑。
 - 暫停中按「繼續」被機器拒絕（門未關、仍傾斜）時維持暫停，不算一次工作開始。
 - 路徑預覽以 G-code 解析，與 Promark 同一條路徑；不提供「從這裡開始」。
 - 已知限制，與 Promark 相同：Swiftray 每台裝置只保留最後一次上傳的工作，不分分頁。完成後的「重跑」不重新上傳，另一個分頁在這之間對同一台機器送過件的話，重跑的是那一份（Open decision 10）。
@@ -135,7 +135,7 @@ BeamGo 的機器子功能表包含：
 4. 外框預覽啟動後機器持續描繪，按停止後回到閒置。把預覽功率設成 5 % 與 30 % 各啟動一次，Swiftray 送出的預覽功率 record `12` 分別是 50 與 300。
 5. 超過 3,000 筆 record 的工作（例如大面積填充）能完整執行，進度條隨實際進度前進。
 6. 加工中拔除 USB，Beam Studio 顯示斷線，不會卡在「加工中」。
-7. 先完成一份工作，再以另一個圖形只做外框預覽，預覽中開門、關門後按「重試」：機器維持閒置，沒有任何出光。關掉儀表板再重開（或從另一個分頁開）後按「重試」，結果相同。
+7. 先完成一份工作，再以另一個圖形只做外框預覽，預覽中開門、關門後按「重試」：機器維持閒置，沒有任何出光。關掉儀表板再重開、從另一個分頁開、或回到先前跑完工作還開著的儀表板按「重試」，結果相同。
 8. 加工中開門使工作暫停，門未關時按「繼續」：維持暫停並再次顯示門開警告；關門後按「繼續」接續完成。
 9. 路徑預覽畫出與畫布相同的路徑，側欄沒有「從這裡開始」。
 
@@ -246,7 +246,7 @@ Retain `promarkModels` for Promark-specific features and introduce a separate ga
 | `upload` | `{data: gcode, checkDoor?}` | `checkDoor` 被忽略，BeamGo 的安全門偵測是機器內的設定 |
 | `start` | `{taskTime}` | `taskTime` 只用來顯示預估時間 |
 | `pause`、`resume`、`stop`、`quit` | — | — |
-| `getStatus` | → `{st_id, prog, error, disconnection}` | `prog` 是真實進度 |
+| `getStatus` | → `{st_id, prog, error, disconnection, framing?}` | `prog` 是真實進度；`framing` 表示上一次啟動的是外框而不是上傳的工作，停止或中止後仍保留，到下一次啟動才更新。Promark 不帶這個欄位 |
 | `startFraming` | `{taskCode? \| points, width, framingPower?}` | 多一個 `framingPower`（見下方）；不支援 `rotaryInfo` |
 | `stopFraming` | — | — |
 | `checkButton` | → `{pressed, isRunning, isFraming}` | BeamGo 沒有已知的啟動按鈕，`pressed` 固定為 false |
@@ -348,3 +348,7 @@ Fixed after the cross-agent review of `f0770bc8b`: Retry after an aborted framin
 ## Review round 2 (2026-12-15)
 
 Fixed after the review of `2706cf445`: Retry from a dashboard that did not run the job (R4), a failed export leaving the BeamGo values on the layers (R6), and the modified dot right after a BeamGo material is applied to a layer from another machine (R6; the unused pulse-width and wobble fields were removed from the BeamGo presets, now typed in `beamgo-presets.ts`). Jest only; not exercised in the Electron app or on hardware.
+
+## Review round 3 (2026-12-15)
+
+Fixed after the review of `e43d4c8c3`: Retry now reads what was aborted from Swiftray's status (`framing`) instead of flags kept by the dashboard, which a second tab could always get around (R4); a failed export no longer loses the reverts of the steps before the one that threw (`53dabed02`). Jest and the Swiftray simulator only.

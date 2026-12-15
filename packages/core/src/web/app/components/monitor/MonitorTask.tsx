@@ -30,8 +30,7 @@ interface Props {
 
 const MonitorTask = ({ device }: Props): React.JSX.Element => {
   const { framing: tFraming, monitor: tMonitor } = useI18n();
-  const { fileInfo, mode, previewTask, report, setFramingRun, taskImageURL, totalTaskTime, uploadProgress } =
-    use(MonitorContext);
+  const { fileInfo, mode, previewTask, report, taskImageURL, totalTaskTime, uploadProgress } = use(MonitorContext);
   const isPromark = useMemo(() => galvoModels.has(device.model), [device.model]);
   const [isOnPlaying, setIsOnPlaying] = useState(false);
   /* for Promark framing */
@@ -42,9 +41,6 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
   const [isFraming, setIsFraming] = useState(false);
   const [isFramingTask, setIsFramingTask] = useState(false);
   const [isStoppingFraming, setIsStoppingFraming] = useState(false);
-
-  // Retry after an aborted framing run must not rerun a job
-  useEffect(() => setFramingRun(isFramingTask), [isFramingTask, setFramingRun]);
 
   const [type, setType] = useState(options[0]);
   const isInWorkingState = useMemo(
