@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Initial implementation complete; review round 1 fixed (2026-12-15); full daemon build and hardware acceptance pending |
+| Status | Initial implementation complete; review rounds 1–2 fixed (2026-12-15); full daemon build and hardware acceptance pending |
 | Author | Codex, based on the 2026-11-24/27 BeamGo USB handoff |
 | Created | 2026-11-27 |
 | Target product | Beam Studio desktop, BeamGo HY-2328 V2.0.78 over USB |
@@ -122,6 +122,7 @@ BeamGo 的機器子功能表包含：
 - 預覽功率是 1–100 的整數百分比，預設 15（與 FLUX Go 相同）。Beam Studio 在每次啟動預覽時用 `startFraming` 的 `framingPower` 欄位把目前的設定值傳給 Swiftray（第 6.1 節）。從 Monitor 啟動與從外框預覽視窗啟動都要帶這個值。
 - 預覽進行中調整功率時，先停止預覽、等機器回到閒置，再用新值重新啟動。
 - 外框預覽被安全門或傾斜中止後，錯誤視窗的「重試」只清除錯誤，機器維持閒置，不啟動任何工作；要再預覽由使用者重按外框。
+- 「重試」只重跑這個儀表板自己啟動過的工作。新開的儀表板（重開，或另一個分頁）接手既有的中止狀態時，重試只清除錯誤。
 - 暫停中按「繼續」被機器拒絕（門未關、仍傾斜）時維持暫停，不算一次工作開始。
 - 路徑預覽以 G-code 解析，與 Promark 同一條路徑；不提供「從這裡開始」。
 - 已知限制，與 Promark 相同：Swiftray 每台裝置只保留最後一次上傳的工作，不分分頁。完成後的「重跑」不重新上傳，另一個分頁在這之間對同一台機器送過件的話，重跑的是那一份（Open decision 10）。
@@ -134,7 +135,7 @@ BeamGo 的機器子功能表包含：
 4. 外框預覽啟動後機器持續描繪，按停止後回到閒置。把預覽功率設成 5 % 與 30 % 各啟動一次，Swiftray 送出的預覽功率 record `12` 分別是 50 與 300。
 5. 超過 3,000 筆 record 的工作（例如大面積填充）能完整執行，進度條隨實際進度前進。
 6. 加工中拔除 USB，Beam Studio 顯示斷線，不會卡在「加工中」。
-7. 先完成一份工作，再以另一個圖形只做外框預覽，預覽中開門、關門後按「重試」：機器維持閒置，沒有任何出光。
+7. 先完成一份工作，再以另一個圖形只做外框預覽，預覽中開門、關門後按「重試」：機器維持閒置，沒有任何出光。關掉儀表板再重開（或從另一個分頁開）後按「重試」，結果相同。
 8. 加工中開門使工作暫停，門未關時按「繼續」：維持暫停並再次顯示門開警告；關門後按「繼續」接續完成。
 9. 路徑預覽畫出與畫布相同的路徑，側欄沒有「從這裡開始」。
 
@@ -152,7 +153,8 @@ BeamGo 的機器子功能表包含：
 - 新圖層的預設是第一個材質（椴木合板）的填色參數：10 W 為功率 80 %、速度 300 mm/s、間距 0.1 mm。
 - 參數範圍：功率 1–100 %、速度 1–2000 mm/s（整數）、次數 1–100、填充間距 0.05–1 mm。
 - 頻率固定 10 kHz，不開放調整。脈寬與擺動不適用。
-- 從其他機型切換過來的圖層保留原本的頻率、脈寬與擺動值。匯出時一律以 BeamGo 的固定值送出，圖層上的值不改，切回原機型時仍在。
+- 從其他機型切換過來的圖層保留原本的頻率、脈寬與擺動值。匯出時一律以 BeamGo 的固定值送出，圖層上的值不改，切回原機型時仍在；匯出中途失敗時也一樣。
+- BeamGo 的預設不含脈寬與擺動欄位，所以這類圖層套用 BeamGo 材質後不顯示「已修改」。
 - 漸層圖片不顯示 PWM 開關（振鏡工作沒有 PWM 雕刻）；帶有 PWM 設定的舊檔照一般漸層送出，不提示更新韌體。
 - 材質瀏覽器：49 筆預設由 `app/constants/material-catalog/mapping.ts::beamGoMaterialIds` 對應到材質目錄，有現成材質的併入，沒有的新增 BeamGo 專用材質。雕刻預設掛在整個材質，木板切割掛在合板 3 mm。
 - 第一階段依交接包 `docs/IMAGE-AND-FILL-RECORDS.md` 的建議，把填色與圖片轉為 `02` 跳轉／`01` 線段出光。圖片使用圖層速度；保留來源的打點時間資料，但不提供無作用的打點時間控制。
@@ -160,7 +162,7 @@ BeamGo 的機器子功能表包含：
 - 20 W 竹板的來源填充間距 0.8 mm 原樣保留，材質實機驗收時應特別確認。
 - 10 W 與 20 W 的預設不同。FLUX Go 以硬體資訊第三欄是否含 `R1 Pro` 判定 20 W；目前的實機都回報 `HY-2328`，會被當成 10 W。本版提供機器設定中的 10／20 W 手動選項，依序號儲存，預設 10 W。
 
-驗收條件：新建 BeamGo 圖層的功率、速度、次數、填充間距與 `beamgo-defaults.json` 的 `newProjectDefaults.firstLayer10W` 一致；材質下拉選單的項目與數值與 `materialPresets` 一致。在 beamo 工作區建立圖層後切到 BeamGo，不重設參數也能送件；切回 beamo 後該圖層的參數與切換前相同。
+驗收條件：新建 BeamGo 圖層的功率、速度、次數、填充間距與 `beamgo-defaults.json` 的 `newProjectDefaults.firstLayer10W` 一致；材質下拉選單的項目與數值與 `materialPresets` 一致。在 beamo 工作區建立圖層後切到 BeamGo，不重設參數也能送件；切回 beamo 後該圖層的參數與切換前相同。該圖層套用任一 BeamGo 材質後，材質標籤沒有修改圓點。
 
 ### R7 Swiftray 實作與共用介面（草稿第 7 點）
 
@@ -213,7 +215,7 @@ Update this contract before each implementation step touches another shared modu
 - `app/svgedit/operations/changeWorkarea.ts` — `DocumentSettings`, `fit-device-workarea-alert.ts`, `importBvg.ts`, `RotarySettings.tsx`, `innerEngravingMode.ts`: add-on flags the new work area has no add-on for are turned off in the same undoable command; flags it supports are kept, and layer DPI and module handling stay as they were.
 - `app/actions/canvas/rotary-axis.ts` / `DocumentSettings/index.tsx` — canvas rotary line and document settings: the line follows the document store on any change (work area, undo); a work area with a rotary keeps the user's toggle.
 - `app/actions/beambox/export/GoButton/{exportTask,handleExportAlerts}.ts` — Go button: every other model keeps the Beambox firmware gates (usable version, old firmware, PWM); BeamGo skips them and is never sent to a firmware update.
-- `app/actions/beambox/export/normalizeBeamGoLayers.ts` (called from `export-funcs-swiftray.ts`) — Swiftray export of other galvo models: not called; for BeamGo the layer attributes are identical before and after the export.
+- `app/actions/beambox/export/normalizeBeamGoLayers.ts` (called from `export-funcs-swiftray.ts`) — Swiftray export of other galvo models: not called; for BeamGo the layer attributes are identical before and after the export, also when a later export step throws (`fetchTaskCodeSwiftray` reverts in a `finally`; for every Swiftray model a failed export now leaves the document as it was).
 - `app/components/beambox/PathPreview/{PathPreview,SidePanel}.tsx` — path preview: Promark keeps the gcode path with its variable text, wobble and dotting; FLUXGhost models keep the fcode path and Start Here.
 - `app/components/beambox/RightPanel/OptionsBlocks/ImageOptions/index.tsx` — image panel: Promark keeps the depth block, every non-galvo model keeps the PWM switch.
 - `app/components/dialogs/DeviceSelector.tsx` — device picker: FLUXGhost devices keep the USB icon by address; a Swiftray device shows the connection type it reports.
@@ -342,3 +344,7 @@ Pause is host-maintained because firmware reports state 1 for both running and p
 ## Review round 1 (2026-12-15)
 
 Fixed after the cross-agent review of `f0770bc8b`: Retry after an aborted framing run (R4), a refused resume (R4), path preview (R4), layers from another machine and the PWM switch (R6), removal from the native machine menu (R3). The branch was rebased on the Material Browser and the BeamGo presets were mapped into its catalog (R6). Each has a Jest spec; none was exercised on hardware.
+
+## Review round 2 (2026-12-15)
+
+Fixed after the review of `2706cf445`: Retry from a dashboard that did not run the job (R4), a failed export leaving the BeamGo values on the layers (R6), and the modified dot right after a BeamGo material is applied to a layer from another machine (R6; the unused pulse-width and wobble fields were removed from `beamgo-presets.json`). Jest only; not exercised in the Electron app or on hardware.
