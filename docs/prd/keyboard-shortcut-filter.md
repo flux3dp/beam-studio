@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Status | Implemented locally · Web and Jest verified |
-| Author | Beam Studio product engineering |
+| Author | Codex |
 | Created | 2026-12-16 |
 | Target product | Beam Studio Web and desktop |
 | Owner area | Editor help |

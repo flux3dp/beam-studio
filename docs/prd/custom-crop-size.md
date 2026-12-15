@@ -33,6 +33,8 @@ Enter physical dimensions without scaling the artwork. Keep existing ratio choic
 Paths are relative to `packages/core/src/web/`.
 
 - `app/components/dialogs/image/CropPanel.tsx` and its styles — `app/actions/dialog-caller.tsx#showCropPanel` keeps the existing single-bitmap entry point, initial Free mode, five original ratios, preview, staged undo, Cancel and OK.
+- `helpers/menubar/AbstractMenu.ts#initMenuEvents` — `apps/app/src/implementations/menu.ts` keeps native menu commands from changing the image under the crop dialog. It resumes dispatch immediately when the dialog closes.
+- `helpers/menubar/AbstractMenu.ts#initMenuEvents` — `apps/web/src/implementations/menu.ts` retains its existing command dispatch outside Crop. Text fields and the crop frame keep their local keyboard handling.
 - `app/actions/beambox/menuActions.ts#DELETE` — the desktop Edit menu must still delete selected objects when Crop is closed.
 - `app/lang/*.ts` and `interfaces/ILang.ts` — `helpers/useI18n.ts` and `helpers/i18n.ts` keep all existing labels and keys. Crop labels are additive.
 
@@ -58,4 +60,4 @@ The preview can conceal a one-pixel difference. Show source pixel counts and req
 
 ## Test plan
 
-Cover cases 1–3 with source geometry and CropPanel tests, including mm and inches. Exercise case 4 through the staged crop, undo, cancel, and commit paths. Check existing preset tests and unchanged dialog snapshots. Run `apps/web/cypress/e2e/left-panel/custom-crop.spec.ts` for commit, undo and cancellation in the web editor. In the desktop editor, try Edit → Delete while the frame has focus, then cancel and verify the original image and undo history. Check that Delete works on a selection again after closing Crop.
+Cover cases 1–3 with source geometry and CropPanel tests, including mm and inches. Exercise case 4 through the staged crop, undo, cancel, and commit paths. Check existing preset tests and unchanged dialog snapshots. Run `apps/web/cypress/e2e/left-panel/custom-crop.spec.ts` for commit, undo and cancellation in the web editor. The menu event regression in `helpers/menubar/AbstractMenu.spec.ts` covers Delete and Undo while Crop is open and after closing. In the desktop editor, try Edit → Delete while the frame has focus, then cancel and verify the original image and undo history. Check that Delete works on a selection again after closing Crop.
