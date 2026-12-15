@@ -195,12 +195,13 @@
 
 **S2 放置更多**
 - 對實例按 Ctrl/Cmd+D，再進入編輯 Symbol → 新增一個圓 → 套用。結果：兩個實例都多了圓。
-- 對實例做 3×2 陣列，得到同一個 symbol 的六個實例。若定義含可變文字，每份的實例 offset 增加 `i + j*column`，和目前的陣列規則一致。
+- 對實例做 3×2 陣列，得到同一個 symbol 的六個實例。若定義含可變文字，每份的實例 offset 增加 `i + j*column`，和目前的陣列規則一致；實例包在一般群組裡一起陣列時也一樣（`clipboard/helpers/shiftVtOffsets.ts`）。
 - 同一分頁複製貼上實例 → 實例一律放在定義記錄的圖層，不管目前選的是哪個圖層（不同於一般物件的貼上規則，2.3 節）。
 - 複製實例 → 編輯並套用 → 貼上 → 貼上的實例使用**最新的**定義內容。目標檔案中已有同 id 的定義時，一律以目標檔案的定義重建，不使用剪貼簿裡的內容。
 - 在分頁 A 複製實例，貼到分頁 B（另一個檔案）：比照從常用庫插入（S9）處理。剪貼簿帶有每個用到的定義的 symbol 檔，內含定義與它用到的圖層參數（6.2 節）。
   - B 已有同 id 的定義：直接使用 B 的定義，不詢問。
   - B 沒有同 id 的定義：複製定義進 B（新 id），貼上的實例改指向它。同名但不同 id 時依 5.11 節 B 處理。
+  - 再貼一次同一份剪貼簿內容：使用第一次貼上時加入的定義，不再詢問，兩次貼上是同一個 symbol 的實例。判斷依據是定義上的 `data-symbol-origin`（來源定義 id 加上內容雜湊，6.1 節）。以下情況視為不同的 symbol，照上一條重新加入：來源定義在 A 修改後重新複製；B 的那份定義被編輯過（套用時清掉標記）或已刪除；第一次貼上時選了「取代」既有的同名 symbol（不標記）。
   - 圖層一律依定義：同名圖層依 5.11 節 A；缺少的圖層以剪貼簿的參數建立，參數轉換與從常用庫插入相同。
   - 在 A、B 的詢問中選取消 → 該定義不加入，它的實例貼上為一般群組；其他物件照常貼上。
   - 貼上與加入定義是同一個復原步驟。
@@ -260,6 +261,10 @@
   - 確認後：刪除圖層，從定義和所有實例中移除對應內容。因此變空的定義連同實例一起移除。
   - 取消則不做任何事。
   - 復原一次可還原全部。
+- 拆分全彩圖層（圖層右鍵選單）會把整個圖層點陣化成各色圖片並刪除原圖層，所以比照刪除：先顯示拆分原本的確認，再顯示同一個 symbol 確認對話框；確認後實例的內容留在拆出的圖片裡，定義移除該圖層的內容，一次復原還原全部。編輯模式中停用。
+  - Ador 的列印圖層拆成 `(K)`／`(C)`／`(M)`／`(Y)` 四個圖層；Beambox II 的 4C 模組拆成一個 `(4C)` 圖層、內含四張圖。兩者都刪除原圖層，symbol 的處理相同。
+  - 輸出工作時的暫時拆分（`tempSplitFullColorLayers`）事後會還原，不動定義。
+- 其他會刪除圖層的地方：匯入 SVG／DXF／點陣圖後移除空的預設圖層（`removeDefaultLayerIfEmpty`）——定義在該圖層有內容時、或編輯模式中（內容只是被暫存）不移除；Print and Cut 重新產生切割圖層時，舊切割圖層上的 symbol 內容不詢問、直接比照刪除從定義移除。
 - 改名 symbol 用到的圖層 → 定義裡的圖層名稱一起更新，之後套用不會重建舊名稱的圖層。
 - 合併圖層 → 定義中的圖層名稱改寫為合併目標。一個定義在兩個被合併的圖層都有內容時，兩個圖層群組依定義中的順序串接成一個，並重建它的實例，維持每個實例每個圖層只有一個部件（5.1 節）。
 - 把實例移到其他圖層（圖層選單、物件面板圖層選擇、右鍵選單）→ 依 5.11 節 C 決定：
@@ -277,7 +282,9 @@
   - 畫布已有的同名圖層依 5.11 節 A 處理：使用畫布圖層，或建立加後綴名稱、使用常用庫參數的新圖層。
   - 檔案已有同名 symbol 時，依 5.11 節 B：「取代」（重新定義檔案中的 symbol，所有實例更新）或「兩者都保留」（加後綴）。
 - 從常用庫編輯：桌面版開一個新分頁，網頁版開新的瀏覽器分頁，以常用庫為來源進入編輯模式。套用後改寫該常用庫項目並關閉分頁，所有已開分頁的抽屜在 1 秒內更新。畫布上的複本不受影響（不保持連結）。
-  - 邊界：寫回常用庫失敗（桌面版磁碟已滿或沒有寫入權限、網頁版 IndexedDB 配額不足或被瀏覽器封鎖、縮圖無法產生）→ 分頁不關閉，顯示錯誤與原因，提供「重試」與「不儲存並關閉」。關掉對話框時分頁保留，套用後的內容仍在畫面上。
+  - 邊界：寫回常用庫失敗（桌面版磁碟已滿或沒有寫入權限、網頁版 IndexedDB 配額不足或被瀏覽器封鎖）→ 分頁不關閉，顯示錯誤與原因，提供「重試」與「不儲存並關閉」。關掉對話框時分頁保留，套用後的內容仍在畫面上。
+  - 縮圖無法產生不算失敗：照常寫回，該項目在抽屜顯示佔位方塊（1.2 節），不影響插入、匯出與編輯。
+  - 編輯期間該項目在其他分頁被改名 → 以常用庫目前的名稱寫回；被刪除 → 以原名稱重新寫入。兩個分頁同時編輯同一個項目時，後套用的覆蓋先套用的（第 10 節）。
 - 常用庫管理：改名、刪除（需確認）、依名稱搜尋。刪除常用 symbol 不影響任何檔案。
 - 檔案 →「匯入 Symbols…」／「匯出 Symbols…」，桌面選單與網頁選單都要有：
   - 選擇要匯出的 symbol：抽屜的「常用庫」與「此檔案」分頁都支援單選、多選（Ctrl/Cmd、Shift 點擊）與全選，再按「匯出」。從檔案選單進入時，開啟同樣的清單對話框，預設全選。
@@ -326,9 +333,21 @@
 | `OptionsPanel.tsx`、`DimensionPanel/` | ObjectPanel | 既有類型不變 |
 | `clipboard/class/Clipboard.ts`、`NativeClipboard.ts`、`interfaces/Clipboard.ts`（`ClipboardData.symbols`、`ClipboardCore.getSymbolPackages`） | 複製、剪下、貼上 | 非實例元素的 `data-origin-layer` 規則與剪貼簿內容不變；只有含實例時，`NativeClipboard` 另外附帶用到的定義的 symbol 檔。序列化失敗時只記錄錯誤，複製照常。`MemoryClipboard` 不變（`getSymbolPackages` 回傳空物件） |
 | `clipboard/actions/paste.ts`、`clipboard/helpers/paste.ts`（`pasteRef`、`handlePastedRef`） | 貼上、`helpers/layer/layer-helper.ts`（`cloneLayer`）、`pass-through/sliceWorkarea.ts` | 非實例元素的目標圖層規則不變（2.3 節）；`<use>` 的 symbol 仍在每次貼上時深拷貝；只有實例走新路徑。含跨分頁實例時，貼上前會等待 5.11 節 A、B 的詢問；不含實例時不出現任何詢問，貼上結果不變 |
-| `clipboard/actions/array.ts` | `clipboard/actions/index.ts` → 陣列對話框 | 非實例元素的可變文字 offset 仍增加 `i + j*column`；實例的每個部件都加上同樣的實例 offset |
-| `deleteLayers`（`helpers/layer/deleteLayer.ts:36`） | `LayerPanel/LayerContextMenu.tsx`、`LayerPanel/LayerList.tsx` | 刪除沒被 symbol 使用的圖層時，不出現新對話框，行為照舊 |
+| `clipboard/actions/array.ts`（offset 的計算移到 `clipboard/helpers/shiftVtOffsets.ts`） | `clipboard/actions/index.ts` → 陣列對話框 | 非實例元素的可變文字 offset 仍增加 `i + j*column`（元素本身帶 offset 時只加本身，否則加所有後代）；實例的每個部件都加上同樣的實例 offset，包在群組裡的實例也是 |
+| `deleteLayers`（`helpers/layer/deleteLayer.ts:36`） | `LayerPanel/LayerContextMenu.tsx`、`LayerPanel/LayerList.tsx` | 刪除沒被 symbol 使用的圖層時，不出現新對話框，行為照舊。函式改為 async（要等確認對話框），兩個呼叫端都不使用回傳值；編輯模式中不執行 |
+| `removeDefaultLayerIfEmpty`（`helpers/layer/deleteLayer.ts`） | `operations/import/importSvgString.ts`、`importDxf.ts`、`importSvg/utils/handleBitmapImport.ts` | 沒有 symbol 用到預設圖層、且不在編輯模式時，空的預設圖層照舊移除 |
+| 拆分全彩圖層：`LayerContextMenu.tsx` 的 `handleSplitColor`（`splitFullColorLayer` 本身不改） | 圖層右鍵選單；`tempSplitFullColorLayers` ← `export-funcs.ts`、`export-funcs-swiftray.ts` | 圖層沒有 symbol 內容時，確認、拆分結果與復原步數不變（歷史指令改由選單端加入，仍是一筆）；輸出時的暫時拆分與還原不變 |
+| `generateCutLayer`（`dialogs/PrintAndCut/utils/generateCutLayer.ts`） | Print and Cut 對話框 | 舊切割圖層沒有 symbol 內容時不變；有時在同一個批次指令中從定義移除 |
+| `interfaces/IDialog.d.ts`（`OpenDialogProperties` 新增 `multiSelections`） | `implementations/dialog` 的所有呼叫端 | 只放寬型別，既有呼叫不變 |
 | `mergeLayers`（`helpers/layer/layer-helper.ts`） | `LayerPanel/LayerContextMenu.tsx` | 不涉及 symbol 的合併不變；涉及時在同一個批次指令中改寫圖層名稱、串接同名的定義圖層群組並重建實例 |
+| `moveLayersToPosition`（`helpers/layer/layer-helper.ts`） | `LayerPanel.tsx` 拖曳排序 | 未進入編輯模式時不變；編輯模式中不執行（定義圖層群組的順序取自圖層順序） |
+| `deleteUseRef`（`app/svgedit/operations/delete.ts`） | 刪除 `<use>`（`delete.ts`）、`pass-through/sliceWorkarea.ts` | 畫布上還有其他 `<use>` 引用時照舊保留 symbol；只新增一個保留條件：Symbol 定義裡的 `<use>` 還在引用 |
+| `flipSelectedElements`（`app/svgedit/operations/flip.ts`） | 物件面板翻轉、選單、快捷鍵 | 一般 `<g>` 仍逐一翻轉子元素；只有實例整個翻轉（5.2 節） |
+| `handlePreviewClick`（`helpers/device/camera/previewMode.ts`） | 相機預覽入口 | 未進入編輯模式時不變；編輯模式中不開始預覽並顯示提示 |
+| `importFileInCurrentTab`、`FileData`（`helpers/fileImportHelper.ts`） | 開新分頁匯入、`SvgEditor.tsx` | 既有的檔案類型照舊；只新增 `symbol-library` 類型（常用庫編輯分頁） |
+| `svg-editor.ts`（關閉前的未儲存判斷、拖放／開啟 `.beam`／`.bvg`） | 視窗關閉、檔案拖放與開啟 | 未進入編輯模式時不變；編輯模式中視為有未儲存變更，且不開啟會取代畫布的文件檔 |
+| `SvgEditor.tsx` | 編輯器頁面 | 既有的抽屜與版面不變；新增 Symbols 抽屜（行動版與內雕不顯示），以及網頁版以網址帶常用庫 id 進入編輯 |
+| `menuActions.ts`、`helpers/menubar/menuItemStatus.ts`、`apps/app/src/node/menu-manager.ts` | 選單動作與啟用狀態 | 既有項目不變；新增 `IMPORT_SYMBOLS`、`EXPORT_SYMBOLS`、`SYMBOLS_IN_FILE` 三個項目 |
 | `moveSelectedToLayer`（`helpers/layer/moveToLayer.ts`，由 `moveToOtherLayer` 呼叫） | `SelLayerBlock.tsx`、`ConfigPanel.tsx`、`Workarea.tsx` | 選取中沒有實例時，不出現新對話框，行為照舊 |
 | `layerManager.setCurrentLayerName`（`layerManager.ts:159`） | `svgcanvas.renameCurrentLayer` ← `LayerPanel.tsx:133` | 沒有 symbol 的圖層，改名結果與復原不變 |
 | `UndoManager`（`app/svgedit/history/undoManager.ts`） | 所有歷史指令 | 未進入編輯模式時，堆疊行為不變；只新增暫存與還原堆疊的方法 |
@@ -337,7 +356,7 @@
 | `toggleUnsavedChangedDialog`（`helpers/file/export/utils/common.ts:28`） | `apps/app/src/main.ts`、`menuActions.ts`、`svg-editor.ts`、`font-funcs.ts`、`DeviceSelector.tsx`、`WelcomePageButton.tsx`、`exampleFiles.ts`、`web-need-connection-helper.ts`、`file/export/index.ts`、`electron-updater.ts`、`recentMenuUpdater.ts` | 未進入編輯模式時，顯示相同的「儲存／不儲存／取消」；編輯模式中先詢問「套用／捨棄／繼續編輯」 |
 | `text/paramsLabel.ts` 的 `renderAllParamsLabels`（L473） | 圖層參數變更 | 畫布上的 label 照常更新；只新增跳過 `<defs>` 內元素 |
 | `pass-through/sliceWorkarea.ts` | pass-through 對話框 | 畫布沒有實例時，不出現新提示，切片結果不變 |
-| `sanitize.js`（`g`、`symbol` 清單） | 每次開檔時的 `prepareSvg` | 只新增，不移除任何屬性 |
+| `sanitize.js`（`g`、`symbol` 清單） | 每次開檔時的 `prepareSvg`；另由 `parseSymbolFile` 以 `svgedit.sanitize.sanitizeSvg` 直接呼叫（6.3 節） | 只新增屬性，不移除；`sanitizeSvg` 本身不改 |
 | `TopBar.tsx` | SvgEditor | 未進入編輯模式時不變 |
 | `SvgEditor/Banner.tsx` | SvgEditor | 既有的旋轉軸、穿透、自動送料等訊息照舊；只新增編輯模式的訊息 |
 | `DrawingToolButtonGroup.tsx`、`canvasStore.ts`（`CanvasDrawerMode`） | LeftPanel、ElementPanel、AI 抽屜 | 既有抽屜照常開關；只新增一個模式 |
@@ -489,12 +508,15 @@
   - 改名（`renameSymbolLayers`）：只改寫 `data-symbol-layer`。
   - 合併：改名後以 `normalizeSymbolLayers` 串接同名的定義圖層群組，並重建實例。
   - 移到其他圖層（`rewriteSymbolLayer`）：所有定義圖層群組改名、串接，實例重建在目標圖層。
+- 拆分全彩圖層沿用刪除的兩個 hook，由 `LayerContextMenu.tsx` 在拆分前後呼叫（`removeSymbolsOnLayers` 在拆分之後：實例要先被點陣化進圖片）。`removeDefaultLayerIfEmpty` 與 Print and Cut 的處理見 4.1 節 S7。
+- 編輯模式離開時（套用、取消、失敗），`putCanvasBack` 會把被移出文件的圖層放回原本的順序再還原內容：刪除圖層的操作在編輯模式中都已停用，這是最後一道防線，避免暫存的物件隨圖層消失。
 - 圖層隱藏與鎖定依各部件作用。實例有部件在鎖定圖層上時，無法透過這個部件選取，但可以透過其他圖層的部件選取並移動整個實例（跨圖層群組的規則，和 AutoCAD 一致，2.4 節）。
 
 ### 5.8 可變文字
 
 - 定義中的元素保有自己的 `data-vt-offset`。重建時加上實例的 `data-symbol-vt-offset`，所以每個複本的 offset 等於定義 offset 加實例 offset。
-- 對實例做陣列時，增加的是實例 offset（`array.ts` 新增分支），而不是複本的 offset。跨圖層實例的每個部件都加上同樣的 offset，包括目前沒有可變文字的部件（之後編輯可能加入）。
+- 對實例做陣列時，增加的是實例 offset（`clipboard/helpers/shiftVtOffsets.ts`），而不是複本的 offset。跨圖層實例的每個部件都加上同樣的 offset，包括目前沒有可變文字的部件（之後編輯可能加入）。
+  - 包在一般群組裡的實例一樣要加：複本上的 offset 在下次重建（任何一次套用）時會由實例 offset 重寫，只改複本的話，陣列出來的各份會在重建後變回同一個值。
 - 複製貼上時保持不變，和目前規則一致。
 - 可變文字仍只支援 Promark。
 
@@ -506,7 +528,7 @@
     - 現有的 electron-store 設定檔與 `backend.log` 已經放在這裡（`apps/app/src/node/electron-main.ts:75`、`:86`），renderer 透過 `fileSystem.getPath('userData')` 存取（`apps/app/src/implementations/fileSystem.ts:17`）。
     - 不用 `documents`：macOS 存取「文件」資料夾會跳出隱私權詢問。
     - App 更新不影響這個資料夾；Windows 解除安裝也不會刪除它（NSIS 設定沒有 `deleteAppDataOnUninstall`，`apps/app/package.json:154`）。
-  - 同一資料夾放 `index.json`（`[{ id, name, updatedAt, file }]`），作為快取；遺失或損毀時掃描資料夾重建。
+  - 同一資料夾放 `index.json`（`[{ id, name, updatedAt, file }]`），作為名稱的快取。symbol 檔才是依據：每次讀取索引時比對資料夾，沒有檔案的項目移除、沒有項目的檔案補上，所以索引遺失、損毀，或兩個分頁同時寫入而漏掉一筆時都會自行修復。項目的 id 就是檔名（`<id>.bsym`），不是檔案裡的定義 id：同一個定義可以加入常用庫多次，定義 id 會重複。
   - **不放在 `storage`**，所以重置 Beam Studio 不影響常用庫。
   - 寫入時先寫 symbol 檔再更新索引，然後透過 main 廣播常用庫變更（新增 IPC 事件），所有分頁的抽屜重新載入。
   - 縮圖嵌在 symbol 檔中（6.3 節），列出清單時直接讀取。
@@ -562,6 +584,7 @@
 | `symbol` | `data-symbol-def` | 定義 uuid |
 | `symbol` | `data-symbol-name` | 顯示名稱 |
 | `symbol` | `data-symbol-version` | 格式版本，`1` |
+| `symbol` | `data-symbol-origin` | 跨分頁貼上加入的定義：`<來源定義 id>:<剪貼簿內容雜湊>`，同一份內容再貼上時用來找回這個定義（S2）。定義被改寫時移除；寫成 symbol 檔時不帶 |
 | `g` | `data-symbol-layer` | 定義中圖層群組的圖層名稱 |
 | `g` | `data-symbol-slot` | 保留給跟隨圖層的部件或插槽；V1 不使用 |
 | `g` | `data-symbol-instance` | 實例 uuid（同一實例的各部件共用） |
@@ -606,6 +629,8 @@ interface ClipboardData {
 - 不使用 `.beam` 的二進位容器：`readBeam`／`readBlocks` 讀取時會直接改寫畫布與 undo（`helpers/beam-file-helper.ts:735`），沒有只解析的版本。
 - 不需要 manifest：版本寫在根元素上，名稱與 id 在定義上。
 - **縮圖**在寫檔時產生，PNG，邊長為抽屜顯示尺寸的 1–2 倍。
+- **讀取時先過白名單**：symbol 檔來自外部（別人給的檔案、zip、剪貼簿），`parseSymbolFile` 讀出版本、機型與縮圖後，對 `<defs>` 與每個圖層群組執行開檔用的 `sanitizeSvg`，再交給其他程式；不在白名單的元素與屬性（`<script>`、`on*`、外部 `<use>`）不會進入文件。圖層群組只取 `data-*` 屬性作為圖層參數（不含 `data-lock`）。匯入常用庫、從常用庫插入、跨分頁貼上都經過這裡。
+- **插入時換發所有 id**：定義引用的匯入 SVG symbol、clipPath、漸層等，連同它們內部的每個 id 都換成新 id，`href`、`url(#…)`、`data-origin-symbol`／`data-image-symbol` 與 symbol 內 `<style>` 的選擇器前綴一併改寫（`addToDocument.ts` 的 `addExtraDefs`）。匯入 SVG symbol 的點陣替身維持 `<symbol id>_image` 的命名（`symbolMaker` 以這個後綴判斷）。
 
 **多個 symbol**：一個 `.zip`，內含多個單一 symbol 檔，解壓縮後即為一個資料夾。
 
@@ -714,6 +739,8 @@ V2（已實作，2026-12-14，`symbol-p5`）：
 21. ~~圖示與畫布標記~~：抽屜按鈕與實例動作的圖示已自繪定案，不另外經過設計（2026-12-15，1.2 節）。抽屜佔位縮圖與基準點十字仍是暫代。
 22. 已有實例的 2D 文件切換成內雕時，實例怎麼處理：目前沒有特別處理，需要驗證後決定（解除連結，或保留讓切回 2D 後仍可用）。
 23. 部件在同圖層 `<g>` 中、定義又新增圖層時的已知限制（4.1 節 S3）：是否值得處理（例如重建時把新部件也包進對應的群組），待使用回饋。
+24. 包在一般群組裡的實例被帶到定義以外的圖層（把「實例＋一般物件」的群組貼到其他圖層，或用「移到圖層」移動該群組）：不會詢問 5.11 節 C，實例暫時留在新圖層；下次重建時，部件會回到定義的圖層最上層並離開群組。待決定：貼上時讓含實例的群組回到原圖層、移動時把群組內的實例納入 5.11 節 C，或在當下解除連結。
+25. 可變文字 offset 的介面：編輯模式中顯示的是定義的 offset，各實例另有自己的實例 offset（5.8 節），目前沒有欄位可以看或改實例 offset。待決定是否在編輯模式標示「偏移（定義）」，並在實例的物件面板加上「偏移（實例）」。
 
 ## 10. 風險與後續
 
@@ -723,6 +750,8 @@ V2（已實作，2026-12-14，`symbol-p5`）：
 - **編輯模式中使用 `document` 全域查詢的程式**：被暫存的節點不在 DOM 中，以 id 查找它們的程式會找不到。編輯期間存檔、輸出等已停用；PR 2 時搜尋 `getElementById`／`querySelector` 的使用端，確認允許清單內的功能不受影響。
 - **檔案大小**：同步複本會讓每個實例都複製一份內容，檔案大小和同數量的一般群組相當（第 7 節：200 個矩形實例多 1.4%）。含大圖的 symbol 有 200 個實例時，存檔的記憶體持續增加而未完成，原因未查；可能是 .beam 為每個圖片元素各寫一份原圖。下一步用約 1000×1000、300 KB 的圖片，先測 10–20 個實例的增長，再讀存檔程式確認。
 - **跨分頁貼上的剪貼簿大小**：定義含大圖時，剪貼簿文字會變大（圖片以 data URI 內嵌）。既有的 `imageData` 已有同樣的情形。
+- **兩個分頁同時編輯同一個常用 symbol**：沒有鎖定，後套用的覆蓋先套用的，不提示。名稱以常用庫當下的為準、被刪除的會重新寫入（S10）。要避免覆蓋需要在開啟編輯時記錄版本並在寫回時比對，V1 不做。
+- **從其他機型插入時的圖層調整不在復原裡**：`toggleModuleAfterWorkareaChange`、`postPresetChange` 會檢查所有圖層且不產生歷史指令。新建立的圖層在復原時整個移除，既有圖層本來就符合目前機型，所以沒有需要復原的變更；常用庫編輯分頁的新文件沒有歷史。
 - ~~**輸出前的文字轉路徑會掃到定義**~~（已修，2026-12-15）：`convertAllTextToPath`（`helpers/path/convertToPath.ts`）收集 `#svg_defs text`，原本是為了匯入 SVG 的 `<symbol>`，也會轉換 Symbol 定義裡的文字。開著字型替換時，會為畫布上看不到的定義文字跳出替換詢問（定義沒有實例、或實例都在隱藏圖層時也會），按取消會中止整個送出；有實例時同一段文字多問一次。改為排除 `symbol[data-symbol-def]` 內的文字；匯入 SVG 的文字照舊轉換（實例內的 `<use>` 仍指向匯入的 symbol）。匯入 SVG 的 `<use>` 在隱藏圖層時仍會被詢問，是 main 既有的行為，不在本功能範圍。`convertClipPath` 也掃 `#svg_defs`，但定義內的元素都被 `checkParent` 跳過，無害，不修改。
 - **`updateImageDisplay` 的跳過判斷無效（既有問題，未修）**：`helpers/image/updateImageDisplay.ts` 以 `getAttributeNS(NS.XLINK, 'xlink:href')` 判斷顯示圖已是最新，永遠拿到 null，所以全 app 每次為圖片更新顏色都會重算顯示圖（例如變更圖層顏色、移動到其他圖層）。Symbol 以 `symbolDef/updateCopyColor.ts` 繞過，不改共用檔案。直接修正需要先盤點呼叫端：有些地方可能依賴每次重算，例如調整門檻值或切換全彩後要重產顯示圖。另開工作處理。
 - **後續項目**：實例局部覆寫、保持連結的常用 symbol、巢狀 symbol、跟隨圖層的部件、基準點設定介面、編輯模式中顯示畫布參考內容。

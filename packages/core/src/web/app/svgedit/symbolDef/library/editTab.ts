@@ -69,8 +69,9 @@ export const enterLibrarySymbolEdit = async (libraryId: string): Promise<boolean
 
   /**
    * Writes the applied symbol back to the library and closes the tab. A failure (the disk or the
-   * browser storage refusing the write, a thumbnail that cannot render) keeps the tab open with the
-   * applied symbol and asks: retry, or close without saving.
+   * browser storage refusing the write) keeps the tab open with the applied symbol and asks: retry,
+   * or close without saving. A thumbnail that cannot render is no failure: the symbol is saved
+   * without one and the drawer shows a placeholder.
    */
   const writeBack = async (): Promise<void> => {
     try {
@@ -78,10 +79,14 @@ export const enterLibrarySymbolEdit = async (libraryId: string): Promise<boolean
 
       if (!data) throw new Error(`symbol ${added.defId} is missing`);
 
+      // the name the library has now: the symbol may have been renamed in another tab meanwhile. One
+      // deleted there is written again, as the user asked for this edit to be kept
+      const name = (await symbolLibrary.list()).find(({ id }) => id === libraryId)?.name ?? parsed.name;
+
       await symbolLibrary.put({
-        content: data.name === parsed.name ? data.content : renameSymbolFile(data.content, parsed.name),
+        content: data.name === name ? data.content : renameSymbolFile(data.content, name),
         id: libraryId,
-        name: parsed.name,
+        name,
         thumbnail: data.thumbnail,
       });
     } catch (error) {

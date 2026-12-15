@@ -168,4 +168,18 @@ describe('redefine', () => {
     expect(oldA2.firstElementChild!.tagName).toBe('rect');
     expect(getGroupsOfInstance('i1').map((part) => part.id)).toEqual(['a1', 'a1-engrave']);
   });
+
+  test('redefineSymbol drops the mark of the clipboard symbol the definition was pasted from, undoable', async () => {
+    const def = byId('s1') as any;
+
+    def.setAttribute('data-symbol-origin', 'def-x:1a2b');
+
+    const batchCmd = new history.BatchCommand();
+
+    await redefineSymbol(def, [makeDefLayerGroup('Cut', '<circle />')], batchCmd);
+    expect(def.hasAttribute('data-symbol-origin')).toBe(false);
+
+    batchCmd.unapply();
+    expect(def.getAttribute('data-symbol-origin')).toBe('def-x:1a2b');
+  });
 });

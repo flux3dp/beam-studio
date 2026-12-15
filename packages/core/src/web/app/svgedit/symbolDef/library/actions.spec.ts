@@ -35,6 +35,11 @@ const makeFile = (name: string) =>
 const toBuffer = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer as ArrayBuffer;
 
 describe('test importSymbolSources', () => {
+  beforeAll(() => {
+    // the whitelist itself is covered by symbolFile.spec
+    window.svgedit.sanitize = { sanitizeSvg: jest.fn() };
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockList.mockResolvedValue([{ id: 'x', name: 'Badge', thumbnail: '', updatedAt: 0 }]);

@@ -11,8 +11,8 @@ import type { ISymbolLibrary, SymbolLibraryEntry, SymbolLibraryItem } from '@cor
 
 /**
  * The desktop symbol library (docs/prd/symbol.md §5.9): one symbol file per symbol in
- * userData/symbol-library, and index.json as a cache of the list, rebuilt from the files when it is
- * missing or broken. Not in `storage`, so resetting Beam Studio leaves it.
+ * userData/symbol-library, named after its library id, and index.json as a cache of the list that
+ * is kept in step with the files. Not in `storage`, so resetting Beam Studio leaves it.
  */
 
 const EXTENSION = '.bsym';
@@ -56,37 +56,53 @@ const readAttr = (content: string, name: string): string => {
 
 const readThumbnail = (content: string): string => content.match(/<thumbnail>([^<]*)<\/thumbnail>/)?.[1].trim() ?? '';
 
-const rebuildIndex = (dir: string): IndexEntry[] => {
-  const entries = fs
-    .readdirSync(dir)
-    .filter((file) => file.endsWith(EXTENSION))
-    .map((file) => {
-      const content = fs.readFileSync(path.join(dir, file), 'utf-8');
+/** The index entry of a symbol file; its id is the file name, as `put` names the file after the id */
+const toEntry = (dir: string, file: string): IndexEntry | null => {
+  const filePath = path.join(dir, file);
+  const content = fs.readFileSync(filePath, 'utf-8');
 
-      return {
-        file,
-        id: readAttr(content, 'data-symbol-def'),
-        name: readAttr(content, 'data-symbol-name'),
-        updatedAt: fs.statSync(path.join(dir, file)).mtimeMs,
-      };
-    })
-    .filter(({ id }) => id);
+  if (!readAttr(content, 'data-symbol-def')) return null;
 
-  fs.writeFileSync(path.join(dir, INDEX_FILE), JSON.stringify(entries));
-
-  return entries;
+  return {
+    file,
+    id: file.slice(0, -EXTENSION.length),
+    name: readAttr(content, 'data-symbol-name'),
+    updatedAt: fs.statSync(filePath).mtimeMs,
+  };
 };
 
+/**
+ * The index, made to match the symbol files: they are the truth and index.json a cache of their
+ * names. An entry without its file is dropped and a file without an entry gets one, so a missing or
+ * broken index, or one that lost a write to another tab writing at the same time, mends itself.
+ */
 const readIndex = (dir: string): IndexEntry[] => {
-  try {
-    const entries = JSON.parse(fs.readFileSync(path.join(dir, INDEX_FILE), 'utf-8')) as IndexEntry[];
+  const files = fs.readdirSync(dir).filter((file) => file.endsWith(EXTENSION));
+  let entries: IndexEntry[] = [];
+  let isBroken = false;
 
-    if (Array.isArray(entries) && entries.every(({ file }) => fs.existsSync(path.join(dir, file)))) return entries;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(dir, INDEX_FILE), 'utf-8'));
+
+    if (Array.isArray(parsed)) entries = parsed as IndexEntry[];
+    else isBroken = true;
   } catch {
-    // missing or broken: rebuilt below
+    isBroken = true;
   }
 
-  return rebuildIndex(dir);
+  const kept = entries.filter(({ file }) => files.includes(file));
+  const known = new Set(kept.map(({ file }) => file));
+  const found = files
+    .filter((file) => !known.has(file))
+    .map((file) => toEntry(dir, file))
+    .filter((entry): entry is IndexEntry => entry !== null);
+  const result = [...kept, ...found];
+
+  if (isBroken || kept.length !== entries.length || found.length) {
+    fs.writeFileSync(path.join(dir, INDEX_FILE), JSON.stringify(result));
+  }
+
+  return result;
 };
 
 const writeIndex = async (dir: string, entries: IndexEntry[]): Promise<void> => {

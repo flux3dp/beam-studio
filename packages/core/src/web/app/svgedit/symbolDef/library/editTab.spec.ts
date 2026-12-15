@@ -7,6 +7,7 @@ const mockSetHasUnsavedChanges = jest.fn();
 const mockIsWeb = jest.fn();
 const mockGet = jest.fn();
 const mockPut = jest.fn();
+const mockList = jest.fn();
 const mockEnterSymbolEditMode = jest.fn();
 const mockAddSymbolFileToDocument = jest.fn();
 const mockParseSymbolFile = jest.fn();
@@ -24,6 +25,7 @@ jest.mock('@core/app/svgedit/currentFileManager', () => ({
 jest.mock('@core/helpers/is-web', () => () => mockIsWeb());
 jest.mock('@core/implementations/symbolLibrary', () => ({
   get: (...args: any[]) => mockGet(...args),
+  list: (...args: any[]) => mockList(...args),
   put: (...args: any[]) => mockPut(...args),
 }));
 jest.mock('../editMode/session', () => ({
@@ -44,6 +46,7 @@ describe('test editTab', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsWeb.mockReturnValue(false);
+    mockList.mockResolvedValue([{ id: 'lib-1', name: 'Badge' }]);
   });
 
   afterEach(() => jest.restoreAllMocks());
@@ -153,6 +156,30 @@ describe('test editTab', () => {
 
       expect(mockRenameSymbolFile).toHaveBeenCalledWith('edited', 'Badge');
       expect(mockPut).toHaveBeenCalledWith({ content: 'renamed', id: 'lib-1', name: 'Badge', thumbnail: 't' });
+    });
+
+    test('apply writes under the name the library has now, when it was renamed in another tab meanwhile', async () => {
+      const onEnd = await enter();
+
+      mockList.mockResolvedValue([{ id: 'lib-1', name: 'Medal' }]);
+      mockSerializeFileSymbol.mockResolvedValue({ content: 'edited', id: 'def-1', name: 'Badge', thumbnail: 't' });
+      mockRenameSymbolFile.mockReturnValue('renamed');
+
+      await onEnd(true);
+
+      expect(mockRenameSymbolFile).toHaveBeenCalledWith('edited', 'Medal');
+      expect(mockPut).toHaveBeenCalledWith({ content: 'renamed', id: 'lib-1', name: 'Medal', thumbnail: 't' });
+    });
+
+    test('apply writes the symbol again under its name when it was deleted from the library meanwhile', async () => {
+      const onEnd = await enter();
+
+      mockList.mockResolvedValue([]);
+      mockSerializeFileSymbol.mockResolvedValue({ content: 'edited', id: 'def-1', name: 'Badge', thumbnail: 't' });
+
+      await onEnd(true);
+
+      expect(mockPut).toHaveBeenCalledWith({ content: 'edited', id: 'lib-1', name: 'Badge', thumbnail: 't' });
     });
 
     test.each([

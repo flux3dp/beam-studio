@@ -117,11 +117,13 @@ describe('desktop symbolLibrary', () => {
     expect(mockSend).not.toHaveBeenCalled();
   });
 
+  // the id of an entry is its file name: the id inside the file is that of the definition the symbol
+  // was made from, which two library symbols can share and `put` never used
   describe('index rebuild', () => {
     const writeSymbolFiles = () => {
       fs.mkdirSync(getDir(), { recursive: true });
-      fs.writeFileSync(path.join(getDir(), 'one.bsym'), symbolFile('id-1', 'A &amp; B'));
-      fs.writeFileSync(path.join(getDir(), 'two.bsym'), symbolFile('id-2', 'Two'));
+      fs.writeFileSync(path.join(getDir(), 'one.bsym'), symbolFile('def-x', 'A &amp; B', 'thumb-one'));
+      fs.writeFileSync(path.join(getDir(), 'two.bsym'), symbolFile('def-x', 'Two', 'thumb-two'));
       // not a symbol file, or a symbol file without an id: both skipped
       fs.writeFileSync(path.join(getDir(), 'notes.txt'), symbolFile('id-3', 'Text'));
       fs.writeFileSync(path.join(getDir(), 'broken.bsym'), '<svg/>');
@@ -133,17 +135,29 @@ describe('desktop symbolLibrary', () => {
       writeSymbolFiles();
 
       expect(await listSorted()).toEqual([
-        { id: 'id-1', name: 'A & B', thumbnail: 'thumb-id-1', updatedAt: expect.any(Number) },
-        { id: 'id-2', name: 'Two', thumbnail: 'thumb-id-2', updatedAt: expect.any(Number) },
+        { id: 'one', name: 'A & B', thumbnail: 'thumb-one', updatedAt: expect.any(Number) },
+        { id: 'two', name: 'Two', thumbnail: 'thumb-two', updatedAt: expect.any(Number) },
       ]);
       expect(readIndexFile()).toHaveLength(2);
+    });
+
+    test('a symbol keeps its library id through a rebuild', async () => {
+      await symbolLibrary.put({ content: symbolFile('def-x', 'A'), id: 'lib-1', name: 'A', thumbnail: '' });
+      await symbolLibrary.put({ content: symbolFile('def-x', 'B'), id: 'lib-2', name: 'B', thumbnail: '' });
+      fs.rmSync(path.join(getDir(), 'index.json'));
+
+      expect((await listSorted()).map(({ id, name }) => [id, name])).toEqual([
+        ['lib-1', 'A'],
+        ['lib-2', 'B'],
+      ]);
+      expect(await symbolLibrary.get('lib-2')).toBe(symbolFile('def-x', 'B'));
     });
 
     test('rebuilds when index.json is not valid JSON', async () => {
       writeSymbolFiles();
       fs.writeFileSync(path.join(getDir(), 'index.json'), '{not json');
 
-      expect((await listSorted()).map(({ id }) => id)).toEqual(['id-1', 'id-2']);
+      expect((await listSorted()).map(({ id }) => id)).toEqual(['one', 'two']);
       expect(readIndexFile()).toHaveLength(2);
     });
 
@@ -151,7 +165,7 @@ describe('desktop symbolLibrary', () => {
       writeSymbolFiles();
       fs.writeFileSync(path.join(getDir(), 'index.json'), JSON.stringify({ file: 'one.bsym' }));
 
-      expect((await listSorted()).map(({ id }) => id)).toEqual(['id-1', 'id-2']);
+      expect((await listSorted()).map(({ id }) => id)).toEqual(['one', 'two']);
     });
 
     test('rebuilds when index.json names a file that no longer exists', async () => {
@@ -161,20 +175,33 @@ describe('desktop symbolLibrary', () => {
         JSON.stringify([{ file: 'gone.bsym', id: 'gone', name: 'Gone', updatedAt: 1 }]),
       );
 
-      expect((await listSorted()).map(({ id }) => id)).toEqual(['id-1', 'id-2']);
+      expect((await listSorted()).map(({ id }) => id)).toEqual(['one', 'two']);
       expect(await symbolLibrary.get('gone')).toBeNull();
     });
 
-    test('trusts a valid index.json without scanning the folder', async () => {
+    test('keeps the entries of a valid index.json and adds the files it lacks', async () => {
       writeSymbolFiles();
       fs.writeFileSync(
         path.join(getDir(), 'index.json'),
-        JSON.stringify([{ file: 'two.bsym', id: 'id-2', name: 'Cached name', updatedAt: 5 }]),
+        JSON.stringify([{ file: 'two.bsym', id: 'two', name: 'Cached name', updatedAt: 5 }]),
       );
 
-      expect(await symbolLibrary.list()).toEqual([
-        { id: 'id-2', name: 'Cached name', thumbnail: 'thumb-id-2', updatedAt: 5 },
+      // what another tab wrote while this one was writing the index: found again
+      expect(await listSorted()).toEqual([
+        { id: 'one', name: 'A & B', thumbnail: 'thumb-one', updatedAt: expect.any(Number) },
+        { id: 'two', name: 'Cached name', thumbnail: 'thumb-two', updatedAt: 5 },
       ]);
+      expect(readIndexFile()).toHaveLength(2);
+    });
+
+    test('leaves index.json alone when it matches the files', async () => {
+      await symbolLibrary.put({ content: symbolFile('def-x', 'A'), id: 'lib-1', name: 'A', thumbnail: '' });
+
+      const writeSpy = jest.spyOn(fs, 'writeFileSync');
+
+      await symbolLibrary.list();
+      expect(writeSpy).not.toHaveBeenCalled();
+      writeSpy.mockRestore();
     });
   });
 

@@ -5,6 +5,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { updateSymbolStyle } from '@core/app/svgedit/operations/clipboard/helpers/updateSymbolStyle';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
@@ -29,6 +30,8 @@ let svgCanvas: ISVGCanvas;
 getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
+
+const IMAGE_SYMBOL_SUFFIX = '_image';
 
 export type NameConflictChoice = 'cancel' | 'keep' | 'replace';
 export type LayerConflictChoice = 'cancel' | 'canvas' | 'symbol';
@@ -73,10 +76,11 @@ export const askLayerConflict = (layerName: string): Promise<LayerConflictChoice
 
 const getLayerTitle = (layer: Element): string => layer.querySelector(':scope > title')?.textContent ?? '';
 
-const copyLayerParams = (elem: SVGGElement, fileLayer: Element | undefined): void => {
+export const copyLayerParams = (elem: SVGGElement, fileLayer: Element | undefined): void => {
   if (fileLayer) {
+    // only the layer parameters (data-*, color included); the layer state on the canvas is its own
     Array.from(fileLayer.attributes)
-      .filter(({ name: attr }) => !['class', 'id', 'style'].includes(attr))
+      .filter(({ name: attr }) => attr.startsWith('data-') && attr !== 'data-lock')
       .forEach(({ name: attr, value }) => elem.setAttribute(attr, value));
   }
 
@@ -141,17 +145,38 @@ const decide = async (
   return { layers, name };
 };
 
-/** Copies the extra defs of the file into the document under new ids, returning the id map */
-const addExtraDefs = (parsed: ParsedSymbolFile, batchCmd: IBatchCommand): Map<string, string> => {
+/**
+ * Copies the extra defs of the file into the document under new ids, returning the id map. Every
+ * id inside them is renewed too (a clipPath or gradient nested in an imported SVG symbol), so none
+ * can clash with the document, and every reference follows: href, url(#…), the symbol id
+ * attributes, and the CSS of an imported SVG, which is scoped by its symbol id.
+ */
+export const addExtraDefs = (parsed: ParsedSymbolFile, batchCmd: IBatchCommand): Map<string, string> => {
   const idMap = new Map<string, string>();
   const copies = parsed.extraDefs.map((elem) => document.importNode(elem, true) as Element);
+  const withIds = copies.flatMap((copy) => [copy, ...Array.from(copy.querySelectorAll('[id]'))].filter((e) => e.id));
 
-  copies.forEach((copy) => {
-    if (copy.id) idMap.set(copy.id, svgCanvas.getNextId());
+  // the image version of an imported SVG symbol is told by its id: the id of the symbol + '_image'
+  // (symbolMaker), so it follows the new id of its symbol
+  const isImageSymbol = (elem: Element): boolean =>
+    elem.tagName === 'symbol' && elem.id === `${elem.getAttribute('data-origin-symbol')}${IMAGE_SYMBOL_SUFFIX}`;
+
+  withIds.forEach((elem) => {
+    if (!idMap.has(elem.id) && !isImageSymbol(elem)) idMap.set(elem.id, svgCanvas.getNextId());
+  });
+  withIds.filter(isImageSymbol).forEach((elem) => {
+    const originId = idMap.get(elem.getAttribute('data-origin-symbol')!) ?? svgCanvas.getNextId();
+
+    idMap.set(elem.id, `${originId}${IMAGE_SYMBOL_SUFFIX}`);
+  });
+  withIds.forEach((elem) => {
+    const oldId = elem.id;
+
+    elem.id = idMap.get(oldId)!;
+
+    if (elem.tagName === 'symbol') updateSymbolStyle(elem as SVGSymbolElement, oldId);
   });
   copies.forEach((copy) => {
-    if (copy.id) copy.id = idMap.get(copy.id)!;
-
     replaceReferences(copy, idMap);
     findDefs().appendChild(copy);
     batchCmd.addSubCommand(new history.InsertElementCommand(copy));
@@ -243,6 +268,7 @@ export const addSymbolFileToDocument = async (
 
   def.id = svgCanvas.getNextId();
   def.setAttribute(SymbolAttr.def, defId);
+  def.removeAttribute(SymbolAttr.origin);
   def.setAttribute(SymbolAttr.name, getUniqueSymbolName(parsed.name));
   groups.forEach((group) => def.appendChild(group));
   findDefs().appendChild(def);

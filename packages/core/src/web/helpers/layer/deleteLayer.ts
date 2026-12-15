@@ -5,7 +5,12 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { collectStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
 import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
-import { confirmDeleteSymbolLayers, removeSymbolsOnLayers } from '@core/app/svgedit/symbolDef/layerOps';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
+import {
+  confirmDeleteSymbolLayers,
+  getSymbolDefsOnLayers,
+  removeSymbolsOnLayers,
+} from '@core/app/svgedit/symbolDef/layerOps';
 import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 
 import i18n from '../i18n';
@@ -72,6 +77,10 @@ export const removeDefaultLayerIfEmpty = ({ parentCmd }: { parentCmd?: IBatchCom
   const defaultLayerName = i18n.lang.beambox.right_panel.layer_panel.layer1;
   const layer = layerManager.getLayerElementByName(defaultLayerName);
   const layerCount = layerManager.getNumLayers();
+
+  // while a symbol is edited the canvas content is set aside, so the layer only looks empty; and a
+  // symbol definition may have content on the layer without an instance on the canvas
+  if (isSymbolEditing() || getSymbolDefsOnLayers([defaultLayerName]).length) return null;
 
   if (layer && layerCount > 1) {
     const childNodes = Array.from(layer.childNodes);

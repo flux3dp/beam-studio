@@ -114,6 +114,59 @@ describe('symbol clipboard', () => {
       expect(refOf('nopkg')).toBe('def-nopkg');
     });
 
+    describe('pasting the same clipboard symbol again', () => {
+      const addDef = (defId: string) => {
+        const def = document.createElementNS('http://www.w3.org/2000/svg', 'symbol');
+
+        def.setAttribute('data-symbol-def', defId);
+        document.querySelector('#svg_defs defs')!.appendChild(def);
+      };
+      const paste = async (content = 'file-new') => {
+        const pasted = parse('<g id="p" data-symbol-instance="i9" data-symbol-ref="def-new" />');
+
+        await addPastedSymbolDefs(pasted, { 'def-new': content }, { addSubCommand: jest.fn() } as any);
+
+        return pasted[0].getAttribute('data-symbol-ref');
+      };
+
+      beforeEach(() => {
+        let count = 0;
+
+        mockAddSymbolFileToDocument.mockImplementation(async () => {
+          count += 1;
+          addDef(`local-${count}`);
+
+          return { cmd: {}, defId: `local-${count}` };
+        });
+      });
+
+      test('uses the definition the first paste added, and asks nothing', async () => {
+        expect(await paste()).toBe('local-1');
+        expect(await paste()).toBe('local-1');
+        expect(mockAddSymbolFileToDocument).toHaveBeenCalledTimes(1);
+      });
+
+      test('adds another definition when the copied symbol is not the same any more', async () => {
+        expect(await paste()).toBe('local-1');
+        expect(await paste('file-new, edited and copied again')).toBe('local-2');
+      });
+
+      test('adds it again after the first one was removed (undo, delete)', async () => {
+        expect(await paste()).toBe('local-1');
+        document.querySelector('[data-symbol-def="local-1"]')!.remove();
+        expect(await paste()).toBe('local-2');
+      });
+
+      test('a definition replaced by the paste is not marked as pasted', async () => {
+        mockAddSymbolFileToDocument.mockResolvedValue({ cmd: {}, defId: 'def-here' });
+
+        expect(await paste()).toBe('def-here');
+        expect(document.querySelector('[data-symbol-def="def-here"]')!.hasAttribute('data-symbol-origin')).toBe(false);
+        expect(await paste()).toBe('def-here');
+        expect(mockAddSymbolFileToDocument).toHaveBeenCalledTimes(2);
+      });
+    });
+
     test('a cancelled definition leaves its instances alone', async () => {
       mockAddSymbolFileToDocument.mockResolvedValue(null);
 

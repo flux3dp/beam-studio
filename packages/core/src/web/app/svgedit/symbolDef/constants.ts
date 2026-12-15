@@ -11,6 +11,8 @@ export const SymbolAttr = {
   instance: 'data-symbol-instance',
   /** on the definition `<symbol>`: the display name */
   name: 'data-symbol-name',
+  /** on a definition `<symbol>` added by a paste from another tab: the clipboard symbol it came from */
+  origin: 'data-symbol-origin',
   /** on an instance `<g>`: the uuid of the definition it is linked to */
   ref: 'data-symbol-ref',
   /** reserved for parts that follow the instance layer; unused in V1 */

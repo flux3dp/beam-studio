@@ -19,6 +19,18 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
   addCommandToHistory: (...args) => mockAddCommandToHistory(...args),
 }));
 
+const mockBlockedBySymbolEdit = jest.fn();
+const mockConfirmDeleteSymbolLayers = jest.fn();
+const mockRemoveSymbolsOnLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/editMode/gate', () => ({
+  blockedBySymbolEdit: () => mockBlockedBySymbolEdit(),
+}));
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({
+  confirmDeleteSymbolLayers: (...args: any[]) => mockConfirmDeleteSymbolLayers(...args),
+  removeSymbolsOnLayers: (...args: any[]) => mockRemoveSymbolsOnLayers(...args),
+}));
+
 const mockCloneLayers = jest.fn();
 const mockDeleteLayers = jest.fn();
 const mockGetAllLayerNames = jest.fn();
@@ -29,6 +41,7 @@ const mockSetLayersLock = jest.fn();
 
 jest.mock('@core/helpers/layer/layer-helper', () => ({
   cloneLayers: (...args) => mockCloneLayers(...args),
+  getLayerName: (layer: Element) => layer.getAttribute('data-name'),
   getLayerPosition: (...args) => mockGetLayerPosition(...args),
   mergeLayers: (...args) => mockMergeLayers(...args),
   setLayersLock: (...args) => mockSetLayersLock(...args),
@@ -369,29 +382,66 @@ describe('test LayerContextMenu', () => {
     expect(baseElement).toMatchSnapshot();
   });
 
-  test('click split color should work', async () => {
-    mockGetLayerName.mockReturnValue('layer1');
-    mockGetLayerElementByName.mockReturnValue(mockElem);
-    mockGetData.mockReturnValueOnce(LayerModule.PRINTER).mockReturnValueOnce(true);
-    useLayerStore.setState({ selectedLayers: ['layer1'] });
+  describe('split color', () => {
+    const openSplit = async () => {
+      mockGetLayerName.mockReturnValue('layer1');
+      mockGetLayerElementByName.mockReturnValue(mockElem);
+      mockGetData.mockReturnValueOnce(LayerModule.PRINTER).mockReturnValueOnce(true);
+      useLayerStore.setState({ selectedLayers: ['layer1'] });
 
-    renderDesktop();
-    openContextMenu();
-    await waitFor(() => {
-      expect(screen.getByText(t.splitFullColor)).toBeInTheDocument();
+      renderDesktop();
+      openContextMenu();
+      await waitFor(() => {
+        expect(screen.getByText(t.splitFullColor)).toBeInTheDocument();
+      });
+      await act(async () => {
+        fireEvent.click(screen.getByText(t.splitFullColor));
+      });
+    };
+
+    beforeEach(() => {
+      mockBlockedBySymbolEdit.mockReturnValue(false);
+      mockConfirmDeleteSymbolLayers.mockResolvedValue(true);
     });
 
-    expect(mockSplitFullColorLayer).not.toHaveBeenCalled();
-    await act(async () => {
-      fireEvent.click(screen.getByText(t.splitFullColor));
-    });
-    expect(mockPopUp).toHaveBeenCalledTimes(1);
-    mockPopUp.mock.calls[0][0].onConfirm();
-    await waitFor(() => {
+    test('splits the layer and takes it out of the symbol definitions, in one history entry', async () => {
+      const cmd = { isEmpty: () => false };
+
+      const newLayer = document.createElement('g');
+
+      newLayer.setAttribute('data-name', 'layer1 (K)');
+      mockSplitFullColorLayer.mockResolvedValue({ cmd, newLayers: [newLayer] });
+      await openSplit();
+      expect(mockSplitFullColorLayer).not.toHaveBeenCalled();
+      expect(mockPopUp).toHaveBeenCalledTimes(1);
+      mockPopUp.mock.calls[0][0].onConfirm();
+      await waitFor(() => {
+        expect(mockSetSelectedLayers).toHaveBeenCalledTimes(1);
+      });
+      expect(mockConfirmDeleteSymbolLayers).toHaveBeenCalledWith(['layer1']);
       expect(mockSplitFullColorLayer).toHaveBeenCalledTimes(1);
-      expect(mockSplitFullColorLayer).toHaveBeenLastCalledWith('layer1');
-      expect(mockSetSelectedLayers).toHaveBeenCalledTimes(1);
-      expect(mockSetSelectedLayers).toHaveBeenLastCalledWith([]);
+      expect(mockSplitFullColorLayer).toHaveBeenLastCalledWith('layer1', { addToHistory: false });
+      expect(mockRemoveSymbolsOnLayers).toHaveBeenCalledWith(['layer1'], cmd);
+      expect(mockAddCommandToHistory).toHaveBeenCalledWith(cmd);
+      expect(mockSetSelectedLayers).toHaveBeenLastCalledWith(['layer1 (K)']);
+    });
+
+    test('does nothing while a symbol is edited', async () => {
+      mockBlockedBySymbolEdit.mockReturnValue(true);
+      await openSplit();
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockSplitFullColorLayer).not.toHaveBeenCalled();
+    });
+
+    test('stops when the user keeps the symbols on the layer', async () => {
+      mockConfirmDeleteSymbolLayers.mockResolvedValue(false);
+      await openSplit();
+      mockPopUp.mock.calls[0][0].onConfirm();
+      await waitFor(() => {
+        expect(mockConfirmDeleteSymbolLayers).toHaveBeenCalledWith(['layer1']);
+      });
+      expect(mockSplitFullColorLayer).not.toHaveBeenCalled();
+      expect(mockRemoveSymbolsOnLayers).not.toHaveBeenCalled();
     });
   });
 

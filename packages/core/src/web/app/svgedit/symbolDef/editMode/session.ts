@@ -142,8 +142,33 @@ const safely = (step: () => void): void => {
   }
 };
 
+/**
+ * Puts the canvas content back on its layers. A layer the edit took out of the document goes back
+ * first, where it was among the layers still there: layer operations that delete a layer are blocked
+ * while editing, but the main history knows the layer and its content must never be lost to one
+ * that is not (an import dropping the default layer it sees empty, a split of a full color layer).
+ */
 const putCanvasBack = (current: Session): void => {
-  current.stashed.forEach(({ fragment, layer }) => safely(() => layer.appendChild(fragment)));
+  const layers = current.stashed.map(({ layer }) => layer);
+
+  current.stashed.forEach(({ fragment, layer }, index) =>
+    safely(() => {
+      if (!layer.isConnected) {
+        const previous = layers
+          .slice(0, index)
+          .reverse()
+          .find((other) => other.isConnected);
+        const next = layers.slice(index + 1).find((other) => other.isConnected);
+        const parent = (previous ?? next)?.parentNode ?? document.getElementById('svgcontent');
+
+        // what the edit left on it is not canvas content
+        getLayerContent(layer).forEach((child) => child.remove());
+        parent?.insertBefore(layer, previous ? previous.nextSibling : (next ?? null));
+      }
+
+      layer.appendChild(fragment);
+    }),
+  );
 };
 
 const finish = (current: Session): void => {

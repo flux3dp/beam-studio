@@ -3,10 +3,9 @@ import history from '@core/app/svgedit/history/history';
 import { moveElements } from '@core/app/svgedit/operations/move';
 import selectionManager from '@core/app/svgedit/selection';
 import { syncStlTransformsFromRects } from '@core/app/svgedit/stl/clipboard';
-import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
-import { isSymbolInstance } from '@core/app/svgedit/symbolDef/getters';
 
 import undoManager from '../../../history/undoManager';
+import { shiftVtOffsets } from '../helpers/shiftVtOffsets';
 
 import { copySelectedElements } from './copy';
 import { clearCache, pasteElements } from './paste';
@@ -47,33 +46,7 @@ export const generateSelectedElementArray = async (
 
         arrayElements.push(...(elems as SVGGElement[]));
 
-        elems.forEach((elem) => {
-          if (isSymbolInstance(elem)) {
-            // the instance offset is what survives a rebuild; the copies carry definition + instance
-            // offset, so both move by the same step (docs/prd/symbol.md §5.8). Every part of the
-            // instance gets it, also one without variable text now: an edit may add some there.
-            const step = i + j * column;
-
-            if (step) {
-              elem.setAttribute(SymbolAttr.vtOffset, `${(Number(elem.getAttribute(SymbolAttr.vtOffset)) || 0) + step}`);
-            }
-
-            elem.querySelectorAll('[data-vt-offset]').forEach((subElem) => {
-              subElem.setAttribute('data-vt-offset', `${Number(subElem.getAttribute('data-vt-offset')) + step}`);
-            });
-          } else if (elem.getAttribute('data-vt-offset')) {
-            elem.setAttribute('data-vt-offset', `${Number(elem.getAttribute('data-vt-offset')) + i + j * column}`);
-          } else {
-            const subElems = Array.from(elem.querySelectorAll('[data-vt-offset]'));
-
-            subElems.forEach((subElem) => {
-              subElem.setAttribute(
-                'data-vt-offset',
-                `${Number(subElem.getAttribute('data-vt-offset')) + i + j * column}`,
-              );
-            });
-          }
-        });
+        shiftVtOffsets(elems, i + j * column);
 
         if (pasteCmd && !pasteCmd.isEmpty()) {
           batchCmd.addSubCommand(pasteCmd);

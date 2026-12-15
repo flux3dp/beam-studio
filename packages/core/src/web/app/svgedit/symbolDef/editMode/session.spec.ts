@@ -200,6 +200,23 @@ describe('symbol edit session', () => {
     expect(isSymbolEditing()).toBe(false);
   });
 
+  test('a layer taken out of the document while editing goes back in its place with its content', () => {
+    enterSymbolEditMode('def-a');
+
+    const [cut, engrave] = Array.from(document.querySelectorAll('#svgcontent > g.layer'));
+
+    // nothing in the app may do this while editing; whatever does must not cost the user the layer
+    engrave.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'circle'));
+    engrave.remove();
+    cut.remove();
+
+    cancelSymbolEdit();
+
+    expect(Array.from(document.querySelectorAll('#svgcontent > g.layer'))).toEqual([cut, engrave]);
+    expect(layerContentIds('Cut')).toEqual(['other', 'inst']);
+    expect(layerContentIds('Engrave')).toEqual(['path']);
+  });
+
   test('apply rewrites the definition and rebuilds the instances in one history step', async () => {
     enterSymbolEditMode('def-a');
 

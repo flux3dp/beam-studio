@@ -251,6 +251,8 @@ export const buildSymbolFile = async ({
   const defCopy = def.cloneNode(true) as SVGSymbolElement;
 
   defCopy.removeAttribute('id');
+  // where this document got the symbol from says nothing about the file
+  defCopy.removeAttribute(SymbolAttr.origin);
   defs.appendChild(defCopy);
   extraDefs.forEach((elem) => defs.appendChild(elem.cloneNode(true)));
   svg.appendChild(defs);
@@ -296,6 +298,17 @@ export const parseSymbolFile = (text: string): null | ParsedSymbolFile => {
 
   if (root.getAttribute(FILE_VERSION_ATTR) !== SYMBOL_FILE_VERSION) return null;
 
+  // read before the content is sanitized: the root attributes and the metadata are not canvas markup
+  const thumbnail = root.querySelector('metadata > thumbnail')?.textContent?.trim() ?? '';
+  const workarea = root.getAttribute(WORKAREA_ATTR);
+
+  // a symbol file comes from outside (another user, the clipboard of another program): it goes
+  // through the same whitelist as an opened file before any of it can reach the document, so no
+  // script, event handler or external reference gets in
+  Array.from(root.children)
+    .filter((child) => child.tagName === 'defs' || (child.tagName === 'g' && child.classList.contains('layer')))
+    .forEach((child) => window.svgedit.sanitize.sanitizeSvg(child));
+
   const def = root.querySelector(`defs > symbol[${SymbolAttr.def}]`) as null | SVGSymbolElement;
 
   if (!def) return null;
@@ -312,8 +325,8 @@ export const parseSymbolFile = (text: string): null | ParsedSymbolFile => {
     id: def.getAttribute(SymbolAttr.def)!,
     layers,
     name: def.getAttribute(SymbolAttr.name) ?? '',
-    thumbnail: root.querySelector('metadata > thumbnail')?.textContent?.trim() ?? '',
-    workarea: root.getAttribute(WORKAREA_ATTR),
+    thumbnail,
+    workarea,
   };
 };
 

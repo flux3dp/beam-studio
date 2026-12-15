@@ -22,6 +22,22 @@ const svg = (markup: string): Element =>
   ).documentElement;
 
 describe('test symbolFile', () => {
+  beforeAll(() => {
+    // the real whitelist, with the few helpers of svgedit it reads
+    const { NS } = window.svgedit;
+
+    Object.assign(window.svgedit, {
+      browser: { ...window.svgedit.browser, isGecko: () => false },
+      getReverseNS: () => Object.fromEntries(Object.entries(NS).map(([name, uri]) => [uri, name.toLowerCase()])),
+      utilities: {
+        getHref: (elem: Element) => elem.getAttributeNS(NS.XLINK, 'href') ?? elem.getAttribute('href'),
+        getUrlFromAttr: (value: string) => /^url\(\s*['"]?([^'")\s]+)/.exec(value)?.[1] ?? null,
+        setHref: (elem: Element, value: string) => elem.setAttributeNS(NS.XLINK, 'xlink:href', value),
+      },
+    });
+    require('../../../../../../public/js/lib/svgeditor/sanitize.js');
+  });
+
   test('getReferencedIds finds href, url() and imported symbol ids', () => {
     const root = svg(
       '<g clip-path="url(#clip)"><use xlink:href="#sym" data-origin-symbol="orig" /><rect fill="url(\'#grad\')" /></g>',
@@ -55,6 +71,34 @@ describe('test symbolFile', () => {
     expect(parsed.thumbnail).toBe('data:image/png;base64,AAA');
     expect(parsed.layers).toHaveLength(1);
     expect(parsed.layers[0].getAttribute('data-color')).toBe('#ff0000');
+    expect(parsed.extraDefs.map((elem) => elem.id)).toEqual(['clip']);
+  });
+
+  test('parseSymbolFile takes out what the canvas whitelist does not allow', () => {
+    const hostile = file
+      .replace(
+        '<rect width="10" height="10" />',
+        '<rect width="10" height="10" onclick="alert(1)" /><script>alert(2)</script>',
+      )
+      .replace(
+        '<clipPath id="clip">',
+        '<clipPath id="clip" onload="alert(3)"><foreignObject><iframe src="https://example.com" /></foreignObject>',
+      )
+      .replace('data-speed="20">', 'data-speed="20" onmouseover="alert(4)">')
+      .replace('</symbol>', '<use xlink:href="https://example.com/x.svg#a" /></symbol>');
+    const parsed = parseSymbolFile(hostile)!;
+    const all = [parsed.def, ...parsed.extraDefs, ...parsed.layers].flatMap((elem) => [
+      elem,
+      ...Array.from(elem.querySelectorAll('*')),
+    ]);
+
+    expect(all.flatMap((elem) => elem.getAttributeNames()).filter((name) => name.startsWith('on'))).toEqual([]);
+    expect(all.map((elem) => elem.tagName).filter((tag) => ['iframe', 'script', 'use'].includes(tag))).toEqual([]);
+    // the symbol itself is whole
+    expect(parsed.name).toBe('Badge');
+    expect(parsed.thumbnail).toBe('data:image/png;base64,AAA');
+    expect(parsed.def.querySelector('[data-symbol-layer="Cut"] > rect')!.getAttribute('width')).toBe('10');
+    expect(parsed.layers[0].getAttribute('data-speed')).toBe('20');
     expect(parsed.extraDefs.map((elem) => elem.id)).toEqual(['clip']);
   });
 

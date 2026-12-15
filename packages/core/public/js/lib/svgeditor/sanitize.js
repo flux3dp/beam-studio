@@ -647,6 +647,7 @@
       // symbol (docs/prd/symbol.md §6.1)
       'data-symbol-def',
       'data-symbol-name',
+      'data-symbol-origin',
       'data-symbol-version',
     ],
     text: [

@@ -64,6 +64,15 @@ export const redefineSymbol = async (
   newDefLayerGroups: SVGGElement[],
   batchCmd: IBatchCommand,
 ): Promise<number> => {
+  // rewritten, it is no longer the clipboard symbol a paste added it from: the next paste of that
+  // one adds its own definition instead of using this (clipboard.ts)
+  if (def.hasAttribute(SymbolAttr.origin)) {
+    const origin = def.getAttribute(SymbolAttr.origin);
+
+    def.removeAttribute(SymbolAttr.origin);
+    batchCmd.addSubCommand(new history.ChangeElementCommand(def, { [SymbolAttr.origin]: origin }));
+  }
+
   getDefLayerGroups(def).forEach((group) => {
     const { nextSibling, parentNode } = group;
 
