@@ -87,7 +87,7 @@ describe('getReviewRows: the values the existing presets write (PRD acceptance w
         { name: 'Fine', value: '14 %' },
       ],
       repeat: '1',
-      speed: '600 mm/s',
+      speed: '450 mm/s',
     });
   });
 

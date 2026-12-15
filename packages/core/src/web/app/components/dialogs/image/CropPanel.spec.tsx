@@ -611,19 +611,19 @@ describe('test CropPanel', () => {
       originalWidth: 200,
     });
 
-    const { getByRole, getByText, img, mockCropperInstance } = await setupLoadedPanel();
+    const { getByLabelText, getByText, img, mockCropperInstance } = await setupLoadedPanel();
     const naturalWidth = jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(100);
     const naturalHeight = jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(100);
 
     mockCropperInstance.getData.mockReturnValue({ height: 80, width: 80, x: 10, y: 10 });
     act(() => mockCropper.mock.lastCall[1].cropend());
     mockCropImage.mockResolvedValueOnce('mock-url-2');
-    fireEvent.click(getByRole('button', { name: 'Crop and Continue' }));
-    await waitFor(() => expect(img).toHaveAttribute('src', 'mock-base64-2'));
+    await act(async () => fireEvent.click(getByText('Crop and Continue')));
+    expect(img).toHaveAttribute('src', 'mock-base64-2');
     naturalWidth.mockReturnValue(80);
     naturalHeight.mockReturnValue(80);
     fireEvent.load(img);
-    fireEvent.mouseDown(getByRole('combobox', { name: 'Aspect Ratio' }));
+    fireEvent.mouseDown(getByLabelText('Aspect Ratio', { selector: '[role="combobox"]' }));
     fireEvent.click(getByText('4:3'));
 
     const box = { height: 30.375, width: 40.5, x: 11.25, y: 8.5 };
@@ -636,15 +636,21 @@ describe('test CropPanel', () => {
     mockCropper.mockImplementation(() => resized);
     hostWidth = 320;
     hostHeight = 200;
-    fireEvent(window, new Event('resize'));
-    await waitFor(() => expect(mockCropper).toHaveBeenCalledTimes(4));
+
+    // useImageDialogSize measures the new stage on the next animation frame.
+    await act(async () => {
+      fireEvent(window, new Event('resize'));
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    });
+
+    expect(mockCropper).toHaveBeenCalledTimes(4);
     expect(mockCropper.mock.lastCall[1].aspectRatio).toBe(4 / 3);
     act(() => mockCropper.mock.lastCall[1].ready());
     expect(resized.setData).toHaveBeenCalledWith(box);
-    expect(getByRole('button', { name: 'Undo Crop' })).toBeEnabled();
+    expect(getByText('Undo Crop').closest('button')).toBeEnabled();
     expect(mockCropImage).toHaveBeenCalledTimes(1);
-    fireEvent.click(getByRole('button', { name: 'OK' }));
-    await waitFor(() => expect(mockCropImage).toHaveBeenLastCalledWith('mock-src', 42, 38, 82, 60));
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockCropImage).toHaveBeenLastCalledWith('mock-src', 42, 38, 82, 60);
   });
 
   test('desktop layout has crop actions above the image and only Cancel and OK in the footer', async () => {

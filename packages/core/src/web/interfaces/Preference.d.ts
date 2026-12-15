@@ -6,6 +6,7 @@ import type { ModuleOffsets } from '@core/app/constants/layer-module/moduleOffse
 import type { EngraveDpiOption } from '@core/app/constants/resolutions';
 import type { ModelAnnotation, WorkAreaModel } from '@core/app/constants/workarea-constants';
 import type { RotaryObject } from '@core/app/svgedit/rotary/geometry';
+import type { MaterialRegion } from '@core/interfaces/IMaterial';
 
 import type { Prettify } from './utils';
 
@@ -69,6 +70,9 @@ export type DocumentState = {
 };
 export type DocumentStateKey = keyof DocumentState;
 
+/** `ask` shows the prompt every time; any other value answers it without asking */
+export type SymbolConflictPreference<Choice extends string> = 'ask' | Choice;
+
 /**
  * Global Preference Store
  * Use useGlobalPreferenceStore.subscribe to subscribe to changes outside of React components if needed.
@@ -106,6 +110,8 @@ export type GlobalPreference = {
   /** The layer colour bar under the canvas. Unset means on: the store resolves it, so the default can change later */
   layer_color_bar?: boolean;
   low_power: number;
+  /** Material Browser catalog region; 'auto' = detect from language + timezone (also drives mm vs inch display) */
+  'material-region-override': 'auto' | MaterialRegion;
   /** model: default workarea model */
   model: WorkAreaModel;
   'model-annotation'?: ModelAnnotation;
@@ -131,10 +137,18 @@ export type GlobalPreference = {
   standard_toolbar: boolean;
   /** Older profiles without a saved choice use local SVG preprocessing by default. */
   'svg-preprocessing'?: boolean;
+  /** docs/prd/symbol.md §5.11 A: inserting a symbol whose layer name is already on the canvas; unset = ask */
+  'symbol-layer-conflict'?: SymbolConflictPreference<'canvas' | 'symbol'>;
+  /** §5.11 C: moving instances to another layer; unset = ask */
+  'symbol-move-layer'?: SymbolConflictPreference<'rewrite' | 'stay'>;
+  /** §5.11 B: inserting a symbol whose name the file already has; unset = ask */
+  'symbol-name-conflict'?: SymbolConflictPreference<'keep' | 'replace'>;
   /**
    * Auto turn on auto-exposure if possible when previewing
    */
   'use-auto-exposure'?: boolean;
+  /** Material Browser instead of the legacy preset dropdown (only where checkMaterialBrowser() allows) */
+  'use-material-browser': boolean;
   'use-real-boundary': boolean;
   'use-union-boundary': boolean;
   /** Use GA optimize cutting order in swiftray */

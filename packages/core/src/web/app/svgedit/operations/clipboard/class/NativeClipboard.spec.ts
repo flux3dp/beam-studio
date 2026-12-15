@@ -11,6 +11,8 @@ import { useClipboardStore } from '../useClipboardStore';
 import { MemoryClipboard } from './MemoryClipboard';
 import { checkNativeClipboardSupport, NativeClipboard } from './NativeClipboard';
 
+jest.mock('@core/app/svgedit/symbolDef/clipboard', () => ({ serializeSymbolPackages: async () => ({}) }));
+
 const mockUuid = jest.fn();
 
 jest.mock('uuid', () => ({ v4: () => mockUuid() }));

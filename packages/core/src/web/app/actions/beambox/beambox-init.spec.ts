@@ -74,6 +74,7 @@ jest.mock('@core/helpers/machineChecklist/progress', () => ({
   markFirstLinkPending: () => mockMarkFirstLinkPending(),
 }));
 jest.mock('@core/helpers/maintenance/usageTracker', () => ({ registerMaintenanceUsageTracker: jest.fn() }));
+jest.mock('@core/helpers/materials/material-apply', () => ({ initMaterialBrowser: jest.fn() }));
 jest.mock('@core/helpers/query', () => ({ prefetchAiConfig: jest.fn().mockResolvedValue(undefined) }));
 jest.mock('@core/helpers/symbol-helper/registerImageSymbolEvents', () => jest.fn());
 jest.mock('@core/implementations/menu', () => ({ init: jest.fn() }));

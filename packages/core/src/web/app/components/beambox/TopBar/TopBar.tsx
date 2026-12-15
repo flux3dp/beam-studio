@@ -12,6 +12,7 @@ import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useIsMobile, useIsTabletOrMobile } from '@core/app/stores/screenStore';
+import { useIsSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { discoverManager } from '@core/helpers/api/discover';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import { getOS } from '@core/helpers/getOS';
@@ -35,6 +36,7 @@ import SelectMachineButton from './SelectMachineButton';
 import StandardToolbar from './StandardToolbar';
 import { getToolbarLayout } from './StandardToolbar/layout';
 import { useWebToolbarLayout } from './StandardToolbar/useWebToolbarLayout';
+import SymbolEditControls from './SymbolEditControls';
 import Tabs from './tabs/Tabs';
 import styles from './TopBar.module.scss';
 import useToastAnchor from './useToastAnchor';
@@ -57,6 +59,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
   useToastAnchor(webLayout.bar);
 
   const mode = useCanvasStore((state) => state.mode);
+  const isSymbolEditing = useIsSymbolEditing();
   const { currentUser, hasUnsavedChange, setSelectedDevice } = use(CanvasContext);
   const hasDiscoveredMachine = usePreviewMachine();
   const defaultDeviceUUID = useRef<null | string>(storage.get('selected-device') ?? null);
@@ -141,17 +144,23 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
         </div>
         {isWeb && <FileName fitted={webLayout.fitted} hasUnsavedChange={hasUnsavedChange} />}
         <div className={classNames(styles.controls, styles.right)} ref={webLayout.machines}>
-          <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
-          <DocumentButton />
-          <SelectMachineButton />
-          <div className={styles.tools}>
-            <AutoFocusButton />
-            <FrameButton />
-          </div>
-          <div className={styles.job}>
-            <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />
-            <JobActionsButton compact={webLayout.compact} />
-          </div>
+          {isSymbolEditing ? (
+            <SymbolEditControls />
+          ) : (
+            <>
+              <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
+              <DocumentButton />
+              <SelectMachineButton />
+              <div className={styles.tools}>
+                <AutoFocusButton />
+                <FrameButton />
+              </div>
+              <div className={styles.job}>
+                <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />
+                <JobActionsButton compact={webLayout.compact} />
+              </div>
+            </>
+          )}
         </div>
       </div>
       {layout === 'desktop' && <StandardToolbar dirty={hasUnsavedChange} layout={layout} webDocument={isWeb} />}

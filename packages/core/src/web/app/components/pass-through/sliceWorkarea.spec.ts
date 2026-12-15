@@ -12,6 +12,7 @@ const mockHistory = jest.fn();
 let mockId = 0;
 let mockMulti = false;
 
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({ prepareSymbolsForSlice: async () => true }));
 jest.mock('./canvasManager', () => ({
   PassThroughCanvasManager: { getInstance: () => ({ generateRefImage: mockRefs }) },
 }));

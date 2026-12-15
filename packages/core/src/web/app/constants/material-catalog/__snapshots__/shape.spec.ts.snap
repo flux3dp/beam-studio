@@ -1,0 +1,135 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`bundled catalog shape for a fixed preset set 1`] = `
+[
+  {
+    "category": "wood",
+    "id": "wood_solid",
+    "image": "core-img/material-catalog/wood_solid.jpg",
+    "nameKey": "wood_solid",
+    "presets": [
+      {
+        "id": "wood_solid_3mm_cutting",
+        "legacyKey": "wood_solid_3mm_cutting",
+        "nameKey": "cutting",
+        "origin": "default",
+        "settings": {
+          "ado1": {
+            "1": {
+              "power": 100,
+              "speed": 4,
+            },
+          },
+          "fbb2": {
+            "15": {
+              "power": 30,
+              "speed": 15,
+            },
+          },
+        },
+        "variantId": "wood_solid-3mm",
+      },
+      {
+        "groupId": "wood_solid_engraving",
+        "id": "wood_solid_engraving",
+        "legacyKey": "wood_solid_engraving",
+        "nameKey": "engraving",
+        "origin": "default",
+        "settings": {
+          "fbb2": {
+            "15": {
+              "power": 30,
+              "speed": 500,
+            },
+          },
+          "fhx2rf_30": {
+            "15": {
+              "dpi": "medium",
+              "power": 55,
+              "speed": 300,
+            },
+          },
+        },
+      },
+      {
+        "groupId": "wood_solid_engraving",
+        "id": "wood_solid_engraving_high",
+        "nameKey": "engraving",
+        "origin": "default",
+        "settings": {
+          "fhx2rf_30": {
+            "15": {
+              "dpi": "high",
+              "power": 20,
+              "speed": 300,
+            },
+          },
+        },
+      },
+      {
+        "groupId": "wood_solid_engraving",
+        "id": "wood_solid_engraving_detailed",
+        "nameKey": "engraving",
+        "origin": "default",
+        "settings": {
+          "fhx2rf_30": {
+            "15": {
+              "dpi": "detailed",
+              "power": 10,
+              "speed": 300,
+            },
+          },
+        },
+      },
+    ],
+    "tags": [
+      "solid wood",
+    ],
+    "variants": [
+      {
+        "id": "wood_solid-3mm",
+        "thicknessNum": 3,
+        "thicknessUnit": "mm",
+      },
+      {
+        "id": "wood_solid-5mm",
+        "thicknessNum": 5,
+        "thicknessUnit": "mm",
+      },
+    ],
+  },
+  {
+    "category": "other",
+    "id": "canvas",
+    "image": "core-img/material-catalog/fabric_canvas.jpg",
+    "nameKey": "canvas",
+    "presets": [
+      {
+        "id": "canvas_printing",
+        "legacyKey": "canvas_printing",
+        "nameKey": "printing",
+        "origin": "default",
+        "settings": {
+          "ado1": {
+            "5": {
+              "ink": 3,
+              "multipass": 3,
+              "speed": 60,
+            },
+          },
+        },
+      },
+    ],
+    "tags": [
+      "fabric",
+    ],
+    "variants": [
+      {
+        "id": "canvas-1mm",
+        "thicknessNum": 1,
+        "thicknessUnit": "mm",
+      },
+    ],
+  },
+]
+`;

@@ -11,6 +11,11 @@ import { useHistoryStore } from './historyStore';
 
 const isDevMode = isDev();
 
+export interface UndoStash {
+  pointer: number;
+  stack: BaseHistoryCommand[];
+}
+
 export class UndoManager implements IUndoManager {
   private handler: IHistoryHandler | undefined = undefined;
   private undoStackPointer: number = 0;
@@ -52,6 +57,29 @@ export class UndoManager implements IUndoManager {
     this.revision += 1;
     this.undoStack.length = 0;
     this.undoStackPointer = 0;
+    this.updateHistoryStore();
+  }
+
+  /**
+   * Sets the current history aside and starts an empty one, for a mode with its own history that
+   * the main document must not see (symbol edit mode, docs/prd/symbol.md §5.6)
+   */
+  stash(): UndoStash {
+    const stashed = { pointer: this.undoStackPointer, stack: this.undoStack };
+
+    this.undoStack = [];
+    this.undoStackPointer = 0;
+    this.revision += 1;
+    this.updateHistoryStore();
+
+    return stashed;
+  }
+
+  /** Drops the current history and puts back one set aside by `stash` */
+  restore({ pointer, stack }: UndoStash): void {
+    this.undoStack = stack;
+    this.undoStackPointer = pointer;
+    this.revision += 1;
     this.updateHistoryStore();
   }
 

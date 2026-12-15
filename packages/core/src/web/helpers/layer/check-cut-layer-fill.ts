@@ -1,6 +1,7 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
 import { CanvasElements } from '@core/app/constants/canvasElements';
+import { presetMappings } from '@core/app/constants/material-catalog/mapping';
 import { presetNames } from '@core/app/constants/presetNames';
 import { isCommonLineLayer, isLaserOutputLayer } from '@core/app/svgedit/commonLine/eligibility';
 import alertConfig from '@core/helpers/api/alert-config';
@@ -8,10 +9,11 @@ import i18n from '@core/helpers/i18n';
 import { getData } from '@core/helpers/layer/layer-config-helper';
 import getRealSymbol from '@core/helpers/symbol-helper/getRealSymbol';
 
-// default presets are stored by key and presetNames records what each one does; custom presets are
-// stored by name and are not in presetNames, so a custom "my_cutting" does not match
+// default presets are stored by key and presetNames records what each one does (presetMappings for
+// the keys only the Material Browser has); custom presets are stored by name and are in neither,
+// so a custom "my_cutting" does not match
 export const isCutPreset = (configName?: string): boolean => {
-  const preset = configName ? presetNames[configName]?.preset : undefined;
+  const preset = configName ? (presetNames[configName]?.preset ?? presetMappings[configName]?.nameKey) : undefined;
 
   return preset === 'cutting' || preset === 'kiss_cut';
 };

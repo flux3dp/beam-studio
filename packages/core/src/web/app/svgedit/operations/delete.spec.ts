@@ -114,6 +114,24 @@ test('a surviving nested definition or ordinary use also owns the source it refe
   expect(document.querySelector('defs')!.innerHTML).toBe(before);
 });
 
+test.each(['art', 'other'])('only a definition referencing the removed source keeps its pair (%s)', (ref) => {
+  scene(
+    pair + '<symbol id="other"/>' + '<symbol data-symbol-def="logo"><g><use href="#' + ref + '"/></g></symbol>',
+    '<use id="placement" href="#view"/>',
+  );
+
+  const placement = document.querySelector<SVGUseElement>('#placement')!;
+
+  placement.remove();
+
+  const { cmd } = deleteUseRef(placement);
+
+  expect(cmd.isEmpty()).toBe(ref === 'art');
+  expect(Boolean(byId('art'))).toBe(ref === 'art');
+  expect(Boolean(byId('view'))).toBe(ref === 'art');
+  expect(byId('other')).not.toBeNull();
+});
+
 test('a second preview can still need the original even when the primary pair loses its last direct placement', () => {
   scene(
     pair + '<symbol id="alternate" data-origin-symbol="art"><image/></symbol>',

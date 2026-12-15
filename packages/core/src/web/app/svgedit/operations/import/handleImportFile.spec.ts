@@ -104,7 +104,24 @@ const mockUpdateRecentFiles = jest.fn();
 jest.mock('@core/helpers/file/recentFiles', () => ({
   updateRecentFiles: (...args: unknown[]) => mockUpdateRecentFiles(...args),
 }));
-jest.mock('@core/helpers/presets/preset-helper', () => ({ importPresets: jest.fn() }));
+
+const mockMaterialBrowserActive = jest.fn();
+const mockInitMaterialBrowser = jest.fn();
+const mockImportMaterialLibrary = jest.fn();
+const mockImportPresets = jest.fn();
+const mockBlockedBySymbolEdit = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/editMode/gate', () => ({
+  blockedBySymbolEdit: () => mockBlockedBySymbolEdit(),
+}));
+jest.mock('@core/helpers/materials/isMaterialBrowserActive', () => ({
+  isMaterialBrowserActive: () => mockMaterialBrowserActive(),
+}));
+jest.mock('@core/helpers/materials/material-apply', () => ({ initMaterialBrowser: () => mockInitMaterialBrowser() }));
+jest.mock('@core/helpers/materials/material-import-export', () => ({
+  importMaterialLibrary: (file: File) => mockImportMaterialLibrary(file),
+}));
+jest.mock('@core/helpers/presets/preset-helper', () => ({ importPresets: (file: File) => mockImportPresets(file) }));
 jest.mock('@core/helpers/web-need-connection-helper', () => async (fn: () => Promise<void>) => fn());
 
 const mockGetPathForFile = jest.fn();
@@ -156,6 +173,24 @@ describe('handleImportFile', () => {
     mockToggleUnsavedChangedDialog.mockResolvedValue(true);
     mockReadBeam.mockResolvedValue(true);
     mockImportBvg.mockResolvedValue(true);
+  });
+
+  it.each(['scene.beam', 'scene.bvg'])('keeps the document while editing a symbol when opening %s', async (name) => {
+    mockBlockedBySymbolEdit.mockReturnValueOnce(true);
+    await handleImportFile(makeFile(name));
+    expect(mockToggleUnsavedChangedDialog).not.toHaveBeenCalled();
+    expect(mockReadBeam).not.toHaveBeenCalled();
+    expect(mockImportBvg).not.toHaveBeenCalled();
+  });
+
+  it.each([true, false])('routes preset files with the material browser active=%s', async (active) => {
+    const file = makeFile('presets.json');
+
+    mockMaterialBrowserActive.mockReturnValueOnce(active);
+    await handleImportFile(file);
+    expect(mockInitMaterialBrowser).toHaveBeenCalledTimes(active ? 1 : 0);
+    expect(active ? mockImportMaterialLibrary : mockImportPresets).toHaveBeenCalledWith(file);
+    expect(active ? mockImportPresets : mockImportMaterialLibrary).not.toHaveBeenCalled();
   });
 
   describe('opening a scene file (Open, drop, recent tab import)', () => {

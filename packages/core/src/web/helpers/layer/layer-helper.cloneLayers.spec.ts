@@ -1,3 +1,5 @@
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
 // cloneLayers against a real DOM, for the group ids of the copies. layer-helper.spec.ts covers
 // the functions that need no canvas.
 const mockBatch = () => ({ addSubCommand: jest.fn(), isEmpty: () => false });
@@ -54,6 +56,12 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
     }),
 }));
 jest.mock('./deleteLayer', () => ({ deleteLayerByName: jest.fn() }));
+
+const mockUnlinkInstanceGroup = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({
+  unlinkInstanceGroup: (...args: any[]) => mockUnlinkInstanceGroup(...args),
+}));
 
 import { expandToGroups, getGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
 
@@ -120,5 +128,47 @@ describe('cloneLayers with cross-layer groups', () => {
 
     expect(groupOf('a-copy')).toEqual(['a-copy']);
     expect(groupOf('a')).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('cloneLayers with symbol instances', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    document.body.innerHTML = `
+      <svg id="svgcontent">
+        <g class="layer"><title>A</title>
+          <g id="part-a" data-symbol-instance="i1" data-symbol-ref="def-a" data-group-ids="xg_i1"><rect id="ra" /></g>
+          <g id="wrap"><g id="nested" data-symbol-instance="i2" data-symbol-ref="def-a"><rect id="rn" /></g></g>
+          <rect id="plain" />
+        </g>
+        <g class="layer"><title>B</title>
+          <g id="part-b" data-symbol-instance="i1" data-symbol-ref="def-a" data-group-ids="xg_i1"><rect id="rb" /></g>
+        </g>
+      </svg>`;
+  });
+
+  // the copy of a nested element keeps its id in this spec's copyElem, so the copies are told
+  // apart from the originals by the layer they are on
+  const layerOf = (elem: Element) => elem.closest('g.layer')!.querySelector('title')!.textContent;
+
+  test('the copied instances are unlinked, also inside a group, and the originals are left alone', () => {
+    cloneLayers(['A']);
+
+    const unlinked = mockUnlinkInstanceGroup.mock.calls.map(([group]) => group as Element);
+
+    expect(unlinked).toHaveLength(2);
+    expect(unlinked.map(layerOf)).toEqual(['A copy', 'A copy']);
+    expect(unlinked.map((group) => group.getAttribute('data-symbol-instance'))).toEqual(['i1', 'i2']);
+    expect(unlinked).not.toContain(el('part-a'));
+    expect(unlinked).not.toContain(el('part-b'));
+  });
+
+  test('the copied parts of a multi-layer instance form a group of their own', () => {
+    cloneLayers(['A', 'B']);
+
+    expect(mockUnlinkInstanceGroup).toHaveBeenCalledTimes(3);
+    expect(groupOf('part-a-copy')).toEqual(['part-a-copy', 'part-b-copy']);
+    expect(groupOf('part-a')).toEqual(['part-a', 'part-b']);
+    expect(getGroupIds(el('part-a-copy'))).not.toContain('xg_i1');
   });
 });

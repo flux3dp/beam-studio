@@ -54,6 +54,7 @@ const getInitStore = (): GlobalPreference => {
     // not in DEFAULT_PREFERENCE: stored only once the user turns the bar off or on
     layer_color_bar: preference.layer_color_bar ?? true,
     low_power: preference.low_power,
+    'material-region-override': preference['material-region-override'],
     model: preference.model,
     'model-annotation': preference['model-annotation'],
     'module-offsets': preference['module-offsets'],
@@ -77,7 +78,12 @@ const getInitStore = (): GlobalPreference => {
     standard_toolbar:
       preference.standard_toolbar ?? (isWeb() ? isDesktopOrLandscapeTablet() : isUsEnglishToolbarDefault()),
     'svg-preprocessing': resolveSvgPreprocessing(preference['svg-preprocessing']),
+    // not in DEFAULT_PREFERENCE: unset means ask
+    'symbol-layer-conflict': preference['symbol-layer-conflict'] ?? 'ask',
+    'symbol-move-layer': preference['symbol-move-layer'] ?? 'ask',
+    'symbol-name-conflict': preference['symbol-name-conflict'] ?? 'ask',
     'use-auto-exposure': preference['use-auto-exposure'],
+    'use-material-browser': preference['use-material-browser'],
     'use-real-boundary': preference['use-real-boundary'],
     'use-union-boundary': preference['use-union-boundary'],
     use_ga_reorder: preference.use_ga_reorder,

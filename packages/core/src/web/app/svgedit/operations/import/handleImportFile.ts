@@ -16,6 +16,7 @@ import importSvg from '@core/app/svgedit/operations/import/importSvg';
 import { ensureModeForImport } from '@core/app/svgedit/operations/import/innerEngravingGate';
 import { captureImportDestination } from '@core/app/svgedit/operations/import/vectorImport/destination';
 import selectionManager from '@core/app/svgedit/selection';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import BeamFileHelper from '@core/helpers/beam-file-helper';
 import { recordLocalOpen } from '@core/helpers/browserCopies/localFiles';
@@ -24,6 +25,9 @@ import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import { updateRecentFiles } from '@core/helpers/file/recentFiles';
 import { showBeamOpenFailure } from '@core/helpers/file/showBeamOpenFailure';
 import i18n from '@core/helpers/i18n';
+import { isMaterialBrowserActive } from '@core/helpers/materials/isMaterialBrowserActive';
+import { initMaterialBrowser } from '@core/helpers/materials/material-apply';
+import { importMaterialLibrary } from '@core/helpers/materials/material-import-export';
 import { importPresets } from '@core/helpers/presets/preset-helper';
 import { isSvgPreprocessingEnabled } from '@core/helpers/svgPreprocessingPreference';
 import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
@@ -161,6 +165,8 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
     return;
   }
 
+  if (isSceneFile(fileType) && blockedBySymbolEdit()) return;
+
   // AI / PDF / DXF have nowhere to go in an inner engraving document, and an STL has nowhere
   // to go in a 2D one, so both directions are gated — with an offer to switch mode rather
   // than a dead end. Bitmap and SVG are intentionally not gated: in 3D a bitmap becomes a
@@ -241,7 +247,14 @@ const handleImportFileUnlocked = async (file: File, { additiveOnly = false }: Ha
       break;
     case 'json':
       Progress.popById('loading_image');
-      await importPresets(file);
+
+      if (isMaterialBrowserActive()) {
+        initMaterialBrowser();
+        await importMaterialLibrary(file);
+      } else {
+        await importPresets(file);
+      }
+
       layerManager.resync();
       break;
     case 'unknown':

@@ -1,0 +1,179 @@
+@use '@core/styles/tokens' as tokens;
+@use '@core/styles/variables' as variables;
+
+$border-color: tokens.role(divider);
+$text-primary: tokens.role(text);
+$text-secondary: tokens.role(text-secondary);
+$selected-bg: tokens.role(surface-selected);
+$selected-border: tokens.role(action);
+
+.container {
+  background: tokens.role(surface-raised);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid $border-color;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.icon-button {
+  color: $text-secondary;
+
+  &:hover {
+    color: $text-primary;
+  }
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 0;
+}
+
+.segmented {
+  margin-bottom: 16px;
+
+  :global(.ant-segmented-item-selected) {
+    outline: 1px solid variables.$primary-blue;
+  }
+}
+
+.toolbar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+
+  // a label longer than the drawer is cut with an ellipsis instead of pushing out of it
+  :global(.ant-btn) {
+    max-width: 100%;
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+}
+
+.reminder {
+  margin-bottom: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding-bottom: 20px;
+  align-content: start;
+  flex: 1;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid $border-color;
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    border-color: $text-secondary;
+  }
+
+  &.selected {
+    background: $selected-bg;
+    border-color: $selected-border;
+  }
+
+  &:hover .more-button,
+  .more-button:focus-visible,
+  .more-button:global(.ant-dropdown-open) {
+    display: flex;
+  }
+}
+
+// the item menu entry, styled like the My Cloud grid's
+.more-button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 60px;
+  background: tokens.role(surface-raised);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+  color: $text-primary;
+  font-size: 20px;
+  cursor: pointer;
+
+  &:hover {
+    color: variables.$primary-blue;
+  }
+
+  // no hover on touch screens, so the entry stays visible there
+  @media (hover: none) {
+    display: flex;
+  }
+}
+
+.thumbnail {
+  width: 80px;
+  height: 80px;
+  object-fit: contain;
+}
+
+.placeholder {
+  width: 80px;
+  height: 80px;
+  background: tokens.role(surface-hover);
+  border-radius: 4px;
+}
+
+.name {
+  width: 100%;
+  font-size: 12px;
+  color: $text-primary;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.drop {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}

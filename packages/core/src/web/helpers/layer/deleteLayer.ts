@@ -7,6 +7,13 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import { releaseUseReferences } from '@core/app/svgedit/operations/releaseUseReferences';
 import selectionManager from '@core/app/svgedit/selection';
 import { collectStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
+import {
+  confirmDeleteSymbolLayers,
+  getSymbolDefsOnLayers,
+  removeSymbolsOnLayers,
+} from '@core/app/svgedit/symbolDef/layerOps';
 import type { IBatchCommand, ICommand } from '@core/interfaces/IHistory';
 
 import i18n from '../i18n';
@@ -52,11 +59,16 @@ export interface DeleteLayersResult {
   deletedNames: string[];
 }
 
-export const deleteLayers = (layerNames: string[]): DeleteLayersResult => {
+export const deleteLayers = async (layerNames: string[]): Promise<DeleteLayersResult> => {
+  if (blockedBySymbolEdit() || !(await confirmDeleteSymbolLayers(layerNames))) {
+    return { cmd: null, deletedNames: [] };
+  }
+
   const batchCmd: IBatchCommand = new BatchCommand('Delete Layer(s)');
   const deletedNames: string[] = [];
 
   selectionManager.clearSelection();
+  removeSymbolsOnLayers(layerNames, batchCmd);
 
   for (let i = 0; i < layerNames.length; i += 1) {
     if (deleteLayerByName(layerNames[i], { parentCmd: batchCmd })) deletedNames.push(layerNames[i]);
@@ -92,13 +104,17 @@ export const removeDefaultLayerIfEmpty = ({ parentCmd }: { parentCmd?: IBatchCom
   const layer = defaultLayer?.getGroup();
   const layerCount = layerManager.getNumLayers();
 
+  // while a symbol is edited the canvas content is set aside, so the layer only looks empty; and a
+  // symbol definition may have content on the layer without an instance on the canvas
+  if (!defaultLayer || isSymbolEditing() || getSymbolDefsOnLayers([defaultLayer.getName()]).length) return null;
+
   if (layer && layerCount > 1) {
     const definitions: ReadonlyArray<string> = CanvasElements.defElems;
     const childNodes = Array.from(layer.childNodes);
     const isEmpty = childNodes.every((node) => definitions.includes((node as Element).tagName));
 
     if (isEmpty) {
-      return deleteLayerByName(defaultLayer!.getName(), { parentCmd });
+      return deleteLayerByName(defaultLayer.getName(), { parentCmd });
     }
   }
 

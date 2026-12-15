@@ -35,7 +35,14 @@ export type CanvasMouseIntermediateMode =
   | 'shear';
 export type CanvasMouseMode = CanvasMouseIntermediateMode | CanvasMouseOperationMode;
 
-export type CanvasDrawerMode = 'ai-chat' | 'ai-generate' | 'element-panel' | 'generator' | 'none' | 'object-list';
+export type CanvasDrawerMode =
+  | 'ai-chat'
+  | 'ai-generate'
+  | 'element-panel'
+  | 'generator'
+  | 'none'
+  | 'object-list'
+  | 'symbols';
 
 interface CanvasStore {
   drawerMode: CanvasDrawerMode;

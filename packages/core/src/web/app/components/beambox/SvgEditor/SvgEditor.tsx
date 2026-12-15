@@ -19,12 +19,14 @@ import Chat from '@core/app/components/Chat';
 import MobileBeamy from '@core/app/components/Chat/MobileBeamy';
 import ElementPanel from '@core/app/components/dialogs/ElementPanel/ElementPanel';
 import ObjectList from '@core/app/components/ObjectList';
+import SymbolsDrawer from '@core/app/components/SymbolsDrawer';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { TimeEstimationButtonContextProvider } from '@core/app/contexts/TimeEstimationButtonContext';
 import { TopBarHintsContextProvider } from '@core/app/contexts/TopBarHintsContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { getLibraryEditId } from '@core/app/svgedit/symbolDef/library/constants';
 import setupTextInputEvents from '@core/app/svgedit/text/setupTextInputEvents';
 import ToolBarDrawer from '@core/app/widgets/dockable/ToolBarDrawer';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
@@ -112,6 +114,11 @@ const SvgEditor = (): ReactNode => {
       if (window.importingFile) {
         importFileInCurrentTab(window.importingFile);
         window.importingFile = undefined;
+      } else {
+        // a web page opened to edit a library symbol (docs/prd/symbol.md S10)
+        const libraryId = getLibraryEditId();
+
+        if (libraryId) importFileInCurrentTab({ id: libraryId, type: 'symbol-library' });
       }
     } else {
       console.warn('jQuery ($) is not available for svgEditor.init');
@@ -219,6 +226,11 @@ const SvgEditor = (): ReactNode => {
               <Generators />
             </ToolBarDrawer>
           ))}
+        {!isMobile && !innerEngraving && (
+          <ToolBarDrawer enableResizable={false} mode="symbols">
+            <SymbolsDrawer />
+          </ToolBarDrawer>
+        )}
         {/* phones have no room for the resizable side drawer: Beamy takes the whole screen there */}
         {isMobile ? (
           drawerMode === 'ai-chat' && <MobileBeamy />

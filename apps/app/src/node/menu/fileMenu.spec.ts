@@ -4,6 +4,7 @@ jest.mock('../helpers/i18n', () => ({
   lang: {
     beambox: { left_panel: { label: { my_cloud: 'My Cloud' } } },
     job_history: { work_manager_menu: 'Work Manager…' },
+    symbol: { export_symbols: 'Export Symbols', import_symbols: 'Import Symbols' },
   },
 }));
 jest.mock('../helpers/tabHelper', () => ({ getFocusedView: jest.fn(), getTabManager: jest.fn() }));
@@ -40,6 +41,22 @@ describe('buildFileMenu', () => {
     // local history needs no document, machine or account: never disabled like the document items
     expect(item).toEqual({ click: callback, id: 'WORK_MANAGER', label: 'Work Manager…' });
     expect(submenu.indexOf(item!)).toBeGreaterThan(exportIndex);
+  });
+
+  it('keeps import and export of symbols disabled until a document opens', () => {
+    const callback = jest.fn();
+    const { submenu } = buildFileMenu('Cmd', r, callback);
+
+    expect(submenu.find((item) => item.id === 'IMPORT_SYMBOLS')).toMatchObject({
+      click: callback,
+      enabled: false,
+      label: 'Import Symbols',
+    });
+    expect(submenu.find((item) => item.id === 'EXPORT_SYMBOLS')).toMatchObject({
+      click: callback,
+      enabled: false,
+      label: 'Export Symbols',
+    });
   });
 
   it('uses Ctrl on Windows and Linux', () => {

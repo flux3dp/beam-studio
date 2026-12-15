@@ -71,6 +71,7 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getAttributes } from '@core/helpers/element/attribute';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
+import { getImagesWithSource } from '@core/helpers/image/getImagesWithSource';
 import { initLayerConfig } from '@core/helpers/layer/layer-config-helper';
 import * as LayerHelper from '@core/helpers/layer/layer-helper';
 import logMemory from '@core/helpers/log-memory';
@@ -109,6 +110,8 @@ import { scaleFromPoint } from './operations/scaleFromPoint';
 import selectionManager from './selection';
 import { copyForBackgroundSave } from './selection/tempGroupFreeScene';
 import selector from './selector';
+import { symbolTextAttrs } from './symbolDef/constants';
+import { isSymbolDef } from './symbolDef/getters';
 import textActions from './text/textactions';
 import textEdit from './text/textedit';
 import { getStartTransform, recalculateDimensions, setStartTransform } from './transform/recalculate';
@@ -134,6 +137,7 @@ const canvasEventEmitter = eventEmitterFactory.createEventEmitter('canvas');
 // These fields are identifiers and labels, even when their text looks like a measurement.
 // Rounding "0007" to "7" leaves href="#0007" and the original-image table pointing nowhere.
 const literalAttributes = new Set([
+  ...symbolTextAttrs,
   'id',
   'class',
   'name',
@@ -1348,6 +1352,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         return false;
       }
 
+      // a symbol definition stays without instances until it is deleted (docs/prd/symbol.md S12)
+      if (isSymbolDef(node)) {
+        return true;
+      }
+
       const originSymbol = node.getAttribute('data-origin-symbol');
 
       if (originSymbol && defelem_uses.includes(originSymbol)) {
@@ -1779,10 +1788,12 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
   // String or Binary containing image ids and image sources
   this.getImageSource = async () => {
     // Freeze the source references before the first fetch yields to another edit.
-    const images = [...svgcontent.querySelectorAll('image'), ...referencedBitmapImages(svgcontent)].map((image) => ({
-      blobUrl: image.getAttribute('origImage'),
-      id: image.id,
-    }));
+    const images = Array.from(new Set([...getImagesWithSource(), ...referencedBitmapImages(svgcontent)])).map(
+      (image) => ({
+        blobUrl: image.getAttribute('origImage'),
+        id: image.id,
+      }),
+    );
     const ret: Record<string, ArrayBuffer> = {};
 
     for (const { blobUrl, id } of images) {

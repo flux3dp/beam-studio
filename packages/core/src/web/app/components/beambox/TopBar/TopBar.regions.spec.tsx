@@ -19,6 +19,7 @@ jest.mock('@core/app/stores/globalPreferenceStore');
 jest.mock('./StandardToolbar', () => ({ layout }: { layout: string }) => (
   <div aria-label="Standard Toolbar" data-layout={layout} role="toolbar" />
 ));
+jest.mock('./SymbolEditControls', () => () => <div>SymbolEditControls</div>);
 jest.mock('./AutoFocusButton', () => () => <button type="button">AutoFocus</button>);
 jest.mock('./CommonTools', () => () => <div>CommonTools</div>);
 jest.mock('./DocumentButton', () => () => <button type="button">Document</button>);

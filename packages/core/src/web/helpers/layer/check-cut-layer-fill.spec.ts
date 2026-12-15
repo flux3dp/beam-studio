@@ -12,6 +12,7 @@ import {
   doesLayerContainFill,
   getCutLayerWarnings,
   hasCutLayerWithFill,
+  isCutPreset,
   showCutLayerFillAlert,
 } from './check-cut-layer-fill';
 
@@ -204,6 +205,21 @@ describe('check-cut-layer-fill', () => {
       expect(getCutLayerWarnings([setup('', '<title>L</title>')]).missingVectors).toHaveLength(0);
       expect(getCutLayerWarnings([setup('', vector)]).missingVectors).toHaveLength(0);
     });
+
+    test('checks layers using cut presets exclusive to the Material Browser', () => {
+      const cut = setup('', image, 'hinoki_5mm_cutting');
+
+      expect(getCutLayerWarnings([cut])).toEqual({ missingVectors: [cut], mixed: false });
+      cut.setAttribute('data-configName', 'jpp_ipi_laser_tuff_1_16in_engraving');
+      expect(getCutLayerWarnings([cut])).toEqual({ missingVectors: [], mixed: false });
+    });
+  });
+
+  test('keys only the Material Browser has count too', () => {
+    // not in presetNames (no legacy dropdown label), named by the catalog mapping
+    expect(isCutPreset('hinoki_5mm_cutting')).toBe(true);
+    expect(isCutPreset('jpp_ipi_laser_tuff_1_16in_engraving')).toBe(false);
+    expect(isCutPreset('my_cutting')).toBe(false);
   });
 
   test('closing the alert with Esc continues', async () => {

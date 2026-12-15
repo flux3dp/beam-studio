@@ -292,6 +292,36 @@ describe('convertToPath', () => {
   });
 
   describe('convertAllTextToPath', () => {
+    afterEach(() => {
+      document.body.innerHTML = '';
+    });
+
+    test('converts texts of imported symbols in #svg_defs but skips symbol definitions', async () => {
+      const NS = 'http://www.w3.org/2000/svg';
+      const svgDefs = document.createElementNS(NS, 'svg');
+      const imported = document.createElementNS(NS, 'symbol');
+      const definition = document.createElementNS(NS, 'symbol');
+      const importedText = makeText();
+
+      svgDefs.id = 'svg_defs';
+      definition.setAttribute('data-symbol-def', 'def-1');
+      imported.appendChild(importedText);
+      definition.appendChild(makeText());
+      svgDefs.append(imported, definition);
+      document.body.appendChild(svgDefs);
+      mockAlertConfigRead.mockReturnValue(false);
+      mockFontFuncsConvertTextToPath.mockResolvedValue({
+        command: new FakeBatchCommand('c'),
+        path: makePath(),
+        status: ConvertResult.CONTINUE,
+      });
+
+      await convertAllTextToPath();
+
+      expect(mockFontFuncsConvertTextToPath).toHaveBeenCalledTimes(1);
+      expect(mockFontFuncsConvertTextToPath.mock.calls[0][0]).toBe(importedText);
+    });
+
     const seedCanvasWithTexts = (count: number) => {
       const svgcontent = document.createElement('div');
 

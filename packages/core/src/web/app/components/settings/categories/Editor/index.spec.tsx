@@ -162,6 +162,9 @@ describe('settings/Editor', () => {
       'crop-task-thumbnail',
       'font-substitute',
       'font-convert',
+      'symbol-layer-conflict',
+      'symbol-name-conflict',
+      'symbol-move-layer',
       'path-engine',
       'image_downsampling',
       'anti-aliasing',
@@ -234,6 +237,16 @@ describe('settings/Editor', () => {
     fireEvent.change(input('font-convert'), { target: { value: '2.0' } });
     expect(mockSetPreference).toHaveBeenCalledTimes(1);
     expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'font-convert', '2.0');
+    mockSetPreference.mockClear();
+
+    // Symbol prompt selects
+    fireEvent.change(input('set-symbol-layer-conflict'), { target: { value: 'symbol' } });
+    fireEvent.change(input('set-symbol-name-conflict'), { target: { value: 'keep' } });
+    fireEvent.change(input('set-symbol-move-layer'), { target: { value: 'stay' } });
+    expect(mockSetPreference).toHaveBeenCalledTimes(3);
+    expect(mockSetPreference).toHaveBeenNthCalledWith(1, 'symbol-layer-conflict', 'symbol');
+    expect(mockSetPreference).toHaveBeenNthCalledWith(2, 'symbol-name-conflict', 'keep');
+    expect(mockSetPreference).toHaveBeenNthCalledWith(3, 'symbol-move-layer', 'stay');
     mockSetPreference.mockClear();
 
     // Image downsampling select

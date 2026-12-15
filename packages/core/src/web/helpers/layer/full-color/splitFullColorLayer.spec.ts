@@ -37,6 +37,7 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   setSelectedLayers: jest.fn(),
 }));
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({}));
 jest.mock('@core/app/svgedit/stl/sync', () => ({ collectStlObjects: () => [] }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ isInnerEngravingActive: () => false }));
 jest.mock('@core/helpers/color/updateLayerColor', () => jest.fn());

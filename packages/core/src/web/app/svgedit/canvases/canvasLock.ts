@@ -1,3 +1,4 @@
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { finishWarp } from '@core/app/svgedit/warp/draft';
 
 /**
@@ -7,7 +8,7 @@ import { finishWarp } from '@core/app/svgedit/warp/draft';
  */
 let locks = 0;
 
-export const isCanvasSwitchLocked = (): boolean => locks > 0;
+export const isCanvasSwitchLocked = (): boolean => locks > 0 || isSymbolEditing();
 
 /** Keep the active canvas fixed until the returned release is called. Releasing twice does nothing. */
 export const acquireCanvasLock = (): (() => void) => {

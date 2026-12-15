@@ -14,6 +14,7 @@ import tutorialConstants from '@core/app/constants/tutorial-constants';
 import { setCameraPreviewState, useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
 import { discoverManager } from '@core/helpers/api/discover';
 import showResizeAlert from '@core/helpers/device/fit-device-workarea-alert';
 import getDevice from '@core/helpers/device/get-device';
@@ -164,6 +165,8 @@ export const getSupportedPreviewModes = (
 
 export const handlePreviewClick = async ({ showModal = false }: { showModal?: boolean } = {}): Promise<boolean> => {
   if (isMotionNoticeOpen) return false;
+
+  if (blockedBySymbolEdit()) return false;
 
   if (tutorialController.getNextStepRequirement() === tutorialConstants.TO_PREVIEW_MODE) {
     tutorialController.handleNextStep();

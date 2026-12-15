@@ -56,7 +56,12 @@ export interface DialogFilter {
   extensions: string[];
   name: string;
 }
-export type OpenDialogProperties = 'createDirectory' | 'openDirectory' | 'openFile' | 'promptToCreate';
+export type OpenDialogProperties =
+  | 'createDirectory'
+  | 'multiSelections'
+  | 'openDirectory'
+  | 'openFile'
+  | 'promptToCreate';
 export interface IDialog {
   getFileFromDialog(options: {
     defaultPath?: string;

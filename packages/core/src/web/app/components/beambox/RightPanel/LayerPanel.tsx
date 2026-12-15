@@ -10,9 +10,12 @@ import layoutConstants from '@core/app/constants/layout-constants';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import HistoryCommandFactory from '@core/app/svgedit/history/HistoryCommandFactory';
+import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { sanitizeDisplayLayerName, toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
+import { renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
@@ -256,6 +259,8 @@ class LayerPanel extends React.PureComponent<Props, State> {
   };
 
   renameLayer = (): void => {
+    if (blockedBySymbolEdit()) return;
+
     const oldName = layerManager.getCurrentLayerName()!;
     // people rename by the name they see; the key follows it (docs/prd/multi-canvas.md, "Layer names")
     const oldDisplayName = toDisplayLayerName(oldName);
@@ -285,6 +290,12 @@ class LayerPanel extends React.PureComponent<Props, State> {
         svgCanvas.renameCurrentLayer(newName);
 
         const newKey = layerManager.getCurrentLayerName();
+
+        // the symbols on the layer follow its name, in the same undo step (docs/prd/symbol.md S7)
+        const symbolCmd = renameSymbolLayers([oldName], newKey);
+        const title = layerManager.getLayerElementByName(newKey)?.querySelector(':scope > title');
+
+        if (symbolCmd) undoManager.appendCommandToLast(symbolCmd, 'Rename Layer', title ?? undefined);
 
         cloneLayerConfig(oldName, newKey);
         layerManager.setSelectedLayers([newKey]);

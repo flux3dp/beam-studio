@@ -4,6 +4,7 @@ import { v4 as uuid } from 'uuid';
 import tabController from '@core/app/actions/tabController';
 import type { StlObject } from '@core/app/stores/stlStore';
 import { getSymbolImage, href } from '@core/app/svgedit/bitmapInstances/model';
+import { serializeSymbolPackages } from '@core/app/svgedit/symbolDef/clipboard';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { ClipboardCopy, ClipboardCore, ClipboardData, ClipboardElement } from '@core/interfaces/Clipboard';
@@ -91,7 +92,10 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
   private pastedStl: Record<string, StlObject> = {};
 
   // An in-place paste and a normal paste can decode different payloads concurrently.
-  private readonly reads = new WeakMap<Element[], Pick<ClipboardCopy, 'refs' | 'stl'>>();
+  private readonly reads = new WeakMap<
+    Element[],
+    Pick<ClipboardCopy, 'refs' | 'stl'> & { symbols?: Record<string, string> }
+  >();
 
   protected writeDataToClipboard = async (elems: Element[], refs: ClipboardCopy['refs']): Promise<string> => {
     const serializedData: ClipboardData = {
@@ -110,6 +114,15 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
 
     for (const key of keys) {
       serializedData.refs[key] = serializeElement(refs[key]);
+    }
+
+    try {
+      const symbols = await serializeSymbolPackages(elems);
+
+      if (Object.keys(symbols).length) serializedData.symbols = symbols;
+    } catch (err) {
+      // the instances still paste in this tab; another tab pastes them as plain groups
+      console.error('Failed to serialize symbols for clipboard:', err);
     }
 
     // save original image data as base64
@@ -258,7 +271,7 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
       });
     }
 
-    this.reads.set(newElements, { refs: this.refClipboard, stl: this.pastedStl });
+    this.reads.set(newElements, { refs: this.refClipboard, stl: this.pastedStl, symbols: data.symbols });
 
     // A blob URL in another tab may disappear even after a successful paste. Rebuild its
     // original now so closing the source document cannot break an edit or a later save.
@@ -299,6 +312,8 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
 
   getStlFromClipboard = (id: string, elements?: Element[]): StlObject | undefined =>
     elements ? this.reads.get(elements)?.stl[id] : this.pastedStl[id];
+
+  getSymbolPackages = (elements: Element[]): Record<string, string> => this.reads.get(elements)?.symbols ?? {};
 
   hasData = async (): Promise<boolean> => {
     try {

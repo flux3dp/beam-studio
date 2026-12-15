@@ -66,8 +66,8 @@ const undoDeletion = (cmd: ICommand): void => {
  * Undo button for a fixed 8 seconds. The message goes away early on any other history change.
  * Internal removals (merge etc.) call deleteLayers directly and stay silent.
  */
-export const deleteLayersWithFeedback = (layerNames: string[]): void => {
-  const { cmd, deletedNames } = deleteLayers(layerNames);
+export const deleteLayersWithFeedback = async (layerNames: string[]): Promise<void> => {
+  const { cmd, deletedNames } = await deleteLayers(layerNames);
 
   presprayArea.togglePresprayArea();
 

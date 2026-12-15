@@ -1,7 +1,7 @@
-const mockConnectWebSocket = jest.fn();
+const mockConnectWebSocket = jest.fn().mockImplementation(() => ({ cancel: jest.fn() }));
 
 jest.mock('@core/helpers/sslIpHelper', () => ({
-  connectWebSocket: (...args: any[]) => mockConnectWebSocket(...args),
+  connectWebSocket: (options: unknown) => mockConnectWebSocket(options),
 }));
 
 // only used for the backend error alert; its imports reach the api clients, which open sockets on load
@@ -29,7 +29,9 @@ describe('websocket close(false)', () => {
     const { onSettled } = mockConnectWebSocket.mock.calls[0][0];
 
     ws.send('update_data {}');
+    ws.send(new ArrayBuffer(4));
     ws.close(false);
+    expect(mockConnectWebSocket.mock.results[0].value.cancel).toHaveBeenCalledTimes(1);
 
     const socket = fakeSocket();
 
@@ -40,17 +42,30 @@ describe('websocket close(false)', () => {
     expect(socket.send).not.toHaveBeenCalled();
   });
 
+  test('a retry scheduled before permanent close cannot open another connection', () => {
+    const ws = Websocket({ method: 'discover' });
+
+    mockConnectWebSocket.mock.calls[0][0].onFailed();
+    ws.close(false);
+    jest.advanceTimersByTime(2000);
+
+    expect(mockConnectWebSocket).toHaveBeenCalledTimes(1);
+  });
+
   test('still sends what was queued once the handshake ends when left open', () => {
     const ws = Websocket({ method: 'camera-calibration' });
     const { onSettled } = mockConnectWebSocket.mock.calls[0][0];
 
+    const buffer = new ArrayBuffer(4);
+
     ws.send('update_data {}');
+    ws.send(buffer);
 
     const socket = fakeSocket();
 
     onSettled(socket, new Event('open'));
 
-    expect(socket.send).toHaveBeenCalledWith('update_data {}');
+    expect(socket.send.mock.calls).toEqual([['update_data {}'], [buffer]]);
     expect(socket.close).not.toHaveBeenCalled();
   });
 });

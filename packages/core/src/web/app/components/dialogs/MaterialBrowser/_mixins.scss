@@ -1,0 +1,17 @@
+@use '@core/styles/tokens' as tokens;
+
+// Shared between MaterialBrowser components; each component keeps its own module.
+
+$favorite-star: tokens.role(brand);
+
+/** Parameter pill (label + value); the caller sets background / border for its surface */
+@mixin param-pill {
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: tokens.role(text-secondary);
+
+  b {
+    margin-right: 4px;
+  }
+}

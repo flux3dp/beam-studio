@@ -11,6 +11,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { handlePastedRef } from '@core/app/svgedit/operations/clipboard';
 import { deleteUseRef } from '@core/app/svgedit/operations/delete';
+import { prepareSymbolsForSlice } from '@core/app/svgedit/symbolDef/layerOps';
 import { recalculateDimensions } from '@core/app/svgedit/transform/recalculate';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
@@ -301,9 +302,13 @@ const sliceWorkarea = async (sliceHeight: number, opt: SliceOptions = {}): Promi
   const current = layerManager.getCurrentLayerName();
   const selected = [...layerManager.getSelectedLayers()];
 
-  progressCaller.openNonstopProgress({ id: progressId, message: i18n.lang.pass_through.exporting, showTips: true });
-
   try {
+    // Unlink before copying the parts, in the same rollback and undo scope as the slices.
+    if (!(await prepareSymbolsForSlice(batch))) return;
+
+    if (!isCurrent()) throw new Error('Workarea changed during slicing');
+
+    progressCaller.openNonstopProgress({ id: progressId, message: i18n.lang.pass_through.exporting, showTips: true });
     await createSections(sliceHeight, opt, batch, isCurrent);
   } catch (error) {
     if (!batch.isEmpty()) {

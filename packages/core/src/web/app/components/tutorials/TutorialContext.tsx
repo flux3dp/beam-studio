@@ -8,6 +8,8 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import type { ITutorialDialog } from '@core/interfaces/ITutorial';
 
+const eventEmitter = eventEmitterFactory.createEventEmitter('tutorial');
+
 type TutorialContextType = {
   currentStep: number;
   dialogStylesAndContents: ITutorialDialog[];
@@ -21,8 +23,6 @@ export const TutorialContext = React.createContext<TutorialContextType>({
   handleNextStep: async () => {},
   hasNextButton: false,
 });
-
-export const eventEmitter = eventEmitterFactory.createEventEmitter();
 
 interface Props {
   children: React.ReactNode;

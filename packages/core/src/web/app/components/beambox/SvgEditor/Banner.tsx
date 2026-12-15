@@ -2,6 +2,7 @@ import React, { use, useMemo } from 'react';
 
 import { Flex } from 'antd';
 import { pick } from 'remeda';
+import { sprintf } from 'sprintf-js';
 import { useShallow } from 'zustand/react/shallow';
 
 import { getAddOnInfo } from '@core/app/constants/addOn';
@@ -11,6 +12,7 @@ import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { useSymbolEditStore } from '@core/app/svgedit/symbolDef/editMode/store';
 import { getAutoFeeder, getPassThrough } from '@core/helpers/addOn';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import useI18n from '@core/helpers/useI18n';
@@ -54,7 +56,9 @@ const Banner = (): React.ReactNode => {
   );
   const isAutoFocus = useMemo(() => mode === CanvasMode.AutoFocus, [mode]);
   const isInnerEngraving = useInnerEngravingActive();
+  const symbolEditInfo = useSymbolEditStore((state) => state.info);
   const isNeedBanner =
+    Boolean(symbolEditInfo) ||
     isAutoFeeder ||
     isBorderlessPreview ||
     isCurveEngraving ||
@@ -75,6 +79,8 @@ const Banner = (): React.ReactNode => {
 
   const renderBannerMessage = () => {
     const list = Array.of<string>();
+
+    if (symbolEditInfo) list.push(sprintf(lang.symbol.editing_banner, symbolEditInfo.name));
 
     if (isBorderlessPreview) list.push(messageMap.openBottomPreview);
 

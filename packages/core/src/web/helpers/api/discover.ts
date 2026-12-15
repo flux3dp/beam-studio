@@ -71,9 +71,13 @@ export class DiscoverManager {
   }
 
   // ---------- Master & Slave part ----------
-  private setupMaster(): void {
+  private openDiscoverySocket(): void {
     this.ws = Websocket({ method: 'discover' });
     this.ws.setOnMessage(this.onMessage);
+  }
+
+  private setupMaster(): void {
+    this.openDiscoverySocket();
     this.pokeIPs = this.initPokeIps();
 
     this.startIntervals();
@@ -83,7 +87,7 @@ export class DiscoverManager {
   }
 
   private clearMaster(): void {
-    this.ws?.close();
+    this.ws?.close(false);
     this.ws = null;
 
     SmartUpnp.clear();
@@ -340,8 +344,9 @@ export class DiscoverManager {
   public reconnect = (): void => {
     if (!this.isMaster || !this.ws) return;
 
-    // closing an auto-reconnecting socket makes it reconnect, reading the default address again
-    this.ws.close();
+    // A switch or rollback owns a fresh queue, even if the previous handshake hasn't finished.
+    this.ws.close(false);
+    this.openDiscoverySocket();
   };
 
   public checkConnection = (): boolean => {

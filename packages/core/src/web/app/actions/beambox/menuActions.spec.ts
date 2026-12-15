@@ -105,6 +105,9 @@ jest.mock('@core/app/actions/dialog-caller', () => ({
 
 const mockShowArrayModal = jest.fn();
 
+jest.mock('@core/app/components/dialogs/ExportSymbolsModal', () => ({ showExportSymbolsModal: jest.fn() }));
+jest.mock('@core/app/components/SymbolsDrawer', () => ({ openSymbolsDrawer: jest.fn() }));
+jest.mock('@core/app/svgedit/symbolDef/library/importPicker', () => ({ importSymbols: jest.fn() }));
 jest.mock('@core/app/components/dialogs/ArrayModal', () => ({ showArrayModal: () => mockShowArrayModal() }));
 
 const mockArrayNest = jest.fn();

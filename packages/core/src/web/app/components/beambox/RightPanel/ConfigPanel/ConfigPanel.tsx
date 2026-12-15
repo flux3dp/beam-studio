@@ -43,6 +43,8 @@ import {
   writeDataLayer,
 } from '@core/helpers/layer/layer-config-helper';
 import { moveToOtherLayer } from '@core/helpers/layer/layer-helper';
+import { useIsMaterialBrowserActive } from '@core/helpers/materials/isMaterialBrowserActive';
+import { initMaterialBrowser, switchPresetDpiGroup } from '@core/helpers/materials/material-apply';
 import { usePresetList } from '@core/helpers/presets/preset-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useForceUpdate from '@core/helpers/use-force-update';
@@ -72,6 +74,7 @@ import getInnerEngravingBlocks from './getInnerEngravingBlocks';
 import HalftoneBlock from './HalftoneBlock';
 import initState from './initState';
 import InkBlock from './InkBlock';
+import MaterialChip from './MaterialChip';
 import ModuleBlock from './ModuleBlock';
 import MultipassBlock from './MultipassBlock';
 import NumberBlock from './NumberBlock';
@@ -110,6 +113,13 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
   const workarea = useWorkarea();
   const addOnInfo = useMemo(() => getAddOnInfo(workarea), [workarea]);
   const forceUpdate = useForceUpdate();
+  const useMaterialBrowser = useIsMaterialBrowserActive();
+
+  // Install the material resolver before postPresetChange when the preference changes.
+  useEffect(() => {
+    if (useMaterialBrowser) initMaterialBrowser();
+  }, [useMaterialBrowser]);
+
   const [modalMoveLayerDest, setModalMoveLayerDest] = useState(selectedLayers[0]);
   const hiddenOptions = useMemo(
     () => [
@@ -257,6 +267,8 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
     const payload = {
       ...resolvePresetConfig(preset, { dpi: state.dpi.value, module: module.value }),
       configName: value,
+      materialId: undefined,
+      presetId: undefined,
     };
 
     timeEstimationButtonEventEmitter.emit('SET_ESTIMATED_TIME', null);
@@ -438,7 +450,9 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                 <div>
                   <ParameterTitle />
                   <div className={styles['preset-dropdown-container']}>
-                    {isMaterialPickerShown ? (
+                    {useMaterialBrowser ? (
+                      <MaterialChip UIType={UIType} />
+                    ) : isMaterialPickerShown ? (
                       <MaterialPickerTrigger
                         currentLabel={currentPresetLabel}
                         currentPreset={currentPreset}
@@ -499,7 +513,9 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
           )}
           {module.value !== LayerModule.UV_PRINT && (
             <div className={styles['item-group']}>
-              {isMaterialPickerShown ? (
+              {useMaterialBrowser ? (
+                <MaterialChip UIType={UIType} />
+              ) : isMaterialPickerShown ? (
                 <MaterialPickerTrigger currentLabel={currentPresetLabel} currentPreset={currentPreset} type={UIType} />
               ) : (
                 <ObjectPanelItem.Select
@@ -545,6 +561,8 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
           // dpi & fullcolor first, so the writes below (the user's own edits) win over them
           if (changedKeys.includes('dpi')) {
             applyDpiOverrides(layer, getData(layer, 'dpi')!, current.dpi.value, workarea, batchCmd);
+
+            if (!changedKeys.includes('presetId')) switchPresetDpiGroup(layer, current.dpi.value, { batchCmd });
           }
 
           if (changedKeys.includes('fullcolor')) {
@@ -634,7 +652,9 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
           {module.value !== LayerModule.UV_PRINT && (
             <>
               <div className={styles.params} data-field-group>
-                {isMaterialPickerShown ? (
+                {useMaterialBrowser ? (
+                  <MaterialChip UIType={UIType} />
+                ) : isMaterialPickerShown ? (
                   <MaterialPickerTrigger
                     currentLabel={currentPresetLabel}
                     currentPreset={currentPreset}
