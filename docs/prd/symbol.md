@@ -661,7 +661,8 @@ interface ClipboardData {
 - 不需要 manifest：版本寫在根元素上，名稱與 id 在定義上。
 - **縮圖**在寫檔時產生，PNG，邊長為抽屜顯示尺寸的 1–2 倍。
 - **讀取時先過白名單**：symbol 檔來自外部（別人給的檔案、zip、剪貼簿），`parseSymbolFile` 讀出版本、機型與縮圖後，對整份文件執行開檔用的 `sanitizeSvg`（`sanitizeSymbolFile`），再只從根元素直屬的 `<defs>` 取定義；不在白名單的元素與屬性（`<script>`、`on*`、`<foreignObject>`、外部 `<use>`）不會進入文件。白名單之外再多做幾件開檔不做的事：`<image>` 的連結只留 `data:`（`origImage` 白名單不認得，消毒前記下、消毒後補回）；`<a>` 只留文件內連結；`<style>` 只留匯入 SVG symbol 內的，並去掉 `@import`；縮圖只接受 `data:image/`。圖層群組只取 `data-*` 屬性作為圖層參數（不含 `data-lock`）。symbol 名稱、圖層名稱與匯入失敗的檔名放進對話框前先跳脫（`symbolDef/utils/escapeHtml.ts`）：對話框會把字串訊息當 HTML 顯示。匯入常用庫、從常用庫插入、跨分頁貼上都經過這裡。
-- 定義底下沒有任何 `g[data-symbol-layer]` 的檔案視為損毀（`parseSymbolFile` 回傳 null），走無效檔案的流程：這種定義沒有可放置的內容，用它取代同名元件會清空所有實例。
+- 圖層群組的直屬子元素只留畫布物件（`CanvasElements.visibleElems`：`ellipse`、`line`、`path`、`polygon`、`rect`、`g`、`use`、`image`、`text`）；其他元素（`<title>`、`<desc>` 等）不是圖形、也無法鋪到畫布上編輯，讀取時濾掉，其餘照常匯入。濾完變空的圖層群組一併移除。只檢查直屬子元素，群組內部不動。
+- 定義底下沒有任何 `g[data-symbol-layer]` 的檔案視為損毀（`parseSymbolFile` 回傳 null），（含濾除後全部變空的情況）走無效檔案的流程：這種定義沒有可放置的內容，用它取代同名元件會清空所有實例。
 - **插入時換發所有 id**：定義引用的匯入 SVG symbol、clipPath、漸層等，連同它們內部的每個 id 都換成新 id，`href`、`url(#…)`、`data-origin-symbol`／`data-image-symbol`，以及 symbol 內 `<style>` 的 `#id` 選擇器與 `url(#…)` 一併改寫（`addToDocument.ts` 的 `addExtraDefs`、`symbolFile.ts` 的 `replaceReferences`／`replaceIdsInCss`）。每個屬性與每段 CSS 都以原值一次改寫完，因為新 id 可能等於另一個舊 id，或是另一個 id 的開頭（`svg_1`、`svg_12`）。匯入 SVG symbol 的點陣替身維持 `<symbol id>_image` 的命名（`symbolMaker` 以這個後綴判斷）。
 
 **多個 symbol**：一個 `.zip`，內含多個單一 symbol 檔，解壓縮後即為一個資料夾。

@@ -1,3 +1,4 @@
+import { CanvasElements } from '@core/app/constants/canvasElements';
 import NS from '@core/app/constants/namespaces';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -20,6 +21,8 @@ export const SYMBOL_FILE_VERSION = '1';
 const FILE_VERSION_ATTR = 'data-symbol-file-version';
 const WORKAREA_ATTR = 'data-workarea';
 const THUMBNAIL_SIZE = 160;
+/** what a layer of the canvas holds as objects */
+const CONTENT_TAGS: ReadonlySet<string> = new Set(CanvasElements.visibleElems);
 
 export interface SymbolFileData {
   content: string;
@@ -313,9 +316,22 @@ export const parseSymbolFile = (text: string): null | ParsedSymbolFile => {
 
   const def = root.querySelector(`:scope > defs > symbol[${SymbolAttr.def}]`) as null | SVGSymbolElement;
 
+  if (!def) return null;
+
+  // the content of a layer group is canvas objects only: anything else a file carries there (a
+  // title, a desc) is no drawing and cannot be laid out for editing, so it is left out. A layer
+  // group left empty goes too.
+  def.querySelectorAll(`:scope > g[${SymbolAttr.defLayer}]`).forEach((group) => {
+    Array.from(group.children)
+      .filter((child) => !CONTENT_TAGS.has(child.tagName))
+      .forEach((child) => child.remove());
+
+    if (!group.children.length) group.remove();
+  });
+
   // a definition without a layer group has no content the app can place: replacing a symbol with it
   // would empty every instance, so the file is refused as a damaged one
-  if (!def || !def.querySelector(`:scope > g[${SymbolAttr.defLayer}]`)) return null;
+  if (!def.querySelector(`:scope > g[${SymbolAttr.defLayer}]`)) return null;
 
   const defs = def.parentElement!;
   const extraDefs = Array.from(defs.children).filter((child) => child !== def);

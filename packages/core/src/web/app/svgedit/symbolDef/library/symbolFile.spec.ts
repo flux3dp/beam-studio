@@ -83,6 +83,34 @@ describe('test symbolFile', () => {
     expect(parseSymbolFile(damaged)).toBeNull();
   });
 
+  test('parseSymbolFile leaves out what is not a canvas object in a layer group, nested content kept', () => {
+    const withExtras = file.replace(
+      '<g data-symbol-layer="Cut">',
+      '<g data-symbol-layer="Cut"><title>Cut</title><desc>note</desc><g id="grp"><title>kept</title><rect /></g>',
+    );
+    const parsed = parseSymbolFile(withExtras)!;
+    const content = Array.from(parsed.def.querySelector('[data-symbol-layer="Cut"]')!.children);
+
+    expect(content.map((child) => child.tagName)).toEqual(['g', 'rect']);
+    // only the direct children are the objects that get laid out
+    expect(parsed.def.querySelector('#grp > title')).not.toBeNull();
+  });
+
+  test('parseSymbolFile drops a layer group left empty, and refuses the file when none is left', () => {
+    const oneEmpty = file.replace(
+      '<g data-symbol-layer="Cut">',
+      '<g data-symbol-layer="Score"><title>Score</title></g><g data-symbol-layer="Cut">',
+    );
+    const parsed = parseSymbolFile(oneEmpty)!;
+
+    expect(Array.from(parsed.def.children).map((group) => group.getAttribute('data-symbol-layer'))).toEqual(['Cut']);
+
+    const allEmpty = file.replace('<rect width="10" height="10" />', '<title>only</title>');
+
+    expect(allEmpty).not.toBe(file);
+    expect(parseSymbolFile(allEmpty)).toBeNull();
+  });
+
   test('parseSymbolFile takes out what the canvas whitelist does not allow', () => {
     const hostile = file
       .replace(
@@ -145,7 +173,7 @@ describe('test symbolFile', () => {
           '<rect width="10" height="10" />',
           `<image id="in" xlink:href="data:image/png;base64,BBB" origImage="data:image/png;base64,CCC" />
            <image id="out" xlink:href="https://example.com/a.png" origImage="https://example.com/b.png" />
-           <a id="link" xlink:href="javascript:alert(1)"><rect /></a>`,
+           <g><a id="link" xlink:href="javascript:alert(1)"><rect /></a></g>`,
         )
         .replace(
           '<clipPath id="clip">',

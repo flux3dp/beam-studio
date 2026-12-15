@@ -30,7 +30,7 @@ jest.mock('@core/app/svgedit/workarea', () => ({ model: 'fbm1' }));
 import { importSymbolSources } from './actions';
 
 const makeFile = (name: string) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" data-symbol-file-version="1"><defs><symbol data-symbol-def="d" data-symbol-name="${name}"><g data-symbol-layer="Cut" /></symbol></defs></svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" data-symbol-file-version="1"><defs><symbol data-symbol-def="d" data-symbol-name="${name}"><g data-symbol-layer="Cut"><rect /></g></symbol></defs></svg>`;
 
 const toBuffer = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer as ArrayBuffer;
 

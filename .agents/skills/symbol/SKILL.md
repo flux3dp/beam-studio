@@ -157,6 +157,9 @@ also re-inserts layers that went missing). An apply is one command in the main h
   imported SVG symbol and without `@import`. Only the metadata is read before that: the file
   version and the workarea from root attributes, and the thumbnail (kept only when it is a
   `data:image/` URL). Everything that ends up in the document is taken after the sanitize.
+  After it, the direct children of each layer group are reduced to canvas objects
+  (`CanvasElements.visibleElems`), empty layer groups are dropped, and a definition left without a
+  layer group is refused as a damaged file.
 - `Alert` renders string messages as HTML: names from files, layers and the library go through
   `utils/escapeHtml.ts` before they are put in a message.
 - Inserting (`addSymbolFileToDocument`) renews every id, including nested ones and the ids inside
