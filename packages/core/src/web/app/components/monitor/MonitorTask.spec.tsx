@@ -57,6 +57,7 @@ describe('should render correctly', () => {
           {
             mode: Mode.PREVIEW,
             report: { prog: 0, st_id: 0 },
+            setFramingRun: jest.fn(),
             taskImageURL: 'preview.png',
             totalTaskTime: 0,
             uploadProgress: null,
@@ -93,6 +94,7 @@ describe('should render correctly', () => {
           {
             mode,
             report: { prog, st_id: 1 },
+            setFramingRun: jest.fn(),
             totalTaskTime: 90,
             uploadProgress: null,
           } as React.ContextType<typeof MonitorContext>
@@ -119,6 +121,7 @@ describe('should render correctly', () => {
               prog: 123,
               st_id: 1,
             },
+            setFramingRun: jest.fn(),
             taskImageURL: 'img/flux.svg',
             totalTaskTime: 90,
             uploadProgress: null,
@@ -147,6 +150,7 @@ describe('should render correctly', () => {
               prog: 0,
               st_id: 64,
             },
+            setFramingRun: jest.fn(),
             taskImageURL: 'img/flux.svg',
             totalTaskTime: 90,
             uploadProgress: null,
@@ -175,6 +179,7 @@ describe('should render correctly', () => {
               prog: 0,
               st_id: 64,
             },
+            setFramingRun: jest.fn(),
             taskImageURL: 'img/flux.svg',
             totalTaskTime: 90,
             uploadProgress: null,
@@ -200,6 +205,7 @@ describe('should render correctly', () => {
               prog: 0,
               st_id: 64,
             },
+            setFramingRun: jest.fn(),
             totalTaskTime: 0,
             uploadProgress: null,
           } as any

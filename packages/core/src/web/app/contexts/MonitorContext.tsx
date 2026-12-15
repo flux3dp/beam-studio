@@ -145,6 +145,8 @@ interface Context extends State {
   onSelectFile: (fileName: string, fileInfo: any) => Promise<void>;
   onSelectFolder: (folderName: string, absolute?: boolean) => void;
   onStop: () => void;
+  /** Whether the last run started from this monitor was a framing run; see `framingRun` */
+  setFramingRun: (value: boolean) => void;
   setMonitorMode: (value: Mode) => void;
   setShouldUpdateFileList: (val: boolean) => void;
   showUploadDialog: () => Promise<void>;
@@ -166,6 +168,13 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   isPromark: boolean;
   isGalvo: boolean;
+
+  /**
+   * The report does not tell a framing run from a job, and only the task panel knows which one it
+   * started last. An aborted framing run has nothing to rerun: `restart` would start whatever job
+   * was uploaded to the machine before it.
+   */
+  framingRun = false;
 
   autoStart?: boolean;
 
@@ -551,6 +560,10 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         if (report.st_id === ABORTED) {
           await DeviceMaster.quit();
+
+          // Framing again is the user's call, from the framing button; never start a job from here
+          if (this.framingRun) return;
+
           this.onPlay();
         } else if (pauseStates.includes(report.st_id)) {
           DeviceMaster.resume();
@@ -1096,6 +1109,10 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     DeviceMaster.stop();
   };
 
+  setFramingRun = (value: boolean): void => {
+    this.framingRun = value;
+  };
+
   render(): React.JSX.Element {
     const { children, onClose } = this.props;
     const {
@@ -1107,6 +1124,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       onSelectFile,
       onSelectFolder,
       onStop,
+      setFramingRun,
       setMonitorMode,
       setShouldUpdateFileList,
       showUploadDialog,
@@ -1126,6 +1144,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           onSelectFile,
           onSelectFolder,
           onStop,
+          setFramingRun,
           setMonitorMode,
           setShouldUpdateFileList,
           showUploadDialog,
