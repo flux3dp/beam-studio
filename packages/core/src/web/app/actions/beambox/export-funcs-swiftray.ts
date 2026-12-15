@@ -294,30 +294,34 @@ const fetchTaskCodeSwiftray = async (
 
   if (workareaManager.model === 'fbg1') revertFunctions.push(normalizeBeamGoLayers());
 
-  // Prepare for Printing task & clean up temp modification
-  revertFunctions.push(
-    removeCurveEngravingZSpeedAnnotation,
-    await updateImagesResolution(),
-    await convertShapeToBitmap(),
-    annotatePrintingColor(),
-    await tempSplitFullColorLayers(),
-    await convertClipPath(),
-    annotateLayerBBox(),
-  );
-
   const cleanUpTempModification = async () => {
     revertFunctions.toReversed().forEach((revert) => revert());
     SymbolMaker.switchImageSymbolForAll(true);
   };
+  let uploadFile: Awaited<ReturnType<typeof generateUploadFile>>;
 
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Generating Upload File',
-  });
+  // a step that throws must not leave the temp modifications on the document
+  try {
+    // Prepare for Printing task & clean up temp modification
+    revertFunctions.push(
+      removeCurveEngravingZSpeedAnnotation,
+      await updateImagesResolution(),
+      await convertShapeToBitmap(),
+      annotatePrintingColor(),
+      await tempSplitFullColorLayers(),
+      await convertClipPath(),
+      annotateLayerBBox(),
+    );
 
-  const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { pointCloudObjects });
+    Progress.update('fetch-task-code', {
+      caption: i18n.lang.beambox.popup.progress.calculating,
+      message: 'Generating Upload File',
+    });
 
-  await cleanUpTempModification();
+    uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { pointCloudObjects });
+  } finally {
+    await cleanUpTempModification();
+  }
 
   const didUpload = await uploadToParser(uploadFile);
 
