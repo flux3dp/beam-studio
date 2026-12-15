@@ -58,14 +58,17 @@ describe('test importPicker', () => {
   describe('desktop', () => {
     beforeEach(() => mockIsWeb.mockReturnValue(false));
 
-    test('asks for files or a folder with the symbol filters', async () => {
+    test('asks for files with the symbol filters, or for a folder with folder', async () => {
       mockShowOpenDialog.mockResolvedValue({ canceled: true, filePaths: [] });
 
       expect(await importSymbols()).toBe(0);
-      expect(mockShowOpenDialog).toHaveBeenCalledWith({
+      expect(mockShowOpenDialog).toHaveBeenLastCalledWith({
         filters: [{ extensions: ['bsym', 'zip'], name: expect.any(String) }],
-        properties: ['openFile', 'openDirectory'],
+        properties: ['openFile', 'multiSelections'],
       });
+
+      expect(await importSymbols({ folder: true })).toBe(0);
+      expect(mockShowOpenDialog).toHaveBeenLastCalledWith({ properties: ['openDirectory'] });
       expect(mockImportSymbolSources).not.toHaveBeenCalled();
     });
 
@@ -106,7 +109,7 @@ describe('test importPicker', () => {
       mockFiles['/lib/pack.zip'] = 'Z';
       mockShowOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/lib'] });
 
-      await importSymbols();
+      await importSymbols({ folder: true });
 
       expect(getImported()).toEqual({
         '/lib/nested/deeper/three.bsym': '3',
@@ -121,7 +124,7 @@ describe('test importPicker', () => {
       mockDirs['/empty'] = ['readme.txt'];
       mockShowOpenDialog.mockResolvedValue({ canceled: false, filePaths: ['/empty'] });
 
-      await importSymbols();
+      await importSymbols({ folder: true });
 
       expect(mockImportSymbolSources).toHaveBeenCalledWith([]);
     });

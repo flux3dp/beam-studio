@@ -88,8 +88,9 @@ export const importDroppedSymbols = async (dataTransfer: DataTransfer): Promise<
 };
 
 /**
- * File > Import Symbols: picks symbol files, zips or a folder and adds what they hold to the
- * library. The web picker cannot offer files and folders at once, so `folder` chooses.
+ * File > Import Symbols and the drawer's import: picks symbol files and zips, or with `folder` a
+ * folder, and adds what they hold to the library. Files and folders are picked apart on both
+ * platforms: neither the browser nor Windows and Linux offer both in one picker.
  */
 export const importSymbols = async ({ folder = false }: { folder?: boolean } = {}): Promise<number> => {
   if (isWeb()) {
@@ -100,12 +101,11 @@ export const importSymbols = async ({ folder = false }: { folder?: boolean } = {
     return importSymbolSources(await fromFiles(files));
   }
 
-  // macOS picks a file or a folder in one dialog; Windows and Linux show files only when both are
-  // asked for, so a folder there has to come as a zip for now (SYMBOL_NOTES follow-up)
-  const { canceled, filePaths } = await dialog.showOpenDialog({
-    filters: filters(),
-    properties: ['openFile', 'openDirectory'],
-  });
+  // one dialog for files or folders only works on macOS (Windows and Linux then show files only),
+  // so files and a folder are picked apart, as on the web
+  const { canceled, filePaths } = await dialog.showOpenDialog(
+    folder ? { properties: ['openDirectory'] } : { filters: filters(), properties: ['openFile', 'multiSelections'] },
+  );
 
   if (canceled || !filePaths?.length) return 0;
 

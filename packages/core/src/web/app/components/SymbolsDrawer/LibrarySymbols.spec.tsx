@@ -225,20 +225,17 @@ describe('test LibrarySymbols', () => {
     ]);
   });
 
-  test('desktop: one import button and no backup reminder', async () => {
+  test('desktop: no backup reminder', async () => {
     await renderLibrary();
 
-    fireEvent.click(screen.getByText(t.import));
-
-    expect(mockImportSymbols).toHaveBeenCalledWith();
     expect(screen.queryByText(t.web_backup_reminder)).not.toBeInTheDocument();
   });
 
-  test('web: shows the backup reminder and imports files or a folder', async () => {
-    mockIsWeb.mockReturnValue(true);
+  test.each([false, true])('imports files or a folder (web: %s)', async (web) => {
+    mockIsWeb.mockReturnValue(web);
     await renderLibrary();
 
-    expect(screen.getByText(t.web_backup_reminder)).toBeInTheDocument();
+    expect(screen.queryByText(t.web_backup_reminder) !== null).toBe(web);
 
     fireEvent.mouseEnter(screen.getByText(t.import));
     fireEvent.click(await screen.findByText(t.import_folder));
