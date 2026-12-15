@@ -6,6 +6,7 @@ import Cropper from 'cropperjs';
 import constant from '@core/app/actions/beambox/constant';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import Select from '@core/app/widgets/AntdSelect';
+import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import calculateBase64 from '@core/helpers/image-edit-panel/calculate-base64';
 import handleFinish from '@core/helpers/image-edit-panel/handle-finish';
 import type { CropperDimension } from '@core/helpers/image-edit-panel/preprocess';
@@ -15,6 +16,9 @@ import jimpHelper from '@core/helpers/jimp-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './CropPanel.module.scss';
+import type { CustomCrop } from './customCrop';
+import { customPixelSize, startCustomCrop } from './customCrop';
+import { CustomCropControls, CustomCropFrame } from './CustomCropControls';
 import useImageDialogSize from './useImageDialogSize';
 
 interface Props {
@@ -26,6 +30,9 @@ interface Props {
 interface HistoryItem {
   blobUrl: string;
   dimension: CropperDimension;
+  // A custom step starts a fresh preview mapped to its exact original pixel bounds.
+  preview: CropSize;
+  source: CropperDimension;
 }
 
 interface CropSize {
@@ -38,6 +45,9 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     beambox: { photo_edit_panel: t },
     global: tGlobal,
   } = useI18n();
+
+  useNewShortcutsScope();
+
   const { cancel, run } = useImageEditTask(image, src);
   const cropperRef = useRef<Cropper>(null);
   const previewImageRef = useRef<HTMLImageElement>(null);
@@ -46,9 +56,10 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
   const cropFrameRef = useRef<null | number>(null);
   const isInch = useStorageStore((storageState) => storageState.isInch);
   const generation = useRef(0);
-  const loadedImage = useRef<null | string>(null);
+  const loadedPreview = useRef<null | string>(null);
   const session = useRef<null | { data?: Cropper.Data; ready: boolean; scale: number }>(null);
   const ratioLabelId = useId();
+  const [custom, setCustom] = useState<CustomCrop | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   // crop size in element units along the image's own axes, as OK would commit it; null until a valid box exists
   const [cropSize, setCropSize] = useState<CropSize | null>(null);
@@ -89,6 +100,7 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     historyRef.current = entries;
     setIsProcessing(false);
     setIsFullFrame(true);
+    setCustom(null);
     setCropSize(null);
     setAnnouncedSize(null);
     setState({
@@ -112,7 +124,12 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
         if (!isCurrent() || !displayBase64) return;
 
         originalSizeRef.current = { height: originalHeight, width: originalWidth };
-        entries.push({ blobUrl, dimension });
+        entries.push({
+          blobUrl,
+          dimension,
+          preview: dimension,
+          source: { height: originalHeight, width: originalWidth, x: 0, y: 0 },
+        });
         setState({
           aspectRatio: Number.NaN,
           blobUrl,
@@ -150,11 +167,9 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
 
   /** The resized preview rounds each axis independently. Map the edges, including the last pixel. */
   const getCommitRect = (box: CropperDimension) => {
-    const { height: resizedH, width: resizedW } = historyRef.current[0].dimension;
-    const { x: currentX, y: currentY } = historyRef.current[historyRef.current.length - 1].dimension;
-    const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
-    const mapX = (x: number) => Math.floor(((currentX + x) * originalWidth) / resizedW);
-    const mapY = (y: number) => Math.floor(((currentY + y) * originalHeight) / resizedH);
+    const { dimension, preview, source } = historyRef.current.at(-1)!;
+    const mapX = (x: number) => source.x + Math.floor(((dimension.x + x) * source.width) / preview.width);
+    const mapY = (y: number) => source.y + Math.floor(((dimension.y + y) * source.height) / preview.height);
     const x = mapX(box.x);
     const y = mapY(box.y);
 
@@ -187,19 +202,25 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
     if (announce) setAnnouncedSize(size);
   };
 
-  const startCropper = (aspectRatio = Number.NaN, data?: Cropper.Data) => {
-    if (loadedImage.current !== state.blobUrl || !scale || !previewImageRef.current) return;
-
-    const current = ++generation.current;
+  const stopCropper = () => {
+    generation.current += 1;
 
     if (cropFrameRef.current !== null) {
       cancelAnimationFrame(cropFrameRef.current);
       cropFrameRef.current = null;
     }
 
-    if (cropperRef.current) {
-      cropperRef.current.destroy();
-    }
+    cropperRef.current?.destroy();
+    cropperRef.current = null;
+    session.current = null;
+  };
+
+  const startCropper = (aspectRatio = Number.NaN, data?: Cropper.Data) => {
+    if (loadedPreview.current !== displayBase64 || !scale || !previewImageRef.current) return;
+
+    stopCropper();
+
+    const current = generation.current;
 
     session.current = { data, ready: false, scale };
     cropperRef.current = new Cropper(previewImageRef.current, {
@@ -235,14 +256,41 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
 
   const { blobUrl } = state;
 
+  const pixelSize = cropSize && customPixelSize(image, originalSizeRef.current);
+  const blocked = isProcessing || Boolean(custom && (custom.invalid || (custom.rounded && !custom.accepted)));
+  const fullFrame = custom
+    ? custom.box.width === custom.bounds.width && custom.box.height === custom.bounds.height
+    : isFullFrame;
+
+  const selectRatio = (value: 'custom' | number) => {
+    if (value === 'custom') {
+      const box = getDimensionFromCropper();
+
+      if (!box || !pixelSize) return;
+
+      const bounds = getCommitRect({ height, width, x: 0, y: 0 });
+
+      setCustom(startCustomCrop(bounds, getCommitRect(box), pixelSize));
+      stopCropper();
+
+      return;
+    }
+
+    setCustom(null);
+    startCropper(value === 0 ? state.imgAspectRatio : value);
+    setState((prev) => ({ ...prev, aspectRatio: value }));
+  };
+
   const crop = (commit: boolean) => {
-    const box = getDimensionFromCropper();
+    const box = custom?.box ?? getDimensionFromCropper();
+    const stage = historyRef.current.at(-1);
 
-    if (!box || isProcessing) return;
+    if (!box || !stage || blocked) return;
 
-    const { height, width, x, y } = commit ? getCommitRect(box) : box;
+    const { height, width, x, y } = commit && !custom ? getCommitRect(box) : box;
     const { height: originalHeight, width: originalWidth } = originalSizeRef.current;
-    const { dimension } = historyRef.current[historyRef.current.length - 1];
+    const { dimension } = stage;
+    const bounds = custom?.bounds ?? dimension;
 
     if (commit && width === originalWidth && height === originalHeight) {
       close();
@@ -250,7 +298,7 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
       return;
     }
 
-    if (!commit && width === dimension.width && height === dimension.height) return;
+    if (!commit && width === bounds.width && height === bounds.height) return;
 
     return run(async (isCurrent) => {
       setIsProcessing(true);
@@ -258,11 +306,29 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
       let result: null | string = null;
 
       try {
-        result = await jimpHelper.cropImage(commit ? src : blobUrl, x, y, width, height);
+        result = await jimpHelper.cropImage(commit || custom ? src : blobUrl, x, y, width, height);
 
         if (!result) throw new Error('Empty crop result');
 
         if (!isCurrent()) return;
+
+        let next = {
+          blobUrl: result,
+          dimension: { height, width, x: dimension.x + x, y: dimension.y + y },
+          preview: stage.preview,
+          source: stage.source,
+        };
+
+        if (!commit && custom) {
+          const preview = await preprocessByUrl(result);
+
+          if (preview.blobUrl !== result) URL.revokeObjectURL(result);
+
+          result = preview.blobUrl;
+          next = { blobUrl: result, dimension: preview.dimension, preview: preview.dimension, source: box };
+
+          if (!isCurrent()) return;
+        }
 
         const displayBase64 = await calculateBase64(result, isShading, threshold, isFullColor);
 
@@ -285,14 +351,22 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
           result = null; // the document and its history now own this URL
           close();
         } else {
-          const next = result;
+          const { height, width } = next.dimension;
 
-          historyRef.current.push({
-            blobUrl: next,
-            dimension: { height, width, x: dimension.x + x, y: dimension.y + y },
-          });
+          historyRef.current.push(next);
           result = null; // the working history now owns this URL
-          setState((prev) => ({ ...prev, aspectRatio: Number.NaN, blobUrl: next, displayBase64, height, width }));
+          setCustom(null);
+
+          if (custom) setCropSize(null);
+
+          setState((prev) => ({
+            ...prev,
+            aspectRatio: Number.NaN,
+            blobUrl: next.blobUrl,
+            displayBase64,
+            height,
+            width,
+          }));
         }
       } finally {
         if (result && result !== src && result !== blobUrl) URL.revokeObjectURL(result);
@@ -322,6 +396,10 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
 
         if (removed && removed.blobUrl !== src) URL.revokeObjectURL(removed.blobUrl);
 
+        setCustom(null);
+
+        if (custom) setCropSize(null);
+
         setState((prev) => ({ ...prev, aspectRatio: Number.NaN, blobUrl: newUrl, displayBase64, height, width }));
       } finally {
         if (isCurrent()) setIsProcessing(false);
@@ -330,27 +408,19 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
   };
 
   useLayoutEffect(() => {
-    // Changing history entries invalidates pending crop/ready callbacks, even before img.onload.
-    loadedImage.current = null;
-    session.current = null;
+    // Changing steps invalidates the old cropper, but identical previews (e.g. solid
+    // colors) reuse an already loaded img and will never dispatch another load.
+    if (loadedPreview.current !== displayBase64) loadedPreview.current = null;
 
-    return () => {
-      generation.current += 1;
-
-      if (cropFrameRef.current !== null) cancelAnimationFrame(cropFrameRef.current);
-
-      cropFrameRef.current = null;
-      cropperRef.current?.destroy();
-      cropperRef.current = null;
-    };
-  }, [blobUrl]);
+    return stopCropper;
+  }, [blobUrl, displayBase64]);
 
   useLayoutEffect(() => {
     const previous = session.current;
 
     // Only rebuild when the fitted image actually changes size. A longer label can
     // resize the stage while leaving a width-limited image the same size.
-    if (!scale || loadedImage.current !== blobUrl || previous?.scale === scale) return;
+    if (custom || !scale || loadedPreview.current !== displayBase64 || previous?.scale === scale) return;
 
     const data = previous?.ready ? cropperRef.current?.getData() : previous?.data;
 
@@ -377,7 +447,7 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
           <Button key="cancel" onClick={close}>
             {tGlobal.cancel}
           </Button>,
-          <Button disabled={isProcessing} key="ok" onClick={() => crop(true)} type="primary">
+          <Button disabled={blocked} key="ok" onClick={() => crop(true)} type="primary">
             {tGlobal.ok}
           </Button>,
         ]}
@@ -392,7 +462,7 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
           <Button disabled={isProcessing || historyRef.current.length <= 1} onClick={handleUndo}>
             {t.undo_crop}
           </Button>
-          <Button disabled={isProcessing || isFullFrame} onClick={() => crop(false)}>
+          <Button disabled={blocked || fullFrame} onClick={() => crop(false)}>
             {t.crop_and_continue}
           </Button>
         </div>
@@ -404,12 +474,14 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
           >
             <img
               onLoad={() => {
-                loadedImage.current = blobUrl;
-                startCropper(aspectRatio);
+                loadedPreview.current = displayBase64;
+
+                if (!custom) startCropper(aspectRatio);
               }}
               ref={previewImageRef}
               src={displayBase64 || undefined}
             />
+            {custom && <CustomCropFrame crop={custom} disabled={isProcessing} onChange={setCustom} />}
           </div>
         </div>
         <div className={styles.properties}>
@@ -420,39 +492,44 @@ const CropPanel = ({ image, onClose, src }: Props): React.JSX.Element => {
             <Select
               aria-labelledby={ratioLabelId}
               className={styles.select}
-              onChange={(val) => {
-                startCropper(val === 0 ? state.imgAspectRatio : val);
-                setState((prev) => ({ ...prev, aspectRatio: val }));
-              }}
+              disabled={isProcessing}
+              onChange={selectRatio}
               options={[
                 { label: '1:1', value: 1 },
                 { label: t.original, value: 0 },
                 { label: t.free, value: Number.NaN },
                 { label: '16:9', value: 16 / 9 },
                 { label: '4:3', value: 4 / 3 },
+                ...(pixelSize ? [{ label: t.crop_custom, value: 'custom' }] : []),
               ]}
-              value={state.aspectRatio}
+              value={custom ? 'custom' : state.aspectRatio}
             />
           </div>
-          <div className={styles.field}>
-            <span className={styles.label}>{t.crop_size}</span>
-            <output aria-label={describeSize(cropSize)} aria-live="off" className={styles.size}>
-              {cropSize ? (
-                <>
-                  <span>{formatLength(cropSize.width)}</span>{' '}
-                  <span>
-                    × {formatLength(cropSize.height)} {unit}
-                  </span>
-                </>
-              ) : (
-                '—'
-              )}
-            </output>
-          </div>
+          {custom ? (
+            <CustomCropControls crop={custom} disabled={isProcessing} key={unit} onChange={setCustom} unit={unit} />
+          ) : (
+            <div className={styles.field}>
+              <span className={styles.label}>{t.crop_size}</span>
+              <output aria-label={describeSize(cropSize)} aria-live="off" className={styles.size}>
+                {cropSize ? (
+                  <>
+                    <span>{formatLength(cropSize.width)}</span>{' '}
+                    <span>
+                      × {formatLength(cropSize.height)} {unit}
+                    </span>
+                  </>
+                ) : (
+                  '—'
+                )}
+              </output>
+            </div>
+          )}
         </div>
-        <span aria-live="polite" className={styles['visually-hidden']} role="status">
-          {announcedSize ? describeSize(announcedSize) : ''}
-        </span>
+        {!custom && (
+          <span aria-live="polite" className={styles['visually-hidden']} role="status">
+            {announcedSize ? describeSize(announcedSize) : ''}
+          </span>
+        )}
       </Modal>
     </ConfigProvider>
   );
