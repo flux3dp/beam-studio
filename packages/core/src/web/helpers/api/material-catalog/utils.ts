@@ -151,7 +151,7 @@ export const getTagLabel = (tag: string): string => {
 export const getPresetDisplayName = (preset: MaterialPreset): string => {
   if (preset.nameKey) {
     // Bundled presets are named by operation, the same strings the legacy dropdown composes its labels from;
-    // BeamGo's two engraving modes ('line' / 'fill') are named in its own block
+    // BeamGo's 'line' / 'fill' are in its own block
     const translated =
       (i18n.lang.beambox.right_panel.laser_panel.dropdown.presets as Record<string, string>)[preset.nameKey] ??
       (i18n.lang.beamgo as Record<string, unknown>)[preset.nameKey];

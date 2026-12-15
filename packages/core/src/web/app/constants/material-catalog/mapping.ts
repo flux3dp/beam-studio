@@ -129,7 +129,7 @@ export const materialDefs: BundledMaterialDef[] = [
       { id: 'hinoki-10mm', thicknessMm: 10, thicknessInch: [3, 8] },
     ],
   },
-  // BeamGo only (beamGoMaterialIds below): named as its preset table names them
+  // BeamGo only, see beamGoMaterialIds
   {
     id: 'beech',
     name: { default: 'Beech board', 'zh-tw': '櫸木板' },
@@ -614,11 +614,7 @@ export const materialDefs: BundledMaterialDef[] = [
  * Every bundled preset key mapped exactly once, plus the sourceKey copies (enforced by
  * unit test). Order within a material follows insertion order here.
  */
-/**
- * BeamGo's presets come as their own table (beamgo-presets.json): per wattage, a line and a fill
- * preset for each material it names, and one 3 mm cut. The table has no material ids, so its
- * English names are matched to materials here; its engraving presets carry no thickness.
- */
+/** beamgo-presets.json has no material ids: its English names are matched to materials here */
 const beamGoMaterialIds: Record<string, string> = {
   '300 g kraft card': 'cardstock',
   'Bamboo board': 'bamboo',
@@ -639,7 +635,7 @@ const beamGoMappings = Object.fromEntries(
     key,
     mode === 'cut'
       ? { materialId: 'wood', variantId: 'wood-3mm', nameKey: 'cutting' }
-      : // 'line' / 'fill': named by BeamGo's own mode labels (lang.beamgo), see getPresetDisplayName
+      : // 'line' / 'fill' are named in lang.beamgo
         { materialId: beamGoMaterialIds[nameEn], nameKey: mode },
   ]),
 );

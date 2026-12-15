@@ -145,7 +145,6 @@ interface Context extends State {
   onSelectFile: (fileName: string, fileInfo: any) => Promise<void>;
   onSelectFolder: (folderName: string, absolute?: boolean) => void;
   onStop: () => void;
-  /** Whether the last run started from this monitor was a framing run; see `framingRun` */
   setFramingRun: (value: boolean) => void;
   setMonitorMode: (value: Mode) => void;
   setShouldUpdateFileList: (val: boolean) => void;
@@ -169,11 +168,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   isPromark: boolean;
   isGalvo: boolean;
 
-  /**
-   * The report does not tell a framing run from a job, and only the task panel knows which one it
-   * started last. An aborted framing run has nothing to rerun: `restart` would start whatever job
-   * was uploaded to the machine before it.
-   */
+  /** Set by the task panel: the report does not tell a framing run from a job */
   framingRun = false;
 
   autoStart?: boolean;
@@ -561,7 +556,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         if (report.st_id === ABORTED) {
           await DeviceMaster.quit();
 
-          // Framing again is the user's call, from the framing button; never start a job from here
+          // restart would run the job uploaded before this framing run
           if (this.framingRun) return;
 
           this.onPlay();
