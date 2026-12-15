@@ -878,5 +878,5 @@ export function reduce(state: GuideState, action: Action): GuideState {
 
   const draft = structuredClone(state);
 
-  return apply(draft, action) ?? draft;
+  return apply(draft, action) || draft;
 }

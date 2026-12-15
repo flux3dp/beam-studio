@@ -195,6 +195,9 @@ type TaskResult = {
   thumbnailBlobURL: string;
 };
 
+// Cancellation returns {}. A partial task must never reach the monitor or the save dialog.
+type EmptyTaskResult = Partial<Record<keyof TaskResult, never>>;
+
 const interrupt = () => swiftrayClient.interruptCalculation();
 
 const uploadToParser = (uploadFile: IWrappedSwiftrayTaskFile, signal?: AbortSignal) =>
@@ -274,7 +277,7 @@ const fetchTaskCodeSwiftray = async (
     retry?: (input: RetryInput) => Promise<null | TaskResult>;
     signal?: AbortSignal;
   } = {},
-): Promise<TaskResult | { taskCodeBlob?: never }> => {
+): Promise<EmptyTaskResult | TaskResult> => {
   const { signal } = opts;
   const model = workareaManager.model;
   const canvasId = useCanvasesStore.getState().activeCanvasId;
