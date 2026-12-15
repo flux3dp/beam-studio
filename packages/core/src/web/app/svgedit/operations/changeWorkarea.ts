@@ -1,6 +1,10 @@
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
-import { changeDocumentStoreValue, changeMultipleDocumentStoreValues, useDocumentStore } from '@core/app/stores/documentStore';
+import {
+  changeDocumentStoreValue,
+  changeMultipleDocumentStoreValues,
+  useDocumentStore,
+} from '@core/app/stores/documentStore';
 import history from '@core/app/svgedit/history/history';
 import { toggleModuleAfterWorkareaChange } from '@core/helpers/layer/layer-config-helper';
 import { regulateAllLayersDpi } from '@core/helpers/layer/regulateAllLayersDpi';
