@@ -31,6 +31,9 @@ export class Clipboard implements ClipboardCore {
 
   getRefFromClipboard = (id: string): Element | undefined => this.refClipboard[id];
 
+  /** Only the native clipboard reaches other tabs, where definitions may be missing */
+  getSymbolPackages = (): Record<string, string> => ({});
+
   addStlToClipboard = (elem: Element): void => {
     const object = useStlStore.getState().objects[elem.id];
 

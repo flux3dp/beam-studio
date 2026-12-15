@@ -11,8 +11,11 @@ export const hashMap = {
 
 export type HashMapKey = keyof typeof hashMap;
 
+/** The hash without its query: the editor may be opened with one (`?symbolLibraryId=`) */
+const getHashPath = (): string => window.location.hash.split('?')[0];
+
 export const isAtPage = (page: HashMapKey) => {
-  return window.location.hash === hashMap[page];
+  return getHashPath() === hashMap[page];
 };
 
 export const checkIsAtEditor = () => {

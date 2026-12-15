@@ -8,6 +8,7 @@ import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { handlePastedRef } from '@core/app/svgedit/operations/clipboard';
 import { deleteUseRef } from '@core/app/svgedit/operations/delete';
+import { prepareSymbolsForSlice } from '@core/app/svgedit/symbolDef/layerOps';
 import { recalculateDimensions } from '@core/app/svgedit/transform/recalculate';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
@@ -36,6 +37,11 @@ const sliceWorkarea = async (
   const progressId = 'slice-workarea';
   const lang = i18n.lang.pass_through;
 
+  // instances would be copied into several slices with the same id (docs/prd/symbol.md S14)
+  const symbolCmd = new history.BatchCommand('Unlink Symbols');
+
+  if (!(await prepareSymbolsForSlice(symbolCmd))) return;
+
   progressCaller.openNonstopProgress({ id: progressId, message: lang.exporting });
 
   const { addOnInfo, guideMark = { show: false, width: 40, x: 0 }, parentCmd, refLayers } = opt;
@@ -43,6 +49,9 @@ const sliceWorkarea = async (
   const workarea = useDocumentStore.getState().workarea;
   const workareaObj = getWorkarea(workarea);
   const batchCmd = new history.BatchCommand('Slice Workarea');
+
+  if (!symbolCmd.isEmpty()) batchCmd.addSubCommand(symbolCmd);
+
   const sliceHeightPx = sliceHeight * dpmm;
   const defs = findDefs();
   const { height: workareaHeight, width } = workareaManager;

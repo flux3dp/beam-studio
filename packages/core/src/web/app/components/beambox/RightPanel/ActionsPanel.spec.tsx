@@ -115,6 +115,23 @@ const disassembleUse = jest.fn();
 jest.mock('@core/app/svgedit/operations/disassembleUse', () => disassembleUse);
 jest.mock('@core/app/svgedit/operations/delete', () => ({ deleteElements: jest.fn() }));
 
+const mockConvertSelectedToSymbol = jest.fn();
+const mockGetConvertBlockReason = jest.fn().mockReturnValue(null);
+const mockUnlinkSelectedSymbols = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/convertToSymbol', () => ({
+  convertSelectedToSymbol: (...args) => mockConvertSelectedToSymbol(...args),
+  getConvertBlockMessage: () => '',
+}));
+jest.mock('@core/app/svgedit/symbolDef/convertCheck', () => ({
+  getConvertBlockReason: (...args) => mockGetConvertBlockReason(...args),
+}));
+jest.mock('@core/app/svgedit/symbolDef/editMode/session', () => ({ enterSymbolEditMode: jest.fn() }));
+jest.mock('@core/app/svgedit/symbolDef/library/actions', () => ({ addFileSymbolToLibrary: jest.fn() }));
+jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({
+  unlinkSelectedSymbols: (...args) => mockUnlinkSelectedSymbols(...args),
+}));
+
 const decomposePath = jest.fn();
 const replaceBitmap = jest.fn();
 const pathActions = {
@@ -183,6 +200,8 @@ const mockShowOffsetModal = jest.fn();
 jest.mock('@core/app/components/dialogs/OffsetModal', () => ({
   showOffsetModal: (...args: any[]) => mockShowOffsetModal(...args),
 }));
+
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 
 import ActionsPanel from './ActionsPanel';
 
@@ -531,6 +550,27 @@ describe('should render correctly', () => {
       mockGetVariableTextType.mockReturnValue(VariableTextType.NUMBER);
       rerender(<ActionsPanel elem={document.getElementById('svg_3') as unknown as SVGElement} />);
       expect(getByText(tActionPanel.disassemble_use).closest('button')).toBeDisabled();
+    });
+
+    test('convert check ignores the image border rect of a temp group', () => {
+      document.body.innerHTML = `
+        <svg>
+          <g id="svg_3" data-tempgroup="true">
+            <image id="svg_1" />
+            <rect data-imageborder="true" />
+            <path id="svg_2" />
+          </g>
+        </svg>
+      `;
+      useSelectedElementStore.setState({ canConvertToSymbol: true });
+
+      render(<ActionsPanel elem={document.getElementById('svg_3') as unknown as SVGElement} />);
+
+      expect(mockGetConvertBlockReason).toHaveBeenCalledWith([
+        document.getElementById('svg_1'),
+        document.getElementById('svg_2'),
+      ]);
+      useSelectedElementStore.setState({ canConvertToSymbol: false });
     });
 
     test('single selection', () => {

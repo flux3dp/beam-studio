@@ -9,6 +9,9 @@ import undoManager from '../history/undoManager';
 import layerManager from '../layer/layerManager';
 import disassembleUse from '../operations/disassembleUse';
 import selectionManager from '../selection';
+import { isSymbolInstance } from '../symbolDef/getters';
+import { getInstanceGroupId } from '../symbolDef/instance';
+import { unlinkSelectedSymbols } from '../symbolDef/unlinkSymbol';
 
 import {
   enterGroup,
@@ -144,7 +147,9 @@ export const ungroupSelectedElement = (
 
   const groupId = getWholeGroupId(selectedElements);
 
-  if (groupId) {
+  // the innermost id of an instance's parts only links them: ungrouping there unlinks the instance
+  // (docs/prd/symbol.md §5.4)
+  if (groupId && !(isSymbolInstance(g) && groupId === getInstanceGroupId(selectedElements))) {
     // a cross-layer group: drop its id from every member
     const batchCmd = changeGroups(
       getGroupMembers(groupId),
@@ -161,6 +166,13 @@ export const ungroupSelectedElement = (
 
   if (g.tagName === 'use') {
     disassembleUse([g]);
+
+    return;
+  }
+
+  // ungrouping an instance unlinks it (docs/prd/symbol.md §5.4)
+  if (isSymbolInstance(g)) {
+    unlinkSelectedSymbols();
 
     return;
   }

@@ -6,6 +6,7 @@ import tabController from '@core/app/actions/tabController';
 import { SettingCategory, showSettingsModal } from '@core/app/components/settings';
 import { getStorage, setStorage, useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { generateBeamBuffer } from '@core/helpers/file/export';
 import { isAtPage } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
@@ -87,7 +88,8 @@ const startAutoSave = (): void => {
   console.log('auto save service started');
   autoSaveInterval = setInterval(
     async () => {
-      if (isAtPage('editor')) {
+      // the canvas holds the symbol being edited, not the document (docs/prd/symbol.md §5.6)
+      if (isAtPage('editor') && !isSymbolEditing()) {
         console.log('auto save triggered');
 
         const { directory, fileNumber } = getConfig();

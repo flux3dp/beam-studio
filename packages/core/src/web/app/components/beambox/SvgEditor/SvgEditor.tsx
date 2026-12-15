@@ -11,10 +11,12 @@ import InnerEngravingCanvas from '@core/app/components/beambox/InnerEngraving/In
 import PathPreview from '@core/app/components/beambox/PathPreview';
 import Chat from '@core/app/components/Chat';
 import ElementPanel from '@core/app/components/dialogs/ElementPanel/ElementPanel';
+import SymbolsDrawer from '@core/app/components/SymbolsDrawer';
 import { CanvasMode } from '@core/app/constants/canvasMode';
 import { TimeEstimationButtonContextProvider } from '@core/app/contexts/TimeEstimationButtonContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
+import { getLibraryEditId } from '@core/app/svgedit/symbolDef/library/constants';
 import setupTextInputEvents from '@core/app/svgedit/text/setupTextInputEvents';
 import ToolBarDrawer from '@core/app/widgets/dockable/ToolBarDrawer';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
@@ -50,6 +52,11 @@ const SvgEditor = (): ReactNode => {
       if (window.importingFile) {
         importFileInCurrentTab(window.importingFile);
         window.importingFile = undefined;
+      } else {
+        // a web page opened to edit a library symbol (docs/prd/symbol.md S10)
+        const libraryId = getLibraryEditId();
+
+        if (libraryId) importFileInCurrentTab({ id: libraryId, type: 'symbol-library' });
       }
     } else {
       console.warn('jQuery ($) is not available for svgEditor.init');
@@ -116,6 +123,11 @@ const SvgEditor = (): ReactNode => {
               <Generators />
             </ToolBarDrawer>
           ))}
+        {!isMobile && !innerEngraving && (
+          <ToolBarDrawer enableResizable={false} mode="symbols">
+            <SymbolsDrawer />
+          </ToolBarDrawer>
+        )}
         <ToolBarDrawer enableResizable={{ right: true }} mode="ai-chat">
           <Chat />
         </ToolBarDrawer>

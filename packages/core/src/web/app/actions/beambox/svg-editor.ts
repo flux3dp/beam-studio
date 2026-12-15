@@ -92,6 +92,8 @@ import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { showPanel } from '@core/app/widgets/dockable/utils';
 import { getRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { resizeSelector } from '@core/app/svgedit/selector';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 
 // @ts-expect-error this line is required to load svgedit
 if (svgCanvasClass) {
@@ -855,7 +857,7 @@ const svgEditor = (window['svgEditor'] = (function () {
           return null;
         }
 
-        if (!currentFileManager.getHasUnsavedChanges()) {
+        if (!currentFileManager.getHasUnsavedChanges() && !isSymbolEditing()) {
           return null;
         }
 
@@ -1052,6 +1054,9 @@ const svgEditor = (window['svgEditor'] = (function () {
         // zero-thickness photo plane and an SVG is extruded. .beam / .bvg carry the mode in the file
         // itself and are resolved inside importBvgString; the rest (js / json) are not canvas
         // content and are not gated at all.
+        // a document file replaces the canvas, which holds the symbol being edited (docs/prd/symbol.md §5.6)
+        if ((fileType === 'beam' || fileType === 'bvg') && blockedBySymbolEdit()) return;
+
         // Asked before the spinner goes up: a question behind "loading, please wait" reads as a bug.
         if (fileType in MODE_GATED_TYPES && !(await ensureModeForImport(MODE_GATED_TYPES[fileType]))) {
           return;

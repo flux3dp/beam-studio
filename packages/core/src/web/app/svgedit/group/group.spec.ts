@@ -67,6 +67,12 @@ jest.mock('./ungroup', () => ({
 
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 
+const mockUnlinkSelectedSymbols = jest.fn();
+
+jest.mock('../symbolDef/unlinkSymbol', () => ({
+  unlinkSelectedSymbols: (...args: any[]) => mockUnlinkSelectedSymbols(...args),
+}));
+
 const mockAddSvgElementFromJson = jest.fn();
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
@@ -189,6 +195,74 @@ describe('group', () => {
 
       expect(mockDisassembleUse).toHaveBeenCalledWith([use]);
       expect(mockUngroupElement).not.toHaveBeenCalled();
+    });
+
+    test('a symbol instance is unlinked', () => {
+      const instance = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+      instance.setAttribute('data-symbol-instance', 'instance-1');
+      el('layerA').appendChild(instance);
+      mockGetSelectedElements.mockReturnValue([instance]);
+      ungroupSelectedElement();
+
+      expect(mockUnlinkSelectedSymbols).toHaveBeenCalledTimes(1);
+      expect(mockUngroupElement).not.toHaveBeenCalled();
+    });
+
+    describe('the parts of one instance on two layers', () => {
+      const addPart = (id: string, layerId: string, groupIdsValue: string, instance = true) => {
+        const part = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+        part.id = id;
+        part.setAttribute('data-group-ids', groupIdsValue);
+
+        if (instance) {
+          part.setAttribute('data-symbol-instance', 'instance-1');
+          part.setAttribute('data-symbol-ref', 'def-1');
+        }
+
+        el(layerId).appendChild(part);
+
+        return part;
+      };
+
+      test('linked by their own innermost id: ungroup unlinks the instance', () => {
+        const parts = [addPart('pa', 'layerA', 'xg_inst'), addPart('pb', 'layerB', 'xg_inst')];
+
+        mockGetSelectedElements.mockReturnValue(parts);
+        ungroupSelectedElement();
+
+        expect(mockUnlinkSelectedSymbols).toHaveBeenCalledTimes(1);
+        expect(groupIds('pa')).toBe('xg_inst');
+        expect(groupIds('pb')).toBe('xg_inst');
+        expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+        expect(mockUngroupElement).not.toHaveBeenCalled();
+      });
+
+      test('in an outer cross-layer group: the outer id is peeled, the instance stays linked', () => {
+        const parts = [addPart('pa', 'layerA', 'outer xg_inst'), addPart('pb', 'layerB', 'outer xg_inst')];
+
+        mockGetSelectedElements.mockReturnValue(parts);
+        ungroupSelectedElement();
+
+        expect(mockUnlinkSelectedSymbols).not.toHaveBeenCalled();
+        expect(groupIds('pa')).toBe('xg_inst');
+        expect(groupIds('pb')).toBe('xg_inst');
+        expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      });
+
+      test('after unlink (no instance attributes) the same id is peeled as a cross-layer group', () => {
+        const parts = [addPart('pa', 'layerA', 'xg_inst', false), addPart('pb', 'layerB', 'xg_inst', false)];
+
+        mockGetSelectedElements.mockReturnValue(parts);
+        ungroupSelectedElement();
+
+        expect(mockUnlinkSelectedSymbols).not.toHaveBeenCalled();
+        expect(groupIds('pa')).toBeNull();
+        expect(groupIds('pb')).toBeNull();
+        expect(mockMultiSelect).toHaveBeenCalledWith(parts);
+        expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      });
     });
 
     test('a cross-layer group loses its outer id only', () => {

@@ -20,6 +20,8 @@ export interface ClipboardData {
   // The source of the clipboard data, e.g., the current tab ID.
   // This can be used to identify where the clipboard data originated from.
   source: string;
+  /** symbol files of the definitions the copied instances use, by definition id (docs/prd/symbol.md S2) */
+  symbols?: Record<string, string>;
 }
 
 export interface ClipboardCore {
@@ -55,6 +57,12 @@ export interface ClipboardCore {
    * the rect could travel.
    */
   getStlFromClipboard(id: string): StlObject | undefined;
+
+  /**
+   * The symbol files that came with the data the last {@link ClipboardCore.getData} returned, by
+   * definition id: what a paste into another document needs to add the definitions.
+   */
+  getSymbolPackages(): Record<string, string>;
 
   hasData(): Promise<boolean>;
 }

@@ -3,6 +3,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
 import selector from '@core/app/svgedit/selector';
 import { collectStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
+import { defSelector } from '@core/app/svgedit/symbolDef/constants';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { HistoryActionOptions, IBatchCommand } from '@core/interfaces/IHistory';
@@ -27,7 +28,11 @@ getSVGAsync(({ Canvas }) => {
 export const deleteUseRef = (use: SVGUseElement, opts?: HistoryActionOptions): { cmd: IBatchCommand } => {
   const refId = svgCanvas.getHref(use);
   const svgcontent = document.getElementById('svgcontent')!;
-  const isReferred = svgcontent.querySelector(`use[*|href="${refId}"]`);
+  // a symbol definition lives in #svg_defs, outside svgcontent, and still needs the symbols its
+  // <use> elements point to when its last instance is deleted
+  const isReferred =
+    svgcontent.querySelector(`use[*|href="${refId}"]`) ||
+    findDefs().querySelector(`${defSelector} use[*|href="${refId}"]`);
   const batchCmd = new history.BatchCommand(`Delete Use ${use.id} Ref`);
 
   if (!isReferred) {

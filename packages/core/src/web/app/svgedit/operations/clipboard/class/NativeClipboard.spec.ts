@@ -1,3 +1,4 @@
+jest.mock('@core/app/svgedit/symbolDef/clipboard', () => ({ serializeSymbolPackages: async () => ({}) }));
 import { NativeClipboard } from './NativeClipboard';
 
 const mockUuid = jest.fn();

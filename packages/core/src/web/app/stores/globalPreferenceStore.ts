@@ -68,6 +68,10 @@ const getInitStore = (): GlobalPreference => {
     show_rulers: preference.show_rulers,
     simplify_clipper_path: preference.simplify_clipper_path,
     snap_to_object_center: preference.snap_to_object_center,
+    // not in DEFAULT_PREFERENCE: unset means ask
+    'symbol-layer-conflict': preference['symbol-layer-conflict'] ?? 'ask',
+    'symbol-move-layer': preference['symbol-move-layer'] ?? 'ask',
+    'symbol-name-conflict': preference['symbol-name-conflict'] ?? 'ask',
     'use-auto-exposure': preference['use-auto-exposure'],
     'use-material-browser': preference['use-material-browser'],
     'use-real-boundary': preference['use-real-boundary'],

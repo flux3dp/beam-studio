@@ -10,6 +10,7 @@ import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { TopBarHintsContextProvider } from '@core/app/contexts/TopBarHintsContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useIsTabletOrMobile } from '@core/app/stores/screenStore';
+import { useIsSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { discoverManager } from '@core/helpers/api/discover';
 import checkSoftwareForAdor from '@core/helpers/check-software';
 import { getOS } from '@core/helpers/getOS';
@@ -28,6 +29,7 @@ import MaintenanceButton from './MaintenanceButton';
 import Menu from './Menu';
 import PathPreviewButton from './PathPreviewButton';
 import SelectMachineButton from './SelectMachineButton';
+import SymbolEditControls from './SymbolEditControls';
 import Tabs from './tabs/Tabs';
 import styles from './TopBar.module.scss';
 import TopBarHints from './TopBarHints';
@@ -41,6 +43,7 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
   const isTablet = useIsTabletOrMobile();
 
   const mode = useCanvasStore((state) => state.mode);
+  const isSymbolEditing = useIsSymbolEditing();
   const { currentUser, hasUnsavedChange, setSelectedDevice } = use(CanvasContext);
   const [hasDiscoveredMachine, setHasDiscoveredMachine] = useState(false);
   const defaultDeviceUUID = useRef<null | string>(storage.get('selected-device') ?? null);
@@ -98,13 +101,19 @@ const UnmemorizedTopBar = (): React.JSX.Element => {
           )}
         </div>
         <div className={classNames(styles.controls, styles.right)}>
-          <SelectMachineButton />
-          <MaintenanceButton />
-          <DocumentButton />
-          <AutoFocusButton />
-          <FrameButton />
-          <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
-          <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />
+          {isSymbolEditing ? (
+            <SymbolEditControls />
+          ) : (
+            <>
+              <SelectMachineButton />
+              <MaintenanceButton />
+              <DocumentButton />
+              <AutoFocusButton />
+              <FrameButton />
+              <PathPreviewButton isDeviceConnected={hasDiscoveredMachine} />
+              <GoButton hasDiscoverdMachine={hasDiscoveredMachine} />
+            </>
+          )}
         </div>
         {isWeb && <FileName hasUnsavedChange={hasUnsavedChange} />}
       </div>

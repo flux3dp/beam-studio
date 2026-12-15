@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 
 import tabController from '@core/app/actions/tabController';
 import type { StlObject } from '@core/app/stores/stlStore';
+import { serializeSymbolPackages } from '@core/app/svgedit/symbolDef/clipboard';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { ClipboardCore, ClipboardData, ClipboardElement } from '@core/interfaces/Clipboard';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -61,6 +62,9 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
   /** The meshes re-keyed onto the elements the last `getData()` handed back. */
   private pastedStl: Record<string, StlObject> = {};
 
+  /** The symbol files that came with the data the last `getData()` read */
+  private pastedSymbols: Record<string, string> = {};
+
   protected writeDataToClipboard = async (elems: Element[]): Promise<void> => {
     const serializedData: ClipboardData = {
       elements: [],
@@ -81,6 +85,15 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
 
     for (const key of keys) {
       serializedData.refs[key] = serializeElement(this.refClipboard[key]);
+    }
+
+    try {
+      const symbols = await serializeSymbolPackages(elems);
+
+      if (Object.keys(symbols).length) serializedData.symbols = symbols;
+    } catch (err) {
+      // the instances still paste in this tab; another tab pastes them as plain groups
+      console.error('Failed to serialize symbols for clipboard:', err);
     }
 
     // save original image data as base64
@@ -147,6 +160,9 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
     }
 
     const { elements, imageData, refs } = data;
+
+    this.pastedSymbols = data.symbols ?? {};
+
     const drawing = svgCanvas.getCurrentDrawing();
     const keys = Object.keys(refs);
 
@@ -216,6 +232,8 @@ export class NativeClipboard extends Clipboard implements ClipboardCore {
   };
 
   getStlFromClipboard = (id: string): StlObject | undefined => this.pastedStl[id];
+
+  getSymbolPackages = (): Record<string, string> => this.pastedSymbols;
 
   hasData = async (): Promise<boolean> => {
     try {

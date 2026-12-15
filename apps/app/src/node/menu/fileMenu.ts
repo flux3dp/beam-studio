@@ -222,6 +222,9 @@ export function buildFileMenu(
         },
       ].filter(Boolean),
     },
+    { type: 'separator' },
+    { click: callback, enabled: false, id: 'IMPORT_SYMBOLS', label: i18n.lang.symbol.import_symbols },
+    { click: callback, enabled: false, id: 'EXPORT_SYMBOLS', label: i18n.lang.symbol.export_symbols },
   ];
 
   if (process.platform !== 'darwin') {
