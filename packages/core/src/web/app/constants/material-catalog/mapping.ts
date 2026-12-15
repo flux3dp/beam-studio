@@ -1,3 +1,4 @@
+import { beamGoPresetNames } from '@core/app/constants/beamgo-presets';
 import type { LocalizedString, Material, MaterialCategory, MaterialRegion } from '@core/interfaces/IMaterial';
 
 /**
@@ -127,6 +128,28 @@ export const materialDefs: BundledMaterialDef[] = [
       { id: 'hinoki-5mm', thicknessMm: 5, thicknessInch: [3, 16] },
       { id: 'hinoki-10mm', thicknessMm: 10, thicknessInch: [3, 8] },
     ],
+  },
+  // BeamGo only (beamGoMaterialIds below): named as its preset table names them
+  {
+    id: 'beech',
+    name: { default: 'Beech board', 'zh-tw': '櫸木板' },
+    image: 'wood_solid',
+    category: 'wood',
+    tags: ['solid wood'],
+  },
+  {
+    id: 'pine',
+    name: { default: 'Pine', 'zh-tw': '松木' },
+    image: 'wood_solid',
+    category: 'wood',
+    tags: ['solid wood'],
+  },
+  {
+    id: 'black_walnut',
+    name: { default: 'Black walnut', 'zh-tw': '黑胡桃木' },
+    image: 'wood_solid',
+    category: 'wood',
+    tags: ['solid wood'],
   },
   {
     id: 'us_rowmark_colorshop_wood',
@@ -377,6 +400,14 @@ export const materialDefs: BundledMaterialDef[] = [
     tags: ['stainless steel'],
   },
   { id: 'galvanized_steel', nameKey: 'galvanized_steel', image: 'metal_steel', category: 'metal', tags: ['metal'] },
+  // BeamGo only
+  {
+    id: 'black_metal_card',
+    name: { default: 'Black metal card', 'zh-tw': '黑色金屬名片' },
+    image: 'metal_general',
+    category: 'metal',
+    tags: ['metal'],
+  },
   {
     id: 'us_cermark_lmm6000_stainless_steel',
     name: { default: 'Cermark LMM6000- Stainless Steel', 'zh-tw': 'Cermark LMM6000 不鏽鋼打標' },
@@ -501,6 +532,14 @@ export const materialDefs: BundledMaterialDef[] = [
     tags: ['paper'],
     variants: [{ id: 'grey_cardboard-1.5mm', thicknessMm: 1.5, thicknessInch: 0.059 }],
   },
+  // BeamGo only
+  {
+    id: 'photo_paper',
+    name: { default: 'Photo paper', 'zh-tw': '相紙' },
+    image: 'paper_cardstock',
+    category: 'paper',
+    tags: ['paper'],
+  },
   { id: 'glass', nameKey: 'glass', image: 'glass', category: 'other', tags: ['glass'] },
   { id: 'k9_crystal', nameKey: 'k9_crystal', image: 'glass_k9_crystal', category: 'other', tags: ['crystal'] },
   { id: 'slate', nameKey: 'slate', image: 'stone_slate', category: 'other', tags: ['stone'] },
@@ -575,7 +614,38 @@ export const materialDefs: BundledMaterialDef[] = [
  * Every bundled preset key mapped exactly once, plus the sourceKey copies (enforced by
  * unit test). Order within a material follows insertion order here.
  */
+/**
+ * BeamGo's presets come as their own table (beamgo-presets.json): per wattage, a line and a fill
+ * preset for each material it names, and one 3 mm cut. The table has no material ids, so its
+ * English names are matched to materials here; its engraving presets carry no thickness.
+ */
+const beamGoMaterialIds: Record<string, string> = {
+  '300 g kraft card': 'cardstock',
+  'Bamboo board': 'bamboo',
+  'Basswood plywood': 'wood',
+  'Beech board': 'beech',
+  'Black metal card': 'black_metal_card',
+  'Black opaque acrylic': 'black_acrylic',
+  'Black walnut': 'black_walnut',
+  'Cork coaster': 'cork',
+  MDF: 'mdf',
+  'Photo paper': 'photo_paper',
+  Pine: 'pine',
+  'SUS304 stainless steel': 'stainless_steel_304',
+};
+
+const beamGoMappings = Object.fromEntries(
+  Object.entries(beamGoPresetNames).map(([key, { mode, nameEn }]): [string, PresetMapping] => [
+    key,
+    mode === 'cut'
+      ? { materialId: 'wood', variantId: 'wood-3mm', nameKey: 'cutting' }
+      : // 'line' / 'fill': named by BeamGo's own mode labels (lang.beamgo), see getPresetDisplayName
+        { materialId: beamGoMaterialIds[nameEn], nameKey: mode },
+  ]),
+);
+
 export const presetMappings: Record<string, PresetMapping> = {
+  ...beamGoMappings,
   wood_3mm_cutting: { materialId: 'wood', variantId: 'wood-3mm', nameKey: 'cutting' },
   wood_5mm_cutting: { materialId: 'wood', variantId: 'wood-5mm', nameKey: 'cutting' },
   wood_7mm_cutting: { materialId: 'wood', variantId: 'wood-7mm', nameKey: 'cutting' },
