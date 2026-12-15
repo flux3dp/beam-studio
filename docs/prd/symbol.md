@@ -729,7 +729,7 @@ V2（已實作，2026-12-14，`symbol-p5`）：
 - 跨分頁貼上比照插入（S2、6.2 節）。
 - 內雕文件停用 Symbol（5.12 節）。
 
-目前的本機分支對應：`symbol-p1`＝PR 1、`symbol-p2`＝PR 2、`symbol-p3`＝PR 3、`symbol-p4`＝PR 4、`symbol-p5`＝PR 5 加 V2 與後續修正（皆從 `feat/symbol` 的 PRD commit 疊上）。
+實際出貨方式（2026-12-15）：上面的 PR 1–5 與 V2 合成單一 PR #1092（分支 `feat/symbol`，squash merge），閱讀順序寫在 PR 描述。開發期的本機分支 `symbol-p1`…`symbol-p5` 只是備份，不另開 PR。
 
 每個 PR 都要更新本 PRD 的狀態列。
 
