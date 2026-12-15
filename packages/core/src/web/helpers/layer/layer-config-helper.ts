@@ -545,15 +545,6 @@ export const writeDataLayer = <T extends ConfigKey>(
     shouldApplyModuleBaseConfig = true,
   }: { applyPrinting?: boolean; batchCmd?: IBatchCommand; shouldApplyModuleBaseConfig?: boolean } = {},
 ): void => {
-  console.warn('writeDataLayer called with:', {
-    applyPrinting,
-    batchCmd,
-    key,
-    layer,
-    shouldApplyModuleBaseConfig,
-    value,
-  });
-
   if (!layer) {
     return;
   }
