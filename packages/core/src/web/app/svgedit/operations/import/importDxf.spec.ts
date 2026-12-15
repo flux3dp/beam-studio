@@ -566,6 +566,21 @@ describe('test importDxf', () => {
       expect(mockAddCommandToHistory).not.toHaveBeenCalled();
     });
 
+    it('keeps custom DXF type names literal in the unit dialog and both HTML alert paths', async () => {
+      const names = '0\nA&B\n0\nC&D\n67\n1\n';
+
+      expect(await importDxf(drawing(names))).toBe('failed');
+      expect(mockPopUpError.mock.calls[0][0].message).toContain('A&amp;B × 1');
+      expect(mockPopUpError.mock.calls[0][0].message).toContain('C&amp;D × 1');
+
+      mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
+      expect(await importDxf(drawing(anchor + names))).toBe('imported');
+      expect(mockShowDxfDpiSelector.mock.calls[0][0].excluded).toBe('C&D × 1');
+      expect(mockPopUp).toHaveBeenCalledWith(
+        expect.objectContaining({ message: expect.stringContaining('A&amp;B × 1') }),
+      );
+    });
+
     it('reports unsupported geometry while importing the other entities', async () => {
       mockShowDxfDpiSelector.mockResolvedValue({ factor: 1, omitCenterlines: false });
 

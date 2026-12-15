@@ -12,6 +12,7 @@ import selectionManager from '@core/app/svgedit/selection';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import alertConfig from '@core/helpers/api/alert-config';
+import { escapeHtml } from '@core/helpers/device-error-handler';
 import i18n from '@core/helpers/i18n';
 import { removeDefaultLayerIfEmpty } from '@core/helpers/layer/deleteLayer';
 import { createLayer } from '@core/helpers/layer/layer-helper';
@@ -81,8 +82,9 @@ const importDxf = async (
     return 'failed';
   };
   const noArtwork = ({ excludedCounts, skippedCounts }: Pick<DxfOutput, 'excludedCounts' | 'skippedCounts'>) => {
-    const excluded = describeCounts(excludedCounts);
-    const skipped = describeCounts(skippedCounts);
+    // Unknown entity names come from the file. Only the alerts render HTML.
+    const excluded = escapeHtml(describeCounts(excludedCounts));
+    const skipped = escapeHtml(describeCounts(skippedCounts));
 
     return fail(
       [t.import_dxf.empty, skipped && t.import_dxf.skipped, skipped, excluded && t.import_dxf.excluded, excluded]
@@ -196,7 +198,7 @@ const importDxf = async (
   }
 
   const { bbox, outputLayers, skippedCounts } = converted;
-  const skipped = describeCounts(skippedCounts);
+  const skipped = escapeHtml(describeCounts(skippedCounts));
   const layerNames = Object.keys(outputLayers);
 
   if (!layerNames.length) return noArtwork(converted);
