@@ -1,24 +1,26 @@
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
+import layerManager from '@core/app/svgedit/layer/layerManager';
 import { getConfigKeys, getData } from '@core/helpers/layer/layer-config-helper';
 import type { ConfigKey } from '@core/interfaces/ILayerConfig';
 import type { PresetValues } from '@core/interfaces/IMaterial';
 
 /**
- * Live parameters for the current module. For a parameter the selected layers disagree on,
- * the config store holds the current layer's value.
+ * Live parameters for the current module. A parameter the selected layers disagree on is read
+ * from the current layer: the config store merges some of them (height takes the largest).
  */
 export const captureLayerValues = (module: LayerModuleType): PresetValues => {
   const state = useConfigPanelStore.getState().getState();
-  const values: PresetValues = { dpi: state.dpi.value };
+  const layer = layerManager.getCurrentLayerElement();
+  const values: Record<string, unknown> = {};
 
-  for (const key of getConfigKeys(module)) {
-    const value = state[key]?.value;
+  for (const key of ['dpi', ...getConfigKeys(module)] as ConfigKey[]) {
+    const value = state[key]?.hasMultiValue ? getData(layer, key, true) : state[key]?.value;
 
-    if (value !== undefined) (values as Record<string, unknown>)[key] = value;
+    if (value !== undefined) values[key] = value;
   }
 
-  return values;
+  return values as PresetValues;
 };
 
 /** Whether a layer carries exactly these values */
