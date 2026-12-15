@@ -122,10 +122,10 @@ BeamGo 的機器子功能表包含：
 - 預覽功率是 1–100 的整數百分比，預設 15（與 FLUX Go 相同）。Beam Studio 在每次啟動預覽時用 `startFraming` 的 `framingPower` 欄位把目前的設定值傳給 Swiftray（第 6.1 節）。從 Monitor 啟動與從外框預覽視窗啟動都要帶這個值。
 - 預覽進行中調整功率時，先停止預覽、等機器回到閒置，再用新值重新啟動。
 - 外框預覽被安全門或傾斜中止後，錯誤視窗的「重試」只清除錯誤，機器維持閒置，不啟動任何工作；要再預覽由使用者重按外框。
-- 被中止的是不是上傳的那份工作，由 Swiftray 在狀態的 `rerunnable` 回報（第 6.1 節），不靠儀表板自己記，所以重開的儀表板或另一個分頁按「重試」結果相同：上傳的工作重跑；外框、或從機器端啟動的工作只清除錯誤。按下重試時以當下最新的狀態為準，不用錯誤視窗跳出時的那一份。
+- 被中止的是不是上傳的那份工作，由 Swiftray 在狀態的 `rerunnable` 回報（第 6.1 節），不靠儀表板自己記，所以重開的儀表板或另一個分頁按「重試」結果相同：上傳的工作重跑；外框、或從機器端啟動的工作只清除錯誤。按下重試時向機器重新查詢狀態，不用錯誤視窗跳出時的那一份，也不等下一次輪詢。
 - 暫停中按「繼續」被機器拒絕（門未關、仍傾斜）時維持暫停，不算一次工作開始。
 - 路徑預覽以 G-code 解析，與 Promark 同一條路徑；不提供「從這裡開始」。
-- 已知限制，與 Promark 相同：Swiftray 每台裝置只保留最後一次上傳的工作，不分分頁。完成後的「重跑」不重新上傳，另一個分頁在這之間對同一台機器送過件的話，重跑的是那一份（Open decision 10）。
+- Swiftray 每台裝置只保留最後一次上傳的工作，不分分頁。BeamGo 的每次上傳有一個編號（`jobId`，第 6.1 節），開始與重跑都帶著自己那次上傳的編號；另一個分頁在這之間對同一台機器送過件的話，Swiftray 會拒絕，不會執行別人的工作：重跑時儀表板自動重新上傳自己那份再開始；手上沒有那份工作的儀表板則提示重新送出。Promark 沒有編號，維持原狀（Open decision 10）。
 
 驗收條件：
 
@@ -243,8 +243,8 @@ Retain `promarkModels` for Promark-specific features and introduce a separate ga
 |---|---|---|
 | `/devices` `list` | → `devices[]` | 多了 BeamGo 項目（第 5.3 節） |
 | `connect` | → `success` | 開埠並完成初始讀取才回成功 |
-| `upload` | `{data: gcode, checkDoor?}` | `checkDoor` 被忽略，BeamGo 的安全門偵測是機器內的設定 |
-| `start` | `{taskTime}` | `taskTime` 只用來顯示預估時間 |
+| `upload` | `{data: gcode, checkDoor?}` → BeamGo 另回 `jobId` | `checkDoor` 被忽略，BeamGo 的安全門偵測是機器內的設定。`jobId` 是這次上傳的編號，每次上傳遞增 |
+| `start` | `{taskTime, jobId?}` | `taskTime` 只用來顯示預估時間。帶了 `jobId` 而它不是最後一次上傳的編號時回 `{success:false, error:"STALE_JOB"}`，不啟動；不帶則不檢查 |
 | `pause`、`resume`、`stop`、`quit` | — | — |
 | `getStatus` | → `{st_id, prog, error, disconnection, rerunnable?}` | `prog` 是真實進度；`rerunnable` 表示上一次啟動的就是上傳的那份工作，外框或從機器端啟動的工作為 false，停止或中止後仍保留，到下一次啟動才更新。Promark 不帶這個欄位，視為可重跑 |
 | `startFraming` | `{taskCode? \| points, width, framingPower?}` | 多一個 `framingPower`（見下方）；不支援 `rotaryInfo` |
@@ -315,11 +315,13 @@ USB is 921600 8N1, DTR/RTS false. One pending command per device; upload in bloc
 7. Preview upper limit 100% follows the revised handoff provisionally; product may lower it consistently in frontend/backend.
 8. Filling/image geometry, dimensions/direction, disconnect behavior and safety-switch effects remain hardware acceptance items.
 9. Initial image encoding follows the handoff's line-scan recommendation; dot/bitset modes are deferred. Source DPI is retained and mapped to the closest existing Beam Studio resolution option.
-10. ~~Job ownership across tabs~~ — 2026-12-15: not handled here. Swiftray keeps one uploaded job per device whatever connection sent it, as it does for Promark; binding a start to its upload would change the protocol and both paths.
+10. ~~Job ownership across tabs~~ — 2026-12-15: first deferred, then done for BeamGo the same day: an upload is numbered and a start names its upload (`jobId`, `STALE_JOB`). Promark is left as it is: its upload and start live in Swiftray's shared BSL server path, which the BeamGo test build cannot exercise.
 
 ## Risks & follow-ups
 
 Pause is host-maintained because firmware reports state 1 for both running and paused. Completion must use the 49 45 result, not infer success merely from idle. Calibration transactions must preserve the full device-read byte array (28 bytes on tested firmware), unknown trailing bytes and unedited fields. Never retry upload/start commands after an ambiguous timeout. Never infer that unsupported optional reads and lost mandatory responses are interchangeable.
+
+A rerun refused with `STALE_JOB` uploads the dashboard's own task again. A task with variable text would then be baked with the next value, not the one first sent. That cannot happen today: variable text is Promark-only (`helpers/variableText.tsx::isVariableTextSupported`) and only BeamGo numbers its uploads. Whoever opens variable text to BeamGo, or gives Promark a `jobId`, should ask the user instead of re-uploading such a task.
 
 ## Test plan
 
@@ -355,4 +357,4 @@ Fixed after the review of `e43d4c8c3`: Retry now reads what was aborted from Swi
 
 ## Review round 4 (2026-12-15)
 
-Fixed after the review of `848208131`: Retry reads the newest status, not the one its popup was opened with, and a job started on the machine is not replaced by the last uploaded one (the status field became `rerunnable`). A status that has not reached the dashboard yet when Retry is pressed is not covered.
+Fixed after the review of `848208131`: Retry reads the newest status, not the one its popup was opened with, and a job started on the machine is not replaced by the last uploaded one (the status field became `rerunnable`). Retry asks the machine for its status instead of waiting for the next poll, and a start names the upload it means, so another tab's job is refused instead of run.

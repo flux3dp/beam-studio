@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Reprendre',
     savingPreview: 'Génération de miniatures',
     second: 's',
+    STALE_JOB: "Une autre tâche a été envoyée à ce BeamGo depuis celle-ci. Renvoyez la tâche pour l'exécuter.",
     start: 'Démarrer',
     stop: 'Arrêter',
     SUBSYSTEM_ERROR: "#402 Erreur critique : aucune réponse du sous-système. Veuillez contacter l'assistance FLUX.",

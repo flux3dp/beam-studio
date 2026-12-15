@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Jatka',
     savingPreview: 'Luodaan pikkukuvia',
     second: 's',
+    STALE_JOB: 'Tähän BeamGo-laitteeseen on lähetetty toinen työ tämän jälkeen. Lähetä työ uudelleen suorittaaksesi sen.',
     start: 'Aloita',
     stop: 'Pysäytä',
     SUBSYSTEM_ERROR: '#402 Kriittinen virhe: Alijärjestelmä ei vastaa. Ota yhteys tukeen.',

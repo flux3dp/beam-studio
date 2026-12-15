@@ -552,8 +552,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         if (report.st_id === ABORTED) {
           await DeviceMaster.quit();
 
-          // the popup can outlive its report: another run may have been aborted since, with the same error
-          if (this.state.report.rerunnable === false) return;
+          // asked now: the popup can outlive its report, and the poll may not have seen the last run yet
+          if (this.props.device.model === 'fbg1' && (await DeviceMaster.getReport()).rerunnable === false) return;
 
           this.onPlay();
         } else if (pauseStates.includes(report.st_id)) {
@@ -1072,6 +1072,11 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         await this.applyTaskLens();
         await DeviceMaster.restart(this.getTaskLens());
       } catch (error) {
+        // another tab's job is on the machine now: send this panel's own again
+        if ((error as { error?: string[] }).error?.[0] === 'STALE_JOB' && this.state.previewTask) {
+          return this.onPlay(true);
+        }
+
         // never rerun on whatever lens happens to be on the machine
         console.error('Failed to rerun the task with its lens', error);
         Alert.popUp({

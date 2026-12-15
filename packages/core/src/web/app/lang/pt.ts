@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Retomar',
     savingPreview: 'Gerando miniaturas',
     second: 's',
+    STALE_JOB: 'Foi enviado outro trabalho para este BeamGo depois deste. Envie novamente o trabalho para o executar.',
     start: 'Iniciar',
     stop: 'Parar',
     SUBSYSTEM_ERROR: 'Erro Crítico: Falha de resposta do subsistema. Entre em contato com o suporte.',

@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: '재개',
     savingPreview: '섬네일 생성 중',
     second: '초',
+    STALE_JOB: '이 작업 이후에 다른 작업이 이 BeamGo로 전송되었습니다. 실행하려면 작업을 다시 전송하세요.',
     start: '시작',
     stop: '정지',
     SUBSYSTEM_ERROR: '#402 치명적인 오류: 하위 시스템 응답 없음. FLUX 지원팀에 문의하세요.',

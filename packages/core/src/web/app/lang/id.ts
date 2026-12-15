@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Lanjutkan',
     savingPreview: 'Membuat gambar mini',
     second: 'd',
+    STALE_JOB: 'Pekerjaan lain telah dikirim ke BeamGo ini setelah pekerjaan ini. Kirim ulang pekerjaan untuk menjalankannya.',
     start: 'Mulai',
     stop: 'Berhenti',
     SUBSYSTEM_ERROR: '#402 Kesalahan Kritis: Subsistem tidak merespons. Harap hubungi Dukungan FLUX.',

@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Hervatten',
     savingPreview: 'Miniatuurweergaven genereren',
     second: 's',
+    STALE_JOB: 'Na deze taak is er een andere taak naar deze BeamGo gestuurd. Verstuur de taak opnieuw om deze uit te voeren.',
     start: 'Start',
     stop: 'Stoppen',
     SUBSYSTEM_ERROR: '#402 Kritieke fout: subsysteem reageert niet. Neem contact op met FLUX-ondersteuning.',

@@ -46,6 +46,19 @@ describe('Swiftray device routes', () => {
     expect(beamgo).toBeInstanceOf(SwiftrayClient);
   });
 
+  test('a BeamGo start names the upload this client sent', async () => {
+    const action = jest.spyOn(swiftrayClient, 'action').mockResolvedValue({ jobId: 7, success: true });
+    const tab = swiftrayClient.forDevice('beamgo/A');
+
+    await tab.upload({ text: async () => 'G1X100' } as Blob);
+    await tab.startTask();
+    await swiftrayClient.forDevice('beamgo/A').startTask();
+
+    expect(action.mock.calls[1][2]).toMatchObject({ jobId: 7 });
+    // a client that uploaded nothing names none, and Swiftray lets it rerun what is there
+    expect((action.mock.calls[2][2] as { jobId?: number }).jobId).toBeUndefined();
+  });
+
   test('surfaces BeamGo start refusals while keeping Promark responses compatible', async () => {
     jest.spyOn(swiftrayClient, 'action').mockResolvedValue({ error: 'HARDWARE_ERROR,DOOR_OPENED', success: false });
     await expect(swiftrayClient.forDevice('beamgo/A').startTask()).rejects.toMatchObject({

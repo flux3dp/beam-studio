@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: '繼續',
     savingPreview: '正在产生预览图',
     second: '秒',
+    STALE_JOB: '这台 BeamGo 之后又收到了其他任务。请重新发送此任务后再执行。',
     start: '开始',
     stop: '停止',
     SUBSYSTEM_ERROR: '#402 子系统没有回应。请联系 FLUX 客服。',

@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Tiếp tục',
     savingPreview: 'Đang tạo ảnh xem trước',
     second: 'giây',
+    STALE_JOB: 'Một tác vụ khác đã được gửi đến BeamGo này sau tác vụ này. Hãy gửi lại tác vụ để chạy.',
     start: 'Bắt đầu',
     stop: 'Dừng',
     SUBSYSTEM_ERROR: '#402 Lỗi nghiêm trọng: Hệ thống con không phản hồi. Vui lòng liên hệ hỗ trợ FLUX.',

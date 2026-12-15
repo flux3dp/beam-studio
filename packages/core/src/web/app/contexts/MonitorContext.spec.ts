@@ -19,7 +19,12 @@ jest.mock('@core/helpers/api/swiftray-client', () => ({}));
 jest.mock('@core/helpers/device/doZSpeedLimitTest', () => ({}));
 jest.mock('@core/helpers/device/promark/apply-lens-profile', () => ({}));
 jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({}));
-jest.mock('@core/helpers/device-master', () => ({ quit: jest.fn(), restart: jest.fn(), resume: jest.fn() }));
+jest.mock('@core/helpers/device-master', () => ({
+  getReport: jest.fn(),
+  quit: jest.fn(),
+  restart: jest.fn(),
+  resume: jest.fn(),
+}));
 jest.mock('@core/helpers/error-report/consent', () => ({}));
 jest.mock('@core/helpers/output-error', () => ({}));
 jest.mock('@core/helpers/variableText', () => ({}));
@@ -40,8 +45,8 @@ const retryAfterAbort = async (rerunnable: boolean | undefined, later?: Partial<
   monitor.applyTaskLens = jest.fn();
   await monitor.processReport(report);
 
-  // the same error again, so the popup stays, but for another run
-  if (later) monitor.state = { ...monitor.state, report: { ...report, ...later } };
+  // the same error again, so the popup stays, but for another run this panel has not polled yet
+  jest.mocked(DeviceMaster.getReport).mockResolvedValue({ ...report, ...later });
 
   await jest.mocked(Alert.popUp).mock.calls[0][0].onRetry!();
   await new Promise(process.nextTick);
@@ -66,6 +71,24 @@ describe('retry after an aborted run', () => {
     expect(DeviceMaster.quit).toHaveBeenCalledTimes(1);
     expect(DeviceMaster.restart).toHaveBeenCalledTimes(1);
   });
+});
+
+test('rerun after another tab sent its job: this panel uploads its own again', async () => {
+  const monitor = new MonitorContextProvider({
+    device: { model: 'fbg1' },
+    mode: Mode.WORKING,
+    onClose: jest.fn(),
+  } as Props);
+  const rerun = monitor.onPlay;
+  const onPlay = jest.spyOn(monitor, 'onPlay');
+
+  monitor.state = { ...monitor.state, previewTask: {} as never, report: { prog: 1, st_id: 64 } as IReport };
+  monitor.applyTaskLens = jest.fn();
+  jest.mocked(DeviceMaster.restart).mockRejectedValueOnce({ error: ['STALE_JOB'] });
+  onPlay.mockResolvedValueOnce(12);
+
+  expect(await rerun()).toBe(12);
+  expect(onPlay).toHaveBeenLastCalledWith(true);
 });
 
 describe('resume a paused BeamGo job', () => {

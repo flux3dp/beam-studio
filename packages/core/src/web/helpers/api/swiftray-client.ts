@@ -113,6 +113,9 @@ class SwiftrayClient extends EventEmitter {
 
   private port = '';
 
+  /** BeamGo: the upload this client sent last, so a start cannot run another tab's */
+  private jobId?: number;
+
   private instanceId = '';
 
   private status: TStatus = 'init';
@@ -631,7 +634,7 @@ class SwiftrayClient extends EventEmitter {
     taskTime?: number,
     lens?: { correction: Record<string, number | string>; scanahead: Record<string, number> },
   ): Promise<{ error?: ErrorObject | string; success: boolean }> {
-    return this.deviceCommand('start', { lens, taskTime });
+    return this.deviceCommand('start', { jobId: this.jobId, lens, taskTime });
   }
 
   public async pauseTask(): Promise<{ error?: ErrorObject; success: boolean }> {
@@ -749,12 +752,15 @@ class SwiftrayClient extends EventEmitter {
     const checkDoor = useDocumentStore.getState()['promark-safety-door'];
 
     if (this.port.startsWith('beamgo/')) {
-      const result = await this.action<{ error?: string; success: boolean }>(`/devices/${this.port}`, 'upload', {
-        data: await data.text(),
-        path,
-      });
+      const result = await this.action<{ error?: string; jobId?: number; success: boolean }>(
+        `/devices/${this.port}`,
+        'upload',
+        { data: await data.text(), path },
+      );
 
       if (!result.success) throw new Error(result.error ?? 'UPLOAD_FAILED');
+
+      this.jobId = result.jobId;
 
       return;
     }

@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: '再開',
     savingPreview: 'サムネイルの生成中',
     second: 's',
+    STALE_JOB: 'この BeamGo には、このジョブの後に別のジョブが送信されています。実行するにはジョブを送信し直してください。',
     start: '開始',
     stop: '停止',
     SUBSYSTEM_ERROR: '#402 重大なエラー：サブシステムが応答しません。 FLUXサポートにお問い合わせください。',

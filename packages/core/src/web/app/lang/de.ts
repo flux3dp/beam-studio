@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Weitermachen',
     savingPreview: 'Beispiele generieren',
     second: 's',
+    STALE_JOB: 'Seit diesem Auftrag wurde ein anderer Auftrag an diesen BeamGo gesendet. Senden Sie den Auftrag erneut, um ihn auszuführen.',
     start: 'Start',
     stop: 'Halt',
     SUBSYSTEM_ERROR: '#402 Kritischer Fehler: Subsystem keine Antwort. Bitte wenden Sie sich an den FLUX Support.',

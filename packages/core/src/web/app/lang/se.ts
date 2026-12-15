@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Återuppta',
     savingPreview: 'Genererar miniatyrbilder',
     second: 's',
+    STALE_JOB: 'Ett annat jobb har skickats till denna BeamGo efter detta. Skicka jobbet igen för att köra det.',
     start: 'Starta',
     stop: 'Stoppa',
     SUBSYSTEM_ERROR: '#402 Kritiskt fel: Delsystem svarar inte. Kontakta FLUX-supporten.',

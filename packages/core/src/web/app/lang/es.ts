@@ -2583,6 +2583,7 @@ const lang: ILang = {
     resume: 'Reanudar',
     savingPreview: 'Generando miniaturas',
     second: 's',
+    STALE_JOB: 'Se ha enviado otro trabajo a este BeamGo después de este. Vuelva a enviar el trabajo para ejecutarlo.',
     start: 'Comenzar',
     stop: 'Detener',
     SUBSYSTEM_ERROR: '#402 Error crítico: El subsistema no responde. Contacte con el servicio de asistencia de FLUX.',

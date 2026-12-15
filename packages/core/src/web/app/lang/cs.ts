@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Obnovit',
     savingPreview: 'Generuji miniatury',
     second: 's',
+    STALE_JOB: 'Po této úloze byla do tohoto BeamGo odeslána jiná úloha. Chcete-li ji spustit, odešlete úlohu znovu.',
     start: 'Začít',
     stop: 'Zastavit',
     SUBSYSTEM_ERROR: '#402 Kritická chyba: Subsystém neodpovídá. Kontaktujte prosím FLUX podporu.',

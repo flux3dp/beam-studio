@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Genoptag',
     savingPreview: 'Genererer miniaturebilleder',
     second: 's',
+    STALE_JOB: 'Der er sendt et andet job til denne BeamGo efter dette. Send jobbet igen for at køre det.',
     start: 'Start',
     stop: 'Stop',
     SUBSYSTEM_ERROR: '#402 Kritisk fejl: Intet svar fra delsystem. Kontakt venligst FLUX-support',

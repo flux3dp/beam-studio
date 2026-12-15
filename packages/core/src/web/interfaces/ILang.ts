@@ -2469,6 +2469,7 @@ export interface ILang {
     resume: string;
     savingPreview: string;
     second: string;
+    STALE_JOB: string;
     start: string;
     stop: string;
     SUBSYSTEM_ERROR: string;

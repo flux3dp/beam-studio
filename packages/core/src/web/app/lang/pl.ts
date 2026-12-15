@@ -2584,6 +2584,7 @@ const lang: ILang = {
     resume: 'Wznawiać',
     savingPreview: 'Generowanie miniatur',
     second: 's',
+    STALE_JOB: 'Po tym zadaniu do tego BeamGo wysłano inne zadanie. Wyślij zadanie ponownie, aby je uruchomić.',
     start: 'Rozpocznij',
     stop: 'Zatrzymaj',
     SUBSYSTEM_ERROR: '#402 Błąd krytyczny: Brak odpowiedzi podsystemu. Skontaktuj się z pomocą techniczną FLUX.',
