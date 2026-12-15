@@ -561,7 +561,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
           this.onPlay();
         } else if (pauseStates.includes(report.st_id)) {
-          DeviceMaster.resume();
+          await this.resume();
         }
       };
 
@@ -1085,15 +1085,33 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
         return null;
       }
-    } else {
-      // PAUSED
-      DeviceMaster.resume();
+    } else if (!(await this.resume())) {
+      // PAUSED, and still is
+      return null;
     }
 
     eventEmitter.emit('PLAY');
     deviceEventEmitter.emit(DeviceOperationEvents.JobStarted, device);
 
     return totalTaskTime;
+  };
+
+  /** BeamGo refuses to resume while the door or tilt error is still reported */
+  private resume = async (): Promise<boolean> => {
+    try {
+      await DeviceMaster.resume();
+
+      return true;
+    } catch (error) {
+      console.error('Failed to resume', error);
+
+      // a hardware error comes back with the next report, in its own popup
+      if ((error as { error?: string[] })?.error?.[0] !== 'HARDWARE_ERROR') {
+        Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
+      }
+
+      return false;
+    }
   };
 
   onPause = (): void => {

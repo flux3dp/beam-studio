@@ -1,6 +1,8 @@
 import Alert from '@core/app/actions/alert-caller';
+import { DeviceOperationEvents } from '@core/app/constants/deviceEvents';
 import { Mode } from '@core/app/constants/monitor-constants';
 import DeviceMaster from '@core/helpers/device-master';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import type { IReport } from '@core/interfaces/IDevice';
 
 import { MonitorContextProvider } from './MonitorContext';
@@ -17,7 +19,7 @@ jest.mock('@core/helpers/api/swiftray-client', () => ({}));
 jest.mock('@core/helpers/device/doZSpeedLimitTest', () => ({}));
 jest.mock('@core/helpers/device/promark/apply-lens-profile', () => ({}));
 jest.mock('@core/helpers/device/promark/promark-button-handler', () => ({}));
-jest.mock('@core/helpers/device-master', () => ({ quit: jest.fn(), restart: jest.fn() }));
+jest.mock('@core/helpers/device-master', () => ({ quit: jest.fn(), restart: jest.fn(), resume: jest.fn() }));
 jest.mock('@core/helpers/error-report/consent', () => ({}));
 jest.mock('@core/helpers/output-error', () => ({}));
 jest.mock('@core/helpers/variableText', () => ({}));
@@ -57,5 +59,37 @@ describe('retry after an aborted run', () => {
 
     expect(DeviceMaster.quit).toHaveBeenCalledTimes(1);
     expect(DeviceMaster.restart).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('resume a paused BeamGo job', () => {
+  const onJobStarted = jest.fn();
+  const play = () => {
+    const monitor = new MonitorContextProvider({
+      device: { model: 'fbg1' },
+      mode: Mode.WORKING,
+      onClose: jest.fn(),
+    } as Props);
+
+    monitor.state = { ...monitor.state, report: { prog: 0.25, st_id: 48 } as IReport };
+
+    return monitor.onPlay();
+  };
+
+  beforeAll(() => eventEmitterFactory.createEventEmitter('device').on(DeviceOperationEvents.JobStarted, onJobStarted));
+  beforeEach(() => jest.clearAllMocks());
+
+  test('refused: nothing started', async () => {
+    jest.mocked(DeviceMaster.resume).mockRejectedValueOnce({ error: ['HARDWARE_ERROR', 'DOOR_OPENED'] });
+
+    expect(await play()).toBeNull();
+    expect(onJobStarted).not.toHaveBeenCalled();
+    expect(Alert.popUp).not.toHaveBeenCalled();
+  });
+
+  test('accepted: the job counts as started', async () => {
+    await play();
+
+    expect(onJobStarted).toHaveBeenCalledTimes(1);
   });
 });
