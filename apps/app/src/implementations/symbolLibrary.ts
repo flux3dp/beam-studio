@@ -45,7 +45,13 @@ communicator.on(TabEvents.SymbolLibraryChanged, () => listeners.forEach((listene
 const readAttr = (content: string, name: string): string => {
   const match = content.match(new RegExp(`<symbol[^>]*\\s${name}="([^"]*)"`));
 
-  return match ? match[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') : '';
+  return match
+    ? match[1]
+        .replace(/&quot;/g, '"')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&amp;/g, '&')
+    : '';
 };
 
 const readThumbnail = (content: string): string => content.match(/<thumbnail>([^<]*)<\/thumbnail>/)?.[1].trim() ?? '';

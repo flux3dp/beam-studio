@@ -40,9 +40,9 @@ export type FileData =
   | { filePath: string; type: 'open' }
   | { filePath: string; type: 'recent' }
   // Add a new type for opening files from a path
-  | { key: ExampleFileKey; type: 'example' }
+  | { id: string; type: 'symbol-library' }
   // a library symbol to edit in the new tab (docs/prd/symbol.md S10)
-  | { id: string; type: 'symbol-library' };
+  | { key: ExampleFileKey; type: 'example' };
 
 const id = 'import-file-in-another-tab';
 

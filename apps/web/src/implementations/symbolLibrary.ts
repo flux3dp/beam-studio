@@ -30,7 +30,7 @@ const openDb = (): Promise<IDBDatabase> => {
   return dbPromise;
 };
 
-const run = async <T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
+const run = async <T>(mode: IDBTransaction['mode'], action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
   const db = await openDb();
 
   return new Promise((resolve, reject) => {
