@@ -4186,22 +4186,27 @@ export interface ILang {
     title: string;
     values: Record<'mixed' | EngraveDpiOption, string>;
   };
-  rotary_object?: {
+  rotary_object: {
     auto: string;
     auto_spin: string;
     auto_warp: string;
     center_art: string;
     cone: string;
+    cone_hint: string;
+    cone_invalid: string;
     cylinder: string;
     display_view: string;
     drag: string;
     invalid: string;
     left: string;
     length: string;
+    level: string;
     machining_view: string;
     offset: string;
+    offset_hint: string;
     outside: string;
     overlap: string;
+    preview_only: string;
     right: string;
     ring: string;
     ring_blocked: string;
@@ -4211,6 +4216,20 @@ export interface ILang {
     ring_face_outer: string;
     ring_focus: string;
     ring_full_min: string;
+    ring_help: {
+      entry: string;
+      focus: string;
+      inner: string;
+      minimum: string;
+      outer: string;
+      perimeter: string;
+      size: string;
+      surface: string;
+      thickness: string;
+      tilt: string;
+      warp: string;
+      width: string;
+    };
     ring_inner: string;
     ring_inner_note: string;
     ring_inner_perimeter: string;
@@ -4233,8 +4252,10 @@ export interface ILang {
     };
     ring_thickness: string;
     ring_tilt: string;
+    ring_warp: string;
     ring_width: string;
     roller_hint: string;
+    rotation: string;
     saved: string;
     scores: string;
     shape: string;
