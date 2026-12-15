@@ -1,7 +1,7 @@
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getLayerElementByName: jest.fn() }));
 jest.mock('@core/app/svgedit/workarea', () => ({ model: 'fbm1' }));
 
-import { getReferencedIds, parseSymbolFile, renameSymbolFile, replaceReferences } from './symbolFile';
+import { getReferencedIds, parseSymbolFile, renameSymbolFile, replaceIdsInCss, replaceReferences } from './symbolFile';
 
 const file = `<?xml version="1.0" encoding="utf-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" data-symbol-file-version="1" data-workarea="ado1">
@@ -71,6 +71,8 @@ describe('test symbolFile', () => {
     expect(parsed.thumbnail).toBe('data:image/png;base64,AAA');
     expect(parsed.layers).toHaveLength(1);
     expect(parsed.layers[0].getAttribute('data-color')).toBe('#ff0000');
+    expect(parsed.layers[0].querySelector('title')!.textContent).toBe('Cut');
+    expect(parsed.def.getAttribute('data-symbol-version')).toBe('1');
     expect(parsed.extraDefs.map((elem) => elem.id)).toEqual(['clip']);
   });
 
@@ -100,6 +102,91 @@ describe('test symbolFile', () => {
     expect(parsed.def.querySelector('[data-symbol-layer="Cut"] > rect')!.getAttribute('width')).toBe('10');
     expect(parsed.layers[0].getAttribute('data-speed')).toBe('20');
     expect(parsed.extraDefs.map((elem) => elem.id)).toEqual(['clip']);
+  });
+
+  test('parseSymbolFile sanitizes a definition wherever the file hides it', () => {
+    const symbol =
+      '<symbol data-symbol-def="d" data-symbol-name="N"><g data-symbol-layer="L"><script>alert(1)</script><rect onclick="alert(2)" /></g></symbol>';
+    const head =
+      '<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="http://www.w3.org/2000/svg" data-symbol-file-version="1">';
+    const hasHostile = (elem: Element) =>
+      !!elem.querySelector('script, iframe, foreignObject') ||
+      [elem, ...Array.from(elem.querySelectorAll('*'))].some((node) =>
+        node.getAttributeNames().some((name) => name.startsWith('on')),
+      );
+
+    // defs inside a group that is no layer: found nowhere but at the top, and clean if it were
+    const nested = new DOMParser().parseFromString(`${head}<g><defs>${symbol}</defs></g></svg>`, 'image/svg+xml');
+
+    expect(
+      parseSymbolFile(`${head}<g><defs>${symbol}<foreignObject><iframe /></foreignObject></defs></g></svg>`),
+    ).toBeNull();
+    expect(nested.querySelector('script')).not.toBeNull(); // the fixture is hostile
+    // a prefixed defs is not the defs of a symbol file
+    expect(parseSymbolFile(`${head}<s:defs>${symbol}</s:defs></svg>`)).toBeNull();
+
+    const parsed = parseSymbolFile(`${head}<defs>${symbol}<g><script>alert(3)</script></g></defs></svg>`)!;
+
+    expect(hasHostile(parsed.def)).toBe(false);
+    expect(parsed.extraDefs.some(hasHostile)).toBe(false);
+  });
+
+  test('parseSymbolFile keeps the original of an image and drops what points outside the file', () => {
+    const parsed = parseSymbolFile(
+      file
+        .replace(
+          '<rect width="10" height="10" />',
+          `<image id="in" xlink:href="data:image/png;base64,BBB" origImage="data:image/png;base64,CCC" />
+           <image id="out" xlink:href="https://example.com/a.png" origImage="https://example.com/b.png" />
+           <a id="link" xlink:href="javascript:alert(1)"><rect /></a>`,
+        )
+        .replace(
+          '<clipPath id="clip">',
+          `<style>@import url(https://example.com/x.css); body { display: none }</style>
+           <symbol id="svg_5"><style>@import url(https://example.com/y.css);#svg_5 .a { fill: red }</style></symbol>
+           <clipPath id="clip">`,
+        )
+        .replace('data:image/png;base64,AAA', 'https://example.com/thumb.png'),
+    )!;
+    const byId = (id: string) => parsed.def.querySelector(`[id="${id}"]`)!;
+
+    expect(byId('in').getAttribute('xlink:href')).toBe('data:image/png;base64,BBB');
+    expect(byId('in').getAttribute('origImage')).toBe('data:image/png;base64,CCC');
+    expect(byId('out').getAttributeNames()).toEqual(['id']);
+    expect(byId('link').getAttributeNames()).toEqual(['id']);
+    // only the CSS of an imported SVG symbol stays, and it loads nothing
+    expect(parsed.extraDefs.map((elem) => elem.tagName)).toEqual(['symbol', 'clipPath']);
+    expect(parsed.extraDefs[0].querySelector('style')!.textContent).toBe('#svg_5 .a { fill: red }');
+    expect(parsed.thumbnail).toBe('');
+  });
+
+  test('replaceReferences rewrites each attribute once: new ids may equal old ones or begin like them', () => {
+    const root = svg('<g filter="url(#svg_1) url(#svg_12)" clip-path="url(#svg_2)"><use xlink:href="#svg_1" /></g>');
+
+    replaceReferences(
+      root,
+      new Map([
+        ['svg_1', 'svg_2'],
+        ['svg_2', 'svg_12'],
+        ['svg_12', 'svg_1'],
+      ]),
+    );
+
+    expect(root.querySelector('g')!.getAttribute('filter')).toBe('url(#svg_2) url(#svg_1)');
+    expect(root.querySelector('g')!.getAttribute('clip-path')).toBe('url(#svg_12)');
+    expect(root.querySelector('use')!.getAttribute('xlink:href')).toBe('#svg_2');
+  });
+
+  test('replaceIdsInCss rewrites id selectors and url() references, whole ids only', () => {
+    const idMap = new Map([
+      ['def3', 'svg_4'],
+      ['svg_1', 'svg_12'],
+      ['svg_12', 'svg_3'],
+    ]);
+
+    expect(
+      replaceIdsInCss('#svg_1 .st0{fill:url(#def3);stroke:#ff0000} #svg_12>#def30{clip-path:url(#svg_12)}', idMap),
+    ).toBe('#svg_12 .st0{fill:url(#svg_4);stroke:#ff0000} #svg_3>#def30{clip-path:url(#svg_3)}');
   });
 
   test('parseSymbolFile rejects other files and versions', () => {

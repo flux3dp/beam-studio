@@ -3,6 +3,8 @@ import { sprintf } from 'sprintf-js';
 import alertCaller from '@core/app/actions/alert-caller';
 import i18n from '@core/helpers/i18n';
 
+import { escapeHtml } from '../utils/escapeHtml';
+
 import { applySymbolEdit, cancelSymbolEdit, isSymbolEditDirty } from './session';
 import { isSymbolEditing, useSymbolEditStore } from './store';
 
@@ -29,7 +31,7 @@ export const confirmLeaveSymbolEdit = async (): Promise<boolean> => {
       buttonLabels: [t.apply, t.discard, t.continue_editing],
       callbacks: [() => resolve('apply'), () => resolve('discard'), () => resolve('continue')],
       id: 'symbol-edit-leave',
-      message: sprintf(t.leave_confirm, name),
+      message: sprintf(t.leave_confirm, escapeHtml(name)),
       onClose: () => resolve('continue'),
       primaryButtonIndex: 0,
     });

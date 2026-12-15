@@ -5,7 +5,6 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
-import { updateSymbolStyle } from '@core/app/svgedit/operations/clipboard/helpers/updateSymbolStyle';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
@@ -21,9 +20,10 @@ import { getUniqueSymbolName } from '../convertToSymbol';
 import { getDefLayerGroups, getSymbolDefs, getSymbolName } from '../getters';
 import { removeGroupIds } from '../instance';
 import { redefineSymbol } from '../redefine';
+import { escapeHtml } from '../utils/escapeHtml';
 
 import type { ParsedSymbolFile } from './symbolFile';
-import { replaceReferences } from './symbolFile';
+import { replaceIdsInCss, replaceReferences } from './symbolFile';
 
 let svgCanvas: ISVGCanvas;
 
@@ -48,7 +48,7 @@ export const askNameConflict = (name: string): Promise<NameConflictChoice> => {
       buttonLabels: [t.replace, t.keep_both, i18n.lang.alert.cancel],
       callbacks: [() => resolve('replace'), () => resolve('keep'), () => resolve('cancel')],
       id: 'symbol-name-conflict',
-      message: sprintf(t.name_conflict, name),
+      message: sprintf(t.name_conflict, escapeHtml(name)),
       onClose: () => resolve('cancel'),
       primaryButtonIndex: 0,
     });
@@ -67,7 +67,7 @@ export const askLayerConflict = (layerName: string): Promise<LayerConflictChoice
       buttonLabels: [t.use_canvas_layer, t.use_symbol_layer, i18n.lang.alert.cancel],
       callbacks: [() => resolve('canvas'), () => resolve('symbol'), () => resolve('cancel')],
       id: 'symbol-layer-conflict',
-      message: sprintf(t.layer_conflict, layerName),
+      message: sprintf(t.layer_conflict, escapeHtml(layerName)),
       onClose: () => resolve('cancel'),
       primaryButtonIndex: 0,
     });
@@ -149,7 +149,7 @@ const decide = async (
  * Copies the extra defs of the file into the document under new ids, returning the id map. Every
  * id inside them is renewed too (a clipPath or gradient nested in an imported SVG symbol), so none
  * can clash with the document, and every reference follows: href, url(#…), the symbol id
- * attributes, and the CSS of an imported SVG, which is scoped by its symbol id.
+ * attributes, and the CSS of an imported SVG (its selectors and url(#…)).
  */
 export const addExtraDefs = (parsed: ParsedSymbolFile, batchCmd: IBatchCommand): Map<string, string> => {
   const idMap = new Map<string, string>();
@@ -170,14 +170,13 @@ export const addExtraDefs = (parsed: ParsedSymbolFile, batchCmd: IBatchCommand):
     idMap.set(elem.id, `${originId}${IMAGE_SYMBOL_SUFFIX}`);
   });
   withIds.forEach((elem) => {
-    const oldId = elem.id;
-
-    elem.id = idMap.get(oldId)!;
-
-    if (elem.tagName === 'symbol') updateSymbolStyle(elem as SVGSymbolElement, oldId);
+    elem.id = idMap.get(elem.id)!;
   });
   copies.forEach((copy) => {
     replaceReferences(copy, idMap);
+    [...(copy.tagName === 'style' ? [copy] : []), ...Array.from(copy.querySelectorAll('style'))].forEach((style) => {
+      style.textContent = replaceIdsInCss(style.textContent ?? '', idMap);
+    });
     findDefs().appendChild(copy);
     batchCmd.addSubCommand(new history.InsertElementCommand(copy));
   });

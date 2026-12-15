@@ -43,10 +43,10 @@ const notify = (ids: string[]): void => {
 communicator.on(TabEvents.SymbolLibraryChanged, () => listeners.forEach((listener) => listener()));
 
 const readAttr = (content: string, name: string): string => {
-  const match = content.match(new RegExp(`<symbol[^>]*\\s${name}="([^"]*)"`));
+  const match = content.match(new RegExp(`<symbol[^>]*\\s${name}=(?:"([^"]*)"|'([^']*)')`));
 
   return match
-    ? match[1]
+    ? (match[1] ?? match[2])
         .replace(/&quot;/g, '"')
         .replace(/&lt;/g, '<')
         .replace(/&gt;/g, '>')
@@ -56,51 +56,107 @@ const readAttr = (content: string, name: string): string => {
 
 const readThumbnail = (content: string): string => content.match(/<thumbnail>([^<]*)<\/thumbnail>/)?.[1].trim() ?? '';
 
+/** symbol files that gave no entry, by modification time: not read again until they change */
+const unreadable = new Map<string, number>();
+
 /** The index entry of a symbol file; its id is the file name, as `put` names the file after the id */
-const toEntry = (dir: string, file: string): IndexEntry | null => {
+const toEntry = (dir: string, file: string, mtimeMs: number): IndexEntry | null => {
   const filePath = path.join(dir, file);
-  const content = fs.readFileSync(filePath, 'utf-8');
 
-  if (!readAttr(content, 'data-symbol-def')) return null;
+  if (unreadable.get(filePath) === mtimeMs) return null;
 
-  return {
-    file,
-    id: file.slice(0, -EXTENSION.length),
-    name: readAttr(content, 'data-symbol-name'),
-    updatedAt: fs.statSync(filePath).mtimeMs,
-  };
+  try {
+    const content = fs.readFileSync(filePath, 'utf-8');
+
+    if (readAttr(content, 'data-symbol-def')) {
+      return {
+        file,
+        id: file.slice(0, -EXTENSION.length),
+        name: readAttr(content, 'data-symbol-name'),
+        updatedAt: mtimeMs,
+      };
+    }
+  } catch (error) {
+    console.error(`Symbol library: cannot read ${file}`, error);
+  }
+
+  unreadable.set(filePath, mtimeMs);
+
+  return null;
+};
+
+/** The symbol files of the folder with their modification times; a folder named like one is none */
+const listFiles = (dir: string): Map<string, number> => {
+  const files = new Map<string, number>();
+
+  fs.readdirSync(dir)
+    .filter((file) => file.endsWith(EXTENSION))
+    .forEach((file) => {
+      try {
+        const stat = fs.statSync(path.join(dir, file));
+
+        if (stat.isFile()) files.set(file, stat.mtimeMs);
+      } catch {
+        // removed by another tab since the folder was listed
+      }
+    });
+
+  return files;
 };
 
 /**
  * The index, made to match the symbol files: they are the truth and index.json a cache of their
- * names. An entry without its file is dropped and a file without an entry gets one, so a missing or
- * broken index, or one that lost a write to another tab writing at the same time, mends itself.
+ * names. An entry without its file is dropped, a file without an entry gets one, and an entry older
+ * than its file is read again. So a missing or broken index, or one that lost the write of another
+ * tab writing at the same time (an added, removed or renamed symbol), mends itself.
  */
 const readIndex = (dir: string): IndexEntry[] => {
-  const files = fs.readdirSync(dir).filter((file) => file.endsWith(EXTENSION));
+  const files = listFiles(dir);
   let entries: IndexEntry[] = [];
-  let isBroken = false;
+  let isChanged = false;
 
   try {
     const parsed = JSON.parse(fs.readFileSync(path.join(dir, INDEX_FILE), 'utf-8'));
 
     if (Array.isArray(parsed)) entries = parsed as IndexEntry[];
-    else isBroken = true;
+    else isChanged = true;
   } catch {
-    isBroken = true;
+    isChanged = true;
   }
 
-  const kept = entries.filter(({ file }) => files.includes(file));
-  const known = new Set(kept.map(({ file }) => file));
-  const found = files
-    .filter((file) => !known.has(file))
-    .map((file) => toEntry(dir, file))
-    .filter((entry): entry is IndexEntry => entry !== null);
-  const result = [...kept, ...found];
+  const result: IndexEntry[] = [];
+  const known = new Set<string>();
 
-  if (isBroken || kept.length !== entries.length || found.length) {
-    fs.writeFileSync(path.join(dir, INDEX_FILE), JSON.stringify(result));
-  }
+  entries.forEach((entry) => {
+    const mtimeMs = files.get(entry.file);
+
+    known.add(entry.file);
+
+    if (mtimeMs !== undefined && entry.updatedAt >= mtimeMs) {
+      result.push(entry);
+
+      return;
+    }
+
+    // gone, or written after the index was: the name in the file is the one that counts
+    const fresh = mtimeMs === undefined ? null : toEntry(dir, entry.file, mtimeMs);
+
+    isChanged = true;
+
+    if (fresh) result.push({ ...fresh, id: entry.id });
+  });
+  files.forEach((mtimeMs, file) => {
+    if (known.has(file)) return;
+
+    const entry = toEntry(dir, file, mtimeMs);
+
+    if (!entry) return;
+
+    isChanged = true;
+    result.push(entry);
+  });
+
+  if (isChanged) fs.writeFileSync(path.join(dir, INDEX_FILE), JSON.stringify(result));
 
   return result;
 };
@@ -131,13 +187,15 @@ const symbolLibrary: ISymbolLibrary = {
   },
   async put({ content, id, name }: SymbolLibraryItem): Promise<void> {
     const dir = getDir();
-    const file = getFileName(id);
+    // the file the entry already has: an index of an earlier build may name another than the id gives
+    const file = readIndex(dir).find((item) => item.id === id)?.file ?? getFileName(id);
 
     // the symbol file first, then the index (§5.9)
     await writeFileAtomic(path.join(dir, file), content);
     await writeIndex(dir, [
-      ...readIndex(dir).filter((item) => item.id !== id),
-      { file, id, name, updatedAt: Date.now() },
+      ...readIndex(dir).filter((item) => item.id !== id && item.file !== file),
+      // not older than the file, or the next read takes the entry for a stale one
+      { file, id, name, updatedAt: Math.max(Date.now(), fs.statSync(path.join(dir, file)).mtimeMs) },
     ]);
     notify([id]);
   },

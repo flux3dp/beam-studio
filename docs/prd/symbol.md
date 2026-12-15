@@ -201,7 +201,7 @@
 - 在分頁 A 複製實例，貼到分頁 B（另一個檔案）：比照從常用庫插入（S9）處理。剪貼簿帶有每個用到的定義的 symbol 檔，內含定義與它用到的圖層參數（6.2 節）。
   - B 已有同 id 的定義：直接使用 B 的定義，不詢問。
   - B 沒有同 id 的定義：複製定義進 B（新 id），貼上的實例改指向它。同名但不同 id 時依 5.11 節 B 處理。
-  - 再貼一次同一份剪貼簿內容：使用第一次貼上時加入的定義，不再詢問，兩次貼上是同一個 symbol 的實例。判斷依據是定義上的 `data-symbol-origin`（來源定義 id 加上內容雜湊，6.1 節）。以下情況視為不同的 symbol，照上一條重新加入：來源定義在 A 修改後重新複製；B 的那份定義被編輯過（套用時清掉標記）或已刪除；第一次貼上時選了「取代」既有的同名 symbol（不標記）。
+  - 再貼一次同一份剪貼簿內容：使用第一次貼上時加入的定義，不再詢問，兩次貼上是同一個 symbol 的實例。判斷依據是定義上的 `data-symbol-origin`（來源定義 id 加上內容雜湊，6.1 節）。以下情況視為不同的 symbol，照上一條重新加入：來源定義在 A 修改後重新複製；B 的那份定義被編輯過（套用時清掉標記）、因刪除或拆分圖層而少了內容，或已刪除；第一次貼上時選了「取代」既有的同名 symbol（不標記）。
   - 圖層一律依定義：同名圖層依 5.11 節 A；缺少的圖層以剪貼簿的參數建立，參數轉換與從常用庫插入相同。
   - 在 A、B 的詢問中選取消 → 該定義不加入，它的實例貼上為一般群組；其他物件照常貼上。
   - 貼上與加入定義是同一個復原步驟。
@@ -334,7 +334,7 @@
 | `clipboard/class/Clipboard.ts`、`NativeClipboard.ts`、`interfaces/Clipboard.ts`（`ClipboardData.symbols`、`ClipboardCore.getSymbolPackages`） | 複製、剪下、貼上 | 非實例元素的 `data-origin-layer` 規則與剪貼簿內容不變；只有含實例時，`NativeClipboard` 另外附帶用到的定義的 symbol 檔。序列化失敗時只記錄錯誤，複製照常。`MemoryClipboard` 不變（`getSymbolPackages` 回傳空物件） |
 | `clipboard/actions/paste.ts`、`clipboard/helpers/paste.ts`（`pasteRef`、`handlePastedRef`） | 貼上、`helpers/layer/layer-helper.ts`（`cloneLayer`）、`pass-through/sliceWorkarea.ts` | 非實例元素的目標圖層規則不變（2.3 節）；`<use>` 的 symbol 仍在每次貼上時深拷貝；只有實例走新路徑。含跨分頁實例時，貼上前會等待 5.11 節 A、B 的詢問；不含實例時不出現任何詢問，貼上結果不變 |
 | `clipboard/actions/array.ts`（offset 的計算移到 `clipboard/helpers/shiftVtOffsets.ts`） | `clipboard/actions/index.ts` → 陣列對話框 | 非實例元素的可變文字 offset 仍增加 `i + j*column`（元素本身帶 offset 時只加本身，否則加所有後代）；實例的每個部件都加上同樣的實例 offset，包在群組裡的實例也是 |
-| `deleteLayers`（`helpers/layer/deleteLayer.ts:36`） | `LayerPanel/LayerContextMenu.tsx`、`LayerPanel/LayerList.tsx` | 刪除沒被 symbol 使用的圖層時，不出現新對話框，行為照舊。函式改為 async（要等確認對話框），兩個呼叫端都不使用回傳值；編輯模式中不執行 |
+| `deleteLayers`（`helpers/layer/deleteLayer.ts`） | `LayerPanel/LayerContextMenu.tsx`、`LayerPanel/LayerList.tsx` | 刪除沒被 symbol 使用的圖層時，不出現新對話框，行為照舊。函式改為 async（要等確認對話框），兩個呼叫端都不使用回傳值；編輯模式中不執行 |
 | `removeDefaultLayerIfEmpty`（`helpers/layer/deleteLayer.ts`） | `operations/import/importSvgString.ts`、`importDxf.ts`、`importSvg/utils/handleBitmapImport.ts` | 沒有 symbol 用到預設圖層、且不在編輯模式時，空的預設圖層照舊移除 |
 | 拆分全彩圖層：`LayerContextMenu.tsx` 的 `handleSplitColor`（`splitFullColorLayer` 本身不改） | 圖層右鍵選單；`tempSplitFullColorLayers` ← `export-funcs.ts`、`export-funcs-swiftray.ts` | 圖層沒有 symbol 內容時，確認、拆分結果與復原步數不變（歷史指令改由選單端加入，仍是一筆）；輸出時的暫時拆分與還原不變 |
 | `generateCutLayer`（`dialogs/PrintAndCut/utils/generateCutLayer.ts`） | Print and Cut 對話框 | 舊切割圖層沒有 symbol 內容時不變；有時在同一個批次指令中從定義移除 |
@@ -528,7 +528,7 @@
     - 現有的 electron-store 設定檔與 `backend.log` 已經放在這裡（`apps/app/src/node/electron-main.ts:75`、`:86`），renderer 透過 `fileSystem.getPath('userData')` 存取（`apps/app/src/implementations/fileSystem.ts:17`）。
     - 不用 `documents`：macOS 存取「文件」資料夾會跳出隱私權詢問。
     - App 更新不影響這個資料夾；Windows 解除安裝也不會刪除它（NSIS 設定沒有 `deleteAppDataOnUninstall`，`apps/app/package.json:154`）。
-  - 同一資料夾放 `index.json`（`[{ id, name, updatedAt, file }]`），作為名稱的快取。symbol 檔才是依據：每次讀取索引時比對資料夾，沒有檔案的項目移除、沒有項目的檔案補上，所以索引遺失、損毀，或兩個分頁同時寫入而漏掉一筆時都會自行修復。項目的 id 就是檔名（`<id>.bsym`），不是檔案裡的定義 id：同一個定義可以加入常用庫多次，定義 id 會重複。
+  - 同一資料夾放 `index.json`（`[{ id, name, updatedAt, file }]`），作為名稱的快取。symbol 檔才是依據：每次讀取索引時比對資料夾，沒有檔案的項目移除、沒有項目的檔案補上、檔案比項目新的重讀名稱，所以索引遺失、損毀，或兩個分頁同時寫入而漏掉一筆新增、刪除或改名時都會自行修復。讀不出定義的檔案記在記憶體裡，檔案沒變就不重讀。項目的 id 就是檔名（`<id>.bsym`），不是檔案裡的定義 id：同一個定義可以加入常用庫多次，定義 id 會重複。
   - **不放在 `storage`**，所以重置 Beam Studio 不影響常用庫。
   - 寫入時先寫 symbol 檔再更新索引，然後透過 main 廣播常用庫變更（新增 IPC 事件），所有分頁的抽屜重新載入。
   - 縮圖嵌在 symbol 檔中（6.3 節），列出清單時直接讀取。
@@ -629,8 +629,8 @@ interface ClipboardData {
 - 不使用 `.beam` 的二進位容器：`readBeam`／`readBlocks` 讀取時會直接改寫畫布與 undo（`helpers/beam-file-helper.ts:735`），沒有只解析的版本。
 - 不需要 manifest：版本寫在根元素上，名稱與 id 在定義上。
 - **縮圖**在寫檔時產生，PNG，邊長為抽屜顯示尺寸的 1–2 倍。
-- **讀取時先過白名單**：symbol 檔來自外部（別人給的檔案、zip、剪貼簿），`parseSymbolFile` 讀出版本、機型與縮圖後，對 `<defs>` 與每個圖層群組執行開檔用的 `sanitizeSvg`，再交給其他程式；不在白名單的元素與屬性（`<script>`、`on*`、外部 `<use>`）不會進入文件。圖層群組只取 `data-*` 屬性作為圖層參數（不含 `data-lock`）。匯入常用庫、從常用庫插入、跨分頁貼上都經過這裡。
-- **插入時換發所有 id**：定義引用的匯入 SVG symbol、clipPath、漸層等，連同它們內部的每個 id 都換成新 id，`href`、`url(#…)`、`data-origin-symbol`／`data-image-symbol` 與 symbol 內 `<style>` 的選擇器前綴一併改寫（`addToDocument.ts` 的 `addExtraDefs`）。匯入 SVG symbol 的點陣替身維持 `<symbol id>_image` 的命名（`symbolMaker` 以這個後綴判斷）。
+- **讀取時先過白名單**：symbol 檔來自外部（別人給的檔案、zip、剪貼簿），`parseSymbolFile` 讀出版本、機型與縮圖後，對整份文件執行開檔用的 `sanitizeSvg`（`sanitizeSymbolFile`），再只從根元素直屬的 `<defs>` 取定義；不在白名單的元素與屬性（`<script>`、`on*`、`<foreignObject>`、外部 `<use>`）不會進入文件。白名單之外再多做幾件開檔不做的事：`<image>` 的連結只留 `data:`（`origImage` 白名單不認得，消毒前記下、消毒後補回）；`<a>` 只留文件內連結；`<style>` 只留匯入 SVG symbol 內的，並去掉 `@import`；縮圖只接受 `data:image/`。圖層群組只取 `data-*` 屬性作為圖層參數（不含 `data-lock`）。symbol 名稱、圖層名稱與匯入失敗的檔名放進對話框前先跳脫（`symbolDef/utils/escapeHtml.ts`）：對話框會把字串訊息當 HTML 顯示。匯入常用庫、從常用庫插入、跨分頁貼上都經過這裡。
+- **插入時換發所有 id**：定義引用的匯入 SVG symbol、clipPath、漸層等，連同它們內部的每個 id 都換成新 id，`href`、`url(#…)`、`data-origin-symbol`／`data-image-symbol`，以及 symbol 內 `<style>` 的 `#id` 選擇器與 `url(#…)` 一併改寫（`addToDocument.ts` 的 `addExtraDefs`、`symbolFile.ts` 的 `replaceReferences`／`replaceIdsInCss`）。每個屬性與每段 CSS 都以原值一次改寫完，因為新 id 可能等於另一個舊 id，或是另一個 id 的開頭（`svg_1`、`svg_12`）。匯入 SVG symbol 的點陣替身維持 `<symbol id>_image` 的命名（`symbolMaker` 以這個後綴判斷）。
 
 **多個 symbol**：一個 `.zip`，內含多個單一 symbol 檔，解壓縮後即為一個資料夾。
 

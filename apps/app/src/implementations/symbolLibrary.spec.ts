@@ -180,18 +180,72 @@ describe('desktop symbolLibrary', () => {
     });
 
     test('keeps the entries of a valid index.json and adds the files it lacks', async () => {
+      const later = Date.now() + 60_000;
+
       writeSymbolFiles();
       fs.writeFileSync(
         path.join(getDir(), 'index.json'),
-        JSON.stringify([{ file: 'two.bsym', id: 'two', name: 'Cached name', updatedAt: 5 }]),
+        JSON.stringify([{ file: 'two.bsym', id: 'two', name: 'Cached name', updatedAt: later }]),
       );
 
       // what another tab wrote while this one was writing the index: found again
       expect(await listSorted()).toEqual([
         { id: 'one', name: 'A & B', thumbnail: 'thumb-one', updatedAt: expect.any(Number) },
-        { id: 'two', name: 'Cached name', thumbnail: 'thumb-two', updatedAt: 5 },
+        { id: 'two', name: 'Cached name', thumbnail: 'thumb-two', updatedAt: later },
       ]);
       expect(readIndexFile()).toHaveLength(2);
+    });
+
+    test('reads the name again when the file is newer than its entry', async () => {
+      await symbolLibrary.put({ content: symbolFile('def-x', 'Old'), id: 'lib-1', name: 'Old', thumbnail: '' });
+
+      const staleIndex = fs.readFileSync(path.join(getDir(), 'index.json'), 'utf-8');
+
+      await symbolLibrary.rename('lib-1', 'New');
+      // another tab read the index before the rename and wrote it after
+      fs.utimesSync(path.join(getDir(), 'lib-1.bsym'), new Date(), new Date(Date.now() + 5000));
+      fs.writeFileSync(path.join(getDir(), 'index.json'), staleIndex);
+
+      expect(await symbolLibrary.list()).toEqual([expect.objectContaining({ id: 'lib-1', name: 'New' })]);
+      expect(readIndexFile()).toEqual([expect.objectContaining({ id: 'lib-1', name: 'New' })]);
+    });
+
+    test('reads a symbol file with single quoted attributes', async () => {
+      fs.mkdirSync(getDir(), { recursive: true });
+      fs.writeFileSync(
+        path.join(getDir(), 'quoted.bsym'),
+        "<svg data-symbol-file-version='1'><defs><symbol data-symbol-def='d' data-symbol-name='Quoted'/></defs></svg>",
+      );
+
+      expect(await symbolLibrary.list()).toEqual([expect.objectContaining({ id: 'quoted', name: 'Quoted' })]);
+    });
+
+    test('a folder named like a symbol file and an unreadable file do not break the library', async () => {
+      writeSymbolFiles();
+      fs.mkdirSync(path.join(getDir(), 'folder.bsym'));
+
+      expect((await listSorted()).map(({ id }) => id)).toEqual(['one', 'two']);
+
+      // the broken file is not read again until it changes
+      const readSpy = jest.spyOn(fs, 'readFileSync');
+
+      await symbolLibrary.get('one');
+      expect(readSpy.mock.calls.filter(([file]) => String(file).endsWith('broken.bsym'))).toHaveLength(0);
+      readSpy.mockRestore();
+    });
+
+    test('put keeps the file of an entry whose id is not its file name', async () => {
+      fs.mkdirSync(getDir(), { recursive: true });
+      fs.writeFileSync(path.join(getDir(), 'uuid-1.bsym'), symbolFile('def-x', 'A'));
+      fs.writeFileSync(
+        path.join(getDir(), 'index.json'),
+        JSON.stringify([{ file: 'uuid-1.bsym', id: 'def-x', name: 'A', updatedAt: Date.now() + 60_000 }]),
+      );
+
+      await symbolLibrary.rename('def-x', 'B');
+
+      expect(fs.readdirSync(getDir()).filter((file) => file.endsWith('.bsym'))).toEqual(['uuid-1.bsym']);
+      expect(await symbolLibrary.list()).toEqual([expect.objectContaining({ id: 'def-x', name: 'B' })]);
     });
 
     test('leaves index.json alone when it matches the files', async () => {

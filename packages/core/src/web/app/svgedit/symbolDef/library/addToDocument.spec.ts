@@ -65,7 +65,8 @@ describe('addExtraDefs', () => {
   const batchCmd = { addSubCommand: (cmd: any) => subCommands.push(cmd) } as any;
 
   beforeEach(() => {
-    let count = 100;
+    // the new ids run through the old ones, as they do in a document
+    let count = 5;
 
     jest.clearAllMocks();
     subCommands = [];
@@ -93,7 +94,6 @@ describe('addExtraDefs', () => {
       ['svg_5', 'svg_6', 'svg_7', 'svg_8', 'svg_9', 'svg_10', 'svg_5_image'].map(newId),
     );
     expect(new Set(idMap.values()).size).toBe(7);
-    expect([...idMap.values()].some((id) => idMap.has(id))).toBe(false);
     // the image version keeps the id the app knows it by
     expect(imageSymbol.id).toBe(`${symbol.id}_image`);
     expect(imageSymbol.getAttribute('data-origin-symbol')).toBe(symbol.id);
@@ -102,10 +102,25 @@ describe('addExtraDefs', () => {
     expect(symbol.querySelector('path')!.getAttribute('clip-path')).toBe(`url(#${newId('svg_6')})`);
     expect(symbol.querySelector('path')!.getAttribute('fill')).toBe(`url(#${newId('svg_9')})`);
     expect(symbol.querySelectorAll('linearGradient')[1].getAttribute('xlink:href')).toBe(`#${newId('svg_8')}`);
-    // the CSS of an imported SVG is scoped by the symbol id
-    expect(symbol.querySelector('style')!.textContent).toContain(`#${symbol.id} .st0`);
-    expect(symbol.querySelector('style')!.textContent).not.toContain('#svg_5 ');
+    // the CSS of an imported SVG is scoped by the symbol id and points at the defs inside it
+    expect(symbol.querySelector('style')!.textContent).toBe(
+      `#${symbol.id} .st0 { fill: red } #${symbol.id} .st1 { clip-path: url(#${newId('svg_6')}) }`,
+    );
     expect(subCommands.map(({ elem }) => elem)).toEqual([symbol, imageSymbol]);
+  });
+});
+
+describe('symbol insert prompts with hostile names', () => {
+  test('names from a symbol file are shown as text', async () => {
+    useGlobalPreferenceStore.setState({ 'symbol-layer-conflict': 'ask', 'symbol-name-conflict': 'ask' });
+    mockPopUp.mockImplementation(({ callbacks }) => callbacks[2]());
+
+    await askNameConflict('<img src=x onerror=alert(1)>');
+    await askLayerConflict('<b>Cut</b>');
+
+    expect(mockPopUp.mock.calls[0][0].message).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(mockPopUp.mock.calls[0][0].message).not.toContain('<img');
+    expect(mockPopUp.mock.calls[1][0].message).toContain('&lt;b&gt;Cut&lt;/b&gt;');
   });
 });
 

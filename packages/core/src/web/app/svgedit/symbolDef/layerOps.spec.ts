@@ -108,8 +108,13 @@ describe('symbol layer operations', () => {
   test('removeSymbolsOnLayers removes the definitions and their instances, undoably', () => {
     const batchCmd = new history.BatchCommand('Delete Layer(s)');
 
+    const duo = document.querySelector('[data-symbol-def="def-c"]')!;
+
+    duo.setAttribute('data-symbol-origin', 'def-x:1a2b');
     removeSymbolsOnLayers(['Cut'], batchCmd);
 
+    // with a layer of content gone, it is not the symbol a paste added any more
+    expect(duo.hasAttribute('data-symbol-origin')).toBe(false);
     expect(document.querySelector('[data-symbol-def="def-a"]')).toBeNull();
     expect(document.getElementById('a1')).toBeNull();
     expect(document.querySelector('[data-symbol-def="def-b"]')).not.toBeNull();
@@ -119,6 +124,7 @@ describe('symbol layer operations', () => {
     expect(document.getElementById('c1-cut')).not.toBeNull();
 
     batchCmd.unapply();
+    expect(duo.getAttribute('data-symbol-origin')).toBe('def-x:1a2b');
     expect(document.querySelector('[data-symbol-def="def-a"]')).not.toBeNull();
     expect(document.getElementById('a1')).not.toBeNull();
     expect(document.getElementById('lc1')).not.toBeNull();

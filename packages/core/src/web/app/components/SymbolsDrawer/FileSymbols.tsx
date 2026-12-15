@@ -13,6 +13,7 @@ import { countInstances, getDefLayerGroups, getSymbolDefs, getSymbolName } from 
 import { addFileSymbolToLibrary, confirm, exportSymbols } from '@core/app/svgedit/symbolDef/library/actions';
 import { collectReferencedDefs, makeSymbolThumbnail } from '@core/app/svgedit/symbolDef/library/symbolFile';
 import { unlinkAllInstancesOf } from '@core/app/svgedit/symbolDef/unlinkSymbol';
+import { escapeHtml } from '@core/app/svgedit/symbolDef/utils/escapeHtml';
 import findDefs from '@core/app/svgedit/utils/findDef';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -128,7 +129,7 @@ const FileSymbols = (): React.JSX.Element => {
   };
 
   const unlinkAll = async ({ count, id, name }: FileRow) => {
-    if (!(await confirm(sprintf(t.unlink_all_confirm, count, name)))) return;
+    if (!(await confirm(sprintf(t.unlink_all_confirm, count, escapeHtml(name))))) return;
 
     selectionManager.clearSelection();
 
@@ -138,7 +139,7 @@ const FileSymbols = (): React.JSX.Element => {
   };
 
   const remove = async ({ count, id, name }: FileRow) => {
-    if (!(await confirm(sprintf(t.delete_confirm, name, count)))) return;
+    if (!(await confirm(sprintf(t.delete_confirm, escapeHtml(name), count)))) return;
 
     selectionManager.clearSelection();
 

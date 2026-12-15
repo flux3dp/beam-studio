@@ -19,6 +19,7 @@ import {
 import { getPartLayerName } from './instance';
 import { rebuildInstances } from './redefine';
 import { unlinkInstanceGroup } from './unlinkSymbol';
+import { escapeHtml } from './utils/escapeHtml';
 
 /**
  * Hooks of the layer operations on the symbols that use the layer (docs/prd/symbol.md §5.7, S7). A
@@ -88,10 +89,12 @@ export const confirmDeleteSymbolLayers = async (layerNames: string[]): Promise<b
   const t = i18n.lang.symbol;
   const sum = (list: AffectedSymbol[]) => list.reduce((total, { instances }) => total + instances, 0);
   const emptied = affected.filter((symbol) => symbol.emptied);
-  const lines = [sprintf(t.delete_layer_confirm, layerNames.join(', '), affected.length, sum(affected))];
+  const lines = [
+    sprintf(t.delete_layer_confirm, layerNames.map(escapeHtml).join(', '), affected.length, sum(affected)),
+  ];
 
   if (emptied.length) {
-    lines.push(sprintf(t.delete_layer_emptied, emptied.map(({ name }) => name).join(', '), sum(emptied)));
+    lines.push(sprintf(t.delete_layer_emptied, emptied.map(({ name }) => escapeHtml(name)).join(', '), sum(emptied)));
   }
 
   return new Promise((resolve) => {
@@ -124,6 +127,14 @@ export const removeSymbolsOnLayers = (layerNames: string[], batchCmd: IBatchComm
       removeElement(def, batchCmd);
 
       return;
+    }
+
+    // with content taken out it is no longer the clipboard symbol a paste added it from (clipboard.ts)
+    if (def.hasAttribute(SymbolAttr.origin)) {
+      const origin = def.getAttribute(SymbolAttr.origin);
+
+      def.removeAttribute(SymbolAttr.origin);
+      batchCmd.addSubCommand(new history.ChangeElementCommand(def, { [SymbolAttr.origin]: origin }));
     }
 
     getDefLayerGroups(def)
@@ -191,7 +202,7 @@ export const askMoveInstances = (destLayer: string): Promise<MoveInstanceChoice>
       buttonLabels: [t.move_rewrite, t.move_stay, i18n.lang.alert.cancel],
       callbacks: [() => resolve('rewrite'), () => resolve('stay'), () => resolve('cancel')],
       id: 'symbol-move-layer',
-      message: sprintf(t.move_instance_confirm, destLayer),
+      message: sprintf(t.move_instance_confirm, escapeHtml(destLayer)),
       onClose: () => resolve('cancel'),
       primaryButtonIndex: 0,
     });

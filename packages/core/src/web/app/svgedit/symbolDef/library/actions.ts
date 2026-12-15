@@ -15,6 +15,7 @@ import symbolLibrary from '@core/implementations/symbolLibrary';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { insertSymbolInstance, selectInstanceParts } from '../fileSymbols';
+import { escapeHtml } from '../utils/escapeHtml';
 
 import { addSymbolFileToDocument } from './addToDocument';
 import { parseSymbolFile, renameSymbolFile, serializeFileSymbol, SYMBOL_FILE_EXTENSION } from './symbolFile';
@@ -109,7 +110,7 @@ export const addFileSymbolToLibrary = async (defId: string): Promise<boolean> =>
 };
 
 export const deleteLibrarySymbol = async (libraryId: string, name: string): Promise<boolean> => {
-  if (!(await confirm(sprintf(i18n.lang.symbol.library_delete_confirm, name)))) return false;
+  if (!(await confirm(sprintf(i18n.lang.symbol.library_delete_confirm, escapeHtml(name))))) return false;
 
   await symbolLibrary.remove(libraryId);
 
@@ -261,7 +262,7 @@ export const importSymbolSources = async (sources: ImportSource[]): Promise<numb
   }
 
   if (failed.length) {
-    alertCaller.popUp({ message: sprintf(t.import_failed, imported, failed.join('\n')) });
+    alertCaller.popUp({ message: sprintf(t.import_failed, imported, failed.map(escapeHtml).join('\n')) });
   } else if (imported) {
     showMessage(sprintf(t.imported, imported));
   }
