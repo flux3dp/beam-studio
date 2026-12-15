@@ -125,7 +125,7 @@ BeamGo 的機器子功能表包含：
 - 被中止的是不是上傳的那份工作，由 Swiftray 在狀態的 `rerunnable` 回報（第 6.1 節），不靠儀表板自己記，所以重開的儀表板或另一個分頁按「重試」結果相同：上傳的工作重跑；外框、或從機器端啟動的工作只清除錯誤。按下重試時向機器重新查詢狀態，不用錯誤視窗跳出時的那一份，也不等下一次輪詢；查到已經不是中止狀態（另一個分頁處理過了）就只關閉視窗，不清除也不重跑。
 - 暫停中按「繼續」被機器拒絕（門未關、仍傾斜）時維持暫停，不算一次工作開始。
 - 路徑預覽以 G-code 解析，與 Promark 同一條路徑；不提供「從這裡開始」。
-- Swiftray 每台裝置只保留最後一次上傳的工作，不分分頁。BeamGo 的每次上傳有一個編號（`jobId`，第 6.1 節），開始與重跑都帶著自己那次上傳的編號；另一個分頁在這之間對同一台機器送過件的話，Swiftray 會拒絕，不會執行別人的工作：重跑時儀表板自動重新上傳自己那份再開始；手上沒有那份工作的儀表板則提示重新送出。Promark 沒有編號，維持原狀（Open decision 10）。
+- Swiftray 每台裝置只保留最後一次上傳的工作，不分分頁。BeamGo 的每次上傳有一個編號（`jobId`，第 6.1 節），開始與重跑都帶著自己那次上傳的編號；另一個分頁在這之間對同一台機器送過件的話，Swiftray 會拒絕，不會執行別人的工作：使用者按開始重跑時，儀表板自動重新上傳自己那份再開始；手上沒有那份工作的儀表板則提示重新送出。錯誤視窗的「重試」被拒絕時不自動重新上傳，只提示：被中止的可能是另一個分頁的工作，不能用這個儀表板的工作去回應它。Promark 沒有編號，維持原狀（Open decision 10）。
 
 驗收條件：
 
@@ -243,7 +243,7 @@ Retain `promarkModels` for Promark-specific features and introduce a separate ga
 |---|---|---|
 | `/devices` `list` | → `devices[]` | 多了 BeamGo 項目（第 5.3 節） |
 | `connect` | → `success` | 開埠並完成初始讀取才回成功 |
-| `upload` | `{data: gcode, checkDoor?}` → BeamGo 另回 `jobId` | `checkDoor` 被忽略，BeamGo 的安全門偵測是機器內的設定。`jobId` 是這次上傳的編號，每次上傳遞增，起始值隨機，裝置重新連線後不會重複 |
+| `upload` | `{data: gcode, checkDoor?}` → BeamGo 另回 `jobId` | `checkDoor` 被忽略，BeamGo 的安全門偵測是機器內的設定。`jobId` 是這次上傳的編號，每次上傳遞增，起始值隨機，裝置重新連線後幾乎不會重複（降低碰撞機率，不是絕對保證） |
 | `start` | `{taskTime, jobId?}` | `taskTime` 只用來顯示預估時間。帶了 `jobId` 而它不是最後一次上傳的編號時回 `{success:false, error:"STALE_JOB"}`，不啟動；不帶則不檢查 |
 | `pause`、`resume`、`stop`、`quit` | — | — |
 | `getStatus` | → `{st_id, prog, error, disconnection, rerunnable?}` | `prog` 是真實進度；`rerunnable` 表示上一次啟動的就是機器現在存著的那份上傳工作：外框或從機器端啟動的工作為 false，停止或中止後仍保留，之後有新的上傳也變成 false，到下一次啟動才更新。Promark 不帶這個欄位，視為可重跑 |
@@ -362,3 +362,7 @@ Fixed after the review of `848208131`: Retry reads the newest status, not the on
 ## Review round 5 (2026-12-15)
 
 Fixed after the review of `2323f52f8`: a new upload revokes `rerunnable`, so Retry cannot start a job that replaced the aborted one without ever running; Retry leaves an abort alone once another panel has dealt with it; upload numbers start at a random value so a reconnected device does not repeat them. Not done, by decision: a retry request the backend matches to one abort and accepts once. What is left are two panels acting on the same abort within the same instant.
+
+## Review round 6 (2026-12-15)
+
+Fixed after the review of `dffe3158d`: Retry on an error popup no longer re-uploads the dashboard's own task when Swiftray answers `STALE_JOB` (the aborted job was another tab's); only a rerun the user starts does. Acceptance: finish A and keep its dashboard, run B from another tab and abort it while preloading, press Retry on A's dashboard — a message, and nothing is sent to the machine.

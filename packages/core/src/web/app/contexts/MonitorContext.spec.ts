@@ -96,6 +96,13 @@ test('rerun after another tab sent its job: this panel uploads its own again', a
 
   expect(await rerun()).toBe(12);
   expect(onPlay).toHaveBeenLastCalledWith(true);
+
+  // not from Retry: the abort it answers may be the other tab's job
+  jest.mocked(DeviceMaster.restart).mockRejectedValueOnce({ error: ['STALE_JOB'] });
+  onPlay.mockClear();
+
+  expect(await rerun(false, false)).toBeNull();
+  expect(onPlay).not.toHaveBeenCalled();
 });
 
 describe('resume a paused BeamGo job', () => {

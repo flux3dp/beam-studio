@@ -560,7 +560,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
           if (now.rerunnable === false) return;
 
-          this.onPlay();
+          // the aborted job may be another tab's: never answer its error by sending this panel's
+          this.onPlay(false, false);
         } else if (pauseStates.includes(report.st_id)) {
           await this.resume();
         }
@@ -990,7 +991,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   private getTaskLens = (): JobLens | undefined =>
     this.isPromark ? getJobLens(this.props.device, { key: this.state.previewTask?.lensProfileKey }) : undefined;
 
-  onPlay = async (forceResend = false): Promise<null | number> => {
+  onPlay = async (forceResend = false, resendIfStale = true): Promise<null | number> => {
     const { device } = this.props;
     const { currentPath, fileInfo, mode, report } = this.state;
     let { totalTaskTime } = this.state;
@@ -1078,7 +1079,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         await DeviceMaster.restart(this.getTaskLens());
       } catch (error) {
         // another tab's job is on the machine now: send this panel's own again
-        if ((error as { error?: string[] }).error?.[0] === 'STALE_JOB' && this.state.previewTask) {
+        if (resendIfStale && (error as { error?: string[] }).error?.[0] === 'STALE_JOB' && this.state.previewTask) {
           return this.onPlay(true);
         }
 
