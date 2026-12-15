@@ -290,6 +290,7 @@ export const setupPreviewMode = async ({
 
       if (waitForFullAreaCapture) {
         await capture;
+
         if (!previewModeController.isPreviewMode || (isCurrent && !isCurrent(device))) return;
       }
     }
@@ -297,6 +298,7 @@ export const setupPreviewMode = async ({
     callback?.();
   } catch (error) {
     console.error(error);
+
     if (!device || (isCurrent && !isCurrent(device))) return;
 
     handlePreviewSetupError(device, error);

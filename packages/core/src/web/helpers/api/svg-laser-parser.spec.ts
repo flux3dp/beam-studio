@@ -188,7 +188,7 @@ it('retains the raw estimate alongside the existing rounded duration', async () 
   expect(onFinished).toHaveBeenCalledWith(expect.any(Blob), 3, metadata, 2);
 });
 
-it.each([undefined, null, -0.25, -1, NaN, Infinity, '2'])(
+it.each([undefined, null, -0.25, -1, Number.NaN, Infinity, '2'])(
   'rejects invalid task time %p before rounding',
   async (time) => {
     const parser = svgLaserParser({});
