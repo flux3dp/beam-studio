@@ -24,23 +24,26 @@ it('layer color setting', () => {
   cy.get('.ant-modal').last().find('.ant-input-number-input').first().clear().type('25');
   cy.contains('.ant-btn-primary', /^Add$/).click();
 
-  cy.get('button.ant-pagination-item-link .anticon-right').click();
-  const rowSelector = 'tr[data-row-key="#AA0000"]';
-  cy.get(`${rowSelector} .config-color-block`).should('have.css', 'background-color', 'rgb(170, 0, 0)');
-  cy.get(`${rowSelector} .editable-cell-value-wrap`).eq(0).should('contain.text', '#AA0000');
-  cy.get(`${rowSelector} .editable-cell-value-wrap`).eq(1).should('contain.text', '10\u00a0mm/s');
-  cy.get(`${rowSelector} .editable-cell-value-wrap`).eq(2).should('contain.text', '25\u00a0%');
-  cy.get(`${rowSelector} .editable-cell-value-wrap`).eq(3).should('contain.text', '1');
+  const checkColorRow = () => {
+    cy.get('.ant-modal .ant-pagination-next button').click();
+    cy.contains('.ant-modal tr', '#AA0000').within(() => {
+      cy.get('td').first().find('[aria-hidden="true"]').should('have.css', 'background-color', 'rgb(170, 0, 0)');
+      cy.get('td').eq(1).should('contain.text', '10\u00a0mm/s');
+      cy.get('td').eq(2).should('contain.text', '25\u00a0%');
+      cy.get('td').eq(3).should('contain.text', '1');
+    });
+  };
 
-  cy.get('.ant-btn').contains('Save').click();
+  checkColorRow();
+  cy.contains('.ant-modal-footer button', 'Save').click();
+  cy.get('.ant-modal').should('not.exist');
   cy.getMenuItem(['Edit', 'Layer'], 'Color Settings').click();
-  cy.get('button.ant-pagination-item-link .anticon-right').click();
-  cy.get(rowSelector).should('exist');
+  checkColorRow();
 
-  cy.get(`${rowSelector} .anticon-delete`).should('be.visible').click();
-  cy.get(rowSelector).should('not.exist');
+  cy.get('.ant-modal button[aria-label="Delete #AA0000"]').should('be.visible').click();
+  cy.contains('.ant-modal tr', '#AA0000').should('not.exist');
 
   // Close the modal to ensure clean state for subsequent test runs
-  cy.get('.ant-btn').contains('Save').click();
+  cy.contains('.ant-modal-footer button', 'Save').click();
   cy.get('.ant-modal').should('not.exist');
 });
