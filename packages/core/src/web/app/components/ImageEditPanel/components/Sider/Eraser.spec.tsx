@@ -2,9 +2,13 @@ import React from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
+import { isMac } from '@core/helpers/system-helper';
+
 import { useImageEditPanelStore } from '../../store';
 
 import Eraser from './Eraser';
+
+jest.mock('@core/helpers/system-helper', () => ({ isMac: jest.fn() }));
 
 const stroke = { points: [110, 270, 210, 270], strokeWidth: 76 };
 
@@ -47,7 +51,14 @@ describe('test Eraser', () => {
     expect(getByRole('radio', { name: 'Erase' })).toBeChecked();
   });
 
-  it('keeps panel shortcuts on the mode radios without intercepting text edits', () => {
+  it.each([
+    { mac: true, platform: 'macOS' },
+    { mac: false, platform: 'Windows and Linux' },
+  ])('uses only $platform panel shortcuts on the mode radios', ({ mac }) => {
+    jest.mocked(isMac).mockReturnValue(mac);
+
+    const modifier = mac ? { metaKey: true } : { ctrlKey: true };
+    const wrongModifier = mac ? { ctrlKey: true } : { metaKey: true };
     const onClose = jest.fn();
     const { getByRole } = render(<Eraser onClose={onClose} />);
     const state = useImageEditPanelStore.getState();
@@ -61,16 +72,30 @@ describe('test Eraser', () => {
 
     fireEvent.click(restore);
     restore.focus();
-    fireEvent.keyDown(restore, { key: 'z', metaKey: true });
+    expect(fireEvent.keyDown(restore, { ...wrongModifier, key: 'z' })).toBe(true);
+    expect(fireEvent.keyDown(restore, { ctrlKey: true, key: 'z', metaKey: true })).toBe(true);
+    expect(useImageEditPanelStore.getState().lines).toHaveLength(2);
+
+    fireEvent.keyDown(restore, { ...modifier, key: 'z' });
     expect(useImageEditPanelStore.getState().lines).toHaveLength(1);
-    fireEvent.keyDown(restore, { ctrlKey: true, key: 'Z', shiftKey: true });
+    expect(fireEvent.keyDown(restore, { ...wrongModifier, key: 'Z', shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(restore, { ctrlKey: true, key: 'Y', shiftKey: true })).toBe(true);
+    expect(fireEvent.keyDown(restore, { key: 'y', metaKey: true })).toBe(true);
+    expect(useImageEditPanelStore.getState().lines).toHaveLength(1);
+
+    fireEvent.keyDown(restore, { ctrlKey: true, key: 'y' });
+    expect(useImageEditPanelStore.getState().lines).toHaveLength(mac ? 1 : 2);
+
+    if (!mac) fireEvent.keyDown(restore, { ...modifier, key: 'z' });
+
+    fireEvent.keyDown(restore, { ...modifier, key: 'Z', shiftKey: true });
     expect(useImageEditPanelStore.getState().lines).toHaveLength(2);
     fireEvent.keyDown(restore, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
 
     const input = getByRole('spinbutton');
 
-    fireEvent.keyDown(input, { ctrlKey: true, key: 'z' });
+    fireEvent.keyDown(input, { ...modifier, key: 'z' });
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(useImageEditPanelStore.getState().lines).toHaveLength(2);
     expect(onClose).toHaveBeenCalledTimes(1);
