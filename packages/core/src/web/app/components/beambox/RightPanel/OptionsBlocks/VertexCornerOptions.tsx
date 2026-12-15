@@ -2,11 +2,12 @@ import React, { useEffect, useId, useReducer } from 'react';
 
 import { Select } from 'antd';
 import classNames from 'classnames';
+import { sprintf } from 'sprintf-js';
 
 import constant from '@core/app/actions/beambox/constant';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { cornerAttribute, cornerSelection } from '@core/app/svgedit/vertexCorners/model';
-import type { CornerStyle } from '@core/app/svgedit/vertexCorners/utils/geometry';
+import { type CornerStyle, limitedRadii } from '@core/app/svgedit/vertexCorners/utils/geometry';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -31,6 +32,7 @@ interface VertexCornerOptionsProps {
 export default function VertexCornerOptions({ className, elem, selected }: VertexCornerOptionsProps) {
   const t = useI18n().beambox.right_panel.object_panel.option_panel.vertex_corners;
   const unitId = useId();
+  const hintId = useId();
   const isInch = useStorageStore((state) => state.isInch);
   const [, refresh] = useReducer((n: number) => n + 1, 0);
 
@@ -52,6 +54,14 @@ export default function VertexCornerOptions({ className, elem, selected }: Verte
   const size = first?.size ?? 0;
   const mixedStyle = corners.some((c) => (c?.style ?? 'sharp') !== style);
   const label = mixedStyle ? t.size : style === 'chamfer' ? t.distance : t.radius;
+  const limited = limitedRadii(selection.model, selection.indices);
+  const radiusText = (value: number) => {
+    const radius = value / constant.dpmm / (isInch ? 25.4 : 1);
+
+    return String(Number(radius.toPrecision(5)));
+  };
+  const range = limited && [radiusText(limited.min), radiusText(limited.max)];
+  const actual = range && `${range[0] === range[1] ? range[0] : range.join('–')} ${isInch ? 'in' : 'mm'}`;
   const apply = (update: { size?: number; style?: CornerStyle }) =>
     canvas.pathActions.setVertexCorners(elem, selected, update);
 
@@ -77,7 +87,7 @@ export default function VertexCornerOptions({ className, elem, selected }: Verte
       <label className={styles.field}>
         {label}
         <OptionsInput
-          aria-describedby={unitId}
+          aria-describedby={limited ? `${unitId} ${hintId}` : unitId}
           aria-label={label}
           displayMultiValue={corners.some((c) => (c?.size ?? 0) !== size)}
           isInch={isInch}
@@ -93,6 +103,11 @@ export default function VertexCornerOptions({ className, elem, selected }: Verte
           width={80}
         />
       </label>
+      {limited && (
+        <span className={styles.hint} id={hintId} role="status">
+          {sprintf(t.limited_radius, actual, limited.count)}
+        </span>
+      )}
     </div>
   );
 }

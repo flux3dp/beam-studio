@@ -5,7 +5,7 @@ import type { InputNumberProps, ThemeConfig } from 'antd';
 import { ConfigProvider, InputNumber } from 'antd';
 import classNames from 'classnames';
 
-import { evaluateExpression } from '@core/helpers/evaluateExpression';
+import { evaluateExpression, PLAIN_NUMBER } from '@core/helpers/evaluateExpression';
 
 import styles from './UnitInput.module.scss';
 
@@ -20,8 +20,8 @@ export interface OutOfRangeInfo {
 }
 
 export interface UnitInputProps extends InputNumberProps<number> {
-  /** Accept arithmetic such as `50+10` or `2*(3+4)`, evaluated in the displayed unit. Off by default. */
-  allowExpression?: boolean;
+  /** True enables scalar arithmetic in the displayed unit. A custom evaluator returns the internal value (e.g. mm) or NaN. */
+  allowExpression?: ((input: string) => number) | boolean;
   clipValue?: boolean;
   containerClassName?: string;
   /** Fixed decimal places in the displayed unit while the field is idle. */
@@ -50,8 +50,6 @@ export interface UnitInputProps extends InputNumberProps<number> {
   unitId?: string;
 }
 
-// what Number.parseFloat reads in full; with allowExpression, anything else goes to evaluateExpression
-const PLAIN_NUMBER = /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i;
 // a number with a unit written after it ("100mm", "12.5 in", "45°"): read as the number, as it was before
 // expressions, rather than turned away as an expression that does not parse
 const NUMBER_WITH_SUFFIX = /^[-+]?(\d+\.?\d*|\.\d+)\s*[a-z°"'′″]*$/i;
@@ -87,7 +85,7 @@ const UnitInput = ({
   ...props
 }: UnitInputProps & { ref?: React.Ref<HTMLInputElement | null> }): React.JSX.Element => {
   const inputRef = useRef<HTMLInputElement | null>(null);
-  const valueRef = useRef<number | undefined>(); // for onChange
+  const valueRef = useRef<number | undefined>(undefined); // for onChange
   // range feedback is opt-in: with neither prop given, the input behaves as it always has
   const checksRange = outOfRange !== undefined || onOutOfRange !== undefined;
   const editedRef = useRef(false); // typed or pasted into since the last commit
@@ -128,6 +126,9 @@ const UnitInput = ({
   // the typed text in mm (or the unitless value), before any clipping
   const parseTyped = useCallback(
     (input: string = '') => {
+      // A custom evaluator owns the entire input, including any unit conversion or rejection.
+      if (typeof allowExpression === 'function') return allowExpression(input);
+
       const normalized = input.trim().replaceAll(',', '.');
       let typed =
         allowExpression && !PLAIN_NUMBER.test(normalized)

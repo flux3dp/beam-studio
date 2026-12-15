@@ -110,6 +110,11 @@
     gap: 4px;
     margin-top: 12px;
 
+    .overlap-note {
+      color: #82500a;
+      font-variant-numeric: tabular-nums;
+    }
+
     .total-size {
       color: #333;
       font-variant-numeric: tabular-nums;

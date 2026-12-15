@@ -1,0 +1,125 @@
+@use '@core/styles/variables' as variables;
+@use '../mixins' as mixins;
+
+.container {
+  box-shadow: inset 0 -1px variables.$panelBorderColor;
+  font-size: 12px;
+}
+
+.toggle {
+  @include mixins.tool-states;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 10px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+
+  :global(.anticon) {
+    font-size: 10px;
+  }
+}
+
+.controls {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 4px 8px 8px;
+  gap: 8px;
+
+  :global(.ant-btn),
+  :global(.ant-select),
+  :global(.ant-input-affix-wrapper) {
+    font-size: 12px;
+  }
+
+  :global(.ant-btn) {
+    height: auto;
+    min-height: 26px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 16px;
+    padding-block: 4px;
+  }
+}
+
+.gaps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+
+  @container (max-width: 235px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.alignment {
+  @include mixins.compact-icon;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+
+  :global(.ant-btn-icon) > svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.canvas {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 26px);
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 6px;
+
+  input {
+    @include mixins.tool-states;
+    appearance: none;
+    margin: 0;
+    height: 26px;
+    width: 26px;
+    display: grid;
+    place-items: center;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &::after {
+      display: block;
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: variables.$tertiary-gray;
+    }
+
+    &:checked::after {
+      background: variables.$primary-blue;
+      width: 12px;
+      height: 12px;
+    }
+  }
+}
+
+.margins {
+  display: grid;
+  flex: 1 1 100px;
+  gap: 4px;
+}
+
+.hint {
+  padding: 4px 8px 8px;
+}
+
+.error {
+  color: variables.$status-critical;
+}

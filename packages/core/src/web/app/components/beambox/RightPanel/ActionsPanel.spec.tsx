@@ -652,6 +652,36 @@ describe('should render correctly', () => {
     });
   });
 
+  test('secondary bitmap actions follow the processed xlink and never replace the default command', async () => {
+    document.body.innerHTML = '<svg><image id="photo" width="60" height="40" /></svg>';
+
+    const image = document.querySelector('image')!;
+
+    mockGetSelectedElements.mockReturnValue([image]);
+
+    const { container, getByRole } = render(<ActionsPanel elem={image} />);
+    const fit = getByRole('button', { name: tActionPanel.replace_fit });
+    const save = getByRole('button', { name: tActionPanel.save_processed_png });
+
+    expect(fit).toBeDisabled();
+    expect(save).toBeDisabled();
+    await act(async () => {
+      image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', 'data:image/png;base64,XY');
+    });
+    expect(save).toBeEnabled();
+    expect(fit).toBeEnabled();
+    getFileFromDialog.mockResolvedValueOnce(null);
+    fireEvent.click(fit);
+    await tick();
+    expect(getFileFromDialog).toHaveBeenCalledTimes(1);
+    expect(replaceBitmap).not.toHaveBeenCalled();
+    expect(container.querySelector('#replace_with')).toBeEnabled();
+    await act(async () => {
+      image.setAttribute('data-np', '1');
+    });
+    expect(save).toBeDisabled();
+  });
+
   describe('Use in AI Create', () => {
     test('follows Generative Upscale for a single image and hands the image over', () => {
       document.body.innerHTML = '<image id="svg_1" />';
@@ -698,6 +728,8 @@ describe('should render correctly', () => {
     expect(container.querySelector('button#invert')).toBeEnabled();
     expect(container.querySelector('button#array')).toBeEnabled();
     expect(container.querySelector('button#replace_with')).toBeEnabled();
+    expect(container.querySelector('#replace-to-fit')).toBeNull();
+    expect(container.querySelector('#save-processed-png')).toBeNull();
     expect(container.querySelector('button#crop')).toBeDisabled();
     expect(container.querySelector('button#potrace')).toBeDisabled();
   });

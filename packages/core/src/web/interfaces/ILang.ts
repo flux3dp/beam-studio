@@ -934,6 +934,8 @@ export interface ILang {
       colors: string;
       design: string;
       dimensions: string;
+      duplicate_outlines: string;
+      duplicate_show: string;
       engrave_distance: string;
       engrave_time: string;
       estimate: string;
@@ -1340,6 +1342,7 @@ export interface ILang {
           auto_fit: string;
           auto_fit_desc: string;
           bevel: string;
+          bitmap_unavailable: string;
           brightness: string;
           create_textpath: string;
           create_textpath_short: string;
@@ -1366,8 +1369,12 @@ export interface ILang {
           outline: string;
           outline_desc: string;
           outline_mobile: string;
+          replace_fit: string;
+          replace_fit_desc: string;
           replace_with: string;
           replace_with_short: string;
+          save_processed_png: string;
+          save_processed_png_desc: string;
           sharpen: string;
           simplify: string;
           simplify_desc: string;
@@ -1388,6 +1395,19 @@ export interface ILang {
           weld_text: string;
         };
         align: string;
+        arrange: {
+          align_to: string;
+          canvas: string;
+          hgap: string;
+          key_object: string;
+          margin: string;
+          more: string;
+          move: string;
+          no_space: string;
+          outside: string;
+          unavailable: string;
+          vgap: string;
+        };
         boolean: string;
         bottom_align: string;
         center_align: string;
@@ -1471,6 +1491,7 @@ export interface ILang {
           vertex_corners: {
             chamfer: string;
             distance: string;
+            limited_radius: string;
             mixed: string;
             radius: string;
             round: string;
@@ -1486,6 +1507,7 @@ export interface ILang {
           corner: string;
           delete: string;
           disconnect: string;
+          distance: string;
           empty_hint_desktop: string;
           empty_hint_mobile: string;
           extend: string;
@@ -1493,6 +1515,7 @@ export interface ILang {
           round: string;
           sharp: string;
           smooth: string;
+          straighten: string;
           symmetric: string;
         };
         right_align: string;
@@ -1566,21 +1589,31 @@ export interface ILang {
       _nest: {
         allow_rotation: string;
         end: string;
+        invalid_result: string;
         invalid_spacing: string;
+        locate: string;
         no_element: string;
+        no_result: string;
+        other: string;
+        oversized: string;
         rotations: string;
         spacing: string;
         start_failed: string;
         start_nest: string;
         stop_nest: string;
+        this_sheet: string;
+        unchanged: string;
+        unplaced: string;
       };
       _offset: {
         corner_type: string;
+        create_available: string;
         direction: string;
         dist: string;
         expand: string;
         fail_message: string;
         inward: string;
+        missing_inward: string;
         not_support_message: string;
         outward: string;
         round: string;
@@ -1598,14 +1631,21 @@ export interface ILang {
       array_count_invalid: string;
       array_dimension: string;
       array_end_angle: string;
+      array_fit: string;
+      array_fit_gap: string;
+      array_fit_margin: string;
+      array_fit_remaining: string;
+      array_fit_total: string;
       array_interval: string;
       array_outside_workarea: string;
+      array_overlap: string;
       array_pick_center: string;
       array_picking_hint: string;
       array_preview_limit: string;
       array_rectangular: string;
       array_rotate_copies: string;
       array_start_angle: string;
+      array_step_summary: string;
       array_total_size: string;
       cancel: string;
       columns: string;
@@ -5271,6 +5311,8 @@ export interface ILang {
     adjusted_to_maximum: string;
     adjusted_to_minimum: string;
     invalid: string;
+    invalid_length: string;
+    positive_size: string;
     rejected_range: string;
   };
   update: {

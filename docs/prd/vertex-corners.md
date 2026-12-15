@@ -36,6 +36,8 @@ Support paths, polygons and open polylines. Convert a polygon or polyline to a p
 4. Move, stretch asymmetrically, rotate and duplicate a treated path. Adjust the copy independently, undo/redo and save/reopen a .beam. Verify vertices and requested size on both copies. Compare exported SVG and Path Preview with the canvas, including a dashed copy. Chamfer a rotated V, rename it and enable dashes. Undo and redo both operations. The path and rotation center stay fixed. A device job must follow the visible outline with no extra sharp contour.
 5. Boolean-union, offset and simplify a decorated outline. Inspect the new outline and undo. Derived geometry follows the displayed contour. Undo restores the original editable path.
 
+6. In the existing radius field enter 4 mm on all four corners of a 20 × 6 mm path. Keep the requested 4 and show an effective radius of 3 mm for four constrained corners. Edit one node to see its own result. Include neighboring chamfers in the edge budget, exclude them from the radius count. When the constraint disappears or the edit is undone the hint clears. Switching units must never write to the shape.
+
 ## Must not change
 
 Paths below are relative to `packages/core/src/web` unless stated otherwise.
@@ -62,6 +64,8 @@ Paths below are relative to `packages/core/src/web` unless stated otherwise.
 | `packages/core/public/js/lib/svgeditor/svgutils.js` | WebKit copyElem — duplicate the rendered path and its corner parameters together. Ordinary paths keep their existing precision conversion. |
 | `packages/core/package.json`, `pnpm-lock.yaml`, `declarations/svg-pathdata.d.ts` | Desktop, web and TypeScript builds — declare the SVG path parser version already present in the lockfile and expose its bundled types. |
 | `app/components/beambox/RightPanel/PathEditPanel.spec.tsx` | Panel regression suite — retain the desktop and mobile action tests and exercise source-node selection with a real SVG path. |
+
+The read-only hint in `RightPanel/OptionsBlocks/VertexCornerOptions.tsx` serves OptionsPanel and PathEditPanel. Both keep the same controls and keyboard behavior. The shared `svgedit/vertexCorners/utils/geometry.ts` calculation still produces the same outline for attributesFor, transforms and export. Geometry and panel tests for scenario 6 verify this against actual arc radii. No new persisted state or confirmation step.
 
 ## Design
 

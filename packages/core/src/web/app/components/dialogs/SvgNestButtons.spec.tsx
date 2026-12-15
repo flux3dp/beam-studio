@@ -2,7 +2,9 @@ import React from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { setStorage } from '@core/app/stores/storageStore';
+import * as curveModel from '@core/app/svgedit/text/curve/model';
 
 const mockGetSelectedElements = jest.fn();
 const mockClearSelection = jest.fn();
@@ -15,34 +17,41 @@ jest.mock('@core/app/svgedit/selection', () => ({
 }));
 
 const mockAddCommandToHistory = jest.fn();
+const mockRevision = jest.fn(() => 0);
 
 jest.mock('@core/app/svgedit/history/undoManager', () => ({
   addCommandToHistory: (...args: any[]) => mockAddCommandToHistory(...args),
+  getRevision: () => mockRevision(),
 }));
 
-jest.mock('@core/app/svgedit/history/history', () => ({
-  BatchCommand: class {
-    subCommands: any[] = [];
+const mockMoveElements = jest.fn((dx: number[], dy: number[], [elem]: Element[]) => {
+  elem.setAttribute('x', String(dx[0]));
+  elem.setAttribute('y', String(dy[0]));
+});
+const mockChanged = jest.fn();
 
-    addSubCommand(cmd: any) {
-      this.subCommands.push(cmd);
-    }
+jest.mock('@core/app/svgedit/operations/move', () => ({
+  moveElements: (...args: Parameters<typeof mockMoveElements>) => mockMoveElements(...args),
+}));
 
-    isEmpty() {
-      return this.subCommands.length === 0;
-    }
-  },
-  ChangeElementCommand: class {},
+jest.mock('@core/app/svgedit/transform/rotation', () => ({
+  getRotationAngle: () => 0,
+  setRotationAngle: (elem: Element, angle: number) => elem.setAttribute('transform', 'rotate(' + angle + ')'),
 }));
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getAllLayers: () => [] }));
-// a cross-layer group is nested as one unit; these elements are in none
 jest.mock('@core/app/svgedit/group/groupUnits', () => ({
   wrapGroupsAsUnits: (elems: Element[]) => ({ elems, unwrap: () => {} }),
 }));
 
 jest.mock('@core/app/svgedit/utils/getBBox', () => ({
-  getBBox: () => ({ height: 10, width: 10, x: 0, y: 0 }),
+  getBBox: (elem: Element) => ({
+    height: 10,
+    width: 10,
+    x: Number(elem.getAttribute('x')),
+    y: Number(elem.getAttribute('y')),
+  }),
+  getBBoxFromElements: () => ({ height: 10, width: 30, x: 0, y: 0 }),
 }));
 
 jest.mock('@core/app/svgedit/workarea', () => ({
@@ -66,14 +75,13 @@ jest.mock('@core/app/widgets/DraggableModal', () => (props: any) => {
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => false }));
 
-jest.mock('@core/helpers/clipper/getClipperLib', () => () => ({ dPathToPointPathsAndScale: () => [] }));
-
 jest.mock('@core/helpers/is-web', () => () => false);
 
 jest.mock('@core/helpers/requirejs-helper', () => jest.fn());
 
 jest.mock('@core/helpers/svg-editor-helper', () => ({
-  getSVGAsync: (cb: any) => cb({ Edit: { utilities: { getPathDFromElement: () => '', getRotationAngle: () => 0 } } }),
+  getSVGCanvas: () => ({ call: mockChanged }),
+  getSVGEdit: () => ({ utilities: { getPathDFromElement: (elem: Element) => elem.getAttribute('d') } }),
 }));
 
 const mockPopUp = jest.fn();
@@ -86,17 +94,34 @@ const mockConfig = jest.fn();
 
 import SvgNestButtons from './SvgNestButtons';
 
+const first = { id: 0, rotation: 0, x: 20, y: 20 };
+const second = { ...first, id: 1, y: 50 };
+const valid = { paths: [], placements: [[first]] };
+const respond = (result = valid) => {
+  act(() => {
+    mockNestElements.mock.calls.at(-1)[3](result);
+  });
+};
+
 describe('SvgNestButtons', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (window as any).SvgNest = { config: mockConfig, nestElements: mockNestElements, stop: mockStop };
     setStorage('default-units', 'mm');
 
-    // in the document, as a selected element is: Stop skips detached ones (a cross-layer group's wrapper)
+    window.svgedit.transformlist = { getTransformList: jest.fn(), removeElementFromListMap: jest.fn() };
+    window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 };
+
     const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
 
+    rect.id = 'svg_92';
     document.body.appendChild(rect);
     mockGetSelectedElements.mockReturnValue([rect]);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    document.body.querySelectorAll('rect, #svgcontent').forEach((element) => element.remove());
   });
 
   test('leaves Smart Nest with Done', () => {
@@ -116,8 +141,14 @@ describe('SvgNestButtons', () => {
       fireEvent.click(getByText('Start'));
     });
     expect(mockNestElements).toHaveBeenCalledTimes(1);
+    respond();
+    expect(getByText('This sheet 1 / 1')).toBeInTheDocument();
+    expect(document.querySelector('polygon')).toHaveAttribute('points', '20,20 30,20 30,30 20,30');
+    expect(mockMoveElements).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
 
     fireEvent.click(getByText('Done'));
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockStop).toHaveBeenCalledTimes(1);
     expect(mockMultiSelect).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -177,6 +208,7 @@ describe('SvgNestButtons', () => {
     expect(getByLabelText('Spacing')).toBeDisabled();
     expect(getByLabelText('Allow rotation')).toBeDisabled();
 
+    respond();
     fireEvent.click(getByText('Stop'));
     expect(mockStop).toHaveBeenCalledTimes(1);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
@@ -195,13 +227,286 @@ describe('SvgNestButtons', () => {
     await act(async () => {
       fireEvent.click(getByText('Start'));
     });
+    respond();
     fireEvent.click(getByTestId('escape'));
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
     expect(mockStop).toHaveBeenCalledTimes(1);
     expect(onClose).not.toHaveBeenCalled();
     expect(getByText('Start')).toBeInTheDocument();
 
     fireEvent.click(getByTestId('escape'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('keeps a split layout out of the drawing and undo stack, then allows a successful retry', () => {
+    const onClose = jest.fn();
+    const [a] = mockGetSelectedElements();
+    const b = a.cloneNode();
+
+    b.id = 'svg_93';
+    document.body.appendChild(b);
+    mockGetSelectedElements.mockReturnValue([a, b]);
+
+    const { getByText, queryByText } = render(<SvgNestButtons onClose={onClose} />);
+
+    fireEvent.click(getByText('Start'));
+    respond({ paths: [], placements: [[first], [second]] });
+    expect(getByText('This sheet 1 / 2')).toBeInTheDocument();
+    expect(getByText('Other sheets 1')).toBeInTheDocument();
+    expect(getByText('Too large 0')).toBeInTheDocument();
+    b.scrollIntoView = jest.fn();
+    b.animate = jest.fn();
+    fireEvent.click(getByText('#93'));
+    expect(b.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(b.animate).toHaveBeenCalledTimes(1);
+    fireEvent.click(getByText('Done'));
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockMoveElements).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    expect(mockMultiSelect).toHaveBeenCalledWith([a, b]);
+
+    fireEvent.click(getByText('Start'));
+    expect(queryByText('Other sheets 1')).not.toBeInTheDocument();
+    respond({ paths: [], placements: [[first, second]] });
+    fireEvent.click(getByText('Stop'));
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    expect(a).toHaveAttribute('y', '20');
+    expect(b).toHaveAttribute('y', '50');
+
+    const [command] = mockAddCommandToHistory.mock.calls[0];
+
+    command.unapply();
+    expect(a).not.toHaveAttribute('y');
+    expect(b).not.toHaveAttribute('y');
+    command.apply();
+    expect(a).toHaveAttribute('y', '20');
+    expect(b).toHaveAttribute('y', '50');
+  });
+
+  test('no result, late callbacks, malformed results and unmount never write', () => {
+    const { getByText, unmount } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+
+    const late = mockNestElements.mock.calls[0][3];
+
+    fireEvent.click(getByText('Stop'));
+    expect(getByText('No layout yet. Try again.')).toBeInTheDocument();
+    fireEvent.click(getByText('Start'));
+    expect(late(valid)).toBe(false);
+    respond({ paths: [], placements: [[first, first]] });
+    fireEvent.click(getByText('Stop'));
+    expect(getByText('Could not verify the layout. Drawing unchanged.')).toBeInTheDocument();
+    fireEvent.click(getByText('Start'));
+    respond();
+    unmount();
+    expect(mockStop).toHaveBeenCalledTimes(3);
+    expect(mockMoveElements).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('invalidates a verified proposal after an edit or canvas change', () => {
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+    const [element] = mockGetSelectedElements();
+
+    fireEvent.click(getByText('Start'));
+    respond();
+    element.setAttribute('x', '512');
+    fireEvent.click(getByText('Stop'));
+    expect(element).toHaveAttribute('x', '512');
+
+    fireEvent.click(getByText('Start'));
+    respond();
+    useCanvasesStore.setState({ activeCanvasId: 'back' });
+    fireEvent.click(getByText('Stop'));
+    useCanvasesStore.setState({ activeCanvasId: 'c0' });
+    fireEvent.click(getByText('Start'));
+    respond();
+    mockRevision.mockReturnValueOnce(1);
+    fireEvent.click(getByText('Stop'));
+    expect(mockMoveElements).not.toHaveBeenCalled();
+    expect(mockMultiSelect).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('a cross-layer group contributes one unit and an unplaced path prevents all moves', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<svg id="svgcontent"><g class="layer"><rect id="a" data-group-ids="g"/><rect id="c"/></g><g class="layer"><rect id="b" data-group-ids="g"/></g></svg>',
+    );
+
+    const source = document.getElementById('svgcontent')!;
+    const before = source.innerHTML;
+
+    mockGetSelectedElements.mockReturnValue(['a', 'b', 'c'].map((id) => document.getElementById(id)));
+
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    expect(mockNestElements.mock.calls[0][1]).toHaveLength(2);
+    act(() => {
+      mockNestElements.mock.calls[0][3]({ paths: [{ id: 1 }], placements: [[first]] });
+    });
+    fireEvent.click(getByText('Stop'));
+    expect(getByText('No position found 1')).toBeInTheDocument();
+    expect(source.innerHTML).toBe(before);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test.each(['M10 20', 'M10 20Z', 'M10 20L10 20'])('rejects a point-only path %s before search', (d) => {
+    document.body.insertAdjacentHTML('beforeend', '<svg id="svgcontent"><path d="' + d + '"/></svg>');
+    mockGetSelectedElements.mockReturnValue([document.querySelector('#svgcontent path')]);
+
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    expect(getByText('Smart Nest could not start. Try again.')).toBeInTheDocument();
+    expect(mockNestElements).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('retains a two-point line and pads only the worker copy', () => {
+    document.body.insertAdjacentHTML('beforeend', '<svg id="svgcontent"><path d="M10 20h40"/></svg>');
+    mockGetSelectedElements.mockReturnValue([document.querySelector('#svgcontent path')]);
+
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    expect(mockNestElements.mock.calls[0][1][0]).toHaveLength(3);
+    respond();
+    expect(document.querySelector('polygon')).toHaveAttribute('points', '30,40 70,40');
+  });
+
+  test('rejects an apparently fitting local path wider than the sheet after scaling', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<svg id="svgcontent"><path d="m0 0h1000v1000H0z" transform="matrix(5 0 0 1 0 0)"/></svg>',
+    );
+
+    const path = document.querySelector('#svgcontent path')!;
+
+    mockGetSelectedElements.mockReturnValue([path]);
+    jest
+      .spyOn(curveModel, 'matrixToCanvas')
+      .mockImplementation((elem) => (elem === path ? new DOMMatrix([5, 0, 0, 1, 0, 0]) : new DOMMatrix()));
+
+    const before = path.outerHTML;
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    expect(mockNestElements.mock.calls[0][1][0][2]).toEqual({ x: 5000, y: 1000 });
+    respond();
+    fireEvent.click(getByText('Stop'));
+    expect(getByText('Could not verify the layout. Drawing unchanged.')).toBeInTheDocument();
+    expect(path.outerHTML).toBe(before);
+    expect(mockMoveElements).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('keeps a reflected concave path and its mixed absolute and relative segments through placement', () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<svg id="svgcontent"><path d="M10 20h30v10H20l0 20H10z" transform="matrix(-2 0 0 1 100 0)"/></svg>',
+    );
+
+    const path = document.querySelector('#svgcontent path')!;
+
+    mockGetSelectedElements.mockReturnValue([path]);
+    jest
+      .spyOn(curveModel, 'matrixToCanvas')
+      .mockImplementation((elem) => (elem === path ? new DOMMatrix([-2, 0, 0, 1, 100, 0]) : new DOMMatrix()));
+    mockMoveElements.mockImplementationOnce(([dx], [dy]) => {
+      path.setAttribute('d', 'M' + (10 - dx / 2) + ' ' + (20 + dy) + 'h30v10H10l0 20H0z');
+    });
+
+    const before = path.outerHTML;
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    respond();
+    expect(document.querySelector('polygon')).toHaveAttribute('points', '100,40 40,40 40,50 80,50 80,70 100,70 100,40');
+    fireEvent.click(getByText('Stop'));
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    mockAddCommandToHistory.mock.calls[0][0].unapply();
+    expect(path.outerHTML).toBe(before);
+  });
+
+  test('transforms the fallback box once, including rotation and translation', () => {
+    const [elem] = mockGetSelectedElements();
+
+    jest
+      .spyOn(curveModel, 'matrixToCanvas')
+      .mockImplementation((node) => (node === elem ? new DOMMatrix([0, 2, -3, 0, 70, 20]) : new DOMMatrix()));
+
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    respond();
+    expect(document.querySelector('polygon')).toHaveAttribute('points', '90,40 90,60 60,60 60,40');
+  });
+
+  test('refuses a transformed parent before moving any member', () => {
+    const [elem] = mockGetSelectedElements();
+
+    jest
+      .spyOn(curveModel, 'matrixToCanvas')
+      .mockImplementation((node) =>
+        node === elem.parentElement ? new DOMMatrix([2, 0, 0, 2, 0, 0]) : new DOMMatrix(),
+      );
+
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    expect(getByText('Smart Nest could not start. Try again.')).toBeInTheDocument();
+    expect(mockNestElements).not.toHaveBeenCalled();
+    expect(mockMoveElements).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('rolls back a silent transform mismatch before notifying the editor', () => {
+    const [elem] = mockGetSelectedElements();
+    const before = elem.outerHTML;
+
+    mockMoveElements.mockImplementationOnce(() => {
+      elem.setAttribute('x', '900');
+      elem.setAttribute('y', '20');
+    });
+
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    respond();
+    fireEvent.click(getByText('Stop'));
+    expect(getByText('Could not verify the layout. Drawing unchanged.')).toBeInTheDocument();
+    expect(elem.outerHTML).toBe(before);
+    expect(mockChanged).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test('restores all affected attributes if the second move fails', () => {
+    const [a] = mockGetSelectedElements();
+    const b = a.cloneNode();
+
+    b.id = 'svg_93';
+    document.body.appendChild(b);
+    mockGetSelectedElements.mockReturnValue([a, b]);
+    mockMoveElements
+      .mockImplementationOnce(() => a.setAttribute('x', '20'))
+      .mockImplementationOnce(() => {
+        b.setAttribute('y', '50');
+        throw new Error('move failed');
+      });
+
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    respond({ paths: [], placements: [[first, second]] });
+    fireEvent.click(getByText('Stop'));
+    expect(mockMoveElements).toHaveBeenCalledTimes(2);
+    expect(a).not.toHaveAttribute('x');
+    expect(b).not.toHaveAttribute('y');
+    expect(mockChanged).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 
   test('shows the existing alert when there is nothing to arrange', async () => {

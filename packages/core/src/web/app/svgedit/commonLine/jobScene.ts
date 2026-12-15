@@ -48,7 +48,7 @@ interface Paint {
 
 // Only editor-normalized, solid strokes participate. An excluded ancestor excludes
 // all descendants, so an invisible or clipped object cannot erase a visible cut.
-function paintOf(node: Element, inherited: Paint): null | Paint {
+export function paintOf(node: Element, inherited: Paint): null | Paint {
   const style = (node as SVGElement).style;
   const filter = style?.filter || node.getAttribute('filter');
   const clip = style?.clipPath || node.getAttribute('clip-path');

@@ -17,13 +17,22 @@ import { setHref } from '@core/app/svgedit/utils/href';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { useAsyncTask } from '@core/helpers/hooks/useAsyncTask';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
+import { trackBitmapProcessing } from '@core/helpers/image/bitmapProcessing';
 import ImageData from '@core/helpers/image-data';
+import { reportImageEditError } from '@core/helpers/image-edit-panel/useImageEditTask';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
 import { ObjectPanelContext } from '../../contexts/ObjectPanelContext';
 import ObjectPanelController from '../../contexts/ObjectPanelController';
 
 import styles from './ImageOptions.module.scss';
+
+// Canvas dimensions truncate. Preserve a whole pixel after a round trip through a locked ratio.
+const pixelSize = (size: null | string) => {
+  const value = Number.parseFloat(size || '0');
+
+  return Math.abs(value - Math.round(value)) < 1e-7 ? Math.round(value) : value;
+};
 
 const getCacheIndex = (isShading: boolean, threshold: number) => (isShading ? 0 : threshold);
 
@@ -39,6 +48,7 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
   const thresholdCache = useRef(Array.from<null | string>({ length: 256 }).fill(null));
   const { checkIsLatestCall, getNextCallID } = useAsyncTask();
   const elemRef = useRef(-1);
+  const cachedSource = useRef('');
   const workarea = useWorkarea();
   const isPromark = useMemo(() => promarkModels.has(workarea), [workarea]);
   const isGradient = elem.getAttribute('data-shading') === 'true';
@@ -46,6 +56,7 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
 
   useEffect(() => {
     elemRef.current = getNextCallID();
+    cachedSource.current = originalUrl(elem);
     thresholdCache.current = Array.from<null | string>({ length: 256 }).fill(null);
     thresholdCache.current[getCacheIndex(isGradient, threshold)] =
       bitmapSource(elem)?.getAttribute('xlink:href') ?? null;
@@ -54,6 +65,8 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
 
   const changeAttribute = useCallback(
     (changes: { [key: string]: boolean | number | string }): void => {
+      if (changes['xlink:href'] === '') return;
+
       const batchCommand: IBatchCommand = new history.BatchCommand('Image Option Panel');
       const target = changes['xlink:href'] ? writableBitmap(elem, batchCommand) : elem;
       const setAttribute = (key: string, value: boolean | number | string) => {
@@ -102,26 +115,44 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
 
   const generateImageData = useCallback(
     async (isShading: boolean, threshold: number): Promise<string> => {
+      const source = originalUrl(elem);
+
+      // Replacement and undo can change pixels while keeping the same SVG node.
+      if (source !== cachedSource.current) {
+        cachedSource.current = source;
+        thresholdCache.current.fill(null);
+        elemRef.current = getNextCallID();
+      }
+
       const callID = elemRef.current;
       const index = getCacheIndex(isShading, threshold);
 
       if (thresholdCache.current[index]) return thresholdCache.current[index];
 
-      const pngBase64 = await new Promise<string>((resolve) => {
-        ImageData(originalUrl(elem), {
+      const rendering = new Promise<string>((resolve, reject) => {
+        ImageData(source, {
           grayscale: {
             is_rgba: true,
             is_shading: isShading,
             is_svg: false,
             threshold,
           },
-          height: Number.parseFloat(elem.getAttribute('height') || '0'),
+          height: pixelSize(elem.getAttribute('height')),
           onComplete: (result) => {
             resolve(result.pngBase64);
           },
-          width: Number.parseFloat(elem.getAttribute('width') || '0'),
-        });
+          onError: reject,
+          width: pixelSize(elem.getAttribute('width')),
+        }).catch(reject);
       });
+
+      const pngBase64 = await trackBitmapProcessing(elem, rendering).catch((error) => {
+        reportImageEditError(error);
+
+        return '';
+      });
+
+      if (source !== originalUrl(elem)) return '';
 
       if (checkIsLatestCall(callID)) {
         thresholdCache.current[index] = pngBase64;
@@ -129,7 +160,7 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
 
       return pngBase64;
     },
-    [elem, checkIsLatestCall],
+    [elem, checkIsLatestCall, getNextCallID],
   );
 
   const content = useMemo(() => {

@@ -622,6 +622,8 @@
                 // Gererate NFP
 				return {key: pair.key, value: nfp};
 			}).then(function(generatedNfp){
+				// A stopped run may finish after another one has populated its NFP cache.
+				if (self.elementsPolygons !== elementsPolygons) return;
 				if(generatedNfp){
 					for(var i=0; i<generatedNfp.length; i++){
 						var Nfp = generatedNfp[i];
@@ -649,8 +651,10 @@
 				p2.require('geometryutil.js');
 				p2.require('placementworker.js');
 				p2.map(worker.placePaths).then(function(placements) {
+					if (self.elementsPolygons !== elementsPolygons) return;
+					self.working = false;
 					self.finished += 1;
-					if (!placements || placements.length == 0) {
+					if (!placements || !placements[0]) {
 						return;
           }
 
@@ -662,33 +666,20 @@
 						}
           }
 
-					if(!best || bestresult.fitness < best.fitness){
+					// Beam Studio has a single work area. Report a proposal without touching the SVG.
+					// Only a verified result can rule out later candidates with equal or worse fitness.
+					if ((!best || bestresult.fitness < best.fitness) && displayCallback(bestresult)) {
 						best = bestresult;
-						console.log('fitness', best.fitness);
-
-						var placedArea = 0;
-						var totalArea = 0;
-						var numParts = placelist.length;
-            var numPlacedParts = 0;
-						for(i=0; i<best.placements.length; i++){
-							totalArea += Math.abs(window.SvgNest.GeometryUtil.polygonArea(containerPolygon));
-							for(var j=0; j<best.placements[i].length; j++){
-								placedArea += Math.abs(window.SvgNest.GeometryUtil.polygonArea(elementsPolygons[best.placements[i][j].id]));
-								numPlacedParts++;
-							}
-						}
-						self.bestResult = bestresult;
-                        self.applyPlacement(best.placements, elementsPolygons)
-						// displayCallback(self.applyPlacement(best.placements, elementsPolygons), placedArea/totalArea, numPlacedParts, numParts);
-					} else {
-						// displayCallback();
 					}
-					self.working = false;
 				}, function (err) {
-					console.log(err);
+					if (self.elementsPolygons !== elementsPolygons) return;
+					self.working = false;
+					console.error(err);
 				});
 			}, function (err) {
-				console.log(err);
+				if (self.elementsPolygons !== elementsPolygons) return;
+				self.working = false;
+				console.error(err);
 			});
 		}
 
@@ -1233,7 +1224,7 @@
 		}
 
 		this.stop = () => {
-			console.log('Stop');
+			this.elementsPolygons = null;
 			this.working = false;
 			if(workerTimer){
 				clearInterval(workerTimer);
