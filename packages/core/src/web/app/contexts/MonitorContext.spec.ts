@@ -28,17 +28,21 @@ jest.mock('@core/implementations/dialog', () => ({}));
 type Props = ConstructorParameters<typeof MonitorContextProvider>[0];
 
 /** A BeamGo run is aborted and the user answers the error with Retry */
-const retryAfterAbort = async (framing: boolean) => {
+const retryAfterAbort = async (rerunnable: boolean | undefined, later?: Partial<IReport>) => {
   const monitor = new MonitorContextProvider({
     device: { model: 'fbg1' },
     mode: Mode.WORKING,
     onClose: jest.fn(),
   } as Props);
-  const report = { error: ['HARDWARE_ERROR', 'DOOR_OPENED'], framing, prog: 0, st_id: 128 } as IReport;
+  const report = { error: ['HARDWARE_ERROR', 'DOOR_OPENED'], prog: 0, rerunnable, st_id: 128 } as IReport;
 
   monitor.state = { ...monitor.state, report };
   monitor.applyTaskLens = jest.fn();
   await monitor.processReport(report);
+
+  // the same error again, so the popup stays, but for another run
+  if (later) monitor.state = { ...monitor.state, report: { ...report, ...later } };
+
   await jest.mocked(Alert.popUp).mock.calls[0][0].onRetry!();
   await new Promise(process.nextTick);
 };
@@ -46,15 +50,18 @@ const retryAfterAbort = async (framing: boolean) => {
 describe('retry after an aborted run', () => {
   beforeEach(() => jest.clearAllMocks());
 
-  test('a framing run is cleared but never turned into a job', async () => {
-    await retryAfterAbort(true);
+  test.each([
+    ['a framing run or a job started on the machine', [false]],
+    ['a job, then a framing run with the same error behind the same popup', [true, { rerunnable: false }]],
+  ] as const)('%s is cleared but never turned into a job', async (_, args) => {
+    await retryAfterAbort(...args);
 
     expect(DeviceMaster.quit).toHaveBeenCalledTimes(1);
     expect(DeviceMaster.restart).not.toHaveBeenCalled();
   });
 
-  test('a job is rerun', async () => {
-    await retryAfterAbort(false);
+  test.each([true, undefined])('a job is rerun (rerunnable: %s, Promark sends none)', async (rerunnable) => {
+    await retryAfterAbort(rerunnable);
 
     expect(DeviceMaster.quit).toHaveBeenCalledTimes(1);
     expect(DeviceMaster.restart).toHaveBeenCalledTimes(1);

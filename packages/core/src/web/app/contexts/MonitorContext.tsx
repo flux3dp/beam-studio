@@ -167,8 +167,6 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   isPromark: boolean;
   isGalvo: boolean;
 
-  /** Set by the task panel: the report does not tell a framing run from a job */
-
   autoStart?: boolean;
 
   constructor(props: Props) {
@@ -554,8 +552,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         if (report.st_id === ABORTED) {
           await DeviceMaster.quit();
 
-          // restart would run the uploaded job, which is not what was aborted
-          if (report.framing) return;
+          // the popup can outlive its report: another run may have been aborted since, with the same error
+          if (this.state.report.rerunnable === false) return;
 
           this.onPlay();
         } else if (pauseStates.includes(report.st_id)) {

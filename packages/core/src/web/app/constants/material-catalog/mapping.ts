@@ -129,7 +129,7 @@ export const materialDefs: BundledMaterialDef[] = [
       { id: 'hinoki-10mm', thicknessMm: 10, thicknessInch: [3, 8] },
     ],
   },
-  // BeamGo only, see beamGoMaterialIds
+  // BeamGo only
   {
     id: 'beech',
     nameKey: 'beech',
