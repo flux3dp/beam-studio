@@ -2,6 +2,7 @@ import { sprintf } from 'sprintf-js';
 
 import menuActions from '@core/app/actions/beambox/menuActions';
 import menuDeviceActions, { checkCalibrationProject } from '@core/app/actions/beambox/menuDeviceActions';
+import { isIdExist } from '@core/app/actions/dialog-controller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import { isFindInBeamStudioOpen } from '@core/app/components/dialogs/FindInBeamStudio/openState';
 import { isKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardShortcuts/openState';
@@ -66,6 +67,9 @@ export default abstract class AbstractMenu {
 
           // nor does searching: a background accelerator must not edit the document under the palette
           if (isFindInBeamStudioOpen() && actionId !== 'FIND_IN_BEAM_STUDIO') return;
+
+          // Desktop accelerators bypass the crop dialog's keyboard scope and can delete its source image.
+          if (isIdExist('image-crop')) return;
 
           if (!checkMenuActionInSymbolEdit(actionId)) return;
 
