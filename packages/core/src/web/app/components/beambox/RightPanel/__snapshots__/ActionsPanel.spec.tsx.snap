@@ -3420,9 +3420,9 @@ exports[`should render correctly text 1`] = `
           class="btn-container"
         >
           <button
+            aria-description="Welding converts text to paths. You can no longer edit the text."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             id="weld"
-            title="Weld Text"
             type="button"
           >
             <span
@@ -3645,7 +3645,6 @@ exports[`should render correctly text 2`] = `
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="weld"
-            title="Weld Text"
             type="button"
           >
             <span

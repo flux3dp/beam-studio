@@ -358,6 +358,7 @@ describe('should render correctly', () => {
       await tick();
     });
     expect(weldButton()).toBeDisabled();
+    expect(weldButton()).not.toHaveAttribute('aria-description');
 
     await act(async () => {
       text.removeAttribute('data-single-line');
@@ -578,6 +579,26 @@ describe('should render correctly', () => {
       expect(button).not.toHaveAttribute('title');
       await hover(button);
       expect(await findByText(tActionPanel.simplify_desc)).toBeInTheDocument();
+    });
+
+    test.each([
+      ['one text object', '<text id="svg_1" />'],
+      ['multiple texts', '<svg><g id="svg_1" data-tempgroup="true"><text id="svg_2" /><text id="svg_3" /></g></svg>'],
+    ])('Weld Text explains the loss of editable text for %s', async (_, html) => {
+      document.body.innerHTML = html;
+
+      const { container, findByRole } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#weld') as Element;
+
+      expect(button).toHaveAttribute('aria-description', tActionPanel.weld_text_desc);
+      await hover(button);
+
+      const tooltip = await findByRole('tooltip');
+
+      expect(tooltip).toHaveTextContent(tActionPanel.weld_text);
+      expect(tooltip).toHaveTextContent(tActionPanel.weld_text_desc);
     });
 
     test('Disassemble explains what it does', async () => {
