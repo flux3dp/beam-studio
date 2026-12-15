@@ -287,6 +287,68 @@ describe('symbol edit session', () => {
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
 
+  describe('a failing enter gives the canvas and the history back', () => {
+    test('when the definition content cannot be laid out', () => {
+      // the definition also uses a layer the canvas does not have: it is made for the edit
+      document
+        .getElementById('s1')!
+        .insertAdjacentHTML('beforeend', '<g data-symbol-layer="Score"><rect id="d2" /></g>');
+      mockCreateLayer.mockImplementation((name: string) => {
+        const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+        layer.setAttribute('class', 'layer');
+        layer.innerHTML = `<title>${name}</title>`;
+        document.getElementById('svgcontent')!.appendChild(layer);
+
+        return { getGroup: () => layer };
+      });
+      // the first layer is laid out, the second fails
+      mockMoveElements
+        .mockImplementationOnce(() => undefined)
+        .mockImplementationOnce(() => {
+          throw new Error('no transform list');
+        });
+
+      const onEnd = jest.fn();
+
+      expect(enterSymbolEditMode('def-a', undefined, { onEnd })).toBe(false);
+
+      expect(isSymbolEditing()).toBe(false);
+      expect(useSymbolEditStore.getState().info).toBeNull();
+      expect(layerContentIds('Cut')).toEqual(['other', 'inst']);
+      expect(layerContentIds('Engrave')).toEqual(['path']);
+      expect(hasLayerFilter()).toBe(true);
+      expect(document.querySelectorAll('#svgcontent > g.layer')).toHaveLength(2);
+      expect(mockRestore).toHaveBeenCalledWith({ pointer: 3, stack: ['main'] });
+      expect(mockSetHasUnsavedChanges).toHaveBeenCalledWith(false);
+      expect(mockPopUpError.mock.calls[0][0].message).toContain('no transform list');
+      expect(onEnd).not.toHaveBeenCalled();
+      // and the edit mode can be entered again
+      expect(enterSymbolEditMode('def-a')).toBe(true);
+    });
+  });
+
+  describe('the end hook of an apply', () => {
+    test.each([
+      ['returns nothing', undefined, true],
+      ['returns true', true, true],
+      ['returns false: what it had to do is not done', false, false],
+    ])('%s', async (_, result, expected) => {
+      enterSymbolEditMode('def-a', undefined, { onEnd: jest.fn().mockResolvedValue(result) });
+
+      await expect(applySymbolEdit()).resolves.toBe(expected);
+      // applied either way
+      expect(isSymbolEditing()).toBe(false);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    });
+
+    test('a hook that throws counts as not done', async () => {
+      enterSymbolEditMode('def-a', undefined, { onEnd: jest.fn().mockRejectedValue(new Error('boom')) });
+
+      await expect(applySymbolEdit()).resolves.toBe(false);
+    });
+  });
+
   describe('a failing apply always gives the canvas back', () => {
     const defContent = () => Array.from(document.querySelectorAll('#s1 > g')).map((group) => group.innerHTML);
 

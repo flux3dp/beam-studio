@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: 'シンボルを編集',
     edit_mode_blocked: 'シンボルの編集中はこの機能を使用できません。',
     editing_banner: 'シンボルを編集中：%s',
+    enter_failed: 'シンボルを編集用に開けませんでした：%s。キャンバスは元の状態に戻りました。',
     export: 'エクスポート',
     export_symbols: 'シンボルをエクスポート…',
     file_symbols: 'このファイルのシンボル',

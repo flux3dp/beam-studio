@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: 'Muokkaa symbolia',
     edit_mode_blocked: 'Tämä ei ole käytettävissä symbolin muokkauksen aikana.',
     editing_banner: 'Muokataan symbolia: %s',
+    enter_failed: 'Symbolia ei voitu avata muokattavaksi: %s. Piirtoalue on palautettu aiempaan tilaan.',
     export: 'Vie',
     export_symbols: 'Vie symbolit...',
     file_symbols: 'Tämän tiedoston symbolit',

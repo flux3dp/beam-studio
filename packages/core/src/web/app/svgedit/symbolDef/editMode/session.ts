@@ -49,8 +49,11 @@ interface Session {
   defId: string;
   hadUnsavedChanges: boolean;
   layerSnapshots: LayerSnapshot[];
-  /** called once the edit mode is left, after the apply is in the history */
-  onEnd?: (applied: boolean) => Promise<void> | void;
+  /**
+   * called once the edit mode is left, after the apply is in the history. Returning false after an
+   * apply makes `applySymbolEdit` return false too: the caller must not go on leaving the page
+   */
+  onEnd?: (applied: boolean) => boolean | Promise<boolean | void> | void;
   /** the canvas content set aside, one fragment per layer */
   stashed: Array<{ fragment: DocumentFragment; layer: SVGGElement }>;
   undoStash: UndoStash;
@@ -232,7 +235,49 @@ export const enterSymbolEditMode = (
   const currentLayerName = layerManager.getCurrentLayerName();
   const hadUnsavedChanges = currentFileManager.getHasUnsavedChanges();
   const undoStash = undoManager.stash();
+  const current: Session = {
+    basePoint,
+    currentLayerName,
+    defId,
+    hadUnsavedChanges,
+    layerSnapshots,
+    onEnd,
+    stashed,
+    undoStash,
+  };
 
+  // from here the canvas and the history are set aside: the session is what gives them back, so it
+  // exists before anything that can fail
+  session = current;
+
+  try {
+    layOutDefinition(def, basePoint);
+  } catch (error) {
+    // as a cancel: the stashed canvas and history go back, the layers made for the edit are removed
+    leaveWithoutApplying(current, false);
+    console.error('Failed to enter the symbol edit mode', error);
+    alertCaller.popUpError({
+      message: sprintf(i18n.lang.symbol.enter_failed, error instanceof Error ? error.message : String(error)),
+    });
+
+    return false;
+  }
+
+  drawBasePoint(basePoint);
+  useSymbolEditStore.setState({ info: { defId, library, name: getSymbolName(def) } });
+  layerManager.resync();
+
+  const firstLayerName = getDefLayerGroups(def)[0]?.getAttribute(SymbolAttr.defLayer);
+
+  if (firstLayerName && layerManager.hasLayer(firstLayerName)) layerManager.setCurrentLayer(firstLayerName);
+
+  svgCanvas?.call('changed', []);
+
+  return true;
+};
+
+/** Lays copies of the definition content out on the canvas layers, at the base point */
+const layOutDefinition = (def: SVGSymbolElement, basePoint: { x: number; y: number }): void => {
   getDefLayerGroups(def).forEach((defLayerGroup) => {
     const layerName = defLayerGroup.getAttribute(SymbolAttr.defLayer)!;
     // the layer may be gone (deleted after the symbol was made): it is made again for the edit, and
@@ -255,19 +300,6 @@ export const enterSymbolEditMode = (
     );
     copies.forEach((copy) => updateCopyColor(copy));
   });
-
-  session = { basePoint, currentLayerName, defId, hadUnsavedChanges, layerSnapshots, onEnd, stashed, undoStash };
-  drawBasePoint(basePoint);
-  useSymbolEditStore.setState({ info: { defId, library, name: getSymbolName(def) } });
-  layerManager.resync();
-
-  const firstLayerName = getDefLayerGroups(def)[0]?.getAttribute(SymbolAttr.defLayer);
-
-  if (firstLayerName && layerManager.hasLayer(firstLayerName)) layerManager.setCurrentLayer(firstLayerName);
-
-  svgCanvas?.call('changed', []);
-
-  return true;
 };
 
 /** Whether anything was done since the edit mode was entered */
@@ -354,8 +386,9 @@ const buildDefLayerGroups = (filled: SVGGElement[], basePoint: { x: number; y: n
  * Writes the edited content back to the definition and rebuilds every instance, as one step of the
  * main history (docs/prd/symbol.md §5.6, apply).
  *
- * @returns false when there is nothing that can be applied (the edit mode stays on) or the apply
- * failed (the canvas is back as it was, the definition unchanged, and the user is told)
+ * @returns false when there is nothing that can be applied (the edit mode stays on), the apply
+ * failed (the canvas is back as it was, the definition unchanged, and the user is told), or the
+ * end hook could not finish (the symbol is applied here, but not written to the library)
  */
 export const applySymbolEdit = async (): Promise<boolean> => {
   const current = session;
@@ -441,10 +474,12 @@ export const applySymbolEdit = async (): Promise<boolean> => {
   });
 
   try {
-    await current.onEnd?.(true);
+    // false from the hook: what it had to do with the applied symbol is not done (a library write
+    // that failed), so whatever is waiting to leave the page must not
+    return (await current.onEnd?.(true)) !== false;
   } catch (error) {
     console.error('Symbol edit mode: the end hook failed', error);
-  }
 
-  return true;
+    return false;
+  }
 };

@@ -18,6 +18,27 @@ jest.mock('@core/app/actions/progress-caller', () => ({
 
 let mockIdCount = 0;
 
+// the temp group of a multi-selection, as SelectionManager.ungroupTempGroup takes it apart: every
+// member goes back to the layer it was taken from
+const mockUngroupAllTempGroup = jest.fn(() => {
+  document.querySelectorAll('[data-tempgroup="true"]').forEach((tempGroup) => {
+    Array.from(tempGroup.children).forEach((member) => {
+      const layer = Array.from(document.querySelectorAll('#svgcontent > g.layer')).find(
+        (item) => item.querySelector(':scope > title')?.textContent === member.getAttribute('data-original-layer'),
+      )!;
+
+      member.removeAttribute('data-original-layer');
+      layer.appendChild(member);
+    });
+    tempGroup.remove();
+  });
+});
+
+jest.mock('@core/app/svgedit/selection', () => ({
+  clearSelection: jest.fn(),
+  ungroupAllTempGroup: () => mockUngroupAllTempGroup(),
+}));
+
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (cb: any) =>
     cb({
@@ -181,5 +202,55 @@ describe('redefine', () => {
 
     batchCmd.unapply();
     expect(def.getAttribute('data-symbol-origin')).toBe('def-x:1a2b');
+  });
+});
+
+describe('redefineSymbol with the instance selected', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockIdCount = 0;
+    window.svgedit.transformlist = {
+      getTransformList: () => ({ numberOfItems: 0 }),
+      removeElementFromListMap: jest.fn(),
+    } as any;
+    window.svgedit.utilities = { getRotationAngleFromTransformList: () => 0 } as any;
+    // both parts of the instance are in the temp group of the selection, on the Cut layer
+    document.body.innerHTML = `
+      <svg id="svgcanvas">
+        <svg id="svg_defs"><defs>
+          <symbol id="s1" data-symbol-def="def-a">
+            <g data-symbol-layer="Cut"><rect /></g>
+            <g data-symbol-layer="Engrave"><path /></g>
+          </symbol>
+        </defs></svg>
+        <svg id="svgcontent">
+          <g class="layer"><title>Cut</title>
+            <g id="temp" data-tempgroup="true">
+              <g id="p-cut" data-symbol-instance="i1" data-symbol-ref="def-a" data-original-layer="Cut"
+                data-group-ids="xg_1"><rect /></g>
+              <g id="p-engrave" data-symbol-instance="i1" data-symbol-ref="def-a" data-original-layer="Engrave"
+                data-group-ids="xg_1"><path /></g>
+            </g>
+          </g>
+          <g class="layer"><title>Engrave</title></g>
+        </svg>
+      </svg>`;
+  });
+
+  test('the parts leave the temp group first, so an undo puts them back on their layers', async () => {
+    const batchCmd = new history.BatchCommand();
+
+    await redefineSymbol(byId('s1') as any, [makeDefLayerGroup('Cut', '<circle />')], batchCmd);
+
+    expect(mockUngroupAllTempGroup).toHaveBeenCalledTimes(1);
+    expect(getGroupsOfInstance('i1')).toHaveLength(1);
+
+    batchCmd.unapply();
+
+    const restored = getGroupsOfInstance('i1');
+
+    expect(restored.map((part) => part.id).sort()).toEqual(['p-cut', 'p-engrave']);
+    expect(layerNamesOf(restored).sort()).toEqual(['Cut', 'Engrave']);
+    expect(restored.every((part) => part.isConnected)).toBe(true);
   });
 });

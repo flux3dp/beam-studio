@@ -3045,6 +3045,7 @@ export interface ILang {
     edit: string;
     edit_mode_blocked: string;
     editing_banner: string;
+    enter_failed: string;
     export: string;
     export_symbols: string;
     file_symbols: string;

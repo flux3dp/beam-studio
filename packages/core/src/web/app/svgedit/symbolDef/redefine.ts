@@ -1,5 +1,6 @@
 import progressCaller from '@core/app/actions/progress-caller';
 import history from '@core/app/svgedit/history/history';
+import selectionManager from '@core/app/svgedit/selection';
 import i18n from '@core/helpers/i18n';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
@@ -64,6 +65,12 @@ export const redefineSymbol = async (
   newDefLayerGroups: SVGGElement[],
   batchCmd: IBatchCommand,
 ): Promise<number> => {
+  // the parts of a selected multi-layer instance sit in the temp group of the selection, not on
+  // their layers: rebuilt from there they would count as parts on the wrong layer, and be recorded
+  // with a parent that is gone by the time of an undo (replace from the library, cross-tab paste)
+  selectionManager.ungroupAllTempGroup();
+  selectionManager.clearSelection();
+
   // rewritten, it is no longer the clipboard symbol a paste added it from: the next paste of that
   // one adds its own definition instead of using this (clipboard.ts)
   if (def.hasAttribute(SymbolAttr.origin)) {

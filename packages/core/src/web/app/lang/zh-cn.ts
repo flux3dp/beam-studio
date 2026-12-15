@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: '编辑元件',
     edit_mode_blocked: '编辑元件时无法使用此功能。',
     editing_banner: '编辑元件：%s',
+    enter_failed: '无法打开元件进行编辑：%s。已回到画布，内容保持原状。',
     export: '导出',
     export_symbols: '导出元件...',
     file_symbols: '此文件的元件',

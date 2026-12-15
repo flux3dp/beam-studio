@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: 'Upravit symbol',
     edit_mode_blocked: 'Tato funkce není během úprav symbolu k dispozici.',
     editing_banner: 'Úprava symbolu: %s',
+    enter_failed: 'Symbol se nepodařilo otevřít k úpravám: %s. Plátno je zpět v původním stavu.',
     export: 'Exportovat',
     export_symbols: 'Exportovat symboly...',
     file_symbols: 'Symboly v tomto souboru',

@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: 'Chỉnh sửa biểu tượng',
     edit_mode_blocked: 'Không khả dụng khi đang chỉnh sửa biểu tượng.',
     editing_banner: 'Đang chỉnh sửa biểu tượng: %s',
+    enter_failed: 'Không thể mở biểu tượng để chỉnh sửa: %s. Khung vẽ đã trở lại như cũ.',
     export: 'Xuất',
     export_symbols: 'Xuất biểu tượng...',
     file_symbols: 'Biểu tượng trong tệp này',

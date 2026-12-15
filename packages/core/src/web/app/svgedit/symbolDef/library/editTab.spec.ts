@@ -78,7 +78,7 @@ describe('test editTab', () => {
 
       expect(await enterLibrarySymbolEdit('lib-1')).toBe(true);
 
-      return mockEnterSymbolEditMode.mock.calls[0][2].onEnd as (applied: boolean) => Promise<void>;
+      return mockEnterSymbolEditMode.mock.calls[0][2].onEnd as (applied: boolean) => Promise<boolean>;
     };
 
     test('shows an error when the library has no such symbol', async () => {
@@ -192,7 +192,8 @@ describe('test editTab', () => {
       mockGetCurrentId.mockReturnValue(7);
       fail();
 
-      await onEnd(true);
+      // false: a page that is being left must stay for the answer
+      await expect(onEnd(true)).resolves.toBe(false);
 
       expect(mockCloseTab).not.toHaveBeenCalled();
       expect(mockPopUpError).toHaveBeenCalledTimes(1);

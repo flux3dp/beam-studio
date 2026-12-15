@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: '심볼 편집',
     edit_mode_blocked: '심볼을 편집하는 동안에는 사용할 수 없습니다.',
     editing_banner: '심볼 편집 중: %s',
+    enter_failed: '심볼을 편집용으로 열 수 없습니다: %s. 캔버스가 원래 상태로 돌아갔습니다.',
     export: '내보내기',
     export_symbols: '심볼 내보내기...',
     file_symbols: '이 파일의 심볼',

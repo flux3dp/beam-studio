@@ -19,6 +19,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import { SYMBOL_FORMAT_VERSION, SymbolAttr } from './constants';
 import { getConvertBlockReason } from './convertCheck';
 import type { ConvertBlockReason } from './convertCheck';
+import { copyWithNewIds } from './copyContent';
 import { selectInstanceParts } from './fileSymbols';
 import { getSymbolDefs, getSymbolName } from './getters';
 import { createInstanceGroup, getPlacementTransform, linkInstanceParts, removeGroupIds } from './instance';
@@ -111,7 +112,7 @@ export const convertElementsToSymbol = (
     const defLayerGroup = document.createElementNS(NS.SVG, 'g');
 
     defLayerGroup.setAttribute(SymbolAttr.defLayer, layer.querySelector(':scope > title')?.textContent ?? '');
-    ordered.forEach((elem) => defLayerGroup.appendChild(svgCanvas.getCurrentDrawing().copyElem(elem)));
+    ordered.forEach((elem) => defLayerGroup.appendChild(copyWithNewIds(elem)));
     def.appendChild(defLayerGroup);
 
     return part;

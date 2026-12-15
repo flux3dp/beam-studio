@@ -3159,6 +3159,7 @@ const lang: ILang = {
     edit: 'Editar símbolo',
     edit_mode_blocked: 'Esta función no está disponible mientras se edita un símbolo.',
     editing_banner: 'Editando símbolo: %s',
+    enter_failed: 'No se pudo abrir el símbolo para editarlo: %s. El lienzo ha vuelto a su estado anterior.',
     export: 'Exportar',
     export_symbols: 'Exportar símbolos...',
     file_symbols: 'Símbolos de este archivo',

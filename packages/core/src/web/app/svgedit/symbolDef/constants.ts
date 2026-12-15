@@ -23,6 +23,13 @@ export const SymbolAttr = {
   vtOffset: 'data-symbol-vt-offset',
 } as const;
 
+/**
+ * Attributes holding a name the user typed. svgToString writes them as they are: it shortens a
+ * value that reads as a number ("001" → "1") and skips one beginning with "pointer-events", which
+ * would leave a definition pointing at a layer that is not there after a save.
+ */
+export const symbolTextAttrs: ReadonlySet<string> = new Set([SymbolAttr.defLayer, SymbolAttr.name]);
+
 export const SYMBOL_FORMAT_VERSION = '1';
 
 export const defSelector = `symbol[${SymbolAttr.def}]`;

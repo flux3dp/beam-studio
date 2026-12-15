@@ -17,6 +17,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { SymbolAttr } from '../constants';
 import { getUniqueSymbolName } from '../convertToSymbol';
+import { copyWithNewIds } from '../copyContent';
 import { getDefLayerGroups, getSymbolDefs, getSymbolName } from '../getters';
 import { removeGroupIds } from '../instance';
 import { redefineSymbol } from '../redefine';
@@ -195,9 +196,9 @@ const buildDefLayerGroups = (
 
     copy.setAttribute(SymbolAttr.defLayer, layerNames.get(group.getAttribute(SymbolAttr.defLayer)!)!);
     Array.from(group.children).forEach((child) => {
-      const content = svgCanvas.getCurrentDrawing().copyElem(document.importNode(child, true) as Element) as Element;
+      // one pass for the ids of the defs and of the content itself: a new id may equal an old one
+      const content = copyWithNewIds(document.importNode(child, true) as Element, idMap);
 
-      replaceReferences(content, idMap);
       removeGroupIds(content);
       copy.appendChild(content);
     });

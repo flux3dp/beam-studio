@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: 'Symbool bewerken',
     edit_mode_blocked: 'Dit is niet beschikbaar tijdens het bewerken van een symbool.',
     editing_banner: 'Symbool bewerken: %s',
+    enter_failed: 'Het symbool kon niet worden geopend om te bewerken: %s. Het canvas is terug in de vorige staat.',
     export: 'Exporteren',
     export_symbols: 'Symbolen exporteren...',
     file_symbols: 'Symbolen in dit bestand',

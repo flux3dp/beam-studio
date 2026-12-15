@@ -2,6 +2,7 @@ import Alert from '@core/app/actions/alert-caller';
 import { MiscEvents } from '@core/app/constants/ipcEvents';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { confirmLeaveSymbolEdit } from '@core/app/svgedit/symbolDef/editMode/leave';
+import { isAtPage } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import communicator from '@core/implementations/communicator';
@@ -33,7 +34,7 @@ export const toggleUnsavedChangedDialog = async (): Promise<boolean> => {
   if (!(await confirmLeaveSymbolEdit())) return false;
 
   return new Promise((resolve) => {
-    if (!currentFileManager.getHasUnsavedChanges() || window.location.hash !== '#/studio/beambox') {
+    if (!currentFileManager.getHasUnsavedChanges() || !isAtPage('editor')) {
       resolve(true);
     } else {
       const { lang } = i18n;

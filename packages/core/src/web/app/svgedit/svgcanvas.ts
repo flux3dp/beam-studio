@@ -79,6 +79,7 @@ import { moveElements, moveSelectedElements } from './operations/move';
 import PathActions from './operations/pathActions';
 import selectionManager from './selection';
 import selector from './selector';
+import { symbolTextAttrs } from './symbolDef/constants';
 import { isSymbolDef } from './symbolDef/getters';
 import textActions from './text/textactions';
 import textEdit from './text/textedit';
@@ -1520,7 +1521,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
           }
 
           if (attrVal) {
-            if (attrVal.indexOf('pointer-events') === 0) {
+            const isTextAttr = symbolTextAttrs.has(attr.nodeName);
+
+            if (!isTextAttr && attrVal.indexOf('pointer-events') === 0) {
               continue;
             }
 
@@ -1536,7 +1539,9 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
             const floatValue = svgedit.units.shortFloat(attrVal);
 
-            if (!Number.isNaN(Number(attrVal))) {
+            if (isTextAttr) {
+              // a name, not a number: kept as typed
+            } else if (!Number.isNaN(Number(attrVal))) {
               attrVal = floatValue;
             } else if (unitRe.test(attrVal)) {
               attrVal = floatValue + unit;

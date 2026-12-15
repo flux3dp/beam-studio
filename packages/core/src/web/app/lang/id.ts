@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: 'Edit Simbol',
     edit_mode_blocked: 'Fitur ini tidak tersedia saat mengedit simbol.',
     editing_banner: 'Mengedit Simbol: %s',
+    enter_failed: 'Tidak dapat membuka simbol untuk diedit: %s. Kanvas kembali seperti semula.',
     export: 'Ekspor',
     export_symbols: 'Ekspor Simbol...',
     file_symbols: 'Simbol di File Ini',

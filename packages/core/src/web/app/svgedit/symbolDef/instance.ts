@@ -15,6 +15,7 @@ import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { SymbolAttr } from './constants';
+import { copyWithNewIds } from './copyContent';
 import { getDefLayerGroups } from './getters';
 import updateCopyColor from './updateCopyColor';
 import { getInstanceVtOffset } from './vtOffset';
@@ -24,8 +25,6 @@ let svgCanvas: ISVGCanvas;
 getSVGAsync(({ Canvas }) => {
   svgCanvas = Canvas;
 });
-
-const copyWithNewIds = (elem: Element): Element => svgCanvas.getCurrentDrawing().copyElem(elem) as Element;
 
 const GROUP_ATTRS = [GROUP_IDS_ATTR, GROUP_ANGLES_ATTR];
 

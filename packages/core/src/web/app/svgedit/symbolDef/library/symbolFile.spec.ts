@@ -76,6 +76,13 @@ describe('test symbolFile', () => {
     expect(parsed.extraDefs.map((elem) => elem.id)).toEqual(['clip']);
   });
 
+  test('parseSymbolFile refuses a definition without a layer group', () => {
+    const damaged = file.replace('<g data-symbol-layer="Cut">', '<g>');
+
+    expect(damaged).not.toBe(file);
+    expect(parseSymbolFile(damaged)).toBeNull();
+  });
+
   test('parseSymbolFile takes out what the canvas whitelist does not allow', () => {
     const hostile = file
       .replace(

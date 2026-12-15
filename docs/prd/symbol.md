@@ -233,6 +233,7 @@
   - 畫布上方以既有的 banner（`SvgEditor/Banner.tsx`）顯示「編輯 Symbol：Badge」。
   - 頂部列顯示「取消」與「套用」；機器、Frame、Go、路徑預覽、Document 等隱藏（5.6 節允許清單）。
 - 從「此檔案」清單進入編輯 → 同上，但基準點放在目前視野中心。
+- 邊界：進入編輯時出錯（定義內容無法鋪到畫布上）→ 不進入編輯模式，畫布與復原紀錄回到進入前的狀態，為編輯建立的圖層移除，顯示錯誤與原因；之後仍可再試一次。
 - 修改「Cut」的功率，新增圖層「Score」並畫一條路徑 → 套用。結果：
   - 畫布其他物件還原，每個實例都多了「Score」上的路徑。
   - 「Score」圖層保留；「Cut」的功率已更新，套用到畫布上所有「Cut」的物件。
@@ -294,6 +295,7 @@
   - 檔案已有同名 symbol 時，依 5.11 節 B：「取代」（重新定義檔案中的 symbol，所有實例更新）或「兩者都保留」（加後綴）。
 - 從常用庫編輯：桌面版開一個新分頁，網頁版開新的瀏覽器分頁，以常用庫為來源進入編輯模式。套用後改寫該常用庫項目並關閉分頁，所有已開分頁的抽屜在 1 秒內更新。畫布上的複本不受影響（不保持連結）。
   - 邊界：寫回常用庫失敗（桌面版磁碟已滿或沒有寫入權限、網頁版 IndexedDB 配額不足或被瀏覽器封鎖）→ 分頁不關閉，顯示錯誤與原因，提供「重試」與「不儲存並關閉」。關掉對話框時分頁保留，套用後的內容仍在畫面上。
+    - 從首頁按鈕、重新整理等方式離開並在詢問時選「套用」，寫回又失敗時：同樣顯示這個對話框，頁面不離開、不重新載入；寫入成功或選「不儲存並關閉」之後才離開（#1092 review）。
   - 縮圖無法產生不算失敗：照常寫回，該項目在抽屜顯示佔位方塊（1.2 節），不影響插入、匯出與編輯。
   - 編輯期間該項目在其他分頁被改名 → 以常用庫目前的名稱寫回；被刪除 → 以原名稱重新寫入。兩個分頁同時編輯同一個項目時，後套用的覆蓋先套用的（第 10 節）。
 - 常用庫管理：改名、刪除（需確認）、依名稱搜尋。刪除常用 symbol 不影響任何檔案。
@@ -339,6 +341,8 @@
 | 選取判斷：`getVisibleElementsAndBBoxes`、`selectAll`、`selectAllInCurrentLayer`、`mouse/index.ts` 的圖層檢查 | 框選、點選、全選 | **不修改**。編輯模式靠暫存其他物件達成（5.6 節），不需要新的過濾條件 |
 | `removeUnusedDefs`（`svgcanvas.ts:1714`） | `handlers/save.ts`、`handlers/export.ts`、`handlers/cloud.ts`、`export-funcs.ts`、`export-funcs-swiftray.ts`、`dialogs/PrintAndCut/index.tsx` | 仍會移除未被引用的 `<symbol>`／`<clipPath>` 等；只有 `symbol[data-symbol-def]` 豁免 |
 | `svgCanvas.getImageSource`（`svgcanvas.ts`，圖片清單改由 `helpers/image/getImagesWithSource.ts` 提供） | `helpers/file/export/utils/beam.ts` 的 `generateBeamBuffer` → 存檔、自動存檔、雲端；讀回是 `beam-file-helper.ts` 的 `readImageSource` | 畫布上的圖片照舊寫入原圖區塊；只多收元件定義裡的圖片（匯入 SVG symbol 的圖片不收，和原本一樣）。`readImageSource` 以 id 在整份文件找圖，不需修改 |
+| `svgToString`（`svgcanvas.ts`） | 存檔、匯出、複製等所有序列化 | 只有 `data-symbol-name`、`data-symbol-layer` 兩個屬性改為原樣輸出；其他屬性的數值縮寫與 `pointer-events` 過濾不變 |
+| `isAtPage`（`helpers/hashHelper.ts`） | `checkIsAtEditor`、`registerCanvasShortcuts` 等快捷鍵與頁面判斷、`toggleUnsavedChangedDialog`（`helpers/file/export/utils/common.ts`，原本直接比對 hash） | 沒有 query 的 hash 結果不變；帶 query 時以 `?` 之前的路徑比對 |
 | `groupSelectedElements`／`ungroupSelectedElement`（`group/group.ts:61`、`139`） | `ObjectPanel` 群組／解散按鈕、`Workarea.tsx` 右鍵選單、`menuActions.ts` 的群組／解散、快捷鍵 | 群組不改；解散只在選取剛好是一個實例時新增解除連結分支：單一部件，或跨圖層實例的全部部件、且整組的 id 就是實例自己的最內層 id（`getInstanceGroupId`）。其他跨圖層群組、`<g>`、`<use>` 的解散照舊，且外層的跨圖層群組優先 |
 | 雙擊（`interaction/mouse/index.ts:1464`） | 畫布 `dblclick` | 文字、文字路徑群組與路徑編輯的雙擊行為不變；只新增實例分支 |
 | `selectedElementStore.ts` 的 `nodeType`、`canUngroup`、`canUngroupOrDisassemble` | ObjectPanel、ActionsPanel、OptionsPanel、DimensionPanel、`Workarea.tsx` 右鍵選單、`beambox-global-interaction.ts` 選單狀態 | 既有 node type 推導方式與啟用條件不變；`canUngroup` 不改；`canUngroupOrDisassemble` 只新增 `symbol_instance`；另新增 `symbol_instance` 與 `canConvertToSymbol`（編輯模式與內雕文件中為 false）。暫時群組原本一律是 `multi_select`（`docs/prd/cross-layer-group.md` 的不可改變行為）；只有剛好是一個實例的全部部件時改為 `symbol_instance`（`getSelectedInstanceParts`），`canGroup` 對它為 false |
@@ -512,9 +516,13 @@
 - 放回畫布之後、重建實例時出錯：unapply 已記錄的批次指令（定義改寫、實例重建、編輯中的圖層變更），不加入主堆疊。
 - 兩者都以錯誤對話框告知原因。TopBar 的「套用」另外攔截預料外的錯誤：顯示錯誤，並重新啟用「取消」，讓使用者仍可離開編輯模式。
 
+**進入失敗**：暫存畫布與 undo 堆疊之後就先建立 session，再把定義內容鋪到圖層上（`layOutDefinition`）。鋪設時出錯，走取消的流程（`leaveWithoutApplying`，不呼叫結束 hook）放回畫布與堆疊，顯示 `symbol.enter_failed`，`enterSymbolEditMode` 回傳 false。
+
+**結束 hook 的結果**：`onEnd(true)` 回傳 false 表示套用後該做的事沒做完（常用庫寫回失敗），`applySymbolEdit` 也回傳 false；`confirmLeaveSymbolEdit` → `toggleUnsavedChangedDialog` 因此回傳 false，呼叫端停止離開頁面。hook 拋出例外同樣視為 false。
+
 **離開確認**：`toggleUnsavedChangedDialog` 在編輯模式中先詢問「套用／捨棄／繼續編輯」（5.11 節 F）。選套用或捨棄後離開編輯模式，再進入原本的未存檔流程；兩個詢問分開出現（4.1 節 S5）。選「繼續編輯」時回傳取消，不進入未存檔流程。網頁版用 `beforeunload` 提示。
 
-**常用庫的 symbol**：開一個新的編輯分頁（桌面版）或瀏覽器分頁（網頁版，路由 `#/studio/beambox?symbolLibraryId=<id>`，`library/constants.ts` 的 `LIBRARY_EDIT_PARAM`）。內容是一份新文件，依常用庫記錄的圖層參數建立圖層，並直接進入編輯模式。套用時寫回常用庫，然後關閉分頁。這個分頁不需要父分頁，因此不需要跨分頁傳遞畫布內容。
+**常用庫的 symbol**：開一個新的編輯分頁（桌面版）或瀏覽器分頁（網頁版，路由 `#/studio/beambox?symbolLibraryId=<id>`，`library/constants.ts` 的 `LIBRARY_EDIT_PARAM`）。內容是一份新文件，依常用庫記錄的圖層參數建立圖層，並直接進入編輯模式。套用時寫回常用庫，然後關閉分頁。這個分頁不需要父分頁，因此不需要跨分頁傳遞畫布內容。因為網址帶 query，`hashHelper.isAtPage` 只比對 `?` 之前的路徑，快捷鍵與未存檔詢問才會把這一頁當成編輯器。
 
 ### 5.7 圖層操作
 
@@ -610,6 +618,10 @@
 | `g` | `data-symbol-ref` | 定義 uuid |
 | `g` | `data-symbol-vt-offset` | 實例的可變文字 offset（整數） |
 
+`data-symbol-name` 與 `data-symbol-layer` 是使用者輸入的名稱（`constants.ts` 的 `symbolTextAttrs`）。`svgToString` 對這兩個屬性原樣輸出：一般屬性的值若可轉成數字會被縮寫（`001` → `1`），以 `pointer-events` 開頭會被略過，圖層名稱因此會和圖層的 `<title>` 對不上（#1092 review）。
+
+定義內容與實例內容互為複本（`symbolDef/copyContent.ts` 的 `copyWithNewIds`）：`drawing.copyElem` 會換發每個子元素的 id，但不更新指向它們的參照，所以複製後另外把複本內部的 `href`／`url(#id)` 改指向新 id（例如路徑文字的 `<textPath href>`）。指向複本以外的參照（匯入 SVG symbol、漸層）不變。
+
 ### 6.2 剪貼簿
 
 複製實例時，`NativeClipboard` 在既有的 `ClipboardData`（`interfaces/Clipboard.ts`）上另外附帶：
@@ -649,6 +661,7 @@ interface ClipboardData {
 - 不需要 manifest：版本寫在根元素上，名稱與 id 在定義上。
 - **縮圖**在寫檔時產生，PNG，邊長為抽屜顯示尺寸的 1–2 倍。
 - **讀取時先過白名單**：symbol 檔來自外部（別人給的檔案、zip、剪貼簿），`parseSymbolFile` 讀出版本、機型與縮圖後，對整份文件執行開檔用的 `sanitizeSvg`（`sanitizeSymbolFile`），再只從根元素直屬的 `<defs>` 取定義；不在白名單的元素與屬性（`<script>`、`on*`、`<foreignObject>`、外部 `<use>`）不會進入文件。白名單之外再多做幾件開檔不做的事：`<image>` 的連結只留 `data:`（`origImage` 白名單不認得，消毒前記下、消毒後補回）；`<a>` 只留文件內連結；`<style>` 只留匯入 SVG symbol 內的，並去掉 `@import`；縮圖只接受 `data:image/`。圖層群組只取 `data-*` 屬性作為圖層參數（不含 `data-lock`）。symbol 名稱、圖層名稱與匯入失敗的檔名放進對話框前先跳脫（`symbolDef/utils/escapeHtml.ts`）：對話框會把字串訊息當 HTML 顯示。匯入常用庫、從常用庫插入、跨分頁貼上都經過這裡。
+- 定義底下沒有任何 `g[data-symbol-layer]` 的檔案視為損毀（`parseSymbolFile` 回傳 null），走無效檔案的流程：這種定義沒有可放置的內容，用它取代同名元件會清空所有實例。
 - **插入時換發所有 id**：定義引用的匯入 SVG symbol、clipPath、漸層等，連同它們內部的每個 id 都換成新 id，`href`、`url(#…)`、`data-origin-symbol`／`data-image-symbol`，以及 symbol 內 `<style>` 的 `#id` 選擇器與 `url(#…)` 一併改寫（`addToDocument.ts` 的 `addExtraDefs`、`symbolFile.ts` 的 `replaceReferences`／`replaceIdsInCss`）。每個屬性與每段 CSS 都以原值一次改寫完，因為新 id 可能等於另一個舊 id，或是另一個 id 的開頭（`svg_1`、`svg_12`）。匯入 SVG symbol 的點陣替身維持 `<symbol id>_image` 的命名（`symbolMaker` 以這個後綴判斷）。
 
 **多個 symbol**：一個 `.zip`，內含多個單一 symbol 檔，解壓縮後即為一個資料夾。

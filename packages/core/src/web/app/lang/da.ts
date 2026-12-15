@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: 'Rediger symbol',
     edit_mode_blocked: 'Dette er ikke tilgængeligt, mens et symbol redigeres.',
     editing_banner: 'Redigerer symbol: %s',
+    enter_failed: 'Symbolet kunne ikke åbnes til redigering: %s. Lærredet er tilbage i sin tidligere tilstand.',
     export: 'Eksportér',
     export_symbols: 'Eksportér symboler...',
     file_symbols: 'Symboler i denne fil',

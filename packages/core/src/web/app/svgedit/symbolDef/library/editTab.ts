@@ -73,7 +73,7 @@ export const enterLibrarySymbolEdit = async (libraryId: string): Promise<boolean
    * or close without saving. A thumbnail that cannot render is no failure: the symbol is saved
    * without one and the drawer shows a placeholder.
    */
-  const writeBack = async (): Promise<void> => {
+  const writeBack = async (): Promise<boolean> => {
     try {
       const data = await serializeFileSymbol(added.defId);
 
@@ -99,17 +99,23 @@ export const enterLibrarySymbolEdit = async (libraryId: string): Promise<boolean
         primaryButtonIndex: 0,
       });
 
-      return;
+      // not saved: a page that is being left (home button, reload) has to stay for the answer
+      return false;
     }
 
     closeThisTab();
+
+    return true;
   };
 
   return enterSymbolEditMode(added.defId, undefined, {
     library: true,
     onEnd: async (applied) => {
-      if (applied) await writeBack();
-      else closeThisTab();
+      if (applied) return writeBack();
+
+      closeThisTab();
+
+      return true;
     },
   });
 };

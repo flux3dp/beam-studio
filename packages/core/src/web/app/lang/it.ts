@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: 'Modifica simbolo',
     edit_mode_blocked: 'Non disponibile durante la modifica di un simbolo.',
     editing_banner: 'Modifica del simbolo: %s',
+    enter_failed: 'Impossibile aprire il simbolo per la modifica: %s. L’area di lavoro è tornata allo stato precedente.',
     export: 'Esporta',
     export_symbols: 'Esporta simboli...',
     file_symbols: 'Simboli in questo file',

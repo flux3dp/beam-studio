@@ -3160,6 +3160,7 @@ const lang: ILang = {
     edit: 'Modifier le symbole',
     edit_mode_blocked: 'Cette fonction n’est pas disponible pendant la modification d’un symbole.',
     editing_banner: 'Modification du symbole : %s',
+    enter_failed: 'Impossible d’ouvrir le symbole pour le modifier : %s. Le canevas est revenu à son état précédent.',
     export: 'Exporter',
     export_symbols: 'Exporter les symboles...',
     file_symbols: 'Symboles de ce fichier',

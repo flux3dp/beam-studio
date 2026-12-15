@@ -3161,6 +3161,7 @@ const lang: ILang = {
     edit: '編輯元件',
     edit_mode_blocked: '編輯元件時無法使用此功能。',
     editing_banner: '編輯元件：%s',
+    enter_failed: '無法開啟元件進行編輯：%s。已回到畫布，內容維持原狀。',
     export: '匯出',
     export_symbols: '匯出元件…',
     file_symbols: '此檔案的元件',

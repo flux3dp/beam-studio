@@ -15,7 +15,8 @@ Locations:
   - `constants.ts` (`SymbolAttr`, `defSelector`, `instanceSelector`), `getters.ts`
   - `instance.ts` (parts, `syncInstanceParts`), `redefine.ts` (`rebuildInstances`, `redefineSymbol`)
   - `convertToSymbol.ts`, `convertCheck.ts`, `unlinkSymbol.ts`
-  - `paste.ts`, `clipboard.ts`, `layerOps.ts`, `vtOffset.ts`, `updateCopyColor.ts`
+  - `copyContent.ts` (`copyWithNewIds`), `paste.ts`, `clipboard.ts`, `layerOps.ts`, `vtOffset.ts`,
+    `updateCopyColor.ts`
   - `editMode/` (`session.ts`, `gate.ts`, `leave.ts`, `store.ts`)
   - `library/` (`symbolFile.ts`, `addToDocument.ts`, `actions.ts`, `importPicker.ts`, `editTab.ts`)
 - UI: `components/SymbolsDrawer/`, `components/beambox/TopBar/SymbolEditControls.tsx`,
@@ -75,6 +76,10 @@ new attribute to the whitelist **and** to that fixture.
 | `data-symbol-vt-offset` | instance part | variable text offset of the instance |
 | `data-symbol-slot` | — | reserved, unused |
 
+`data-symbol-name` and `data-symbol-layer` hold names the user typed (`symbolTextAttrs`).
+`svgToString` writes them as they are; any other attribute value that reads as a number is shortened
+on save (`001` → `1`). A new attribute holding free text belongs in that set.
+
 ## Rebuilding instances
 
 `redefineSymbol` / `rebuildInstances` (redefine.ts) → `syncInstanceParts` (instance.ts) is the one
@@ -94,6 +99,12 @@ a paste. Consequences that have caused bugs:
   already suits the layer. The originals of definition images are saved in the `.beam` image source
   block through `helpers/image/getImagesWithSource.ts`; an image collection that only looks at
   `#svgcontent` loses them for every instance after a reopen.
+- Copy definition or instance content with `copyWithNewIds` (copyContent.ts), never with
+  `drawing.copyElem` directly: copyElem renews every descendant id and leaves the references to them
+  (`<textPath href>`, `clip-path`) on the old ids. Spec mocks that copy with `cloneNode` hide this.
+- `redefineSymbol` takes the selection's temp group apart first. Parts of a selected multi-layer
+  instance sit in `g[data-tempgroup]`, not on their layers; anything else that rebuilds
+  (`rebuildInstances`, `syncInstanceParts`) must be called with the parts on their layers.
 - More than 20 instances show a stepping progress.
 
 ## Code that walks the canvas
@@ -131,7 +142,10 @@ also re-inserts layers that went missing). An apply is one command in the main h
 - A failed apply or cancel must still give the canvas back. session.ts does this without `finally`:
   every restore step runs inside `safely()` (logs and goes on, so one failing step does not stop the
   ones after it), and `applySymbolEdit` catches a failure, unapplies its batch command and resyncs
-  the layers. A new step in either path goes inside `safely()` too.
+  the layers. A new step in either path goes inside `safely()` too. Entering is covered as well: the
+  session exists before the definition is laid out, and a failure there leaves as a cancel does.
+- `onEnd(true)` returning `false` (the library write failed) makes `applySymbolEdit` return `false`,
+  which stops whatever was leaving the page.
 
 ## Library and files (`library/`)
 
@@ -153,7 +167,8 @@ also re-inserts layers that went missing). An apply is one command in the main h
 - `ISymbolLibrary` has two implementations. Desktop: the entry id is the file name and `index.json`
   is a cache that heals itself from the folder. Web: IndexedDB plus a `BroadcastChannel`. A library
   symbol is edited in a new tab or page (`editTab.ts`, `?symbolLibraryId=`); two tabs editing one
-  entry is last write wins.
+  entry is last write wins. That URL has a query, so page checks go through
+  `hashHelper.isAtPage` (compares the path only), not a comparison with `window.location.hash`.
 
 ## Tests
 
