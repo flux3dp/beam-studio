@@ -47,21 +47,36 @@ const createBucket = (): Material => ({
 
 export const useMaterialStore = create(
   combine(getInitialState(), (set, get) => {
-    const persistUserData = () => {
+    /** False when the storage refused the write; the store is then back to what is stored */
+    const persistUserData = (): boolean => {
       try {
         setStorage('materials', toUserData(get()));
+
+        return true;
       } catch (error) {
         // Almost always a storage quota overrun (photo covers are stored as dataURLs).
         // Surface it: silently dropping the write looks like the edit saved until reload.
         console.error('Failed to persist material library:', error);
         alertCaller.popUpError({ message: i18n.lang.beambox.material_browser.storage_full });
         set(getInitialState());
+
+        return false;
       }
     };
     /** Applies a state patch, then persists the user-data slice */
-    const apply = (patch: Partial<MaterialStoreState>) => {
+    const apply = (patch: Partial<MaterialStoreState>): boolean => {
       set(patch as MaterialStoreState);
-      persistUserData();
+
+      return persistUserData();
+    };
+    /** Favorites and recents: kept only when stored, so a full storage never breaks the caller */
+    const applyList = (key: 'favorites' | 'recents', list: MaterialStoreState['favorites' | 'recents']): void => {
+      try {
+        setStorage(`material-${key}`, list);
+        set({ [key]: list } as Partial<MaterialStoreState> as MaterialStoreState);
+      } catch (error) {
+        console.error(`Failed to persist material ${key}:`, error);
+      }
     };
     const actions: Omit<MaterialStore, keyof MaterialStoreState> = {
       addMaterial: (material) => {
@@ -270,11 +285,11 @@ export const useMaterialStore = create(
       importLegacyPresets: (legacy) => {
         const { bucketPresets, disabledPresetIds } = convertLegacyPresets(legacy);
 
-        if (bucketPresets.length === 0 && disabledPresetIds.length === 0) return;
+        if (bucketPresets.length === 0 && disabledPresetIds.length === 0) return true;
 
         if (bucketPresets.length > 0) actions.ensureBucket();
 
-        apply({
+        return apply({
           disabledPresetIds: [...new Set([...get().disabledPresetIds, ...disabledPresetIds])],
           userPresets: [
             ...get().userPresets,
@@ -308,8 +323,7 @@ export const useMaterialStore = create(
           ...get().recents.filter((entry) => entry.materialId !== materialId || entry.presetId !== presetId),
         ].slice(0, RECENTS_LIMIT);
 
-        set({ recents });
-        setStorage('material-recents', recents);
+        applyList('recents', recents);
       },
       restorePreset: (presetId) => {
         const { [presetId]: _removed, ...presetOverrides } = get().presetOverrides;
@@ -322,8 +336,7 @@ export const useMaterialStore = create(
           ? favorites.filter((id) => id !== materialId)
           : [...favorites, materialId];
 
-        set({ favorites: next });
-        setStorage('material-favorites', next);
+        applyList('favorites', next);
       },
       togglePresetDisabled: (presetId) => {
         const { disabledPresetIds } = get();
@@ -433,7 +446,8 @@ export const initMaterialStore = (): void => {
 
   if (state.migratedFromPresets) return;
 
-  state.importLegacyPresets(getStorage('presets'));
+  // A refused write leaves the flag off, so the next start migrates again
+  if (!state.importLegacyPresets(getStorage('presets'))) return;
 
   // Flag flips even when there was nothing to migrate, so re-activation never re-runs
   useMaterialStore.setState({ migratedFromPresets: true });

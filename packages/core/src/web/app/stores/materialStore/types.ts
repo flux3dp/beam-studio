@@ -43,7 +43,8 @@ export interface MaterialStoreActions {
   getExportData: () => MaterialLibraryExport;
   importData: (data: Partial<MaterialLibraryExport>) => void;
   /** Merges a legacy `presets` array (storage or exported file) into the "My Materials" bucket */
-  importLegacyPresets: (legacy: Preset[] | undefined) => void;
+  /** False when the storage refused the write */
+  importLegacyPresets: (legacy: Preset[] | undefined) => boolean;
   /** Re-files a user preset onto another material and optional thickness scope (id unchanged, layer refs stay valid) */
   movePreset: (presetId: string, targetMaterialId: string, targetVariantId?: string) => void;
   /** Keeps a catalog variant listed regardless of machine presets; undone by deleteVariant */

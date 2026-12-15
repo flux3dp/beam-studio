@@ -580,6 +580,39 @@ describe('legacy migration', () => {
     expect(storageStore.getStorage('presets')).toEqual(legacyPresets);
   });
 
+  test('a refused migration write leaves the flag off, and the next start migrates', () => {
+    const { setStorage } = storageStore;
+    const spy = jest.spyOn(storageStore, 'setStorage').mockImplementation((key, value) => {
+      // Full storage: the migrated presets do not fit, smaller writes do
+      if (key === 'materials' && (value as { userPresets: unknown[] }).userPresets.length > 0) throw new Error('quota');
+
+      setStorage(key, value);
+    });
+
+    storageStore.useStorageStore.getState().update({ presets: legacyPresets } as never);
+    initMaterialStore();
+
+    expect(useMaterialStore.getState().migratedFromPresets).toBe(false);
+    expect(storageStore.getStorage('materials')?.migratedFromPresets).toBeFalsy();
+
+    spy.mockRestore();
+    resetMaterialStoreInit();
+    initMaterialStore();
+
+    expect(useMaterialStore.getState().migratedFromPresets).toBe(true);
+    expect(useMaterialStore.getState().userPresets).toHaveLength(2);
+  });
+
+  test('a refused recents write does not throw and keeps the list as stored', () => {
+    const spy = jest.spyOn(storageStore, 'setStorage').mockImplementation(() => {
+      throw new Error('quota');
+    });
+
+    expect(() => useMaterialStore.getState().pushRecent('wood', 'wood_3mm_cutting')).not.toThrow();
+    expect(useMaterialStore.getState().recents).toHaveLength(0);
+    spy.mockRestore();
+  });
+
   test('migration flag flips even with nothing to migrate', () => {
     initMaterialStore();
     expect(useMaterialStore.getState().migratedFromPresets).toBe(true);
