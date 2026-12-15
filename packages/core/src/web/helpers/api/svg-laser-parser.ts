@@ -582,11 +582,11 @@ export default (parserOpts: {
     onError: () => {},
     onMessage: () => {},
   };
-  let onImportClose: (() => void) | undefined;
+  let onCommandClose: (() => void) | undefined;
   const ws = Websocket({
     method: apiMethod,
     onClose: () => {
-      onImportClose?.();
+      onCommandClose?.();
       parserOpts.onClose?.();
     },
     onError: (data) => events.onError(data),
@@ -602,6 +602,7 @@ export default (parserOpts: {
     onOpen: parserOpts.onOpen,
   });
   const resetWebsocket = () => {
+    onCommandClose = undefined;
     ws.close(true);
     events.onMessage = () => {};
     events.onError = () => {};
@@ -609,46 +610,59 @@ export default (parserOpts: {
 
   // One command owns the parser at a time. A 1006 close also emits fatal, so detach
   // both handlers before settling. Reconnecting cannot resume an in-flight command.
-  const watchImport = (fail: (timedOut: boolean) => void, timeout = 120_000) => {
+  const watchCommand = (fail: typeof events.onError) => {
     const finish = () => {
-      clearTimeout(timer);
+      if (onCommandClose === onClose) onCommandClose = undefined;
 
-      if (onImportClose === onClose) onImportClose = undefined;
-
-      if (events.onError === onClose) {
+      if (events.onError === onError) {
         events.onError = () => {};
         events.onMessage = () => {};
       }
     };
-    const onClose = () => {
+    const onError: typeof events.onError = (data) => {
       finish();
-      fail(false);
+      fail(data);
     };
-    const timer = setTimeout(() => {
-      finish();
-      fail(true);
-    }, timeout);
+    const onClose = () => onError({ message: 'FLUXGhost disconnected' });
 
-    onImportClose = onClose;
-    events.onError = onClose;
+    onCommandClose = onClose;
+    events.onError = onError;
 
     return finish;
   };
 
+  // Import has a deadline. A job can legitimately take much longer to calculate.
+  const watchImport = (fail: (timedOut: boolean) => void, timeout = 120_000) => {
+    const detach = watchCommand(() => {
+      clearTimeout(timer);
+      fail(false);
+    });
+    const timer = setTimeout(() => {
+      detach();
+      fail(true);
+    }, timeout);
+
+    return () => {
+      clearTimeout(timer);
+      detach();
+    };
+  };
+
   const setParameter = (key: string, value: number | string) =>
     new Promise<null>((resolve, reject) => {
+      const finish = watchCommand(reject);
+
       events.onMessage = (data) => {
         console.log(data);
 
         if (data.status === 'ok') {
+          finish();
           resolve(null);
         } else if (data.status === 'error') {
+          finish();
           console.error('Failed to set parameter', key, value, data);
           resolve(null);
         }
-      };
-      events.onError = (data) => {
-        reject(data);
       };
       ws.send(['set_params', key, value].join(' '));
     });
@@ -776,7 +790,7 @@ export default (parserOpts: {
       const blobs: Blob[] = [];
       let duration: number;
       let totalLength = 0;
-      let blob;
+      let received = 0;
       let metadata: TaskMetaData;
       let rawSeconds: number;
 
@@ -794,33 +808,49 @@ export default (parserOpts: {
         }
       }
 
-      events.onError = (data) => opts.onError?.(data?.message ?? data?.error?.toString() ?? 'FLUXGhost error');
+      const finish = watchCommand((data) =>
+        opts.onError?.(data?.message ?? data?.error?.toString() ?? 'FLUXGhost error'),
+      );
+
       events.onMessage = (data) => {
         if (data.status === 'computing') {
           opts.onProgressing?.(data);
         } else if (data.status === 'complete') {
-          totalLength = data.length;
-
-          if (!Number.isSafeInteger(totalLength) || totalLength <= 0) {
-            opts.onError?.('Invalid task length');
+          if (totalLength || !Number.isSafeInteger(data.length) || data.length <= 0) {
+            events.onError({ message: 'Invalid task length' });
 
             return;
           }
 
+          // Check before rounding. Math.floor(null) and small negative estimates
+          // would otherwise produce plausible durations for invalid tasks.
+          if (!Number.isFinite(data.time) || data.time < 0) {
+            events.onError({ message: 'Invalid task time' });
+
+            return;
+          }
+
+          totalLength = data.length;
           rawSeconds = data.time;
           duration = Math.floor(data.time) + 1;
           metadata = data.metadata;
-        } else if (data instanceof Blob === true) {
-          blobs.push(data);
-          blob = new Blob(blobs);
+        } else if (data instanceof Blob) {
+          received += data.size;
 
-          if (totalLength === blob.size) {
-            opts.onFinished(blob, duration, metadata, rawSeconds);
-          } else if (blob.size > totalLength) {
-            opts.onError?.('Invalid task length');
+          if (!totalLength || received > totalLength) {
+            events.onError({ message: 'Invalid task length' });
+
+            return;
+          }
+
+          blobs.push(data);
+
+          if (received === totalLength) {
+            finish();
+            opts.onFinished(new Blob(blobs), duration, metadata, rawSeconds);
           }
         } else if (data.status === 'Error') {
-          opts.onError?.(data.message);
+          events.onError(data);
         }
       };
       ws.send(opts.forceArgString ?? args.join(' '));
@@ -1025,6 +1055,12 @@ export default (parserOpts: {
           const CHUNK_SIZE = 128 * 1024; // 128KB
           const chunkCounts = Math.ceil(file.size / CHUNK_SIZE);
 
+          const finish = watchCommand((data) => {
+            const errorMessage = data?.message || data?.symbol?.join('_') || String(data) || 'Unknown Error';
+
+            resolve({ message: withWarnings(errorMessage, warningCollection), res: false });
+          });
+
           events.onMessage = (data) => {
             switch (data.status) {
               case 'computing':
@@ -1040,23 +1076,18 @@ export default (parserOpts: {
                 }
                 break;
               case 'ok':
+                finish();
                 resolve({ res: true });
                 break;
               case 'warning':
                 warningCollection.push(data.message);
                 break;
               case 'Error':
-                resolve({ message: withWarnings(data.message, warningCollection), res: false });
+                events.onError(data);
                 break;
               default:
                 console.warn('Unknown Status:', data.status);
             }
-          };
-
-          events.onError = (data) => {
-            const errorMessage = data.message || data.symbol?.join('_') || String(data) || 'Unknown Error';
-
-            resolve({ message: withWarnings(errorMessage, warningCollection), res: false });
           };
 
           if (forceArgString) {
