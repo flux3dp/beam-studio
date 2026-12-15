@@ -8,10 +8,11 @@ import type InsecureWebsocket from '@core/helpers/InsecureWebsocket';
 import isJson from '@core/helpers/is-json';
 import isWeb from '@core/helpers/is-web';
 import Logger from '@core/helpers/logger';
+import type { ConnectWebSocketResult } from '@core/helpers/sslIpHelper';
 import { connectWebSocket } from '@core/helpers/sslIpHelper';
 import { getWebBackendEndpoint } from '@core/helpers/webBackendEndpoint';
 import storage from '@core/implementations/storage';
-import type { Option, WrappedWebSocket } from '@core/interfaces/WebSocket';
+import type { Option, WebSocketPayload, WrappedWebSocket } from '@core/interfaces/WebSocket';
 
 const WsLogger = Logger('websocket');
 const logLimit = 100;
@@ -68,7 +69,7 @@ export const setCurrentVersion = (version: string): void => {
 //      onClose       - fired on connection closed
 //      onOpen        - fired on connection connecting
 export default (options: Option): WrappedWebSocket => {
-  let pendingSends: string[] = [];
+  let pendingSends: WebSocketPayload[] = [];
   const defaultCallback = () => {};
   const defaultOptions = {
     autoReconnect: true,
@@ -146,6 +147,8 @@ export default (options: Option): WrappedWebSocket => {
     };
 
     nodeWs.onmessage = (result: MessageEvent) => {
+      if (isClosed) return;
+
       let data = isJson(result.data) ? JSON.parse(result.data) : result.data;
       let errorStr = '';
       let skipError = false;
@@ -249,12 +252,11 @@ export default (options: Option): WrappedWebSocket => {
 
   let isCreatingWebsocket = false;
   let isClosed = false;
+  let pendingHandshake: ConnectWebSocketResult | undefined;
 
   const createWebSocket = (createWsOpts: Option): void => {
-    if (isCreatingWebsocket) {
-      // A race is already in progress, don't start another
-      return;
-    }
+    // A retry may already have been scheduled when this wrapper was disposed.
+    if (isClosed || isCreatingWebsocket) return;
 
     if (ws) {
       if (ws.readyState !== WebSocket.CLOSED) {
@@ -282,15 +284,21 @@ export default (options: Option): WrappedWebSocket => {
 
     isCreatingWebsocket = true;
     console.log(`Connecting to websocket ws://${hostName}:${port}/ws/${createWsOpts.method}`);
-    connectWebSocket({
+
+    const handshake = connectWebSocket({
       hostname: hostName,
       method: createWsOpts.method!,
       onFailed: () => {
-        ws = null;
+        pendingHandshake = undefined;
         isCreatingWebsocket = false;
+
+        if (isClosed) return;
+
+        ws = null;
         handleCreateWebSocketFailed();
       },
       onSettled: (socket, openEvent) => {
+        pendingHandshake = undefined;
         isCreatingWebsocket = false;
 
         // closed for good while the handshake was still running: nothing is sent on it
@@ -314,6 +322,9 @@ export default (options: Option): WrappedWebSocket => {
       },
       port: port!,
     });
+
+    // Both socket constructors can fail synchronously, before connectWebSocket returns.
+    if (isCreatingWebsocket) pendingHandshake = handshake;
   };
 
   let timer: NodeJS.Timeout;
@@ -331,7 +342,7 @@ export default (options: Option): WrappedWebSocket => {
 
   keepAlive();
 
-  const sender = (data: Blob | string) => {
+  const sender = (data: WebSocketPayload) => {
     wsLog.log.push(trimMessage(['>', data, typeof data].join(' ')));
 
     if (data instanceof Blob === true) {
@@ -354,12 +365,16 @@ export default (options: Option): WrappedWebSocket => {
 
   const wsobj = {
     close(reconnect?: boolean) {
+      if (isClosed) return;
+
       if (typeof reconnect === 'boolean') {
         socketOptions.autoReconnect = reconnect;
       }
 
       if (reconnect === false) {
         isClosed = true;
+        pendingHandshake?.cancel();
+        pendingHandshake = undefined;
         pendingSends = [];
         clearInterval(timer);
       }
@@ -373,7 +388,9 @@ export default (options: Option): WrappedWebSocket => {
     },
     log: wsLog.log,
     options: socketOptions,
-    send(data: string) {
+    send(data: WebSocketPayload) {
+      if (isClosed) return wsobj;
+
       if (!ws || ws.readyState !== WebSocket.OPEN) {
         pendingSends.push(data);
       } else {

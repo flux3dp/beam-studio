@@ -10,15 +10,17 @@ export type Option = Partial<{
   port: string;
 }>;
 
+export type WebSocketPayload = ArrayBuffer | Blob | string;
+
 export interface WrappedWebSocket {
   /**
-   * `reconnect` replaces `autoReconnect`. `false` closes for good: a handshake still running is dropped as soon as
-   * it opens, queued sends are discarded and the keep-alive ping stops; the wrapper cannot be opened again.
+   * `reconnect` replaces `autoReconnect`. `false` permanently closes the wrapper, cancels a pending
+   * handshake, discards queued sends and stops the keep-alive ping.
    */
   close: (reconnect?: boolean) => void;
   currentState: number;
   log: string[];
-  send: (data: ArrayBuffer | Blob | string) => WrappedWebSocket;
+  send: (data: WebSocketPayload) => WrappedWebSocket;
   setOnMessage: (onMessage: (data: any) => void) => WrappedWebSocket;
   url: string;
 }
