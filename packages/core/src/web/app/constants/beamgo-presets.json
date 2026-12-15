@@ -11,12 +11,8 @@
       "speed": 100,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 350,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -31,14 +27,10 @@
       "speed": 300,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 350,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -53,12 +45,8 @@
       "speed": 100,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 400,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -73,14 +61,10 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 400,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -95,12 +79,8 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -115,14 +95,10 @@
       "speed": 2000,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.07,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -137,12 +113,8 @@
       "speed": 100,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 350,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -157,14 +129,10 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 350,
       "dpi": "medium",
       "fillInterval": 0.08,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -179,12 +147,8 @@
       "speed": 200,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -199,14 +163,10 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.09,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -221,12 +181,8 @@
       "speed": 100,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 400,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -241,14 +197,10 @@
       "speed": 200,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 400,
       "dpi": "medium",
       "fillInterval": 0.08,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -263,12 +215,8 @@
       "speed": 120,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 300,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -283,14 +231,10 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 300,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -305,12 +249,8 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 500,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -325,14 +265,10 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 500,
       "dpi": "medium",
       "fillInterval": 0.08,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -347,12 +283,8 @@
       "speed": 40,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 2800,
-      "dpi": "high",
-      "qPulseWidth": 0
+      "dpi": "high"
     }
   },
   {
@@ -367,14 +299,10 @@
       "speed": 60,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 2800,
       "dpi": "high",
       "fillInterval": 0.05,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -389,12 +317,8 @@
       "speed": 800,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 250,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -409,14 +333,10 @@
       "speed": 800,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 250,
       "dpi": "medium",
       "fillInterval": 0.08,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -431,12 +351,8 @@
       "speed": 1200,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -451,14 +367,10 @@
       "speed": 2000,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -473,12 +385,8 @@
       "speed": 100,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 400,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -493,14 +401,10 @@
       "speed": 200,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 400,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -514,11 +418,7 @@
       "power": 100,
       "speed": 11,
       "repeat": 3,
-      "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
-      "qPulseWidth": 0
+      "frequency": 10
     }
   },
   {
@@ -533,12 +433,8 @@
       "speed": 200,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -553,14 +449,10 @@
       "speed": 600,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -575,12 +467,8 @@
       "speed": 300,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -595,14 +483,10 @@
       "speed": 800,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -617,12 +501,8 @@
       "speed": 1200,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -637,14 +517,10 @@
       "speed": 2000,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -659,12 +535,8 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -679,14 +551,10 @@
       "speed": 600,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.8,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -701,12 +569,8 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -721,14 +585,10 @@
       "speed": 800,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -743,12 +603,8 @@
       "speed": 200,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 240,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -763,14 +619,10 @@
       "speed": 500,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 240,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -785,12 +637,8 @@
       "speed": 300,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -805,14 +653,10 @@
       "speed": 800,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -827,12 +671,8 @@
       "speed": 800,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -847,14 +687,10 @@
       "speed": 1000,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -869,12 +705,8 @@
       "speed": 200,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 1000,
-      "dpi": "high",
-      "qPulseWidth": 0
+      "dpi": "high"
     }
   },
   {
@@ -889,14 +721,10 @@
       "speed": 120,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 1000,
       "dpi": "high",
       "fillInterval": 0.05,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -911,12 +739,8 @@
       "speed": 1600,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -931,14 +755,10 @@
       "speed": 1600,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.08,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -953,12 +773,8 @@
       "speed": 2000,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -973,14 +789,10 @@
       "speed": 2000,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   },
   {
@@ -995,12 +807,8 @@
       "speed": 200,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
-      "dpi": "medium",
-      "qPulseWidth": 0
+      "dpi": "medium"
     }
   },
   {
@@ -1015,14 +823,10 @@
       "speed": 400,
       "repeat": 1,
       "frequency": 10,
-      "pulseWidth": 0,
-      "wobbleStep": 0,
-      "wobbleDiameter": 0,
       "dottingTime": 200,
       "dpi": "medium",
       "fillInterval": 0.1,
-      "travelSpeed": 2000,
-      "qPulseWidth": 0
+      "travelSpeed": 2000
     }
   }
 ]
