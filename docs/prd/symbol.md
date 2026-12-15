@@ -38,7 +38,9 @@
 
 介面用語與程式命名集中在這裡，之後要改叫法時只改這張表。
 
-| 介面用語 | 程式命名 | 意義 |
+繁中介面把 Symbol 叫做「**元件**」（2026-12-15 決定；比較過 Illustrator／CorelDRAW 的「符號」，容易被當成文字的特殊符號，以及 AutoCAD 的「圖塊」，非 CAD 使用者不熟）：轉換為元件、編輯元件、元件檔、元件實例，抽屜標題為「元件」。英文介面維持 Symbol。本文件內文為了和程式命名對應，仍寫作 Symbol。
+
+| 介面用語（英文介面；繁中見上） | 程式命名 | 意義 |
 |---|---|---|
 | Symbol | `symbolDef` | 定義：存在 `<defs>` 中，可重複使用的內容 |
 | 實例 | `symbolInstance` | 畫布上連結到某個定義的複本，有自己的變形 |
@@ -53,17 +55,17 @@
 | 完整的 symbol | `symbolPackage` | 定義加上它用到的圖層參數；symbol 檔、常用庫項目與跨分頁剪貼簿的內容 |
 | Symbol 檔 | `symbolFile` | 匯入匯出用的單一 symbol 檔案，內容是一個完整的 symbol（6.3 節） |
 
-### 1.2 圖示與畫布標記（待設計定案）
+### 1.2 圖示與畫布標記
 
-Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後一併交給設計定案。定案後替換檔案或元件，並更新本表。
+圖示由作者於 2026-12-15 定案，不另外經過設計：一組自繪圖示，以「實心菱形」代表元件，「疊起來的卡片」代表常用庫（一份定義、多個複本）。全部是線條圖示（`currentColor`、圓角端點），桌面版線寬 1.3（24 viewBox），手機版線寬 1.5（32px），左側面板線寬 1.75。右下角的徽章（鉛筆、＋）不用雙色挖空，改為讓主體線條在徽章處斷開，單色就能顯示。
 
 | 位置 | 用途 | 目前來源 | 狀態 |
 |---|---|---|---|
-| 左側面板「Symbols」按鈕 | 開關 Symbols 抽屜 | antd `BlockOutlined`（`LeftPanel/components/DrawingToolButtonGroup.tsx`）。字型尺寸 24px（`LeftPanel/index.module.scss` 的 `.antd-icon`），補償 antd 圖示在 viewBox 內的留白 | 暫代；需要與其他左側工具同風格的自繪圖示 |
-| Actions →「轉換為 Symbol」 | 選取內容轉為 symbol | 新繪 `icons/action-panel/symbol.svg`（`ActionPanelIcons.ConvertToSymbol`）：實線方框與虛線方框以斜線相連。桌面與手機版共用同一個 | 暫代；需要定稿，手機版另需一個（其他 Actions 圖示都有 `*Mobile` 版本） |
-| Actions →「編輯 Symbol」（實例） | 進入編輯模式 | 借用 `ActionPanelIcons.EditPath`／`EditPathMobile`（編輯路徑） | 借用；與「編輯路徑」同圖可能混淆 |
-| Actions →「解除連結」（實例） | 實例變回一般群組 | 借用 `ActionPanelIcons.Disassemble`／`DisassembleMobile`（拆解 `<use>`） | 借用；語意接近，可考慮保留 |
-| Actions →「加入常用庫」（實例） | 複製到常用庫 | 借用 `ActionPanelIcons.Replace`／`ReplaceMobile`（取代） | 借用；語意不符，需要新圖示 |
+| 左側面板「Symbols」按鈕 | 開關 Symbols 抽屜 | `icons/left-panel/symbols.svg`（`LeftPanelIcons.Symbols`）：三張疊起的卡片，前卡有菱形 | ~~暫代 antd `BlockOutlined`~~ 已定案（2026-12-15） |
+| Actions →「轉換為 Symbol」 | 選取內容轉為 symbol | `icons/action-panel/symbol.svg`、`symbol-mobile.svg`（`ConvertToSymbol`／`ConvertToSymbolMobile`）：左上虛線、右下實線的框，中間菱形，箭頭表示轉換 | 已定案（2026-12-15） |
+| Actions →「編輯 Symbol」（實例） | 進入編輯模式 | `symbol-edit.svg`、`symbol-edit-mobile.svg`（`SymbolEdit`／`SymbolEditMobile`）：框加菱形，右下鉛筆 | ~~借用「編輯路徑」~~ 已定案（2026-12-15） |
+| Actions →「解除連結」（實例） | 實例變回一般群組 | `symbol-unlink.svg`、`symbol-unlink-mobile.svg`（`SymbolUnlink`／`SymbolUnlinkMobile`）：四邊斷開的框，空心菱形 | ~~借用「拆解」~~ 已定案（2026-12-15） |
+| Actions →「加入常用庫」（實例） | 複製到常用庫 | `symbol-add-to-library.svg`、`symbol-add-to-library-mobile.svg`（`SymbolAddToLibrary`／`SymbolAddToLibraryMobile`）：疊起的卡片，右下＋ | ~~借用「取代」~~ 已定案（2026-12-15） |
 | Symbols 抽屜項目右上角「…」 | 開啟項目選單（hover 出現，觸控螢幕常駐） | antd `EllipsisOutlined`，白色膠囊加陰影，樣式比照 My Cloud（`SymbolsDrawer/SymbolGrid.tsx`、`SymbolsDrawer.module.scss` 的 `.more-button`） | 沿用既有慣例；確認即可 |
 | Symbols 抽屜項目（無縮圖時） | 縮圖產生失敗時的佔位 | 淺灰方塊（`SymbolsDrawer.module.scss` 的 `.placeholder`） | 暫代；可換成佔位圖示 |
 | Symbols 抽屜標題列 | 關閉抽屜 | antd `CloseOutlined` | 沿用既有慣例 |
@@ -709,7 +711,7 @@ V2（已實作，2026-12-14，`symbol-p5`）：
 18. ~~跨圖層實例~~：V2；V1 預留資料模型（2026-12-09）。V2 與 V1 一起實作，部件以跨圖層群組的共用 id 連結（2026-12-14）。
 19. ~~Offset~~：V1 不支援實例的 Offset，主因是匯入的 SVG 無法 offset（2026-12-09）。
 20. ~~重置 Beam Studio~~：不影響常用庫（2026-12-09）。
-21. 圖示與畫布標記：1.2 節列出的暫代與借用圖示，交給設計定案後替換。
+21. ~~圖示與畫布標記~~：抽屜按鈕與實例動作的圖示已自繪定案，不另外經過設計（2026-12-15，1.2 節）。抽屜佔位縮圖與基準點十字仍是暫代。
 22. 已有實例的 2D 文件切換成內雕時，實例怎麼處理：目前沒有特別處理，需要驗證後決定（解除連結，或保留讓切回 2D 後仍可用）。
 23. 部件在同圖層 `<g>` 中、定義又新增圖層時的已知限制（4.1 節 S3）：是否值得處理（例如重建時把新部件也包進對應的群組），待使用回饋。
 

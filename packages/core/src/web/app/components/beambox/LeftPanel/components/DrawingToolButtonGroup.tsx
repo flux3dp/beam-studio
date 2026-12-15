@@ -1,6 +1,5 @@
 import React, { memo, use, useMemo, useRef } from 'react';
 
-import { BlockOutlined } from '@ant-design/icons';
 import { Badge } from 'antd';
 import { match } from 'ts-pattern';
 
@@ -232,7 +231,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
       })}
       {renderToolButton({
         disabled: isSymbolEditing,
-        icon: <BlockOutlined className={styles['antd-icon']} />,
+        icon: <LeftPanelIcons.Symbols />,
         id: 'Symbols',
         label: lang.symbol.symbols,
         onClick: () => toggleDrawerMode('symbols'),
