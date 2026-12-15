@@ -269,6 +269,7 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 - 左側面板新增「Symbols」按鈕，開啟的抽屜有「此檔案」和「常用庫」兩個分頁，每個項目顯示縮圖與名稱。編輯模式中停用。
   - 項目的操作（插入、編輯、加入常用庫、匯出、刪除等）收在項目選單。滑鼠移到項目上時，右上角出現「…」按鈕，點它開啟選單；觸控螢幕上這個按鈕常駐。右鍵也能開啟同一個選單。從「…」或右鍵開啟時，若該項目未被選取，改為只選取它，不論是否按著 Ctrl/Cmd/Shift；已被選取時維持目前的選取（2026-12-14 統一）。雙擊項目等同插入。
 - 加入常用庫：從「此檔案」或實例的 Actions →「加入常用庫」。常用庫會得到一份複本，並以它用到的圖層參數作為預設值。
+  - 同一個 symbol 再加入一次，會得到另一筆新項目，不覆蓋原本那筆；名稱與常用庫中已有的名稱重複時加數字後綴（「名稱 2」，取最小的未使用數字）。常用庫是複本、不保持連結，所以不追蹤來源（2026-12-15 確認）。
 - 從常用庫插入：
   - 定義以新 id 複製進檔案，放置一個實例，基準點對齊目前視野中心，並自動選取。
   - 畫布已有的同名圖層依 5.11 節 A 處理：使用畫布圖層，或建立加後綴名稱、使用常用庫參數的新圖層。
@@ -282,6 +283,10 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
   - 選了一個 symbol：寫成一個 symbol 檔（6.3 節）。
   - 選了多個 symbol：寫成一個 zip，裡面每個 symbol 一個 symbol 檔。
   - 匯入：接受單一 symbol 檔、zip、資料夾三種來源，自動判斷（6.3 節）。全部加入常用庫，名稱衝突時加後綴。
+  - 匯入的入口：
+    - 常用庫抽屜的「匯入」選單：「檔案…」可多選 symbol 檔與 zip（zip 算檔案）；「資料夾…」選一個資料夾。兩個平台相同（2026-12-15 統一：Windows／Linux 的對話框不能同時選檔案與資料夾）。
+    - 檔案 →「匯入 Symbols…」等同「檔案…」。
+    - 把 symbol 檔、zip 或資料夾拖放到常用庫分頁，兩個平台都可以，可一次拖多個。拖放到畫布不會匯入。
 - 重置 Beam Studio 不影響常用庫。
 - 網頁版：常用庫抽屜顯示提醒「瀏覽器資料可能被清除，請定期匯出備份」。
 - 邊界：檔案損毀或版本不符 → 顯示警告，列出無法匯入的檔案，其餘照常匯入。
@@ -335,7 +340,7 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 | `SvgEditor/Banner.tsx` | SvgEditor | 既有的旋轉軸、穿透、自動送料等訊息照舊；只新增編輯模式的訊息 |
 | `DrawingToolButtonGroup.tsx`、`canvasStore.ts`（`CanvasDrawerMode`） | LeftPanel、ElementPanel、AI 抽屜 | 既有抽屜照常開關；只新增一個模式 |
 | 選單（`apps/app/src/node/menu/fileMenu.ts`、`TopBar/useMenuData.ts`） | 選單列 | 既有項目的 id、順序與快捷鍵不變 |
-| `apps/web/src/implementations/dialog.ts` | 所有網頁版開檔對話框 | 未要求資料夾時，回傳結果不變 |
+| `writeDataLayer`（`helpers/layer/layer-config-helper.ts`） | 所有寫入圖層參數的地方 | 只移除開頭的除錯 `console.warn`（#1029 留下），行為不變 |
 | `tabManager.ts`、`ipcEvents.ts`（常用庫編輯分頁、常用庫變更廣播） | 分頁列、所有 `TabEvents` 使用者 | 既有分頁的建立、預載、關閉、聚焦與廣播不變 |
 | `interfaces/Preference.d.ts`、`stores/globalPreferenceStore.ts`（新增三個選填 key） | 所有讀寫偏好設定的地方 | 既有 key 與預設值不變；新 key 不在 `DEFAULT_PREFERENCE`，未設定時視為總是詢問 |
 | 偏好設定 `categories/Editor/index.tsx`（新增 Symbol 小節） | `SettingsContent.tsx` | 工作區域、文字、效能三個小節的項目與順序不變 |
@@ -605,8 +610,10 @@ interface ClipboardData {
 - 單一檔案：依副檔名與內容判斷。開頭為 zip 標頭（`PK\x03\x04`）就當 zip 處理；否則以 SVG 解析，根元素須有 `data-symbol-file-version`。
 - zip：讀取其中所有 symbol 檔（不限層級）。
 - 資料夾：讀取其中所有 symbol 檔與 zip（不限層級）。兩個平台一致（桌面版原本只讀 symbol 檔，2026-12-14 統一）。
-  - 桌面版用 Electron dialog 的 `openDirectory`。
-  - 網頁版用 `<input webkitdirectory>` 與拖放（`webkitGetAsEntry`），需補上 `apps/web/src/implementations/dialog.ts` 的資料夾支援（2.3 節）。
+  - 選擇檔案與選擇資料夾是兩個入口（4.1 節 S8–S11），實作在 `symbolDef/library/importPicker.ts`：
+    - 桌面版：Electron dialog，檔案用 `openFile` + `multiSelections`，資料夾用 `openDirectory`。
+    - 網頁版：自建的 `<input type="file">`（資料夾加 `webkitdirectory`），沒有修改 `apps/web/src/implementations/dialog.ts`。
+  - 拖放：`webkitGetAsEntry` 逐層讀取資料夾，兩個平台共用。
 
 ## 7. 效能
 
@@ -633,7 +640,6 @@ interface ClipboardData {
 | 取消：1 萬個其他元素 | 3 | 68 ms | 51、70、68 |
 | 套用並離開：1 萬個其他元素、1 個實例 | 3 | 80 ms | 79、80、104 |
 | 壓力測試，套用：50 元素 × 1000 實例（約 5 萬個元素） | 3 | 1879 ms | 1192、1879、1997 |
-
 | 含圖片，複製：3 張 2000×2000 JPEG（5.1 MB） | 5 | 36 ms | 47、51、36、25、27 |
 | 含圖片，重新載入後貼上（定義來自剪貼簿）：按下貼上到出現圖層衝突詢問 | 3 | 90 ms | 64、96、90 |
 | 含圖片，同上：選擇「使用畫布圖層」後到完成 | 3 | 112 ms | 112、125、108 |
@@ -643,6 +649,16 @@ interface ClipboardData {
 含圖片的各項在加入 `updateCopyColor` 之後量測（2026-12-14），同一次重跑的不含圖片套用中位數為 249 ms，與先前的 227 ms 落在同一範圍。複製量到程式呼叫 `navigator.clipboard.writeText` 為止，不含瀏覽器寫入系統剪貼簿的時間。
 
 1000 個實例時仍在 2 秒左右，但增長略高於線性；實例數再往上時，套用會明顯超過 2 秒。
+
+**存檔大小**（2026-12-14，commit `32e9c5103`，同上環境）：以「檔案 → 另存新檔」存成 .beam，量下載的檔案大小。
+
+| 內容 | 一般物件（未轉換） | 1 個實例 | 200 個實例 | 200 個一般群組（同內容，沒有定義） |
+|---|---|---|---|---|
+| 50 個矩形 | — | — | 1883 KB | 1857 KB |
+| 3 張 2000×2000 JPEG（共 5.1 MB，放成 300×300） | 5254 KB | 5311 KB | 未完成 | — |
+
+- 矩形：200 個實例比同內容的 200 個一般群組只多 26 KB（1.4%），多出來的是定義與實例屬性；每個實例約 9.3 KB，和一般群組相同。
+- 圖片：轉成 Symbol 後多 57 KB。存 200 個實例時瀏覽器記憶體持續增加，測試中止，原因未查（見第 10 節）。測試用的圖片加了雜訊，比一般照片難壓縮，偏大。
 
 ## 8. 上線計畫：PR 拆分
 
@@ -702,8 +718,9 @@ V2（已實作，2026-12-14，`symbol-p5`）：
 - **既有 `<symbol>` 相關程式**：可能會遍歷 defs 中所有 `symbol`（點陣替身重繪、`switchImageSymbolForAll`、`getRealSymbol`），這些都必須跳過 `[data-symbol-def]`。PR 1 時全部搜尋並測試。
 - **編輯模式的允許清單**：新增的快捷鍵或選單項目若沒有列入清單，編輯模式中會被停用。這是安全的預設，但要在清單旁加註說明，提醒新增功能時決定是否允許。
 - **編輯模式中使用 `document` 全域查詢的程式**：被暫存的節點不在 DOM 中，以 id 查找它們的程式會找不到。編輯期間存檔、輸出等已停用；PR 2 時搜尋 `getElementById`／`querySelector` 的使用端，確認允許清單內的功能不受影響。
-- **檔案大小**：同步複本會讓每個實例都複製一份內容。對一般雷射工作可接受；200 個實例的檔案尚未實測。
+- **檔案大小**：同步複本會讓每個實例都複製一份內容，檔案大小和同數量的一般群組相當（第 7 節：200 個矩形實例多 1.4%）。含大圖的 symbol 有 200 個實例時，存檔的記憶體持續增加而未完成，原因未查；可能是 .beam 為每個圖片元素各寫一份原圖。下一步用約 1000×1000、300 KB 的圖片，先測 10–20 個實例的增長，再讀存檔程式確認。
 - **跨分頁貼上的剪貼簿大小**：定義含大圖時，剪貼簿文字會變大（圖片以 data URI 內嵌）。既有的 `imageData` 已有同樣的情形。
+- **輸出前的文字轉路徑會掃到定義（既有程式，未修）**：`convertAllTextToPath`（`helpers/path/convertToPath.ts:273`）收集 `#svg_defs text`，原本是為了匯入 SVG 的 `<symbol>`，現在也會轉換 Symbol 定義裡的文字。轉換會被還原，輸出內容不受影響，但開著字型替換時，會為畫布上看不到的定義文字跳出替換詢問（定義沒有實例、或實例都在隱藏圖層時也會），按取消會中止整個送出；有實例時同一段文字多問一次。修正：排除 `symbol[data-symbol-def]` 內的文字（不能整個拿掉，實例內的 `<use>` 仍指向匯入的 symbol）。`convertClipPath` 也掃 `#svg_defs`，但定義內的元素都被 `checkParent` 跳過，無害。
 - **`updateImageDisplay` 的跳過判斷無效（既有問題，未修）**：`helpers/image/updateImageDisplay.ts` 以 `getAttributeNS(NS.XLINK, 'xlink:href')` 判斷顯示圖已是最新，永遠拿到 null，所以全 app 每次為圖片更新顏色都會重算顯示圖（例如變更圖層顏色、移動到其他圖層）。Symbol 以 `symbolDef/updateCopyColor.ts` 繞過，不改共用檔案。直接修正需要先盤點呼叫端：有些地方可能依賴每次重算，例如調整門檻值或切換全彩後要重產顯示圖。另開工作處理。
 - **後續項目**：實例局部覆寫、保持連結的常用 symbol、巢狀 symbol、跟隨圖層的部件、基準點設定介面、編輯模式中顯示畫布參考內容。
 
