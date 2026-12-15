@@ -698,13 +698,19 @@ describe('Swiftray recovery through the export entry points', () => {
   });
 
   it.each([
-    ['swiftray', 'cone'],
-    ['fluxghost', 'cone'],
-    ['swiftray', 'sphere'],
-    ['fluxghost', 'sphere'],
-    ['swiftray', 'ring'],
-    ['fluxghost', 'ring'],
-  ] as const)('sends one compensated copy through %s for a %s and keeps the design editable', async (engine, shape) => {
+    ['swiftray', 'cone', 0],
+    ['fluxghost', 'cone', 0],
+    ['swiftray', 'sphere', 0],
+    ['fluxghost', 'sphere', 0],
+    ['swiftray', 'ring', 0],
+    ['fluxghost', 'ring', 0],
+    ['swiftray', 'cone', 10],
+    ['fluxghost', 'cone', 10],
+    ['swiftray', 'sphere', -15],
+    ['fluxghost', 'sphere', -15],
+    ['swiftray', 'ring', 1],
+    ['fluxghost', 'ring', 1],
+  ] as const)('keeps %s output centred for a %s at preview X = %d mm', async (engine, shape, offsetX) => {
     const previous = useDocumentStore.getState();
     const original = DOMMatrix.fromMatrix;
     const root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -726,7 +732,14 @@ describe('Swiftray recovery through the export entry points', () => {
       useGlobalPreferenceStore.setState({ 'path-engine': engine });
       useDocumentStore.setState({
         'rotary-chuck-obj-d': shape === 'sphere' ? 200 : 80,
-        'rotary-object': { ...defaults, length: 120, rightDiameter: 40, ring: { ...defaultRing, tilt: 30 }, shape },
+        'rotary-object': {
+          ...defaults,
+          length: 120,
+          offsetX,
+          rightDiameter: 40,
+          ring: { ...defaultRing, offsetX, tilt: 30 },
+          shape,
+        },
         'rotary-type': RotaryType.Chuck,
         rotary_mode: true,
         workarea: 'ado1',
@@ -764,6 +777,7 @@ describe('Swiftray recovery through the export entry points', () => {
       }
 
       expect(mockGetSvgString).toHaveBeenCalledTimes(1);
+      expect(useDocumentStore.getState()['rotary-object']).toMatchObject({ offsetX, ring: { offsetX } });
       expect(root.querySelector('rect')!.getAttribute('height')).toBe('200');
       expect(root.querySelector('path')).toBeNull();
     } finally {
