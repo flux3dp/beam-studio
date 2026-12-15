@@ -3,7 +3,7 @@ import React, { useMemo } from 'react';
 import { Button } from 'antd';
 import classNames from 'classnames';
 
-import { promarkModels } from '@core/app/actions/beambox/constant';
+import { galvoModels } from '@core/app/actions/beambox/constant';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import workareaManager from '@core/app/svgedit/workarea';
 import { getOS } from '@core/helpers/getOS';
@@ -53,7 +53,7 @@ function SidePanel({
     [],
   );
 
-  const isStartHereHidden = useMemo(() => promarkModels.has(workareaManager.model), []);
+  const isStartHereHidden = useMemo(() => galvoModels.has(workareaManager.model), []);
 
   return (
     <div className={sideClass} id="path-preview-side-panel">

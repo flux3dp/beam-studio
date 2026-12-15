@@ -7,7 +7,7 @@ import { mat4, vec3 } from 'gl-matrix';
 import { funnel } from 'remeda';
 
 import alertCaller from '@core/app/actions/alert-caller';
-import constant, { promarkModels } from '@core/app/actions/beambox/constant';
+import constant, { galvoModels } from '@core/app/actions/beambox/constant';
 import exportFuncs from '@core/app/actions/beambox/export-funcs';
 import { dpiTextMap } from '@core/app/actions/beambox/export-funcs-swiftray';
 import progressCaller from '@core/app/actions/progress-caller';
@@ -774,9 +774,9 @@ class PathPreview extends React.Component<Props, State> {
   };
 
   updateTaskCode = async (): Promise<void> => {
-    // Promark previews rely on gcode-only behavior (wobble, dotting, variable text);
+    // Galvo tasks (Promark, BeamGo) are gcode, with gcode-only behavior (wobble, dotting, variable text);
     // everything else previews the fcode directly.
-    if (promarkModels.has(workareaManager.model)) {
+    if (galvoModels.has(workareaManager.model)) {
       await this.updateGcodeText();
     } else {
       await this.updateFcode();
@@ -836,7 +836,7 @@ class PathPreview extends React.Component<Props, State> {
 
       if (this.gcodeString.length > 83) {
         const workarea = workareaManager.model;
-        const isPromark = promarkModels.has(workarea);
+        const isPromark = galvoModels.has(workarea);
         const parsedGcode = parseGcode(this.gcodeString, isPromark);
         // For Promark rotary display
         const rotaryRatio = getRotaryRatio(getAddOnInfo('fpm1'));
@@ -1085,7 +1085,7 @@ class PathPreview extends React.Component<Props, State> {
     settings.machineWidth = width;
     settings.machineHeight = height;
 
-    if (promarkModels.has(workarea)) {
+    if (galvoModels.has(workarea)) {
       this.setState(({ workspace }) => ({ workspace: { ...workspace, g0Rate: 240000 } }));
     } else {
       this.setState(({ workspace }) => ({
