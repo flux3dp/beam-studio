@@ -18,7 +18,7 @@ import { getActiveCanvasLabel } from '@core/app/svgedit/canvases/scope';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { expandGeneratedScene } from '@core/app/svgedit/dashes/jobScene';
 import { KerfError } from '@core/app/svgedit/kerf/error';
-import { prepareRotaryJob, RotaryJobError } from '@core/app/svgedit/rotary/prepare';
+import { prepareRotaryJob } from '@core/app/svgedit/rotary/prepare';
 import workareaManager from '@core/app/svgedit/workarea';
 import svgLaserParser from '@core/helpers/api/svg-laser-parser';
 import { hasSwiftray, swiftrayClient } from '@core/helpers/api/swiftray-client';
@@ -147,8 +147,6 @@ const generateUploadFile = async (thumbnail: string, thumbnailUrl: string, rotar
       ? await svgCanvas.getSvgString({ ...options, prepareJobScene: rotary })
       : svgCanvas.getSvgString(options);
   } catch (error) {
-    if (error instanceof RotaryJobError) Alert.popUpError({ message: error.message });
-
     if (error instanceof KerfError) error.reportOnce((message) => Alert.popUpError({ message }));
 
     throw error;

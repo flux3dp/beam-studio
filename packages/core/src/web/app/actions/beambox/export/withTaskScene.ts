@@ -1,5 +1,6 @@
+import Alert from '@core/app/actions/alert-caller';
 import Progress from '@core/app/actions/progress-caller';
-import { prepareRotaryJob } from '@core/app/svgedit/rotary/prepare';
+import { prepareRotaryJob, RotaryJobError } from '@core/app/svgedit/rotary/prepare';
 import type { RegisterRevert } from '@core/helpers/file/export/utils/withExportChanges';
 import { withExportChanges } from '@core/helpers/file/export/utils/withExportChanges';
 import i18n from '@core/helpers/i18n';
@@ -7,6 +8,8 @@ import { convertAllTextToPath } from '@core/helpers/path/convertToPath';
 import SymbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import { convertVariableText } from '@core/helpers/variableText';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+
+import { isCancellation } from './parserOperation';
 
 /** Keep all live canvas changes inside preparation, including partial outlines on font cancellation. */
 export const withTaskScene = <T>(
@@ -16,6 +19,8 @@ export const withTaskScene = <T>(
   signal?: AbortSignal,
 ): Promise<null | T> =>
   withExportChanges(async (register) => {
+    if (signal?.aborted) return null;
+
     if (framing) register(await convertVariableText());
 
     const rotary = prepareRotaryJob(signal);
@@ -37,5 +42,17 @@ export const withTaskScene = <T>(
 
     register(revert);
 
-    return success ? prepare(register, rotary) : null;
+    if (!success || signal?.aborted) return null;
+
+    try {
+      return await prepare(register, rotary);
+    } catch (error) {
+      if (signal?.aborted || isCancellation(error)) return null;
+
+      if (!(error instanceof RotaryJobError)) throw error;
+
+      Alert.popUpError({ message: error.message });
+
+      return null;
+    }
   });

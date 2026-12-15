@@ -18,6 +18,7 @@ import { BITMAP_USE } from '@core/app/svgedit/bitmapInstances/model';
 import { hasDashedShapes } from '@core/app/svgedit/dashes/pattern';
 import { KerfError } from '@core/app/svgedit/kerf/error';
 import { hasKerfLayers } from '@core/app/svgedit/kerf/jobScene';
+import { RotaryJobError } from '@core/app/svgedit/rotary/prepare';
 import { preparePhotoPlaneElementsForExport } from '@core/app/svgedit/stl/photoPlane';
 import { alertPhotoTo3dError } from '@core/app/svgedit/stl/photoTo3d';
 import { PhotoTo3dCancelledError } from '@core/app/svgedit/stl/photoTo3d/runPhotoTo3d';
@@ -331,6 +332,8 @@ const fetchTaskCodeSwiftray = async (
 
         return { thumbnail, thumbnailBlobURL, uploadFile };
       } catch (error) {
+        if (signal?.aborted || isCancellation(error) || error instanceof RotaryJobError) throw error;
+
         if (error instanceof KerfError) {
           error.reportOnce((message) => Alert.popUpError({ message }));
           throw error;
@@ -496,6 +499,8 @@ const fetchFramingTaskCode = async (hull: boolean): Promise<null | string> => {
       try {
         return await generateUploadFile('', '', { clipJob, rotary, withStlObjects: false });
       } catch (error) {
+        if (isCancellation(error) || error instanceof RotaryJobError) throw error;
+
         popupError(error instanceof Error ? error.message : String(error));
 
         return null;

@@ -144,6 +144,7 @@ import Progress from '@core/app/actions/progress-caller';
 import { RotaryType } from '@core/app/constants/addOn';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { defaults } from '@core/app/svgedit/rotary/geometry';
+import { RotaryJobError } from '@core/app/svgedit/rotary/prepare';
 import { defaultRing } from '@core/app/svgedit/rotary/ring';
 import type { PrepareJobScene } from '@core/interfaces/ISVGCanvas';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
@@ -772,6 +773,47 @@ describe('Swiftray recovery through the export entry points', () => {
       for (const key of ['height', 'minY', 'width']) Reflect.deleteProperty(workareaManager, key);
     }
   });
+
+  it.each(['swiftray', 'fluxghost'] as const)(
+    'reports rotary placement once without a parser error on %s',
+    async (engine) => {
+      const error = new RotaryJobError('ring_outside');
+
+      useGlobalPreferenceStore.setState({ 'path-engine': engine });
+      mockGetSvgString.mockImplementationOnce(() => {
+        throw error;
+      });
+
+      await expect(exportFuncs.getFcode()).resolves.toMatchObject({ fcodeBlob: undefined });
+      expect(mockPopUpError).toHaveBeenCalledTimes(1);
+      expect(mockPopUpError).toHaveBeenCalledWith({ message: error.message });
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockWithErrorReportConsent).not.toHaveBeenCalled();
+      expect(mockLoadSVG).not.toHaveBeenCalled();
+      expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+      expect(mockRevertText).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it.each(['swiftray', 'fluxghost'] as const)(
+    'cancels during scene preparation without reporting a %s failure',
+    async (engine) => {
+      const controller = new AbortController();
+
+      useGlobalPreferenceStore.setState({ 'path-engine': engine });
+      mockGetSvgString.mockImplementationOnce(() => {
+        controller.abort();
+        throw controller.signal.reason;
+      });
+
+      await expect(exportFuncs.getFcode(controller.signal)).resolves.toMatchObject({ fcodeBlob: undefined });
+      expect(mockPopUp).not.toHaveBeenCalled();
+      expect(mockPopUpError).not.toHaveBeenCalled();
+      expect(mockLoadSVG).not.toHaveBeenCalled();
+      expect(mockUploadToSvgeditorAPI).not.toHaveBeenCalled();
+      expect(mockRevertText).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('uses the original bytes, records both engines and retains the preference after a disconnect', async () => {
     mockLoadSVG.mockRejectedValueOnce(new Error('Swiftray disconnected'));
