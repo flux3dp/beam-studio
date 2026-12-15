@@ -65,6 +65,13 @@ describe('retry after an aborted run', () => {
     expect(DeviceMaster.restart).not.toHaveBeenCalled();
   });
 
+  test('an abort another panel has already retried is left alone', async () => {
+    await retryAfterAbort(true, { error: [], prog: 1, st_id: 64 });
+
+    expect(DeviceMaster.quit).not.toHaveBeenCalled();
+    expect(DeviceMaster.restart).not.toHaveBeenCalled();
+  });
+
   test.each([true, undefined])('a job is rerun (rerunnable: %s, Promark sends none)', async (rerunnable) => {
     await retryAfterAbort(rerunnable);
 

@@ -550,10 +550,15 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         ];
 
         if (report.st_id === ABORTED) {
+          // BeamGo, asked now: the popup can outlive its report, and the poll may be behind
+          const now = this.props.device.model === 'fbg1' ? await DeviceMaster.getReport() : report;
+
+          // another panel has dealt with this abort already
+          if (now.st_id !== ABORTED) return;
+
           await DeviceMaster.quit();
 
-          // asked now: the popup can outlive its report, and the poll may not have seen the last run yet
-          if (this.props.device.model === 'fbg1' && (await DeviceMaster.getReport()).rerunnable === false) return;
+          if (now.rerunnable === false) return;
 
           this.onPlay();
         } else if (pauseStates.includes(report.st_id)) {
