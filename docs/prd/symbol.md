@@ -340,6 +340,7 @@ Symbol 功能用到的圖示與標記都先用暫代品，列在這裡，之後�
 | `SvgEditor/Banner.tsx` | SvgEditor | 既有的旋轉軸、穿透、自動送料等訊息照舊；只新增編輯模式的訊息 |
 | `DrawingToolButtonGroup.tsx`、`canvasStore.ts`（`CanvasDrawerMode`） | LeftPanel、ElementPanel、AI 抽屜 | 既有抽屜照常開關；只新增一個模式 |
 | 選單（`apps/app/src/node/menu/fileMenu.ts`、`TopBar/useMenuData.ts`） | 選單列 | 既有項目的 id、順序與快捷鍵不變 |
+| `convertAllTextToPath`（`helpers/path/convertToPath.ts`） | 送出與匯出工作（`export-funcs.ts` 的 `prepareCanvasScene`、`uploadFcode`、`beam-easy-api.ts`）、Promark 送出與框線（`export-funcs-swiftray.ts`）、匯出 SVG（`export/handlers/export.ts`） | 畫布可見圖層的文字與匯入 SVG `<symbol>` 內的文字照舊轉換並還原；只跳過 Symbol 定義內的文字 |
 | `writeDataLayer`（`helpers/layer/layer-config-helper.ts`） | 所有寫入圖層參數的地方 | 只移除開頭的除錯 `console.warn`（#1029 留下），行為不變 |
 | `tabManager.ts`、`ipcEvents.ts`（常用庫編輯分頁、常用庫變更廣播） | 分頁列、所有 `TabEvents` 使用者 | 既有分頁的建立、預載、關閉、聚焦與廣播不變 |
 | `interfaces/Preference.d.ts`、`stores/globalPreferenceStore.ts`（新增三個選填 key） | 所有讀寫偏好設定的地方 | 既有 key 與預設值不變；新 key 不在 `DEFAULT_PREFERENCE`，未設定時視為總是詢問 |
@@ -720,7 +721,7 @@ V2（已實作，2026-12-14，`symbol-p5`）：
 - **編輯模式中使用 `document` 全域查詢的程式**：被暫存的節點不在 DOM 中，以 id 查找它們的程式會找不到。編輯期間存檔、輸出等已停用；PR 2 時搜尋 `getElementById`／`querySelector` 的使用端，確認允許清單內的功能不受影響。
 - **檔案大小**：同步複本會讓每個實例都複製一份內容，檔案大小和同數量的一般群組相當（第 7 節：200 個矩形實例多 1.4%）。含大圖的 symbol 有 200 個實例時，存檔的記憶體持續增加而未完成，原因未查；可能是 .beam 為每個圖片元素各寫一份原圖。下一步用約 1000×1000、300 KB 的圖片，先測 10–20 個實例的增長，再讀存檔程式確認。
 - **跨分頁貼上的剪貼簿大小**：定義含大圖時，剪貼簿文字會變大（圖片以 data URI 內嵌）。既有的 `imageData` 已有同樣的情形。
-- **輸出前的文字轉路徑會掃到定義（既有程式，未修）**：`convertAllTextToPath`（`helpers/path/convertToPath.ts:273`）收集 `#svg_defs text`，原本是為了匯入 SVG 的 `<symbol>`，現在也會轉換 Symbol 定義裡的文字。轉換會被還原，輸出內容不受影響，但開著字型替換時，會為畫布上看不到的定義文字跳出替換詢問（定義沒有實例、或實例都在隱藏圖層時也會），按取消會中止整個送出；有實例時同一段文字多問一次。修正：排除 `symbol[data-symbol-def]` 內的文字（不能整個拿掉，實例內的 `<use>` 仍指向匯入的 symbol）。`convertClipPath` 也掃 `#svg_defs`，但定義內的元素都被 `checkParent` 跳過，無害。
+- ~~**輸出前的文字轉路徑會掃到定義**~~（已修，2026-12-15）：`convertAllTextToPath`（`helpers/path/convertToPath.ts`）收集 `#svg_defs text`，原本是為了匯入 SVG 的 `<symbol>`，也會轉換 Symbol 定義裡的文字。開著字型替換時，會為畫布上看不到的定義文字跳出替換詢問（定義沒有實例、或實例都在隱藏圖層時也會），按取消會中止整個送出；有實例時同一段文字多問一次。改為排除 `symbol[data-symbol-def]` 內的文字；匯入 SVG 的文字照舊轉換（實例內的 `<use>` 仍指向匯入的 symbol）。匯入 SVG 的 `<use>` 在隱藏圖層時仍會被詢問，是 main 既有的行為，不在本功能範圍。`convertClipPath` 也掃 `#svg_defs`，但定義內的元素都被 `checkParent` 跳過，無害，不修改。
 - **`updateImageDisplay` 的跳過判斷無效（既有問題，未修）**：`helpers/image/updateImageDisplay.ts` 以 `getAttributeNS(NS.XLINK, 'xlink:href')` 判斷顯示圖已是最新，永遠拿到 null，所以全 app 每次為圖片更新顏色都會重算顯示圖（例如變更圖層顏色、移動到其他圖層）。Symbol 以 `symbolDef/updateCopyColor.ts` 繞過，不改共用檔案。直接修正需要先盤點呼叫端：有些地方可能依賴每次重算，例如調整門檻值或切換全彩後要重產顯示圖。另開工作處理。
 - **後續項目**：實例局部覆寫、保持連結的常用 symbol、巢狀 symbol、跟隨圖層的部件、基準點設定介面、編輯模式中顯示畫布參考內容。
 
