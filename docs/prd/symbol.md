@@ -269,6 +269,14 @@
 - 其他會刪除圖層的地方：匯入 SVG／DXF／點陣圖後移除空的預設圖層（`removeDefaultLayerIfEmpty`）——定義在該圖層有內容時、或編輯模式中（內容只是被暫存）不移除；Print and Cut 重新產生切割圖層時，舊切割圖層上的 symbol 內容不詢問、直接比照刪除從定義移除。
 - 改名 symbol 用到的圖層 → 定義裡的圖層名稱一起更新，之後套用不會重建舊名稱的圖層。
 - 合併圖層 → 定義中的圖層名稱改寫為合併目標。一個定義在兩個被合併的圖層都有內容時，兩個圖層群組依定義中的順序串接成一個，並重建它的實例，維持每個實例每個圖層只有一個部件（5.1 節）。
+- 複製圖層（圖層右鍵選單「複製圖層」，可一次選多個圖層）→ 新圖層裡，實例的複本自動解除連結，變成外觀相同的一般群組；不詢問。
+  - 操作：在「Cut」上放一個實例和一個矩形 → 對「Cut」按「複製圖層」。結果：出現「Cut copy」，裡面是一個一般群組和一個矩形，位置與外觀和原本相同；選取它時物件面板顯示群組的操作，沒有「編輯元件」。原圖層上的實例仍是實例，定義不變，「此檔案」的實例數不變。
+  - 之後編輯元件並套用 → 只有原圖層的實例更新，複本不變。
+  - 復原一次 → 新圖層連同複本移除，原圖層不受影響。
+  - 邊界：包在一般群組裡的實例，複本一樣解除連結（群組本身保留）。
+  - 邊界：跨圖層實例只複製其中一個圖層 → 該部件的複本是不屬於任何跨圖層群組的一般群組；同時複製它所有的圖層 → 各部件的複本都是一般群組，彼此連成一個新的跨圖層群組，和原實例分開。
+  - 邊界：編輯模式中畫布上沒有實例（其他物件已暫存），複製圖層等同新增一個含相同內容的圖層，套用時和其他新增的圖層一樣成為定義的圖層（套用讀取所有圖層的內容；這個組合沒有單元測試，列入手動驗證）。
+  - 原因：複本若保留連結，會和原實例共用同一個 instance id，而且位在定義沒有記錄的圖層上；下次重建時會被當成同一個實例的部件而搬回定義的圖層。複製圖層的用意是得到一份可以另設參數的內容，所以複本不跟定義走。
 - 把實例移到其他圖層（圖層選單、物件面板圖層選擇、右鍵選單）→ 依 5.11 節 C 決定：
   - 維持在原圖層：實例不移動，其他被選取的一般物件照常移動。
   - 移動元件（按鈕文字；原稱「改寫定義」）：定義所有圖層群組改成目標圖層並串接成一個，所有實例重建在目標圖層上（跨圖層實例因此變成單一圖層）。移動後選取包含重建後的實例。
@@ -345,6 +353,7 @@
 | 拆分全彩圖層：`LayerContextMenu.tsx` 的 `handleSplitColor`（`splitFullColorLayer` 本身不改） | 圖層右鍵選單；`tempSplitFullColorLayers` ← `export-funcs.ts`、`export-funcs-swiftray.ts` | 圖層沒有 symbol 內容時，確認、拆分結果與復原步數不變（歷史指令改由選單端加入，仍是一筆）；輸出時的暫時拆分與還原不變 |
 | `generateCutLayer`（`dialogs/PrintAndCut/utils/generateCutLayer.ts`） | Print and Cut 對話框 | 舊切割圖層沒有 symbol 內容時不變；有時在同一個批次指令中從定義移除 |
 | `interfaces/IDialog.d.ts`（`OpenDialogProperties` 新增 `multiSelections`） | `implementations/dialog` 的所有呼叫端 | 只放寬型別，既有呼叫不變 |
+| `cloneLayer`、`cloneLayers`（`helpers/layer/layer-helper.ts`） | `LayerPanel/LayerContextMenu.tsx`（複製圖層）、`full-color/splitFullColorLayer.ts`（`configOnly`） | 不含實例的圖層，複本與歷史紀錄不變；含實例時只多一步把複本解除連結。`configOnly` 的呼叫不複製內容，行為不變 |
 | `mergeLayers`（`helpers/layer/layer-helper.ts`） | `LayerPanel/LayerContextMenu.tsx` | 不涉及 symbol 的合併不變；涉及時在同一個批次指令中改寫圖層名稱、串接同名的定義圖層群組並重建實例 |
 | `moveLayersToPosition`（`helpers/layer/layer-helper.ts`） | `LayerPanel.tsx` 拖曳排序 | 未進入編輯模式時不變；編輯模式中不執行（定義圖層群組的順序取自圖層順序） |
 | `deleteUseRef`（`app/svgedit/operations/delete.ts`） | 刪除 `<use>`（`delete.ts`）、`pass-through/sliceWorkarea.ts` | 畫布上還有其他 `<use>` 引用時照舊保留 symbol；只新增一個保留條件：Symbol 定義裡的 `<use>` 還在引用 |
@@ -515,6 +524,7 @@
   - 合併：改名後以 `normalizeSymbolLayers` 串接同名的定義圖層群組，並重建實例。
   - 移到其他圖層（`rewriteSymbolLayer`）：所有定義圖層群組改名、串接，實例重建在目標圖層。
 - 拆分全彩圖層沿用刪除的兩個 hook，由 `LayerContextMenu.tsx` 在拆分前後呼叫（`removeSymbolsOnLayers` 在拆分之後：實例要先被點陣化進圖片）。`removeDefaultLayerIfEmpty` 與 Print and Cut 的處理見 4.1 節 S7。
+- 複製圖層：`cloneLayer`（`helpers/layer/layer-helper.ts`）在複製子元素之後、`handlePastedRef` 之前，對新圖層裡每個 `g[data-symbol-instance]`（含巢狀）呼叫 `unlinkInstanceGroup`。新圖層以整棵子樹的插入記錄歷史，所以解除連結不另記指令。`cloneLayers` 之後的 `remapGroupIds` 讓各圖層的複本換發自己的跨圖層群組 id。`configOnly`（拆分全彩圖層用）不複製內容，不受影響。
 - 編輯模式離開時（套用、取消、失敗），`putCanvasBack` 會把被移出文件的圖層放回原本的順序再還原內容：刪除圖層的操作在編輯模式中都已停用，這是最後一道防線，避免暫存的物件隨圖層消失。
 - 圖層隱藏與鎖定依各部件作用。實例有部件在鎖定圖層上時，無法透過這個部件選取，但可以透過其他圖層的部件選取並移動整個實例（跨圖層群組的規則，和 AutoCAD 一致，2.4 節）。
 
