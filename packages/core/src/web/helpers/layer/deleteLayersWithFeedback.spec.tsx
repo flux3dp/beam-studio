@@ -62,11 +62,11 @@ describe('deleteLayersWithFeedback', () => {
     jest.useRealTimers();
   });
 
-  test('one layer: shows the layer name, keeps the message for 8 seconds, then closes it', () => {
+  test('one layer: shows the layer name, keeps the message for 8 seconds, then closes it', async () => {
     const cmd = { id: 'cmd' };
 
     mockDeleteLayers.mockReturnValue({ cmd, deletedNames: ['Layer 1'] });
-    deleteLayersWithFeedback(['Layer 1']);
+    await deleteLayersWithFeedback(['Layer 1']);
 
     expect(mockDeleteLayers).toHaveBeenCalledWith(['Layer 1']);
     expect(mockTogglePresprayArea).toHaveBeenCalledTimes(1);
@@ -87,29 +87,29 @@ describe('deleteLayersWithFeedback', () => {
     expect(mockCloseMessage).toHaveBeenCalledWith(DELETE_LAYER_MESSAGE_KEY);
   });
 
-  test('several layers: shows the count', () => {
+  test('several layers: shows the count', async () => {
     mockDeleteLayers.mockReturnValue({ cmd: {}, deletedNames: ['A', 'B', 'C'] });
-    deleteLayersWithFeedback(['A', 'B', 'C']);
+    await deleteLayersWithFeedback(['A', 'B', 'C']);
 
     const { getByText } = render(mockOpenMessage.mock.calls[0][0].content);
 
     expect(getByText('Deleted 3 layers')).toBeInTheDocument();
   });
 
-  test('nothing deleted: no message', () => {
+  test('nothing deleted: no message', async () => {
     mockDeleteLayers.mockReturnValue({ cmd: null, deletedNames: [] });
-    deleteLayersWithFeedback(['Missing']);
+    await deleteLayersWithFeedback(['Missing']);
 
     expect(mockTogglePresprayArea).toHaveBeenCalledTimes(1);
     expect(mockOpenMessage).not.toHaveBeenCalled();
   });
 
-  test('Undo reverts the deletion when it is still the latest step', () => {
+  test('Undo reverts the deletion when it is still the latest step', async () => {
     const cmd = { id: 'cmd' };
 
     mockDeleteLayers.mockReturnValue({ cmd, deletedNames: ['Layer 1'] });
     mockGetNextUndoCommand.mockReturnValue(cmd);
-    deleteLayersWithFeedback(['Layer 1']);
+    await deleteLayersWithFeedback(['Layer 1']);
 
     const { getByRole } = render(mockOpenMessage.mock.calls[0][0].content);
 
@@ -119,10 +119,10 @@ describe('deleteLayersWithFeedback', () => {
     expect(mockCloseMessage).toHaveBeenCalledWith(DELETE_LAYER_MESSAGE_KEY);
   });
 
-  test('Undo does nothing but close when another step is on top', () => {
+  test('Undo does nothing but close when another step is on top', async () => {
     mockDeleteLayers.mockReturnValue({ cmd: { id: 'cmd' }, deletedNames: ['Layer 1'] });
     mockGetNextUndoCommand.mockReturnValue({ id: 'other' });
-    deleteLayersWithFeedback(['Layer 1']);
+    await deleteLayersWithFeedback(['Layer 1']);
 
     const { getByRole } = render(mockOpenMessage.mock.calls[0][0].content);
 
@@ -131,9 +131,9 @@ describe('deleteLayersWithFeedback', () => {
     expect(mockCloseMessage).toHaveBeenCalledWith(DELETE_LAYER_MESSAGE_KEY);
   });
 
-  test('any later history change closes the message at once', () => {
+  test('any later history change closes the message at once', async () => {
     mockDeleteLayers.mockReturnValue({ cmd: {}, deletedNames: ['Layer 1'] });
-    deleteLayersWithFeedback(['Layer 1']);
+    await deleteLayersWithFeedback(['Layer 1']);
     expect(mockCloseMessage).not.toHaveBeenCalled();
 
     bumpHistory();
@@ -145,13 +145,13 @@ describe('deleteLayersWithFeedback', () => {
     expect(mockCloseMessage).toHaveBeenCalledTimes(1);
   });
 
-  test('a second deletion replaces the message and restarts the full 8 seconds', () => {
+  test('a second deletion replaces the message and restarts the full 8 seconds', async () => {
     mockDeleteLayers.mockReturnValue({ cmd: {}, deletedNames: ['Layer 1'] });
-    deleteLayersWithFeedback(['Layer 1']);
+    await deleteLayersWithFeedback(['Layer 1']);
     jest.advanceTimersByTime(5000);
 
     mockDeleteLayers.mockReturnValue({ cmd: {}, deletedNames: ['Layer 2'] });
-    deleteLayersWithFeedback(['Layer 2']);
+    await deleteLayersWithFeedback(['Layer 2']);
     expect(mockOpenMessage).toHaveBeenCalledTimes(2);
     expect(mockOpenMessage.mock.calls[1][0].key).toBe(DELETE_LAYER_MESSAGE_KEY);
 
@@ -161,12 +161,12 @@ describe('deleteLayersWithFeedback', () => {
     expect(mockCloseMessage).toHaveBeenCalledTimes(1);
   });
 
-  test('focus on Undo moves to the current layer menu button when the message closes', () => {
+  test('focus on Undo moves to the current layer menu button when the message closes', async () => {
     document.body.innerHTML =
       '<div id="layerlist"><div class="layer-item" data-layer="Layer 2">' +
       '<button aria-haspopup="menu" id="menu-btn" type="button"></button></div></div>';
     mockDeleteLayers.mockReturnValue({ cmd: {}, deletedNames: ['Layer 1'] });
-    deleteLayersWithFeedback(['Layer 1']);
+    await deleteLayersWithFeedback(['Layer 1']);
 
     const { getByRole } = render(mockOpenMessage.mock.calls[0][0].content);
 

@@ -629,6 +629,12 @@ class MenuManager extends EventEmitter {
           ],
         },
         {
+          click: callback,
+          enabled: false,
+          id: 'SYMBOLS_IN_FILE',
+          label: i18n.lang.symbol.file_symbols,
+        },
+        {
           enabled: false,
           id: 'LAYER',
           label: r.layer_setting,

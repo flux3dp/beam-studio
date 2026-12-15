@@ -1,3 +1,5 @@
+jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
+
 const mockGetLayerElementByName = jest.fn();
 
 const mockSetSelectedLayers = jest.fn();
@@ -28,6 +30,7 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   getData: (layer: Element, key: string) => (key === 'module' ? Number(layer.getAttribute('data-module')) : undefined),
   initLayerConfig: (...args: any[]) => mockInitLayerConfig(...args),
 }));
+jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({ unlinkInstanceGroup: jest.fn() }));
 jest.mock('@core/helpers/color/updateLayerColor', () => jest.fn());
 jest.mock('@core/helpers/color/updateLayerColorFilter', () => jest.fn());
 jest.mock('@core/helpers/layer/moveToLayer', () => ({ moveSelectedToLayer: jest.fn() }));
@@ -148,11 +151,12 @@ describe('moveToOtherLayer', () => {
     setup();
   });
 
-  it('moves an ordinary selection without asking', () => {
+  it('moves an ordinary selection without asking', async () => {
     const callback = jest.fn();
 
     mockGetSelectedElements.mockReturnValue([document.getElementById('a')]);
     moveToOtherLayer('Laser 2', callback);
+    await Promise.resolve();
 
     expect(alertCaller.popUp).not.toHaveBeenCalled();
     expect(moveSelectedToLayer).toHaveBeenCalledWith('Laser 2');
@@ -160,7 +164,7 @@ describe('moveToOtherLayer', () => {
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
-  it('asks once when any temp-group member comes from a printing layer, and moves only on confirm', () => {
+  it('asks once when any temp-group member comes from a printing layer, and moves only on confirm', async () => {
     const temp = document.getElementById('temp')!;
     const fromLaser = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     const fromPrint = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
@@ -180,7 +184,7 @@ describe('moveToOtherLayer', () => {
     expect(args.caption).toBe('Move selected element to Laser 2 and convert it into laser element?');
     expect(args.id).toBe('move layer');
     expect(moveSelectedToLayer).not.toHaveBeenCalled();
-    args.onConfirm();
+    await args.onConfirm();
     expect(moveSelectedToLayer).toHaveBeenCalledWith('Laser 2');
     expect(callback).toHaveBeenCalledTimes(1);
   });

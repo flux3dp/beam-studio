@@ -6,6 +6,7 @@ import tabController from '@core/app/actions/tabController';
 import { SettingCategory, showSettingsModal } from '@core/app/components/settings';
 import { getStorage, setStorage, useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { forgetOwnBackup, recordBackup } from '@core/helpers/autoSaveRecovery/pendingBackups';
 import { notifyDirtyChange } from '@core/helpers/browserCopies/signals';
 import { generateBeamBuffer } from '@core/helpers/file/export';
@@ -172,7 +173,7 @@ const startAutoSave = (): void => {
 
   autoSaveInterval = setInterval(
     async () => {
-      if (writing || !isAtPage('editor')) return;
+      if (writing || isSymbolEditing() || !isAtPage('editor')) return;
 
       writing = true;
       try {

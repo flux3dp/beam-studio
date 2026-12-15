@@ -80,6 +80,18 @@ const mockAddCommandToHistory = jest.fn();
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback: any) => callback({ Canvas: { addCommandToHistory: mockAddCommandToHistory } }),
 }));
+
+const mockUseMaterialBrowser = jest.fn();
+const mockInitMaterialBrowser = jest.fn();
+
+jest.mock('@core/helpers/materials/isMaterialBrowserActive', () => ({
+  useIsMaterialBrowserActive: () => mockUseMaterialBrowser(),
+}));
+jest.mock('@core/helpers/materials/material-apply', () => ({
+  initMaterialBrowser: () => mockInitMaterialBrowser(),
+  switchPresetDpiGroup: jest.fn(),
+}));
+jest.mock('./MaterialChip', () => () => <button type="button">Material Browser</button>);
 jest.mock('./initState', () => jest.fn());
 jest.mock('./sideEffects', () => ({
   applyDpiOverrides: jest.fn(),
@@ -152,6 +164,7 @@ const getDiodeOption = () =>
   ) as HTMLElement;
 
 beforeEach(() => {
+  mockUseMaterialBrowser.mockReturnValue(false);
   mockUseMaterialPickerShown.mockReturnValue(false);
   mockResolvePresetConfig.mockImplementation(({ power, speed }: any) => ({ power, speed }));
 });
@@ -305,6 +318,20 @@ describe('ConfigPanel: material picker in the preset slot', () => {
     mockUseMaterialPickerShown.mockReturnValue(true);
   });
 
+  test('uses the browser ahead of the guided picker only while the browser is active', () => {
+    mockUseMaterialBrowser.mockReturnValue(true);
+
+    const { rerender } = render(<ConfigPanel />);
+
+    expect(mockInitMaterialBrowser).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Material Browser' })).toBeVisible();
+    expect(screen.queryByTestId('material-picker-trigger')).toBeNull();
+
+    mockUseMaterialBrowser.mockReturnValue(false);
+    rerender(<ConfigPanel UIType="default" />);
+    expect(screen.getByTestId('material-picker-trigger')).toBeVisible();
+  });
+
   test('replaces the preset list on the default panel and keeps the generator link under it', () => {
     render(<ConfigPanel />);
 
@@ -338,6 +365,7 @@ describe('ConfigPanel: material picker in the preset slot', () => {
   });
 
   test('keeps the preset list when the picker is not offered (tutorial, printing, Promark)', () => {
+    mockUseMaterialBrowser.mockReturnValue(false);
     mockUseMaterialPickerShown.mockReturnValue(false);
     render(<ConfigPanel />);
     expect(screen.queryByTestId('material-picker-trigger')).toBeNull();

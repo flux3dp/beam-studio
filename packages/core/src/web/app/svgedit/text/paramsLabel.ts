@@ -50,6 +50,9 @@ const hiddenKeys = [
   // switches of the backlash / minPadding inputs, the values are what a label shows
   'backlashOverride',
   'minPaddingOverride',
+  // Material library identifiers are references, not printable parameters.
+  'materialId',
+  'presetId',
   'clipRect',
   'color',
   'printingSpeed',
@@ -484,7 +487,11 @@ export const renderParamsLabel = (
 
 /** Re-render every params label on the canvas, e.g. before a task is sent to the machine. */
 export const renderAllParamsLabels = (historyOptions: HistoryActionOptions = {}): void => {
-  const paramsLabels = Array.from(document.querySelectorAll('text[data-params-label="true"]')) as SVGTextElement[];
+  // only the canvas: a label inside a symbol definition (#svg_defs) has no layer to read, and the
+  // instances built from it are on the canvas and rendered here
+  const paramsLabels = Array.from(
+    document.querySelectorAll('#svgcontent text[data-params-label="true"]'),
+  ) as SVGTextElement[];
 
   paramsLabels.forEach((elem) => renderParamsLabel(elem, historyOptions));
 };

@@ -27,6 +27,15 @@ jest.mock('./OptionsBlocks/useThreeDSourceOptions', () => (elem: null | SVGEleme
 jest.mock('./OptionsBlocks/ThreeDOptions', () => 'dummy-three-d-options');
 jest.mock('./OptionsBlocks/MultiColorOptions', () => 'dummy-multi-color-options');
 jest.mock('./OptionsBlocks/VariableTextBlock', () => 'dummy-variable-text-block');
+jest.mock('./OptionsBlocks/SymbolVtOffsetBlock', () => ({ parts }: any) => (
+  <div data-testid="symbol-vt-offset">parts:{parts.map((part: Element) => part.id).join(',')}</div>
+));
+
+const mockHasOffsetVariableText = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/vtOffset', () => ({
+  hasOffsetVariableText: (...args: any[]) => mockHasOffsetVariableText(...args),
+}));
 jest.mock('./ColorPanel', () => 'dummy-color-panel');
 jest.mock('./ObjectPanelItem');
 
@@ -294,5 +303,31 @@ describe('should render correctly in mobile', () => {
     const { container } = render(<OptionsPanel elem={null} />);
 
     expect(container).toMatchSnapshot();
+  });
+});
+
+describe('symbol instance', () => {
+  beforeEach(() => {
+    mockGetAttribute.mockReturnValue(null);
+    document.body.innerHTML = `
+      <svg id="svg_defs"><defs><symbol data-symbol-def="def-a"><g data-symbol-layer="Cut" /></symbol></defs></svg>
+      <svg><g id="inst" data-symbol-instance="i1" data-symbol-ref="def-a"><rect /></g></svg>`;
+  });
+
+  test('shows its own variable text offset when the definition has variable text', () => {
+    mockHasOffsetVariableText.mockReturnValue(true);
+
+    const { getByTestId } = render(<OptionsPanel elem={getElem('inst')} />);
+
+    expect(getByTestId('symbol-vt-offset')).toHaveTextContent('parts:inst');
+  });
+
+  test('shows nothing otherwise: the content is edited through the definition', () => {
+    mockHasOffsetVariableText.mockReturnValue(false);
+
+    const { container, queryByTestId } = render(<OptionsPanel elem={getElem('inst')} />);
+
+    expect(queryByTestId('symbol-vt-offset')).toBeNull();
+    expect(container.querySelector('dummy-infill-block, dummy-multi-color-options')).toBeNull();
   });
 });

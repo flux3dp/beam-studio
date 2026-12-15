@@ -65,6 +65,15 @@ describe('useMenuData File menu', () => {
     const index = ids.indexOf('WORK_MANAGER');
 
     expect(getFileItems(result.current)[index]).toMatchObject({ label: 'Work Manager…', type: 'item' });
-    expect(ids.slice(index - 2, index + 3)).toEqual(['EXPORT_TO', 'divider', 'WORK_MANAGER', 'divider', 'PREFERENCE']);
+    expect(ids.slice(index - 2, index + 6)).toEqual([
+      'EXPORT_TO',
+      'divider',
+      'WORK_MANAGER',
+      'divider',
+      'IMPORT_SYMBOLS',
+      'EXPORT_SYMBOLS',
+      'divider',
+      'PREFERENCE',
+    ]);
   });
 });

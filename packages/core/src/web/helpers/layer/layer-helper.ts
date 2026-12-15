@@ -18,6 +18,10 @@ import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { handlePastedRef } from '@core/app/svgedit/operations/clipboard';
 import selectionManager from '@core/app/svgedit/selection';
 import { createClonedStlObjects, syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
+import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
+import { getSymbolDefsOnLayers, normalizeSymbolLayers, renameSymbolLayers } from '@core/app/svgedit/symbolDef/layerOps';
+import { unlinkInstanceGroup } from '@core/app/svgedit/symbolDef/unlinkSymbol';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import updateLayerColorFilter from '@core/helpers/color/updateLayerColorFilter';
 import { escapeHtml } from '@core/helpers/device-error-handler';
@@ -193,6 +197,9 @@ export const cloneLayer = (
         clonedStlObjects.push(...createClonedStlObjects(child, copiedElem));
       }
     }
+    // the copies sit on another layer than their definition and would share instance ids with the
+    // originals, so they become plain groups; the new layer's insertion records them as they end up
+    newLayerElem.querySelectorAll<SVGGElement>(instanceSelector).forEach((group) => unlinkInstanceGroup(group));
     handlePastedRef(newLayerElem, { parentCmd: batchCmd });
   }
 
@@ -374,6 +381,8 @@ const mergeLayer = (
 };
 
 export const mergeLayers = async (layerNames: string[], baseLayerName?: string): Promise<null | string> => {
+  if (blockedBySymbolEdit()) return null;
+
   selectionManager.clearSelection();
 
   const batchCmd = new history.BatchCommand('Merge Layer(s)');
@@ -388,6 +397,12 @@ export const mergeLayers = async (layerNames: string[], baseLayerName?: string):
     return null;
   }
 
+  // symbols on the merged layers now belong to the base layer (docs/prd/symbol.md S7)
+  const symbolDefs = getSymbolDefsOnLayers(layerNames);
+  const symbolCmd = renameSymbolLayers(layerNames, mergeBase);
+
+  if (symbolCmd) batchCmd.addSubCommand(symbolCmd);
+
   let cmd = mergeLayer(mergeBase, layerNames.slice(0, baseLayerIndex), true);
 
   if (cmd && !cmd.isEmpty()) {
@@ -399,6 +414,9 @@ export const mergeLayers = async (layerNames: string[], baseLayerName?: string):
   if (cmd && !cmd.isEmpty()) {
     batchCmd.addSubCommand(cmd);
   }
+
+  // a symbol on two of the merged layers now has two groups, and its instances two parts, there
+  await normalizeSymbolLayers(symbolDefs, batchCmd);
 
   if (!batchCmd.isEmpty()) {
     undoManager.addCommandToHistory(batchCmd);
@@ -474,6 +492,8 @@ const insertLayerBefore = (layerName: string, anchorLayerName: string) => {
 };
 
 export const moveLayersToPosition = (layerNames: string[], newPosition: number): void => {
+  if (blockedBySymbolEdit()) return;
+
   const batchCmd = new history.BatchCommand('Move Layer(s)');
 
   layerNames = sortLayerNamesByPosition(layerNames);
@@ -586,8 +606,8 @@ export const confirmPrintingBoundary = (
  * and a non-printing layer: then the directional printing-conversion dialog asks once for the whole move.
  */
 export const moveToOtherLayer = (destLayer: string, callback: () => void): void => {
-  const moveToLayer = () => {
-    moveSelectedToLayer(destLayer);
+  const moveToLayer = async () => {
+    await moveSelectedToLayer(destLayer);
     layerManager.setSelectedLayers([destLayer]);
     callback?.();
   };

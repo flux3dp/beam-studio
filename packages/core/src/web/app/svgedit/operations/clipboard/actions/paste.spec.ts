@@ -51,6 +51,7 @@ jest.mock('../singleton', () => ({
     getData: jest.fn(),
     getRawData: jest.fn(),
     getRefFromClipboard: jest.fn(),
+    getSymbolPackages: () => ({}),
   },
 }));
 jest.mock('@core/helpers/symbol-helper/symbolMaker', () => jest.requireMock('@core/helpers/symbolMaker'));

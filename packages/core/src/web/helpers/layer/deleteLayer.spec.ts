@@ -11,9 +11,19 @@ jest.mock('@core/app/svgedit/stl/sync', () => ({
 const mockCreateLayer = jest.fn();
 const mockSetSelectedLayers = jest.fn();
 
+const mockGetLayerElementByName = jest.fn();
+const mockGetNumLayers = jest.fn();
+const mockIsSymbolEditing = jest.fn();
+const mockGetSymbolDefsOnLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/editMode/gate', () => ({ blockedBySymbolEdit: () => false }));
+jest.mock('@core/app/svgedit/symbolDef/editMode/store', () => ({ isSymbolEditing: () => mockIsSymbolEditing() }));
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   createLayer: (...args: any[]) => mockCreateLayer(...args),
+  getLayerByDisplayName: (...args: any[]) => mockGetLayerByName(...args),
   getLayerByName: (...args: any[]) => mockGetLayerByName(...args),
+  getLayerElementByName: (...args: any[]) => mockGetLayerElementByName(...args),
+  getNumLayers: () => mockGetNumLayers(),
   removeLayerByName: (...args: any[]) => mockRemoveLayerByName(...args),
   setSelectedLayers: (...args: any[]) => mockSetSelectedLayers(...args),
 }));
@@ -38,13 +48,18 @@ jest.mock('@core/app/svgedit/history/undoManager', () => ({
 }));
 jest.mock('@core/app/svgedit/layer/layer', () => jest.fn());
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({
+  confirmDeleteSymbolLayers: () => Promise.resolve(true),
+  getSymbolDefsOnLayers: (...args: any[]) => mockGetSymbolDefsOnLayers(...args),
+  removeSymbolsOnLayers: jest.fn(),
+}));
 jest.mock('../i18n', () => ({
   __esModule: true,
   default: { lang: { beambox: { right_panel: { layer_panel: { layer1: 'Layer 1' } } } } },
 }));
 jest.mock('./layer-config-helper', () => ({ initLayerConfig: jest.fn() }));
 
-import { deleteLayerByName, deleteLayers } from './deleteLayer';
+import { deleteLayerByName, deleteLayers, removeDefaultLayerIfEmpty } from './deleteLayer';
 
 describe('deleteLayerByName', () => {
   beforeEach(() => {
@@ -78,7 +93,7 @@ describe('deleteLayers', () => {
     mockCollectStlObjects.mockReturnValue([]);
   });
 
-  test('returns the added undo step and the names actually deleted', () => {
+  test('returns the added undo step and the names actually deleted', async () => {
     mockGetLayerByName.mockImplementation((name: string) =>
       name === 'Missing' ? null : { getGroup: () => document.createElementNS('http://www.w3.org/2000/svg', 'g') },
     );
@@ -90,7 +105,7 @@ describe('deleteLayers', () => {
       return cmd;
     });
 
-    const result = deleteLayers(['Layer 1', 'Missing', 'Layer 3']);
+    const result = await deleteLayers(['Layer 1', 'Missing', 'Layer 3']);
 
     expect(result.deletedNames).toEqual(['Layer 1', 'Layer 3']);
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
@@ -98,12 +113,60 @@ describe('deleteLayers', () => {
     expect(mockSetSelectedLayers).toHaveBeenCalledWith([]);
   });
 
-  test('returns no command when nothing was deleted', () => {
+  test('returns no command when nothing was deleted', async () => {
     mockGetLayerByName.mockReturnValue(null);
 
-    const result = deleteLayers(['Missing']);
+    const result = await deleteLayers(['Missing']);
 
     expect(result).toEqual({ cmd: null, deletedNames: [] });
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+});
+
+describe('removeDefaultLayerIfEmpty', () => {
+  const command = {};
+  let layer: Element;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    layer.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'title'));
+    mockGetLayerElementByName.mockReturnValue(layer);
+    mockGetLayerByName.mockReturnValue({ getGroup: () => layer, getName: () => 'Layer 1' });
+    mockGetNumLayers.mockReturnValue(2);
+    mockRemoveLayerByName.mockReturnValue(command);
+    mockCollectStlObjects.mockReturnValue([]);
+    mockIsSymbolEditing.mockReturnValue(false);
+    mockGetSymbolDefsOnLayers.mockReturnValue([]);
+  });
+
+  test('removes the empty default layer when there is another layer', () => {
+    expect(removeDefaultLayerIfEmpty()).toBe(command);
+    expect(mockRemoveLayerByName).toHaveBeenCalledWith('Layer 1', { parentCmd: undefined });
+  });
+
+  test('keeps a layer with content, and the only layer', () => {
+    layer.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'rect'));
+    expect(removeDefaultLayerIfEmpty()).toBeNull();
+
+    layer.lastElementChild!.remove();
+    mockGetNumLayers.mockReturnValue(1);
+    expect(removeDefaultLayerIfEmpty()).toBeNull();
+    expect(mockRemoveLayerByName).not.toHaveBeenCalled();
+  });
+
+  test('keeps the layer while a symbol is edited: its content is only set aside', () => {
+    mockIsSymbolEditing.mockReturnValue(true);
+
+    expect(removeDefaultLayerIfEmpty()).toBeNull();
+    expect(mockRemoveLayerByName).not.toHaveBeenCalled();
+  });
+
+  test('keeps the layer a symbol definition has content on', () => {
+    mockGetSymbolDefsOnLayers.mockReturnValue([document.createElementNS('http://www.w3.org/2000/svg', 'symbol')]);
+
+    expect(removeDefaultLayerIfEmpty()).toBeNull();
+    expect(mockGetSymbolDefsOnLayers).toHaveBeenCalledWith(['Layer 1']);
+    expect(mockRemoveLayerByName).not.toHaveBeenCalled();
   });
 });

@@ -71,6 +71,16 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   writeDataLayer: mockWriteDataLayer,
 }));
 
+const mockIsMaterialBrowserActive = jest.fn();
+const mockRefreshLayerMaterialPreset = jest.fn();
+
+jest.mock('@core/helpers/materials/isMaterialBrowserActive', () => ({
+  isMaterialBrowserActive: () => mockIsMaterialBrowserActive(),
+}));
+jest.mock('@core/helpers/materials/material-apply', () => ({
+  refreshLayerMaterialPreset: (...args: unknown[]) => mockRefreshLayerMaterialPreset(...args),
+}));
+
 const mockGetPresetsList = jest.fn();
 
 jest.mock('@core/helpers/presets/preset-helper', () => ({
@@ -94,6 +104,31 @@ describe('test changeLayersModule', () => {
     mockToggleFullColorLayer.mockReturnValue({ isEmpty: () => false });
     mockGetData.mockReturnValue('config1');
     mockGetPresetsList.mockReturnValue([]);
+    mockIsMaterialBrowserActive.mockReturnValue(false);
+  });
+
+  test('Material Browser mode: the material ref decides, the legacy list is not applied', () => {
+    mockIsMaterialBrowserActive.mockReturnValue(true);
+    mockRefreshLayerMaterialPreset.mockReturnValue(true);
+    // The legacy list still knows the name, with values the material preset may not share
+    mockGetPresetsList.mockReturnValue([{ name: 'config1', power: 78 }]);
+
+    changeLayersModule([mockLayer], LayerModule.LASER_10W_DIODE, LayerModule.LASER_20W_DIODE);
+
+    expect(mockRefreshLayerMaterialPreset).toHaveBeenCalledWith(mockLayer, { batchCmd });
+    expect(mockApplyPreset).not.toHaveBeenCalled();
+    expect(mockWriteDataLayer).toHaveBeenCalledTimes(1);
+  });
+
+  test('Material Browser mode: a layer left without a preset gets the legacy Manual handling', () => {
+    mockIsMaterialBrowserActive.mockReturnValue(true);
+    mockRefreshLayerMaterialPreset.mockReturnValue(false);
+    mockGetPresetsList.mockReturnValue([{ name: 'config1', power: 78 }]);
+
+    changeLayersModule([mockLayer], LayerModule.LASER_10W_DIODE, LayerModule.LASER_20W_DIODE);
+
+    expect(mockApplyPreset).not.toHaveBeenCalled();
+    expect(mockWriteDataLayer).toHaveBeenCalledWith(mockLayer, 'configName', undefined, { batchCmd });
   });
 
   test('change to 20w with different preset', () => {

@@ -53,6 +53,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGEditor: () => ({ clickSelect: mockClickSelect }),
 }));
 
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({}));
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: () => mockClearSelection() }));
 jest.mock('@core/app/svgedit/autoAlign', () => ({ collectAlignPoints: jest.fn() }));
 jest.mock('@core/app/svgedit/text/textactions', () => ({ isEditing: false, toSelectMode: jest.fn() }));
@@ -94,6 +95,7 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import { redo, undo } from '@core/app/svgedit/history/utils';
 import { layerManager } from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
+import { useSymbolEditStore } from '@core/app/svgedit/symbolDef/editMode/store';
 import { deleteLayerByName } from '@core/helpers/layer/deleteLayer';
 
 import {
@@ -147,6 +149,25 @@ const metadataText = () => document.querySelector('#svgcontent > metadata.beam-c
 describe('canvasManager', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test('keeps the active canvas fixed while its contents are set aside for a symbol edit', () => {
+    setUpDocument(['Cut']);
+
+    const back = addCanvas()!;
+
+    switchCanvas('c0');
+    useSymbolEditStore.setState({ info: { defId: 'test', library: false, name: 'Test' } });
+
+    try {
+      expect(switchCanvas(back)).toBe(false);
+      expect(addCanvas()).toBeNull();
+      expect(useCanvasesStore.getState().activeCanvasId).toBe('c0');
+    } finally {
+      useSymbolEditStore.setState({ info: null });
+    }
+
+    expect(switchCanvas(back)).toBe(true);
   });
 
   test.each(['switch', 'add', 'delete', 'duplicate', 'move'])(

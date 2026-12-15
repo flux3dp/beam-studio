@@ -81,6 +81,7 @@ import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import { showPanel } from '@core/app/widgets/dockable/utils';
 import { getRotationAngle } from '@core/app/svgedit/transform/rotation';
 import { resizeSelector } from '@core/app/svgedit/selector';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 
 // @ts-expect-error this line is required to load svgedit
 if (svgCanvasClass) {
@@ -743,7 +744,7 @@ const svgEditor = (window['svgEditor'] = (function () {
           return null;
         }
 
-        if (!currentFileManager.getHasUnsavedChanges()) {
+        if (!currentFileManager.getHasUnsavedChanges() && !isSymbolEditing()) {
           return null;
         }
 
@@ -881,9 +882,9 @@ const svgEditor = (window['svgEditor'] = (function () {
 
       // Keep for e2e import image
       // enable beambox-global-interaction to click (data-file-input, trigger_file_input_click)
-      var imgImport = $(
-        `<input type="file" accept="${getImportAccept()}" data-file-input="import_image">`,
-      ).change(importImage);
+      var imgImport = $(`<input type="file" accept="${getImportAccept()}" data-file-input="import_image">`).change(
+        importImage,
+      );
 
       $('#tool_import').show().prepend(imgImport);
 

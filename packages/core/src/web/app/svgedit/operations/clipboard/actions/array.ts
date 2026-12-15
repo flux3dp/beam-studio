@@ -4,6 +4,7 @@ import { moveElements } from '@core/app/svgedit/operations/move';
 import { syncStlTransformsFromRects } from '@core/app/svgedit/stl/clipboard';
 
 import undoManager from '../../../history/undoManager';
+import { shiftVtOffsets } from '../helpers/shiftVtOffsets';
 
 import { prepareSelectedCopy } from './copy';
 import { pasteElements } from './paste';
@@ -53,20 +54,7 @@ export const generateSelectedElementArray = async (
 
         const { cmd: pasteCmd, elems } = pasteRes;
 
-        elems.forEach((elem) => {
-          if (elem.getAttribute('data-vt-offset')) {
-            elem.setAttribute('data-vt-offset', `${Number(elem.getAttribute('data-vt-offset')) + i + j * column}`);
-          } else {
-            const subElems = Array.from(elem.querySelectorAll('[data-vt-offset]'));
-
-            subElems.forEach((subElem) => {
-              subElem.setAttribute(
-                'data-vt-offset',
-                `${Number(subElem.getAttribute('data-vt-offset')) + i + j * column}`,
-              );
-            });
-          }
-        });
+        shiftVtOffsets(elems, i + j * column);
 
         if (pasteCmd && !pasteCmd.isEmpty()) {
           batchCmd.addSubCommand(pasteCmd);

@@ -3,7 +3,9 @@ import { sprintf } from 'sprintf-js';
 import Alert from '@core/app/actions/alert-caller';
 import { MiscEvents } from '@core/app/constants/ipcEvents';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { markDiscardIntent } from '@core/helpers/browserCopies/signals';
+import { isAtPage } from '@core/helpers/hashHelper';
 import i18n from '@core/helpers/i18n';
 import symbolMaker from '@core/helpers/symbol-helper/symbolMaker';
 import communicator from '@core/implementations/communicator';
@@ -28,11 +30,18 @@ export const switchSymbolWrapper = async <T>(fn: () => Promise<T> | T): Promise<
   }
 };
 
-export const toggleUnsavedChangedDialog = async (): Promise<boolean> =>
-  new Promise((resolve) => {
-    communicator.send(MiscEvents.SaveDialogPopped);
+export const toggleUnsavedChangedDialog = async (): Promise<boolean> => {
+  communicator.send(MiscEvents.SaveDialogPopped);
 
-    if (!currentFileManager.getHasUnsavedChanges() || window.location.hash !== '#/studio/beambox') {
+  // the symbol being edited is asked about on its own, before the document (docs/prd/symbol.md S5)
+  if (isSymbolEditing()) {
+    const { confirmLeaveSymbolEdit } = await import('@core/app/svgedit/symbolDef/editMode/leave');
+
+    if (!(await confirmLeaveSymbolEdit())) return false;
+  }
+
+  return new Promise((resolve) => {
+    if (!currentFileManager.getHasUnsavedChanges() || !isAtPage('editor')) {
       resolve(true);
     } else {
       const { lang } = i18n;
@@ -76,3 +85,4 @@ export const toggleUnsavedChangedDialog = async (): Promise<boolean> =>
       });
     }
   });
+};

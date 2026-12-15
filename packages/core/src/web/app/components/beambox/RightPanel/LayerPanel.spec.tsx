@@ -14,8 +14,15 @@ const mockGetCurrentLayerName = jest.fn();
 const mockHasLayer = jest.fn();
 const mockSetSelectedLayers = jest.fn();
 
+const mockRenameSymbolLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({ appendCommandToLast: jest.fn() }));
+jest.mock('@core/app/svgedit/symbolDef/layerOps', () => ({
+  renameSymbolLayers: (...args: unknown[]) => mockRenameSymbolLayers(...args),
+}));
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getCurrentLayerName: (...args: any[]) => mockGetCurrentLayerName(...args),
+  getLayerElementByName: jest.fn(),
   isLayerNameTaken: (...args: any[]) => mockHasLayer(...args),
   setSelectedLayers: (...args: any[]) => mockSetSelectedLayers(...args),
 }));
@@ -117,6 +124,7 @@ describe('test LayerPanel renameLayer', () => {
     expect(onYes('Engrave@@x')).toBeUndefined();
     expect(mockHasLayer).toHaveBeenCalledWith('Engrave@x');
     expect(mockRenameCurrentLayer).toHaveBeenCalledWith('Engrave@x');
+    expect(mockRenameSymbolLayers).toHaveBeenCalledWith(['Cut@@c-back'], 'Engrave@x@@c-back');
     expect(mockCloneLayerConfig).toHaveBeenCalledWith('Cut@@c-back', 'Engrave@x@@c-back');
     expect(mockSetSelectedLayers).toHaveBeenCalledWith(['Engrave@x@@c-back']);
   });

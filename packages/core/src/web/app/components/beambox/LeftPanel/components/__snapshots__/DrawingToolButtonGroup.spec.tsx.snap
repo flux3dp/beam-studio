@@ -177,6 +177,19 @@ exports[`test DrawingToolButtonGroup should render correctly 1`] = `
           <svgr-url />
         </span>
       </button>
+      <button
+        aria-expanded="false"
+        aria-label="Symbols"
+        class="container touchTarget"
+        id="left-Symbols"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
       <div
         class="separator"
       />
@@ -398,6 +411,19 @@ exports[`test DrawingToolButtonGroup should render correctly when in pass throug
         aria-label="Generators"
         class="container touchTarget"
         id="left-Generator"
+        type="button"
+      >
+        <span
+          class="ant-badge badge css-dev-only-do-not-override-hash"
+        >
+          <svgr-url />
+        </span>
+      </button>
+      <button
+        aria-expanded="false"
+        aria-label="Symbols"
+        class="container touchTarget"
+        id="left-Symbols"
         type="button"
       >
         <span

@@ -236,6 +236,9 @@ export function buildFileMenu(
       id: 'WORK_MANAGER',
       label: i18n.lang.job_history.work_manager_menu,
     },
+    { type: 'separator' },
+    { click: callback, enabled: false, id: 'IMPORT_SYMBOLS', label: i18n.lang.symbol.import_symbols },
+    { click: callback, enabled: false, id: 'EXPORT_SYMBOLS', label: i18n.lang.symbol.export_symbols },
   ];
 
   if (process.platform !== 'darwin') {

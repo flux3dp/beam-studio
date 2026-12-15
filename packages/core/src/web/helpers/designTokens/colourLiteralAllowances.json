@@ -91,6 +91,11 @@
       "reason": "Text converted to paths in the document"
     },
     {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/constants/material-catalog/constants.ts",
+      "reason": "Fixed material category swatches for covers without a product photograph"
+    },
+    {
       "category": "document",
       "prefix": "packages/core/src/web/app/constants/color-constants.ts",
       "reason": "Layer colour swatches saved in documents"
@@ -682,6 +687,7 @@
     "packages/core/src/web/app/constants/color-constants.ts": 30,
     "packages/core/src/web/app/constants/element-panel-constants.tsx": 7,
     "packages/core/src/web/app/constants/layerColorPalette.ts": 43,
+    "packages/core/src/web/app/constants/material-catalog/constants.ts": 7,
     "packages/core/src/web/app/contexts/MonitorContext.tsx": 3,
     "packages/core/src/web/app/icons/icons.tsx": 3,
     "packages/core/src/web/app/pages/Home.module.scss": 9,
@@ -716,6 +722,7 @@
     "packages/core/src/web/app/svgedit/selector.ts": 4,
     "packages/core/src/web/app/svgedit/stl/photoPlane.ts": 1,
     "packages/core/src/web/app/svgedit/svgcanvas.ts": 5,
+    "packages/core/src/web/app/svgedit/symbolDef/editMode/session.ts": 1,
     "packages/core/src/web/app/svgedit/text/createNewText.ts": 1,
     "packages/core/src/web/app/svgedit/text/fitText.ts": 1,
     "packages/core/src/web/app/svgedit/text/textactions.ts": 1,

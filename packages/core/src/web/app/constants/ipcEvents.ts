@@ -31,6 +31,8 @@ export const TabEvents = {
   SetTabMode: 'set-tab-mode',
   SetTabTitle: 'set-tab-title',
   StorageValueChanged: 'storage-value-changed',
+  // carries only the changed ids; every tab reloads the list itself (docs/prd/symbol.md §7)
+  SymbolLibraryChanged: 'symbol-library-changed',
   TabBlurred: 'tab-blurred',
   TabFocused: 'tab-focused',
   TabUpdated: 'tab-updated',

@@ -9,6 +9,7 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import TopBarController from '@core/app/components/beambox/TopBar/contexts/TopBarController';
 import { showArrayModal } from '@core/app/components/dialogs/ArrayModal';
 import { isConnectionIssueGuideAvailable } from '@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIssueModel';
+import { showExportSymbolsModal } from '@core/app/components/dialogs/ExportSymbolsModal';
 import { showFindInBeamStudio } from '@core/app/components/dialogs/FindInBeamStudio';
 import { canOpenFindNow } from '@core/app/components/dialogs/FindInBeamStudio/useFindShortcut';
 import { showFlux101 } from '@core/app/components/dialogs/Flux101';
@@ -22,6 +23,7 @@ import { showRotarySettings } from '@core/app/components/dialogs/RotarySettings'
 import { getGenerators } from '@core/app/components/Generators/generators.config';
 import { openJobHistory } from '@core/app/components/JobHistory/open';
 import { showSettingsModal } from '@core/app/components/settings/modal/SettingsModal';
+import { openSymbolsDrawer } from '@core/app/components/SymbolsDrawer';
 import { getGestureIntroduction } from '@core/app/constants/media-tutorials';
 import { openMachineSetup } from '@core/app/pages/InitializeMachine/EditorSetup/openMachineSetup';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
@@ -35,6 +37,7 @@ import historyUtils from '@core/app/svgedit/history/utils';
 import { KerfError } from '@core/app/svgedit/kerf/error';
 import { cloneSelectedElements, pasteElements, pasteWithDefaultPosition } from '@core/app/svgedit/operations/clipboard';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
+import { importSymbols } from '@core/app/svgedit/symbolDef/library/importPicker';
 import textActions from '@core/app/svgedit/text/textactions';
 import textEdit from '@core/app/svgedit/text/textedit';
 import workareaManager from '@core/app/svgedit/workarea';
@@ -195,6 +198,7 @@ export default {
 
     await runExport(exportAsSVG);
   },
+  EXPORT_SYMBOLS: () => showExportSymbolsModal(),
   EXPORT_UV_PRINT: (): Promise<void> => runExport(exportUvPrintAsPdf),
   // asked for explicitly (menu entry or its opener key), never as a fallback
   FIND_IN_BEAM_STUDIO: (): void => showFindInBeamStudio(),
@@ -220,6 +224,7 @@ export default {
   IMAGE_STAMP: (): void => Dialog.showStampMakerPanel(),
   IMAGE_VECTORIZE: (): Promise<void> => imageEdit.traceImage(),
   IMPORT: (): void => void FnWrapper.importArtwork(),
+  IMPORT_SYMBOLS: () => importSymbols(),
   KEYBOARD_SHORTCUTS: (): void => showKeyboardShortcuts(),
   LAYER_COLOR_BAR: (): void => {
     const preferences = useGlobalPreferenceStore.getState();
@@ -252,7 +257,7 @@ export default {
     Dialog.clearAllDialogComponents();
     showSettingsModal();
   },
-  PRINT_AND_CUT: (): void => showPrintAndCut(),
+  PRINT_AND_CUT: (): Promise<void> => showPrintAndCut(),
   QUESTIONNAIRE: async (): Promise<void> => {
     const res = await checkQuestionnaire({ allowOldVersion: true });
 
@@ -332,6 +337,7 @@ export default {
     );
   },
   START_UI_INTRO: (): Promise<void> => Tutorials.startInterfaceTutorial(() => {}),
+  SYMBOLS_IN_FILE: () => openSymbolsDrawer('file'),
   UNDO: (): void => historyUtils.undo(),
   UNGROUP: () => ungroupSelectedElement(),
   // all machines; an open manager is focused rather than opened twice

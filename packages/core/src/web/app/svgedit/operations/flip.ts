@@ -8,6 +8,7 @@ import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import changeAttribute from '../history/changeAttribute';
 import undoManager from '../history/undoManager';
+import { isSymbolInstance } from '../symbolDef/getters';
 import { recalculateDimensions, setStartTransform } from '../transform/recalculate';
 import { getRotationAngle, setRotationAngle } from '../transform/rotation';
 import { getTransformList } from '../transform/transformlist';
@@ -169,7 +170,9 @@ export const flipSelectedElements = async (horizon = 1, vertical = 1): Promise<v
         continue;
       }
 
-      if (current.tagName !== 'g') {
+      // an instance keeps its transform (docs/prd/symbol.md §5.2): it is mirrored as a whole,
+      // since its children are rebuilt from the definition on every apply
+      if (current.tagName !== 'g' || isSymbolInstance(current as Element)) {
         addSubCommand(batchCmd, await flipElement(current, centers[centers.length - 1], params));
         continue;
       }

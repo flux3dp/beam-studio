@@ -18,6 +18,9 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { getMouseMode, setCursor, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import autoAlign from '@core/app/svgedit/autoAlign';
+import { SymbolAttr } from '@core/app/svgedit/symbolDef/constants';
+import { enterSymbolEditMode } from '@core/app/svgedit/symbolDef/editMode/session';
+import { getSelectedInstanceParts } from '@core/app/svgedit/symbolDef/getters';
 import { isNounProjectElement } from '@core/app/svgedit/utils/nounProject';
 import { leaveWarpAt, useWarpDraft } from '@core/app/svgedit/warp/draft';
 import updateElementColor from '@core/helpers/color/updateElementColor';
@@ -1510,8 +1513,13 @@ const dblClick = (evt: MouseEvent) => {
     return;
   }
 
+  // the parts of a multi-layer instance are selected as a temporary group
+  const instancePart = getSelectedInstanceParts(mouseTarget)?.[0];
+
   if (!['preview_color', 'text', 'textedit'].includes(currentMode)) {
-    if (tagName === 'text') {
+    if (instancePart) {
+      enterSymbolEditMode(instancePart.getAttribute(SymbolAttr.ref)!, instancePart);
+    } else if (tagName === 'text') {
       if (isParamsLabel(mouseTarget)) {
         // A params label renders its layer's params, editing it by hand would be overwritten
         renderParamsLabel(mouseTarget as SVGTextElement);

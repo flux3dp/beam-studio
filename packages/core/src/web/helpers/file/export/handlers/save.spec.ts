@@ -88,6 +88,12 @@ const mockSaveToCloud = jest.fn();
 
 jest.mock('./cloud', () => ({ saveToCloud: (...args: unknown[]) => mockSaveToCloud(...args) }));
 
+const mockBlockedBySymbolEdit = jest.fn();
+
+jest.mock('@core/app/svgedit/symbolDef/editMode/gate', () => ({
+  blockedBySymbolEdit: () => mockBlockedBySymbolEdit(),
+}));
+
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import { readBlobBytes } from '@core/helpers/browserCopies/bytes';
 
@@ -104,6 +110,15 @@ describe('save handlers', () => {
 
       return null;
     });
+  });
+
+  it('does not write the temporary symbol scene through the toolbar or Save As', async () => {
+    mockBlockedBySymbolEdit.mockReturnValueOnce(true).mockReturnValueOnce(true);
+
+    await expect(saveFile()).resolves.toBe(false);
+    await expect(saveAsFile()).resolves.toBe(false);
+    expect(mockGenerateBeamBuffer).not.toHaveBeenCalled();
+    expect(mockWriteFileDialog).not.toHaveBeenCalled();
   });
 
   describe('on the web', () => {

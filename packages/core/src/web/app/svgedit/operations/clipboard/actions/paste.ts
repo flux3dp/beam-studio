@@ -12,6 +12,12 @@ import { createPastedStlObject } from '@core/app/svgedit/stl/clipboard';
 import { is3dProjection } from '@core/app/svgedit/stl/getters';
 import { convertPastedTo3d, get2dCounterpart } from '@core/app/svgedit/stl/pasteConversion';
 import { syncStlObjectsWithDom } from '@core/app/svgedit/stl/sync';
+import { addPastedSymbolDefs } from '@core/app/svgedit/symbolDef/clipboard';
+import {
+  completePastedInstances,
+  createPasteSymbolContext,
+  preparePastedSymbols,
+} from '@core/app/svgedit/symbolDef/paste';
 import { getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
@@ -128,8 +134,24 @@ export const pasteElements = async ({
   const innerEngraving = isInnerEngravingActive();
   const batchCmd = new history.BatchCommand('Paste elements');
   const drawing = svgCanvas.getCurrentDrawing();
+  const symbolContext = createPasteSymbolContext();
 
+  // instances copied in another tab bring their definitions (docs/prd/symbol.md S2)
   parentCmd?.addSubCommand(batchCmd);
+
+  if (!cache) {
+    const packages = clipboardCore.getSymbolPackages(clipboard);
+
+    if (Object.keys(packages).length) {
+      await addPastedSymbolDefs(clipboard, packages, batchCmd);
+
+      if (!isCurrent()) {
+        if (!parentCmd) batchCmd.unapply();
+
+        return null;
+      }
+    }
+  }
 
   for (const [index, elem] of clipboard.entries()) {
     if (!elem) continue;
@@ -163,8 +185,11 @@ export const pasteElements = async ({
 
     if (stlSource && !to2d) pastedStl.push({ copy: copy as unknown as SVGElement, source: stlSource });
 
+    const symbolLayer = preparePastedSymbols(copy, symbolContext);
+    const target = (symbolLayer && layerManager.getLayerByName(symbolLayer)) || targets[index];
+
     try {
-      targets[index].appendChildren([copy]);
+      target.appendChildren([copy]);
     } catch (error) {
       // The insertion is not in the batch until appendChildren returns.
       copy.remove();
@@ -196,6 +221,9 @@ export const pasteElements = async ({
       if (cmd && !cmd.isEmpty()) batchCmd.addSubCommand(cmd);
     }
   }
+
+  // the parts of a pasted instance follow the current layers of its definition
+  completePastedInstances(pasted, batchCmd);
 
   if (innerEngraving) {
     // 2D elements have nowhere to go on the inner engraving canvas as they are: they are extruded

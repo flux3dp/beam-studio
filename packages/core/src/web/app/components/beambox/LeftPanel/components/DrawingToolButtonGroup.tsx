@@ -22,6 +22,7 @@ import type { CanvasMouseMode } from '@core/app/stores/canvas/canvasStore';
 import { leaveNodeEditing, setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import insertDefaultTextAsStl from '@core/app/svgedit/operations/import/importStl/insertDefaultText';
 import selectionManager from '@core/app/svgedit/selection';
+import { useIsSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import { createParamsLabel } from '@core/app/svgedit/text/paramsLabel';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { endPreviewMode, handlePreviewClick } from '@core/helpers/device/camera/previewMode';
@@ -73,6 +74,7 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     [mouseMode],
   );
   const isInnerEngravingMode = useInnerEngravingActive();
+  const isSymbolEditing = useIsSymbolEditing();
   const modeRef = useRef(isInnerEngravingMode);
   const insertDefault3dText = (type: 'fit-text' | 'text') => {
     selectionManager.clearSelection();
@@ -91,6 +93,11 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
     // eslint-disable-next-line hooks/rules-of-hooks
     FnWrapper.useSelectTool();
   }, [isInnerEngravingMode]);
+
+  // the drawer acts on the document, which is set aside while a symbol is edited
+  useDidUpdateEffect(() => {
+    if (isSymbolEditing && useCanvasStore.getState().drawerMode === 'symbols') setDrawerMode('none');
+  }, [isSymbolEditing]);
 
   // leaving node editing hands the path back selected; a drawing tool still starts with nothing selected
   const startDrawing = (mode: CanvasMouseMode) => {
@@ -269,6 +276,15 @@ const DrawingToolButtonGroup = ({ className }: { className: string }): React.JSX
         onClick: () => toggleDrawerMode('generator'),
         // only the material test generator has a 3D version, and it is still in development
         supportedIn3D: isUvDev(),
+        touchTarget: true,
+      })}
+      {renderToolButton({
+        disabled: isSymbolEditing,
+        expanded: drawerMode === 'symbols',
+        icon: <LeftPanelIcons.Symbols />,
+        id: 'Symbols',
+        label: lang.symbol.symbols,
+        onClick: () => toggleDrawerMode('symbols'),
         touchTarget: true,
       })}
       {hasPassthroughExtension &&

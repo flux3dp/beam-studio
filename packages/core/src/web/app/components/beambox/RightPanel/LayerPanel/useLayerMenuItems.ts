@@ -13,6 +13,8 @@ import { moveLayersToCanvas } from '@core/app/svgedit/canvases/moveLayersToCanva
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import selectionManager from '@core/app/svgedit/selection';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
+import { confirmDeleteSymbolLayers, removeSymbolsOnLayers } from '@core/app/svgedit/symbolDef/layerOps';
 import updateLayerColor from '@core/helpers/color/updateLayerColor';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { deleteLayersWithFeedback } from '@core/helpers/layer/deleteLayersWithFeedback';
@@ -127,6 +129,9 @@ const useLayerMenuItems = ({ renameLayer, selectOnlyLayer }: UseLayerMenuItemsPr
       return;
     }
 
+    // the split deletes the layer, so it follows the rules of a layer delete (docs/prd/symbol.md S7)
+    if (blockedBySymbolEdit()) return;
+
     const res = await new Promise<boolean>((resolve) => {
       alertCaller.popUp({
         buttonType: alertConstants.CONFIRM_CANCEL,
@@ -145,7 +150,16 @@ const useLayerMenuItems = ({ renameLayer, selectOnlyLayer }: UseLayerMenuItemsPr
 
     const layer = selectedLayers[0];
 
-    const splitRes = await splitFullColorLayer(layer);
+    if (!(await confirmDeleteSymbolLayers([layer]))) return;
+
+    const splitRes = await splitFullColorLayer(layer, { addToHistory: false });
+
+    if (splitRes) {
+      // the instance parts on the layer are in the split images now; the definitions let go of the layer
+      removeSymbolsOnLayers([layer], splitRes.cmd);
+
+      if (!splitRes.cmd.isEmpty()) undoManager.addCommandToHistory(splitRes.cmd);
+    }
 
     layerManager.setSelectedLayers(splitRes?.newLayers.map(getLayerName) ?? []);
   };

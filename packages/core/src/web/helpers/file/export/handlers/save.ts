@@ -6,6 +6,7 @@ import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import Progress from '@core/app/actions/progress-caller';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
 import selectionManager from '@core/app/svgedit/selection';
+import { blockedBySymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
 import { getWriterRevision } from '@core/helpers/browserCopies/draftWriter';
 import { captureLocalFile, recordLocalSave } from '@core/helpers/browserCopies/localFiles';
 import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
@@ -179,6 +180,8 @@ const writeDesktopScene = async (
 };
 
 export const saveAsFile = async (): Promise<boolean> => {
+  if (blockedBySymbolEdit()) return false;
+
   if (isWeb()) return saveOnWebOnce({ askName: true, title: i18n.lang.topbar.menu.save_as });
 
   selectionManager.clearSelection();
@@ -202,6 +205,8 @@ export const saveAsFile = async (): Promise<boolean> => {
 };
 
 export const saveFile = async (): Promise<boolean> => {
+  if (blockedBySymbolEdit()) return false;
+
   const path = currentFileManager.getPath();
 
   // on the web only a cloud file is saved in place; a local document is downloaded

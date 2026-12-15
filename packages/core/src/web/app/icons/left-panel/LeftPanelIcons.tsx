@@ -25,6 +25,7 @@ import Polygon from './polygon.svg';
 import QRCode from './qr-code.svg';
 import Rect from './rect.svg';
 import Send from './send.svg';
+import Symbols from './symbols.svg';
 import TextBox from './text-box.svg';
 import Text from './text.svg';
 import Trace from './trace.svg';
@@ -57,6 +58,7 @@ export default {
   QRCode,
   Rect,
   Send,
+  Symbols,
   Text,
   TextBox,
   Trace,

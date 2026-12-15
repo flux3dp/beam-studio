@@ -5,6 +5,7 @@ import useI18n from '@core/helpers/useI18n';
 import { SettingsCard, type SettingUnitInputProps } from '../../shared';
 
 import Performance from './Performance';
+import SymbolSettings from './Symbol';
 import Text from './Text';
 import Workarea from './Workarea';
 
@@ -22,6 +23,7 @@ function Editor({ subSectionTitleClass, unitInputProps, wrapped = false }: Props
       <>
         <Workarea unitInputProps={unitInputProps} />
         <Text />
+        <SymbolSettings />
         <Performance />
       </>
     );
@@ -36,6 +38,10 @@ function Editor({ subSectionTitleClass, unitInputProps, wrapped = false }: Props
       <div className={subSectionTitleClass}>{lang.settings.groups.text}</div>
       <SettingsCard>
         <Text />
+      </SettingsCard>
+      <div className={subSectionTitleClass}>{lang.settings.groups.symbol}</div>
+      <SettingsCard>
+        <SymbolSettings />
       </SettingsCard>
       <div className={subSectionTitleClass}>{lang.settings.groups.performance}</div>
       <SettingsCard>

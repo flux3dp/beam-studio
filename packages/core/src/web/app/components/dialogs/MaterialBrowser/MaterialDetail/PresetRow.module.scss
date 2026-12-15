@@ -1,0 +1,50 @@
+@use '@core/styles/tokens' as tokens;
+@use '../mixins' as mixins;
+
+.preset-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid tokens.role(control-border-raised);
+  border-radius: 8px;
+  padding: 10px 12px;
+
+  &:hover {
+    border-color: tokens.role(divider);
+    background: tokens.role(surface-hover);
+  }
+
+  &.disabled {
+    opacity: 0.55;
+    background: tokens.role(surface-hover);
+  }
+
+  .main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .name {
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill {
+    @include mixins.param-pill;
+    background: tokens.role(surface-selected);
+  }
+
+  .state-tag {
+    margin-left: 8px;
+  }
+
+  .disabled-tag {
+    margin-left: 4px;
+  }
+}

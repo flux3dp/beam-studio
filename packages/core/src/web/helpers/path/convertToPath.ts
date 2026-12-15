@@ -12,6 +12,7 @@ import { handleHistoryActionOptions } from '@core/app/svgedit/history/utils/hand
 import { deleteElements } from '@core/app/svgedit/operations/delete';
 import disassembleUse from '@core/app/svgedit/operations/disassembleUse';
 import selectionManager from '@core/app/svgedit/selection';
+import { defSelector } from '@core/app/svgedit/symbolDef/constants';
 import { renderAllParamsLabels } from '@core/app/svgedit/text/paramsLabel';
 import textActions from '@core/app/svgedit/text/textactions';
 import textedit from '@core/app/svgedit/text/textedit';
@@ -289,7 +290,7 @@ export const convertAllTextToPath = async ({
 
     const texts = [
       ...document.querySelectorAll(`#svgcontent g.layer${getCanvasLayerSelector()}:not([display="none"]) text`),
-      ...document.querySelectorAll('#svg_defs text'),
+      ...Array.from(document.querySelectorAll('#svg_defs text')).filter((text) => !text.closest(defSelector)),
     ] as SVGElement[];
 
     let isAnyFontUnsupported = false;

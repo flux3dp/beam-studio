@@ -38,6 +38,8 @@ export type FileData =
   | { filePath: string; type: 'open' }
   | { filePath: string; type: 'recent' }
   // Add a new type for opening files from a path
+  // A library symbol to edit in a separate tab
+  | { id: string; type: 'symbol-library' }
   | { key: ExampleFileKey; type: 'example' }
   // A project template catalog item, by id only; null when a browser tab's address carried a malformed one
   | { request: null | TemplateLaunchRequest; type: 'template' };
@@ -148,6 +150,11 @@ export const importFileInCurrentTab = async (importingFile: FileData): Promise<v
     })
     .with({ type: 'example' }, async (importingFile) => {
       await loadExampleFile(importingFile.key);
+    })
+    .with({ type: 'symbol-library' }, async ({ id }) => {
+      const { enterLibrarySymbolEdit } = await import('@core/app/svgedit/symbolDef/library/editTab');
+
+      await enterLibrarySymbolEdit(id);
     })
     .with({ type: 'template' }, async (importingFile) => {
       await openTemplateInCurrentTab(importingFile.request);
