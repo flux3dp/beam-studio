@@ -24,15 +24,16 @@ Enter physical dimensions without scaling the artwork. Keep existing ratio choic
 ## Scenarios and acceptance criteria
 
 1. Select a 780 × 540 px image placed at (46, 28) mm, sized 208 × 144 mm. Open Crop, then Aspect Ratio → Custom size. Enter 120 × 80 mm. OK should take 450 × 300 px at (165, 120) and place it at (90, 60) mm.
-2. Repeat and check Lock Aspect. Toggle width between 144 and 120 ten times. At 144, height is 96 mm. The crop is 540 × 360 px at (120, 90) and lands at (78, 52) mm. Moving the box by arrow keys or dragging changes its center. Resizing the window leaves the crop unchanged.
+2. Repeat and check Lock Aspect. Toggle width between 144 and 120 ten times. At 144, height is 96 mm. The crop is 540 × 360 px at (120, 90) and lands at (78, 52) mm. Moving the box by arrow keys or dragging changes its center. Resizing the window leaves the crop unchanged. For a centered square on this same image, lock 120 × 120 mm and enter a width of 180 mm. Both linked fields show an error and the maximum reads 144 × 144 mm. Entering 144 mm gives a 540 × 540 px crop. Unlocking restores independent width and height limits.
 3. Start from an off-center box. Empty, subpixel and oversized values preserve the last valid box, show limits rounded down to usable inputs, and block both crop actions. Center crop explicitly moves the selection. Rounding shows the actual dimensions and pixel count. Accept the rounded size before applying it.
-4. Crop and Continue, switch to a preset, or undo the working step. The preview and final crop use the same source region. A 1200 × 1200 px solid image staged at 900 × 900 px stays editable through both Crop and Continue and Undo Crop even if the two previews are identical. Delete and Backspace with focus on the crop frame leave the document untouched. Cancel at any point leaves the image and history untouched. OK applies at most one document command.
+4. Crop and Continue, switch to a preset, or undo the working step. The preview and final crop use the same source region. A 1200 × 1200 px solid image staged at 900 × 900 px stays editable through both Crop and Continue and Undo Crop even if the two previews are identical. Delete and Backspace with focus on the crop frame leave the document untouched. The desktop Edit menu's Delete command must also leave the selected image in place while Crop is open. Editing a number still allows deleting digits. Cancel at any point leaves the image and history untouched. OK applies at most one document command.
 
 ## Must not change
 
 Paths are relative to `packages/core/src/web/`.
 
 - `app/components/dialogs/image/CropPanel.tsx` and its styles — `app/actions/dialog-caller.tsx#showCropPanel` keeps the existing single-bitmap entry point, initial Free mode, five original ratios, preview, staged undo, Cancel and OK.
+- `app/actions/beambox/menuActions.ts#DELETE` — the desktop Edit menu must still delete selected objects when Crop is closed.
 - `app/lang/*.ts` and `interfaces/ILang.ts` — `helpers/useI18n.ts` and `helpers/i18n.ts` keep all existing labels and keys. Crop labels are additive.
 
 ## Design and data contracts
@@ -57,4 +58,4 @@ The preview can conceal a one-pixel difference. Show source pixel counts and req
 
 ## Test plan
 
-Cover cases 1–3 with source geometry and CropPanel tests, including mm and inches. Exercise case 4 through the staged crop, undo, cancel, and commit paths. Check existing preset tests and unchanged dialog snapshots. Run `apps/web/cypress/e2e/left-panel/custom-crop.spec.ts` for commit, undo and cancellation in the web editor.
+Cover cases 1–3 with source geometry and CropPanel tests, including mm and inches. Exercise case 4 through the staged crop, undo, cancel, and commit paths. Check existing preset tests and unchanged dialog snapshots. Run `apps/web/cypress/e2e/left-panel/custom-crop.spec.ts` for commit, undo and cancellation in the web editor. In the desktop editor, try Edit → Delete while the frame has focus, then cancel and verify the original image and undo history. Check that Delete works on a selection again after closing Crop.

@@ -820,6 +820,37 @@ describe('test CropPanel', () => {
     expect(width).toHaveAttribute('aria-invalid', 'false');
   });
 
+  test('a locked square reports the shorter side as its maximum and marks both linked fields', async () => {
+    const { baseElement, edit, getByText, height, width } = await openCustom();
+
+    edit(width, '120');
+    edit(height, '120');
+    fireEvent.click(getByText('Lock Aspect'));
+    edit(width, '180');
+    expect(getByText(/Maximum size/)).toHaveTextContent('144.00 × 144.00 mm');
+    expect(width).toHaveAttribute('aria-invalid', 'true');
+    expect(height).toHaveAttribute('aria-invalid', 'true');
+    expect(getByText('OK').closest('button')).toBeDisabled();
+    edit(width, '144');
+    expect(baseElement.querySelector('output')).toHaveTextContent('144.00 × 144.00 mm · 540 × 540 px');
+    expect(getByText('OK').closest('button')).toBeEnabled();
+  });
+
+  test('a width-limited ratio floors the linked height and restores independent limits on unlock', async () => {
+    const { edit, getByText, height, width } = await openCustom();
+
+    edit(width, '120');
+    edit(height, '80');
+    fireEvent.click(getByText('Lock Aspect'));
+    edit(height, '140');
+    expect(getByText(/Maximum size/)).toHaveTextContent('208.00 × 138.66 mm');
+    expect(height).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.click(getByText(/Lock Aspect/));
+    expect(getByText(/Maximum size/)).toHaveTextContent('208.00 × 144.00 mm');
+    expect(width).toHaveAttribute('aria-invalid', 'true');
+    expect(height).toHaveAttribute('aria-invalid', 'false');
+  });
+
   test('custom size on a downsampled preview crops 120 × 80 mm from the original center', async () => {
     const { edit, getByText, height, output, width } = await openCustom();
 

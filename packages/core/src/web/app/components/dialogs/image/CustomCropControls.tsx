@@ -109,7 +109,15 @@ export const CustomCropControls = ({ crop, disabled, onChange, unit }: CustomCro
     `${format((area.width * pixelSize.width) / dots)} × ${format((area.height * pixelSize.height) / dots)} ${unit}`;
   const actual = `${size(box)} · ${box.width} × ${box.height} px`;
   const step = ratio && simpleRatio(ratio);
-  const limits = cropLimits(crop);
+  // Show the largest request that fits at this center. Pixel snapping still
+  // checks the original image bounds so a fractional limit never drops a pixel.
+  const available = cropLimits(crop);
+  const limits = ratio
+    ? {
+        height: Math.min(available.height, available.width / ratio),
+        width: Math.min(available.width, available.height * ratio),
+      }
+    : available;
 
   return (
     <>
