@@ -244,58 +244,62 @@ export const setupPreviewMode = async ({
 
   isSettingUpPreview = true;
 
-  const { device, isWorkareaMatched } = await getDevice(showModal);
-
-  if (fromCanvas && device && (await blockPreviewIfJobActive(device))) {
-    cancelPreviewRequest();
-    isSettingUpPreview = false;
-
-    return;
-  }
-
-  if (!(await previewModeController.checkDevice(device))) {
-    isSettingUpPreview = false;
-
-    return;
-  }
-
-  if (!isWorkareaMatched && !(await showResizeAlert(device!))) {
-    isSettingUpPreview = false;
-
-    return;
-  }
+  let device: IDeviceInfo | null = null;
 
   try {
-    if (isCurrent && !isCurrent(device!)) return;
+    const selection = await getDevice(showModal);
 
-    await previewModeController.start(device!);
+    device = selection.device;
 
-    if (!previewModeController.isPreviewMode || (isCurrent && !isCurrent(device!))) return;
+    if (!device || (isCurrent && !isCurrent(device))) return;
+
+    if (fromCanvas && (await blockPreviewIfJobActive(device))) {
+      if (!isCurrent || isCurrent(device)) cancelPreviewRequest();
+
+      return;
+    }
+
+    if (isCurrent && !isCurrent(device)) return;
+
+    if (!(await previewModeController.checkDevice(device)) || (isCurrent && !isCurrent(device))) return;
+
+    if (!selection.isWorkareaMatched && !(await showResizeAlert(device))) return;
+
+    if (isCurrent && !isCurrent(device)) return;
+
+    await previewModeController.start(device);
+
+    if (!previewModeController.isPreviewMode || (isCurrent && !isCurrent(device))) return;
 
     const { pendingPreviewMode } = useCameraPreviewStore.getState();
 
     if (pendingPreviewMode && pendingPreviewMode !== previewModeController.previewManager?.previewMode) {
       await previewModeController.switchPreviewMode(pendingPreviewMode);
+
+      if (!previewModeController.isPreviewMode || (isCurrent && !isCurrent(device))) return;
     }
 
     setCameraPreviewState({ pendingPreviewMode: undefined });
 
     if (previewModeController.isFullArea) {
-      const capture = previewModeController.previewFullWorkarea().then(() => {
-        if (tutorialController.getNextStepRequirement() === tutorialConstants.PREVIEW_PLATFORM) {
+      const capture = previewModeController.previewFullWorkarea().then((captured) => {
+        if (captured && tutorialController.getNextStepRequirement() === tutorialConstants.PREVIEW_PLATFORM) {
           tutorialController.handleNextStep();
         }
       });
 
-      if (waitForFullAreaCapture) await capture;
+      if (waitForFullAreaCapture) {
+        await capture;
+        if (!previewModeController.isPreviewMode || (isCurrent && !isCurrent(device))) return;
+      }
     }
 
     callback?.();
   } catch (error) {
     console.error(error);
-    handlePreviewSetupError(device!, error);
+    if (!device || (isCurrent && !isCurrent(device))) return;
 
-    if (isCurrent && !isCurrent(device!)) return;
+    handlePreviewSetupError(device, error);
 
     // eslint-disable-next-line hooks/rules-of-hooks
     FnWrapper.useSelectTool();

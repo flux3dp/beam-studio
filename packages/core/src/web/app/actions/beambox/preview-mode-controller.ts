@@ -124,63 +124,61 @@ class PreviewModeController {
     return true;
   }
 
+  private async startSession(device: IDeviceInfo) {
+    const res = await deviceMaster.select(device);
+
+    if (!res.success || !this.isStarting) return;
+
+    this.currentDevice = device;
+
+    if (promarkModels.has(device.model)) {
+      this.previewManager = new PromarkPreviewManager(device);
+    } else if (Constant.adorModels.includes(device.model)) {
+      this.previewManager = new AdorPreviewManager(device);
+    } else if (['fbb2', 'fhx2rf'].includes(device.model)) {
+      this.previewManager = new Bb2Hx2PreviewManager(device);
+    } else if (device.model === 'fbm2') {
+      this.previewManager = new Beamo2PreviewManager(device);
+    } else {
+      this.previewManager = new BeamPreviewManager(device);
+    }
+
+    const setupRes = await this.previewManager.setup({ progressId: 'preview-mode-controller' });
+
+    if (!setupRes || !this.isStarting) return;
+
+    PreviewModeBackgroundDrawer.start(this.previewManager.getCameraOffset?.());
+    deviceMaster.setDeviceControlReconnectOnClose(device);
+    this.setIsPreviewMode(true);
+
+    setCameraPreviewState({
+      previewCameraIndex: this.previewManager.currentCameraIndex,
+      previewMode: this.previewManager.previewMode,
+      supportedPreviewModes: this.previewManager.supportedPreviewModes,
+    });
+
+    canvasEventEmitter.emit('UPDATE_CONTEXT');
+  }
+
   async start(device: IDeviceInfo) {
-    this.startPromise = (async () => {
-      this.reset({ keepPendingPreviewMode: true });
-      this.setIsStarting(true);
+    this.reset({ keepPendingPreviewMode: true });
+    this.setIsStarting(true);
+    this.startPromise = this.startSession(device);
 
-      const res = await deviceMaster.select(device);
+    try {
+      await this.startPromise;
+    } catch (error) {
+      // An explicit end already owns teardown. Otherwise detach the failed setup
+      // before calling end, which waits for any in-flight setup to finish.
+      if (!this.isStarting) return;
 
-      if (!res.success) {
-        this.setIsStarting(false);
-
-        return;
-      }
-
-      try {
-        this.currentDevice = device;
-
-        if (promarkModels.has(device.model)) {
-          this.previewManager = new PromarkPreviewManager(device);
-        } else if (Constant.adorModels.includes(device.model)) {
-          this.previewManager = new AdorPreviewManager(device);
-        } else if (['fbb2', 'fhx2rf'].includes(device.model)) {
-          this.previewManager = new Bb2Hx2PreviewManager(device);
-        } else if (device.model === 'fbm2') {
-          this.previewManager = new Beamo2PreviewManager(device);
-        } else {
-          this.previewManager = new BeamPreviewManager(device);
-        }
-
-        const setupRes = await this.previewManager.setup({ progressId: 'preview-mode-controller' });
-
-        if (!setupRes) {
-          this.setIsStarting(false);
-
-          return;
-        }
-
-        PreviewModeBackgroundDrawer.start(this.previewManager.getCameraOffset?.());
-        deviceMaster.setDeviceControlReconnectOnClose(device);
-        this.setIsPreviewMode(true);
-
-        setCameraPreviewState({
-          previewCameraIndex: this.previewManager.currentCameraIndex,
-          previewMode: this.previewManager.previewMode,
-          supportedPreviewModes: this.previewManager.supportedPreviewModes,
-        });
-
-        canvasEventEmitter.emit('UPDATE_CONTEXT');
-      } catch (error) {
-        console.error(error);
-        await this.end();
-        throw error;
-      } finally {
-        this.setIsStarting(false);
-      }
-    })();
-    await this.startPromise;
-    this.startPromise = null;
+      this.startPromise = null;
+      await this.end();
+      throw error;
+    } finally {
+      this.startPromise = null;
+      this.setIsStarting(false);
+    }
   }
 
   async end({ shouldWaitForEnd = false }: { shouldWaitForEnd?: boolean } = {}) {
@@ -189,7 +187,11 @@ class PreviewModeController {
     this.setIsStarting(false);
     this.setIsPreviewMode(false);
     this.setIsDrawing(false);
-    await this.startPromise;
+    try {
+      await this.startPromise;
+    } catch {
+      // Setup failed after the user stopped it. Still release its manager.
+    }
 
     if (this.liveModeTimeOut) {
       clearTimeout(this.liveModeTimeOut);
@@ -257,24 +259,6 @@ class PreviewModeController {
     await this.previewFullWorkarea(callback);
   }
 
-  prePreview = (): boolean => {
-    const { isPreviewBlocked, isPreviewMode } = this;
-
-    if (isPreviewBlocked || !isPreviewMode) {
-      return false;
-    }
-
-    this.setIsDrawing(true);
-    this.isPreviewBlocked = true;
-
-    return true;
-  };
-
-  onPreviewSuccess = (): void => {
-    this.isPreviewBlocked = false;
-    this.setIsDrawing(false);
-  };
-
   onPreviewFail = (error: unknown): void => {
     if (this.isPreviewMode && this.currentDevice && error instanceof CameraFrameError) {
       showCameraFailure(this.currentDevice, error);
@@ -294,29 +278,42 @@ class PreviewModeController {
     this.end();
   };
 
-  async previewFullWorkarea(callback?: () => void): Promise<boolean> {
-    const res = this.prePreview();
+  private async runPreview(capture: (manager: PreviewManager) => Promise<boolean>, callback?: () => void) {
+    const manager = this.previewManager;
 
-    if (!res) {
-      return false;
-    }
+    if (!manager || this.isPreviewBlocked || !this.isPreviewMode) return false;
+
+    this.isPreviewBlocked = true;
+    this.setIsDrawing(true);
+
+    // A camera can finish after a stop and restart, even on the same device.
+    const isCurrent = () => this.isPreviewMode && manager === this.previewManager;
+    let result: boolean;
 
     try {
-      if (!this.previewManager?.previewFullWorkarea) {
-        return false;
-      }
-
-      await this.previewManager?.previewFullWorkarea?.();
-      this.onPreviewSuccess();
-      callback?.();
-
-      return true;
+      result = await capture(manager);
     } catch (error) {
+      if (!isCurrent()) return false;
+
       this.onPreviewFail(error);
       callback?.();
 
       return false;
     }
+
+    if (!isCurrent()) return false;
+
+    this.isPreviewBlocked = false;
+    this.setIsDrawing(false);
+    callback?.();
+
+    return result;
+  }
+
+  async previewFullWorkarea(callback?: () => void): Promise<boolean> {
+    if (!this.previewManager?.previewFullWorkarea) return false;
+
+    return this.runPreview((manager) => manager.previewFullWorkarea!(), callback);
   }
 
   async preview(
@@ -330,30 +327,9 @@ class PreviewModeController {
       silent?: boolean;
     } = {},
   ): Promise<boolean> {
-    const res = this.prePreview();
-
-    if (!res) {
-      return false;
-    }
-
     const { callback, overlapFlag, overlapRatio, silent } = opts;
 
-    try {
-      const previewRes = await this.previewManager!.preview(x, y, { overlapFlag, overlapRatio, silent });
-
-      if (previewRes) {
-        this.onPreviewSuccess();
-      }
-
-      callback?.();
-
-      return previewRes;
-    } catch (error) {
-      this.onPreviewFail(error);
-      callback?.();
-
-      return false;
-    }
+    return this.runPreview((manager) => manager.preview(x, y, { overlapFlag, overlapRatio, silent }), callback);
   }
 
   async previewRegion(
@@ -363,30 +339,7 @@ class PreviewModeController {
     y2: number,
     opts: { callback?: () => void; overlapRatio?: number; stoppable?: boolean } = {},
   ) {
-    const res = this.prePreview();
-
-    if (!res) {
-      return false;
-    }
-
-    const { callback } = opts;
-
-    try {
-      const previewRes = await this.previewManager!.previewRegion(x1, y1, x2, y2, opts);
-
-      if (previewRes) {
-        this.onPreviewSuccess();
-      }
-
-      callback?.();
-
-      return previewRes;
-    } catch (error) {
-      this.onPreviewFail(error);
-      callback?.();
-
-      return false;
-    }
+    return this.runPreview((manager) => manager.previewRegion(x1, y1, x2, y2, opts), opts.callback);
   }
 
   getCameraOffset(): CameraParameters | null {
@@ -443,11 +396,15 @@ class PreviewModeController {
   }
 
   switchPreviewMode = async (mode: PreviewMode): Promise<void> => {
-    if (!this.previewManager?.switchPreviewMode) return;
+    const manager = this.previewManager;
 
-    const newMode = await this.previewManager.switchPreviewMode(mode);
+    if (!manager?.switchPreviewMode) return;
 
-    setCameraPreviewState({ previewCameraIndex: this.previewManager.currentCameraIndex, previewMode: newMode });
+    const newMode = await manager.switchPreviewMode(mode);
+
+    if (manager !== this.previewManager || !this.isPreviewMode) return;
+
+    setCameraPreviewState({ previewCameraIndex: manager.currentCameraIndex, previewMode: newMode });
   };
 }
 

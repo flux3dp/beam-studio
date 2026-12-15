@@ -2138,6 +2138,8 @@ class DeviceMaster {
       try {
         const res = await camera.oneShot(useLowResolution);
 
+        if (this.currentDevice?.camera !== camera) return {};
+
         if (res) {
           return res;
         }

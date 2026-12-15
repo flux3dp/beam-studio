@@ -387,6 +387,24 @@ describe('deviceMaster.popConnectionError', () => {
 describe('deviceMaster.takeOnePicture', () => {
   afterEach(() => jest.restoreAllMocks());
 
+  test('a late successful frame belongs only to the camera that requested it', async () => {
+    const replacement = { closeWs: jest.fn(), oneShot: jest.fn() };
+    const camera = {
+      getFisheyeSetting: jest.fn(),
+      getRotationAngles: jest.fn(),
+      oneShot: jest.fn().mockResolvedValue({ imgBlob: new Blob(['old frame']) }),
+    };
+
+    deviceMaster.currentDevice = { camera } as unknown as typeof deviceMaster.currentDevice;
+
+    const pending = deviceMaster.takeOnePicture();
+
+    deviceMaster.currentDevice = { camera: replacement } as unknown as typeof deviceMaster.currentDevice;
+    await expect(pending).resolves.toEqual({});
+    expect(replacement.closeWs).not.toHaveBeenCalled();
+    expect(replacement.oneShot).not.toHaveBeenCalled();
+  });
+
   test('a reconnect failure keeps the first shot error and counts the attempt', async () => {
     const first = new Error('unreadable image');
     const onReconnect = jest.fn();
