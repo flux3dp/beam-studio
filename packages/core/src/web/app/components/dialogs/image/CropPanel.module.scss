@@ -11,6 +11,12 @@
     padding: 20px 24px;
   }
 
+  // The embedded editor's visual viewport can be taller than its layout viewport.
+  // Let the preview row give up space first, keeping custom inputs and footer visible.
+  &:has(.dimensions) :global(.ant-modal-content) {
+    max-height: calc(100dvh - 32px);
+  }
+
   :global(.ant-modal-header) {
     display: grid;
     align-items: center;
@@ -148,6 +154,61 @@
   }
 }
 
+.mask {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+}
+
+.frame {
+  position: absolute;
+  box-shadow:
+    0 0 0 100vmax rgb(0 0 0 / 50%),
+    inset 0 0 0 1px #1677ff;
+  cursor: move;
+  touch-action: none;
+
+  &[aria-disabled='true'] {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px dashed white;
+    outline-offset: -3px;
+  }
+}
+
+.dimensions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+
+    > :global(.ant-input-affix-wrapper) {
+      flex: 1 1 112px;
+      min-width: 0;
+      font-weight: normal;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+
+.options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .properties {
   display: grid;
   gap: 8px;
@@ -204,6 +265,9 @@
     max-width: calc(100vw - 16px) !important;
   }
   .dialog:global(.ant-modal) {
+    &:has(.dimensions) :global(.ant-modal-content) {
+      max-height: calc(100dvh - 16px);
+    }
     :global(.ant-modal-content) {
       padding: 16px;
     }

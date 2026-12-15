@@ -560,8 +560,10 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
             <ActionPanelIcons.WeldText />,
             <ActionPanelIcons.WeldText />,
             {
+              description: lang.weld_text_desc,
               isDisabled: isVariableText || isSingleLine,
               isFullLine: !onCurveText,
+              nameInTooltip: true,
               tooltipIfDisabled: isVariableText ? tooltipIfDisabled : lang.disabled_by_single_line_font,
             },
           ),
@@ -909,8 +911,10 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
           <ActionPanelIcons.WeldText />,
           <ActionPanelIcons.WeldText />,
           {
+            description: lang.weld_text_desc,
             isDisabled: hasVariableText,
             isFullLine: true,
+            nameInTooltip: true,
             tooltipIfDisabled: lang.disabled_by_variable_text,
           },
         ),

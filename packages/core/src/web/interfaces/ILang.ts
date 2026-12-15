@@ -676,7 +676,12 @@ export interface ILang {
       compare: string;
       contrast: string;
       crop: string;
+      crop_actual: string;
       crop_and_continue: string;
+      crop_center: string;
+      crop_custom: string;
+      crop_limits: string;
+      crop_round: string;
       crop_size: string;
       curve: string;
       curve_hint: string;
@@ -1393,6 +1398,7 @@ export interface ILang {
           use_in_ai_create: string;
           wait_for_parsing_font: string;
           weld_text: string;
+          weld_text_desc: string;
         };
         align: string;
         arrange: {
@@ -2696,6 +2702,11 @@ export interface ILang {
     eraser: {
       brush_size: string;
       description: string;
+      erase: string;
+      restore: string;
+      restore_description: string;
+      restore_empty: string;
+      restore_unavailable: string;
       title: string;
     };
     keep_editing: string;
@@ -3090,10 +3101,12 @@ export interface ILang {
     more_sides: string;
     move_selection: string;
     new_tab: string;
+    no_matches: string;
     or: string;
     pan_canvas: string;
     return_to_select: string;
     scroll_canvas: string;
+    search_placeholder: string;
     space_drag: string;
     web_app: string;
   };
@@ -4263,8 +4276,10 @@ export interface ILang {
     error_tolerance: string;
     error_tolerance_link: string;
     invert: string;
+    module_size: string;
     placeholder: string;
     side_length: string;
+    test_scan: string;
     title: string;
   };
   recipe_generator: {

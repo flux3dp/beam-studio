@@ -766,4 +766,318 @@ describe('test CropPanel', () => {
       setStorage('default-units', 'mm');
     }
   });
+
+  const openCustom = async (box = { height: 415, width: 600, x: 0, y: 0 }) => {
+    mockPreprocessByUrl.mockResolvedValueOnce({
+      blobUrl: 'blob:thumb',
+      dimension: { height: 415, width: 600, x: 0, y: 0 },
+      originalHeight: 540,
+      originalWidth: 780,
+    });
+
+    const panel = await setupLoadedPanel('2080', '1440');
+
+    image.setAttribute('x', '460');
+    image.setAttribute('y', '280');
+    jest.spyOn(panel.img, 'naturalWidth', 'get').mockReturnValue(600);
+    jest.spyOn(panel.img, 'naturalHeight', 'get').mockReturnValue(415);
+    panel.mockCropperInstance.getData.mockReturnValue(box);
+    act(() => mockCropper.mock.lastCall[1].ready());
+
+    const ratio = queryRequired(panel.baseElement, '.ant-select-selector');
+
+    fireEvent.mouseDown(ratio);
+    fireEvent.click(panel.getByText('Custom size'));
+
+    const width = panel.getByLabelText('Width (mm)');
+    const height = panel.getByLabelText('Height (mm)');
+    const edit = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } });
+    const output = queryRequired(panel.baseElement, 'output');
+
+    return { ...panel, edit, height, output, ratio, width };
+  };
+
+  test('a rotary-warped bitmap keeps the existing ratios without offering custom dimensions', async () => {
+    image.setAttribute('data-trapezoid', '{"a":10,"b":20,"origImage":"blob:unwarped"}');
+
+    const { baseElement, getByText, queryByText } = await setupRoundedPreview();
+
+    fireEvent.mouseDown(queryRequired(baseElement, '.ant-select-selector'));
+    expect(queryByText('Custom size')).not.toBeInTheDocument();
+    fireEvent.click(getByText('4:3'));
+    expect(mockCropper.mock.lastCall[1].aspectRatio).toBe(4 / 3);
+  });
+
+  test('the displayed maximum is a usable input when one pixel is a repeating fraction of a millimeter', async () => {
+    const { edit, getByText, queryByText, width } = await openCustom({ height: 415, width: 301, x: 0, y: 0 });
+
+    // 391 source pixels at the current center allow 104.2666… mm.
+    edit(width, '');
+    edit(width, '104.27');
+    expect(getByText(/Maximum size/)).toHaveTextContent('104.26 × 144.00 mm');
+    edit(width, '104.26');
+    expect(queryByText(/Maximum size/)).not.toBeInTheDocument();
+    expect(width).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('a locked square reports the shorter side as its maximum and marks both linked fields', async () => {
+    const { baseElement, edit, getByText, height, width } = await openCustom();
+
+    edit(width, '120');
+    edit(height, '120');
+    fireEvent.click(getByText('Lock Aspect'));
+    edit(width, '180');
+    expect(getByText(/Maximum size/)).toHaveTextContent('144.00 × 144.00 mm');
+    expect(width).toHaveAttribute('aria-invalid', 'true');
+    expect(height).toHaveAttribute('aria-invalid', 'true');
+    expect(getByText('OK').closest('button')).toBeDisabled();
+    edit(width, '144');
+    expect(baseElement.querySelector('output')).toHaveTextContent('144.00 × 144.00 mm · 540 × 540 px');
+    expect(getByText('OK').closest('button')).toBeEnabled();
+  });
+
+  test('a width-limited ratio floors the linked height and restores independent limits on unlock', async () => {
+    const { edit, getByText, height, width } = await openCustom();
+
+    edit(width, '120');
+    edit(height, '80');
+    fireEvent.click(getByText('Lock Aspect'));
+    edit(height, '140');
+    expect(getByText(/Maximum size/)).toHaveTextContent('208.00 × 138.66 mm');
+    expect(height).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.click(getByText(/Lock Aspect/));
+    expect(getByText(/Maximum size/)).toHaveTextContent('208.00 × 144.00 mm');
+    expect(width).toHaveAttribute('aria-invalid', 'true');
+    expect(height).toHaveAttribute('aria-invalid', 'false');
+  });
+
+  test('custom size on a downsampled preview crops 120 × 80 mm from the original center', async () => {
+    const { edit, getByText, height, output, width } = await openCustom();
+
+    expect(width).toHaveValue(208);
+    expect(height).toHaveValue(144);
+    edit(width, '120');
+    edit(height, '80');
+    expect(output).toHaveTextContent('120.00 × 80.00 mm · 450 × 300 px');
+    expect(mockCropImage).not.toHaveBeenCalled();
+    mockCropImage.mockResolvedValue('blob:card');
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockCropImage).toHaveBeenCalledWith('mock-src', 165, 120, 450, 300);
+    expect(mockHandleFinish).toHaveBeenCalledTimes(1);
+    expect(mockHandleFinish).toHaveBeenCalledWith(image, 'blob:card', 'mock-base64-2', {
+      height: 800,
+      width: 1200,
+      x: 900,
+      y: 600,
+    });
+  });
+
+  test('a locked 3:2 crop holds its center and ratio across repeated edits, resize and unit changes', async () => {
+    const { edit, getByLabelText, getByText, height, output, width } = await openCustom();
+
+    edit(width, '120');
+    edit(height, '80');
+    fireEvent.click(getByText('Lock Aspect'));
+
+    for (let i = 0; i < 10; i++) {
+      edit(width, '144');
+      expect(height).toHaveValue(96);
+      edit(height, '80');
+      expect(width).toHaveValue(120);
+    }
+
+    edit(width, '144');
+    expect(output).toHaveTextContent('144.00 × 96.00 mm · 540 × 360 px');
+    setStorage('default-units', 'inches');
+
+    try {
+      // The storage test double only supplies the new unit on the next render.
+      hostHeight = 210;
+      await act(async () => {
+        fireEvent(window, new Event('resize'));
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      });
+      expect(mockCropper).toHaveBeenCalledTimes(1);
+      expect(getByLabelText('Width (in)')).toHaveValue(5.6693);
+      expect(getByText(/Lock Aspect/)).toHaveTextContent('3 : 2');
+      mockCropImage.mockResolvedValue('blob:card');
+      await act(async () => fireEvent.click(getByText('OK')));
+      expect(mockCropImage).toHaveBeenCalledWith('mock-src', 120, 90, 540, 360);
+      expect(mockHandleFinish).toHaveBeenCalledWith(image, 'blob:card', 'mock-base64-2', {
+        height: 960,
+        width: 1440,
+        x: 780,
+        y: 520,
+      });
+    } finally {
+      act(() => setStorage('default-units', 'mm'));
+    }
+  });
+
+  test('invalid input keeps the previous box until an explicit recenter, and Cancel never writes', async () => {
+    const { baseElement, edit, getByText, output, width } = await openCustom({ height: 415, width: 300, x: 0, y: 0 });
+    const frame = queryRequired(baseElement, '.frame');
+
+    expect(output).toHaveTextContent('104.00 × 144.00 mm');
+
+    for (const value of ['', '-1', '0', '0.1', '120']) {
+      edit(width, value);
+      expect(getByText(/Maximum size/)).toHaveTextContent('104.00 × 144.00 mm');
+      expect(width).toHaveAttribute('aria-invalid', 'true');
+      expect(baseElement.querySelector('input[aria-label="Height (mm)"]')).toHaveAttribute('aria-invalid', 'false');
+      expect(frame).toHaveStyle({ left: '0%', width: '50%' });
+      expect(getByText('OK').closest('button')).toBeDisabled();
+      expect(getByText('Crop and Continue').closest('button')).toBeDisabled();
+    }
+
+    expect(width).toHaveValue(120);
+    fireEvent.click(getByText('Center crop'));
+    expect(getByText('OK').closest('button')).toBeEnabled();
+    expect(baseElement.querySelector('output')).toHaveTextContent('120.00 × 144.00 mm');
+    fireEvent.click(getByText('Cancel'));
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+    expect(mockCropImage).not.toHaveBeenCalled();
+    expect(mockHandleFinish).not.toHaveBeenCalled();
+  });
+
+  test('rounded dimensions require consent and arrow keys move the actual crop one source pixel', async () => {
+    const { baseElement, edit, getByText, height, output, width } = await openCustom();
+
+    edit(width, '120.2');
+    edit(height, '80');
+    expect(width).toHaveValue(120.2);
+    expect(output).toHaveTextContent('120.27 × 80.00 mm · 451 × 300 px');
+    expect(getByText('OK').closest('button')).toBeDisabled();
+    expect(getByText('Crop and Continue').closest('button')).toBeDisabled();
+    fireEvent.click(getByText('Use the rounded size shown above'));
+    expect(getByText('OK').closest('button')).toBeEnabled();
+    edit(width, '120.3');
+    expect(getByText('OK').closest('button')).toBeDisabled();
+    fireEvent.keyDown(queryRequired(baseElement, '.frame'), { key: 'ArrowRight' });
+    fireEvent.click(getByText('Use the rounded size shown above'));
+    mockCropImage.mockResolvedValue('blob:card');
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockCropImage).toHaveBeenCalledWith('mock-src', 166, 120, 451, 300);
+  });
+
+  test('a custom working crop anchors the next preset to its exact source pixels', async () => {
+    const { edit, getByText, height, img, mockCropperInstance, ratio, width } = await openCustom();
+
+    edit(width, '120');
+    edit(height, '80');
+    mockCropImage.mockResolvedValueOnce('blob:step').mockResolvedValueOnce('blob:card');
+    mockPreprocessByUrl.mockResolvedValueOnce({
+      blobUrl: 'blob:step',
+      dimension: { height: 300, width: 450, x: 0, y: 0 },
+      originalHeight: 300,
+      originalWidth: 450,
+    });
+    await act(async () => fireEvent.click(getByText('Crop and Continue')));
+    expect(mockCropImage).toHaveBeenCalledWith('mock-src', 165, 120, 450, 300);
+    expect(mockHandleFinish).not.toHaveBeenCalled();
+    expect(ratio).toHaveTextContent('Free');
+    jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(450);
+    jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(300);
+    fireEvent.load(img);
+    fireEvent.mouseDown(ratio);
+    fireEvent.click(getByText('1:1'));
+    mockCropperInstance.getData.mockReturnValue({ height: 300, width: 300, x: 75, y: 0 });
+    act(() => mockCropper.mock.lastCall[1].ready());
+    mockCalculateBase64.mockResolvedValueOnce('png:card');
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockCropImage).toHaveBeenLastCalledWith('mock-src', 240, 120, 300, 300);
+    expect(mockHandleFinish).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['commit', 'undo'])(
+    'a solid-color preview shared by two source crops stays editable through %s',
+    async (action) => {
+      const dimension = { height: 600, width: 600, x: 0, y: 0 };
+
+      mockPreprocessByUrl
+        .mockResolvedValueOnce({ blobUrl: 'blob:first', dimension, originalHeight: 1200, originalWidth: 1200 })
+        .mockResolvedValueOnce({ blobUrl: 'blob:second', dimension, originalHeight: 900, originalWidth: 900 });
+
+      const { baseElement, getByLabelText, getByText, img, mockCropperInstance } = await setupLoadedPanel(
+        '1200',
+        '1200',
+      );
+
+      jest.spyOn(img, 'naturalWidth', 'get').mockReturnValue(600);
+      jest.spyOn(img, 'naturalHeight', 'get').mockReturnValue(600);
+      mockCropperInstance.getData.mockReturnValue(dimension);
+      act(() => mockCropper.mock.lastCall[1].ready());
+      mockCalculateBase64.mockReset().mockResolvedValue('mock-base64-1');
+      mockCropImage.mockResolvedValueOnce('blob:step').mockResolvedValueOnce('blob:final');
+      fireEvent.mouseDown(queryRequired(baseElement, '.ant-select-selector'));
+      fireEvent.click(getByText('Custom size'));
+      fireEvent.change(getByLabelText('Width (mm)'), { target: { value: '90' } });
+      fireEvent.change(getByLabelText('Height (mm)'), { target: { value: '90' } });
+      await act(async () => fireEvent.click(getByText('Crop and Continue')));
+      expect(mockCropImage).toHaveBeenCalledWith('mock-src', 150, 150, 900, 900);
+
+      // Same 600×600 pixels, so the browser does not dispatch a second load event.
+      expect(mockCropper).toHaveBeenCalledTimes(2);
+      act(() => mockCropper.mock.lastCall[1].ready());
+      expect(baseElement.querySelector('output')).toHaveTextContent('90.00 × 90.00 mm');
+
+      if (action === 'undo') {
+        await act(async () => fireEvent.click(getByText('Undo Crop')));
+        expect(mockCropper).toHaveBeenCalledTimes(3);
+        act(() => mockCropper.mock.lastCall[1].ready());
+        expect(baseElement.querySelector('output')).toHaveTextContent('120.00 × 120.00 mm');
+        mockCropperInstance.getData.mockReturnValue({ height: 300, width: 300, x: 150, y: 150 });
+      }
+
+      await act(async () => fireEvent.click(getByText('OK')));
+
+      if (action === 'undo') expect(mockCropImage).toHaveBeenLastCalledWith('mock-src', 300, 300, 600, 600);
+      else expect(mockCropImage).toHaveBeenLastCalledWith('mock-src', 150, 150, 900, 900);
+
+      expect(mockHandleFinish).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test('canceling a custom working step discards the cropped image and its late preview', async () => {
+    const { edit, getByText, width } = await openCustom();
+    let resolvePreview!: (value: unknown) => void;
+
+    edit(width, '192');
+    mockCropImage.mockResolvedValueOnce('blob:step');
+    mockPreprocessByUrl.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePreview = resolve;
+        }),
+    );
+    await act(async () => fireEvent.click(getByText('Crop and Continue')));
+    expect(mockCropImage).toHaveBeenCalledWith('mock-src', 30, 0, 720, 540);
+    fireEvent.click(getByText('Cancel'));
+    await act(async () =>
+      resolvePreview({
+        blobUrl: 'blob:late',
+        dimension: { height: 450, width: 600, x: 0, y: 0 },
+      }),
+    );
+    expect(mockRevokeObjectURL).toHaveBeenCalledWith('blob:step');
+    expect(mockRevokeObjectURL).toHaveBeenCalledWith('blob:late');
+    expect(mockRevokeObjectURL).not.toHaveBeenCalledWith('mock-src');
+    expect(mockHandleFinish).not.toHaveBeenCalled();
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
+
+  test('leaving custom mode discards an invalid draft and restores preset behavior', async () => {
+    const { edit, getByText, mockCropperInstance, queryByLabelText, ratio, width } = await openCustom();
+
+    edit(width, '999');
+    fireEvent.mouseDown(ratio);
+    fireEvent.click(getByText('4:3'));
+    expect(queryByLabelText('Width (mm)')).toBeNull();
+    expect(mockCropper.mock.lastCall[1].aspectRatio).toBe(4 / 3);
+    mockCropperInstance.getData.mockReturnValue({ height: 300, width: 400, x: 100, y: 0 });
+    act(() => mockCropper.mock.lastCall[1].ready());
+    mockCropImage.mockResolvedValue('blob:preset');
+    await act(async () => fireEvent.click(getByText('OK')));
+    expect(mockCropImage).toHaveBeenCalledWith('mock-src', 130, 0, 520, 390);
+  });
 });

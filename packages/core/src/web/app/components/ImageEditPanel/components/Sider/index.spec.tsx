@@ -11,13 +11,7 @@ import Sider from './index';
 describe('ImageEditPanel Sider', () => {
   it('gives every tool tab an accessible name', () => {
     const { getByRole } = render(
-      <Sider
-        handleComplete={jest.fn()}
-        mode="eraser"
-        onClose={jest.fn()}
-        setMode={jest.fn()}
-        setOperation={jest.fn()}
-      />,
+      <Sider handleComplete={jest.fn()} mode="eraser" onClose={jest.fn()} setMode={jest.fn()} />,
     );
 
     expect(getByRole('tab', { name: 'Eraser' })).toBeInTheDocument();

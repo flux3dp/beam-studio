@@ -42,14 +42,10 @@ const selectTab = (tab: keyof typeof TAB) => {
 /**
  * Draw across the Konva stage canvas: mousedown -> mousemove -> mouseup records one op.
  *
- * Each event is issued as its OWN Cypress command (not a chained `.trigger().trigger()`), so
- * the event loop turns and React flushes state between them. The eraser's mouseup handler only
- * commits the stroke to history when the `operation` state set on mousedown has been applied —
- * chaining the triggers back-to-back fires mouseup before that flush and drops the stroke.
+ * Allow React and Konva to paint the live stroke between pointer events.
  */
 const stage = () => cy.get('.konvajs-content').first();
 
-/** Yield to a real animation frame so pending React state (e.g. the eraser's `operation`) flushes. */
 const flushFrame = () =>
   cy.window().then((win) => new Cypress.Promise<void>((resolve) => win.requestAnimationFrame(() => resolve())));
 
@@ -58,10 +54,6 @@ const strokeStage = (from: [number, number], to: [number, number]) => {
 
   // Konva binds its native pointer listeners to the `.konvajs-content` div (the canvas child
   // is just the render surface). Fire on the div so the events reach Konva's dispatcher.
-  //
-  // The eraser commits its stroke on mouseup only when the `operation` state that mousedown
-  // set has flushed and re-bound the Stage's handlers. `flushFrame` forces that flush between
-  // mousedown and mouseup; without it, mouseup runs against a stale closure and drops the stroke.
   stage().trigger('mousedown', { button: 0, buttons: 1, clientX: from[0], clientY: from[1], force: true });
   flushFrame();
   stage().trigger('mousemove', { button: 0, buttons: 1, clientX: mid[0], clientY: mid[1], force: true });
@@ -131,6 +123,102 @@ describe('Edit Image panel (bitmap image editing window)', () => {
     redoBtn().click();
     redoBtn().should('be.disabled');
     undoBtn().should('not.be.disabled');
+  });
+
+  it('restores only the selected part of an erasure, including original alpha and wand exclusions', () => {
+    // Small enough to display at 1:1. Sample two opaque marks, a transparent
+    // gap, a half-transparent stripe and a red wand target on the centre row.
+    const bitmap = document.createElement('canvas');
+    const context = bitmap.getContext('2d')!;
+
+    bitmap.width = 260;
+    bitmap.height = 120;
+    context.fillStyle = '#204080';
+    context.fillRect(0, 0, 120, 120);
+    context.fillStyle = '#20408080';
+    context.fillRect(140, 0, 40, 120);
+    context.fillStyle = '#ff0000';
+    context.fillRect(190, 0, 40, 120);
+
+    const contents = Cypress.Buffer.from(bitmap.toDataURL().split(',')[1], 'base64');
+    const sample = (canvas: HTMLCanvasElement) =>
+      [50, 110, 130, 160, 210].map((x) => {
+        const scale = canvas.width / (canvas.clientWidth || canvas.width);
+        const px = Math.floor(canvas.width / 2 + (x - 130) * scale);
+
+        return canvas.getContext('2d')!.getImageData(px, Math.floor(canvas.height / 2), 1, 1).data[3];
+      });
+    const check = (values: number[]) =>
+      stage()
+        .find('canvas')
+        .first()
+        .should(($canvas) => {
+          expect(sample($canvas[0] as HTMLCanvasElement)).to.deep.equal(values);
+        });
+    const draw = (from: number, to = from, dy = 0) => {
+      stage().then(($stage) => {
+        const { height, left, top, width } = $stage[0].getBoundingClientRect();
+        const y = top + height / 2 + dy;
+
+        strokeStage([left + width / 2 + from - 130, y], [left + width / 2 + to - 130, y]);
+      });
+    };
+
+    cy.get('input[data-file-input="import_image"]')
+      .first()
+      .selectFile({ contents, fileName: 'restore.png', mimeType: 'image/png' }, { force: true });
+    cy.waitForImageProcessing();
+    cy.get('#svg_1').click({ force: true });
+    cy.showPanel('objects');
+    cy.get('#svg_1').invoke('attr', 'origImage').as('beforeRestore', { type: 'static' });
+    openImageEditPanel();
+    check([255, 255, 0, 128, 255]);
+    cy.get('input[name="image-eraser-mode"][value="restore"]').should('be.disabled');
+    selectTab('magicWand');
+    draw(210);
+    check([255, 255, 0, 128, 0]);
+    selectTab('eraser');
+    activeInput().clear().type('8').blur();
+    draw(50);
+    check([0, 255, 0, 128, 0]);
+    undoBtn().click();
+    check([255, 255, 0, 128, 0]);
+
+    // Missing the source, the transparent gap, and the removed wand target
+    // must all preserve Redo and leave Restore disabled.
+    draw(-20);
+    draw(130);
+    draw(210);
+    cy.get('input[name="image-eraser-mode"][value="restore"]').should('be.disabled');
+    redoBtn().should('be.enabled');
+    activeInput().clear().type('50').blur();
+    draw(50, 210);
+    check([0, 0, 0, 0, 0]);
+    cy.contains('label', 'Restore').click();
+    activeInput().should('have.value', '36');
+    draw(110, 210);
+    check([0, 255, 0, 128, 0]);
+    undoBtn().click();
+    check([0, 0, 0, 0, 0]);
+    draw(110, 110, -48);
+    cy.contains('Nothing erased here to restore.').should('be.visible');
+    redoBtn().click();
+    check([0, 255, 0, 128, 0]);
+    okBtn().click();
+    assertPanelClosed();
+    cy.get('#svg_1').then(async ($image) => {
+      const image = $image[0].ownerDocument.createElement('img');
+
+      image.src = $image.attr('origImage')!;
+      await image.decode();
+      context.clearRect(0, 0, 260, 120);
+      context.drawImage(image, 0, 0);
+      expect(sample(bitmap)).to.deep.equal([0, 255, 0, 128, 0]);
+    });
+    cy.get('[title^="Undo ("]').click();
+    cy.get('#svg_1').should(function ($image) {
+      expect($image.attr('origImage')).to.equal(this.beforeRestore);
+    });
   });
 
   it('Magic Wand: adjusting tolerance and clicking selects a region (history recorded)', () => {
