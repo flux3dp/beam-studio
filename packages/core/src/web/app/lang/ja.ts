@@ -388,9 +388,14 @@ const lang: ILang = {
       buy_on_shop: 'ショップで購入',
       catalog: {
         materials: {
+          beech: 'ブナ材',
+          black_metal_card: '黒色メタルカード',
+          black_walnut: 'ブラックウォールナット',
           grey_cardboard: 'グレーボール紙',
           hinoki: 'ヒノキ',
           my_materials: 'マイ素材',
+          photo_paper: '写真用紙',
+          pine: 'パイン材',
         },
         tags: {
           crystal: 'クリスタル',

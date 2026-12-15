@@ -156,9 +156,9 @@ BeamGo 的機器子功能表包含：
 - 從其他機型切換過來的圖層保留原本的頻率、脈寬與擺動值。匯出時一律以 BeamGo 的固定值送出，圖層上的值不改，切回原機型時仍在；匯出中途失敗時也一樣。
 - BeamGo 的預設不含脈寬與擺動欄位，所以這類圖層套用 BeamGo 材質後不顯示「已修改」。
 - 漸層圖片不顯示 PWM 開關（振鏡工作沒有 PWM 雕刻）；帶有 PWM 設定的舊檔照一般漸層送出，不提示更新韌體。
-- 材質瀏覽器：49 筆預設由 `app/constants/material-catalog/mapping.ts::beamGoMaterialIds` 對應到材質目錄，有現成材質的併入，沒有的新增 BeamGo 專用材質。雕刻預設掛在整個材質，木板切割掛在合板 3 mm。
+- 材質瀏覽器：49 筆預設各自記有材質 id（`app/constants/beamgo-presets.ts` 的 `materialId`），對應到材質目錄，有現成材質的併入，沒有的新增 BeamGo 專用材質。材質名稱只有材質目錄這一份，舊的參數下拉選單也用它，所以兩處同名、各語系都有翻譯；FLUX Go 的原始品名（椴木合板、300 g 牛皮卡等）不再顯示。雕刻預設掛在整個材質，木板切割掛在合板 3 mm。
 - 第一階段依交接包 `docs/IMAGE-AND-FILL-RECORDS.md` 的建議，把填色與圖片轉為 `02` 跳轉／`01` 線段出光。圖片使用圖層速度；保留來源的打點時間資料，但不提供無作用的打點時間控制。
-- Beam Studio 的解析度選項是離散值：來源 DPI 對應最近的 127／254／508／1016 DPI，原始數字保留在 `app/constants/beamgo-presets.json::sourceDpi`。例如 318 DPI 對應 254 DPI，500 DPI 對應 508 DPI；這是目前整合的差異，不能宣稱圖片解析度與 FLUX Go 完全相同。
+- Beam Studio 的解析度選項是離散值：來源 DPI 對應最近的 127／254／508／1016 DPI，原始數字保留在 `app/constants/beamgo-presets.ts` 的 `sourceDpi`。例如 318 DPI 對應 254 DPI，500 DPI 對應 508 DPI；這是目前整合的差異，不能宣稱圖片解析度與 FLUX Go 完全相同。
 - 20 W 竹板的來源填充間距 0.8 mm 原樣保留，材質實機驗收時應特別確認。
 - 10 W 與 20 W 的預設不同。FLUX Go 以硬體資訊第三欄是否含 `R1 Pro` 判定 20 W；目前的實機都回報 `HY-2328`，會被當成 10 W。本版提供機器設定中的 10／20 W 手動選項，依序號儲存，預設 10 W。
 
@@ -347,4 +347,4 @@ Fixed after the cross-agent review of `f0770bc8b`: Retry after an aborted framin
 
 ## Review round 2 (2026-12-15)
 
-Fixed after the review of `2706cf445`: Retry from a dashboard that did not run the job (R4), a failed export leaving the BeamGo values on the layers (R6), and the modified dot right after a BeamGo material is applied to a layer from another machine (R6; the unused pulse-width and wobble fields were removed from `beamgo-presets.json`). Jest only; not exercised in the Electron app or on hardware.
+Fixed after the review of `2706cf445`: Retry from a dashboard that did not run the job (R4), a failed export leaving the BeamGo values on the layers (R6), and the modified dot right after a BeamGo material is applied to a layer from another machine (R6; the unused pulse-width and wobble fields were removed from the BeamGo presets, now typed in `beamgo-presets.ts`). Jest only; not exercised in the Electron app or on hardware.

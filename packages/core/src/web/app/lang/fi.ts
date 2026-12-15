@@ -388,9 +388,14 @@ const lang: ILang = {
       buy_on_shop: 'Osta kaupasta',
       catalog: {
         materials: {
+          beech: 'Pyökki',
+          black_metal_card: 'Musta metallikortti',
+          black_walnut: 'Musta pähkinä',
           grey_cardboard: 'Harmaa pahvi',
           hinoki: 'Hinoki-puu',
           my_materials: 'Omat materiaalit',
+          photo_paper: 'Valokuvapaperi',
+          pine: 'Mänty',
         },
         tags: {
           crystal: 'Kristalli',

@@ -388,9 +388,14 @@ const lang: ILang = {
       buy_on_shop: 'Mua tại cửa hàng',
       catalog: {
         materials: {
+          beech: 'Gỗ sồi beech',
+          black_metal_card: 'Thẻ kim loại đen',
+          black_walnut: 'Gỗ óc chó đen',
           grey_cardboard: 'Bìa cứng xám',
           hinoki: 'Gỗ Hinoki',
           my_materials: 'Vật liệu của tôi',
+          photo_paper: 'Giấy ảnh',
+          pine: 'Gỗ thông',
         },
         tags: {
           crystal: 'Pha lê',

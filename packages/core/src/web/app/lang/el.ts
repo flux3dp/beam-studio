@@ -388,9 +388,14 @@ const lang: ILang = {
       buy_on_shop: 'Αγορά στο κατάστημα',
       catalog: {
         materials: {
+          beech: 'Οξιά',
+          black_metal_card: 'Μαύρη μεταλλική κάρτα',
+          black_walnut: 'Μαύρη καρυδιά',
           grey_cardboard: 'Γκρι χαρτόνι',
           hinoki: 'Ξύλο Hinoki',
           my_materials: 'Τα υλικά μου',
+          photo_paper: 'Φωτογραφικό χαρτί',
+          pine: 'Πεύκο',
         },
         tags: {
           crystal: 'Κρύσταλλο',

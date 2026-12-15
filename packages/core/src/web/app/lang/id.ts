@@ -388,9 +388,14 @@ const lang: ILang = {
       buy_on_shop: 'Beli di Toko',
       catalog: {
         materials: {
+          beech: 'Kayu Beech',
+          black_metal_card: 'Kartu Logam Hitam',
+          black_walnut: 'Kenari Hitam',
           grey_cardboard: 'Karton Abu-abu',
           hinoki: 'Kayu Hinoki',
           my_materials: 'Material Saya',
+          photo_paper: 'Kertas Foto',
+          pine: 'Kayu Pinus',
         },
         tags: {
           crystal: 'Kristal',

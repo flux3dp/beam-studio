@@ -132,21 +132,21 @@ export const materialDefs: BundledMaterialDef[] = [
   // BeamGo only, see beamGoMaterialIds
   {
     id: 'beech',
-    name: { default: 'Beech board', 'zh-tw': '櫸木板' },
+    nameKey: 'beech',
     image: 'wood_solid',
     category: 'wood',
     tags: ['solid wood'],
   },
   {
     id: 'pine',
-    name: { default: 'Pine', 'zh-tw': '松木' },
+    nameKey: 'pine',
     image: 'wood_solid',
     category: 'wood',
     tags: ['solid wood'],
   },
   {
     id: 'black_walnut',
-    name: { default: 'Black walnut', 'zh-tw': '黑胡桃木' },
+    nameKey: 'black_walnut',
     image: 'wood_solid',
     category: 'wood',
     tags: ['solid wood'],
@@ -403,7 +403,7 @@ export const materialDefs: BundledMaterialDef[] = [
   // BeamGo only
   {
     id: 'black_metal_card',
-    name: { default: 'Black metal card', 'zh-tw': '黑色金屬名片' },
+    nameKey: 'black_metal_card',
     image: 'metal_general',
     category: 'metal',
     tags: ['metal'],
@@ -535,7 +535,7 @@ export const materialDefs: BundledMaterialDef[] = [
   // BeamGo only
   {
     id: 'photo_paper',
-    name: { default: 'Photo paper', 'zh-tw': '相紙' },
+    nameKey: 'photo_paper',
     image: 'paper_cardstock',
     category: 'paper',
     tags: ['paper'],
@@ -614,29 +614,13 @@ export const materialDefs: BundledMaterialDef[] = [
  * Every bundled preset key mapped exactly once, plus the sourceKey copies (enforced by
  * unit test). Order within a material follows insertion order here.
  */
-/** beamgo-presets.json has no material ids: its English names are matched to materials here */
-const beamGoMaterialIds: Record<string, string> = {
-  '300 g kraft card': 'cardstock',
-  'Bamboo board': 'bamboo',
-  'Basswood plywood': 'wood',
-  'Beech board': 'beech',
-  'Black metal card': 'black_metal_card',
-  'Black opaque acrylic': 'black_acrylic',
-  'Black walnut': 'black_walnut',
-  'Cork coaster': 'cork',
-  MDF: 'mdf',
-  'Photo paper': 'photo_paper',
-  Pine: 'pine',
-  'SUS304 stainless steel': 'stainless_steel_304',
-};
-
 const beamGoMappings = Object.fromEntries(
-  Object.entries(beamGoPresetNames).map(([key, { mode, nameEn }]): [string, PresetMapping] => [
+  Object.entries(beamGoPresetNames).map(([key, { materialId, mode }]): [string, PresetMapping] => [
     key,
     mode === 'cut'
-      ? { materialId: 'wood', variantId: 'wood-3mm', nameKey: 'cutting' }
+      ? { materialId, variantId: 'wood-3mm', nameKey: 'cutting' }
       : // 'line' / 'fill' are named in lang.beamgo
-        { materialId: beamGoMaterialIds[nameEn], nameKey: mode },
+        { materialId, nameKey: mode },
   ]),
 );
 

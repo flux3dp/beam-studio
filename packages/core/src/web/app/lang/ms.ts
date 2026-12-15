@@ -388,9 +388,14 @@ const lang: ILang = {
       buy_on_shop: 'Beli di Kedai',
       catalog: {
         materials: {
+          beech: 'Kayu Beech',
+          black_metal_card: 'Kad Logam Hitam',
+          black_walnut: 'Walnut Hitam',
           grey_cardboard: 'Kadbod Kelabu',
           hinoki: 'Kayu Hinoki',
           my_materials: 'Bahan Saya',
+          photo_paper: 'Kertas Foto',
+          pine: 'Kayu Pain',
         },
         tags: {
           crystal: 'Kristal',

@@ -388,9 +388,14 @@ const lang: ILang = {
       buy_on_shop: 'Koupit v obchodě',
       catalog: {
         materials: {
+          beech: 'Buk',
+          black_metal_card: 'Černá kovová karta',
+          black_walnut: 'Černý ořech',
           grey_cardboard: 'Šedá lepenka',
           hinoki: 'Dřevo hinoki',
           my_materials: 'Moje materiály',
+          photo_paper: 'Fotopapír',
+          pine: 'Borovice',
         },
         tags: {
           crystal: 'Křišťál',

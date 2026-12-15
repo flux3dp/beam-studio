@@ -97,7 +97,7 @@ access (memoized per unit). Parameter values are **never duplicated** in mapping
 - Material ids are PM's `material_id`s, which for most materials are the keys of main's
   `laser_panel.dropdown.materials`. PM's `parent_material_id` is NOT modelled: a child (hinoki
   under solid wood, black acrylic under acrylic) is its own material, and a variant stays thickness only.
-- BeamGo (`fbg1_10` / `fbg1_20`) is not a PM package: its presets are `beamgo-presets.json`, spread
+- BeamGo (`fbg1_10` / `fbg1_20`) is not a PM package: its presets are `beamgo-presets.ts`, spread
   into presets.ts, and `beamGoMappings` (mapping.ts) derives one mapping per key from that table —
   `beamGoMaterialIds` matches the table's English material name to a material (existing ones where
   one fits, else a BeamGo-only material with a literal name), engraving presets apply to the whole

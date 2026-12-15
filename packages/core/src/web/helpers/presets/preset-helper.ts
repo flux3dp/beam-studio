@@ -8,6 +8,7 @@ import alertConstants from '@core/app/constants/alert-constants';
 import { beamGoPresetNames } from '@core/app/constants/beamgo-presets';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { LayerModule, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { materialDefs } from '@core/app/constants/material-catalog/mapping';
 import { inchLabels, presetNames } from '@core/app/constants/presetNames';
 import defaultPresets from '@core/app/constants/presets';
 import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
@@ -104,7 +105,13 @@ export const getPresetName = (key: string, unit: 'inches' | 'mm'): string => {
   const beamGo = beamGoPresetNames[key];
 
   if (beamGo) {
-    return `${i18n.getActiveLang().startsWith('zh') ? beamGo.nameZh : beamGo.nameEn} · ${i18n.lang.beamgo[beamGo.mode]}`;
+    // the Material Browser's name of the material, so both lists agree
+    const nameKey = materialDefs.find(({ id }) => id === beamGo.materialId)!.nameKey!;
+    const material =
+      i18n.lang.beambox.material_browser.catalog.materials[nameKey] ??
+      (i18n.lang.beambox.right_panel.laser_panel.dropdown.materials as Record<string, string>)[nameKey];
+
+    return `${material} · ${i18n.lang.beamgo[beamGo.mode]}`;
   }
 
   const def = presetNames[key];

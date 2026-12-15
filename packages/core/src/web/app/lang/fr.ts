@@ -388,9 +388,14 @@ const lang: ILang = {
       buy_on_shop: 'Acheter en boutique',
       catalog: {
         materials: {
+          beech: 'Hêtre',
+          black_metal_card: 'Carte métallique noire',
+          black_walnut: 'Noyer noir',
           grey_cardboard: 'Carton gris',
           hinoki: 'Bois de hinoki',
           my_materials: 'Mes matériaux',
+          photo_paper: 'Papier photo',
+          pine: 'Pin',
         },
         tags: {
           crystal: 'Cristal',

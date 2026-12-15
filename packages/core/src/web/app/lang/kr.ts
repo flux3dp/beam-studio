@@ -388,9 +388,14 @@ const lang: ILang = {
       buy_on_shop: '스토어에서 구매',
       catalog: {
         materials: {
+          beech: '너도밤나무',
+          black_metal_card: '검정 메탈 카드',
+          black_walnut: '블랙 월넛',
           grey_cardboard: '회색 판지',
           hinoki: '히노키',
           my_materials: '내 소재',
+          photo_paper: '인화지',
+          pine: '소나무',
         },
         tags: {
           crystal: '크리스탈',
