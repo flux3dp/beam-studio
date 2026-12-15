@@ -170,6 +170,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
 
   /** Set by the task panel: the report does not tell a framing run from a job */
   framingRun = false;
+  ranJob = false;
 
   autoStart?: boolean;
 
@@ -556,8 +557,8 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         if (report.st_id === ABORTED) {
           await DeviceMaster.quit();
 
-          // restart would run the job uploaded before this framing run
-          if (this.framingRun) return;
+          // BeamGo: restart runs whatever job the machine holds, so only for a job this panel ran
+          if (this.framingRun || (this.props.device.model === 'fbg1' && !this.ranJob)) return;
 
           this.onPlay();
         } else if (pauseStates.includes(report.st_id)) {
@@ -1090,6 +1091,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
       return null;
     }
 
+    this.ranJob = true;
     eventEmitter.emit('PLAY');
     deviceEventEmitter.emit(DeviceOperationEvents.JobStarted, device);
 
