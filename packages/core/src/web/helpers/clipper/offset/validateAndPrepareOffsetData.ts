@@ -54,7 +54,7 @@ export async function validateAndPrepareOffsetData(currentElems: SVGElement[] | 
           prepare(element, path!);
         },
       )
-      .when(isBitmap, async (element) => {
+      .when(isBitmap, async () => {
         const { command: subCommand, rect } = generateImageRect(element as SVGImageElement);
         const { path } = convertSvgToPath(rect!, { parentCmd: subCommand });
 

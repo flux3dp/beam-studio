@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented, Jest verified. Local Web checked for rectangles. Transformed SVGs pending Web QA |
+| Status | Implemented, verified with Jest and local Web for rectangles and transformed SVGs |
 | Author | Codex |
 | Created | 2026-12-16 |
 | Target product | Beam Studio Web and Desktop, existing Smart Nest entry points |
@@ -28,7 +28,8 @@ Reject incomplete, overlapping or stale results. Explain the outcome in the exis
 3. Try a 410 × 410 mm part on this work area. Distinguish an oversized part from a part with no position found. Stop immediately before a result, or finish with no valid solution. Keep the panel available for a retry and leave geometry and history untouched.
 4. Reject duplicated, missing or foreign IDs, leftover paths, non-finite coordinates, disallowed rotations, out-of-bounds parts, containment, partial overlap and a gap of 1.99 mm when 2 mm was requested. Accept touching outlines at zero spacing and disjoint concave parts with overlapping bounding boxes.
 5. Select a cross-layer group and another object. Count the group once, keep its members together. Stop and restart, edit a source, change canvas or close during a run. Late callbacks cannot change the document. A placement failure leaves no partial moves.
-6. On the same work area, import a 100 × 100 mm path with its horizontal scale set to 5. Start Smart Nest with rotation off. An object 500 mm wide cannot fit. Stop leaves it unchanged. Repeat with a smaller, reflected L-shaped path whose commands include relative moves and horizontal and vertical lines. The preview and applied outline must match, and Undo restores the original. An unsupported coordinate system or a discrepancy after applying the move must leave the drawing and history intact.
+6. On the same work area, import a 100 × 100 mm path with its horizontal scale set to 5. Start Smart Nest with rotation off. An object 500 mm wide cannot fit. Stop leaves it unchanged. Repeat with a smaller, reflected L-shaped path whose commands include relative moves and horizontal and vertical lines. The preview and applied outline must match, and Undo restores the original. An unsupported coordinate system, a path containing only one distinct point or a discrepancy after applying the move must leave the drawing and history intact. Retain support for a line with two distinct endpoints.
+7. On Beambox, select two 100 × 390 mm paths with rotation enabled and 2 mm spacing. Use a half-scale matrix on each path and reflect one horizontally. The parts fit only after quarter turns. Stop places them on one sheet. Undo restores the original path data, matrices and positions. Redo restores the placed geometry.
 
 ## Must not change
 
@@ -42,6 +43,8 @@ Reject incomplete, overlapping or stale results. Explain the outcome in the exis
 Keep proposals separate from the SVG. Use the same part contours and the same work area as the solver. Check membership before geometry. Use bounding boxes for quick rejection of distant pairs and compare polygons for close pairs. The dialog shows a miniature of the verified sheet or a breakdown of unplaced parts while searching and applies the best valid placement once on Stop, Done or Escape. Verify the sources and current canvas before writing. Use one undo batch.
 
 In `smartNest/session.ts`, normalize relative and shorthand commands before sampling. Apply the full SVG matrix from `matrixToCanvas` once to each local outline or fallback box. The editor writes translations in parent coordinates, so reject transformed parents and inline CSS transforms before search. After applying a proposal and returning cross-layer members to their layers, compare the resulting vertices with the preview before recording history. Allow 0.01 canvas units (0.001 mm) for SVG float precision. Roll back all moves if any vertex exceeds that tolerance.
+
+Read each source and descendant's original `transform` before moving. Chromium can change the live SVG transform list without recording an attribute mutation. Use these snapshots for history and rollback alongside observed changes to geometry and group attributes.
 
 ## Data contracts
 
@@ -65,4 +68,6 @@ The report describes the current solution. It does not claim a minimum sheet cou
 
 ## Test plan
 
-Run the Smart Nest Jest suites in band. Exercise the real placement algorithm for scenarios 1–3, inject malformed results and boundary cases for 4 and test dialog sessions, group handling, failure and history for 5. For 6, test scaling, reflected shorthand, a transformed fallback box, a transformed parent and rollback of an incorrect move in `SvgNestButtons.spec.tsx`. Repeat the rectangle cases via both entry points in the editor. The 2026-12-16 local Web check of the smaller rectangles preserved (10, 10) and (90, 90) mm during preview. Stop moved them to (2, 2) and (2, 119) mm, and one undo and redo restored the corresponding positions.
+Run the Smart Nest Jest suites in band. Exercise the real placement algorithm for scenarios 1–3, inject malformed results and boundary cases for 4 and test dialog sessions, group handling, failure and history for 5. For 6, test scaling, reflected shorthand, a transformed fallback box, a transformed parent, point-only paths, line segments and rollback of an incorrect move in `SvgNestButtons.spec.tsx`. For 7, suppress transform mutation records in the dialog tests and verify undo and redo both with and without an existing matrix. Repeat the rectangle cases via both entry points in the editor. The 2026-12-16 local Web check of the smaller rectangles preserved (10, 10) and (90, 90) mm during preview. Stop moved them to (2, 2) and (2, 119) mm, and one undo and redo restored the corresponding positions.
+
+Local Chrome on 2026-12-16 rejected the 500 mm wide scaled path. Two paths using relative and horizontal and vertical commands with scale factors of 0.5 and −0.5 on the horizontal axis produced the same 150 × 115 mm placement as the rectangles. The two 100 × 390 mm paths rotated to 390 × 100 mm at (2, 2) and (2, 104) mm. Undo restored both original matrices and path data. Redo restored the one-sheet layout.

@@ -463,6 +463,44 @@ describe('SvgNestButtons', () => {
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 
+  test.each([null, 'matrix(1 0 0 1 0 0)'])('undo restores %s when SVGTransformList emits no record', (original) => {
+    const [elem] = mockGetSelectedElements();
+
+    if (original) elem.setAttribute('transform', original);
+
+    const takeRecords = MutationObserver.prototype.takeRecords;
+
+    jest.spyOn(MutationObserver.prototype, 'takeRecords').mockImplementation(function (this: MutationObserver) {
+      return takeRecords.call(this).filter((record) => record.attributeName !== 'transform');
+    });
+    jest.spyOn(curveModel, 'matrixToCanvas').mockImplementation((node) => {
+      // A quarter turn about the moved rectangle's center at (35, 25).
+      if (node === elem && elem.getAttribute('transform') === 'rotate(90)') {
+        return new DOMMatrix([0, 1, -1, 0, 60, -10]);
+      }
+
+      return new DOMMatrix();
+    });
+
+    const before = elem.outerHTML;
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    respond({ paths: [], placements: [[{ ...first, rotation: 90, x: 40 }]] });
+    fireEvent.click(getByText('Stop'));
+    expect(elem).toHaveAttribute('transform', 'rotate(90)');
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+
+    const [command] = mockAddCommandToHistory.mock.calls[0];
+
+    command.unapply();
+    expect(elem.outerHTML).toBe(before);
+    command.apply();
+    expect(elem).toHaveAttribute('transform', 'rotate(90)');
+    expect(elem).toHaveAttribute('x', '30');
+    expect(elem).toHaveAttribute('y', '20');
+  });
+
   test('rolls back a silent transform mismatch before notifying the editor', () => {
     const [elem] = mockGetSelectedElements();
     const before = elem.outerHTML;

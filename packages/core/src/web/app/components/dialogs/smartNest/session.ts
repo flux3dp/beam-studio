@@ -148,7 +148,15 @@ const apply = (
     }
   };
 
-  for (const element of elements) observer.observe(element, { attributeOldValue: true, subtree: true });
+  for (const element of elements) {
+    // Chromium can update transform.baseVal without an attribute mutation record. Snapshot
+    // the original transform on every member, including children that inherit a group move.
+    for (const node of [element, ...element.querySelectorAll('*')]) {
+      changes.set(node, { transform: node.getAttribute('transform') });
+    }
+
+    observer.observe(element, { attributeOldValue: true, subtree: true });
+  }
 
   try {
     const { elems, unwrap } = wrapGroupsAsUnits(elements);
