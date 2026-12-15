@@ -44,6 +44,7 @@ import { annotateLayerDpmm } from './export/annotateLayerDpmm';
 import generateThumbnail from './export/generate-thumbnail';
 import getPointCloudObjects from './export/getPointCloudObjects';
 import getStlObjects from './export/getStlObjects';
+import { normalizeBeamGoLayers } from './export/normalizeBeamGoLayers';
 
 let svgCanvas: ISVGCanvas;
 
@@ -290,6 +291,8 @@ const fetchTaskCodeSwiftray = async (
   });
   annotateLayerDpmm(device);
   annotateCurveEngravingZSpeed(device);
+
+  if (workareaManager.model === 'fbg1') revertFunctions.push(normalizeBeamGoLayers());
 
   // Prepare for Printing task & clean up temp modification
   revertFunctions.push(
