@@ -35,10 +35,12 @@ Locations:
 </defs></svg>
 
 <g class="layer"><title>Cut</title>
-  <g data-symbol-instance="<instance uuid>" data-symbol-ref="<def uuid>" transform="…">…copies…</g>
+  <g data-symbol-instance="<instance uuid>" data-symbol-ref="<def uuid>" data-group-ids="<group id>"
+     transform="<T>">…copies…</g>
 </g>
 <g class="layer"><title>Engrave</title>
-  <g data-symbol-instance="<same uuid>" data-symbol-ref="<def uuid>" data-group-ids="…">…copies…</g>
+  <g data-symbol-instance="<same uuid>" data-symbol-ref="<def uuid>" data-group-ids="<same group id>"
+     transform="<same T>">…copies…</g>
 </g>
 ```
 
@@ -126,7 +128,10 @@ also re-inserts layers that went missing). An apply is one command in the main h
   the shortcuts in `svg-editor.ts`). Adding layers, changing layer parameters and duplicating a
   layer are allowed.
 - Leaving the tab or the page asks about the symbol first (`leave.ts`), then about unsaved changes.
-- A failed apply or cancel must still give the canvas back; keep the `finally` paths in session.ts.
+- A failed apply or cancel must still give the canvas back. session.ts does this without `finally`:
+  every restore step runs inside `safely()` (logs and goes on, so one failing step does not stop the
+  ones after it), and `applySymbolEdit` catches a failure, unapplies its batch command and resyncs
+  the layers. A new step in either path goes inside `safely()` too.
 
 ## Library and files (`library/`)
 
@@ -135,7 +140,9 @@ also re-inserts layers that went missing). An apply is one command in the main h
 - **Files are untrusted** (other people's files, zips, the clipboard). `parseSymbolFile` runs the
   whole document through `svgedit.sanitize.sanitizeSvg` and takes the definition from the top-level
   `<defs>` only; image hrefs must be `data:`, `<a>` hrefs local, `<style>` survives only inside an
-  imported SVG symbol and without `@import`. Do not read anything from the file before that.
+  imported SVG symbol and without `@import`. Only the metadata is read before that: the file
+  version and the workarea from root attributes, and the thumbnail (kept only when it is a
+  `data:image/` URL). Everything that ends up in the document is taken after the sanitize.
 - `Alert` renders string messages as HTML: names from files, layers and the library go through
   `utils/escapeHtml.ts` before they are put in a message.
 - Inserting (`addSymbolFileToDocument`) renews every id, including nested ones and the ids inside
