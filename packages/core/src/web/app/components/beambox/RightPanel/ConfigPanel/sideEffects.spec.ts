@@ -9,6 +9,8 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
 }));
 jest.mock('@core/helpers/layer/full-color/toggleFullColorLayer', () => jest.fn());
 jest.mock('@core/helpers/presets/preset-helper', () => ({ getDefaultPreset: jest.fn() }));
+// no material ref on these layers: the legacy dpiOverrides path is the one under test
+jest.mock('@core/helpers/materials/material-apply', () => ({ getLayerMaterialPresetValues: () => null }));
 
 import {
   applyBacklashOverride,

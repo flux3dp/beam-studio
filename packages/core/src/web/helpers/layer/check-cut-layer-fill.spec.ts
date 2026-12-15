@@ -7,7 +7,7 @@ jest.mock('@core/helpers/layer/layer-config-helper', () => ({
   getData: (layer: Element, key: string) => layer.getAttribute(`data-${key}`),
 }));
 
-import { doesLayerContainFill, hasCutLayerWithFill, showCutLayerFillAlert } from './check-cut-layer-fill';
+import { doesLayerContainFill, hasCutLayerWithFill, isCutPreset, showCutLayerFillAlert } from './check-cut-layer-fill';
 
 const setup = (defs: string, layer: string, configName = 'wood_3mm_cutting') => {
   document.body.innerHTML = `<svg xmlns:xlink="http://www.w3.org/1999/xlink">
@@ -82,6 +82,13 @@ describe('check-cut-layer-fill', () => {
     expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'wood_engraving')])).toBe(false);
     expect(hasCutLayerWithFill([setup('', '<path fill="#000" />', 'my_cutting')])).toBe(false);
     expect(hasCutLayerWithFill([setup('', '<image />', 'sticker_kiss_cut')])).toBe(true);
+  });
+
+  test('keys only the Material Browser has count too', () => {
+    // not in presetNames (no legacy dropdown label), named by the catalog mapping
+    expect(isCutPreset('hinoki_5mm_cutting')).toBe(true);
+    expect(isCutPreset('jpp_ipi_laser_tuff_1_16in_engraving')).toBe(false);
+    expect(isCutPreset('my_cutting')).toBe(false);
   });
 
   test('closing the alert with Esc continues', async () => {
