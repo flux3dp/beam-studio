@@ -63,7 +63,7 @@ export const setCursorAccordingToMouseMode = (mode?: CanvasMouseMode) => {
   const mouseMode = mode ?? getMouseMode();
 
   match(mouseMode)
-    .with('select', () => setCursor('auto', 'move'))
+    .with('select', 'measure', () => setCursor('auto', 'move'))
     .with('pre_preview', 'preview', () => setCursor('url(img/camera-cursor.svg) 9 12, cell'))
     .with('auto-focus', () => setCursor('url(img/auto-focus-cursor.svg) 16 12, cell'))
     .with('curve-engraving', () => setCursor(`url(${curveSelectUrl}) 25 7, cell`))
@@ -76,7 +76,11 @@ export const setCursorAccordingToMouseMode = (mode?: CanvasMouseMode) => {
 
 useCanvasStore.subscribe(
   (state) => state.mouseMode,
-  (mouseMode) => {
+  (mouseMode, previousMode) => {
+    // Measuring only borrows Select's pointer. The overlay supplies the cursor
+    // via CSS so this round-trip leaves the scene's inline styles untouched.
+    if (mouseMode === 'measure' || (previousMode === 'measure' && mouseMode === 'select')) return;
+
     // The warp overlay owns its cursor. Writing cursors onto scene groups here would leak into a checkpoint.
     // Leaving it does write them: with continuous drawing it was entered from a drawing tool's crosshair.
     if (!['shear', 'warp'].includes(mouseMode)) setCursorAccordingToMouseMode(mouseMode);

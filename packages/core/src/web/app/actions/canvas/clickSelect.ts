@@ -15,12 +15,13 @@ export const clickSelect = (clearSelection = true): void => {
 
   // setMouseMode only cleans up after drawing a path. Node editing has to be left through
   // pathActions, otherwise its nodes stay on the canvas with nothing editing them.
-  const wasEditingNodes = getMouseMode() === 'pathedit';
+  const previous = getMouseMode();
+  const wasEditingNodes = previous === 'pathedit';
 
   if (wasEditingNodes) clearPathActions();
 
   // leaving node editing returns to the tool it was entered from, which may be a drawing tool
   setMouseMode('select');
 
-  if (clearSelection && !wasEditingNodes) selectionManager.clearSelection();
+  if (clearSelection && !wasEditingNodes && previous !== 'measure') selectionManager.clearSelection();
 };

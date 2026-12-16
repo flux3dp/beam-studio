@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 
-import { DownloadOutlined, ExpandOutlined } from '@ant-design/icons';
+import { DownloadOutlined, ExpandOutlined, EyeOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -21,6 +21,8 @@ import {
   showUpscaleModal,
 } from '@core/app/components/dialogs/image';
 import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
+import { showSimplifyPreview } from '@core/app/components/dialogs/SimplifyPreview';
+import { showTracePreview } from '@core/app/components/dialogs/TracePreview';
 import { textButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
@@ -465,6 +467,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
     }
 
     const bitmapActions: React.JSX.Element[] = [];
+    const conversions = [content.trace, content.potrace];
 
     if (!is3d && isBitmap(elem)) {
       const opts = {
@@ -473,6 +476,16 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         tooltipIfDisabled: lang.bitmap_unavailable,
       };
 
+      conversions.push(
+        renderButtons(
+          'trace-preview',
+          i18n.trace_preview.title,
+          () => showTracePreview(elem),
+          <EyeOutlined aria-hidden />,
+          <EyeOutlined aria-hidden />,
+          { ...opts, description: i18n.trace_preview.description },
+        ),
+      );
       bitmapActions.push(
         renderButtons(
           'replace-to-fit',
@@ -509,7 +522,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         title: sectionTitle.actions,
       },
       {
-        buttons: [content.trace, content.potrace],
+        buttons: conversions,
         title: sectionTitle.conversions,
       },
       {
@@ -669,6 +682,23 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
           <ActionPanelIcons.SimplifyMobile />,
           { description: lang.simplify_desc, isFullLine: true, nameInTooltip: true },
         ),
+        ...(is3d || isMobile()
+          ? []
+          : [
+              renderButtons(
+                'simplify-preview',
+                i18n.simplify_preview.button,
+                () => showSimplifyPreview(elem as SVGPathElement),
+                <EyeOutlined aria-hidden />,
+                <EyeOutlined aria-hidden />,
+                {
+                  description: i18n.simplify_preview.description,
+                  isDisabled: isNounProjectElement(elem),
+                  isFullLine: true,
+                  tooltipIfDisabled: lang.disabled_by_noun_project,
+                },
+              ),
+            ]),
         renderSmartNestButton(),
         renderAutoFitButton({ isFullLine: false }),
         renderTabButton({ isFullLine: false }),

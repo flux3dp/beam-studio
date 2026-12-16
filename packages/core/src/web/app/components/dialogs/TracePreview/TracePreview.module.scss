@@ -1,0 +1,101 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 276px;
+  gap: 24px;
+  padding: 8px 2px;
+
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toolbar,
+.zoom,
+.status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar {
+  justify-content: space-between;
+}
+
+.status {
+  min-height: 24px;
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+
+.resolution {
+  margin-inline-start: auto;
+  font-size: 12px;
+}
+
+.viewport {
+  flex: 1 1 auto;
+  min-height: 248px;
+  position: relative;
+  overflow: auto;
+  overscroll-behavior: contain;
+  user-select: none;
+  border-radius: 6px;
+  background: white;
+  border: 1px solid #d9d9d9;
+}
+
+.surface {
+  position: absolute;
+  left: 0;
+  top: 0;
+
+  canvas,
+  svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+
+  > button {
+    align-self: flex-start;
+    padding-inline: 0;
+  }
+}
+
+.control {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 8px;
+
+  :global(.ant-slider) {
+    grid-column: 1 / -1;
+    margin-block: 8px;
+  }
+}
+
+.hint {
+  display: block;
+  font-size: 12px;
+}
+
+.output {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}

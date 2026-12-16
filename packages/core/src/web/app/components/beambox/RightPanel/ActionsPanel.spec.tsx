@@ -134,6 +134,7 @@ jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({
 }));
 
 const decomposePath = jest.fn();
+const simplifyPath = jest.fn();
 const replaceBitmap = jest.fn();
 const pathActions = {
   toEditMode: jest.fn(),
@@ -141,7 +142,7 @@ const pathActions = {
 
 getSVGAsync.mockImplementation((callback: any) => {
   callback({
-    Canvas: { decomposePath, pathActions },
+    Canvas: { decomposePath, pathActions, simplifyPath },
     Editor: { replaceBitmap },
   });
 });
@@ -222,6 +223,18 @@ const mockShowArrayModal = jest.fn();
 
 jest.mock('@core/app/components/dialogs/ArrayModal', () => ({
   showArrayModal: (...args: any[]) => mockShowArrayModal(...args),
+}));
+
+const mockShowTracePreview = jest.fn();
+
+jest.mock('@core/app/components/dialogs/TracePreview', () => ({
+  showTracePreview: (...args: unknown[]) => mockShowTracePreview(...args),
+}));
+
+const mockShowSimplifyPreview = jest.fn();
+
+jest.mock('@core/app/components/dialogs/SimplifyPreview', () => ({
+  showSimplifyPreview: (element: SVGPathElement) => mockShowSimplifyPreview(element),
 }));
 
 const mockShowOffsetModal = jest.fn();
@@ -376,6 +389,7 @@ describe('should render correctly', () => {
     );
 
     expect(container.querySelector('#edit_path')).toBeDisabled();
+    expect(container.querySelector('#simplify-preview')).toBeDisabled();
 
     fireEvent.click(getByText(tActionPanel.edit_path));
     expect(pathActions.toEditMode).not.toHaveBeenCalled();
@@ -394,6 +408,11 @@ describe('should render correctly', () => {
 
     expect(container).toMatchSnapshot();
 
+    fireEvent.click(getByText(i18n.lang.simplify_preview.button));
+    expect(mockShowSimplifyPreview).toHaveBeenCalledWith(document.getElementById('svg_1'));
+    expect(simplifyPath).not.toHaveBeenCalled();
+    fireEvent.click(getByText(tActionPanel.simplify));
+    expect(simplifyPath).toHaveBeenCalledTimes(1);
     fireEvent.click(getByText(tActionPanel.edit_path));
     expect(pathActions.toEditMode).toHaveBeenCalledTimes(1);
     fireEvent.click(getByText(tActionPanel.decompose_path));
@@ -413,6 +432,7 @@ describe('should render correctly', () => {
       <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} is3d typeOverride="path" />,
     );
 
+    expect(container.querySelector('button#simplify-preview')).toBeNull();
     expect(container.querySelector('button#edit_path')).toBeDisabled();
     expect(container.querySelector('button#decompose_path')).toBeDisabled();
     expect(container.querySelector('button#offset')).toBeDisabled();
@@ -671,6 +691,24 @@ describe('should render correctly', () => {
       await hover(editPath);
       expect(await findByText(tActionPanel.disabled_by_noun_project)).toBeInTheDocument();
     });
+  });
+
+  test('offers preview for gradient images while keeping one-click Trace disabled', () => {
+    document.body.innerHTML = '<svg><image href="data:image/png;base64,XY" data-shading="true" /></svg>';
+
+    const image = document.querySelector('image')!;
+
+    mockGetSelectedElements.mockReturnValue([image]);
+
+    const { container, getByRole } = render(<ActionsPanel elem={image} />);
+    const preview = getByRole('button', { name: i18n.lang.trace_preview.title });
+
+    expect(container.querySelector('#trace')).toBeDisabled();
+    expect(container.querySelector('#potrace')).toBeEnabled();
+    fireEvent.click(preview);
+    expect(mockShowTracePreview).toHaveBeenCalledWith(image);
+    expect(mockTraceImage).not.toHaveBeenCalled();
+    expect(mockPotrace).not.toHaveBeenCalled();
   });
 
   test('secondary bitmap actions follow the processed xlink and never replace the default command', async () => {

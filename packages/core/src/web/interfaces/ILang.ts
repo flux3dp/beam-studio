@@ -3523,6 +3523,17 @@ export interface ILang {
     | 'view_canvas',
     string
   >;
+  measure_tool: {
+    center: string;
+    distance: string;
+    free: string;
+    hint: string;
+    intersection: string;
+    length: string;
+    node: string;
+    perimeter: string;
+    title: string;
+  };
   menu: {
     inches: string;
     mm: string;
@@ -4618,6 +4629,25 @@ export interface ILang {
     vector_speed_constraint_description: string;
     wrong_ip_format: string;
   };
+  simplify_preview: {
+    button: string;
+    corners: string;
+    description: string;
+    gentle: string;
+    inspect: string;
+    nodes: string;
+    original: string;
+    overlay: string;
+    result: string;
+    stale: string;
+    standard: string;
+    strength: string;
+    strong: string;
+    title: string;
+    too_large: string;
+    unavailable: string;
+    unchanged: string;
+  };
   social_media: {
     facebook: string;
     instagram: string;
@@ -5264,6 +5294,26 @@ export interface ILang {
       svg_files: string;
     };
     version: string;
+  };
+  trace_preview: {
+    changed: string;
+    counts: string;
+    cutoff: string;
+    description: string;
+    empty: string;
+    fade: string;
+    failed: string;
+    keep: string;
+    keep_hint: string;
+    optimize: string;
+    pending: string;
+    replace_hint: string;
+    smoothing: string;
+    speckle: string;
+    speckle_hint: string;
+    threshold: string;
+    title: string;
+    too_large: string;
   };
   tutorial: {
     ask_retry_calibration: string;

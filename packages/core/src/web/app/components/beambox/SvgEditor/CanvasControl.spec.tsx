@@ -32,9 +32,10 @@ describe('test CanvasControl', () => {
     useCameraPreviewStore.setState({ isClean: true, isPreviewMode: false });
   });
 
-  test('plain 2D shows only the zoom control, without a mode picker', () => {
+  test('plain 2D keeps Zoom and adds Measure without a mode picker', () => {
     render(<CanvasControl />);
     expect(screen.getByText('MockZoomBlock')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Measure' })).toHaveAttribute('aria-keyshortcuts', 'R');
     expect(screen.queryByRole('button', { name: /Choose canvas control/ })).not.toBeInTheDocument();
   });
 
@@ -44,6 +45,7 @@ describe('test CanvasControl', () => {
     const { baseElement } = render(<CanvasControl />);
 
     expect(screen.getByText('MockPreviewSlider')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Measure' })).not.toBeInTheDocument();
 
     const trigger = screen.getByRole('button', { name: 'Choose canvas control, Exposure' });
 
@@ -99,6 +101,7 @@ describe('test CanvasControl', () => {
   test('inner engraving keeps the picker', () => {
     mockUseInnerEngravingActive.mockReturnValue(true);
     render(<CanvasControl />);
+    expect(screen.queryByRole('button', { name: 'Measure' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Choose canvas control, Zoom' })).toBeInTheDocument();
   });
 });
