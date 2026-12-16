@@ -4,6 +4,16 @@ import { act, fireEvent, render } from '@testing-library/react';
 
 const mockPopUp = jest.fn();
 const mockOpenMessage = jest.fn();
+const mockUseImage = jest.fn();
+const mockKonvaImage = jest.fn();
+const mockConvert = jest.fn();
+
+jest.mock(
+  'use-image',
+  () =>
+    (...args: unknown[]) =>
+      mockUseImage(...args),
+);
 
 jest.mock('@core/app/actions/message-caller', () => ({
   __esModule: true,
@@ -32,9 +42,13 @@ jest.mock('@core/helpers/hooks/konva/useKonvaCanvas', () => () => ({
   handleZoomByScale: jest.fn(),
   isDragging: false,
 }));
-jest.mock('@core/helpers/image-edit-panel/calculate-base64', () => jest.fn());
+jest.mock(
+  '@core/helpers/image-edit-panel/calculate-base64',
+  () =>
+    (...args: unknown[]) =>
+      mockConvert(...args),
+);
 jest.mock('@core/helpers/image-edit-panel/handle-finish', () => jest.fn());
-jest.mock('@core/helpers/image-edit-panel/preprocess', () => ({ preprocessByUrl: jest.fn() }));
 
 const mockSource = jest.fn();
 
@@ -65,7 +79,8 @@ jest.mock('react-konva', () => ({
     </div>
   ),
 }));
-jest.mock('./components/KonvaImage', () => ({ ref }: { ref: React.Ref<unknown> }) => {
+jest.mock('./components/KonvaImage', () => ({ image, ref }: { image?: HTMLImageElement; ref: React.Ref<unknown> }) => {
+  mockKonvaImage(image);
   jest.requireActual('react').useImperativeHandle(ref, () => ({
     _getCachedSceneCanvas: () => ({ _canvas: {} }),
     isCached: () => true,
@@ -118,10 +133,29 @@ describe('ImageEditPanel', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     jest.clearAllMocks();
+    mockUseImage.mockReturnValue([undefined, 'loading']);
   });
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('passes the decoded original directly to Konva without a timer or full-resolution PNG conversion', () => {
+    const decoded = new Image();
+
+    mockUseImage.mockReturnValue([decoded, 'loaded']);
+    render(<ImageEditPanel image={image} onClose={onClose} src="blob:image" />);
+    expect(mockUseImage).toHaveBeenCalledWith('blob:image', 'anonymous');
+    expect(mockKonvaImage).toHaveBeenLastCalledWith(decoded);
+    expect(mockConvert).not.toHaveBeenCalled();
+  });
+
+  it('reports unreadable artwork and closes the editor', () => {
+    mockUseImage.mockReturnValue([undefined, 'failed']);
+    render(<ImageEditPanel image={image} onClose={onClose} src="blob:image" />);
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mockConvert).not.toHaveBeenCalled();
   });
 
   it('samples in image coordinates, isolates drafts and only accepts primary clicks', () => {

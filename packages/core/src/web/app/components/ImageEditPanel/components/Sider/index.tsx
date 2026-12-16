@@ -10,6 +10,7 @@ import Header from '@core/app/widgets/FullWindowPanel/Header';
 import FullWindowPanelSider from '@core/app/widgets/FullWindowPanel/Sider';
 import useI18n from '@core/helpers/useI18n';
 
+import ShapeMaskIcon from '../../shapeMask/ShapeMaskIcon';
 import { useImageEditPanelStore } from '../../store';
 
 import CornerRadius from './CornerRadius';
@@ -21,6 +22,7 @@ export type Mode = 'cornerRadius' | 'eraser' | 'magicWand';
 
 interface Props {
   handleComplete: () => void;
+  image?: SVGElement;
   mode: Mode;
   onClose: () => void;
   setMode: (mode: Mode) => void;
@@ -31,7 +33,7 @@ interface Tab extends Omit<TabPaneProps, 'tab'> {
   label: React.ReactNode;
 }
 
-function Sider({ handleComplete, mode, onClose, setMode }: Props): React.JSX.Element {
+function Sider({ handleComplete, image, mode, onClose, setMode }: Props): React.JSX.Element {
   const { buttons: langButtons, global: langGlobal, image_edit_panel: lang } = useI18n();
   const previewing = useImageEditPanelStore((state) => Boolean(state.wandPreview));
 
@@ -67,11 +69,11 @@ function Sider({ handleComplete, mode, onClose, setMode }: Props): React.JSX.Ele
       label: '',
     },
     {
-      children: <CornerRadius />,
+      children: <CornerRadius image={image} />,
       icon: (
-        <Tooltip title={lang.rounded_corner.title}>
-          <span aria-label={lang.rounded_corner.title}>
-            <ImageEditPanelIcons.CornerRadius className={styles.icon} />
+        <Tooltip title={lang.shape_mask.title}>
+          <span aria-label={lang.shape_mask.title}>
+            <ShapeMaskIcon className={styles.icon} />
           </span>
         </Tooltip>
       ),

@@ -8,23 +8,22 @@ import useI18n from '@core/helpers/useI18n';
 import { useImageEditPanelStore } from '../../store';
 
 import styles from './PanelContent.module.scss';
+import ShapeSelect from './ShapeSelect';
 
-const CornerRadius = (): React.JSX.Element => {
+const CornerRadius = ({ image }: { image?: SVGElement }): React.JSX.Element => {
   const { image_edit_panel: lang } = useI18n();
   const cornerRadius = useImageEditPanelStore((state) => state.cornerRadius);
   const setCornerRadius = useImageEditPanelStore((state) => state.setCornerRadius);
 
   return (
     <div className={styles.wrapper}>
-      <div className={styles.title}>{lang.rounded_corner.title}</div>
-      <div className={styles['hint-text']}>
-        <QuestionCircleOutlined className={styles.icon} />
-        <span>{lang.rounded_corner.description}</span>
-      </div>
+      <div className={styles.title}>{lang.shape_mask.title}</div>
+      {image && <ShapeSelect image={image} />}
       <Form layout="vertical">
         <Form.Item label={lang.rounded_corner.radius}>
-          <Flex align="center" gap={8} justify="between">
+          <Flex align="center" gap={12}>
             <Slider
+              {...({ ariaLabelForHandle: lang.rounded_corner.radius } as object)}
               className={styles.slider}
               max={100}
               min={0}
@@ -34,6 +33,7 @@ const CornerRadius = (): React.JSX.Element => {
               value={cornerRadius}
             />
             <InputNumber
+              aria-label={lang.rounded_corner.radius}
               max={100}
               min={0}
               onBlur={() => setCornerRadius(cornerRadius, true)}
@@ -42,11 +42,16 @@ const CornerRadius = (): React.JSX.Element => {
               }}
               onPressEnter={() => setCornerRadius(cornerRadius, true)}
               step={1}
+              suffix="%"
               value={cornerRadius}
             />
           </Flex>
         </Form.Item>
       </Form>
+      <div className={styles['hint-text']}>
+        <QuestionCircleOutlined className={styles.icon} />
+        <span>{lang.rounded_corner.description}</span>
+      </div>
     </div>
   );
 };

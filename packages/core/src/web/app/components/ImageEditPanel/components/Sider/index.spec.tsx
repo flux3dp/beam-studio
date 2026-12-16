@@ -34,6 +34,6 @@ describe('ImageEditPanel Sider', () => {
 
     expect(getByRole('tab', { name: 'Eraser' })).toBeInTheDocument();
     expect(getByRole('tab', { name: 'Magic Wand' })).toBeInTheDocument();
-    expect(getByRole('tab', { name: 'Rounded Corner' })).toBeInTheDocument();
+    expect(getByRole('tab', { name: 'Shape mask' })).toBeInTheDocument();
   });
 });

@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 import type { UndoRedoConfig } from '@core/app/components/common/ZoomableTopBar';
 import ZoomableTopBar from '@core/app/components/common/ZoomableTopBar';
 
+import styles from '../../index.module.scss';
 import { useImageEditPanelStore } from '../../store';
 
 interface Props {
@@ -27,6 +28,7 @@ function TopBar({ handleReset, handleZoomByScale, zoomScale }: Props): React.JSX
 
   return (
     <ZoomableTopBar
+      className={styles['top-bar']}
       handleReset={handleReset}
       handleZoomByScale={handleZoomByScale}
       undoRedo={undoRedoConfig}
