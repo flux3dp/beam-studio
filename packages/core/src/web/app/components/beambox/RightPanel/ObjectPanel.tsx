@@ -454,7 +454,10 @@ function ObjectPanel({ dockGeometry, hide }: Props): React.JSX.Element {
   return (
     <div
       aria-label={lang.topbar.menu.tab_objects}
-      className={classNames(styles.container, { [styles.hide]: hide })}
+      className={classNames(styles.container, {
+        [styles.desktop]: !isMobile,
+        [styles.hide]: hide,
+      })}
       id="object-panel"
       role="complementary"
     >

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 
-import { DownloadOutlined, ExpandOutlined, EyeOutlined, ScissorOutlined } from '@ant-design/icons';
+import { ScissorOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -25,9 +25,14 @@ import { captureTrim } from '@core/app/components/dialogs/IntersectionTrim/sessi
 import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { showSimplifyPreview } from '@core/app/components/dialogs/SimplifyPreview';
 import { showTracePreview } from '@core/app/components/dialogs/TracePreview';
+import { maskPair } from '@core/app/components/ImageEditPanel/shapeMask/geometry';
+import SelectionPreview from '@core/app/components/ImageEditPanel/shapeMask/SelectionPreview';
+import ShapeMaskIcon from '@core/app/components/ImageEditPanel/shapeMask/ShapeMaskIcon';
+import { canMakeStamp, stampMembers } from '@core/app/components/StampMakerPanel/selection';
 import { textButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import ActionPanelIcons from '@core/app/icons/action-panel/ActionPanelIcons';
+import * as ImageActionIcons from '@core/app/icons/action-panel/image';
 import { isMobile } from '@core/app/stores/screenStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 import { bitmapSource, isBitmap, isBitmapUse } from '@core/app/svgedit/bitmapInstances/model';
@@ -107,6 +112,7 @@ interface ButtonOpts {
   mobileLabel?: string;
   /** Put the full command name above the description in the tooltip */
   nameInTooltip?: boolean;
+  preview?: React.ReactNode;
   supportedIn3D?: boolean;
   tooltipIfDisabled?: string;
 }
@@ -119,6 +125,7 @@ interface Section {
 const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: Props): React.JSX.Element => {
   const i18n = useI18n();
   const forceUpdate = useForceUpdate();
+  const panelType = getActionsPanelType(elem, typeOverride);
   const tab = i18n.tab_panel.title;
   const lang = i18n.beambox.right_panel.object_panel.actions_panel;
   const sectionTitle = i18n.beambox.right_panel.object_panel.section_title;
@@ -160,11 +167,13 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         isFullLine,
         mobileLabel,
         nameInTooltip = false,
+        preview,
         supportedIn3D = false,
         tooltipIfDisabled,
       }: ButtonOpts = {},
     ): React.JSX.Element => {
       const disabled = isDisabled || (is3d && !supportedIn3D);
+      const disabledReason = isDisabled ? tooltipIfDisabled : undefined;
 
       return isMobile() ? (
         <ObjectPanelItem.Item
@@ -181,11 +190,12 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         <HintTooltip
           className={classNames(styles['btn-container'], { [styles.half]: !isFullLine })}
           dockGeometry={dockGeometry}
-          key={label}
+          key={id}
           panelEdge
+          preview={preview}
           title={
             disabled ? (
-              tooltipIfDisabled
+              disabledReason
             ) : description && nameInTooltip ? (
               <>
                 <div>{label}</div>
@@ -197,7 +207,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
           }
         >
           <Button
-            aria-description={disabled ? undefined : description}
+            aria-description={disabled ? disabledReason : description}
             block
             className={styles.btn}
             disabled={disabled}
@@ -232,17 +242,20 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
     });
 
   const renderOffsetButton = (opts: ButtonOpts = {}): React.JSX.Element =>
-    renderButtons('offset', lang.offset, showOffsetModal, <ActionPanelIcons.Offset />, <ActionPanelIcons.Offset />, {
-      autoClose: false,
-      description: lang.offset_desc,
-      ...opts,
-    });
+    renderButtons(
+      'offset',
+      lang.offset,
+      showOffsetModal,
+      <ImageActionIcons.Offset aria-hidden />,
+      <ActionPanelIcons.Offset />,
+      { autoClose: false, description: lang.offset_desc, ...opts },
+    );
 
   const renderConvertToPathButton = (opts: ButtonOpts = {}): React.JSX.Element =>
     renderButtons(
       'to_path',
       lang.to_path,
-      () => dispatchConvertToPath(elem, { isToSelect: true }),
+      () => dispatchConvertToPath(elem, { isToSelect: true, splitText: true }),
       <ActionPanelIcons.ConvertToPath />,
       <ActionPanelIcons.ConvertToPathMobile />,
       { isFullLine: true, ...opts },
@@ -369,7 +382,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         'invert',
         lang.invert,
         () => imageEdit.colorInvert(elem as SVGImageElement),
-        <ActionPanelIcons.Invert />,
+        <ImageActionIcons.Invert aria-hidden />,
         <ActionPanelIcons.Invert />,
         { supportedIn3D: true },
       ),
@@ -378,7 +391,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         'potrace',
         lang.outline,
         () => imageEdit.potrace(elem as SVGImageElement),
-        <ActionPanelIcons.Outline />,
+        <ImageActionIcons.Outline aria-hidden />,
         <ActionPanelIcons.Outline />,
         { description: lang.outline_desc, mobileLabel: lang.outline_mobile },
       ),
@@ -399,19 +412,11 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         { autoClose: false, supportedIn3D: true },
       ),
       smartNest: renderSmartNestButton(),
-      stampMakerPanel: renderButtons(
-        'stampMakerPanel',
-        i18n.stamp_maker_panel.title,
-        () => Dialog.showStampMakerPanel(),
-        <ActionPanelIcons.Stamp />,
-        <ActionPanelIcons.Stamp />,
-        { isFullLine: true },
-      ),
       trace: renderButtons(
         'trace',
         lang.trace,
         () => imageEdit.traceImage(elem as SVGImageElement),
-        <ActionPanelIcons.Trace />,
+        <ImageActionIcons.Trace aria-hidden />,
         <ActionPanelIcons.Trace />,
         {
           description: lang.trace_desc,
@@ -424,7 +429,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         'trapezoid',
         i18n.beambox.photo_edit_panel.rotary_warped,
         () => showRotaryWarped(elem as SVGImageElement),
-        <ActionPanelIcons.RotaryWarped />,
+        <ImageActionIcons.RotaryWarped aria-hidden />,
         <ActionPanelIcons.RotaryWarped />,
         { isFullLine: true },
       ),
@@ -496,9 +501,17 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
           'trace-preview',
           i18n.trace_preview.title,
           () => showTracePreview(elem),
-          <EyeOutlined aria-hidden />,
-          <EyeOutlined aria-hidden />,
-          { ...opts, description: i18n.trace_preview.description },
+          <ImageActionIcons.TracePreview aria-hidden />,
+          <ImageActionIcons.TracePreview aria-hidden />,
+          { ...opts, description: i18n.trace_preview.description, isFullLine: false, nameInTooltip: true },
+        ),
+        renderButtons(
+          'trace-centerline',
+          i18n.trace_preview.centerline,
+          () => showTracePreview(elem, 'centerline'),
+          <ImageActionIcons.Centerline aria-hidden />,
+          <ImageActionIcons.Centerline aria-hidden />,
+          { ...opts, description: i18n.trace_preview.centerline_description, isFullLine: false, nameInTooltip: true },
         ),
       );
       bitmapActions.push(
@@ -506,16 +519,16 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
           'replace-to-fit',
           lang.replace_fit,
           () => replaceImageToFit(elem, pickImage),
-          <ExpandOutlined aria-hidden />,
-          <ExpandOutlined aria-hidden />,
+          <ImageActionIcons.ReplaceFit aria-hidden />,
+          <ImageActionIcons.ReplaceFit aria-hidden />,
           { ...opts, description: lang.replace_fit_desc },
         ),
         renderButtons(
           'save-processed-png',
           lang.save_processed_png,
           () => saveProcessedPng(elem),
-          <DownloadOutlined aria-hidden />,
-          <DownloadOutlined aria-hidden />,
+          <ImageActionIcons.SavePng aria-hidden />,
+          <ImageActionIcons.SavePng aria-hidden />,
           { ...opts, description: lang.save_processed_png_desc },
         ),
       );
@@ -541,13 +554,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
         title: sectionTitle.conversions,
       },
       {
-        buttons: [
-          content.stampMakerPanel,
-          content['bg-removal'],
-          content.upscale,
-          ...(is3d ? [] : [content.useInAiCreate]),
-          content.trapezoid,
-        ],
+        buttons: [content['bg-removal'], content.upscale, ...(is3d ? [] : [content.useInAiCreate]), content.trapezoid],
         title: sectionTitle.optimizations,
       },
     ];
@@ -704,8 +711,8 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
                 'simplify-preview',
                 i18n.simplify_preview.button,
                 () => showSimplifyPreview(elem as SVGPathElement),
-                <EyeOutlined aria-hidden />,
-                <EyeOutlined aria-hidden />,
+                <ImageActionIcons.TracePreview aria-hidden />,
+                <ImageActionIcons.TracePreview aria-hidden />,
                 {
                   description: i18n.simplify_preview.description,
                   isDisabled: isNounProjectElement(elem),
@@ -802,7 +809,7 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
             'unlink_symbol',
             tSymbol.unlink,
             () => unlinkSelectedSymbols(),
-            <ActionPanelIcons.SymbolUnlink />,
+            <ActionPanelIcons.SymbolUnlink viewBox="1 1 20 20" />,
             <ActionPanelIcons.SymbolUnlinkMobile />,
             { isFullLine: true },
           ),
@@ -848,6 +855,27 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
     const actionButtons: React.JSX.Element[] = [renderOffsetButton(), renderArrayButton()];
     const conversionButtons: React.JSX.Element[] = [];
     const optimizationButtons: React.JSX.Element[] = [];
+    const mask = !is3d && maskPair(elem);
+
+    if (mask) {
+      const labels = i18n.image_edit_panel.shape_mask;
+      const icon = <ShapeMaskIcon />;
+
+      actionButtons.push(
+        renderButtons(
+          'shape-mask',
+          labels.title,
+          async () => {
+            const { applySelectionMask } = await import('@core/app/components/ImageEditPanel/shapeMask/commit');
+
+            await applySelectionMask(elem);
+          },
+          icon,
+          icon,
+          { description: labels.hint, isFullLine: true, preview: <SelectionPreview {...mask} /> },
+        ),
+      );
+    }
 
     if (children.some((child) => child.nodeName === 'use' && !isBitmapUse(child))) {
       const isDisassembleDisabled = children.every((child) => getVariableTextType(child) !== VariableTextType.NONE);
@@ -1003,7 +1031,8 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
   };
 
   // the same dispatch decides Edit > Array / Smart Nest (helpers/menubar/arrayNestAvailability.ts)
-  const sections = match(getActionsPanelType(elem, typeOverride))
+  const stampAvailable = !is3d && !isMobile() && canMakeStamp(elem);
+  const sections = match(panelType)
     .with('image', renderImageActions)
     .with('text', renderTextActions)
     .with('path', renderPathActions)
@@ -1015,8 +1044,23 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
       return kind === 'multi' ? renderMultiSelectActions() : renderGroupActions();
     })
     .with('textpath', renderTextOnPathActions)
-    .with(null, () => null)
+    .with(null, () => (stampAvailable ? ([] as Section[]) : null))
     .exhaustive();
+
+  if (sections && stampAvailable) {
+    const stamp = renderButtons(
+      'stampMakerPanel',
+      i18n.stamp_maker_panel.title,
+      () => Dialog.showStampMakerPanel(),
+      <ImageActionIcons.Stamp aria-hidden />,
+      <ActionPanelIcons.Stamp />,
+      { isFullLine: true },
+    );
+    const conversions = sections.find(({ title }) => title === sectionTitle.conversions);
+
+    if (conversions) conversions.buttons.push(stamp);
+    else sections.push({ buttons: [stamp], title: sectionTitle.conversions });
+  }
 
   // every 2D type and the multi-selection offer "Convert to Symbol" (docs/prd/symbol.md §5.5)
   if (sections && canConvertToSymbol && !is3d) {
@@ -1030,7 +1074,8 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
       'convert_to_symbol',
       tSymbol.convert_to_symbol,
       () => convertSelectedToSymbol(),
-      <ActionPanelIcons.ConvertToSymbol />,
+      // The shared mark is centred at (11, 11) with generous padding in the 24 px asset.
+      <ActionPanelIcons.ConvertToSymbol viewBox="1 1 20 20" />,
       <ActionPanelIcons.ConvertToSymbolMobile />,
       { isDisabled: blocked, isFullLine: true, tooltipIfDisabled: getConvertBlockMessage(elems) },
     );
@@ -1056,7 +1101,17 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
       if (records.some(({ attributeName }) => attributeName && attributes.has(attributeName))) forceUpdate();
     });
 
-    if (elem) observer.observe(elem, { attributes: true });
+    if (elem) {
+      observer.observe(elem, { attributes: true });
+      attributes.add('data-module');
+
+      // A layer can switch between printing and laser while its object stays selected.
+      const layers = new Set(stampMembers(elem).map((member) => getObjectLayer(member)?.elem));
+
+      for (const layer of layers) {
+        if (layer) observer.observe(layer, { attributeFilter: ['data-module'] });
+      }
+    }
 
     if (imageSource && imageSource !== elem) observer.observe(imageSource, { attributes: true });
 
@@ -1101,7 +1156,9 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
                   {title}
                 </div>
               )}
-              <div className={styles['btns-container']}>{buttons}</div>
+              <div aria-label={title} className={styles['btns-container']} role="group">
+                {buttons}
+              </div>
             </div>
           ))}
       </ConfigProvider>

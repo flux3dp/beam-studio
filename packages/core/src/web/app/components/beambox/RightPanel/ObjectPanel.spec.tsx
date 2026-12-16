@@ -220,6 +220,26 @@ describe('should render correctly', () => {
       jest.resetAllMocks();
     });
 
+    test('the desktop palette survives a change of object type and leaves the phone strip alone', () => {
+      document.body.innerHTML = '<svg><image id="photo" /><path id="line" /></svg>';
+
+      const select = (id: string) => useSelectedElementStore.getState().setSelectedElement(document.getElementById(id));
+
+      select('photo');
+
+      const { getByRole } = render(<ObjectPanel />);
+      const panel = getByRole('complementary');
+
+      expect(panel).toHaveClass('desktop');
+      act(() => select('line'));
+      expect(panel).toHaveClass('desktop');
+      act(() => {
+        select('photo');
+        useScreenStore.setState({ isMobile: true });
+      });
+      expect(panel).not.toHaveClass('desktop');
+    });
+
     test('not g element', () => {
       document.body.innerHTML = '<rect id="svg_1" />';
       useSelectedElementStore.getState().setSelectedElement(document.getElementById('svg_1'));

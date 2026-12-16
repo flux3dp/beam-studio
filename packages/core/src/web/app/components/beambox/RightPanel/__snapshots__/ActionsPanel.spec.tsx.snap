@@ -16,7 +16,9 @@ exports[`should render correctly ellipse 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -30,7 +32,9 @@ exports[`should render correctly ellipse 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -73,7 +77,9 @@ exports[`should render correctly ellipse 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -130,7 +136,9 @@ exports[`should render correctly ellipse 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -217,7 +225,9 @@ exports[`should render correctly g multiple selection 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -231,7 +241,9 @@ exports[`should render correctly g multiple selection 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -274,7 +286,9 @@ exports[`should render correctly g multiple selection 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -310,7 +324,9 @@ exports[`should render correctly g multiple selection 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -376,7 +392,9 @@ exports[`should render correctly g multiple selection with use 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -390,7 +408,9 @@ exports[`should render correctly g multiple selection with use 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -454,7 +474,9 @@ exports[`should render correctly g multiple selection with use 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -490,7 +512,9 @@ exports[`should render correctly g multiple selection with use 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -556,7 +580,9 @@ exports[`should render correctly g single selection 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -570,7 +596,9 @@ exports[`should render correctly g single selection 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -613,7 +641,9 @@ exports[`should render correctly g single selection 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -649,7 +679,9 @@ exports[`should render correctly g single selection 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -715,7 +747,9 @@ exports[`should render correctly image 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -750,7 +784,9 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -855,7 +891,9 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -885,6 +923,54 @@ exports[`should render correctly image 1`] = `
             </span>
           </button>
         </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            aria-description="Select one editable local image without a mask."
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            disabled=""
+            id="replace-to-fit"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Replace and fit…
+            </span>
+          </button>
+        </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            aria-description="Select one editable local image without a mask."
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            disabled=""
+            id="save-processed-png"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Save processed PNG
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <div
@@ -898,7 +984,9 @@ exports[`should render correctly image 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -912,7 +1000,9 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -933,12 +1023,85 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
             >
               Outline
+            </span>
+          </button>
+        </div>
+        <div
+          class="btn-container half"
+        >
+          <button
+            aria-description="Select one editable local image without a mask."
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            disabled=""
+            id="trace-preview"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Trace with Preview
+            </span>
+          </button>
+        </div>
+        <div
+          class="btn-container half"
+        >
+          <button
+            aria-description="Select one editable local image without a mask."
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            disabled=""
+            id="trace-centerline"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Centerline Trace
+            </span>
+          </button>
+        </div>
+        <div
+          class="btn-container"
+        >
+          <button
+            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
+            id="stampMakerPanel"
+            title="Stamp Maker"
+            type="button"
+          >
+            <span
+              class="ant-btn-icon"
+            >
+              <svgr-url
+                aria-hidden=""
+              />
+            </span>
+            <span
+              class="label"
+            >
+              Stamp Maker
             </span>
           </button>
         </div>
@@ -955,29 +1118,10 @@ exports[`should render correctly image 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
-        <div
-          class="btn-container"
-        >
-          <button
-            class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
-            id="stampMakerPanel"
-            title="Stamp Maker"
-            type="button"
-          >
-            <span
-              class="ant-btn-icon"
-            >
-              <svgr-url />
-            </span>
-            <span
-              class="label"
-            >
-              Stamp Maker
-            </span>
-          </button>
-        </div>
         <div
           class="btn-container"
         >
@@ -1053,7 +1197,9 @@ exports[`should render correctly image 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -2518,7 +2664,9 @@ exports[`should render correctly line 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -2532,7 +2680,9 @@ exports[`should render correctly line 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -2575,7 +2725,9 @@ exports[`should render correctly line 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -2632,7 +2784,9 @@ exports[`should render correctly line 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -2727,7 +2881,9 @@ exports[`should render correctly path 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -2741,7 +2897,9 @@ exports[`should render correctly path 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -2826,7 +2984,9 @@ exports[`should render correctly path 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -2862,7 +3022,9 @@ exports[`should render correctly path 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -2897,26 +3059,9 @@ exports[`should render correctly path 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <span
-                aria-hidden="true"
-                aria-label="eye"
-                class="anticon anticon-eye"
-                role="img"
-              >
-                <svg
-                  aria-hidden="true"
-                  data-icon="eye"
-                  fill="currentColor"
-                  focusable="false"
-                  height="1em"
-                  viewBox="64 64 896 896"
-                  width="1em"
-                >
-                  <path
-                    d="M942.2 486.2C847.4 286.5 704.1 186 512 186c-192.2 0-335.4 100.5-430.2 300.3a60.3 60.3 0 000 51.5C176.6 737.5 319.9 838 512 838c192.2 0 335.4-100.5 430.2-300.3 7.7-16.2 7.7-35 0-51.5zM512 766c-161.3 0-279.4-81.8-362.7-254C232.6 339.8 350.7 258 512 258c161.3 0 279.4 81.8 362.7 254C791.5 684.2 673.4 766 512 766zm-4-430c-97.2 0-176 78.8-176 176s78.8 176 176 176 176-78.8 176-176-78.8-176-176-176zm0 288c-61.9 0-112-50.1-112-112s50.1-112 112-112 112 50.1 112 112-50.1 112-112 112z"
-                  />
-                </svg>
-              </span>
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3010,7 +3155,9 @@ exports[`should render correctly polygon 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3024,7 +3171,9 @@ exports[`should render correctly polygon 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3067,7 +3216,9 @@ exports[`should render correctly polygon 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3124,7 +3275,9 @@ exports[`should render correctly polygon 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3211,7 +3364,9 @@ exports[`should render correctly rect 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3225,7 +3380,9 @@ exports[`should render correctly rect 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3268,7 +3425,9 @@ exports[`should render correctly rect 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3325,7 +3484,9 @@ exports[`should render correctly rect 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3412,7 +3573,9 @@ exports[`should render correctly text 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3426,7 +3589,9 @@ exports[`should render correctly text 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3490,7 +3655,9 @@ exports[`should render correctly text 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3547,7 +3714,9 @@ exports[`should render correctly text 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3634,7 +3803,9 @@ exports[`should render correctly text 2`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3648,7 +3819,9 @@ exports[`should render correctly text 2`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3682,6 +3855,7 @@ exports[`should render correctly text 2`] = `
           class="btn-container"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="weld"
@@ -3712,12 +3886,15 @@ exports[`should render correctly text 2`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="to_path"
@@ -3740,6 +3917,7 @@ exports[`should render correctly text 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="to_image"
@@ -3771,7 +3949,9 @@ exports[`should render correctly text 2`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3819,6 +3999,7 @@ exports[`should render correctly text 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="tab"
@@ -3858,7 +4039,9 @@ exports[`should render correctly use 1`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -3872,7 +4055,9 @@ exports[`should render correctly use 1`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -3936,7 +4121,9 @@ exports[`should render correctly use 1`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -3972,7 +4159,9 @@ exports[`should render correctly use 1`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -4059,7 +4248,9 @@ exports[`should render correctly use 2`] = `
         Actions
       </div>
       <div
+        aria-label="Actions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container half"
@@ -4073,7 +4264,9 @@ exports[`should render correctly use 2`] = `
             <span
               class="ant-btn-icon"
             >
-              <svgr-url />
+              <svgr-url
+                aria-hidden=""
+              />
             </span>
             <span
               class="label"
@@ -4107,6 +4300,7 @@ exports[`should render correctly use 2`] = `
           class="btn-container"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="disassemble_use"
@@ -4137,12 +4331,15 @@ exports[`should render correctly use 2`] = `
         Conversions
       </div>
       <div
+        aria-label="Conversions"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="to_image"
@@ -4174,7 +4371,9 @@ exports[`should render correctly use 2`] = `
         Optimizations
       </div>
       <div
+        aria-label="Optimizations"
         class="btns-container"
+        role="group"
       >
         <div
           class="btn-container"
@@ -4222,6 +4421,7 @@ exports[`should render correctly use 2`] = `
           class="btn-container half"
         >
           <button
+            aria-description="Please close variable text before using this feature."
             class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-block btn"
             disabled=""
             id="tab"

@@ -15,7 +15,7 @@
   row-gap: 4px;
   align-items: center;
   padding: 8px;
-  box-shadow: inset 0 -1px variables.$panelBorderColor;
+  box-shadow: inset 0 -1px var(--object-divider, #{variables.$panelBorderColor});
 
   // an icon-sized label column and an 80 px field, as in the options below (icon, then an 80 px field): the
   // values of both blocks start on one line and their units end on one line
@@ -34,7 +34,7 @@
   }
 
   .label {
-    color: #494949;
+    color: var(--object-muted, #494949);
     font-size: 13px;
     line-height: 16px;
     font-weight: 400;
@@ -43,6 +43,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
+
+      // The rotation asset has its own light-mode paint.
+      path {
+        fill: currentColor;
+        stroke: currentColor;
+      }
     }
   }
 

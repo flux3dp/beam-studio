@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render, within } from '@testing-library/react';
 
 import * as curveModel from '@core/app/svgedit/text/curve/model';
 import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
@@ -162,6 +162,10 @@ jest.mock('@core/app/svgedit/selection', () => ({
   ungroupTempGroup: (...args: any[]) => mockUngroupTempGroup(...args),
 }));
 
+jest.mock('@core/helpers/layer/layer-config-helper', () => ({
+  getData: (layer: Element, key: string) => Number(layer.getAttribute('data-' + key) ?? 15),
+}));
+
 const mockGetObjectLayer = jest.fn();
 
 jest.mock('@core/helpers/layer/layer-helper', () => ({
@@ -227,6 +231,8 @@ jest.mock('@core/app/components/dialogs/ArrayModal', () => ({
   showArrayModal: (...args: any[]) => mockShowArrayModal(...args),
 }));
 
+jest.mock('@core/helpers/image-edit-workers', () => ({}));
+
 const mockPrepareAlphaOutline = jest.fn();
 
 jest.mock('@core/helpers/swiftray-trace/oneClick', () => ({
@@ -273,8 +279,36 @@ describe('should render correctly', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test.each(['text', 'path', 'g', 'use', 'rect', 'circle', 'image'])(
+    'shows Stamp Maker only under conversions on a laser layer for %s',
+    async (tag) => {
+      document.body.innerHTML = `<svg><g class="layer"><${tag} id="art"/></g></svg>`;
+
+      const layer = document.querySelector('.layer')!;
+
+      mockGetObjectLayer.mockReturnValue({ elem: layer });
+
+      const elem = document.querySelector<SVGElement>('#art')!;
+
+      mockGetSelectedElements.mockReturnValue([elem]);
+
+      const { container } = render(<ActionsPanel elem={elem} />);
+      const button = container.querySelector('#stampMakerPanel')!;
+
+      expect(button.closest('[role="group"]')).toHaveAccessibleName(
+        i18n.lang.beambox.right_panel.object_panel.section_title.conversions,
+      );
+      fireEvent.click(button);
+      expect(mockShowStampMakerPanel).toHaveBeenCalledTimes(1);
+      await act(async () => layer.setAttribute('data-module', '5'));
+      expect(container.querySelector('#stampMakerPanel')).toBeNull();
+    },
+  );
+
   test('image', async () => {
-    document.body.innerHTML = '<image id="svg_1" />';
+    mockGetObjectLayer.mockReturnValue({ elem: document.createElement('g') });
+    document.body.innerHTML = '<svg><image id="svg_1" /></svg>';
+    mockGetSelectedElements.mockReturnValue([]);
 
     const { container, getByText } = render(
       <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
@@ -349,6 +383,7 @@ describe('should render correctly', () => {
     expect(dispatchConvertToPath).toHaveBeenCalledTimes(1);
     expect(dispatchConvertToPath).toHaveBeenNthCalledWith(1, document.getElementById('svg_1'), {
       isToSelect: true,
+      splitText: true,
     });
 
     convertTextToPathFontFunc.mockResolvedValueOnce({ path: null });
@@ -370,6 +405,28 @@ describe('should render correctly', () => {
     expect(container).toMatchSnapshot();
   });
 
+  test.each([
+    ['path', '#edit_path'],
+    ['rect', '#array'],
+    ['text', '#weld'],
+    ['use', '#disassemble_use'],
+    ['g', '#offset'],
+  ])('keeps named command groups in reading order for %s', (tag, action) => {
+    const elem = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    const { getAllByRole } = render(<ActionsPanel elem={elem} />);
+    const titles = i18n.lang.beambox.right_panel.object_panel.section_title;
+    const groups = getAllByRole('group');
+
+    expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual([
+      titles.actions,
+      titles.conversions,
+      titles.optimizations,
+    ]);
+    expect(groups[0].querySelector(action)).toBeEnabled();
+    expect(groups[1].querySelector('#to_image')).toBeEnabled();
+    expect(groups[2].querySelector('#smart-nest')).toBeEnabled();
+  });
+
   test('text turned into a single-line font disables welding', async () => {
     document.body.innerHTML = '<text id="svg_1" />';
 
@@ -385,7 +442,7 @@ describe('should render correctly', () => {
       await tick();
     });
     expect(weldButton()).toBeDisabled();
-    expect(weldButton()).not.toHaveAttribute('aria-description');
+    expect(weldButton()).toHaveAttribute('aria-description', tActionPanel.disabled_by_single_line_font);
 
     await act(async () => {
       text.removeAttribute('data-single-line');
@@ -590,6 +647,7 @@ describe('should render correctly', () => {
       const tabButton = container.querySelector('button#tab') as Element;
 
       expect(tabButton).toBeDisabled();
+      expect(tabButton).toHaveAttribute('aria-description', tActionPanel.disabled_by_infilled);
       await hover(tabButton);
       expect(await findByText(tActionPanel.disabled_by_infilled)).toBeInTheDocument();
       expect(queryByText(tActionPanel.tab_desc)).not.toBeInTheDocument();
@@ -684,7 +742,7 @@ describe('should render correctly', () => {
       const button = container.querySelector('button#disassemble_use') as Element;
 
       expect(button).toBeDisabled();
-      expect(button).not.toHaveAttribute('aria-description');
+      expect(button).toHaveAttribute('aria-description', tActionPanel.disabled_by_variable_text);
       await hover(button);
       expect(await findByText(tActionPanel.disabled_by_variable_text)).toBeInTheDocument();
       expect(queryByText(tActionPanel.disassemble_use_desc)).not.toBeInTheDocument();
@@ -716,6 +774,7 @@ describe('should render correctly', () => {
       const button = container.querySelector('button#trace') as Element;
 
       expect(button).toBeDisabled();
+      expect(button).toHaveAttribute('aria-description', tActionPanel.disabled_by_gradient);
       await hover(button);
       expect(await findByText(tActionPanel.disabled_by_gradient)).toBeInTheDocument();
       expect(queryByText(tActionPanel.trace_desc)).not.toBeInTheDocument();
@@ -735,6 +794,44 @@ describe('should render correctly', () => {
     });
   });
 
+  test.each(['image', 'use'])('groups desktop bitmap commands by purpose for %s', (tag) => {
+    document.body.innerHTML = `
+      <svg>
+        <symbol id="source" data-bitmap="1"><image href="blob:photo" /></symbol>
+        <image href="blob:photo" />
+        <use data-bitmap="1" href="#source" />
+      </svg>`;
+
+    const element = document.querySelector<SVGElement>(`svg > ${tag}`)!;
+
+    mockGetSelectedElements.mockReturnValue([element]);
+
+    const { getByRole } = render(<ActionsPanel elem={element} />);
+    const titles = i18n.lang.beambox.right_panel.object_panel.section_title;
+    const group = (name: string) => within(getByRole('group', { name }));
+    const actions = group(titles.actions);
+    const conversions = group(titles.conversions);
+
+    expect(actions.getByRole('button', { name: tActionPanel.replace_with })).toBeEnabled();
+    expect(actions.getByRole('button', { name: tActionPanel.replace_fit })).toBeEnabled();
+    expect(actions.getByRole('button', { name: tActionPanel.save_processed_png })).toBeEnabled();
+    expect(conversions.getByRole('button', { name: tActionPanel.outline })).toBeEnabled();
+    expect(conversions.getByRole('button', { name: i18n.lang.trace_preview.alpha_options })).toHaveAttribute(
+      'aria-haspopup',
+      'menu',
+    );
+
+    const preview = conversions.getByRole('button', { name: i18n.lang.trace_preview.title });
+    const centerline = conversions.getByRole('button', { name: i18n.lang.trace_preview.centerline });
+
+    expect(preview).toBeEnabled();
+    expect(centerline).toBeEnabled();
+    expect(preview.parentElement?.nextElementSibling).toContainElement(centerline);
+    fireEvent.click(centerline);
+    expect(mockShowTracePreview).toHaveBeenCalledWith(element, 'centerline');
+    expect(group(titles.optimizations).getByRole('button', { name: tActionPanel.ai_bg_removal })).toBeEnabled();
+  });
+
   test('offers preview for gradient images while keeping one-click Trace disabled', () => {
     document.body.innerHTML = '<svg><image href="data:image/png;base64,XY" data-shading="true" /></svg>';
 
@@ -749,6 +846,8 @@ describe('should render correctly', () => {
     expect(container.querySelector('#potrace')).toBeEnabled();
     fireEvent.click(preview);
     expect(mockShowTracePreview).toHaveBeenCalledWith(image);
+    fireEvent.click(getByRole('button', { name: i18n.lang.trace_preview.centerline }));
+    expect(mockShowTracePreview).toHaveBeenLastCalledWith(image, 'centerline');
     expect(mockTraceImage).not.toHaveBeenCalled();
     expect(mockPotrace).not.toHaveBeenCalled();
   });
@@ -1196,6 +1295,7 @@ describe('should render correctly in mobile', () => {
     expect(dispatchConvertToPath).toHaveBeenCalledTimes(1);
     expect(dispatchConvertToPath).toHaveBeenNthCalledWith(1, document.getElementById('svg_1'), {
       isToSelect: true,
+      splitText: true,
     });
 
     fireEvent.click(getByText(tActionPanel.weld_text));

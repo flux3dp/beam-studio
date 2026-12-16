@@ -2,7 +2,6 @@ import React from 'react';
 
 import { CodeSandboxOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider, Tooltip } from 'antd';
-import classNames from 'classnames';
 
 import { useEngravableBox } from '@core/app/components/beambox/InnerEngraving/utils/engravable';
 import { fitObjectsTo, moveObjectsCenterTo } from '@core/app/components/beambox/InnerEngraving/utils/groupTransform';
@@ -77,7 +76,7 @@ const ActionsPanelStl = ({ ids }: Props): React.JSX.Element => {
           {
             // not a placement: the engravable area does not matter
             alwaysEnabled: true,
-            icon: <CodeSandboxOutlined />,
+            icon: <CodeSandboxOutlined aria-hidden />,
             id: 'stl-photo-to-3d',
             label: t.photo_to_3d,
             onClick: () => showPhotoTo3dModal(photo as unknown as SVGImageElement),
@@ -104,18 +103,21 @@ const ActionsPanelStl = ({ ids }: Props): React.JSX.Element => {
     );
   }
 
+  const title = lang.beambox.right_panel.object_panel.section_title.actions;
+
   return (
     <div className={styles.panel}>
       <ConfigProvider theme={textButtonTheme}>
         <div className={styles.section}>
           <div aria-level={2} className={styles['section-title']} role="heading">
-            {lang.beambox.right_panel.object_panel.section_title.actions}
+            {title}
           </div>
-          <div className={styles['btns-container']}>
+          <div aria-label={title} className={styles['btns-container']} role="group">
             {actions.map(({ alwaysEnabled, icon, id: actionId, label, onClick }) => (
               <Tooltip key={actionId} title={disabled && !alwaysEnabled ? t.no_engravable_area : undefined}>
-                <div className={classNames(styles['btn-container'])}>
+                <div className={styles['btn-container']}>
                   <Button
+                    aria-description={disabled && !alwaysEnabled ? t.no_engravable_area : undefined}
                     block
                     className={styles.btn}
                     disabled={disabled && !alwaysEnabled}

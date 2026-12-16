@@ -2,7 +2,7 @@
 @use '../mixins' as mixins;
 
 .container {
-  box-shadow: inset 0 -1px variables.$panelBorderColor;
+  box-shadow: inset 0 -1px var(--object-divider, #{variables.$panelBorderColor});
   font-size: 12px;
 }
 
@@ -79,7 +79,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 26px);
-  border: 1px solid variables.$panelBorderColor;
+  border: 1px solid var(--object-divider, #{variables.$panelBorderColor});
   border-radius: 6px;
 
   input {

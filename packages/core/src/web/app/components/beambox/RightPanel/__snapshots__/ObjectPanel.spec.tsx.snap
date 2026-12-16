@@ -897,7 +897,7 @@ exports[`should render correctly no elements 1`] = `
 <div>
   <div
     aria-label="Objects"
-    class="container"
+    class="container desktop"
     id="object-panel"
     role="complementary"
   >
@@ -914,7 +914,7 @@ exports[`should render correctly one element is g element 1`] = `
 <div>
   <div
     aria-label="Objects"
-    class="container"
+    class="container desktop"
     id="object-panel"
     role="complementary"
   >
@@ -1197,7 +1197,7 @@ exports[`should render correctly one element not g element 1`] = `
 <div>
   <div
     aria-label="Objects"
-    class="container"
+    class="container desktop"
     id="object-panel"
     role="complementary"
   >
@@ -1480,7 +1480,7 @@ exports[`should render correctly two elements contains other types of elements 1
 <div>
   <div
     aria-label="Objects"
-    class="container"
+    class="container desktop"
     id="object-panel"
     role="complementary"
   >
@@ -1827,7 +1827,7 @@ exports[`should render correctly two elements contains rect, polygon or ellipse 
 <div>
   <div
     aria-label="Objects"
-    class="container"
+    class="container desktop"
     id="object-panel"
     role="complementary"
   >

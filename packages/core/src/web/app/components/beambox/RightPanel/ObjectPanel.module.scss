@@ -1,5 +1,6 @@
 @use './_mixins.scss' as rightPanelMixins;
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/tokens';
 @use '@core/styles/variables' as variables;
 
 .container {
@@ -32,7 +33,7 @@
     text-wrap: balance;
     font-size: 12px;
     line-height: 16px;
-    color: variables.$tertiary-gray;
+    color: var(--object-muted, #{variables.$tertiary-gray});
   }
 
   .tools {
@@ -45,8 +46,8 @@
     @include rightPanelMixins.compact-icon;
     display: flex;
     height: 40px;
-    background: white;
-    box-shadow: inset 0 -1px variables.$panelBorderColor;
+    background: var(--object-row, white);
+    box-shadow: inset 0 -1px var(--object-divider, #{variables.$panelBorderColor});
 
     .half {
       width: 50%;
@@ -63,7 +64,34 @@
     }
 
     .left.sep {
-      box-shadow: inset -1px 0 variables.$panelBorderColor;
+      box-shadow: inset -1px 0 var(--object-divider, #{variables.$panelBorderColor});
+    }
+  }
+}
+
+:global(html[data-appearance='dark']) .container.desktop {
+  --object-row: #{tokens.role(surface-raised)};
+  --object-divider: #{tokens.role(divider)};
+  --object-ink: #{tokens.role(text)};
+  --object-muted: #{tokens.role(text-secondary)};
+  --focus-edge-color: #{tokens.role(focus)};
+  background: tokens.role(surface-panel);
+  color: var(--object-ink);
+
+  :global(.ant-select-arrow),
+  textarea::placeholder {
+    color: var(--object-muted);
+  }
+
+  :global(.ant-btn-text) {
+    color: var(--object-ink);
+
+    &:enabled:hover {
+      background: tokens.role(surface-hover);
+    }
+
+    &:disabled {
+      color: tokens.role(control-border);
     }
   }
 }

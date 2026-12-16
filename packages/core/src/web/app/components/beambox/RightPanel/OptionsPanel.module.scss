@@ -10,16 +10,13 @@
     @include mixins.compact-icon;
   }
   padding: 8px;
-  &:has(> .corners) {
-    padding: 12px;
-  }
 
   .corners {
     gap: 8px;
     &:not(:last-child) {
       padding-bottom: 12px;
       margin-bottom: 12px;
-      border-bottom: 1px solid variables.$panelBorderColor;
+      border-bottom: 1px solid var(--object-divider, #{variables.$panelBorderColor});
     }
 
     > * > :last-child {
@@ -33,12 +30,13 @@
     }
   }
 
-  border: 1px solid variables.$panelBorderColor;
+  border: 1px solid var(--object-divider, #{variables.$panelBorderColor});
   border-width: 0 0 1px 0;
   transition: height 0.1s ease-in 0s;
 
   .title {
     @include mixins.title();
+    color: var(--object-muted, #{variables.$tertiary-gray});
     margin-bottom: 8px;
     &:only-child {
       margin-bottom: 4px;

@@ -25,6 +25,24 @@
 .options {
   .option-block {
     @include mixins.option-block();
+
+    .label {
+      color: var(--object-ink, #{variables.$primary-gray});
+      height: auto;
+      min-height: 20px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+
+      // Ant's baseline adjustment otherwise adds half a pixel to the PWM row.
+      .icon {
+        vertical-align: top;
+      }
+    }
+
+    :global(.ant-switch) {
+      flex: none;
+      margin-inline-start: 8px;
+    }
   }
 }
 

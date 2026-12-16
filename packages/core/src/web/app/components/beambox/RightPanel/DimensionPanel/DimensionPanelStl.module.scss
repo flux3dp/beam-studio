@@ -5,7 +5,7 @@
 .panel {
   @include mixins.compact-icon;
   padding: 8px;
-  border-bottom: 1px solid variables.$panelBorderColor;
+  border-bottom: 1px solid var(--object-divider, #{variables.$panelBorderColor});
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -28,7 +28,7 @@
     font-size: 12px;
     font-weight: 600;
     line-height: 16px;
-    color: variables.$tertiary-gray;
+    color: var(--object-muted, #{variables.$tertiary-gray});
     text-transform: uppercase;
     min-width: 0;
     overflow-wrap: anywhere;
