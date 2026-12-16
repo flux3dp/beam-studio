@@ -1,0 +1,450 @@
+diff --git a/src/svg_preprocessor/VERSION b/src/svg_preprocessor/VERSION
+index 860487c..37c2961 100644
+--- a/src/svg_preprocessor/VERSION
++++ b/src/svg_preprocessor/VERSION
+@@ -1 +1 @@
+-2.7.1
++2.7.2
+diff --git a/src/svg_preprocessor/divider.cpp b/src/svg_preprocessor/divider.cpp
+index b0b3c49..fe0fac1 100644
+--- a/src/svg_preprocessor/divider.cpp
++++ b/src/svg_preprocessor/divider.cpp
+@@ -7,6 +7,13 @@
+ #include <algorithm>
+ #include <cmath>
+
++#ifdef __EMSCRIPTEN__
++#include <emscripten.h>
++EM_JS(void, reportSortProgress, (double fraction), {
++  if (Module['onSortProgress']) Module['onSortProgress'](fraction);
++});
++#endif
++
+ namespace svg {
+ namespace {
+ const QSet<QString> inherited = {
+@@ -605,6 +612,9 @@ QJsonObject Divider::planLayer(const QSizeF& size) {
+   if (!size.isValid() || size.isEmpty()) reject("viewport", "layer bounds");
+   PathUtils planner;
+   planner.setNestingLimit(96);
++#ifdef __EMSCRIPTEN__
++  planner.setSortProgress(reportSortProgress);
++#endif
+   planner.setClipRect(0, size.width() * options.dpmm / 10.,
+                       size.height() * options.dpmm / 10., 0);
+   planner.setLoopCompensation(options.loopMm * options.dpmm);
+diff --git a/src/toolpath_exporter/ga-path-solver.cpp b/src/toolpath_exporter/ga-path-solver.cpp
+index b3e7ad6..cd3f935 100644
+--- a/src/toolpath_exporter/ga-path-solver.cpp
++++ b/src/toolpath_exporter/ga-path-solver.cpp
+@@ -14,23 +14,22 @@ static inline double euclidean(const QPointF& a, const QPointF& b) {
+
+ namespace {
+
+-struct EvalResult {
+-  double deadhead;
+-  std::vector<bool> dirs;  // true = reversed
+-};
++using Perm = std::vector<int>;
+
+ // DP evaluation: find optimal direction for each polygon given a permutation order.
+ // dir 0 = forward (first→last), dir 1 = reversed (last→first).
+ // entry[d] = endpoint we enter from, exit[d] = endpoint we exit at.
+-EvalResult evaluate(const std::vector<int>& perm,
+-                    const std::vector<std::pair<QPointF, QPointF>>& ep,
+-                    const QPointF& depot) {
++double evaluate(const Perm& perm,
++                const std::vector<std::pair<QPointF, QPointF>>& ep,
++                const QPointF& depot, std::vector<bool>* dirs = nullptr) {
+   const int k = static_cast<int>(perm.size());
+-  if (k == 0) return {0.0, {}};
++  if (k == 0) return 0.0;
+
+   constexpr double INF = 1e15;
+   double dp[2];
+-  std::vector<std::array<int, 2>> from(k, {-1, -1});
++  // Only the winner needs a backtrace. Score all other candidates in constant space.
++  std::vector<std::array<int, 2>> from;
++  if (dirs) from.resize(k);
+
+   // First polygon: cost to reach each direction from depot
+   const auto& e0 = ep[perm[0]];
+@@ -52,7 +51,7 @@ EvalResult evaluate(const std::vector<int>& perm,
+         double c = dp[pd] + euclidean(exitPt[pd], entryPt[d]);
+         if (c < nd[d]) {
+           nd[d] = c;
+-          from[i][d] = pd;
++          if (dirs) from[i][d] = pd;
+         }
+       }
+     }
+@@ -64,82 +63,75 @@ EvalResult evaluate(const std::vector<int>& perm,
+   int fd = (dp[0] <= dp[1]) ? 0 : 1;
+   double deadhead = dp[fd];
+
+-  // Backtrace to recover direction per polygon
+-  std::vector<bool> dirs(k);
+-  dirs[k - 1] = (fd == 1);
+-  for (int i = k - 1; i > 0; i--) {
+-    int prevDir = from[i][dirs[i] ? 1 : 0];
+-    dirs[i - 1] = (prevDir == 1);
++  if (dirs) {
++    dirs->resize(k);
++    (*dirs)[k - 1] = (fd == 1);
++    for (int i = k - 1; i > 0; i--) {
++      (*dirs)[i - 1] = from[i][(*dirs)[i] ? 1 : 0] == 1;
++    }
+   }
+-
+-  return {deadhead, dirs};
++  return deadhead;
+ }
+
+-using Perm = std::vector<int>;
+-
+-Perm randPerm(int n, std::mt19937& rng) {
+-  Perm a(n);
++void randPerm(Perm& a, std::mt19937& rng) {
++  const int n = static_cast<int>(a.size());
+   std::iota(a.begin(), a.end(), 0);
+   for (int i = n - 1; i > 0; i--) {
+     std::uniform_int_distribution<int> dist(0, i);
+     int j = dist(rng);
+     std::swap(a[i], a[j]);
+   }
+-  return a;
+ }
+
+-// Order Crossover (OX)
+-Perm orderCrossover(const Perm& p1, const Perm& p2, std::mt19937& rng) {
++// Both parents are permutations. Scanning the second once, starting after
++// the copied interval, supplies every remaining element exactly once.
++// Return true when the child is known to be p2, so its cost can be reused.
++bool orderCrossover(const Perm& p1, const Perm& p2, std::mt19937& rng,
++                    Perm& child, std::vector<unsigned char>& used) {
+   const int n = static_cast<int>(p1.size());
+   std::uniform_int_distribution<int> dist(0, n - 1);
+   int a = dist(rng), b = dist(rng);
+   if (a > b) std::swap(a, b);
+
+-  Perm child(n, -1);
+-  std::vector<bool> used(n, false);
++  if (std::equal(p1.begin() + a, p1.begin() + b + 1, p2.begin() + a)) {
++    child = p2;
++    return true;
++  }
++
++  std::fill(used.begin(), used.end(), 0);
+   for (int i = a; i <= b; i++) {
+     child[i] = p1[i];
+-    used[p1[i]] = true;
++    used[p1[i]] = 1;
+   }
+
+   int ci = (b + 1) % n;
+-  int pi = (b + 1) % n;
+-  while (true) {
+-    bool allUsed = true;
+-    for (int i = 0; i < n; i++) {
+-      if (!used[i]) { allUsed = false; break; }
+-    }
+-    if (allUsed) break;
+-
+-    if (!used[p2[pi]]) {
+-      child[ci] = p2[pi];
+-      used[p2[pi]] = true;
+-      ci = (ci + 1) % n;
++  int pi = ci;
++  while (ci != a) {
++    const int value = p2[pi];
++    if (!used[value]) {
++      child[ci] = value;
++      if (++ci == n) ci = 0;
+     }
+-    pi = (pi + 1) % n;
++    if (++pi == n) pi = 0;
+   }
+-  return child;
++  return false;
+ }
+
+-Perm inversionMutation(const Perm& p, std::mt19937& rng) {
+-  Perm a = p;
++void inversionMutation(Perm& a, std::mt19937& rng) {
+   const int n = static_cast<int>(a.size());
+   std::uniform_int_distribution<int> dist(0, n - 1);
+   int i = dist(rng), j = dist(rng);
+   if (i > j) std::swap(i, j);
+   std::reverse(a.begin() + i, a.begin() + j + 1);
+-  return a;
+ }
+
+-Perm insertionMutation(const Perm& p, std::mt19937& rng) {
+-  Perm a = p;
++void insertionMutation(Perm& a, std::mt19937& rng) {
+   const int n = static_cast<int>(a.size());
+   std::uniform_int_distribution<int> dist(0, n - 1);
+   int i = dist(rng), j = dist(rng);
+   int val = a[i];
+   a.erase(a.begin() + i);
+   a.insert(a.begin() + j, val);
+-  return a;
+ }
+
+ int tournamentSelect(const std::vector<double>& costs, std::mt19937& rng, int k = 3) {
+@@ -213,7 +205,8 @@ GAPathResult solvePolygonOrderGA(
+   std::mt19937 rng(params.seed >= 0 ? static_cast<unsigned>(params.seed)
+                                      : std::random_device{}());
+
+-  const int POP = params.population_size;
++  // Each generation always includes the elite and its two mutations.
++  const int POP = std::max(3, params.population_size);
+   const double CX = params.crossover_rate;
+   const double MUT = params.mutation_rate;
+   const int MAXG = std::min(std::max(params.max_generations, n * 100), int(1e6));
+@@ -221,19 +214,32 @@ GAPathResult solvePolygonOrderGA(
+
+   // Build greedy solution to seed one individual
+   GAPathResult greedyResult = solvePolygonOrderGreedy(endpoints, depot);
+-  // Convert greedy order to a permutation
+-  Perm greedySeed = Perm(greedyResult.order.begin(), greedyResult.order.end());
+-
+-  // Initialize population
+-  std::vector<Perm> pop(POP);
+-  pop[0] = greedySeed;
+-  for (int i = 1; i < POP; i++) {
+-    pop[i] = randPerm(n, rng);
+-  }
++  // With exactly coincident endpoints, both directions have equal cost.
++  // Keep the same order of additions and use the full DP for open paths.
++  const bool closed = std::all_of(endpoints.begin(), endpoints.end(), [](const auto& e) {
++    return e.first.x() == e.second.x() && e.first.y() == e.second.y();
++  });
++  const auto score = [&](const Perm& order) {
++    if (!closed) return evaluate(order, endpoints, depot);
++    QPointF last = depot;
++    double total = 0;
++    for (int idx : order) {
++      const auto& point = endpoints[idx].first;
++      total += euclidean(last, point);
++      last = point;
++    }
++    return total;
++  };
++
++  // Keep both generations allocated. Negative costs mark new permutations.
++  std::vector<Perm> pop(POP, Perm(n)), next(POP, Perm(n));
++  std::vector<double> costs(POP, -1), nextCosts(POP);
++  std::vector<unsigned char> used(n);
++  pop[0] = std::move(greedyResult.order);
++  for (int i = 1; i < POP; i++) randPerm(pop[i], rng);
+
+   Perm bestPerm;
+   double bestCost = 1e15;
+-  std::vector<bool> bestDirs;
+   int stale = 0;
+   int staleSinceTribulation = 0;
+   double checkpointCost = 1e15;
+@@ -241,14 +247,10 @@ GAPathResult solvePolygonOrderGA(
+
+   std::uniform_real_distribution<double> realDist(0.0, 1.0);
+
++  int reported = 0;
+   for (int gen = 0; gen < MAXG; gen++) {
+-    // Evaluate all individuals
+-    std::vector<double> costs(POP);
+-    std::vector<std::vector<bool>> allDirs(POP);
+     for (int i = 0; i < POP; i++) {
+-      auto res = evaluate(pop[i], endpoints, depot);
+-      costs[i] = res.deadhead;
+-      allDirs[i] = std::move(res.dirs);
++      if (costs[i] < 0) costs[i] = score(pop[i]);
+     }
+
+     // Track best
+@@ -257,7 +259,6 @@ GAPathResult solvePolygonOrderGA(
+       if (costs[i] < bestCost) {
+         bestCost = costs[i];
+         bestPerm = pop[i];
+-        bestDirs = allDirs[i];
+         improved = true;
+         stale = 0;
+         staleSinceTribulation = 0;
+@@ -268,6 +269,16 @@ GAPathResult solvePolygonOrderGA(
+       staleSinceTribulation++;
+     }
+
++    // Progress counts evaluated generations. Early stopping can finish a
++    // group before the maximum. Keep callbacks off the per-candidate path.
++    if (params.on_progress) {
++      const int percent = (gen + 1) * 100 / MAXG;
++      if (percent > reported) {
++        reported = percent;
++        params.on_progress(static_cast<double>(gen + 1) / MAXG);
++      }
++    }
++
+     // Early termination: stale generations
+     if (stale > MAXG / 10) {
+       qDebug() << "[GA] Early termination (stale) at gen=" << gen << ", stale=" << stale;
+@@ -296,32 +307,39 @@ GAPathResult solvePolygonOrderGA(
+       if (costs[i] < costs[bi]) bi = i;
+     }
+
+-    // Build next generation
+-    std::vector<Perm> np;
+-    np.reserve(POP);
+-    np.push_back(pop[bi]);                         // elite
+-    np.push_back(inversionMutation(pop[bi], rng)); // mutant of elite
+-    np.push_back(insertionMutation(pop[bi], rng)); // mutant of elite
+-
+-    while (static_cast<int>(np.size()) < POP) {
+-      int p1i = tournamentSelect(costs, rng);
+-      int p2i = tournamentSelect(costs, rng);
+-      Perm ch = (realDist(rng) < CX) ? orderCrossover(pop[p1i], pop[p2i], rng) : pop[p1i];
++    next[0] = next[1] = next[2] = pop[bi];
++    inversionMutation(next[1], rng);
++    insertionMutation(next[2], rng);
++    std::fill(nextCosts.begin(), nextCosts.end(), -1);
++    nextCosts[0] = costs[bi];
++
++    for (int i = 3; i < POP; ++i) {
++      const int p1 = tournamentSelect(costs, rng);
++      const int p2 = tournamentSelect(costs, rng);
++      if (realDist(rng) < CX) {
++        if (orderCrossover(pop[p1], pop[p2], rng, next[i], used)) nextCosts[i] = costs[p2];
++      } else {
++        next[i] = pop[p1];
++        nextCosts[i] = costs[p1];
++      }
+       if (realDist(rng) < MUT) {
+-        ch = (realDist(rng) > 0.5) ? inversionMutation(ch, rng) : insertionMutation(ch, rng);
++        if (realDist(rng) > 0.5) inversionMutation(next[i], rng);
++        else insertionMutation(next[i], rng);
++        nextCosts[i] = -1;
+       }
+-      np.push_back(std::move(ch));
+     }
+
+     // Tribulation: refresh bottom half when stale since last tribulation
+     if (staleSinceTribulation > static_cast<int>(POP * 1.5)) {
+       for (int i = POP / 2; i < POP; i++) {
+-        np[i] = randPerm(n, rng);
++        randPerm(next[i], rng);
++        nextCosts[i] = -1;
+       }
+       staleSinceTribulation = 0;
+     }
+
+-    pop = std::move(np);
++    pop.swap(next);
++    costs.swap(nextCosts);
+   }
+
+   qDebug() << "[GA] Done. n=" << n << ", best deadhead=" << bestCost
+@@ -329,16 +347,8 @@ GAPathResult solvePolygonOrderGA(
+            << ", improvement=" << (1.0 - bestCost / greedyResult.total_deadhead) * 100.0 << "%"
+            << ", total time=" << timer.elapsed() << "ms";
+
+-  // Build result from best permutation
+   GAPathResult result;
+-  result.order.resize(n);
+-  result.reversed.resize(n, false);
+-  result.total_deadhead = bestCost;
+-
+-  for (int i = 0; i < n; i++) {
+-    result.order[i] = bestPerm[i];
+-    result.reversed[i] = bestDirs[i];
+-  }
+-
++  result.total_deadhead = evaluate(bestPerm, endpoints, depot, &result.reversed);
++  result.order = std::move(bestPerm);
+   return result;
+ }
+diff --git a/src/toolpath_exporter/ga-path-solver.h b/src/toolpath_exporter/ga-path-solver.h
+index b72cd5e..1a4394a 100644
+--- a/src/toolpath_exporter/ga-path-solver.h
++++ b/src/toolpath_exporter/ga-path-solver.h
+@@ -1,6 +1,7 @@
+ #pragma once
+
+ #include <QPointF>
++#include <functional>
+ #include <vector>
+
+ struct GAPathParams {
+@@ -10,6 +11,7 @@ struct GAPathParams {
+   int max_generations = 2000;
+   QPointF depot{0.0, 0.0};
+   int seed = 8964;  // -1 = non-deterministic, >= 0 = fixed seed for reproducibility
++  std::function<void(double)> on_progress;
+ };
+
+ struct GAPathResult {
+diff --git a/src/toolpath_exporter/path-utils.cpp b/src/toolpath_exporter/path-utils.cpp
+index aac799d..30ab123 100644
+--- a/src/toolpath_exporter/path-utils.cpp
++++ b/src/toolpath_exporter/path-utils.cpp
+@@ -179,6 +179,9 @@ void PathUtils::preprocessPath(QVector<NestedPolygonF>& polys) {
+ void PathUtils::sortByDistance(QVector<NestedPolygonF>& polys, bool use_ga) {
+   if (polys.empty()) return;
+
++  // Count each group by its original size. Clipping can split or remove
++  // polygons and must not change the denominator while planning the layer.
++  const int weight = polys.size();
+   preprocessPath(polys);
+
+   const int n = polys.size();
+@@ -190,10 +193,19 @@ void PathUtils::sortByDistance(QVector<NestedPolygonF>& polys, bool use_ga) {
+     endpoints.emplace_back(np.polygon.first(), np.polygon.last());
+   }
+
+-  // Solve ordering
++  GAPathParams params;
++  if (use_ga && report_sort_) {
++    params.on_progress = [this, weight](double fraction) {
++      report_sort_((sorted_polygons_ + weight * fraction) / total_polygons_);
++    };
++  }
+   GAPathResult result = use_ga
+-      ? solvePolygonOrderGA(endpoints)
++      ? solvePolygonOrderGA(endpoints, params)
+       : solvePolygonOrderGreedy(endpoints);
++  sorted_polygons_ += weight;
++  if (params.on_progress && sorted_polygons_ < total_polygons_) {
++    report_sort_(static_cast<double>(sorted_polygons_) / total_polygons_);
++  }
+
+   // Reorder and reverse polys based on result
+   QVector<NestedPolygonF> sorted_polys;
+@@ -234,6 +246,8 @@ void PathUtils::findChildren(QVector<QPolygonF>& polys, NestedPolygonF& parent,
+  * Optimize travel distance in same containment level
+  */
+ void PathUtils::sortAndPreprocessPolygons(QVector<QPolygonF>& polys, bool use_ga) {
++  total_polygons_ = polys.size();
++  sorted_polygons_ = 0;
+   NestedPolygonF root;
+   // Sort by bounding rect for some containment relationship hints
+   sortByBoundingRect(polys);
+diff --git a/src/toolpath_exporter/path-utils.h b/src/toolpath_exporter/path-utils.h
+index 1f40fb3..76d001c 100644
+--- a/src/toolpath_exporter/path-utils.h
++++ b/src/toolpath_exporter/path-utils.h
+@@ -68,6 +68,7 @@ class PathUtils {
+
+   // Only the untrusted, memory-bounded web worker supplies a depth limit.
+   struct DepthExceeded {};
++  void setSortProgress(void (*report)(double)) { report_sort_ = report; }
+   void setNestingLimit(int limit) { nesting_limit_ = limit; }
+   int clipWorkarea(QPointF* start, QPointF* end);
+   void sortAndPreprocessPolygons(QVector<QPolygonF>& polys, bool use_ga = true);
+@@ -79,6 +80,9 @@ class PathUtils {
+   void loopCompensate(QPolygonF& poly);
+   double getLength(QPointF& start, QPointF& end);
+
++  void (*report_sort_)(double) = nullptr;
++  int total_polygons_ = 0;
++  int sorted_polygons_ = 0;
+   int nesting_limit_ = 0;
+   bool should_compensate_ = false;
+   double loop_compensation_ = 0;
