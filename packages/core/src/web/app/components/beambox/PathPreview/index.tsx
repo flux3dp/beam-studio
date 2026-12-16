@@ -1,16 +1,23 @@
-import React, { Activity, Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Activity, Suspense, use, useEffect, useMemo, useState } from 'react';
 
 import classNames from 'classnames';
 import { ErrorBoundary } from 'react-error-boundary';
 import { sprintf } from 'sprintf-js';
+import { useShallow } from 'zustand/react/shallow';
 
+import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { leavePaths } from '@core/app/stores/canvas/previewNavigation';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
+import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
+import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import { isRotary } from '@core/app/svgedit/rotary/document';
 import { useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getOS } from '@core/helpers/getOS';
 import isWeb from '@core/helpers/is-web';
 import useI18n from '@core/helpers/useI18n';
@@ -22,7 +29,7 @@ import useParts from './AssemblyLab/useParts';
 import CanvasNavigator from './CanvasNavigator';
 import ObjectPreview from './LazyObjectPreview';
 import type { Appearance } from './ObjectPreview/materials';
-import PathPreview from './PathPreview';
+import PathPreview, { type PathPreviewCache } from './PathPreview';
 import styles from './Preview.module.scss';
 import { hasPreviewPower } from './previewLayer';
 import { usePreviewMachine } from './previewMachine';
@@ -31,14 +38,15 @@ import { usePreviewLabels } from './usePreviewLabels';
 
 interface PlaybackProps {
   available: boolean;
+  cache: PathPreviewCache;
   local: boolean;
   onExit: () => void;
 }
 
-// Keep a single route for the lifetime of a canvas. Discovery can enable job
-// preparation without interrupting playback or requesting a second calculation.
-function Playback({ available, local, onExit }: PlaybackProps) {
-  const [task, setTask] = useState(!local && available);
+// Prefer an output-ready job on entry. Discovery while a simulation is playing
+// offers an explicit upgrade without interrupting playback.
+function Playback({ available, cache, local, onExit }: PlaybackProps) {
+  const [task, setTask] = useState(available);
   const cancelled = !task && !local;
 
   useEffect(() => {
@@ -47,10 +55,11 @@ function Playback({ available, local, onExit }: PlaybackProps) {
 
   if (cancelled) return null;
 
-  if (task) return <PathPreview key="task" />;
+  if (task) return <PathPreview cache={cache} key="task" />;
 
   return (
     <PathPreview
+      cache={cache}
       key="local"
       localOnly
       onLocalError={onExit}
@@ -59,12 +68,60 @@ function Playback({ available, local, onExit }: PlaybackProps) {
   );
 }
 
+const canvasEvents = eventEmitterFactory.createEventEmitter('canvas');
+
+function usePathSession(activeCanvasId: string, inner: boolean) {
+  const { selectedDevice } = use(CanvasContext);
+  const documentState = useDocumentStore(useShallow((state) => state));
+  const preferences = useGlobalPreferenceStore();
+  const curve = useCurveEngravingStore();
+  const watt = useCanvasStore((state) => state.watt);
+  const version = useHistoryStore((state) => state.version);
+  const [machineRevision, setMachineRevision] = useState(0);
+
+  useEffect(() => {
+    // The picker can provisionally select another device while connecting.
+    // Only a confirmed change should restart the visible player.
+    const refresh = () => leavePaths(() => setMachineRevision((value) => value + 1));
+
+    canvasEvents.on('preview-machine-changed', refresh);
+
+    return () => {
+      canvasEvents.off('preview-machine-changed', refresh);
+    };
+  }, []);
+
+  // One slot, scoped to the active canvas and its immutable planner inputs.
+  // An old player can only save to the slot it started with.
+  const cache = useMemo<PathPreviewCache>(
+    () => ({}),
+    // eslint-disable-next-line hooks/exhaustive-deps -- changing any planner input replaces the cache
+    [
+      activeCanvasId,
+      curve,
+      documentState,
+      inner,
+      machineRevision,
+      preferences,
+      selectedDevice?.serial,
+      selectedDevice?.source,
+      selectedDevice?.uuid,
+      selectedDevice?.version,
+      version,
+      watt,
+    ],
+  );
+
+  return { cache, machineRevision };
+}
+
 function Preview() {
   const labels = usePreviewLabels();
   const { topbar } = useI18n();
   const inner = useInnerEngravingActive();
   const [requested, setMode] = useState<'3d' | 'assembly' | 'paths'>('3d');
   const { activeCanvasId, canvases } = useCanvasesStore();
+  const { cache, machineRevision } = usePathSession(activeCanvasId, inner);
   const rotary = useDocumentStore(isRotary);
   const parts = useParts(canvases, inner || rotary);
   const local = useLocalPreview();
@@ -99,7 +156,7 @@ function Preview() {
   // A changed document may no longer have assemblable parts.
   if (mode !== requested) setMode(mode);
 
-  if (inner) return <PathPreview />;
+  if (inner) return <PathPreview key={machineRevision} />;
 
   return (
     <div
@@ -112,7 +169,12 @@ function Preview() {
       <div className={styles.navigation} id="preview-navigation">
         {multiple && !lab && <CanvasNavigator />}
         <div aria-label={labels.preview} className={styles.modes} role="group">
-          <button aria-pressed={mode === '3d'} id="preview-3d" onClick={() => setMode('3d')} type="button">
+          <button
+            aria-pressed={mode === '3d'}
+            id="preview-3d"
+            onClick={() => leavePaths(() => setMode('3d'))}
+            type="button"
+          >
             <svg
               aria-hidden="true"
               fill="none"
@@ -159,7 +221,12 @@ function Preview() {
             )}
           </DisabledReasonTooltip>
           {parts.length > 0 && (
-            <button aria-pressed={lab} id="preview-assembly" onClick={() => setMode('assembly')} type="button">
+            <button
+              aria-pressed={lab}
+              id="preview-assembly"
+              onClick={() => leavePaths(() => setMode('assembly'))}
+              type="button"
+            >
               <svg
                 aria-hidden="true"
                 fill="none"
@@ -205,7 +272,15 @@ function Preview() {
         </div>
       ) : (
         <React.Fragment key={activeCanvasId}>
-          {paths && <Playback available={available} local={local} onExit={() => setMode('3d')} />}
+          {paths && (
+            <Playback
+              available={available}
+              cache={cache}
+              key={machineRevision}
+              local={local}
+              onExit={() => setMode('3d')}
+            />
+          )}
           {/* Preserve finished geometry and inspector settings for this preview session only.
           Hiding the model disconnects effects, including its worker and WebGL renderer. */}
           <Activity mode={mode === '3d' ? 'visible' : 'hidden'}>

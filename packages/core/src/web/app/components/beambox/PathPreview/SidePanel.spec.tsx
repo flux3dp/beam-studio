@@ -63,7 +63,7 @@ describe('side panel test', () => {
     rerender(<SidePanel {...props} onPrepareTask={onPrepareTask} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prepare job file…' }));
     expect(onPrepareTask).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: 'Send to Machine…' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start entire job' })).toBeNull();
     expect(handleStartHere).not.toHaveBeenCalled();
   });
 
@@ -87,7 +87,7 @@ describe('side panel test', () => {
 
     expect(container).toMatchSnapshot();
 
-    const buttons = container.querySelectorAll('.ant-btn-default');
+    const buttons = container.querySelectorAll('button.ant-btn');
 
     fireEvent.click(buttons[0]);
     expect(handleStartHere).toHaveBeenCalledTimes(1);
@@ -116,7 +116,7 @@ describe('side panel test', () => {
 
     expect(container).toMatchSnapshot();
 
-    const buttons = container.querySelectorAll('.ant-btn-default');
+    const buttons = container.querySelectorAll('button.ant-btn');
 
     fireEvent.click(buttons[0]);
     expect(handleStartHere).toHaveBeenCalledTimes(0);
@@ -339,7 +339,7 @@ describe('side panel test', () => {
           {...props}
         />,
       );
-      const button = screen.getByRole('button', { name: /Send to Machine…/ });
+      const button = screen.getByRole('button', { name: /Start (?:entire job|from)/ });
 
       return { ...utils, button, handleStartHere };
     };
@@ -364,6 +364,32 @@ describe('side panel test', () => {
 
       fireEvent.click(button);
       expect(handleStartHere).toHaveBeenCalledTimes(enabled ? 1 : 0);
+    });
+
+    it.each([
+      [100, 'Start entire job'],
+      [0, 'Start from 0%'],
+    ] as const)('labels the endpoint at %i%%', (sendPercent, label) => {
+      const { button } = renderSend({ sendPercent, sendState: 'whole' });
+
+      expect(button).toHaveTextContent(label);
+      expect(button).toBeEnabled();
+    });
+
+    it('keeps both main actions whole and offers the remaining interval only inside the timeline', async () => {
+      const onOutput = jest.fn();
+      const { button } = renderSend({ onOutput, sendPercent: 47, sendState: 'from' });
+
+      expect(button).toHaveTextContent('Start from 47%');
+      fireEvent.click(screen.getByRole('button', { name: 'Upload to machine' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Export FLUX task (.fc)' }));
+      expect(onOutput.mock.calls).toEqual([
+        ['upload', 'whole'],
+        ['export', 'whole'],
+      ]);
+      fireEvent.click(screen.getByRole('button', { name: /Export FLUX task .*From 1:27/ }));
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'From 1:27' }));
+      expect(onOutput).toHaveBeenLastCalledWith('export', 'from');
     });
 
     it('shows loading and keeps the text of what is being sent while sending', () => {
@@ -421,7 +447,7 @@ describe('side panel test', () => {
         />,
       );
 
-      expect(screen.queryByRole('button', { name: 'Send to Machine…' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Start entire job' })).toBeNull();
       expect(container.querySelector('#path-preview-send-hint')).toBeNull();
     });
   });

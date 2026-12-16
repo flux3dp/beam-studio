@@ -122,3 +122,17 @@ describe('handleExportClick check order', () => {
     expect(mockCheckDeviceStatus).not.toHaveBeenCalled();
   });
 });
+
+test('leaving the path preview while selecting a machine stops job preparation', async () => {
+  const controller = new AbortController();
+
+  jest.clearAllMocks();
+  mockGetDevice.mockImplementationOnce(() => {
+    controller.abort();
+
+    return { device };
+  });
+  await handleExportClick(lang)(false, controller.signal);
+  expect(mockCheckBlockedSerial).not.toHaveBeenCalled();
+  expect(mockExportTask).not.toHaveBeenCalled();
+});

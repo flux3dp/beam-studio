@@ -1,15 +1,14 @@
 import React from 'react';
 
-import { Spin } from 'antd';
 import { mat4, vec3 } from 'gl-matrix';
 import { funnel } from 'remeda';
 import { shallow } from 'zustand/shallow';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
-import type { PathEngine } from '@core/app/actions/beambox/export/parserOperation';
-import { showFirmwareTooOldAlert } from '@core/app/actions/beambox/export/showFirmwareTooOldAlert';
-import { showUnavailableWorkareaAlert } from '@core/app/actions/beambox/export/showUnavailableWorkareaAlert';
+import { usePreparingJob } from '@core/app/actions/beambox/export/GoButton/preparingJob';
+import type { PathEngine, PreviewProgress } from '@core/app/actions/beambox/export/parserOperation';
+import { waitForPreviewPaint } from '@core/app/actions/beambox/export/preparationScheduler';
 import exportFuncs from '@core/app/actions/beambox/export-funcs';
 import { dpiTextMap } from '@core/app/actions/beambox/export-funcs-swiftray';
 import progressCaller from '@core/app/actions/progress-caller';
@@ -20,6 +19,7 @@ import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import en from '@core/app/lang/en';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
+import { holdPreviewScene, leavePaths } from '@core/app/stores/canvas/previewNavigation';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { acquireCanvasLock, withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
@@ -34,7 +34,6 @@ import getRotaryRatio from '@core/helpers/device/get-rotary-ratio';
 import deviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import i18n from '@core/helpers/i18n';
-import isDev from '@core/helpers/is-dev';
 import getJobOrigin from '@core/helpers/job-origin';
 import { DrawCommands, type FrameBuffer } from '@core/helpers/path-preview/draw-commands';
 import { GcodePreview } from '@core/helpers/path-preview/draw-commands/GcodePreview';
@@ -45,11 +44,12 @@ import {
   withVariableTextOnly,
   withVariableTextRemoved,
 } from '@core/helpers/variableText';
-import VersionChecker from '@core/helpers/version-checker';
-import dialog from '@core/implementations/dialog';
+import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import { clampCameraCenter, getPreviewBed } from './cameraBounds';
+import { isFlatVectorJob, paintFlatVectors } from './flatVectors';
 import formatPreviewDuration, { formatPreviewClock, splitPreviewDuration } from './formatPreviewDuration';
+import { type Destination, savePreviewFile, type Scope, taskFilename, uploadPreviewFile } from './jobOutput';
 import { prepareLocalPaths } from './localPathOptions';
 import type { PathLegendContent } from './pathLegend';
 import styles from './PathPreview.module.scss';
@@ -57,7 +57,8 @@ import { getSpeedValueText } from './playbackSpeed';
 import PlayControls from './PlayControls';
 import { PlayState } from './playState';
 import Pointable from './Pointable';
-import { type TaskInput, unpackTask } from './prepareTask';
+import { type PreparedTask, type TaskInput, unpackTask } from './prepareTask';
+import PreviewPreparation, { type Preparation } from './PreviewPreparation';
 import ProgressBar from './ProgressBar';
 import { PathWorkerError, runTask } from './runTask';
 import { getSendState, isSendEnabled } from './sendState';
@@ -72,7 +73,7 @@ const m4Identity = mat4.create();
 const SIM_TIME = 0.1; // sec
 const SIM_TIME_MINUTE = units.convertTimeUnit(SIM_TIME, 'm');
 const SIM_TIME_MS = units.convertTimeUnit(SIM_TIME, 'ms');
-const speedRatio = [0.5, 1, 2, 4, 8];
+const speedRatio = [0.5, 1, 2, 4, 8, 16, 32, 50, 75, 100];
 
 const canvasEventEmitter = eventEmitterFactory.createEventEmitter('canvas');
 // the preview drawing is a keyboard stop that a mouse or touch press never leaves focused
@@ -240,6 +241,7 @@ class Grid {
 }
 
 interface Props {
+  cache?: PathPreviewCache;
   localOnly?: boolean;
   onLocalError?: () => void;
   onPrepareTask?: () => void;
@@ -256,8 +258,9 @@ interface State {
   height: number; // height of canvas
   isInverting: boolean;
   playState: PlayState;
+  preparation: Preparation;
   /** Set while "Send to Machine…" runs: what is being sent, for the hint under the button. */
-  sending: null | { as: 'from' | 'whole'; elapsed: string };
+  sending: null | { as: Scope; destination: Destination; elapsed: string; percent: number };
   speedLevel: number;
   width: number; // width of canvas
   workspace: {
@@ -272,10 +275,41 @@ interface State {
   };
 }
 
+type PreparedPreview = { result: PreparedTask } & (
+  | {
+      engine?: PathEngine;
+      fileTimeCost: number;
+      jobOrigin?: { x: number; y: number };
+      localOnly: false;
+    }
+  | { localOnly: true }
+);
+
+// Retain the worker's CPU data by reference. The live GcodePreview also holds
+// a WebGL context and buffers that must never follow it to another canvas.
+export interface PathPreviewCache {
+  playback?: {
+    prepared: PreparedPreview;
+    view: Pick<State, 'camera' | 'isInverting' | 'playState' | 'speedLevel' | 'workspace'>;
+  };
+}
+
 class PathPreview extends React.Component<Props, State> {
+  private cache?: PathPreviewCache;
+  private prepared?: PreparedPreview;
   private camera: Camera;
   private canvas: HTMLCanvasElement | null = null;
   private drawCommands: DrawCommands | null = null;
+  private flatContext: CanvasRenderingContext2D | null = null;
+  private firstVectorFrame = false;
+  private flatVertices: Float32Array | null = null;
+
+  // Standalone preview checks its WebGL canvas immediately. The tabbed session
+  // already has a 3D renderer, so wait for the task before choosing a second context.
+  private get pendingRenderer() {
+    return Boolean(this.props.cache && !this.isTaskLoaded);
+  }
+
   private machineHeight = workareaManager.maxY / constant.dpmm;
   private machineWidth = workareaManager.width / constant.dpmm;
   private grid: Grid;
@@ -295,6 +329,7 @@ class PathPreview extends React.Component<Props, State> {
   private gcodeString: string = '';
   private gcodeSource: Blob | null = null;
   private taskController = new AbortController();
+  private unmounted = false;
   private frame?: number;
 
   private fcodeTask: FcodeTask | null = null;
@@ -336,11 +371,27 @@ class PathPreview extends React.Component<Props, State> {
       height: Math.max(dimensions.height, window.innerHeight - layoutConstants.topBarHeight - TOOLS_PANEL_HEIGHT),
       isInverting: false,
       playState: PlayState.STOP,
+      preparation: { stage: 'prepare' },
       sending: null,
       speedLevel: 1,
       width: window.innerWidth - layoutConstants.sidePanelsWidth,
       workspace: defaultWorkspace,
     };
+
+    this.cache = props.cache;
+
+    const saved = this.cache?.playback;
+
+    if (saved && saved.prepared.localOnly === Boolean(props.localOnly)) {
+      this.installPreview(saved.prepared);
+
+      const { height, width } = this.state;
+      const restoredCamera = this.boundCamera(saved.view.camera, width, height);
+
+      this.state = { ...this.state, ...saved.view, camera: restoredCamera };
+      this.camera = calcCamera(restoredCamera, width, height);
+      this.updatePosition(saved.view.workspace.simTime);
+    }
 
     this.resizeHandler = funnel(() => this.onContainerResized(), {
       minQuietPeriodMs: 300,
@@ -349,14 +400,16 @@ class PathPreview extends React.Component<Props, State> {
   }
 
   componentDidMount(): void {
+    this.unmounted = false;
+
     // The toolbar's WebGL check is cached. The actual canvas can still fail to acquire a context.
-    if (!this.drawCommands) {
+    if (!this.pendingRenderer && !this.drawCommands && !this.flatContext) {
       this.exitUnavailable(i18n.lang.support.no_webgl);
 
       return;
     }
 
-    if (typeof Worker !== 'function') {
+    if (!this.isTaskLoaded && typeof Worker !== 'function') {
       this.exitUnavailable(i18n.lang.beambox.preview_modes?.path_error ?? i18n.lang.alert.error);
 
       return;
@@ -365,8 +418,16 @@ class PathPreview extends React.Component<Props, State> {
     window.addEventListener('keydown', this.windowKeyDown);
     window.addEventListener('keyup', this.windowKeyUp);
     window.addEventListener('resize', this.resizeHandler);
-    this.resetView();
-    this.updateTaskCode();
+
+    if (this.isTaskLoaded) {
+      if (this.taskController.signal.aborted) this.taskController = new AbortController();
+
+      // A restored tab mounts with a finished task and may get no update.
+      if (this.flatContext) this.queueDraw();
+    } else {
+      this.resetView();
+      this.updateTaskCode();
+    }
 
     canvasEventEmitter.on('canvas-change', this.onDeviceChange);
   }
@@ -376,6 +437,7 @@ class PathPreview extends React.Component<Props, State> {
 
     return (
       Boolean(nextProps.onPrepareTask) !== Boolean(this.props.onPrepareTask) ||
+      nextState.preparation !== this.state.preparation ||
       nextState.sending !== sending ||
       nextState.width !== width ||
       nextState.height !== height ||
@@ -391,25 +453,58 @@ class PathPreview extends React.Component<Props, State> {
   }
 
   componentDidUpdate() {
-    const { canvas, drawCommands } = this;
+    this.queueDraw();
+  }
 
-    if (!canvas || !drawCommands || this.frame !== undefined) return;
+  private queueDraw() {
+    const { canvas, drawCommands, flatContext } = this;
 
-    // Camera updates run in setState callbacks. Coalesce them into a single draw after this commit.
-    this.frame = requestAnimationFrame(() => {
-      if (drawCommands !== this.drawCommands) return;
+    if (!this.isTaskLoaded || this.frame !== undefined || this.taskController.signal.aborted) return;
+
+    if (!canvas || (!drawCommands && !flatContext)) {
+      this.onContextLost();
+
+      return;
+    }
+
+    const draw = () => {
+      if (canvas !== this.canvas) return;
 
       this.frame = undefined;
       try {
-        this.drawFlat(canvas, drawCommands);
+        if (flatContext) this.drawVectors(flatContext);
+        else if (drawCommands) this.drawFlat(canvas, drawCommands);
       } catch (error) {
         console.error('Path preview render failed', error);
         this.onContextLost();
       }
-    });
+    };
+
+    // The 3D tab may still be presenting a frame. Paint the small CPU buffer
+    // before the loading overlay goes away, even if the next rAF is delayed.
+    if (flatContext && this.firstVectorFrame) {
+      this.firstVectorFrame = false;
+      draw();
+
+      return;
+    }
+
+    // Camera updates run in setState callbacks. Coalesce them after this commit.
+    this.frame = requestAnimationFrame(draw);
   }
 
   componentWillUnmount() {
+    if (this.cache && this.prepared && !this.taskController.signal.aborted) {
+      const { camera, isInverting, speedLevel, workspace } = this.state;
+      const playState = this.state.playState === PlayState.PLAY ? PlayState.PAUSE : this.state.playState;
+
+      this.cache.playback = {
+        prepared: this.prepared,
+        view: { camera, isInverting, playState, speedLevel, workspace },
+      };
+    }
+
+    this.unmounted = true;
     this.taskController.abort();
     clearInterval(this.simInterval);
 
@@ -473,7 +568,7 @@ class PathPreview extends React.Component<Props, State> {
     if (zoomChanged) zoomBlockEventEmitter.emit('UPDATE_ZOOM_BLOCK');
   }
 
-  private getGcodeSource = async (signal: AbortSignal) => {
+  private getGcodeSource = async (signal: AbortSignal, report: PreviewProgress) => {
     let fileTimeCost: number;
     let gcodeBlob: Blob | undefined;
     let useSwiftray: boolean;
@@ -481,12 +576,12 @@ class PathPreview extends React.Component<Props, State> {
     if (hasVariableText({ visibleOnly: true })) {
       const handler = extractVariableText(false);
       const vtTask = handler
-        ? await withVariableTextOnly(handler, () => exportFuncs.getGcode(undefined, signal))
+        ? await withVariableTextOnly(handler, () => exportFuncs.getGcode(undefined, signal, report))
         : { fileTimeCost: 0, gcodeBlob: undefined, useSwiftray: false };
 
       if (signal.aborted || (handler && !vtTask.gcodeBlob)) throw new DOMException('Cancelled', 'AbortError');
 
-      const normalTask = await withVariableTextRemoved(() => exportFuncs.getGcode(undefined, signal));
+      const normalTask = await withVariableTextRemoved(() => exportFuncs.getGcode(undefined, signal, report));
 
       if (!normalTask.gcodeBlob) throw new DOMException('Cancelled', 'AbortError');
 
@@ -497,18 +592,44 @@ class PathPreview extends React.Component<Props, State> {
           : vtTask.gcodeBlob || normalTask.gcodeBlob;
       useSwiftray = vtTask.useSwiftray || normalTask.useSwiftray;
     } else {
-      ({ fileTimeCost, gcodeBlob, useSwiftray } = await exportFuncs.getGcode(undefined, signal));
+      ({ fileTimeCost, gcodeBlob, useSwiftray } = await exportFuncs.getGcode(undefined, signal, report));
     }
 
     return { blob: gcodeBlob, fileTimeCost, useSwiftray };
   };
 
+  private cancelPreparation = () => {
+    if (this.isTaskLoaded || this.taskController.signal.aborted) return;
+
+    leavePaths(() => {
+      this.taskController.abort();
+      useCanvasStore.getState().togglePathPreview();
+    });
+  };
+
   updateTaskCode = async (): Promise<void> => {
     this.taskController.abort();
     this.taskController = new AbortController();
+    this.cache = this.props.cache;
+    this.prepared = undefined;
+
+    if (this.cache) this.cache.playback = undefined;
 
     const { signal } = this.taskController;
     const { model } = workareaManager;
+
+    const report: PreviewProgress = (stage, value) => {
+      if (signal.aborted || this.isTaskLoaded) return;
+
+      const percentage =
+        value !== undefined && Number.isFinite(value) ? Math.max(0, Math.min(100, Math.floor(value))) : undefined;
+
+      this.setState(({ preparation }) =>
+        !preparation.cancelling && preparation.stage === stage && preparation.percentage === percentage
+          ? null
+          : { preparation: { percentage, stage } },
+      );
+    };
 
     if (this.isTaskLoaded) {
       this.fcodeTask = null;
@@ -522,21 +643,32 @@ class PathPreview extends React.Component<Props, State> {
       this.forceUpdate();
     }
 
+    report('prepare');
+
     // Task preparation can temporarily replace text and symbols on the live canvas.
     // An estimate works on a copy and can be interrupted by navigation.
     const release = this.props.localOnly ? undefined : acquireCanvasLock();
 
     try {
+      if (this.canvas) {
+        await waitForPreviewPaint(signal);
+
+        if (signal.aborted) return;
+      }
+
       if (this.props.localOnly) {
-        const blob = await prepareLocalPaths(signal, model);
+        const blob = await prepareLocalPaths(signal, model, report);
 
         if (signal.aborted) return;
 
-        const { legend, preview } = await runTask({ blob, dpmm: 10, kind: 'simulation' }, signal);
+        report('render');
+
+        const result = await runTask({ blob, dpmm: 10, kind: 'simulation' }, signal);
 
         if (signal.aborted) return;
 
-        this.installPreview(preview, legend);
+        this.installPreview({ localOnly: true, result });
+        this.handleSimTimeChange(this.simTimeMax);
 
         return;
       }
@@ -554,7 +686,18 @@ class PathPreview extends React.Component<Props, State> {
       }
 
       const isPromark = promarkModels.has(model);
-      const source = isPromark ? await this.getGcodeSource(signal) : await exportFuncs.getFcode(signal);
+      const restore = holdPreviewScene(() => {
+        this.setState(({ preparation }) => ({ preparation: { cancelling: true, stage: preparation.stage } }));
+        this.taskController.abort();
+      });
+      let source;
+
+      try {
+        source = isPromark ? await this.getGcodeSource(signal, report) : await exportFuncs.getFcode(signal, report);
+      } finally {
+        restore(!this.unmounted && this.taskController.signal === signal);
+      }
+
       const blob = 'blob' in source ? source.blob : source.fcodeBlob;
 
       if (signal.aborted) return;
@@ -565,7 +708,8 @@ class PathPreview extends React.Component<Props, State> {
         return;
       }
 
-      // The playback strip shows parsing progress. Do not block navigation with a modal.
+      report('render');
+
       const preferences = useGlobalPreferenceStore.getState();
       const dpmm = (dpiTextMap[preferences.engrave_dpi] || 254) / 25.4;
       let input: TaskInput;
@@ -593,17 +737,15 @@ class PathPreview extends React.Component<Props, State> {
         };
       }
 
-      const { gcode, legend, preview, task } = await runTask(input, signal);
+      const result = await runTask(input, signal);
 
       if (signal.aborted) return;
 
-      this.fcodeTask = task ? unpackTask(task) : null;
       // Remaining-path indices belong to this engine's ordering. Never splice two engines' output.
-      this.previewEngine = 'useSwiftray' in source ? (source.useSwiftray ? 'swiftray' : 'fluxghost') : source.engine;
-      this.gcodeSource = gcode;
-      this.gcodeString = '';
-      this.fastGradientGcodeString = undefined;
-      this.installPreview(preview, legend, source.fileTimeCost);
+      const engine = 'useSwiftray' in source ? (source.useSwiftray ? 'swiftray' : 'fluxghost') : source.engine;
+
+      this.installPreview({ engine, fileTimeCost: source.fileTimeCost, jobOrigin: origin, localOnly: false, result });
+      this.handleSimTimeChange(this.simTimeMax);
     } catch (error) {
       if (signal.aborted) return;
 
@@ -660,20 +802,28 @@ class PathPreview extends React.Component<Props, State> {
     }
   };
 
-  private installPreview(
-    preview: Awaited<ReturnType<typeof runTask>>['preview'],
-    legend: PathLegendContent,
-    fileTimeCost?: number,
-  ) {
+  private installPreview(prepared: PreparedPreview) {
+    const { gcode, legend, preview, task } = prepared.result;
+
+    this.prepared = prepared;
+    this.fcodeTask = !prepared.localOnly && task ? unpackTask(task) : null;
+    this.previewEngine = prepared.localOnly === true ? undefined : prepared.engine;
+    this.jobOrigin = prepared.localOnly === true ? undefined : prepared.jobOrigin;
+    this.gcodeSource = prepared.localOnly ? null : gcode;
+    this.gcodeString = '';
+    this.fastGradientGcodeString = undefined;
     // Preserve the existing GPU buffer and invalidate the cached frame on every new task.
     Object.assign(this.gcodePreview, preview, { arrayVersion: this.gcodePreview.arrayVersion + 1 });
+    this.flatVertices =
+      this.props.cache && !promarkModels.has(workareaManager.model) && isFlatVectorJob(preview.array)
+        ? preview.array
+        : null;
     this.legendContent = legend;
     this.isTaskLoaded = true;
     this.simTimeMax =
       Math.ceil((this.gcodePreview.g1Time + this.gcodePreview.g0Time) / SIM_TIME_MINUTE) * SIM_TIME_MINUTE +
       SIM_TIME_MINUTE / 2;
-    this.timeDisplayRatio = fileTimeCost === undefined ? 1 : fileTimeCost / (60 * this.simTimeMax);
-    this.handleSimTimeChange(this.simTimeMax);
+    this.timeDisplayRatio = prepared.localOnly === true ? 1 : prepared.fileTimeCost / (60 * this.simTimeMax);
   }
 
   private windowKeyDown = (e: KeyboardEvent) => {
@@ -687,6 +837,23 @@ class PathPreview extends React.Component<Props, State> {
       this.spaceKey = false;
     }
   };
+
+  private drawVectors(ctx: CanvasRenderingContext2D) {
+    const { isInverting, workspace } = this.state;
+
+    if (!this.flatVertices) return;
+
+    paintFlatVectors(ctx, this.flatVertices, {
+      bed: { height: this.machineHeight, width: this.machineWidth },
+      head: this.position,
+      invert: isInverting,
+      origin: this.jobOrigin,
+      scale: this.camera.scale,
+      showTraversal: workspace.showTraversal,
+      time: workspace.simTime,
+      view: this.camera.view,
+    });
+  }
 
   private drawFlat = (canvas: HTMLCanvasElement, commands: DrawCommands) => {
     const { isInverting, workspace } = this.state;
@@ -777,6 +944,8 @@ class PathPreview extends React.Component<Props, State> {
   };
 
   private exitUnavailable = (message: string) => {
+    if (this.cache) this.cache.playback = undefined;
+
     this.taskController.abort();
     clearInterval(this.simInterval);
     this.setCanvas(null);
@@ -800,12 +969,23 @@ class PathPreview extends React.Component<Props, State> {
     this.canvas?.removeEventListener('webglcontextlost', this.onContextLost);
     this.drawCommands?.destroy();
     this.drawCommands = null;
+    this.flatContext = null;
     this.drawGcodeState = {};
     this.canvas = canvas;
 
-    if (!canvas) return;
+    if (!canvas || this.pendingRenderer) return;
 
     try {
+      if (this.flatVertices) {
+        this.flatContext = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+
+        if (this.flatContext) {
+          this.firstVectorFrame = true;
+
+          return;
+        }
+      }
+
       const gl = canvas.getContext('webgl', {
         alpha: true,
         depth: true,
@@ -816,7 +996,9 @@ class PathPreview extends React.Component<Props, State> {
 
       canvas.addEventListener('webglcontextlost', this.onContextLost);
       this.drawCommands = new DrawCommands(gl);
-      this.drawFlat(canvas, this.drawCommands);
+
+      // Painting a hidden WebGL grid forces a GPU sync on the first loading frame.
+      if (this.isTaskLoaded && (!this.props.cache || this.cache?.playback)) this.drawFlat(canvas, this.drawCommands);
     } catch (error) {
       console.error('Path preview initialization failed', error);
       this.setCanvas(null);
@@ -828,7 +1010,7 @@ class PathPreview extends React.Component<Props, State> {
   };
 
   onDeviceChange = (): void => {
-    if (!this.drawCommands) return;
+    if (!this.canvas) return;
 
     const workarea: WorkAreaModel = workareaManager.model;
     const { height, width } = getWorkarea(workarea);
@@ -845,7 +1027,7 @@ class PathPreview extends React.Component<Props, State> {
       }));
     }
 
-    this.updateTaskCode();
+    leavePaths(this.updateTaskCode);
   };
 
   onPointerCancel = (e: { pointerId: any; preventDefault: () => void }) => {
@@ -1086,11 +1268,15 @@ class PathPreview extends React.Component<Props, State> {
     this.setState({ playState: PlayState.PAUSE });
   };
 
-  private handleSimTimeChange = (value: number) => {
+  private updatePosition(value: number) {
     const simTimeInfo = this.gcodePreview.getSimTimeInfo(value);
 
     this.position = simTimeInfo.position;
     this.positionA = simTimeInfo.a ?? 0;
+  }
+
+  private handleSimTimeChange = (value: number) => {
+    this.updatePosition(value);
     this.setState(({ workspace }) => ({ workspace: { ...workspace, simTime: value } }));
   };
 
@@ -1213,96 +1399,140 @@ class PathPreview extends React.Component<Props, State> {
     return state;
   };
 
-  private handleStartHere = async (e?: React.MouseEvent): Promise<void> => {
-    if (this.props.localOnly) return;
+  private currentPercent = () => {
+    const { simTime } = this.state.workspace;
+
+    return simTime >= this.simTimeMax ? 100 : Math.min(99, Math.floor((100 * simTime) / this.simTimeMax));
+  };
+
+  private handleStartHere = () => this.handleOutput('start', this.currentSendState() === 'from' ? 'from' : 'whole');
+
+  private handleOutput = async (destination: Destination, scope: Scope): Promise<void> => {
+    const state = this.currentSendState();
+    const { signal } = this.taskController;
+
+    if (
+      this.props.localOnly ||
+      !isSendEnabled(state) ||
+      signal.aborted ||
+      this.isSending ||
+      usePreparingJob.getState()
+    ) {
+      return;
+    }
+
+    if (scope === 'from' && state !== 'from') return;
 
     const { workspace } = this.state;
-
-    // Dev-only: shift-click exports the sliced start-here fcode for inspection,
-    // no machine needed. Enable with localStorage.setItem('dev', 'true').
-    if (isDev() && e?.shiftKey && this.fcodeTask && workspace.simTime > 0) {
-      const simTimeInfo = this.gcodePreview.getSimTimeInfo(Number(workspace.simTime));
-      const remainingTime = Math.max(0, (this.simTimeMax - workspace.simTime) * 60 * this.timeDisplayRatio);
-      const slicedBlob = sliceFcode(this.fcodeTask, simTimeInfo, { timeCost: remainingTime });
-
-      if (slicedBlob) {
-        await dialog.writeFileDialog(() => slicedBlob, 'Export Start Here FCode', 'start-here.fc', [
-          { extensions: ['fc'], name: 'FCode' },
-        ]);
-      } else {
-        alertCaller.popUpError({ message: 'sliceFcode returned null; see console.' });
-      }
-
-      return;
-    }
-
-    const sendState = this.currentSendState();
-
-    // Only "whole" and "from" can send; anything else (loading, no path, playing, at the end,
-    // already sending) returns before the machine selector opens.
-    if (!isSendEnabled(sendState) || this.isSending) {
-      return;
-    }
+    const elapsed = this.transferTime(workspace.simTime, ':');
+    const fullStart = destination === 'start' && scope === 'whole';
 
     this.isSending = true;
-    this.setState({
-      sending: { as: sendState === 'whole' ? 'whole' : 'from', elapsed: this.transferTime(workspace.simTime, ':') },
-    });
+    this.setState({ sending: { as: scope, destination, elapsed, percent: this.currentPercent() } });
+
+    if (!fullStart) usePreparingJob.setState(true);
 
     try {
-      await withCanvasLocked(() => this.sendTask(workspace));
+      await withCanvasLocked(async () => {
+        if (fullStart) {
+          // Exactly the same preflight, device preparation and dashboard confirmation as the toolbar.
+          const { handleExportClick } = await import('@core/app/actions/beambox/export/GoButton/handleExportClick');
+
+          if (!signal.aborted) await handleExportClick(i18n.lang)(false, signal);
+
+          return;
+        }
+
+        const device = destination === 'export' ? undefined : await this.selectOutputDevice(signal);
+
+        if (signal.aborted || (!device && destination !== 'export')) return;
+
+        const fileName = taskFilename(scope === 'from' ? elapsed : undefined);
+        const control = deviceMaster.currentDevice?.control;
+        const stillConnected = () => {
+          const connection = deviceMaster.currentDevice;
+
+          return !signal.aborted && control && connection?.control === control && connection.info.uuid === device?.uuid;
+        };
+        const deliver = async (blob: Blob, taskTime: number, thumbnail?: Blob) => {
+          if (signal.aborted) return;
+
+          if (!blob.size) throw new Error('Empty task file');
+
+          if (destination === 'export') {
+            await savePreviewFile(blob, fileName);
+          } else if (device && destination === 'upload') {
+            if (!stillConnected()) throw new Error('Machine changed');
+
+            await uploadPreviewFile(blob, fileName, device, signal);
+          } else if (device && thumbnail) {
+            if (!stillConnected()) throw new Error('Machine changed');
+
+            const report = await deviceMaster.getReport();
+
+            if (!report || !stillConnected()) throw new Error('Machine changed');
+
+            const current = { ...device, ...report };
+
+            if (!(await checkDeviceStatus(current)) || !stillConnected()) return;
+
+            const thumbnailUrl = URL.createObjectURL(thumbnail);
+
+            try {
+              await exportFuncs.openTaskInDeviceMonitor(
+                current,
+                { blob, taskTime, thumbnailUrl },
+                { jobKind: 'remaining-path' },
+              );
+            } catch (error) {
+              URL.revokeObjectURL(thumbnailUrl);
+              throw error;
+            }
+          }
+        };
+
+        if (scope === 'from') {
+          await this.sendRemainder(workspace, deliver, signal);
+        } else if (this.fcodeTask) {
+          await deliver(new Blob([this.fcodeTask.buffer], { type: 'application/fcode' }), 0);
+        } else {
+          const { fcodeBlob } = await exportFuncs.getFcode(signal);
+
+          if (!signal.aborted && fcodeBlob) await deliver(fcodeBlob, 0);
+        }
+      });
+    } catch (error) {
+      if (!signal.aborted) {
+        console.error(error);
+        alertCaller.popUpError({ message: i18n.lang.message.task_open_failed });
+      }
     } finally {
+      if (!fullStart) usePreparingJob.setState(false);
+
       this.isSending = false;
-      this.setState({ sending: null });
+
+      if (!this.unmounted) this.setState({ sending: null });
     }
   };
 
-  // The Start Here flow, unchanged: whole job at simTime 0, the sliced rest of the job inside it.
-  private sendTask = async (workspace: State['workspace']): Promise<void> => {
-    const { signal } = this.taskController;
+  private selectOutputDevice = async (signal: AbortSignal): Promise<IDeviceInfo | undefined> => {
     const { device } = await getDevice();
 
-    if (signal.aborted || !device) {
-      return;
-    }
+    if (signal.aborted || !device || !(await checkBlockedSerial(device.serial)) || signal.aborted) return;
 
-    const serialOk = await checkBlockedSerial(device.serial);
+    const { checkExportBlockers } = await import('@core/app/actions/beambox/export/GoButton/checkExportBlockers');
 
-    if (signal.aborted || !serialOk) {
-      return;
-    }
+    if (signal.aborted || !(await checkExportBlockers(device, i18n.lang)) || signal.aborted) return;
 
-    const currentWorkarea = workareaManager.model;
-    const allowedWorkareas: ReadonlyArray<string> = constant.allowedWorkarea[device.model];
+    return device;
+  };
+
+  private sendRemainder = async (
+    workspace: State['workspace'],
+    deliver: (blob: Blob, time: number, thumbnail: Blob) => Promise<void>,
+    signal: AbortSignal,
+  ): Promise<void> => {
     const documentState = useDocumentStore.getState();
-
-    if (currentWorkarea && allowedWorkareas) {
-      if (!allowedWorkareas.includes(currentWorkarea)) {
-        // Cancel keeps the preview where it is; Document Settings ends the preview first
-        showUnavailableWorkareaAlert({
-          endsPreview: () => {
-            if (!signal.aborted) useCanvasStore.getState().togglePathPreview();
-          },
-        });
-
-        return;
-      }
-    }
-
-    if (workspace.simTime === 0) {
-      const vc = VersionChecker(device.version);
-
-      if (!vc.meetRequirement('USABLE_VERSION')) {
-        showFirmwareTooOldAlert('fatal-occurred');
-
-        return;
-      }
-
-      await exportFuncs.uploadFcode(device, undefined, signal);
-
-      return;
-    }
-
     const generateTaskThumbnail = async () => {
       const canvas = document.createElement('canvas');
       const { machineHeight, machineWidth } = this;
@@ -1353,16 +1583,16 @@ class PathPreview extends React.Component<Props, State> {
 
         if (!blob) throw new Error('Thumbnail encoding failed');
 
-        return { base64: canvas.toDataURL(), url: URL.createObjectURL(blob) };
+        return { base64: canvas.toDataURL(), blob };
       } finally {
         drawCommands.destroy();
       }
     };
     let thumbnail: string;
-    let thumbnailUrl: string;
+    let thumbnailBlob: Blob;
 
     try {
-      ({ base64: thumbnail, url: thumbnailUrl } = await generateTaskThumbnail());
+      ({ base64: thumbnail, blob: thumbnailBlob } = await generateTaskThumbnail());
     } catch (error) {
       if (signal.aborted) return;
 
@@ -1372,13 +1602,9 @@ class PathPreview extends React.Component<Props, State> {
       return;
     }
 
-    if (signal.aborted) {
-      URL.revokeObjectURL(thumbnailUrl);
+    if (signal.aborted) return;
 
-      return;
-    }
-
-    const convertToFcodeAndUpload = async (gcode: string) => {
+    const convertAndDeliver = async (gcode: string) => {
       if (signal.aborted) return;
 
       const gcodeToFcodeRes = await exportFuncs.gcodeToFcode(gcode, thumbnail);
@@ -1392,19 +1618,8 @@ class PathPreview extends React.Component<Props, State> {
       }
 
       const { fcodeBlob, fileTimeCost } = gcodeToFcodeRes;
-      const report = await deviceMaster.getReport();
 
-      if (report && !signal.aborted) {
-        const res = await checkDeviceStatus(device);
-
-        if (res && !signal.aborted) {
-          await exportFuncs.openTaskInDeviceMonitor(
-            device,
-            { blob: fcodeBlob, taskTime: fileTimeCost, thumbnailUrl },
-            { jobKind: 'remaining-path' },
-          );
-        }
-      }
+      await deliver(fcodeBlob, fileTimeCost, thumbnailBlob);
     };
 
     let modifiedGcodeList = Array<string>();
@@ -1431,15 +1646,7 @@ class PathPreview extends React.Component<Props, State> {
           const slicedBlob = sliceFcode(this.fcodeTask, simTimeInfo, { previewPng, timeCost: remainingTime });
 
           if (slicedBlob) {
-            const report = await deviceMaster.getReport();
-
-            if (report && !signal.aborted && (await checkDeviceStatus(device)) && !signal.aborted) {
-              await exportFuncs.openTaskInDeviceMonitor(
-                device,
-                { blob: slicedBlob, taskTime: remainingTime, thumbnailUrl },
-                { jobKind: 'remaining-path' },
-              );
-            }
+            await deliver(slicedBlob, remainingTime, thumbnailBlob);
 
             return;
           }
@@ -1667,7 +1874,7 @@ class PathPreview extends React.Component<Props, State> {
                     modifiedGcodeList.push(`F16 3 ${bytesInfo & (bitwiseOperand as any)}`);
                     modifiedGcodeList = modifiedGcodeList.concat(fastGradientGcodeList.slice(fixedIndex + 1));
 
-                    await convertToFcodeAndUpload(modifiedGcodeList.join('\n'));
+                    await convertAndDeliver(modifiedGcodeList.join('\n'));
 
                     return;
                   } else {
@@ -1721,7 +1928,7 @@ class PathPreview extends React.Component<Props, State> {
 
             modifiedGcodeList = preparation.concat(fastGradientGcodeList.slice(target));
 
-            await convertToFcodeAndUpload(modifiedGcodeList.join('\n'));
+            await convertAndDeliver(modifiedGcodeList.join('\n'));
           }
         } else {
           const { F, isEngraving, U, Z } = this.searchParams(gcodeList, target);
@@ -1737,7 +1944,7 @@ class PathPreview extends React.Component<Props, State> {
           preparation.push(`G1${isEngraving ? 'V' : 'S'}0`);
 
           modifiedGcodeList = preparation.concat(gcodeList.slice(target));
-          await convertToFcodeAndUpload(modifiedGcodeList.join('\n'));
+          await convertAndDeliver(modifiedGcodeList.join('\n'));
         }
       } catch (error) {
         if (signal.aborted) return;
@@ -1862,25 +2069,23 @@ class PathPreview extends React.Component<Props, State> {
             onWheel={this.wheel}
             role="main"
             style={{ height, width }}
-            tabIndex={0}
+            tabIndex={this.isTaskLoaded ? 0 : -1}
             touchAction="none"
             {...pointerFocusGuard}
           >
             <canvas
               height={Math.round(height * window.devicePixelRatio)}
+              key={this.pendingRenderer ? 'pending' : this.flatVertices ? 'flat' : 'gl'}
               ref={this.setCanvas}
-              style={{ height, width }}
+              style={{ height, visibility: this.isTaskLoaded ? 'visible' : 'hidden', width }}
               width={Math.round(width * window.devicePixelRatio)}
             />
           </Pointable>
-          <div className={styles['tools-panel']}>
-            {!this.isTaskLoaded ? (
-              <div className={styles.preparing} role="status">
-                <Spin size="small" />
-                {LANG.preparing_preview}
-              </div>
-            ) : (
-              <>
+          {!this.isTaskLoaded ? (
+            <PreviewPreparation onCancel={this.cancelPreparation} progress={this.state.preparation} />
+          ) : (
+            <>
+              <div className={styles['tools-panel']}>
                 <ProgressBar
                   elapsedLabel={this.transferTime(workspace.simTime)}
                   handleSimTimeChange={this.handleSimTimeChange}
@@ -1901,7 +2106,7 @@ class PathPreview extends React.Component<Props, State> {
                       aria-label={LANG.play_speed}
                       aria-valuetext={getSpeedValueText(speedRatio[speedLevel])}
                       id="speed"
-                      max={4}
+                      max={speedRatio.length - 1}
                       min={0}
                       onChange={(e) => this.handleSpeedLevelChange(e.target.valueAsNumber)}
                       step="1"
@@ -1911,15 +2116,15 @@ class PathPreview extends React.Component<Props, State> {
                     <span>{this.renderSpeed()}</span>
                   </div>
                 </div>
-              </>
-            )}
-          </div>
-          <ZoomBlock
-            className={styles['zoom-block']}
-            getZoom={() => this.camera.scale}
-            resetView={this.resetView}
-            setZoom={this.setScale}
-          />
+              </div>
+              <ZoomBlock
+                className={styles['zoom-block']}
+                getZoom={() => this.camera.scale}
+                resetView={this.resetView}
+                setZoom={this.setScale}
+              />
+            </>
+          )}
         </div>
         <SidePanel
           currentPosition={this.renderPosition()}
@@ -1931,6 +2136,7 @@ class PathPreview extends React.Component<Props, State> {
           legend={this.legendContent}
           lightTime={durations.cut}
           localOnly={this.props.localOnly}
+          onOutput={this.handleOutput}
           onPrepareTask={this.props.onPrepareTask}
           onToggleInvert={this.toggleIsInverting}
           onToggleTraversal={this.toggleTraversalMoves}
@@ -1938,6 +2144,8 @@ class PathPreview extends React.Component<Props, State> {
           rapidTime={durations.travel}
           sendElapsed={sending?.elapsed ?? this.transferTime(workspace.simTime, ':')}
           sendingAs={sending?.as}
+          sendingTo={sending?.destination}
+          sendPercent={sending?.percent ?? this.currentPercent()}
           sendState={this.currentSendState()}
           showTraversal={workspace.showTraversal}
           size={this.renderSize()}

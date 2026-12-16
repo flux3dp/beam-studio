@@ -29,3 +29,33 @@ test('should render correctly', () => {
   expect(handleSimTimeChange).toHaveBeenCalledTimes(1);
   expect(handleSimTimeChange).toHaveBeenNthCalledWith(1, 0.000011666666666666666);
 });
+
+test('the last native range tick always selects the whole job, even between 100 ms ticks', () => {
+  const handleSimTimeChange = jest.fn();
+  const duration = 8.391 / 60;
+
+  const { rerender } = render(
+    <ProgressBar
+      elapsedLabel="8 s"
+      handleSimTimeChange={handleSimTimeChange}
+      simTime={duration}
+      simTimeMax={duration}
+      totalLabel="8 s"
+    />,
+  );
+  const timeline = screen.getByRole('slider') as HTMLInputElement;
+
+  expect(timeline.value).toBe(timeline.max);
+  expect(Number(timeline.max) % Number(timeline.step)).toBe(0);
+  rerender(
+    <ProgressBar
+      elapsedLabel="4 s"
+      handleSimTimeChange={handleSimTimeChange}
+      simTime={4 / 60}
+      simTimeMax={duration}
+      totalLabel="8 s"
+    />,
+  );
+  fireEvent.change(timeline, { target: { value: timeline.max } });
+  expect(handleSimTimeChange).toHaveBeenLastCalledWith(duration);
+});

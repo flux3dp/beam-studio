@@ -19,10 +19,10 @@ describe('getSendState', () => {
     expect(getSendState({ ...base, playState: PlayState.PAUSE, simTime: 5 })).toBe('from');
   });
 
-  it('is from just before the cutoff and end from the cutoff on', () => {
+  it('protects the ambiguous final tick but makes the exact endpoint a whole job', () => {
     expect(getSendState({ ...base, simTime: 10 - 1e-9 })).toBe('from');
     expect(getSendState({ ...base, simTime: 10 })).toBe('end');
-    expect(getSendState({ ...base, simTime: 10.5 })).toBe('end');
+    expect(getSendState({ ...base, simTime: 10.5 })).toBe('whole');
   });
 
   it('is loading, empty, sending or playing before anything else', () => {

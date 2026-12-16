@@ -8,6 +8,8 @@ import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
+import { withCanvasLocked } from '@core/app/svgedit/canvases/canvasLock';
+import shortcuts from '@core/helpers/shortcuts';
 
 const mockGetIsPreviewMode = jest.fn();
 const mockGetIsStarting = jest.fn();
@@ -49,10 +51,12 @@ jest.mock('@core/helpers/maintenance/useHasOverdueEssential', () => ({
   useHasOverdueEssential: (...args) => mockUseHasOverdueEssential(...args),
 }));
 
-jest.mock('@core/app/contexts/CanvasContext', () => ({
-  CanvasContext: React.createContext({
-    selectedDevice: null,
-  }),
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: unknown[]) => mockOpenMessage(...args) },
+  MessageLevel: { INFO: 'info' },
 }));
 
 const mockGetMouseMode = jest.fn();
@@ -369,9 +373,9 @@ describe('test SelectMachineButton', () => {
     describe('model and address in the tooltip', () => {
       const liveDevice = { ...selectedDevice, ipaddr: '192.0.2.10', model: 'fbm2', name: 'beamo II (Test)', st_id: 0 };
 
-      // outside normal drawing the button keeps the picker and its "click to switch" tooltip
+      // Curve measuring still opens the picker directly.
       beforeEach(() => {
-        useCanvasStore.getState().setMode(CanvasMode.PathPreview);
+        useCanvasStore.getState().setMode(CanvasMode.CurveEngraving);
       });
 
       test('live machine: model then IP in the title and the description', () => {
@@ -523,7 +527,8 @@ describe('test SelectMachineButton', () => {
         expect(useGlobalPreferenceStore.getState()['auto-full-area-preview']).toBe(false);
       });
 
-      test('live machine in drawing: click opens the menu with a summary and machine actions', async () => {
+      test.each([CanvasMode.Draw, CanvasMode.PathPreview])('live machine menu in mode %s', async (mode) => {
+        useCanvasStore.getState().setMode(mode);
         mockUseDeviceList.mockReturnValue([liveDevice]);
 
         const { getByRole } = renderButton();
@@ -580,6 +585,77 @@ describe('test SelectMachineButton', () => {
           'aria-hidden',
         );
         expect(button.querySelector('[data-model]')).toBeNull();
+      });
+
+      test('Escape closes the machine menu before leaving Preview and returns focus', async () => {
+        useCanvasStore.getState().setMode(CanvasMode.PathPreview);
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: menuButtonName });
+        const exit = jest.fn();
+        const unsubscribe = shortcuts.on(['Escape'], exit);
+
+        try {
+          await act(async () => {
+            fireEvent.keyDown(button, { key: 'ArrowDown' });
+            fireEvent.keyUp(button, { key: 'ArrowDown' });
+          });
+          await act(async () => jest.advanceTimersByTimeAsync(50));
+          expect(getByRole('menuitem', { name: 'Dashboard' })).toHaveFocus();
+          fireEvent.keyDown(window, { key: 'Escape', keyCode: 27 });
+          fireEvent.keyUp(window, { key: 'Escape', keyCode: 27 });
+          expect(button).toHaveAttribute('aria-expanded', 'false');
+          expect(button).toHaveFocus();
+          expect(exit).not.toHaveBeenCalled();
+          fireEvent.keyDown(window, { key: 'Escape', keyCode: 27 });
+          fireEvent.keyUp(window, { key: 'Escape', keyCode: 27 });
+          expect(exit).toHaveBeenCalledTimes(1);
+        } finally {
+          unsubscribe();
+        }
+      });
+
+      test('Preview keeps the machine menu available and a cancelled picker preserves the current job', async () => {
+        useCanvasStore.getState().setMode(CanvasMode.PathPreview);
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+        mockGetDevice.mockResolvedValueOnce({ device: null });
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: menuButtonName });
+
+        fireEvent.click(button);
+        await act(async () => {
+          fireEvent.click(getByRole('menuitem', { name: 'Machine Info' }));
+        });
+        expect(mockMachineInfo).toHaveBeenCalledWith(liveDevice);
+        fireEvent.click(button);
+        await act(async () => {
+          fireEvent.click(getByRole('menuitem', { name: 'Select a machine' }));
+        });
+        expect(mockGetDevice).toHaveBeenCalledWith(true);
+        expect(useCanvasStore.getState().mode).toBe(CanvasMode.PathPreview);
+      });
+
+      test('a job that starts after the menu opens keeps the connection and canvas', async () => {
+        useCanvasStore.getState().setMode(CanvasMode.PathPreview);
+        mockUseDeviceList.mockReturnValue([liveDevice]);
+
+        const { getByRole } = renderButton();
+        const button = getByRole('button', { name: menuButtonName });
+
+        fireEvent.click(button);
+        await withCanvasLocked(async () => {
+          fireEvent.click(getByRole('menuitem', { name: 'Dashboard' }));
+          await act(async () => {
+            fireEvent.click(button);
+          });
+          fireEvent.click(getByRole('menuitem', { name: 'Select a machine' }));
+        });
+        expect(mockDashboard).not.toHaveBeenCalled();
+        expect(mockGetDevice).not.toHaveBeenCalled();
+        expect(mockOpenMessage).toHaveBeenCalledTimes(2);
+        expect(useCanvasStore.getState().mode).toBe(CanvasMode.PathPreview);
       });
 
       test('a model without a drawing: the summary shows the name alone', async () => {

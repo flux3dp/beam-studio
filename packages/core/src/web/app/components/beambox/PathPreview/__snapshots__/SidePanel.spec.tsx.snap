@@ -439,12 +439,12 @@ exports[`side panel test should render correctly when disabled 1`] = `
       >
         <button
           aria-describedby="path-preview-send-hint"
-          class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn send-btn"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid btn send-btn"
           disabled=""
           type="button"
         >
           <span>
-            Send to Machine…
+            Start entire job
           </span>
         </button>
         <div
@@ -657,11 +657,11 @@ exports[`side panel test should render correctly when enabled 1`] = `
       >
         <button
           aria-describedby="path-preview-send-hint"
-          class="ant-btn css-dev-only-do-not-override-hash ant-btn-default ant-btn-color-default ant-btn-variant-outlined btn send-btn"
+          class="ant-btn css-dev-only-do-not-override-hash ant-btn-primary ant-btn-color-primary ant-btn-variant-solid btn send-btn"
           type="button"
         >
           <span>
-            Send to Machine…
+            Start entire job
           </span>
         </button>
         <div

@@ -500,7 +500,7 @@
     "packages/core/src/web/app/components/beambox/PathPreview/ObjectPreview/snapshot.ts": 1,
     "packages/core/src/web/app/components/beambox/PathPreview/PreviewColor.tsx": 9,
     "packages/core/src/web/app/components/beambox/PathPreview/ProgressBar.module.scss": 4,
-    "packages/core/src/web/app/components/beambox/PathPreview/SidePanel.module.scss": 9,
+    "packages/core/src/web/app/components/beambox/PathPreview/SidePanel.module.scss": 7,
     "packages/core/src/web/app/components/beambox/PathPreview/localPrint.ts": 6,
     "packages/core/src/web/app/components/beambox/RightPanel/AddLayerButton.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/Block.module.scss": 4,

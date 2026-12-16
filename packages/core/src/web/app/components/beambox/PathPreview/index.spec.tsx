@@ -10,6 +10,7 @@ jest.mock('./AssemblyLab/LazyAssemblyLab', () => () => <div>Assembly workbench</
 const mockWeb = jest.fn();
 const mockInner = jest.fn();
 const mockLocal = jest.fn();
+const mockCache = jest.fn();
 
 jest.mock('@core/app/stores/globalPreferenceStore', () => ({ useGlobalPreferenceStore: () => mockLocal() }));
 jest.mock('@core/helpers/addOn/innerEngraving', () => ({ useInnerEngravingActive: () => mockInner() }));
@@ -18,19 +19,25 @@ jest.mock('./LazyObjectPreview', () => () => <div>Local render</div>);
 jest.mock(
   './PathPreview',
   () =>
-    ({ localOnly, onPrepareTask }: { localOnly?: boolean; onPrepareTask?: () => void }) => (
-      <>
-        <div>{localOnly ? 'Simulation playback' : 'Toolpath playback'}</div>
-        {onPrepareTask && (
-          <button onClick={onPrepareTask} type="button">
-            Prepare job file
-          </button>
-        )}
-      </>
-    ),
+    ({ cache, localOnly, onPrepareTask }: { cache?: object; localOnly?: boolean; onPrepareTask?: () => void }) => {
+      mockCache(cache);
+
+      return (
+        <>
+          <div>{localOnly ? 'Simulation playback' : 'Toolpath playback'}</div>
+          {onPrepareTask && (
+            <button onClick={onPrepareTask} type="button">
+              Prepare job file
+            </button>
+          )}
+        </>
+      );
+    },
 );
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useDocumentStore } from '@core/app/stores/documentStore';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
 import Preview from './index';
 import { usePreviewMachine } from './previewMachine';
@@ -200,11 +207,21 @@ test('only shows the lab for eligible documents and keeps the assembly independe
   expect(getByRole('button', { name: '3D' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('a connected web preview prefers WASM and only prepares a task on demand', () => {
+test('connected web opens an output-ready job even with local simulation enabled', () => {
   mockWeb.mockReturnValue(true);
   mockLocal.mockReturnValue(true);
-
   usePreviewMachine.setState(true);
+
+  const { getByRole, getByText, queryByText } = render(<Preview />);
+
+  fireEvent.click(getByRole('button', { name: 'Paths' }));
+  expect(getByText('Toolpath playback')).toBeVisible();
+  expect(queryByText('Simulation playback')).toBeNull();
+});
+
+test('discovery during local playback offers an upgrade and keeps the job on return', () => {
+  mockWeb.mockReturnValue(true);
+  mockLocal.mockReturnValue(true);
 
   const { getByRole, getByText, queryByText } = render(<Preview />);
 
@@ -212,6 +229,7 @@ test('a connected web preview prefers WASM and only prepares a task on demand', 
 
   const playback = getByText('Simulation playback');
 
+  act(() => usePreviewMachine.setState(true));
   expect(getByText('Prepare job file')).toBeVisible();
 
   expect(queryByText('Toolpath playback')).toBeNull();
@@ -224,7 +242,61 @@ test('a connected web preview prefers WASM and only prepares a task on demand', 
   expect(queryByText('Simulation playback')).toBeNull();
   fireEvent.click(getByRole('button', { name: '3D' }));
   fireEvent.click(getByRole('button', { name: 'Paths' }));
-  expect(getByText('Simulation playback')).toBeVisible();
+  expect(getByText('Toolpath playback')).toBeVisible();
+});
+
+test('shares one cache across 3D and Assembly and drops it on a different canvas, settings or session', () => {
+  mockParts.mockReturnValue([{ id: 'part' }]);
+
+  const { getByRole, unmount } = render(<Preview />);
+  const switchTo = (name: string) => fireEvent.click(getByRole('button', { name }));
+  const cache = () => mockCache.mock.lastCall[0];
+
+  switchTo('Paths');
+
+  const first = cache();
+
+  expect(first).toBeDefined();
+  switchTo('Assembly Lab');
+  switchTo('3D');
+  switchTo('Paths');
+  expect(cache()).toBe(first);
+  switchTo('3D');
+  act(() => useDocumentStore.setState({ 'rotary-chuck-obj-d': 48 }));
+  switchTo('Paths');
+  expect(cache()).not.toBe(first);
+
+  const changed = cache();
+
+  act(() => useCanvasesStore.setState({ activeCanvasId: 'c1' }));
+  expect(cache()).not.toBe(changed);
+
+  const secondCanvas = cache();
+
+  unmount();
+
+  const next = render(<Preview />);
+
+  fireEvent.click(next.getByRole('button', { name: 'Paths' }));
+  expect(cache()).not.toBe(secondCanvas);
+});
+
+test.each([true, false])('rebuilds the active player after a confirmed machine change (inner %s)', (inner) => {
+  mockInner.mockReturnValue(inner);
+
+  const { getByRole, getByText } = render(<Preview />);
+
+  if (!inner) fireEvent.click(getByRole('button', { name: 'Paths' }));
+
+  const first = getByText('Toolpath playback');
+  const cache = mockCache.mock.lastCall[0];
+
+  act(() => {
+    eventEmitterFactory.createEventEmitter('canvas').emit('preview-machine-changed');
+  });
+  expect(getByText('Toolpath playback')).not.toBe(first);
+
+  if (!inner) expect(mockCache.mock.lastCall[0]).not.toBe(cache);
 });
 
 test('desktop uses the shared native planner with a single Paths action', () => {

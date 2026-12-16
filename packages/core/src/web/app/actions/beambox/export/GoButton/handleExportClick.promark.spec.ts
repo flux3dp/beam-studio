@@ -70,6 +70,8 @@ jest.mock('./exportTask', () => ({ exportTask: (...args: unknown[]) => mockExpor
 
 jest.mock('./handleExportAlerts', () => ({ handleExportAlerts: async () => true }));
 
+import { holdPreviewScene } from '@core/app/stores/canvas/previewNavigation';
+
 import { handleExportClick } from './handleExportClick';
 
 const lang = {
@@ -101,6 +103,19 @@ describe('handleExportClick from the Promark button', () => {
     expect(mockExportTask).toHaveBeenCalledWith(device, true, lang);
     expect(mockPopById).toHaveBeenCalledWith('preparing-export');
     expect(mockHandleTaskFinish).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not overlap inline Paths preparation when no progress modal is open', async () => {
+    const release = holdPreviewScene(jest.fn());
+
+    try {
+      await handleExportClick(lang)(true);
+      expect(mockOpenNonstopProgress).not.toHaveBeenCalled();
+      expect(mockExportTask).not.toHaveBeenCalled();
+      expect(mockHandleTaskFinish).toHaveBeenCalledTimes(1);
+    } finally {
+      release(true);
+    }
   });
 
   it('with the Dashboard open: ends the camera preview, stops, and re-arms the button, as before', async () => {

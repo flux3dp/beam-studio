@@ -11,14 +11,19 @@ import { hasVariableText } from '@core/helpers/variableText';
 import type { IDeviceInfo } from '@core/interfaces/IDevice';
 import type { ILang } from '@core/interfaces/ILang';
 
-export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: ILang): Promise<void> => {
+export const exportTask = async (
+  device: IDeviceInfo,
+  byHandler: boolean,
+  lang: ILang,
+  signal?: AbortSignal,
+): Promise<void> => {
   const { model } = device;
   const addOnInfo = getAddOnInfo(model);
   const documentState = useDocumentStore.getState();
   // the hard blocks (firmware, work area) already ran in checkExportBlockers
   const res = await checkOldFirmware(device.version);
 
-  if (!res) {
+  if (!res || signal?.aborted) {
     return;
   }
 
@@ -39,6 +44,8 @@ export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: 
     });
   }
 
+  if (signal?.aborted) return;
+
   if (hasVariableText({ visibleOnly: true }) && !alertConfig.read('skip_variable_text_warning')) {
     await new Promise((resolve) => {
       alertCaller.popUp({
@@ -56,7 +63,11 @@ export const exportTask = async (device: IDeviceInfo, byHandler: boolean, lang: 
     });
   }
 
+  if (signal?.aborted) return;
+
   promarkButtonHandler.setStatus('uploading');
   progressCaller.popById('preparing-export');
-  await ExportFuncs.uploadFcode(device, byHandler);
+
+  if (signal) await ExportFuncs.uploadFcode(device, byHandler, signal);
+  else await ExportFuncs.uploadFcode(device, byHandler);
 };
