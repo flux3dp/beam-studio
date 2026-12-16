@@ -454,6 +454,20 @@
             return newItem;
         }
 
+        // Beam's node editor can move both ends of many segments at once. Publish
+        // the final replacements together so each pointer event writes one d.
+        SVGPathSegList.prototype.replaceItems = function(items) {
+            this._checkPathSynchronizedToList();
+            items.forEach((item, index) => this._checkValidIndex(index));
+            items.forEach((item, index) => {
+                var replacement = item._owningPathSegList ? item.clone() : item;
+                this._list[index]._owningPathSegList = null;
+                replacement._owningPathSegList = this;
+                this._list[index] = replacement;
+            });
+            this._writeListToPath();
+        }
+
         SVGPathSegList.prototype.removeItem = function(index) {
             this._checkPathSynchronizedToList();
 

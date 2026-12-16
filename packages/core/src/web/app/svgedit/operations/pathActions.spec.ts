@@ -181,6 +181,210 @@ test('Done releases the edit overlay and segment cache before the next edit', ()
   }
 });
 
+describe('dense path grips', () => {
+  const observer = window.ResizeObserver;
+  const disconnect = jest.fn();
+  const distant = 'M2000 2000L2100 2000'.repeat(1000);
+  let area: HTMLElement;
+
+  beforeEach(() => {
+    window.ResizeObserver = jest.fn().mockImplementation(() => ({ disconnect, observe: jest.fn() }));
+    area = document.createElement('div');
+    area.id = 'workarea';
+    document.body.append(area);
+    area.getBoundingClientRect = () => ({ height: 200, width: 300, x: 0, y: 0 }) as DOMRect;
+  });
+
+  afterEach(() => {
+    window.ResizeObserver = observer;
+  });
+
+  const grip = (i: number) => getPath().nodePoints[i].elem;
+
+  test('hits hidden anchors, preserves overlap order and handles a direct tap without inserting a node', () => {
+    const elem = addPath('M1 2L10 2L10 4L20 4' + distant);
+
+    actions.toEditMode(elem);
+
+    const layer = document.querySelector<SVGGElement>('#pathpointgrip_container g')!;
+
+    layer.getScreenCTM = () => new DOMMatrix([1, 0, 0, 1, 30, 20]);
+    expect(getPath().nodePoints).toHaveLength(2004);
+    expect(layer.childElementCount).toBe(2);
+    expect(grip(0)).toBeUndefined();
+    expect(grip(1)).toBeUndefined();
+    expect(grip(2)?.isConnected).toBe(true);
+
+    const event = new MouseEvent('mousedown', { clientX: 31, clientY: 22 });
+
+    elem.dispatchEvent(event);
+    actions.mouseDown(event, elem, 1, 2);
+    actions.mouseUp(event);
+    expect(getPath().selected_pts).toEqual([0]);
+    expect(grip(0)?.getAttribute('cx')).toBe('1');
+    expect(grip(1)?.isConnected).toBe(true);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+
+    area.dispatchEvent(new MouseEvent('pointermove', { clientX: 40, clientY: 22 }));
+    expect(layer.lastElementChild).toBe(grip(2));
+
+    // Panning works with the same input coordinates and without reloading the segment list.
+    area.getBoundingClientRect = () => ({ height: 200, width: 300, x: 1970, y: 1970 }) as DOMRect;
+    area.dispatchEvent(new Event('scroll'));
+    expect(grip(0)?.isConnected).toBe(true);
+    expect(grip(3)).toBeUndefined();
+    expect(grip(2003)?.isConnected).toBe(true);
+
+    actions.clear();
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    area.dispatchEvent(new Event('scroll'));
+    expect(document.getElementById('pathpointgrip_container')).toBeNull();
+  });
+
+  test('box selection includes every hidden point and clears them without allocating their circles', () => {
+    const elem = addPath('M1 2L2 2L4 2L7 4L10 4' + distant);
+    const original = canvas.getRubberBox;
+    const bounds = { height: 10, width: 20, x: 0, y: 0 };
+
+    Object.assign(canvas, { getRubberBox: () => ({ getBBox: () => bounds }) });
+    try {
+      actions.toEditMode(elem);
+      actions.mouseMove(20, 10);
+      expect(getPath().selected_pts).toEqual([0, 1, 2, 3, 4]);
+      expect(getPath().nodePoints[1].isSelected).toBe(true);
+      expect(grip(1)).toBeUndefined();
+      expect(document.querySelectorAll('#pathpointgrip_container circle')).toHaveLength(1);
+      bounds.width = 0;
+      actions.mouseMove(0, 0);
+      expect(getPath().selected_pts).toEqual([]);
+      expect(getPath().nodePoints.some((point) => point.isSelected)).toBe(false);
+    } finally {
+      canvas.getRubberBox = original;
+    }
+  });
+
+  test('box-selected Bézier handles follow the viewport, while shift-selection hides them', () => {
+    const elem = addPath('M1 2C12 3 18 3 28 2L50 4' + distant);
+    const original = canvas.getRubberBox;
+    const bounds = { height: 10, width: 35, x: 0, y: 0 };
+    const handles = () => document.querySelectorAll('[id^="ctrlpointgrip_"][display="block"]');
+
+    Object.assign(canvas, { getRubberBox: () => ({ getBBox: () => bounds }) });
+    try {
+      actions.toEditMode(elem);
+      actions.mouseMove(35, 10);
+      expect(getPath().selected_pts).toEqual([0, 1]);
+      expect(handles()).toHaveLength(2);
+
+      const initial = area.getBoundingClientRect;
+
+      area.getBoundingClientRect = () => ({ height: 200, width: 300, x: 1970, y: 1970 }) as DOMRect;
+      area.dispatchEvent(new Event('scroll'));
+      expect(handles()).toHaveLength(0);
+      area.getBoundingClientRect = initial;
+      area.dispatchEvent(new Event('scroll'));
+      expect(handles()).toHaveLength(2);
+      getPath().addPtsToSelection(2);
+      expect(handles()).toHaveLength(0);
+    } finally {
+      canvas.getRubberBox = original;
+    }
+  });
+
+  test('rounding a dense selection never leaves handles on hidden anchors', () => {
+    const elem = addPath('M1 2L9 2L25 4L50 4' + distant);
+
+    actions.toEditMode(elem);
+    getPath().addPtsToSelection([0, 1]);
+    expect(grip(0)).toBeUndefined();
+    actions.setRound();
+    expect(getPath().nodePoints[0].controlPoints).toHaveLength(1);
+    getPath().selectPt(3);
+    expect(document.querySelector('[id^="ctrlpointgrip_"][display="block"]')).toBeNull();
+    expect(document.querySelector('[id^="ctrlLine_"][display="block"]')).toBeNull();
+
+    getPath().selectPt(0);
+    expect(document.getElementById('ctrlpointgrip_1c1')?.getAttribute('display')).toBe('block');
+    getPath().selectPt(3);
+    expect(document.getElementById('ctrlpointgrip_1c1')?.getAttribute('display')).toBe('none');
+  });
+
+  test('zoom reveals overlapping anchors, selected handles follow, and double-click still works after reload', () => {
+    const elem = addPath('M1 2L4 2L7 4L10 4' + distant);
+
+    actions.toEditMode(elem);
+    expect(grip(1)).toBeUndefined();
+    getPath().selectPt(1);
+    grip(1)!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(getPath().nodePoints[1].controlPoints).toHaveLength(2);
+
+    const workarea = jest.requireMock('@core/app/svgedit/workarea');
+
+    try {
+      workarea.zoomRatio = 5;
+      edit.path.init({ getCurrentZoom: () => 5 });
+      getPath().update();
+      expect(grip(1)?.getAttribute('cx')).toBe('20');
+      expect(grip(3)?.getAttribute('cx')).toBe('50');
+
+      const handle = getPath().nodePoints[1].controlPoints[0];
+
+      expect(handle.elem?.getAttribute('cx')).toBe(String(handle.x * 5));
+      getPath().addPtsToSelection([0, 2, 3]);
+      expect(getPath().selected_pts).toEqual([1, 0, 2, 3]);
+      expect(handle.elem?.getAttribute('display')).toBe('none');
+      getPath().clearSelection();
+      expect(getPath().nodePoints.some((point) => point.isSelected)).toBe(false);
+      expect(grip(1)?.getAttribute('fill')).toBe('#ffffff');
+
+      const [cmd] = mockAddHistory.mock.calls[0];
+
+      cmd.unapply(handler);
+      expect(getPath().nodePoints[1].controlPoints).toHaveLength(0);
+      expect(grip(1)?.getAttribute('cx')).toBe('20');
+      cmd.apply(handler);
+      expect(getPath().nodePoints[1].controlPoints).toHaveLength(2);
+      expect(document.querySelectorAll('#pathpointgrip_1')).toHaveLength(1);
+    } finally {
+      workarea.zoomRatio = 1;
+      edit.path.init({ getCurrentZoom: () => 1 });
+    }
+  });
+
+  test('batches connected nodes into one live write without rounding, losing handles, or opening the contour', () => {
+    const source = 'M1 2C3 4 5 6 7 8Q15 10 20 5A8 4 5 1 0 1 2ZM25.123456789 0L60 0' + distant;
+    const elem = addPath(source);
+
+    actions.toEditMode(elem);
+
+    const path = getPath();
+    const writes = jest.spyOn(elem, 'setAttribute');
+
+    path.addPtsToSelection([0, 1]);
+    path.movePts(0.125, 1.5);
+    path.endChanges('Move anchors');
+    expect(writes.mock.calls.filter(([name]) => name === 'd')).toHaveLength(1);
+
+    const moved = elem.getAttribute('d')!;
+    const commands = new SVGPathData(moved).commands;
+
+    expect(commands[0]).toMatchObject({ x: 1.125, y: 3.5 });
+    expect(commands[1]).toMatchObject({ x: 7.125, x1: 3.125, x2: 5.125, y: 9.5, y1: 5.5, y2: 7.5 });
+    expect(commands[2]).toMatchObject({ x: 20, x1: 15.125, y: 5, y1: 11.5 });
+    expect(commands[3]).toMatchObject({ lArcFlag: 1, rX: 8, rY: 4, sweepFlag: 0, x: 1.125, xRot: 5, y: 3.5 });
+    expect(commands[4].type).toBe(SVGPathData.CLOSE_PATH);
+    expect(commands[5]).toMatchObject({ x: 25.123456789 });
+
+    const [cmd] = mockAddHistory.mock.calls[0];
+
+    cmd.unapply(handler);
+    expect(elem.getAttribute('d')).toBe(source);
+    cmd.apply(handler);
+    expect(elem.getAttribute('d')).toBe(moved);
+    expect(getPath().nodePoints[0].prevSeg?.item.x).toBe(1.125);
+  });
+});
+
 test('a double-click edits only the current grip once after a reload or re-entry', () => {
   const elem = addPath('M0 0L20 20L40 0');
 
@@ -634,6 +838,23 @@ test('opening and closing a contour addresses the selected grip, including the c
   expect(getPath().nodePoints[3].prevSeg).toBeFalsy();
   expect(getPath().nodePoints[0].prevSeg?.item).toMatchObject({ x: 0, y: 0 });
   expect(mockAddHistory).toHaveBeenCalledTimes(2);
+});
+
+test('redo of deleting a subpath keeps the next quadratic handle on its original endpoint', () => {
+  const elem = addPath('M0 0L60 0M120 0Q180 50 240 0');
+
+  actions.toEditMode(elem);
+  getPath().selectPt(1);
+  actions.setRound();
+  expect(getPath().segs[3].controlPoints[0].nodePoint?.index).toBe(2);
+  getPath().onDelete({ renderText: jest.fn() }, { detachText: jest.fn() });
+
+  const [command] = mockAddHistory.mock.calls[1];
+
+  command.unapply(handler);
+  expect(getPath().segs[3].controlPoints[0].nodePoint?.index).toBe(2);
+  command.apply(handler);
+  expect(getPath().segs[1].controlPoints[0].nodePoint?.index).toBe(0);
 });
 
 test('undo of deleting all path nodes restores its original position among group members', () => {

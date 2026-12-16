@@ -7,6 +7,7 @@ export interface ISVGPathSegList {
   getItem: (index: number) => ISVGPathSeg;
   numberOfItems: number;
   removeItem: (index: number) => void;
+  replaceItems?: (items: Map<number, ISVGPathSeg>) => void;
 }
 
 export default interface ISVGPathElement extends SVGPathElement {

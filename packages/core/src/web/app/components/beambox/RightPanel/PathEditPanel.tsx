@@ -151,6 +151,10 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
     svgCanvas.pathActions.canExtend();
   const canConnect = selectedNodes?.length === 2 && selectedNodes.every((point) => !point.prevSeg || !point.nextSeg);
   const canDisconnect = selectedNodes?.length === 1 && selectedNodes[0].prev && selectedNodes[0].next;
+  // A corner requires two straight edges. Don't parse an entire trace on every drag of a curve.
+  const mayHaveCorners = selectedNodes?.some(
+    ({ nextSeg, prevSeg }) => (!prevSeg || prevSeg.type === 4) && (!nextSeg || nextSeg.type === 4),
+  );
   const hasSelectedControlPoint = Boolean(currentPath?.selectedControlPoint);
   const canDelete = isPathEditing && (selectedNodes?.length > 0 || hasSelectedControlPoint);
   const showEmptyHint = !selectedNodes?.length && !hasSelectedControlPoint;
@@ -245,7 +249,7 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
         })}
       </Space.Compact>
       {/* a property of the selected nodes, like their type: above the actions, so a short dock shows it unscrolled */}
-      {isPathEditing && currentPath && !hasSelectedControlPoint && (
+      {isPathEditing && currentPath && !hasSelectedControlPoint && mayHaveCorners && (
         <VertexCornerOptions className={styles.corners} elem={currentPath.elem} selected={currentPath.selected_pts} />
       )}
       {distance !== null && (

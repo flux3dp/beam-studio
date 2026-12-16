@@ -318,6 +318,7 @@ const toEditMode = (element: Element): void => {
 // A trace can have over 100,000 anchors. Drop the overlay and its cached
 // segment graph together instead of hiding every grip and retaining them.
 const releaseNodeEdit = (path: Path): void => {
+  path.denseGrips?.dispose();
   document.getElementById('pathpointgrip_container')?.remove();
   path.elem.removeAttribute('cursor');
   svgedit.path.removePath(path.elem.id);
@@ -724,10 +725,17 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
     selectedPath.storeD();
 
     const { id } = evt.target as SVGElement;
-    let pointIndex;
+    // A tap can land on a node that has no DOM grip yet. Test the unsnapped pointer.
+    const hitPoint = !id.startsWith('ctrlpointgrip_') && selectedPath.denseGrips?.hit(evt);
+    const pointIndex = hitPoint
+      ? hitPoint.index
+      : id.startsWith('pathpointgrip_')
+        ? Number.parseInt(id.slice(14), 10)
+        : -1;
 
-    if (id.startsWith('pathpointgrip_')) {
-      pointIndex = Number.parseInt(id.substr(14), 10);
+    selectedPath.selectedPointIndex = -1;
+
+    if (pointIndex >= 0) {
       selectedPath.selectedPointIndex = pointIndex;
       selectedPath.dragging = [startX, startY];
 
@@ -757,7 +765,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
 
     // Clicked on the path
     // TODO: handle sensor area
-    if (id === selectedPath.elem.id) {
+    if (!selectedPath.dragging && id === selectedPath.elem.id) {
       const hit = getSourceSegmentAt(selectedPath, x, y);
 
       if (!hit?.segment.startPoint) return null;
@@ -802,7 +810,7 @@ const mouseDown = (evt: MouseEvent, mouseTarget: SVGElement, startX: number, sta
 
 const mouseMove = (mouseX: number, mouseY: number) => {
   const currentZoom = workareaManager.zoomRatio;
-  const selectedPath: ISVGPath = svgedit.path.path;
+  const selectedPath: Path = svgedit.path.path;
 
   hasMoved = true;
 
@@ -943,7 +951,13 @@ const mouseMove = (mouseX: number, mouseY: number) => {
 
       const intersected = rectsIntersect(rbb, ptBb);
 
-      seg.select(intersected);
+      if (selectedPath.denseGrips) {
+        if (seg.endPoint.isSelected !== intersected || seg.endPoint.elem) {
+          seg.endPoint.setSelected(intersected);
+        }
+      } else {
+        seg.select(intersected);
+      }
 
       // Note that addPtsToSelection is not being run
       if (intersected) {
@@ -951,6 +965,12 @@ const mouseMove = (mouseX: number, mouseY: number) => {
       }
     });
     selectedPath.selected_pts = selectedPoints;
+
+    if (selectedPath.denseGrips) {
+      selectedPath.selectedControlPoint = undefined;
+
+      selectedPath.denseGrips.refresh();
+    }
   }
 };
 
@@ -988,13 +1008,10 @@ const mouseUp = (evt: MouseEvent, element?: SVGElement) => {
     if (hasMoved) {
       selectedPath.endChanges('Move path point(s)');
     } else if (!evt.shiftKey) {
-      const { id } = evt.target as SVGElement;
+      const pointIndex = selectedPath.selectedPointIndex;
 
-      if (id.startsWith('pathpointgrip_')) {
-        // Select this point if not moved
-        const pointIndex = Number.parseInt(id.substr(14), 10);
-
-        selectedPath.selectedPointIndex = pointIndex;
+      if (pointIndex >= 0) {
+        // The target may have changed as a sampled grip was revealed.
         selectedPath.clearSelection();
         selectedPath.addPtsToSelection(pointIndex);
         RightPanelController.updatePathEditPanel();
