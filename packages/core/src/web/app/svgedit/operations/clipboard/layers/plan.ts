@@ -8,6 +8,7 @@ import { canSwitchCanvas } from '@core/app/svgedit/canvases/canvasManager';
 import { CANVAS_ID_ATTR } from '@core/app/svgedit/canvases/constants';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, normalizeDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
+import { getBundledFont } from '@core/helpers/fonts/bundledFonts';
 import fontHelper from '@core/helpers/fonts/fontHelper';
 import getCopyName from '@core/helpers/getCopyName';
 import i18n from '@core/helpers/i18n';
@@ -73,7 +74,7 @@ const compatibleLayer = ({ color, group, settings }: CopiedLayer, defaults: SVGG
     repeat > (area.maxRepeat ?? 100) ||
     !(area.engraveDpiOptions ?? defaultEngraveDpiOptions).includes(dpi) ||
     Number(group.getAttribute('opacity') ?? '1') !== 1 ||
-    Array.from(group.style).some((key) => key !== 'pointer-events') ||
+    Array.from(group.style).some((key) => key !== 'pointer-events' && key !== 'cursor') ||
     booleanConfig.some(
       (key) => defaults.getAttribute(attributeMap[key]) === '1' && !group.hasAttribute(attributeMap[key]),
     )
@@ -97,9 +98,19 @@ const fontAvailable = (element: SVGElement): boolean => {
 
   if (!family || !postscriptName) return false;
 
-  const font = fontHelper.findFont({ postscriptName });
+  const font = getBundledFont(postscriptName) ?? fontHelper.findFont({ postscriptName });
+  const name = family.replace(/^(['"])(.*)\1$/, '$2');
+  const weight = element.getAttribute('font-weight') || 'normal';
+  const style = element.getAttribute('font-style') || 'normal';
 
-  return font?.postscriptName === postscriptName && document.fonts.check(`1em "${CSS.escape(family)}"`);
+  // Check the actual glyphs and face. A family may have independently loaded Unicode ranges.
+  if (font?.postscriptName !== postscriptName || font.family !== name) return false;
+
+  try {
+    return document.fonts.check(`${style} ${weight} 1em ${JSON.stringify(name)}`, element.textContent ?? '');
+  } catch {
+    return false;
+  }
 };
 
 export const planPaste = (copy: LayerCopy): PastePlan | string => {

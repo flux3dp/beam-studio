@@ -4,19 +4,30 @@ describe('Paste with Layers', () => {
   const edit = (name: string) => cy.getMenuItem(['Edit'], name).click();
 
   const copyToNewCanvas = () => {
-    edit('Select All');
-    edit('Copy');
+    const modifier = Cypress.platform === 'darwin' ? 'meta' : 'ctrl';
+
+    cy.get('body').type(`{${modifier}}a`);
+    cy.get('body').type(`{${modifier}}c`);
     cy.get('button[aria-label^="Choose canvas:"]').click();
     cy.get('button[aria-label="New Canvas"]:visible').click();
     cy.get(target).should('have.length', 1);
   };
 
   beforeEach(() => {
+    // Always render the actual bundled face. The Google Fonts network may be offline.
+    cy.intercept('GET', 'https://fonts.googleapis.com/css2**', {
+      body: '',
+      headers: { 'content-type': 'text/css' },
+    });
     cy.landingEditor({
       onBeforeLoad(win) {
         const key = 'beambox-preference';
         const prefs = JSON.parse(win.localStorage.getItem(key) || '{}');
 
+        win.localStorage.setItem(
+          'default-font',
+          JSON.stringify({ family: 'Lobster', postscriptName: 'Lobster-Regular', style: 'Regular' }),
+        );
         win.localStorage.setItem(key, JSON.stringify({ ...prefs, model: 'fbm1' }));
       },
     });
@@ -32,10 +43,16 @@ describe('Paste with Layers', () => {
     cy.get('#power-input').clear().type('12{enter}');
     cy.get('#speed-input').clear().type('45{enter}');
     cy.get('#repeat').clear().type('3{enter}');
+    cy.document().then(async (doc) => {
+      const font = new FontFace('Lobster', `url(${doc.location.origin}/assets/fonts/Lobster-Regular.ttf)`);
+
+      doc.fonts.add(await font.load());
+    });
     cy.clickToolBtn('Text');
     cy.get('#svgcontent').realClick({ x: 160, y: 180 });
     cy.inputText('Nia');
     cy.get('#svgcontent g.layer text').should('contain.text', 'Nia');
+    cy.clickToolBtn('Cursor');
     cy.get('#svgcontent').realClick({ x: 360, y: 300 });
     copyToNewCanvas();
     edit('Paste with Layers');
@@ -86,7 +103,7 @@ describe('Paste with Layers', () => {
     copyToNewCanvas();
     edit('Paste with Layers');
     cy.get(preview).should('be.visible');
-    cy.realPress('Escape');
+    cy.get('.ant-modal-title span').should('have.focus').type('{esc}');
     cy.get(preview).should('not.exist');
     cy.get(target).should('have.length', 1);
     edit('Paste in Place');

@@ -93,7 +93,7 @@ beforeEach(() => {
   Object.assign(document, { fonts: { check: () => true } });
   Object.assign(window, { CSS: { escape: (value: string) => value } });
   mockBounds.mockReturnValue({ height: 50, width: 200, x: 30, y: 40 });
-  mockFont.mockReturnValue({ postscriptName: 'Sans' });
+  mockFont.mockReturnValue({ family: 'Sans', postscriptName: 'Sans' });
   mockNextId.mockImplementation(() => `pasted_${mockNextId.mock.calls.length}`);
   document.body.innerHTML = `<svg id="svgcontent">
     <metadata class="beam-canvases">{"canvases":[{"id":"c0","name":"Front"},{"id":"back","name":"Back"}],"version":1}</metadata>
@@ -109,6 +109,7 @@ beforeEach(() => {
   </svg>`;
   layerManager.reset(document.querySelector('svg')!, true);
   layerManager.getAllLayers().forEach((layer) => initLayerConfig(layer.getGroup()));
+  node('blue').setAttribute('style', 'cursor: move; pointer-events: inherit;');
   node('blue').setAttribute('data-strength', '12.345');
   node('blue').setAttribute('data-speed', '78.9');
   node('blue').setAttribute('data-dpi', 'high');
@@ -227,6 +228,19 @@ it.each(['data-kerf', 'data-ref', 'data-clipRect', 'data-unknown', 'data-lock', 
     expect(undoManager.getUndoStackSize()).toBe(0);
   },
 );
+
+it('checks the actual font face and copied characters and refuses an unloaded web font', async () => {
+  const check = jest.fn(() => false);
+
+  Object.assign(document, { fonts: { check } });
+  node('name').setAttribute('font-weight', '700');
+  node('name').setAttribute('font-family', "'Sans'");
+  await copy('name');
+  await pasteWithLayers();
+  expect(check).toHaveBeenCalledWith('normal 700 1em "Sans"', 'Nia');
+  expect(mockShowDialog).not.toHaveBeenCalled();
+  expect(undoManager.getUndoStackSize()).toBe(0);
+});
 
 it.each(['group', 'nested', 'font', 'bounds', 'mode', 'locked'])('blocks %s before preview', async (reason) => {
   if (reason === 'bounds') mockBounds.mockReturnValue({ height: 10, width: 10, x: -1, y: 10 });
