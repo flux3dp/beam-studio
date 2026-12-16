@@ -6,6 +6,8 @@ import { sprintf } from 'sprintf-js';
 import { type CatalogFont, TRADITIONAL } from '@core/helpers/fonts/fontCatalog';
 import useI18n from '@core/helpers/useI18n';
 
+import type { FontResult } from '../utils/documentFonts';
+
 import styles from './GoogleFontsPanel.module.scss';
 
 const getSampleText = ({ family, subsets }: CatalogFont, showJapanese: boolean): string => {
@@ -26,7 +28,7 @@ const getSampleText = ({ family, subsets }: CatalogFont, showJapanese: boolean):
 
 interface FontPreviewProps {
   disabled?: boolean;
-  font: CatalogFont;
+  font: FontResult;
   isSelected: boolean;
   loadFont: (font: CatalogFont) => Promise<void>;
   onClick: () => void;
@@ -54,6 +56,9 @@ const FontPreview = ({
   const [status, setStatus] = useState<'error' | 'loading' | 'ready'>('ready');
 
   useEffect(() => {
+    // File usage is a text-only reference. Even styling the sample with this family can load a web font.
+    if (font.usage) return;
+
     let current = true;
     // Avoid a flash on cache hits and while typing characters already in the current subset.
     const delay = window.setTimeout(() => setStatus('loading'), 150);
@@ -85,11 +90,12 @@ const FontPreview = ({
 
   return (
     <button
-      aria-busy={status === 'loading' || undefined}
+      aria-busy={(!font.usage && status === 'loading') || undefined}
       aria-pressed={isSelected}
       className={styles.fontCard}
+      data-document={font.usage && true}
       data-font={font.family}
-      disabled={disabled}
+      disabled={disabled || font.usage?.available === false}
       onClick={onClick}
       ref={ref}
       type="button"
@@ -103,10 +109,26 @@ const FontPreview = ({
             {font.family}
           </span>
         )}
-        <span className={styles.fontMeta}>{[styleCountText, category].filter(Boolean).join(' · ')}</span>
+        {font.usage ? (
+          !font.usage.available && <span className={styles.unavailable}>{t.font_unavailable}</span>
+        ) : (
+          <span className={styles.fontMeta}>{[styleCountText, category].filter(Boolean).join(' · ')}</span>
+        )}
         {isSelected && <CheckCircleFilled className={styles.check} />}
       </span>
-      {status === 'ready' ? (
+      {font.usage ? (
+        font.usage.sources.map(({ canvas, count, sample }) => (
+          <span className={styles.source} key={canvas}>
+            <span className={styles.sourceCanvas} title={canvas}>
+              {canvas}
+            </span>
+            <span dir="auto" title={sample}>
+              {sample}
+            </span>
+            {count > 1 && <span>+{count - 1}</span>}
+          </span>
+        ))
+      ) : status === 'ready' ? (
         <span className={styles.sampleText} dir="auto" style={{ fontFamily: `'${font.family}', sans-serif` }}>
           <span className={styles.sampleTextContent}>{sample}</span>
         </span>

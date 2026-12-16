@@ -2677,6 +2677,9 @@ export interface ILang {
     };
     chinese_styles_label: string;
     clear_filters: string;
+    document_fonts: string;
+    document_fonts_empty: string;
+    font_unavailable: string;
     language_label: string;
     language_placeholder: string;
     language_unavailable_offline: string;

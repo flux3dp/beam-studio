@@ -4,6 +4,9 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import langEn from '@core/app/lang/en';
 import langZhTw from '@core/app/lang/zh-tw';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+
+import { getDocumentFonts } from '../utils/documentFonts';
 
 import GoogleFontsPanel from './GoogleFontsPanel';
 
@@ -26,6 +29,16 @@ jest.mock('@core/app/stores/googleFontStore', () => ({
   }),
 }));
 jest.mock('@core/helpers/i18n', () => ({ getActiveLang: () => mockLocale }));
+jest.mock('@core/app/actions/beambox/font-funcs', () => ({
+  findFontFamilyCaseInsensitive: (family: string) =>
+    ['Local', 'lobster', 'Web', 'TW-MOE-Std-Kai'].find((name) => name.toLowerCase() === family.toLowerCase()),
+}));
+jest.mock('@core/helpers/fonts/fontHelper', () => ({
+  getAvailableFonts: () => [
+    { family: 'Local', path: '/local.ttf' },
+    { family: 'Web', url: '/web.ttf' },
+  ],
+}));
 jest.mock('@core/helpers/useI18n', () => () => (mockLocale === 'en' ? langEn : langZhTw));
 jest.mock('@core/helpers/fonts/googleFontsApiCache', () => ({
   googleFontsApiCache: { getCache: () => mockGetCache() },
@@ -56,7 +69,7 @@ jest.mock('@core/app/widgets/DraggableModal', () => {
   };
 });
 
-const props = { onClose: jest.fn(), onFontSelect: jest.fn(), visible: true };
+const props = { getDocumentFonts, onClose: jest.fn(), onFontSelect: jest.fn(), visible: true };
 const makeFont = (family: string, subsets = ['latin'], category = 'sans-serif') => ({
   category,
   family,
@@ -276,6 +289,187 @@ describe('Font Manager', () => {
     expect(screen.getByText(langEn.google_font_panel.no_internet_connection)).toBeInTheDocument();
     expect(mockGetCache).not.toHaveBeenCalled();
     expect(confirm()).toBeDisabled();
+  });
+
+  describe('Fonts in this file', () => {
+    const toggle = () => fireEvent.click(screen.getByRole('button', { name: 'Fonts in this file' }));
+    const scene = (layers: string) => {
+      const root = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+
+      root.id = 'svgcontent';
+      root.innerHTML = layers;
+      document.body.append(root);
+      useCanvasesStore.setState({
+        activeCanvasId: 'b',
+        canvases: [
+          { id: 'a', name: 'Front' },
+          { id: 'b', name: 'Back' },
+        ],
+      });
+
+      return root;
+    };
+
+    afterEach(() => {
+      document.getElementById('svgcontent')?.remove();
+      useCanvasesStore.setState(useCanvasesStore.getInitialState());
+    });
+
+    it('lists each family once with its sources and never fetches a preview or applies it while browsing', async () => {
+      const root = scene(`
+        <g class="layer" display="none">
+          <text font-family="Lobster"><tspan>Coconut</tspan></text>
+          <text font-family="Missing Face">Maple</text>
+        </g>
+        <g class="layer" data-canvas-id="b">
+          <text font-family="'lobster'" font-weight="700">Coffee</text>
+          <text font-family="Local">Latte</text>
+        </g>
+      `);
+      const original = root.outerHTML;
+
+      // The file view is usable while the remote catalog is still pending.
+      mockGetCache.mockReturnValueOnce(new Promise(() => {}));
+
+      const { container } = render(<GoogleFontsPanel {...props} />);
+
+      await waitFor(() => expect(container.querySelector('[data-group="moods"] svg')).toBeInTheDocument());
+      toggle();
+      expect(container.querySelectorAll('button[data-font]')).toHaveLength(3);
+
+      const lobster = screen.getByText('Lobster').closest('button');
+      const missing = screen.getByText('Missing Face').closest('button');
+
+      expect(lobster).toHaveTextContent(/Front.*Coconut.*Back.*Coffee/);
+      expect(lobster?.querySelector('[style*="font-family"]')).toBeNull();
+      expect(missing).toHaveTextContent(/Unavailable.*Front.*Maple/);
+      expect(missing).toBeDisabled();
+      expect(confirm()).toBeDisabled();
+      expect(root.outerHTML).toEqual(original);
+      expect(mockPreview).not.toHaveBeenCalled();
+      expect(mockLoad).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByText('Lobster'));
+      expect(props.onFontSelect).not.toHaveBeenCalled();
+      fireEvent.click(confirm());
+      expect(props.onFontSelect).toHaveBeenCalledWith('Lobster');
+      expect(props.onClose).toHaveBeenCalledTimes(1);
+      expect(mockLoad).not.toHaveBeenCalled();
+    });
+
+    it('keeps catalog filters and requires confirmation before loading a Google font for editing', async () => {
+      scene(`<g class="layer"><text font-family="roboto">Coffee</text><text font-family="Local">Tea</text></g>`);
+      await renderLoaded('Preview');
+      fireEvent.click(screen.getByText('Huninn'));
+      toggle();
+      expect(confirm()).toBeDisabled();
+      expect(screen.queryByText('Huninn')).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Sans-serif' }));
+      expect(screen.queryByText('Local')).toBeNull();
+      fireEvent.click(screen.getByText('Reset filters'));
+      expect(screen.getByText('Local')).toBeInTheDocument();
+      expect(screen.queryByText('Huninn')).toBeNull();
+      fireEvent.change(search(), { target: { value: 'ROB' } });
+      fireEvent.click(screen.getByText('Roboto'));
+      expect(mockLoad).not.toHaveBeenCalled();
+      fireEvent.click(confirm());
+      await waitFor(() => expect(props.onFontSelect).toHaveBeenCalledWith('Roboto'));
+      expect(mockLoad).toHaveBeenCalledWith('Roboto');
+    });
+
+    it('rechecks replaced and deleted objects when the filter is opened again', async () => {
+      const root = scene('<g class="layer"><text font-family="Roboto">Coffee</text></g>');
+
+      await renderLoaded('Preview');
+      toggle();
+      fireEvent.click(screen.getByText('Roboto'));
+      toggle();
+      expect(confirm()).toBeDisabled();
+      expect(preview()).toHaveValue('Preview');
+      root.querySelector('text')!.setAttribute('font-family', 'Local');
+      toggle();
+      expect(screen.getByText('Local')).toBeInTheDocument();
+      expect(screen.queryByText('Roboto')).toBeNull();
+      root.querySelector('text')!.remove();
+      toggle();
+      toggle();
+      expect(screen.getByText(langEn.google_font_panel.document_fonts_empty)).toBeInTheDocument();
+    });
+
+    it('keeps installed fonts usable offline without requesting an unloaded web face', async () => {
+      mockOnline = false;
+      scene('<g class="layer"><text font-family="Local">Tea</text><text font-family="Web">Coffee</text></g>');
+
+      const { container } = render(<GoogleFontsPanel {...props} />);
+
+      await waitFor(() => expect(container.querySelector('[data-group="moods"] svg')).toBeInTheDocument());
+      toggle();
+      expect(search()).toBeEnabled();
+      expect(screen.getByText('Web').closest('button')).toBeDisabled();
+      fireEvent.click(screen.getByText('Local'));
+      fireEvent.click(confirm());
+      expect(props.onFontSelect).toHaveBeenCalledWith('Local');
+      expect(mockGetCache).not.toHaveBeenCalled();
+      expect(mockPreview).not.toHaveBeenCalled();
+      expect(mockLoad).not.toHaveBeenCalled();
+    });
+
+    it('does not treat an unloaded stylesheet or a browser fallback as an offline font', () => {
+      scene(`
+        <g class="layer">
+          <text font-family="Lobster">Available</text>
+          <text font-family="Web">Not loaded</text>
+          <text font-family="Unknown">Not in the editor</text>
+        </g>
+      `);
+
+      const previous = Object.getOwnPropertyDescriptor(document, 'fonts');
+
+      Object.defineProperty(document, 'fonts', {
+        configurable: true,
+        value: [
+          { family: "'lobster'", status: 'loaded' },
+          { family: 'Web', status: 'unloaded' },
+          { family: 'Unknown', status: 'loaded' },
+        ],
+      });
+
+      try {
+        expect(getDocumentFonts([], 'en', false).map(({ usage }) => usage?.available)).toEqual([true, false, false]);
+      } finally {
+        if (previous) Object.defineProperty(document, 'fonts', previous);
+        else Reflect.deleteProperty(document, 'fonts');
+      }
+    });
+
+    it('includes grouped, locked, path and temporarily selected text but skips definitions and generated copies', () => {
+      scene(`
+        <defs><text font-family="Guide">Guide</text></defs>
+        <g class="layer" data-lock="true">
+          <g><text font-family="Local"><tspan>Two</tspan><tspan>lines</tspan></text></g>
+          <text data-params-label="true" font-family="Generated">Label</text>
+          <text data-vt-type="1" font-family="Variable">Name</text>
+          <text font-family="Blank"> </text>
+          <text>Unknown</text>
+          <path font-family="Outlined" d="M0 0 L10 10"/>
+          <defs><text font-family="Mask">Mask</text></defs>
+          <g data-symbol-instance="1"><text font-family="Copy">Copy</text></g>
+          <g data-textpath-g="1"><text font-family="Lobster"><textPath>On a path</textPath></text></g>
+        </g>
+        <g data-tempgroup="true">
+          <text data-font-family="Lobster" font-family="Lobster-Regular">Selected</text>
+          <text style="font-family: Lobster">Selected twice</text>
+        </g>
+      `);
+
+      const fonts = getDocumentFonts([], 'en', true);
+
+      expect(fonts.map(({ family }) => family)).toEqual(['Lobster', 'Local']);
+      expect(fonts[0].usage?.sources).toEqual([
+        { canvas: 'Front', count: 1, sample: 'On a path' },
+        { canvas: 'Back', count: 2, sample: 'Selected' },
+      ]);
+      expect(fonts[1].usage?.sources).toEqual([{ canvas: 'Front', count: 1, sample: 'Two lines' }]);
+    });
   });
 
   it('keeps the dialog open and reports selection errors', async () => {
