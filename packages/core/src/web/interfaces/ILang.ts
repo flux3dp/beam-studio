@@ -744,12 +744,16 @@ export interface ILang {
       };
       failed_to_load_svg: string;
       import_dxf: {
+        check_endpoints: string;
         check_unit: string;
         cm: string;
         custom: string;
         custom_scale: string;
         drawing_unit: string;
         empty: string;
+        endpoint_closed: string;
+        endpoint_open: string;
+        endpoint_scope: string;
         excluded: string;
         ft: string;
         in: string;
@@ -1467,6 +1471,8 @@ export interface ILang {
           letter_spacing: string;
           letter_spacing_value: string;
           line_spacing: string;
+          line_spacing_convert: string;
+          line_spacing_distance: string;
           line_spacing_value: string;
           number: string;
           offset: string;
@@ -1518,7 +1524,9 @@ export interface ILang {
           empty_hint_desktop: string;
           empty_hint_mobile: string;
           extend: string;
+          node_position: string;
           node_type: string;
+          remove_segment: string;
           round: string;
           sharp: string;
           smooth: string;
@@ -5085,6 +5093,9 @@ export interface ILang {
       example_files: string;
       export_BVG: string;
       export_calibration_data: string;
+      export_canvases: string;
+      export_canvases_changed: string;
+      export_canvases_variable: string;
       export_flux_task: string;
       export_JPG: string;
       export_PNG: string;
