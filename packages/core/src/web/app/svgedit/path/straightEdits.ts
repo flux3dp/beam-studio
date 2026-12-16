@@ -1,7 +1,7 @@
 import constant from '@core/app/actions/beambox/constant';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { cornerAttribute } from '@core/app/svgedit/vertexCorners/model';
-import type { IPathNodePoint, ISegment } from '@core/interfaces/ISVGPath';
+import type { IPathNodePoint, ISegment, ISVGPath } from '@core/interfaces/ISVGPath';
 
 import type Path from './Path';
 import { selectedSegment } from './selectedPair';
@@ -35,22 +35,22 @@ export function sameFrame(a: Frame, b: Frame) {
   );
 }
 
+export function editableStraightPath({ elem, selectedControlPoint }: ISVGPath): boolean {
+  return (
+    elem.isConnected &&
+    !selectedControlPoint &&
+    !elem.hasAttribute(cornerAttribute) &&
+    !elem.closest(
+      '[data-lock="true"],.lock,[data-stl],[data-np="1"],[data-textpath-g],[data-text-guide],[data-tabs],[data-tempgroup],[data-code],[data-props],[data-params-label]',
+    )
+  );
+}
+
 // The node editor already expanded relative commands, H/V, and the implicit edge before Z.
 function straightContour(path: Path, allowClosed: boolean): Frame | null {
   const { elem, lastD: d, segs } = path;
 
-  if (
-    !d ||
-    !elem.isConnected ||
-    elem.getAttribute('d') !== d ||
-    path.selectedControlPoint ||
-    elem.hasAttribute(cornerAttribute) ||
-    elem.closest(
-      '[data-lock="true"],.lock,[data-stl],[data-np="1"],[data-textpath-g],[data-text-guide],[data-tabs],[data-tempgroup],[data-code],[data-props],[data-params-label]',
-    ) ||
-    segs.length < 2 ||
-    segs[0].type !== 2
-  ) {
+  if (!d || elem.getAttribute('d') !== d || !editableStraightPath(path) || segs.length < 2 || segs[0].type !== 2) {
     return null;
   }
 
@@ -70,7 +70,7 @@ function straightContour(path: Path, allowClosed: boolean): Frame | null {
   return { d, matrix, nodeTypes: elem.getAttribute('data-nodeTypes'), segInfo: elem.getAttribute('data-segInfo') };
 }
 
-function solidOutline(elem: SVGPathElement): boolean {
+export function solidOutline(elem: SVGPathElement): boolean {
   const style = getComputedStyle(elem);
   const fill = style.fill || elem.getAttribute('fill');
 

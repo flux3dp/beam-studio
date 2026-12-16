@@ -5,16 +5,27 @@
   padding-left: 0;
 }
 
-.tags {
+.meta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   margin-top: 12px;
+  min-width: 0;
+
+  :global(.ant-tag),
+  :global(.ant-btn) {
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  :global(.ant-btn) {
+    min-height: 32px;
+  }
 }
 
-.shop,
-.actions {
-  margin-top: 14px;
-}
-
-.category {
+.category:global(.ant-typography) {
+  color: tokens.role(text-secondary);
   text-transform: capitalize;
 }
 
@@ -43,8 +54,8 @@
   flex-wrap: wrap;
 
   .hero {
-    flex: 0 0 320px;
-    max-width: 100%;
+    flex: 0 0 min(32%, 300px);
+    min-width: 0;
 
     .cover {
       aspect-ratio: 1 / 1;
@@ -57,11 +68,30 @@
 
   .content {
     flex: 1;
-    min-width: 280px;
+    min-width: 0;
+    overflow-wrap: anywhere;
 
     // Outranks antd's runtime-injected h4.ant-typography margins
     h4.title {
       margin: 0 0 2px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    gap: 16px;
+    flex-direction: column;
+
+    .hero {
+      flex: none;
+      display: grid;
+      grid-template-columns: min(32%, 120px) minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+
+      .meta {
+        margin-top: 0;
+        gap: 8px;
+      }
     }
   }
 
@@ -93,6 +123,8 @@
 
   .preset-header {
     display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
     justify-content: space-between;
     align-items: center;
     margin-top: 14px;

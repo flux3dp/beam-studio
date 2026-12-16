@@ -67,6 +67,7 @@ import VerticalAlignBlock from './components/VerticalAlignBlock';
 import { useFontHandlers } from './hooks/useFontHandlers';
 import { useMissingGlyphs } from './hooks/useMissingGlyphs';
 import styles from './index.module.scss';
+import { getDocumentFonts } from './utils/documentFonts';
 import { getGoogleFontsPreviewText } from './utils/getGoogleFontsPreviewText';
 
 const eventEmitter = eventEmitterFactory.createEventEmitter('font');
@@ -490,8 +491,11 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
   };
 
   const openFontManager = (): void => {
-    dialogCaller.showGoogleFontsPanel(handleGoogleFontSelect, getGoogleFontsPreviewText(textElements), () =>
-      fontFamilySelectRef.current?.focus(),
+    dialogCaller.showGoogleFontsPanel(
+      handleGoogleFontSelect,
+      getGoogleFontsPreviewText(textElements),
+      () => fontFamilySelectRef.current?.focus(),
+      getDocumentFonts,
     );
   };
 

@@ -2,7 +2,9 @@ import { useCallback } from 'react';
 
 import type { MenuProps } from 'antd';
 
+import { showCanvasComparison } from '@core/app/components/dialogs/CanvasComparison';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useIsTabletOrMobile } from '@core/app/stores/screenStore';
 import { moveCanvas } from '@core/app/svgedit/canvases/canvasManager';
 import type { CanvasRecord } from '@core/app/svgedit/canvases/constants';
 import useI18n from '@core/helpers/useI18n';
@@ -19,6 +21,8 @@ interface Options {
 const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasRecord) => MenuProps['items']) => {
   const lang = useI18n().beambox.right_panel.canvas_panel;
   const canvases = useCanvasesStore((state) => state.canvases);
+  const activeId = useCanvasesStore((state) => state.activeCanvasId);
+  const compactScreen = useIsTabletOrMobile();
 
   return useCallback(
     (canvas: CanvasRecord): MenuProps['items'] => {
@@ -27,6 +31,9 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
       return [
         { key: 'rename', label: lang.rename, onClick: () => onRename(canvas.id) },
         { key: 'duplicate', label: lang.duplicate, onClick: () => duplicateCanvasWithFeedback(canvas.id) },
+        ...(!compactScreen && canvas.id !== activeId
+          ? [{ key: 'compare', label: lang.compare.action, onClick: () => showCanvasComparison(canvas.id) }]
+          : []),
         { type: 'divider' },
         { disabled: index <= 0, key: 'move-up', label: lang.move_up, onClick: () => moveCanvas(canvas.id, index - 1) },
         {
@@ -49,7 +56,7 @@ const useCanvasMenuItems = ({ onDeleted, onRename }: Options): ((canvas: CanvasR
         },
       ];
     },
-    [canvases, lang, onDeleted, onRename],
+    [activeId, canvases, compactScreen, lang, onDeleted, onRename],
   );
 };
 

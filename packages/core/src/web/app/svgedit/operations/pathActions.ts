@@ -48,6 +48,7 @@ import { usePenHistory } from '../path/penHistory';
 import Segment from '../path/Segment';
 import { selectedCubic } from '../path/selectedPair';
 import { cutAttributes, type CutTarget, positionedPath, type PositionTarget } from '../path/straightEdits';
+import { type NodePosition, removableLine, reposition } from '../path/straightNodes';
 import { remapElement } from '../transform/coords';
 import { getBBox } from '../utils/getBBox';
 import rectsIntersect from '../utils/rectsIntersect';
@@ -1739,6 +1740,9 @@ export const booleanOperationByPaperjs = (baseHTML: string, elem2: SVGElement, c
 
 export const simplifyPath = (elem: any | SVGPathElement) => smoothByFitPath(elem);
 
+// A coordinate edit keeps the node indices valid on both sides of the history entry.
+const coordinateSelections = new WeakMap<ICommand, number[]>();
+
 const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
   const EventTypes = history.HistoryEventTypes;
 
@@ -1746,8 +1750,12 @@ const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
     // Only cares for updating nodes in pathedit mode
     if (svgedit.path.path?.elem.isConnected && getMouseMode() === 'pathedit' && cmd.elem === svgedit.path.path.elem) {
       const selectedPath: ISVGPath = svgedit.path.path;
+      const indices = coordinateSelections.get(cmd);
 
       selectedPath.reloadGeometry();
+
+      if (indices) selectedPath.addPtsToSelection(indices);
+
       selectedPath.show(true).update();
       RightPanelController.updatePathEditPanel();
     } else {
@@ -1781,11 +1789,18 @@ const setSharp = () => {
   selectedPath.show(true).update();
 };
 
-const applyNodeEdit = (path: Path, attrs: Record<string, null | string>, selection: number[]): void => {
+const applyNodeEdit = (
+  path: Path,
+  attrs: Record<string, null | string>,
+  selection: number[],
+  restoreNodes = false,
+): void => {
   const { elem } = path;
   const command = changeAttribute(elem, attrs);
 
   if (!command) return;
+
+  if (restoreNodes) coordinateSelections.set(command, [...selection]);
 
   // Changing one segment may shift the bounding box. Undo and redo must keep the rotation pivot.
   const transform = elem.getAttribute('transform');
@@ -1801,6 +1816,36 @@ const applyNodeEdit = (path: Path, attrs: Record<string, null | string>, selecti
   path.show(true).update();
   RightPanelController.updatePathEditPanel();
   svgCanvas.call('changed', [elem]);
+};
+
+const removeSegment = (line: ISegment): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (
+    !path ||
+    path.dragging ||
+    getMouseMode() !== 'pathedit' ||
+    path.elem.getAttribute('d') !== path.lastD ||
+    removableLine(path) !== line
+  ) {
+    return;
+  }
+
+  const d = path.segs
+    .map((seg) => (seg === line ? 'M' + seg.item.x + ' ' + seg.item.y : seg.item._asPathString()))
+    .join(' ');
+
+  applyNodeEdit(path, { d }, []);
+};
+
+const setNodePosition = (start: NodePosition, axis: 'x' | 'y', mm: number): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (!path || path.dragging || getMouseMode() !== 'pathedit' || path.elem.getAttribute('d') !== path.lastD) return;
+
+  const d = reposition(path, start, axis, mm);
+
+  if (d) applyNodeEdit(path, { d }, path.selected_pts, start.nodes.length > 1);
 };
 
 const cutSegment = (target: CutTarget): void => {
@@ -1971,10 +2016,12 @@ const pathActions = {
   opencloseSubPath,
   penTarget,
   positionNode,
+  removeSegment,
   reorient,
   resetOrientation,
   reverseDPath,
   select,
+  setNodePosition,
   setRound,
   setSharp,
   setVertexCorners,

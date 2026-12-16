@@ -1,10 +1,12 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { Button, ConfigProvider, Divider, Space, Tooltip } from 'antd';
 import classNames from 'classnames';
+import { createPortal } from 'react-dom';
 
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
+import { getSessionKey } from '@core/app/components/ObjectList/projection';
 import { textButtonTheme } from '@core/app/constants/antd-config';
 import type { NodeLinkType } from '@core/app/constants/link-type-constants';
 import { TrashIcon } from '@core/app/icons/icons';
@@ -15,16 +17,19 @@ import { useStorageStore } from '@core/app/stores/storageStore';
 import type Path from '@core/app/svgedit/path/Path';
 import { selectedCubic, selectedDistanceMm } from '@core/app/svgedit/path/selectedPair';
 import { selectedCut, selectedPosition } from '@core/app/svgedit/path/straightEdits';
+import { nodePosition, removableLine } from '@core/app/svgedit/path/straightNodes';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useForceUpdate from '@core/helpers/use-force-update';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
+import type { ISegment } from '@core/interfaces/ISVGPath';
 
 import { CutSegment, NodePosition } from './NodeEditControls';
 import VertexCornerOptions from './OptionsBlocks/VertexCornerOptions';
 import styles from './PathEditPanel.module.scss';
+import PathNodePosition from './PathNodePosition';
 import { focusCanvas } from './utils/focusCanvas';
 
 let svgedit: { path: { path: Path } };
@@ -42,6 +47,53 @@ const rightPanelEventEmitter = eventEmitterFactory.createEventEmitter('right-pan
 const LINKTYPE_CORNER = 0;
 const LINKTYPE_SMOOTH = 1; // same direction, different dist
 const LINKTYPE_SYMMETRIC = 2; // same direction, same dist
+
+function RemoveSegment({ className, line, title }: { className: string; line: ISegment; title: string }) {
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const host = document.getElementById('selectorParentGroup');
+  const preview = host && (hover || focus);
+  const start = preview && line.startPoint?.getDisplayPosition();
+  const end = preview && line.endPoint?.getDisplayPosition();
+
+  return (
+    <>
+      <Button
+        block
+        className={className}
+        id="remove-path-segment"
+        onBlur={() => setFocus(false)}
+        onClick={() => {
+          svgCanvas.pathActions.removeSegment(line);
+          focusCanvas();
+        }}
+        onFocus={() => setFocus(true)}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+      >
+        <span className={styles.label}>{title}</span>
+      </Button>
+      {start &&
+        end &&
+        host &&
+        createPortal(
+          <line
+            aria-hidden="true"
+            className={styles.preview}
+            id="segment-removal-preview"
+            pointerEvents="none"
+            stroke="currentColor"
+            strokeWidth={4}
+            x1={start.x}
+            x2={end.x}
+            y1={start.y}
+            y2={end.y}
+          />,
+          host,
+        )}
+    </>
+  );
+}
 
 const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.ReactNode => {
   const i18n = useI18n();
@@ -89,7 +141,11 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
   const distance = isPathEditing && currentPath ? selectedDistanceMm(currentPath) : null;
   const cubic = distance !== null ? selectedCubic(currentPath) : null;
   const cut = distance !== null && !cubic ? selectedCut(currentPath) : null;
-  const position = isPathEditing && currentPath ? selectedPosition(currentPath) : null;
+  // A standalone contour supports end cuts and two-axis drafts. Keep one control
+  // per action, with interior cuts on compound paths and shared axes on desktop.
+  const line = !isMobile && distance !== null && !cubic && !cut ? removableLine(currentPath) : null;
+  const single = isPathEditing && currentPath ? selectedPosition(currentPath) : null;
+  const position = !isMobile && isPathEditing && currentPath && !single ? nodePosition(currentPath) : null;
   const canExtend =
     isPathEditing &&
     selectedNodes?.length === 1 &&
@@ -168,7 +224,24 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
         {isPathEditing && currentPath && !hasSelectedControlPoint && (
           <VertexCornerOptions className={styles.corners} elem={currentPath.elem} selected={currentPath.selected_pts} />
         )}
-        {position && <NodePosition canvas={svgCanvas} isInch={isInch} key={String(isInch)} target={position} />}
+        {single && <NodePosition canvas={svgCanvas} isInch={isInch} key={String(isInch)} target={single} />}
+        {position && (
+          <PathNodePosition
+            isInch={isInch}
+            key={
+              position.nodes.length === 1
+                ? position.nodes[0].point.index
+                : JSON.stringify([
+                    getSessionKey(currentPath.elem),
+                    isInch,
+                    position.source,
+                    position.nodes.map(({ point, x, y }) => [point.index, x, y]),
+                  ])
+            }
+            onCommit={svgCanvas.pathActions.setNodePosition}
+            position={position}
+          />
+        )}
         {distance !== null && (
           <div className={styles.pair}>
             <output>
@@ -176,6 +249,7 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
               <strong>{isInch ? `${(distance / 25.4).toFixed(4)} in` : `${distance.toFixed(2)} mm`}</strong>
             </output>
             {cut && <CutSegment canvas={svgCanvas} target={cut} />}
+            {line && <RemoveSegment className={styles.button} line={line} title={lang.remove_segment} />}
             {cubic && (
               <Button
                 block

@@ -17,6 +17,7 @@ import { getStepTarget, moveAcrossLayers, planMove, restack } from './reorder';
 import { getProtection, getRange } from './rows';
 import { getScopeKey } from './scope';
 import { applySelection } from './selection';
+import { getStackSteps, moveStack, stackItem } from './stack';
 import { useObjectListStore } from './store';
 import type { MenuItems } from './TreeRows';
 import type { ObjectEntry, ObjectRow } from './types';
@@ -128,10 +129,7 @@ const ObjectListContent = ({
 
   const isRenameable = useCallback((row: ObjectRow) => !isSheet && !row.protection && canRename(row.entry), [isSheet]);
 
-  /**
-   * Restacking needs one editable object outside a search: a filtered list hides the neighbours a
-   * position is relative to, and a multi-selection holds its members in a temporary group.
-   */
+  // Dragging and moving to another layer still require a single object outside a search.
   const canReorder = useCallback(
     (row: ObjectRow) => !isSheet && !row.protection && !isSearching && selectedKeys.size <= 1,
     [isSearching, isSheet, selectedKeys],
@@ -210,6 +208,12 @@ const ObjectListContent = ({
   const getMenuItems = useCallback(
     (row: ObjectRow): MenuItems => {
       const alt = isMac() ? '⌥' : 'Alt+';
+      const steps = getStackSteps(row);
+      const stepItem = (key: 'backward' | 'forward', direction: -1 | 1, label: string) => ({
+        extra: `${alt}${direction < 0 ? '↑' : '↓'}`,
+        key,
+        ...(steps ? stackItem(label, steps[key], t) : { disabled: !getStep(row, direction), label }),
+      });
       // every other layer of this document, frontmost first; the object lands at its front
       const destinations = projection.layers
         .filter(({ key }) => key !== row.layer.key)
@@ -222,8 +226,8 @@ const ObjectListContent = ({
       return [
         { disabled: !isRenameable(row), key: 'rename', label: t.rename },
         { type: 'divider' },
-        { disabled: !getStep(row, -1), extra: `${alt}↑`, key: 'forward', label: t.move_forward },
-        { disabled: !getStep(row, 1), extra: `${alt}↓`, key: 'backward', label: t.move_backward },
+        stepItem('forward', -1, t.move_forward),
+        stepItem('backward', 1, t.move_backward),
         {
           children: destinations,
           disabled: !canReorder(row) || destinations.every(({ disabled }) => disabled),
@@ -244,13 +248,21 @@ const ObjectListContent = ({
         return;
       }
 
-      if (key !== 'forward' && key !== 'backward') return;
+      if (isSheet || isSearching || (key !== 'forward' && key !== 'backward')) return;
+
+      const steps = getStackSteps(row);
+
+      if (steps) {
+        moveStack(steps[key]);
+
+        return;
+      }
 
       const target = getStep(row, key === 'forward' ? -1 : 1);
 
       if (target) onDrop(row, target);
     },
-    [getStep, onDrop],
+    [getStep, isSearching, isSheet, onDrop],
   );
 
   const onRename = useCallback(

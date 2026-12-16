@@ -1,5 +1,4 @@
 @use '@core/styles/tokens' as tokens;
-@use '@core/styles/variables' as variables;
 
 $border-color: tokens.role(divider);
 $text-primary: tokens.role(text);
@@ -9,6 +8,7 @@ $selected-border: tokens.role(action);
 
 .container {
   background: tokens.role(surface-raised);
+  color: $text-primary;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -44,13 +44,16 @@ $selected-border: tokens.role(action);
   display: flex;
   flex-direction: column;
   padding: 16px 20px 0;
+  overflow-y: auto;
 }
 
 .segmented {
+  flex-shrink: 0;
   margin-bottom: 16px;
 
   :global(.ant-segmented-item-selected) {
-    outline: 1px solid variables.$primary-blue;
+    color: $selected-border;
+    font-weight: 600;
   }
 }
 
@@ -60,6 +63,11 @@ $selected-border: tokens.role(action);
   align-items: center;
   flex-wrap: wrap;
   padding-bottom: 12px;
+
+  :global(.ant-input-affix-wrapper) > input {
+    height: 22px;
+    min-height: 0;
+  }
 
   // a label longer than the drawer is cut with an ellipsis instead of pushing out of it
   :global(.ant-btn) {
@@ -76,9 +84,46 @@ $selected-border: tokens.role(action);
   margin-bottom: 12px;
 }
 
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: clamp(24px, 14vh, 140px) auto 20px;
+  max-width: 280px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: pretty;
+
+  > button {
+    margin-top: 8px;
+  }
+}
+
+.empty-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  margin-bottom: 8px;
+  color: $selected-border;
+  background: $selected-bg;
+  font-size: 28px;
+}
+
+.hint {
+  font-size: 13px;
+  font-weight: 400;
+  color: $text-secondary;
+  text-wrap: balance;
+}
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 100px), 1fr));
   gap: 8px;
   overflow-y: auto;
   padding-bottom: 20px;
@@ -88,6 +133,7 @@ $selected-border: tokens.role(action);
 
 .item {
   position: relative;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -102,15 +148,20 @@ $selected-border: tokens.role(action);
     border-color: $text-secondary;
   }
 
+  &:focus-visible {
+    outline: 2px solid tokens.role(focus);
+    outline-offset: -2px;
+  }
+
   &.selected {
     background: $selected-bg;
     border-color: $selected-border;
   }
 
   &:hover .more-button,
-  .more-button:focus-visible,
+  &:focus-within .more-button,
   .more-button:global(.ant-dropdown-open) {
-    display: flex;
+    opacity: 1;
   }
 }
 
@@ -119,11 +170,12 @@ $selected-border: tokens.role(action);
   position: absolute;
   top: 4px;
   right: 4px;
-  display: none;
+  display: flex;
+  opacity: 0;
   align-items: center;
   justify-content: center;
   width: 32px;
-  height: 20px;
+  height: 28px;
   padding: 0;
   border: none;
   border-radius: 60px;
@@ -134,29 +186,32 @@ $selected-border: tokens.role(action);
   cursor: pointer;
 
   &:hover {
-    color: variables.$primary-blue;
+    color: $selected-border;
   }
 
   // no hover on touch screens, so the entry stays visible there
   @media (hover: none) {
-    display: flex;
+    opacity: 1;
   }
 }
 
 .thumbnail {
-  width: 80px;
+  width: 100%;
   height: 80px;
   object-fit: contain;
+  background: tokens.role(canvas-bed);
+  border-radius: 4px;
 }
 
 .placeholder {
-  width: 80px;
+  width: 100%;
   height: 80px;
   background: tokens.role(surface-hover);
   border-radius: 4px;
 }
 
-.name {
+.name,
+.sub {
   width: 100%;
   font-size: 12px;
   color: $text-primary;
@@ -167,7 +222,6 @@ $selected-border: tokens.role(action);
 }
 
 .sub {
-  font-size: 12px;
   color: $text-secondary;
 }
 
@@ -176,4 +230,5 @@ $selected-border: tokens.role(action);
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  overflow-y: auto;
 }

@@ -12,6 +12,7 @@ import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
 import { getLayerColorBarLabels } from '@core/app/lang/layerColorBarLabels';
 import { getToolbarLabels } from '@core/app/lang/toolbarLabels';
+import { useIsMultiCanvas } from '@core/app/stores/canvases/canvasesStore';
 import { useDockableStore } from '@core/app/stores/dockableStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -145,6 +146,7 @@ const useMenuData = (email?: string): MenuNode[] => {
 
   const toolbar = getToolbarLabels(lang);
   const isMobile = useIsMobile();
+  const multiCanvas = useIsMultiCanvas();
   const modulesTranslations = getModulesTranslations();
 
   const buildDeviceSubmenu = (device: IDeviceInfo, isSelected: boolean): MenuNode => {
@@ -350,6 +352,7 @@ const useMenuData = (email?: string): MenuNode[] => {
   const fileMenu: MenuNode = {
     children: [
       { hotkey: 'clear_scene', id: 'CLEAR_SCENE', type: 'item' },
+      { id: 'PCB_PROTOTYPE', label: lang.pcb_prototype ?? 'New PCB Prototype…', type: 'item' },
       { hotkey: 'open', id: 'OPEN', type: 'item' },
       { hotkey: 'import', id: 'IMPORT', type: 'item' },
       { id: 'SHOW_MY_CLOUD', label: tMyCloud, type: 'item' },
@@ -564,6 +567,9 @@ const useMenuData = (email?: string): MenuNode[] => {
           { id: 'EXPORT_BVG', label: menuCms.export_BVG, type: 'item' },
           { id: 'EXPORT_SVG', label: menuCms.export_SVG, type: 'item' },
           { id: 'EXPORT_PNG', label: menuCms.export_PNG, type: 'item' },
+          ...(multiCanvas && !isMobile
+            ? [{ id: 'EXPORT_CANVASES', label: menuCms.export_canvases, type: 'item' as const }]
+            : []),
           { id: 'EXPORT_JPG', label: menuCms.export_JPG, type: 'item' },
           { hotkey: 'export_flux_task', id: 'EXPORT_FLUX_TASK', type: 'item' },
           ...(isUvPrintFileEnabled

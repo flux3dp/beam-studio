@@ -42,6 +42,14 @@ jest.mock('@core/app/actions/beambox/svg-editor', () => ({
 }));
 
 const mockGetAllLayerNames = jest.fn();
+const mockAddHistory = jest.fn();
+
+jest.mock('@core/app/svgedit/history/undoManager', () => ({
+  addCommandToHistory: (command: unknown) => mockAddHistory(command),
+}));
+jest.mock('@core/app/svgedit/autoAlign', () => ({
+  batchSelectionChanges: (change: () => void) => change(),
+}));
 
 jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getAllLayerNames: mockGetAllLayerNames,
@@ -108,7 +116,7 @@ describe('test workarea', () => {
     jest.clearAllMocks();
 
     mockGetAllLayerNames.mockReturnValue(['Layer 1', 'Layer 2']);
-    getSelectedElements.mockReturnValue([{}]);
+    getSelectedElements.mockReturnValue([document.createElementNS('http://www.w3.org/2000/svg', 'rect')]);
     loadMenuItems(true);
     useScreenStore.setState({ isMobile: false });
   });
@@ -195,6 +203,56 @@ describe('test workarea', () => {
     [...baseElement.querySelectorAll('.ant-dropdown-menu-item')].find((item) =>
       item.querySelector('.ant-dropdown-menu-title-content')?.textContent?.startsWith(label),
     )!;
+
+  test('the single-object canvas commands still use the original canvas methods', async () => {
+    const { baseElement, container } = render(<Workarea className="mac" />);
+
+    act(() => eventEmitterFactory.createEventEmitter('workarea').emit('update-context-menu', { select: true }));
+    await openMenu(container);
+    fireEvent.click(getItem(baseElement, 'Bring Forward'));
+    await openMenu(container);
+    fireEvent.click(getItem(baseElement, 'Send Backward'));
+    expect(moveUpSelectedElement).toHaveBeenCalledTimes(1);
+    expect(moveDownSelectedElement).toHaveBeenCalledTimes(1);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('the canvas menu rechecks the live selection and never calls a single-object command on a pair', async () => {
+    const { baseElement, container } = render(<Workarea className="mac" />);
+
+    container.querySelector('#svgcanvas')!.innerHTML =
+      '<svg id="svgcontent"><g class="layer"><rect id="a"/><rect id="b"/><rect id="c"/><rect id="d"/></g></svg>';
+
+    const layer = container.querySelector('g.layer')!;
+    const [a, b, c] = Array.from(layer.children);
+
+    act(() => eventEmitterFactory.createEventEmitter('workarea').emit('update-context-menu', { select: true }));
+    await openMenu(container);
+    getSelectedElements.mockReturnValue([c, b]);
+    fireEvent.click(getItem(baseElement, 'Bring Forward'));
+    expect(moveUpSelectedElement).not.toHaveBeenCalled();
+    expect(mockAddHistory).not.toHaveBeenCalled();
+    await openMenu(container);
+    fireEvent.click(getItem(baseElement, 'Bring Forward'));
+    expect(Array.from(layer.children, ({ id }) => id)).toEqual(['a', 'd', 'b', 'c']);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+    await openMenu(container);
+    expect(getItem(baseElement, 'Bring Forward')).toHaveTextContent('Already at the front');
+    fireEvent.click(getItem(baseElement, 'Send Backward'));
+    expect(Array.from(layer.children, ({ id }) => id)).toEqual(['a', 'b', 'c', 'd']);
+    getSelectedElements.mockReturnValue([a, c]);
+    await openMenu(container);
+    for (const label of ['Bring Forward', 'Send Backward']) {
+      const item = getItem(baseElement, label);
+
+      expect(item).toHaveAttribute('aria-disabled', 'true');
+      expect(item).toHaveTextContent('Select adjacent objects in the same layer');
+      fireEvent.click(item);
+    }
+    expect(mockAddHistory).toHaveBeenCalledTimes(2);
+    expect(moveUpSelectedElement).not.toHaveBeenCalled();
+    expect(moveDownSelectedElement).not.toHaveBeenCalled();
+  });
 
   test('flip items sit between ungroup and bring to front', async () => {
     const eventEmitter = eventEmitterFactory.createEventEmitter('workarea');

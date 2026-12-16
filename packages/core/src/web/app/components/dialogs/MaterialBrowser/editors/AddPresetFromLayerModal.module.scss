@@ -1,5 +1,4 @@
 @use '@core/styles/tokens' as tokens;
-@use '@core/styles/variables' as variables;
 @use '../mixins' as mixins;
 
 .summary {
@@ -9,7 +8,7 @@
   padding: 10px 12px;
 
   .caption {
-    color: variables.$secondary-gray;
+    color: tokens.role(text-secondary);
     font-size: 12px;
   }
 
@@ -23,7 +22,7 @@
   .pill {
     @include mixins.param-pill;
     background: tokens.role(surface-raised);
-    border: 1px solid variables.$panelBorderColor;
+    border: 1px solid tokens.role(divider);
   }
 }
 

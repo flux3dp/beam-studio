@@ -10,6 +10,8 @@ import Header from '@core/app/widgets/FullWindowPanel/Header';
 import FullWindowPanelSider from '@core/app/widgets/FullWindowPanel/Sider';
 import useI18n from '@core/helpers/useI18n';
 
+import { useImageEditPanelStore } from '../../store';
+
 import CornerRadius from './CornerRadius';
 import Eraser from './Eraser';
 import styles from './index.module.scss';
@@ -31,6 +33,13 @@ interface Tab extends Omit<TabPaneProps, 'tab'> {
 
 function Sider({ handleComplete, mode, onClose, setMode }: Props): React.JSX.Element {
   const { buttons: langButtons, global: langGlobal, image_edit_panel: lang } = useI18n();
+  const previewing = useImageEditPanelStore((state) => Boolean(state.wandPreview));
+
+  const handleModeChange = (next: string) => {
+    if (previewing) useImageEditPanelStore.getState().setWandPreview(null);
+
+    setMode(next as Mode);
+  };
 
   const tabItems: Tab[] = [
     {
@@ -80,10 +89,10 @@ function Sider({ handleComplete, mode, onClose, setMode }: Props): React.JSX.Ele
               {langButtons.back_to_beam_studio}
             </BackButton>
             <Header className={styles.header} icon={<ImageEditPanelIcons.EditImage />} title={lang.title} />
-            <Tabs activeKey={mode} centered items={tabItems} onChange={(mode) => setMode(mode as Mode)} size="large" />
+            <Tabs activeKey={mode} centered items={tabItems} onChange={handleModeChange} size="large" />
           </div>
           <Footer className={styles.footer}>
-            <Button key="ok" onClick={handleComplete} type="primary">
+            <Button disabled={previewing} key="ok" onClick={handleComplete} type="primary">
               {langGlobal.ok}
             </Button>
           </Footer>

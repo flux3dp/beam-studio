@@ -29,7 +29,7 @@ interface CutProps {
   target: CutTarget;
 }
 
-function CutPreview({ canvas, target }: CutProps) {
+function CutPreview({ canvas, highlight, target }: CutProps & { highlight?: boolean }) {
   const zoom = useSyncExternalStore(subscribeZoom, canvas.getCurrentZoom);
   const overlay = document.getElementById('selectorParentGroup');
 
@@ -37,6 +37,21 @@ function CutPreview({ canvas, target }: CutProps) {
 
   const { end, start } = target;
   const line = { x1: start.x * zoom, x2: end.x * zoom, y1: start.y * zoom, y2: end.y * zoom };
+
+  if (highlight) {
+    return createPortal(
+      <line
+        {...line}
+        aria-hidden
+        className={styles.preview}
+        id="segment-removal-preview"
+        pointerEvents="none"
+        stroke="currentColor"
+        strokeWidth={4}
+      />,
+      overlay,
+    );
+  }
 
   return createPortal(
     <g aria-hidden fill="none" id="cut-segment-preview" pointerEvents="none" stroke={cssVariable('danger')}>
@@ -90,6 +105,8 @@ function Confirmation({ cancelRef, disabled, label, onCancel, onConfirm }: Confi
 export function CutSegment({ canvas, target }: CutProps) {
   const lang = useI18n().beambox.right_panel.object_panel.path_edit_panel.straight;
   const [preview, setPreview] = useState<CutTarget | null>(null);
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
 
@@ -112,7 +129,10 @@ export function CutSegment({ canvas, target }: CutProps) {
         label={lang.cut}
         onCancel={() => {
           setPreview(null);
-          requestAnimationFrame(() => button.current?.focus());
+          requestAnimationFrame(() => {
+            button.current?.focus();
+            setFocus(false);
+          });
         }}
         onConfirm={() => {
           setPreview(null);
@@ -122,15 +142,27 @@ export function CutSegment({ canvas, target }: CutProps) {
       />
     </>
   ) : (
-    <Button
-      block
-      className={styles.button}
-      disabled={!document.getElementById('selectorParentGroup')}
-      onClick={() => setPreview(target)}
-      ref={button}
-    >
-      <span className={styles.label}>{lang.cut_segment}</span>
-    </Button>
+    <>
+      <Button
+        block
+        className={styles.button}
+        disabled={!document.getElementById('selectorParentGroup')}
+        id="remove-path-segment"
+        onBlur={() => setFocus(false)}
+        onClick={() => {
+          setHover(false);
+          setFocus(false);
+          setPreview(target);
+        }}
+        onFocus={() => setFocus(true)}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+        ref={button}
+      >
+        <span className={styles.label}>{lang.cut_segment}</span>
+      </Button>
+      {(hover || focus) && <CutPreview canvas={canvas} highlight target={target} />}
+    </>
   );
 }
 
@@ -176,6 +208,7 @@ export function NodePosition({ canvas, isInch, target }: NodePositionProps) {
           <Input
             aria-invalid={!Number.isFinite(mm[axis])}
             aria-label={`${lang.position} ${axis.toUpperCase()} (${unit})`}
+            id={'path-node-' + axis}
             inputMode="decimal"
             key={axis}
             onChange={(event) => setDraft({ ...fields, [axis]: event.target.value })}

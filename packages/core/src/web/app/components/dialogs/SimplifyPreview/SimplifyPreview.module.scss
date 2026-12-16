@@ -58,13 +58,6 @@ span.result {
   color: #606875;
 }
 
-.count,
-.zoom {
+.count {
   font-variant-numeric: tabular-nums;
-}
-
-.zoom {
-  display: inline-block;
-  min-width: 52px;
-  text-align: center;
 }

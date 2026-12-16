@@ -41,8 +41,8 @@ Before this branch (see `origin/main`):
 
 **Goals**
 
-- G1. Material chip in the ConfigPanel with the same footprint as the dropdown; opens the browser focused on the applied material.
-- G2. Browser with search, category tabs (Favorites / Recents / fixed categories / Others / Result), photo card grid, and a material detail view with thickness variants and preset rows (Apply / edit / disable / restore / move).
+- G1. The full-width ConfigPanel button shows the material, thickness and preset, or the manual or mixed state. It opens the applied material and variant when available. Otherwise it opens All, with the same machine, module and region filters as the categories.
+- G2. Browser with search, category tabs (All / Favorites / Recents / fixed categories / Others / Result), photo card grid, and a material detail view with thickness variants and preset rows (Apply / edit / disable / restore / move).
 - G3. Two-level data model, Material → Variant → Preset, layered over the existing apply engine; one-way migration of legacy user presets.
 - G4. Offline bundled catalog now; FLUX Cloud catalog later through the same schema (contract in `docs/material-catalog-api.md`).
 - G5. Users create, edit, duplicate, disable, and delete their own content, including "Add preset from current layer" and "Add thickness".

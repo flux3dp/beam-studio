@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { act, fireEvent, render, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
@@ -12,6 +12,7 @@ const mockCut = jest.fn();
 const mockPosition = jest.fn();
 const mockZoom = jest.fn(() => 1);
 const mockStraighten = jest.fn();
+const mockSetPosition = jest.fn();
 const setSelectedNodeType = jest.fn();
 const deleteSelected = jest.fn();
 const mockSetSharp = jest.fn();
@@ -21,6 +22,7 @@ const mockExtendPath = jest.fn();
 const toSelectMode = jest.fn();
 const mockClickSelect = jest.fn();
 
+jest.unmock('@core/app/widgets/UnitInput');
 jest.mock('@core/app/actions/canvas/clickSelect', () => ({
   clickSelect: (...args) => mockClickSelect(...args),
 }));
@@ -53,6 +55,7 @@ const mockPath = {
       prev: 'mock-p1',
     },
   ],
+  segs: [] as Array<{ index: number; type: number }>,
   selected_pts: [2],
   selectedControlPoint: undefined,
   setSelectedNodeType: (...args) => setSelectedNodeType(...args),
@@ -69,6 +72,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
           disconnectNode: (...args) => mockDisconnectNode(...args),
           extendPath: () => mockExtendPath(),
           positionNode: (...args) => mockPosition(...args),
+          setNodePosition: mockSetPosition,
           setRound: (...args) => mockSetRound(...args),
           setSharp: (...args) => mockSetSharp(...args),
           straightenSegment: (...args) => mockStraighten(...args),
@@ -146,6 +150,130 @@ describe('test PathEditPanel', () => {
       mockPath.elem.remove();
       mockPath.nodePoints = original;
     }
+  });
+
+  describe('multi-node coordinates', () => {
+    const original = mockPath.nodePoints;
+    const host = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const field = (axis: string) => screen.getByRole('spinbutton', { name: 'Node position ' + axis });
+    const edit = (axis: string, value: string) => {
+      const input = field(axis);
+
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value } });
+
+      return input;
+    };
+
+    beforeEach(() => {
+      host.id = 'selectorParentGroup';
+      document.body.append(host, mockPath.elem);
+      mockPath.elem.setAttribute('fill', 'none');
+      mockPath.elem.setAttribute('stroke', 'black');
+      useStorageStore.getState().set('default-units', 'mm');
+      useCanvasStore.setState({ mouseMode: 'pathedit' });
+      mockPath.selected_pts = [1, 2, 3];
+
+      const nodes = [750, 760, 610, 840].map((y, index) => ({
+        ...original[0],
+        getDisplayPosition: () => ({ x: 100 * index, y }),
+        index,
+        x: 100 * index,
+        y,
+      }));
+
+      mockPath.nodePoints = nodes;
+      mockPath.segs = nodes.map((node, index) => ({
+        endPoint: node,
+        index,
+        startPoint: nodes[index - 1],
+        type: index ? 4 : 2,
+      }));
+      nodes.forEach((node, index) =>
+        Object.assign(node, {
+          next: nodes[index + 1],
+          nextSeg: mockPath.segs[index + 1],
+          prev: nodes[index - 1],
+          prevSeg: index ? mockPath.segs[index] : undefined,
+        }),
+      );
+    });
+
+    afterEach(() => {
+      host.remove();
+      mockPath.elem.remove();
+      mockPath.nodePoints = original;
+      mockPath.segs = [];
+      useStorageStore.getState().set('default-units', 'mm');
+    });
+
+    test('rings only moving nodes, cancels on Escape and commits once on Enter', () => {
+      render(<PathEditPanel />);
+      expect(field('X')).toHaveAttribute('placeholder', 'Mixed');
+      expect(field('Y')).toHaveValue('');
+
+      const input = edit('Y', '61');
+
+      expect(input).toHaveAccessibleDescription(/Moving 2 of 3 nodes/);
+      expect(Array.from(host.querySelectorAll('circle'), (circle) => circle.dataset.index)).toEqual(['1', '3']);
+      fireEvent.keyDown(input, { key: 'Escape' });
+      expect(input).toHaveValue('');
+      expect(host.childElementCount).toBe(0);
+      expect(mockSetPosition).not.toHaveBeenCalled();
+      expect(mockClickSelect).not.toHaveBeenCalled();
+      edit('Y', '60+1');
+      fireEvent.keyDown(input, { isComposing: true, key: 'Enter' });
+      expect(mockSetPosition).not.toHaveBeenCalled();
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(mockSetPosition).toHaveBeenCalledTimes(1);
+      expect(mockSetPosition).toHaveBeenCalledWith(expect.anything(), 'y', 61);
+      expect(host.childElementCount).toBe(0);
+      expect(input).not.toHaveFocus();
+    });
+
+    test('explains a collapse, allows correction in inches and keeps the two-node commands', () => {
+      mockPath.selected_pts = [1, 2];
+      Object.assign(mockPath.nodePoints[2], { x: 100 });
+      useStorageStore.getState().set('default-units', 'inches');
+      render(<PathEditPanel />);
+      expect(field('X')).toHaveValue('0.3937');
+      expect(screen.getByText('Straight-line distance')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Remove segment' })).toBeEnabled();
+      expect(screen.queryByRole('button', { name: 'Cut segment' })).not.toBeInTheDocument();
+
+      const input = edit('Y', '2');
+
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      expect(input).toHaveAccessibleDescription(/Nodes would overlap/);
+      expect(input).toHaveFocus();
+      expect(mockSetPosition).not.toHaveBeenCalled();
+      fireEvent.keyDown(input, { key: 'Escape' });
+      fireEvent.keyDown(edit('X', '1'), { key: 'Enter' });
+      expect(mockSetPosition).toHaveBeenCalledWith(expect.anything(), 'x', 25.4);
+    });
+
+    test('discards drafts on blur or a selection change and keeps the single-node field', () => {
+      const { rerender } = render(<PathEditPanel />);
+      const input = edit('Y', '61');
+
+      act(() => input.blur());
+      expect(host.childElementCount).toBe(0);
+      expect(input).toHaveValue('');
+      edit('Y', '61');
+      mockPath.selected_pts = [2];
+      rerender(<PathEditPanel />);
+      expect(host.childElementCount).toBe(0);
+      expect(field('Y')).toHaveValue('61.00');
+      expect(mockSetPosition).not.toHaveBeenCalled();
+      edit('X', '3');
+      act(() => field('Y').focus());
+      expect(mockSetPosition).toHaveBeenCalledWith(expect.anything(), 'x', 3);
+      Object.assign(mockPath.nodePoints[2], { x: 30 });
+      rerender(<PathEditPanel />);
+      expect(field('X')).toHaveValue('3.00');
+      expect(field('Y')).toHaveFocus();
+    });
   });
 
   test.each([false, true])('mobile=%s shows corner controls for a selected eligible node', (isMobile) => {
@@ -403,6 +531,22 @@ describe('straight path controls', () => {
     mockPath.nodePoints = original;
     mockPath.elem.remove();
     overlay.remove();
+  });
+
+  test('offers a single control with a reversible hover and keyboard highlight', () => {
+    const { getByRole, queryByRole } = render(<PathEditPanel />);
+    const button = getByRole('button', { name: 'Cut segment' });
+
+    expect(queryByRole('button', { name: 'Remove segment' })).not.toBeInTheDocument();
+    fireEvent.mouseEnter(button);
+    expect(overlay.querySelector('#segment-removal-preview')).toHaveAttribute('x1', '800');
+    fireEvent.mouseLeave(button);
+    expect(overlay).toBeEmptyDOMElement();
+    fireEvent.focus(button);
+    expect(overlay.querySelector('#segment-removal-preview')).toHaveAttribute('pointer-events', 'none');
+    fireEvent.blur(button);
+    expect(overlay).toBeEmptyDOMElement();
+    expect(mockCut).not.toHaveBeenCalled();
   });
 
   test('only confirmation removes the previewed segment, with zoom and endpoint markers outside the drawing', () => {

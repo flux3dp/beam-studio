@@ -26,6 +26,23 @@ export const brushProps = ({ points, restore, strokeWidth }: LineItem) => {
 
 const TILE_SIZE = 512;
 
+// Apply the brush mask to the filtered source at image resolution. Neither the
+// stage transform nor the selection overlay belongs in the wand's sample.
+export const readWandSource = (mask: Konva.Group, source: HTMLCanvasElement): ImageData => {
+  const { height, width } = source;
+
+  if (!mask.hasChildren()) return source.getContext('2d')!.getImageData(0, 0, width, height);
+
+  const canvas = new SceneCanvas({ height, pixelRatio: 1, width, willReadFrequently: true });
+  const context = canvas.getContext();
+
+  mask.drawScene(canvas, mask);
+  context.globalCompositeOperation = 'source-out';
+  context.drawImage(source, 0, 0);
+
+  return context.getImageData(0, 0, width, height);
+};
+
 // Erase affects visible pixels. Restore affects the complementary subset of
 // the filtered source. Probe in image coordinates only on release.
 export const strokeChangesImage = (mask: Konva.Group, source: HTMLCanvasElement, line: LineItem): boolean => {

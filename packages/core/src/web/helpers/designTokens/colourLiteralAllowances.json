@@ -140,6 +140,31 @@
       "reason": "Path type colours of the preview and its legend samples"
     },
     {
+      "category": "brand-art",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/Start.tsx",
+      "reason": "Copper traces and substrate colours in the exploded board illustration"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/PcbPrototype.module.scss",
+      "reason": "Top, bottom and drill swatches identify incoming board layers"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/",
+      "reason": "Board, hole and registration overlays keep their contrast against the fixed CAD preview"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/geometry/export.ts",
+      "reason": "Solid black removal paths in the exported SVG"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/PcbPrototype/transfer/index.ts",
+      "reason": "Layer colour and path fill written to the Beam Studio drawing"
+    },
+    {
       "category": "document",
       "prefix": "packages/core/src/web/app/components/ImageEditPanel/",
       "reason": "Image editing canvas and cursors over the image"
@@ -596,6 +621,14 @@
     "packages/core/src/web/app/components/dialogs/MaterialTestGeneratorPanel/InnerEngraving/generate.ts": 2,
     "packages/core/src/web/app/components/dialogs/MaterialTestGeneratorPanel/index.tsx": 9,
     "packages/core/src/web/app/components/dialogs/OffsetModal.module.scss": 2,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/PcbPrototype.module.scss": 3,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/Start.tsx": 29,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/geometry/export.ts": 1,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/transfer/index.ts": 2,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/Board.tsx": 6,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/Viewport.module.scss": 8,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/colors.ts": 11,
+    "packages/core/src/web/app/components/dialogs/PcbPrototype/viewport/index.tsx": 7,
     "packages/core/src/web/app/components/dialogs/PhotoTo3dModal/PhotoTo3dModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/PresetsManagementPanel/PresetsManagementPanel.module.scss": 10,
     "packages/core/src/web/app/components/dialogs/PrintAndCut/calibration/measureReading.ts": 3,
@@ -761,7 +794,6 @@
     "packages/core/src/web/app/widgets/ContextMenu.module.scss": 4,
     "packages/core/src/web/app/widgets/Curve-Control.tsx": 4,
     "packages/core/src/web/app/widgets/Dialog-Box.tsx": 1,
-    "packages/core/src/web/app/widgets/Drawer.module.scss": 2,
     "packages/core/src/web/app/widgets/ElementPicker/SelectedItemSlot.module.scss": 4,
     "packages/core/src/web/app/widgets/FullWindowPanel/BackButton.module.scss": 1,
     "packages/core/src/web/app/widgets/FullWindowPanel/EmbeddedCanvas.module.scss": 2,

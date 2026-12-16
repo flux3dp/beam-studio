@@ -274,6 +274,10 @@ const mouseDown = async (evt: MouseEvent) => {
             setMouseMode('multiselect');
             setRubberBoxStart(startMouseX, startMouseY);
           } else {
+            // Restore the original sibling anchors before adding a third item. Appending to a
+            // temporary group would record paint order against a layer missing the first two.
+            if (evt.shiftKey && selectionManager.isMultiSelecting) selectionManager.getSelectedElements(true);
+
             // a member of a cross-layer group brings the rest of its group along
             selectionManager.addToSelection(expandToGroups([mouseTarget]) as SVGElement[]);
             selectedElements = selectionManager.getSelectedElements();

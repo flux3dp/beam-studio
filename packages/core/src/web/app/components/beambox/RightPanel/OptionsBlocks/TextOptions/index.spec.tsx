@@ -872,7 +872,12 @@ describe('TextOptions', () => {
       fireEvent.click(button);
 
       expect(mockShowGoogleFontsPanel).toHaveBeenCalledTimes(1);
-      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(expect.any(Function), 'Hello 雷射', expect.any(Function));
+      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(
+        expect.any(Function),
+        'Hello 雷射',
+        expect.any(Function),
+        expect.any(Function),
+      );
       expect(() => mockShowGoogleFontsPanel.mock.calls[0][2]()).not.toThrow();
     });
 
@@ -884,7 +889,12 @@ describe('TextOptions', () => {
 
       fireEvent.click(footer.getByRole('button', { name: 'More fonts' }));
 
-      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(expect.any(Function), '', expect.any(Function));
+      expect(mockShowGoogleFontsPanel).toHaveBeenCalledWith(
+        expect.any(Function),
+        '',
+        expect.any(Function),
+        expect.any(Function),
+      );
     });
   });
 

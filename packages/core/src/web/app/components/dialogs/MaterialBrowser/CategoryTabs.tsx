@@ -18,7 +18,7 @@ interface CategoryTabsProps {
 }
 
 /**
- * Tab order [Result while searching] → Favorites (only if any) → Recents →
+ * Tab order [Result while searching] → All → Favorites (only if any) → Recents →
  * non-empty categories → Others → empty categories (dimmed) last.
  */
 const CategoryTabs = ({
@@ -31,7 +31,7 @@ const CategoryTabs = ({
   const { activeTab, setActiveTab } = useMaterialBrowserStore();
 
   useEffect(() => {
-    if (activeTab === 'favorites' && favoritesCount === 0) setActiveTab('recents');
+    if (activeTab === 'favorites' && favoritesCount === 0) setActiveTab('all');
   }, [activeTab, favoritesCount, setActiveTab]);
 
   const items = useMemo(() => {
@@ -51,6 +51,8 @@ const CategoryTabs = ({
         ),
       });
     }
+
+    tabs.push({ key: 'all', label: `${t.all} (${visibleMaterials.length})` });
 
     if (favoritesCount > 0) {
       tabs.push({
@@ -94,6 +96,8 @@ const CategoryTabs = ({
         if (key !== 'result') setActiveTab(key);
       }}
       size="small"
+      tabBarGutter={20}
+      tabBarStyle={{ marginBottom: 0 }}
     />
   );
 };

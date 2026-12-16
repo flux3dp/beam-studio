@@ -519,6 +519,7 @@ export default {
     onFontSelect: (fontFamily: string) => void,
     initialPreviewText = '',
     onClosed?: () => void,
+    getDocumentFonts?: React.ComponentProps<typeof GoogleFontsPanel>['getDocumentFonts'],
   ): void => {
     const id = 'google-fonts-panel';
 
@@ -529,6 +530,7 @@ export default {
     addDialogComponent(
       id,
       <GoogleFontsPanel
+        getDocumentFonts={getDocumentFonts}
         initialPreviewText={initialPreviewText}
         onClose={() => {
           popDialogById(id);

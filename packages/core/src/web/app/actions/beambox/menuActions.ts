@@ -177,6 +177,11 @@ export default {
     elems: Element[];
   }> => cloneSelectedElements(20, 20),
   EXPORT_BVG: (): Promise<boolean> => exportAsBVG(),
+  EXPORT_CANVASES: async (): Promise<void> => {
+    const { showCanvasPngExport } = await import('@core/app/components/dialogs/CanvasPngExport/open');
+
+    showCanvasPngExport();
+  },
   EXPORT_FLUX_TASK: async (): Promise<void> => {
     if (isCanvasEmpty()) return;
 
@@ -262,6 +267,11 @@ export default {
     const { pasteWithLayers } = await import('@core/app/svgedit/operations/clipboard/pasteWithLayers');
 
     await pasteWithLayers();
+  },
+  PCB_PROTOTYPE: async (): Promise<void> => {
+    const { showPcb } = await import('@core/app/components/dialogs/PcbPrototype/show');
+
+    await showPcb();
   },
   PREFERENCE: (): void => {
     Dialog.clearAllDialogComponents();

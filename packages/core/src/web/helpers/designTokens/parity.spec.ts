@@ -8,7 +8,7 @@ import path from 'path';
 
 import * as antdConfig from '@core/app/constants/antd-config';
 
-import { COMPAT_NAMES, compatColors } from './index';
+import { COMPAT_NAMES, compatColors, getRoleColor } from './index';
 
 const repoRoot = path.resolve(__dirname, '../../../../../..');
 const stylesDir = path.join(repoRoot, 'packages/core/src/web/styles');
@@ -80,12 +80,19 @@ describe('design token parity with the pre-token build', () => {
     expect(compileVariables([variable], module)[variable]).toBe(entry.value);
   });
 
-  test('tokens.role() resolves to the custom property and stops the build on an unknown role', () => {
-    const { css } = sass.compileString("@use 'tokens'; a { color: tokens.role(text-secondary); }", {
-      loadPaths: [stylesDir],
-    });
+  test('tokens.role() keeps panels opaque and labels readable before the appearance stylesheet loads', () => {
+    const { css } = sass.compileString(
+      "@use 'tokens'; a { background: tokens.role(surface-raised); color: tokens.role(text-secondary); }",
+      {
+        loadPaths: [stylesDir],
+      },
+    );
 
-    expect(css).toContain('color: var(--bs-text-secondary);');
+    expect(css).toContain(`background: var(--bs-surface-raised, ${getRoleColor('surface-raised', 'light')});`);
+    expect(css).toContain(`color: var(--bs-text-secondary, ${getRoleColor('text-secondary', 'light')});`);
+  });
+
+  test('tokens.role() stops the build on an unknown role', () => {
     expect(() =>
       sass.compileString("@use 'tokens'; a { color: tokens.role(text-tertiary); }", { loadPaths: [stylesDir] }),
     ).toThrow('Unknown colour role "text-tertiary"');

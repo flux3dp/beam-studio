@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 
-import { FontSizeOutlined, SearchOutlined } from '@ant-design/icons';
+import { CheckOutlined, FileTextOutlined, FontSizeOutlined, SearchOutlined } from '@ant-design/icons';
 import { Button, Input, type InputRef, Select, Spin } from 'antd';
 import VirtualList, { type ListRef } from 'rc-virtual-list';
 
@@ -16,6 +16,8 @@ import {
 } from '@core/helpers/fonts/fontCatalog';
 import useI18n from '@core/helpers/useI18n';
 
+import type { FontResult, getDocumentFonts } from '../utils/documentFonts';
+
 import FontCategoryLabel from './FontCategoryLabel';
 import FontPreview from './FontPreview';
 import styles from './GoogleFontsPanel.module.scss';
@@ -23,6 +25,7 @@ import { useGoogleFontData } from './hooks/useGoogleFontData';
 import { useHeadingArt } from './hooks/useHeadingArt';
 
 interface GoogleFontsPanelProps {
+  getDocumentFonts?: typeof getDocumentFonts;
   initialPreviewText?: string;
   onClose: () => void;
   onFontSelect: (fontFamily: string) => void;
@@ -31,11 +34,18 @@ interface GoogleFontsPanelProps {
 
 const PREVIEW_ID = 'google-fonts-preview-text';
 const LANGUAGE_ID = 'font-manager-language';
+
 const stopEditorKeys = (event: React.KeyboardEvent) => {
   if (event.key !== 'Escape' || event.nativeEvent.isComposing) event.stopPropagation();
 };
 
-const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visible }: GoogleFontsPanelProps) => {
+const GoogleFontsPanel = ({
+  getDocumentFonts,
+  initialPreviewText = '',
+  onClose,
+  onFontSelect,
+  visible,
+}: GoogleFontsPanelProps) => {
   const { alert, global, google_font_panel: t } = useI18n();
   const {
     categoryOptions,
@@ -48,6 +58,7 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
     locale,
   } = useGoogleFontData();
   const online = useGoogleFontStore((state) => state.isNetworkAvailableForGoogleFonts());
+  const [documentOnly, setDocumentOnly] = useState(false);
   const [category, setCategory] = useState('');
   const [language, setLanguage] = useState('');
   const [search, setSearch] = useState('');
@@ -86,19 +97,24 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
     ];
   }, [art, t, categoryOptions, isChinese, locale]);
 
+  const candidates = useMemo<FontResult[]>(
+    () => (visible && documentOnly && getDocumentFonts ? getDocumentFonts(fonts, locale, online) : fonts),
+    [documentOnly, fonts, getDocumentFonts, locale, online, visible],
+  );
   const results = useMemo(
     () =>
-      fonts.filter(
+      candidates.filter(
         (font) =>
           (!language || font.subsets.includes(language)) &&
           inFontCategory(font, category, locale) &&
           (!search || matchesFontName(font.family, search)),
       ),
-    [fonts, locale, language, category, search],
+    [candidates, locale, language, category, search],
   );
 
-  const selected = results.find((font) => font.family === selectedFamily);
-  const showHint = Boolean(previewText.trim()) || language === TRADITIONAL || locale.startsWith('zh');
+  const selected = results.find((font) => font.family === selectedFamily && font.usage?.available !== false);
+  const showHint =
+    !documentOnly && (Boolean(previewText.trim()) || language === TRADITIONAL || locale.startsWith('zh'));
 
   useEffect(() => {
     if (visible && online) void fetchGoogleFonts();
@@ -108,7 +124,7 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
     list.current?.scrollTo(0);
     setSelectedFamily('');
     setLoadError(false);
-  }, [category, language, search]);
+  }, [category, documentOnly, language, search]);
 
   useEffect(() => {
     if (!visible || !container.current || typeof ResizeObserver === 'undefined') return;
@@ -122,14 +138,15 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
     return () => observer.disconnect();
   }, [visible]);
 
+  const disabled = (!online && !documentOnly) || saving;
   const selectFont = async () => {
-    if (!selected || saving || !online) return;
+    if (!selected || disabled) return;
 
     setSaving(true);
     setLoadError(false);
 
     try {
-      if (!selected.beam) await loadFontForTextEditing(selected.family);
+      if (!selected.beam && !selected.usage?.inMenu) await loadFontForTextEditing(selected.family);
 
       onFontSelect(selected.family);
       onClose();
@@ -147,7 +164,6 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
     setCategory('');
   };
 
-  const disabled = !online || saving;
   const selection = selected?.displayName ?? selected?.family;
 
   return (
@@ -174,6 +190,20 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
     >
       <div className={styles.mainContent}>
         <aside className={styles.sidebar} data-locale={locale}>
+          {getDocumentFonts && (
+            <button
+              aria-pressed={documentOnly}
+              className={`${styles.categoryChip} ${styles.documentFonts}`}
+              disabled={saving}
+              id="font-manager-document"
+              onClick={() => setDocumentOnly(!documentOnly)}
+              type="button"
+            >
+              <FileTextOutlined aria-hidden />
+              {t.document_fonts}
+              {documentOnly && <CheckOutlined aria-hidden />}
+            </button>
+          )}
           <div className={styles.filterSection}>
             <label className={styles.filterLabel} htmlFor={LANGUAGE_ID}>
               {t.language_label}
@@ -222,7 +252,7 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
           ))}
         </aside>
         <div className={styles.fontPreviewArea}>
-          <div className={styles.toolbar}>
+          <div className={styles.toolbar} data-document={documentOnly}>
             <Input
               allowClear
               aria-label={t.search_placeholder}
@@ -232,12 +262,12 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
               onChange={(event) => setSearch(event.target.value)}
               onKeyDown={stopEditorKeys}
               onKeyUp={stopEditorKeys}
-              placeholder={online ? t.search_placeholder : t.search_unavailable_offline}
+              placeholder={online || documentOnly ? t.search_placeholder : t.search_unavailable_offline}
               prefix={<SearchOutlined />}
               ref={searchInput}
               value={search}
             />
-            <div className={styles.previewTextField}>
+            <div className={styles.previewTextField} hidden={documentOnly}>
               <label htmlFor={PREVIEW_ID}>{t.preview_text}</label>
               <Input
                 allowClear
@@ -268,16 +298,20 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
             )}
           </div>
           <div className={styles.virtualListContainer} ref={container}>
-            {!online ? (
+            {documentOnly && !candidates.length ? (
+              <div className={styles.emptyState} role="status">
+                {t.document_fonts_empty}
+              </div>
+            ) : !documentOnly && !online ? (
               <div className={styles.emptyState} role="status">
                 <strong>{t.no_internet_connection}</strong>
                 {t.offline_message}
               </div>
-            ) : isLoading ? (
+            ) : !documentOnly && isLoading ? (
               <div className={styles.emptyState}>
                 <Spin />
               </div>
-            ) : !fonts.length ? (
+            ) : !documentOnly && !fonts.length ? (
               <div className={styles.emptyState} role="status">
                 {t.unavailable_message}
                 <Button onClick={fetchGoogleFonts}>{alert.retry}</Button>
@@ -287,7 +321,13 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
                 {t.no_results_message}
               </div>
             ) : (
-              <VirtualList data={results} height={height} itemHeight={108} itemKey="family" ref={list}>
+              <VirtualList
+                data={results}
+                height={height}
+                itemHeight={documentOnly ? 72 : 108}
+                itemKey="family"
+                ref={list}
+              >
                 {(font) => (
                   <FontPreview
                     disabled={saving}
@@ -326,7 +366,7 @@ const GoogleFontsPanel = ({ initialPreviewText = '', onClose, onFontSelect, visi
         <Button disabled={saving} onClick={onClose}>
           {global.cancel}
         </Button>
-        <Button disabled={!online || !selected} loading={saving} onClick={selectFont} type="primary">
+        <Button disabled={disabled || !selected} loading={saving} onClick={selectFont} type="primary">
           {global.select}
         </Button>
       </div>

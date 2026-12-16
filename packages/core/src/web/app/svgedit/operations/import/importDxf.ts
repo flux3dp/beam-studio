@@ -2,6 +2,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import dialogCaller from '@core/app/actions/dialog-caller';
 import progressCaller from '@core/app/actions/progress-caller';
 import type { DxfDrawingSize } from '@core/app/components/dialogs/DxfUnitDialog';
+import { inspectEndpoints } from '@core/app/components/dialogs/DxfUnitDialog/inspectEndpoints';
 import { isMeasurable } from '@core/app/components/dialogs/DxfUnitDialog/utils';
 import alertConstants from '@core/app/constants/alert-constants';
 import NS from '@core/app/constants/namespaces';
@@ -167,7 +168,9 @@ const importDxf = async (
     drawing?.textCount && usableSize(drawing.bbox)
       ? { bbox: drawing.bbox, count: drawing.textCount, reduced: reduced?.bbox }
       : undefined;
+  const endpoints = inspectEndpoints(parsed);
   const selection = await dialogCaller.showDxfDpiSelector({
+    ...(parsed.entities.some((entity) => entity.type === 'LWPOLYLINE') ? { endpoints } : {}),
     bbox: text ? (usableSize(drawing?.geometry) ? drawing.geometry : null) : (drawing?.bbox ?? null),
     centerlines,
     excluded: excluded || undefined,

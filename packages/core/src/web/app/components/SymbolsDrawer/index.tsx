@@ -1,11 +1,10 @@
 import React, { useEffect } from 'react';
 
 import { CloseOutlined } from '@ant-design/icons';
-import { Button, ConfigProvider, Segmented } from 'antd';
+import { Button, Segmented } from 'antd';
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { isInnerEngravingActive, useInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
-import { getCompatColor } from '@core/helpers/designTokens';
 import useI18n from '@core/helpers/useI18n';
 
 import FileSymbols from './FileSymbols';
@@ -16,7 +15,7 @@ import styles from './SymbolsDrawer.module.scss';
 
 /** The Symbols drawer of the left panel: this file and the library (docs/prd/symbol.md §4.1 S8–S12) */
 const SymbolsDrawer = (): React.JSX.Element => {
-  const { symbol: t } = useI18n();
+  const { alert, symbol: t } = useI18n();
   const setDrawerMode = useCanvasStore((state) => state.setDrawerMode);
   const tab = useSymbolsDrawerStore((state) => state.tab);
   const innerEngraving = useInnerEngravingActive();
@@ -31,6 +30,7 @@ const SymbolsDrawer = (): React.JSX.Element => {
       <div className={styles.header}>
         <h2 className={styles.title}>{t.symbols}</h2>
         <Button
+          aria-label={alert.close}
           className={styles['icon-button']}
           icon={<CloseOutlined />}
           onClick={() => setDrawerMode('none')}
@@ -39,18 +39,16 @@ const SymbolsDrawer = (): React.JSX.Element => {
         />
       </div>
       <div className={styles.body}>
-        <ConfigProvider theme={{ components: { Segmented: { itemSelectedColor: getCompatColor('primary-blue') } } }}>
-          <Segmented<SymbolsDrawerTab>
-            block
-            className={styles.segmented}
-            onChange={(value) => useSymbolsDrawerStore.setState({ tab: value })}
-            options={[
-              { label: t.this_file, value: 'file' },
-              { label: t.library, value: 'library' },
-            ]}
-            value={tab}
-          />
-        </ConfigProvider>
+        <Segmented<SymbolsDrawerTab>
+          block
+          className={styles.segmented}
+          onChange={(value) => useSymbolsDrawerStore.setState({ tab: value })}
+          options={[
+            { label: t.this_file, value: 'file' },
+            { label: t.library, value: 'library' },
+          ]}
+          value={tab}
+        />
         {tab === 'file' ? <FileSymbols /> : <LibrarySymbols />}
       </div>
     </div>

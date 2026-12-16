@@ -14,6 +14,7 @@ const mockUseIsMobile = jest.fn();
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => mockUseIsMobile() }));
 
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useMenuItemStatusStore } from '@core/app/stores/menuItemStatusStore';
 
 import type { MenuNode } from './useMenuData';
@@ -26,6 +27,27 @@ describe('useMenuData File menu', () => {
     mockUseIsMobile.mockReturnValue(false);
   });
 
+  it('only adds a second PNG entry to multi-canvas desktop documents', () => {
+    const rows = () =>
+      getFileItems(renderHook(() => useMenuData()).result.current)
+        .find((item) => item.id === 'EXPORT_TO')!
+        .children!.map((item) => item.id);
+
+    expect(rows()).not.toContain('EXPORT_CANVASES');
+    useCanvasesStore.setState({
+      canvases: [
+        { id: 'c0', name: 'Front' },
+        { id: 'c1', name: 'Back' },
+      ],
+    });
+
+    const ids = rows();
+
+    expect(ids[ids.indexOf('EXPORT_PNG') + 1]).toBe('EXPORT_CANVASES');
+    mockUseIsMobile.mockReturnValue(true);
+    expect(rows()).not.toContain('EXPORT_CANVASES');
+  });
+
   it('puts Import right after Open, both with shortcuts', () => {
     useMenuItemStatusStore.setState({ disabledKeys: new Set() });
 
@@ -33,6 +55,7 @@ describe('useMenuData File menu', () => {
     const items = getFileItems(result.current);
     const openIndex = items.findIndex((item) => item.id === 'OPEN');
 
+    expect(items[openIndex - 1]).toMatchObject({ disabled: false, id: 'PCB_PROTOTYPE', label: 'New PCB Prototype…' });
     expect(items[openIndex]).toMatchObject({ disabled: false, hotkey: 'open' });
     expect(items[openIndex + 1]).toMatchObject({ disabled: false, hotkey: 'import', id: 'IMPORT', type: 'item' });
     expect(items[openIndex + 2]).toMatchObject({ id: 'SHOW_MY_CLOUD' });

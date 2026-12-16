@@ -1,13 +1,32 @@
 .controls {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 
   .search {
+    flex: 1 1 200px;
+    min-width: 0;
     max-width: 360px;
+
+    > input {
+      height: 22px;
+      min-height: 0;
+    }
   }
 
   .spacer {
     flex: 1;
+  }
+
+  @media (max-width: 640px) {
+    .search {
+      flex-basis: 100%;
+      max-width: none;
+    }
+
+    .spacer {
+      display: none;
+    }
   }
 }

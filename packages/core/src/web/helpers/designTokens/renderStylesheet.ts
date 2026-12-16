@@ -25,8 +25,8 @@ const declarations = (shade: Shade): string[] =>
 /**
  * The custom-property stylesheet generated from the manifest. Light roles sit on :root, dark ones on
  * :root[data-appearance='dark'], so body portals (menus, modals, messages) inherit them. The dark block also
- * binds antd-mobile's variables and the two apps' legacy global base rules (body background, ink, links and
- * the :focus-visible ring of base/_global.scss); without the attribute it changes nothing.
+ * binds antd-mobile's variables and the two apps' legacy global base rules (body background, ink, links,
+ * modal close buttons and the :focus-visible ring of base/_global.scss).
  */
 export const renderTokenStylesheet = (): string =>
   [
@@ -46,6 +46,13 @@ export const renderTokenStylesheet = (): string =>
     '}',
     `${DARK_ROOT} a {`,
     `  color: ${cssVariable('link')};`,
+    '}',
+    `${DARK_ROOT} .ant-modal-content > .ant-modal-close {`,
+    `  color: ${cssVariable('text-secondary')};`,
+    '}',
+    `${DARK_ROOT} .ant-modal-content > .ant-modal-close:is(:hover, :focus-visible) {`,
+    `  color: ${cssVariable('text')};`,
+    `  background: ${cssVariable('surface-hover')};`,
     '}',
     `${DARK_ROOT} :focus-visible:where(:not(input, textarea, [contenteditable='true'])) {`,
     `  outline-color: var(--focus-edge-color, ${cssVariable('focus')});`,

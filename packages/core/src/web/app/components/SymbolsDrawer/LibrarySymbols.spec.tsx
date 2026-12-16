@@ -42,9 +42,10 @@ jest.mock('@core/implementations/symbolLibrary', () => ({
   list: (...args: any[]) => mockList(...args),
   subscribe: (...args: any[]) => mockSubscribe(...args),
 }));
-jest.mock('./SymbolGrid', () => ({ emptyText, getMenu, items, onItemClick, onOpen, selected }: any) => (
+jest.mock('./SymbolGrid', () => ({ emptyAction, emptyText, getMenu, items, onItemClick, onOpen, selected }: any) => (
   <div>
     {!items.length && <div>{emptyText}</div>}
+    {!items.length && emptyAction}
     {items.map((item: any) => (
       <div key={item.id}>
         <div
@@ -99,6 +100,10 @@ describe('test LibrarySymbols', () => {
     render(<LibrarySymbols />);
 
     expect(await screen.findByText(t.library_empty)).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText(t.search)).not.toBeInTheDocument();
+    expect(screen.queryByText(t.export)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText(t.import));
+    expect(await screen.findByText(t.import_files)).toBeInTheDocument();
   });
 
   test('reloads when the library changes and unsubscribes on unmount', async () => {

@@ -468,6 +468,60 @@ describe('ObjectListPanel', () => {
       expect(markOrder()).toEqual(['', 'photo', 'label']);
     });
 
+    test('a selected row moves the whole run and keeps the keyboard focus, with no multi-row drag', async () => {
+      element('photo').insertAdjacentHTML('afterend', '<rect id="front"/>');
+      renderPanel();
+      reportSelection([element('photo'), element('label')]);
+
+      const photo = row('Image, Mark');
+
+      expect(photo.querySelector('[class*="grip"]')).toBeNull();
+      fireEvent.click(within(photo).getByRole('button'));
+      expect(await screen.findByRole('menuitem', { name: /Send Backward/ })).toHaveTextContent('Already at the back');
+      expect(screen.getByRole('menuitem', { name: /Move to Layer/ })).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(screen.getByRole('menuitem', { name: /Bring Forward/ }));
+      expect(markOrder()).toEqual(['', 'front', 'label', 'photo']);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(tree());
+      await waitFor(() => expect(photo).toHaveAttribute('aria-posinset', '1'));
+      fireEvent.keyDown(tree(), { altKey: true, key: 'ArrowDown' });
+      expect(markOrder()).toEqual(['', 'label', 'photo', 'front']);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(2);
+    });
+
+    test('an unselected row, a search and a cross-layer selection explain why a pair cannot move', async () => {
+      element('photo').insertAdjacentHTML('afterend', '<rect id="front"/>');
+      renderPanel();
+      reportSelection([element('label'), element('front')]);
+      fireEvent.contextMenu(row('Image, Mark'));
+
+      const forward = () => screen.findByRole('menuitem', { name: /Bring Forward/ });
+
+      expect(await forward()).toHaveTextContent('Open the menu on a selected object');
+      reportSelection([element('photo'), element('rect')]);
+      expect(await forward()).toHaveTextContent('Select adjacent objects in the same layer');
+      reportSelection([element('label'), element('photo')]);
+      fireEvent.change(screen.getByRole('textbox', { name: 'Search objects' }), { target: { value: 'Image' } });
+      expect(await forward()).toHaveTextContent('Clear the search to reorder objects');
+      expect(await forward()).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.keyDown(tree(), { altKey: true, key: 'ArrowUp' });
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test('an adjacent object replaced since the menu opened is not moved', async () => {
+      element('photo').insertAdjacentHTML('afterend', '<rect id="front"/>');
+      renderPanel();
+      reportSelection([element('photo'), element('label')]);
+      fireEvent.contextMenu(row('Image, Mark'));
+
+      const forward = await screen.findByRole('menuitem', { name: /Bring Forward/ });
+
+      element('front').replaceWith(element('front').cloneNode());
+      fireEvent.click(forward);
+      expect(markOrder()).toEqual(['', 'label', 'photo', 'front']);
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
     test('dragging a grip below another row restacks behind it and selects the dragged object', () => {
       renderPanel();
 
