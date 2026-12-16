@@ -41,9 +41,13 @@ describe('verify copy/paste behaviors', () => {
     cy.get('svg#svgcontent').trigger('mousemove', 200, 200, { force: true });
     cy.get('svg#svgcontent').trigger('mouseup', { force: true });
     cy.get('#svg_1').should('exist');
-    // The browser retention prompt covers the centre of this line on first edit.
-    cy.contains('[data-testid="retention-choice"] button', 'Skip on this browser').click();
-    cy.get('[data-testid="retention-choice"]').should('not.exist');
+    // Only undecided browsers show a retention prompt over the line on first edit.
+    cy.get('body').then(($body) => {
+      if ($body.find('[data-testid="retention-choice"]').length) {
+        cy.contains('[data-testid="retention-choice"] button', 'Skip on this browser').click();
+        cy.get('[data-testid="retention-choice"]').should('not.exist');
+      }
+    });
     copyAndPaste();
     cy.get('g.layer').find('line').should('have.length', '2');
   });
