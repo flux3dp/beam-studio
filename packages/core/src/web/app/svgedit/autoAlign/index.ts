@@ -103,8 +103,17 @@ export class AutoAlignManager {
     return !value;
   };
 
+  // History clears guides after every subcommand. Keep the actual nodes so an empty clear never scans the drawing.
+  private readonly guides: SVGElement[] = [];
+
+  private appendGuide = (parent: Element, guide: SVGElement): void => {
+    this.guides.push(parent.appendChild(guide));
+  };
+
   clearAlignLines = (): void => {
-    document.querySelectorAll('[id^="align_line"], [id^="align_text"]').forEach((el) => el.remove());
+    for (const guide of this.guides) guide.remove();
+
+    this.guides.length = 0;
   };
 
   private batching = false;
@@ -207,8 +216,8 @@ export class AutoAlignManager {
       const alignText = document.createElementNS(NS.SVG, 'text');
       const svgcontent = document.getElementById('svgcontent')!;
 
-      svgcontent.appendChild(alignLine);
-      svgcontent.appendChild(alignText);
+      this.appendGuide(svgcontent, alignLine);
+      this.appendGuide(svgcontent, alignText);
 
       // Guides never take the pointer: a press that landed on one made the removed guide the
       // event target, and the pen tool then failed to add its point
@@ -383,16 +392,13 @@ export class AutoAlignManager {
         'stroke-width': '1',
         'vector-effect': 'non-scaling-stroke',
       });
-      svgcontent.appendChild(line);
+      this.appendGuide(svgcontent, line);
     }
 
     return best.angle;
   };
 
-  /**
-   * Cross through the object's centre, styled like the other align lines (same id prefix, so clearAlignLines
-   * removes it).
-   */
+  /** Cross through the object's centre, styled like the other align lines. */
   drawObjectCenterGuides = ({ bbox: [x, y, w, h], center: [cx, cy], rect }: ImageContour): void => {
     const svgcontent = document.getElementById('svgcontent');
 
@@ -422,7 +428,7 @@ export class AutoAlignManager {
         'stroke-width': '1',
         'vector-effect': 'non-scaling-stroke',
       });
-      svgcontent.appendChild(line);
+      this.appendGuide(svgcontent, line);
     }
   };
 
