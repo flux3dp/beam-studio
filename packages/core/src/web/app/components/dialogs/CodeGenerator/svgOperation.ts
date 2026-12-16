@@ -2,6 +2,8 @@ import fontFuncs, { convertTextToPathByFontkit, getFontObj } from '@core/app/act
 import NS from '@core/app/constants/namespaces';
 import importSvgString from '@core/app/svgedit/operations/import/importSvgString';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import { trySwiftrayBoolean } from '@core/helpers/swiftray-boolean/client';
+import type { Operand } from '@core/helpers/swiftray-boolean/engine';
 import type { GeneralFont } from '@core/interfaces/IFont';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -81,6 +83,42 @@ function getTranslateValues(transform: string): { x: number; y: number } {
   return { x: 0, y: 0 };
 }
 
+// Only the generators' plain filled paths are already in viewBox coordinates.
+// Keep transforms, styling and other unsupported SVG features on the Paper route.
+const codeOperand = (path: SVGPathElement): null | Operand => {
+  const d = path.getAttribute('d');
+  const rule = path.getAttribute('fill-rule') ?? 'nonzero';
+
+  if (!d || path.childElementCount || (rule !== 'nonzero' && rule !== 'evenodd')) return null;
+
+  if (path.getAttributeNames().some((name) => !['d', 'fill', 'fill-rule', 'shape-rendering', 'xmlns'].includes(name))) {
+    return null;
+  }
+
+  return { d, evenOdd: rule === 'evenodd', matrix: [1, 0, 0, 1, 0, 0] };
+};
+
+async function subtractCode(background: SVGPathElement, code: SVGPathElement, plain: boolean) {
+  const base = plain && codeOperand(background);
+  const cutout = plain && codeOperand(code);
+
+  if (base && cutout) {
+    const d = await trySwiftrayBoolean({ mode: 'diff', operands: [base, cutout] });
+
+    if (d !== null) return d;
+  }
+
+  const serializer = new XMLSerializer();
+
+  return (
+    svgCanvas.pathActions.booleanOperation(
+      serializer.serializeToString(background),
+      serializer.serializeToString(code),
+      2,
+    ) ?? ''
+  );
+}
+
 /* Barcode */
 async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = false, captions?: string[]) {
   const ds = Array.of<string>();
@@ -154,22 +192,23 @@ async function getSubtractedDFromBarcodeSvgElement(svgElement: SVGElement) {
   backgroundPath.setAttribute('fill', 'black');
   backgroundPath.setAttribute('d', `M0 0h${width}v${height}H0z`);
 
+  // JsBarcode emits one translate(x, y) per group. Capture eligibility before
+  // getDFromBarcodeSvgElement bakes these translations into the bars and caption.
+  const rootTransform = svgElement.style.transform;
+  const plain =
+    !svgElement.matches('[transform], [mask], [clip-path]') &&
+    (!rootTransform || /^translate\(0(?:px)?(?:,\s*0(?:px)?)?\)$/.test(rootTransform)) &&
+    !svgElement.querySelector('g g, [transform]:not(g), [style*="transform"], [clip-path], [mask]') &&
+    Array.from(svgElement.querySelectorAll('g[transform]')).every((g) =>
+      /^translate\(\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*\)$/.test(g.getAttribute('transform')!),
+    );
   const d = await getDFromBarcodeSvgElement(svgElement, true);
   const codePath = document.createElementNS(NS.SVG, 'path');
 
   codePath.setAttribute('fill', 'black');
   codePath.setAttribute('d', d);
 
-  const subtractedD = svgCanvas.pathActions.booleanOperation(
-    new XMLSerializer().serializeToString(backgroundPath),
-    new XMLSerializer().serializeToString(codePath),
-    2,
-  );
-
-  codePath.remove();
-  backgroundPath.remove();
-
-  return subtractedD;
+  return subtractCode(backgroundPath, codePath, plain);
 }
 
 export async function importBarcodeSvgElement(
@@ -201,7 +240,7 @@ export async function importBarcodeSvgElement(
 }
 
 /* QR Code */
-function handleQrCodeInvertColor(svgElement: SVGElement): string {
+async function handleQrCodeInvertColor(svgElement: SVGElement): Promise<string> {
   const size = svgElement.getAttribute('viewBox')?.split(' ')[2];
   const svg = document.createElementNS(NS.SVG, 'svg');
 
@@ -210,8 +249,18 @@ function handleQrCodeInvertColor(svgElement: SVGElement): string {
   svg.setAttribute('width', '1000');
   svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
 
-  const [backgroundPath, codePath] = extractSvgTags(new XMLSerializer().serializeToString(svgElement), 'path');
-  const subtractedD = svgCanvas.pathActions.booleanOperation(backgroundPath, codePath, 2) ?? '';
+  // The generator can rerender while the worker runs. The fallback must subtract
+  // the same paths the user submitted, even if the live QR value has changed.
+  const source = svgElement.cloneNode(true) as SVGElement;
+  const [backgroundPath, codePath] = source.querySelectorAll('path');
+  const plain =
+    source.children.length === 2 &&
+    backgroundPath?.parentNode === source &&
+    codePath?.parentNode === source &&
+    !source.matches('[transform], [fill-rule], [mask], [clip-path]') &&
+    !source.style.transform &&
+    !source.style.fillRule;
+  const subtractedD = await subtractCode(backgroundPath, codePath, plain);
   const path = document.createElementNS(NS.SVG, 'path');
 
   path.setAttribute('fill', 'black');
@@ -234,7 +283,9 @@ export async function importQrCodeSvgElement(
   // Remove transparent background in normal QR code
   svgElement.querySelector('[fill="transparent"]')?.remove();
 
-  const svgString = isInvert ? handleQrCodeInvertColor(svgElement) : new XMLSerializer().serializeToString(svgElement);
+  const svgString = isInvert
+    ? await handleQrCodeInvertColor(svgElement)
+    : new XMLSerializer().serializeToString(svgElement);
 
   const newElements = await importSvgString(svgString, {
     hidden: opts?.hidden,

@@ -7,6 +7,12 @@ jest.mock('@core/app/svgedit/operations/import/importSvgString', () => ({
   default: (...args: unknown[]) => mockImportSvgString(...args),
 }));
 
+const mockTrySwiftrayBoolean = jest.fn();
+
+jest.mock('@core/helpers/swiftray-boolean/client', () => ({
+  trySwiftrayBoolean: (...args: unknown[]) => mockTrySwiftrayBoolean(...args),
+}));
+
 const mockBooleanOperation = jest.fn();
 const mockConvertToPath = jest.fn();
 
@@ -65,12 +71,14 @@ describe('test svgOperation output', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockImportSvgString.mockResolvedValue(['imported']);
+    mockTrySwiftrayBoolean.mockResolvedValue(null);
   });
 
   it('imports a QR code unchanged except for the transparent background', async () => {
     const result = await importQrCodeSvgElement(createQrSvg(), false);
 
     expect(result).toBe('imported');
+    expect(mockTrySwiftrayBoolean).not.toHaveBeenCalled();
     expect(mockImportSvgString).toHaveBeenCalledTimes(1);
     expect(mockImportSvgString).toHaveBeenCalledWith(
       '<svg xmlns="http://www.w3.org/2000/svg" height="1000" width="1000" viewBox="0 0 21 21"><path fill="black" d="M0 0h7v7H0z"/></svg>',
@@ -78,13 +86,69 @@ describe('test svgOperation output', () => {
     );
   });
 
-  it('imports an inverted QR code as the background minus the code', async () => {
+  it('keeps the inverted QR paths in background-first order with their own winding rules', async () => {
+    const svg = createQrSvg('black', 'white');
+    const code = svg.querySelectorAll('path')[1];
+    const d = 'M0 0H21V21H0ZM1 1V6H6V1Z';
+
+    code.setAttribute('fill-rule', 'evenodd');
+    code.setAttribute('shape-rendering', 'crispEdges');
+    mockTrySwiftrayBoolean.mockResolvedValue(d);
+    await importQrCodeSvgElement(svg, true);
+
+    expect(mockTrySwiftrayBoolean).toHaveBeenCalledWith({
+      mode: 'diff',
+      operands: [
+        { d: 'M0,0 h21v21H0z', evenOdd: false, matrix: [1, 0, 0, 1, 0, 0] },
+        { d: 'M0 0h7v7H0z', evenOdd: true, matrix: [1, 0, 0, 1, 0, 0] },
+      ],
+    });
+    expect(mockBooleanOperation).not.toHaveBeenCalled();
+    expect(mockImportSvgString.mock.calls[0][0]).toContain(`<path fill="black" d="${d}"/>`);
+  });
+
+  it('accepts an empty subtraction without retrying in Paper', async () => {
+    mockTrySwiftrayBoolean.mockResolvedValue('');
+    await importQrCodeSvgElement(createQrSvg('black', 'white'), true);
+    expect(mockBooleanOperation).not.toHaveBeenCalled();
+    expect(mockImportSvgString.mock.calls[0][0]).toContain('<path fill="black" d=""/>');
+  });
+
+  it.each([
+    ['transform', 'scale(2)'],
+    ['style', 'transform: translateX(3px)'],
+    ['clip-path', 'url(#clip)'],
+  ])('keeps an unsupported QR %s on the original Paper route', async (key, value) => {
+    const svg = createQrSvg('black', 'white');
+
+    svg.querySelectorAll('path')[1].setAttribute(key, value);
+    mockBooleanOperation.mockReturnValue('M2 2z');
+    await importQrCodeSvgElement(svg, true);
+
+    expect(mockTrySwiftrayBoolean).not.toHaveBeenCalled();
+    expect(mockBooleanOperation).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.stringContaining(`${key}="${value}"`),
+      2,
+    );
+    expect(mockImportSvgString.mock.calls[0][0]).toContain('d="M2 2z"');
+  });
+
+  it('falls back on an unavailable engine when importing an inverted QR code', async () => {
     mockBooleanOperation.mockReturnValue('M1 1z');
 
     const batchCmd = { id: 'batch' } as any;
 
-    await importQrCodeSvgElement(createQrSvg('black', 'white'), true, { batchCmd, hidden: true });
+    const svg = createQrSvg('black', 'white');
 
+    mockTrySwiftrayBoolean.mockImplementationOnce(async () => {
+      svg.querySelectorAll('path')[1].setAttribute('d', 'M9 9Z');
+
+      return null;
+    });
+    await importQrCodeSvgElement(svg, true, { batchCmd, hidden: true });
+
+    expect(mockTrySwiftrayBoolean).toHaveBeenCalledTimes(1);
     expect(mockBooleanOperation).toHaveBeenCalledWith(
       '<path xmlns="http://www.w3.org/2000/svg" fill="black" d="M0,0 h21v21H0z"/>',
       '<path xmlns="http://www.w3.org/2000/svg" fill="white" d="M0 0h7v7H0z"/>',
@@ -96,6 +160,63 @@ describe('test svgOperation output', () => {
       { hidden: true, parentCmd: batchCmd, removeDefaultLayer: false, type: 'layer' },
     );
   });
+
+  const invertedBarcode = () => {
+    const svg = createBarcodeSvg();
+    const path = document.createElementNS(NS_SVG, 'path');
+
+    svg.setAttribute('style', 'transform: translate(0,0)');
+    svg.getBoundingClientRect = () => ({ height: 120, width: 222 }) as DOMRect;
+    svg.querySelector('rect')!.getBBox = () => ({ x: 0, y: 0 }) as DOMRect;
+    path.setAttribute('d', 'M10 10h4v100h-4z');
+    mockConvertToPath.mockReturnValue({ path });
+    // The inner contour runs in the opposite direction and remains filled after subtraction.
+    mockConvertTextToPathByFontkit.mockReturnValue({ d: 'M20 20H30V35H20ZM22 22V33H28V22Z' });
+
+    return svg;
+  };
+
+  it('subtracts positioned bars and caption outlines with nonzero winding in one hidden import', async () => {
+    const svg = invertedBarcode();
+    const d = 'M0 0H222V120H0ZM10 10V110H14V10ZM20 20V35H30V20ZM22 22H28V33H22Z';
+
+    mockTrySwiftrayBoolean.mockResolvedValue(d);
+    await importBarcodeSvgElement(svg, true, { editableCaption: true, hidden: true });
+
+    expect(svg.querySelector('rect')).toHaveAttribute('x', '10');
+    expect(svg.querySelector('rect')).toHaveAttribute('y', '10');
+    expect(mockTrySwiftrayBoolean).toHaveBeenCalledWith({
+      mode: 'diff',
+      operands: [
+        { d: 'M0 0h222v120H0z', evenOdd: false, matrix: [1, 0, 0, 1, 0, 0] },
+        { d: 'M10 10h4v100h-4z M20 20H30V35H20ZM22 22V33H28V22Z', evenOdd: false, matrix: [1, 0, 0, 1, 0, 0] },
+      ],
+    });
+    expect(mockBooleanOperation).not.toHaveBeenCalled();
+    expect(mockImportSvgString).toHaveBeenCalledWith(
+      expect.stringContaining(`<path d="${d}" fill="black" fill-opacity="1"></path></svg>`),
+      expect.objectContaining({ hidden: true, removeDefaultLayer: false }),
+    );
+  });
+
+  it.each(['translate(10, 10)', 'rotate(90)'])(
+    'keeps the Paper fallback for barcode groups with %s',
+    async (transform) => {
+      const svg = invertedBarcode();
+
+      svg.querySelector('g')!.setAttribute('transform', transform);
+      mockBooleanOperation.mockReturnValue('M2 2z');
+      await importBarcodeSvgElement(svg, true);
+
+      expect(mockTrySwiftrayBoolean).toHaveBeenCalledTimes(transform === 'rotate(90)' ? 0 : 1);
+      expect(mockBooleanOperation).toHaveBeenCalledWith(
+        expect.stringContaining('d="M0 0h222v120H0z"'),
+        expect.stringContaining('d="M10 10h4v100h-4z M20 20H30V35H20ZM22 22V33H28V22Z"'),
+        2,
+      );
+      expect(mockImportSvgString.mock.calls[0][0]).toContain('d="M2 2z"');
+    },
+  );
 
   it('keeps a regular caption as positioned text and escapes the content', async () => {
     const path = document.createElementNS(NS_SVG, 'path');
@@ -113,6 +234,7 @@ describe('test svgOperation output', () => {
     expect(doc.querySelector('tspan')?.getAttribute('y')).toBe('132');
     expect(doc.querySelector('path')?.getAttribute('d')).toBe('M10 10h4v100h-4z');
     expect(mockConvertTextToPathByFontkit).not.toHaveBeenCalled();
+    expect(mockTrySwiftrayBoolean).not.toHaveBeenCalled();
   });
 
   it('imports a barcode as one path at 1 px = 1 mm', async () => {
