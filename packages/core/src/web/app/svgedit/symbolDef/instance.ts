@@ -1,4 +1,6 @@
 import NS from '@core/app/constants/namespaces';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { getGroupCanvasId } from '@core/app/svgedit/canvases/registry';
 import {
   copyGroupIds,
   getGroupIds,
@@ -9,11 +11,12 @@ import {
   setGroupIds,
 } from '@core/app/svgedit/group/crossLayerGroup';
 import history from '@core/app/svgedit/history/history';
-import layerManager from '@core/app/svgedit/layer/layerManager';
+import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { ensureSymbolLayer, symbolLayerKey } from './canvasLayers';
 import { SymbolAttr } from './constants';
 import { copyWithNewIds } from './copyContent';
 import { getDefLayerGroups } from './getters';
@@ -71,7 +74,11 @@ export const copyDefLayerContent = (defLayerGroup: Element, instanceVtOffset = 0
 export const getDefLayerGroup = (def: Element, layerName: null | string | undefined): null | SVGGElement => {
   const groups = getDefLayerGroups(def);
 
-  return groups.find((group) => group.getAttribute(SymbolAttr.defLayer) === layerName) ?? null;
+  if (!layerName) return null;
+
+  const displayName = toDisplayLayerName(layerName);
+
+  return groups.find((group) => toDisplayLayerName(group.getAttribute(SymbolAttr.defLayer)!) === displayName) ?? null;
 };
 
 /**
@@ -147,21 +154,6 @@ export const linkInstanceParts = (parts: Element[], batchCmd?: IBatchCommand): v
   });
 };
 
-/** The canvas layer `name`, made when it is missing (the layer was deleted after the symbol was made) */
-const getOrCreateLayer = (name: string, batchCmd: IBatchCommand): null | SVGGElement => {
-  const layer = layerManager.getLayerElementByName(name);
-
-  if (layer) return layer;
-
-  const layerCmd = new history.BatchCommand('Create Symbol Layer');
-  const created = layerManager.createLayer(name, { parentCmd: layerCmd })?.getGroup() ?? null;
-
-  layerCmd.onAfter = () => layerManager.resync();
-  batchCmd.addSubCommand(layerCmd);
-
-  return created;
-};
-
 const removePart = (part: Element, batchCmd: IBatchCommand): void => {
   const { nextSibling, parentNode } = part;
 
@@ -189,8 +181,14 @@ export const syncInstanceParts = (parts: SVGGElement[], def: Element, batchCmd: 
 
   if (!template) return result;
 
+  // A fresh template is detached. A rebuild can also run on instances of an inactive canvas.
+  const { activeCanvasId, canvases } = useCanvasesStore.getState();
+  const owner = template.closest('g.layer');
+  const canvasId = owner ? getGroupCanvasId(owner, canvases[0].id) : activeCanvasId;
+
   getDefLayerGroups(def).forEach((defLayerGroup) => {
-    const layerName = defLayerGroup.getAttribute(SymbolAttr.defLayer)!;
+    const source = defLayerGroup.getAttribute(SymbolAttr.defLayer)!;
+    const layerName = symbolLayerKey(source, canvasId);
     const existing = parts.find((part) => remaining.has(part) && getPartLayerName(part) === layerName);
 
     if (existing) {
@@ -206,7 +204,7 @@ export const syncInstanceParts = (parts: SVGGElement[], def: Element, batchCmd: 
       return;
     }
 
-    const layer = getOrCreateLayer(layerName, batchCmd);
+    const layer = ensureSymbolLayer(source, batchCmd, canvasId);
 
     if (!layer) return;
 

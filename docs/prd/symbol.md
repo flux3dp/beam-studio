@@ -27,7 +27,7 @@
 
 一個 **完整的 symbol** = 定義（`<defs>` 中的 `<symbol>`，可包含多個圖層與多個物件）+ 它用到的畫布圖層（圖層參數）。
 
-- 在檔案內，兩者分開存放：圖層參數屬於畫布，定義只記錄圖層 **名稱**（AutoCAD 模型，見 2.4 節）。所以同一個檔案中，所有實例的同一個圖層共用一組參數。
+- 在檔案內，兩者分開存放：圖層參數屬於畫布，定義只記錄圖層 **名稱**（AutoCAD 模型，見 2.4 節）。同一畫布的實例共用該畫布的圖層參數，跨畫布只共用元件定義，各自保留同名圖層的參數。
 - 離開檔案時，兩者打包在一起：symbol 檔（6.3 節）、常用庫項目、跨分頁的剪貼簿（6.2 節）都帶著完整的 symbol，插入另一個檔案時再依 5.11 節 A 處理同名圖層。
 
 資料模型從一開始就以圖層分組。V1 的實例只在單一圖層；V2 開放跨圖層實例：實例在定義用到的每個圖層各有一個 **部件**，部件之間以跨圖層群組（#1085）的共用 id 連結（5.1、5.4 節）。V2 已和 V1 一起實作（2026-12-14）。
@@ -318,7 +318,8 @@
 
 **S12 檔案內的 symbol**
 - 「此檔案」分頁列出所有定義（包含沒有實例的）及其實例數。
-  - 插入：放置一個新實例。
+  - 插入：放置一個新實例。畫布一將無填色的外框轉換為元件，在畫布二從「此檔案」插入並取消選取，外框仍須可見。重複插入、編輯後套用，兩張畫布的實例留在各自畫布，圖層清單不增加重名項目。
+  - 目標畫布已有同名圖層時沿用其顏色與參數。沒有時建立一個獨立圖層，從來源帶入顏色與參數，保留目標畫布的歸屬。復原插入會移除該次新增的圖層和實例，重做一起恢復。從其他畫布插回第一張也適用。
   - 編輯：進入編輯模式（S5）。
   - 全部解除連結：需確認，並顯示實例數。確認後讓所有實例解除連結，定義保留。
   - 刪除：需確認，並顯示實例數。確認後移除定義及其所有實例。
@@ -338,6 +339,10 @@
 
 | 共用程式碼 | 呼叫端 | 必須維持 |
 |---|---|---|
+| `layerManager.createLayer`（`app/svgedit/layer/layerManager.ts`） | `helpers/layer/layer-helper.ts` 的 createLayer、cloneLayer | 未指定畫布時仍在使用中的畫布建立、命名並選取圖層 |
+| `layerManager.createLayer` | `helpers/layer/deleteLayer.ts` | 刪空後建立的替代圖層與復原行為不變 |
+| `layerManager.createLayer` | `operations/clipboard/layers/commit.ts` | 保留貼上的名稱衝突策略與同一筆歷史記錄 |
+| `layerManager.createLayer` | `symbolDef/library/addToDocument.ts`、`symbolDef/editMode/session.ts` | 同名衝突的使用者選擇、取消編輯時移除新圖層的行為不變 |
 | `recalculateDimensions`（`app/svgedit/transform/recalculate.ts`） | `svgcanvas.ts`、`operations/move.ts`、`operations/flip.ts`、`operations/disassembleUse.ts`、`interaction/mouse/index.ts`、`text/textactions.ts`、`text/textedit/renderText.ts`、`pass-through/sliceWorkarea.ts`、`actions/beambox/font-funcs.ts` | 所有非實例的元素與群組照舊計算；只有 `g[data-symbol-instance]` 保留自身變形 |
 | `getMouseTarget`（`svgcanvas.ts:1042`） | `interaction/mouse/index.ts`、`operations/pathActions.ts` | 非實例元素、暫時群組與路徑編輯的目標判斷不變 |
 | 選取判斷：`getVisibleElementsAndBBoxes`、`selectAll`、`selectAllInCurrentLayer`、`mouse/index.ts` 的圖層檢查 | 框選、點選、全選 | **不修改**。編輯模式靠暫存其他物件達成（5.6 節），不需要新的過濾條件 |
@@ -407,6 +412,7 @@
   - `transform` **就是**實例的變形（從基準點座標轉換到畫布）。
   - 選填的 `data-symbol-vt-offset` 存放實例的可變文字 offset。
   - 每個實例在每個圖層只有一個 `<g>`：實例群組與定義的圖層群組依名稱一對一對應，套用時直接重建。
+- **跨畫布放置**（2026-12-16）：`data-symbol-layer` 儲存來源的圖層鍵。依 `layer/layerNames.ts` 取顯示名稱，在實例所屬畫布上組回該畫布的鍵。新插入及進入編輯模式以使用中的畫布為準，套用時依既有實例決定畫布，新增圖層不切換畫布。複製圖層參數時排除畫布識別、顯示名稱與鎖定狀態。缺少顏色時採用圖層色盤第一色，避免無填色物件失去外框。
 - **套用**：對每個實例 id，依定義重建它在各圖層的部件（`symbolDef/instance.ts` 的 `syncInstanceParts`）。
   - 已有部件的圖層，以 `cloneNode(false)` 換上新內容，保留 id、變形與群組 id；定義新用到的圖層，以第一個部件為樣板建立部件（缺少的畫布圖層一併建立）；不再使用的圖層，移除部件。最後補上共用的群組 id。
   - 沿用原本的變形與可變文字 offset。
@@ -825,4 +831,6 @@ V2（已實作，2026-12-14，`symbol-p5`）：
   - 匯出後在第二台電腦匯入；匯入 zip 與解壓縮後的資料夾
   - 插入到有圖層名稱與 symbol 名稱衝突的畫布
   - 重置 Beam Studio 後常用庫仍在
+- **跨畫布回歸測試**：S12 使用兩個畫布驗證同名及缺少圖層、重複插入、編輯套用、復原與重做。另以 Chrome 確認取消選取後外框可見。
+  - 2026-12-16 已在 Chrome 網頁版驗證。畫布一的無填色路徑轉成元件後，從「此檔案」插入畫布二，取消選取後仍顯示 `#333333` 外框。復原與重做會一起移除及還原新增圖層和實例。再次插入共用畫布二圖層，編輯套用後切回畫布一仍看得到原實例。
 - **回歸測試**：4.2 節表格，以及 recalculate、clipboard、圖層 helper、sanitize、shortcuts、undoManager、ActionsPanel、ObjectPanel 的既有 Jest 測試。

@@ -3,6 +3,7 @@ import { v4 as uuid } from 'uuid';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
+import { symbolLayerKey } from './canvasLayers';
 import { instanceSelector, SymbolAttr } from './constants';
 import { isSymbolEditing } from './editMode/store';
 import { getDefLayerGroups, getSymbolDef, isSymbolInstance } from './getters';
@@ -55,7 +56,7 @@ export const preparePastedSymbols = (copy: Element, context: PasteSymbolContext)
     // the copy goes where its instance belongs, also when the instance is inside it (a group of an
     // instance and other elements): on another layer the instance would leave the group at the
     // next rebuild. The instances of one group were on one layer, so the first one tells.
-    targetLayerName ??= defLayerGroup.getAttribute(SymbolAttr.defLayer);
+    targetLayerName ??= symbolLayerKey(defLayerGroup.getAttribute(SymbolAttr.defLayer)!);
   });
 
   return targetLayerName;
@@ -80,7 +81,7 @@ export const completePastedInstances = (pasted: Element[], batchCmd: IBatchComma
 
     if (!def) return;
 
-    const defLayers = getDefLayerGroups(def).map((group) => group.getAttribute(SymbolAttr.defLayer));
+    const defLayers = getDefLayerGroups(def).map((group) => symbolLayerKey(group.getAttribute(SymbolAttr.defLayer)!));
     const partLayers = parts.map(getPartLayerName);
     const matches =
       partLayers.length === defLayers.length && defLayers.every((layerName) => partLayers.includes(layerName));

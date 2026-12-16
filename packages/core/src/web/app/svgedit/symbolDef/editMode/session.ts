@@ -19,6 +19,7 @@ import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
+import { ensureSymbolLayer, symbolLayerKey } from '../canvasLayers';
 import { SymbolAttr } from '../constants';
 import { getViewCenter } from '../fileSymbols';
 import { getDefLayerGroups, getSymbolDef, getSymbolName } from '../getters';
@@ -273,7 +274,7 @@ export const enterSymbolEditMode = (
 
   const firstLayerName = getDefLayerGroups(def)[0]?.getAttribute(SymbolAttr.defLayer);
 
-  if (firstLayerName && layerManager.hasLayer(firstLayerName)) layerManager.setCurrentLayer(firstLayerName);
+  if (firstLayerName) layerManager.setCurrentLayer(symbolLayerKey(firstLayerName));
 
   svgCanvas?.call('changed', []);
 
@@ -286,9 +287,7 @@ const layOutDefinition = (def: SVGSymbolElement, basePoint: { x: number; y: numb
     const layerName = defLayerGroup.getAttribute(SymbolAttr.defLayer)!;
     // the layer may be gone (deleted after the symbol was made): it is made again for the edit, and
     // kept on apply like any layer added while editing
-    const layer =
-      layerManager.getLayerElementByName(layerName) ??
-      layerManager.createLayer(layerName, { addToHistory: false })?.getGroup();
+    const layer = ensureSymbolLayer(layerName);
 
     if (!layer) return;
 

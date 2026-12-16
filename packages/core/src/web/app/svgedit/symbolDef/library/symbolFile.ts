@@ -249,7 +249,7 @@ export const serializeFileSymbol = async (
   const layers = new Map<string, Element>();
 
   getDefLayerNames(def).forEach((name) => {
-    const layer = layerManager.getLayerElementByName(name);
+    const layer = layerManager.getDocumentLayerByName(name)?.getGroup();
 
     if (layer) layers.set(name, layer);
   });
