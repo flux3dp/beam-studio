@@ -489,6 +489,16 @@ $ease: 0.12s ease-out;
 
 // ===== Row menu =====
 
+.moveReason {
+  display: block;
+  max-width: min(230px, 60vw);
+  color: $muted;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 // Move to Layer: long layer names truncate; many layers scroll
 .layerMenu :global(.ant-dropdown-menu) {
   max-height: 320px;

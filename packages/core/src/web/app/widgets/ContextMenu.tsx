@@ -22,7 +22,8 @@ interface ContextMenuProps {
   /** Align to the trigger and the space above its group, including for a context click. */
   getAnchor?: () => MenuAnchor | undefined;
   getPopupContainer?: DropdownProps['getPopupContainer'];
-  items: MenuProps['items'];
+  /** Defer reading the live drawing until the menu opens. */
+  items: (() => MenuProps['items']) | MenuProps['items'];
   onClick?: MenuProps['onClick'];
   placement?: DropdownProps['placement'];
   rootClassName?: string;
@@ -227,7 +228,13 @@ const ContextMenu = ({
         destroyPopupOnHide
         disabled={disabled}
         getPopupContainer={getPopupContainer}
-        menu={{ items, onClick, onOpenChange: setOpenKeys, openKeys, rootClassName: popupClass }}
+        menu={{
+          items: typeof items === 'function' ? (open ? items() : []) : items,
+          onClick,
+          onOpenChange: setOpenKeys,
+          openKeys,
+          rootClassName: popupClass,
+        }}
         onOpenChange={changeOpen}
         open={!disabled && open}
         overlayStyle={

@@ -3897,8 +3897,14 @@ export interface ILang {
     layer_locked: string;
     layer_summary: string;
     match_count: string;
+    move_adjacent: string;
+    move_at_back: string;
+    move_at_front: string;
     move_backward: string;
     move_forward: string;
+    move_protected: string;
+    move_search: string;
+    move_selection: string;
     move_to: string;
     move_to_layer: string;
     name_field: string;
