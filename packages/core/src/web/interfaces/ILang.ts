@@ -636,11 +636,14 @@ export interface ILang {
       wait_for_parsing_font: string;
     };
     path_preview: {
+      calculating_paths: string;
       current_position: string;
       cut_distance: string;
       cut_time: string;
       end_preview: string;
       estimated_time: string;
+      export_job: string;
+      from_time: string;
       invert: string;
       legend_head: string;
       legend_laser: string;
@@ -655,6 +658,7 @@ export interface ILang {
       rapid_distance: string;
       rapid_time: string;
       remark: string;
+      rendering_paths: string;
       send_empty_hint: string;
       send_end_hint: string;
       send_from_hint: string;
@@ -663,11 +667,13 @@ export interface ILang {
       settings_ends_preview: string;
       size: string;
       speed_value: string;
+      start_from: string;
       start_here: string;
       stop: string;
       timeline: string;
       timeline_value: string;
       travel_path: string;
+      upload_job: string;
     };
     photo_edit_panel: {
       aspect_ratio: string;
@@ -685,7 +691,12 @@ export interface ILang {
       crop_round: string;
       crop_size: string;
       curve: string;
+      curve_add_point: string;
       curve_hint: string;
+      curve_histogram: string;
+      curve_input: string;
+      curve_output: string;
+      curve_remove_point: string;
       diameter: string;
       free: string;
       invert: string;
@@ -1542,6 +1553,7 @@ export interface ILang {
           move_count: string;
           node_position: string;
           node_type: string;
+          position_unavailable: string;
           remove_segment: string;
           round: string;
           sharp: string;
@@ -1626,6 +1638,12 @@ export interface ILang {
     tool_panels: {
       _nest: {
         allow_rotation: string;
+        apply_close: string;
+        apply_layout: string;
+        camera_empty: string;
+        camera_find: string;
+        camera_hint: string;
+        camera_stale: string;
         end: string;
         invalid_result: string;
         invalid_spacing: string;
@@ -2777,6 +2795,15 @@ export interface ILang {
     rounded_corner: {
       description: string;
       radius: string;
+      title: string;
+    };
+    shape_mask: {
+      apply: string;
+      empty: string;
+      hint: string;
+      no_overlap: string;
+      none: string;
+      shape: string;
       title: string;
     };
     title: string;
@@ -4970,6 +4997,9 @@ export interface ILang {
       binary_help: string;
       blank: string;
       broad: string;
+      cut_layer: string;
+      cut_line: string;
+      cut_line_help: string;
       die: string;
       failed: string;
       flip_help: string;
@@ -4985,6 +5015,10 @@ export interface ILang {
       original: string;
       output: string;
       outside: string;
+      padding: string;
+      padding_clear: string;
+      padding_help: string;
+      padding_ink: string;
       profile: string;
       profile_help: string;
       proof: string;
@@ -5448,6 +5482,13 @@ export interface ILang {
     alpha_hint: string;
     alpha_options: string;
     alpha_required: string;
+    centerline: string;
+    centerline_counts: string;
+    centerline_description: string;
+    centerline_empty: string;
+    centerline_replace: string;
+    centerline_simplify: string;
+    centerline_too_dense: string;
     changed: string;
     counts: string;
     cutoff: string;
