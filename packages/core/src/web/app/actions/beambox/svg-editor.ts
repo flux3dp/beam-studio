@@ -19,6 +19,7 @@
 // 3) svgcanvas.js
 
 import textPathEdit from '@core/app/actions/beambox/textPathEdit';
+import { isPcbCandidate, openPcbSet } from '@core/app/components/dialogs/PcbPrototype/entry';
 import canvasEvents from '@core/app/actions/canvas/canvasEvents';
 import { clearResumeConfig } from '@core/app/components/dialogs/PrintAndCut/resumeConfigStore';
 import { PanelType } from '@core/app/constants/right-panel-types';
@@ -854,13 +855,20 @@ const svgEditor = (window['svgEditor'] = (function () {
         e.preventDefault();
         $('#workarea').removeAttr('style');
 
-        const file = e.type === 'drop' ? e.dataTransfer.files[0] : this.files[0];
+        const files: File[] = Array.from(e.type === 'drop' ? e.dataTransfer.files : this.files);
+        const file = files[0];
 
         if (!file) {
           return;
         }
 
-        handleFile(file);
+        if (files.some(isPcbCandidate)) {
+          void openPcbSet(files).then((opened) => {
+            if (!opened) void handleFile(file);
+          });
+        } else {
+          handleFile(file);
+        }
         // let file input import same file again.
         // Beacause function 'importImage' is triggered by onChange event, so we remove the value to ensure onChange event fire
         $(this).attr('value', '');

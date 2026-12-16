@@ -30,6 +30,11 @@ export function buildFileMenu(
       label: r.clear_scene || 'Clear Scene',
     },
     {
+      click: callback,
+      id: 'PCB_PROTOTYPE',
+      label: i18n.lang.pcb_prototype ?? 'New PCB Prototype…',
+    },
+    {
       accelerator: `${fnKey}+O`,
       click: callback,
       enabled: false,

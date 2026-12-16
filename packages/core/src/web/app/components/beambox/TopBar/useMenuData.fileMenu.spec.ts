@@ -33,6 +33,7 @@ describe('useMenuData File menu', () => {
     const items = getFileItems(result.current);
     const openIndex = items.findIndex((item) => item.id === 'OPEN');
 
+    expect(items[openIndex - 1]).toMatchObject({ disabled: false, id: 'PCB_PROTOTYPE', label: 'New PCB Prototype…' });
     expect(items[openIndex]).toMatchObject({ disabled: false, hotkey: 'open' });
     expect(items[openIndex + 1]).toMatchObject({ disabled: false, hotkey: 'import', id: 'IMPORT', type: 'item' });
     expect(items[openIndex + 2]).toMatchObject({ id: 'SHOW_MY_CLOUD' });

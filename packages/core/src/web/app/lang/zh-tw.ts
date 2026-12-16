@@ -3984,6 +3984,7 @@ const lang: ILang = {
     title: '廣域雕刻',
     workarea_height: '分段高度',
   },
+  pcb_prototype: '新增 PCB 打樣專案…',
   print_and_cut: {
     align_progress: {
       calculating: '計算中…',

@@ -3984,6 +3984,7 @@ Machines > ‘Promark Name’ > Promark Settings`,
     title: 'Passthrough',
     workarea_height: 'Section Height',
   },
+  pcb_prototype: 'New PCB Prototype…',
   print_and_cut: {
     align_progress: {
       calculating: 'Calculating...',

@@ -349,6 +349,7 @@ const useMenuData = (email?: string): MenuNode[] => {
   const fileMenu: MenuNode = {
     children: [
       { hotkey: 'clear_scene', id: 'CLEAR_SCENE', type: 'item' },
+      { id: 'PCB_PROTOTYPE', label: lang.pcb_prototype ?? 'New PCB Prototype…', type: 'item' },
       { hotkey: 'open', id: 'OPEN', type: 'item' },
       { hotkey: 'import', id: 'IMPORT', type: 'item' },
       { id: 'SHOW_MY_CLOUD', label: tMyCloud, type: 'item' },

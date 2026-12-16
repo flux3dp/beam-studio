@@ -21,6 +21,7 @@ describe('buildFileMenu', () => {
     const { submenu } = buildFileMenu('Cmd', r, callback);
     const openIndex = submenu.findIndex((item) => item.id === 'OPEN');
 
+    expect(submenu[openIndex - 1]).toEqual({ click: callback, id: 'PCB_PROTOTYPE', label: 'New PCB Prototype…' });
     expect(submenu[openIndex]).toMatchObject({ accelerator: 'Cmd+O' });
     expect(submenu[openIndex + 1]).toMatchObject({
       accelerator: 'Cmd+I',

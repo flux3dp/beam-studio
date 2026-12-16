@@ -3874,6 +3874,7 @@ export interface ILang {
     title: string;
     workarea_height: string;
   };
+  pcb_prototype?: string;
   print_and_cut: {
     align_progress: {
       calculating: string;
