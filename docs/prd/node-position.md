@@ -1,55 +1,68 @@
-# Position a single straight node
+# Position a path node
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented and verified on localhost Web. Native desktop verification pending |
+| Status | Implemented and checked in Web on 2026-12-16. Native desktop verification pending |
 | Author | Codex |
 | Created | 2026-12-16 |
-| Target product | Beam Studio Web and Electron, desktop layout |
+| Target product | Beam Studio Web and Electron |
 | Owner area | Path editing |
-| Related code | app/components/beambox/RightPanel/PathEditPanel.tsx, app/svgedit/operations/pathActions.ts, app/svgedit/path/straightNodes.ts |
+| Related code | `app/components/beambox/RightPanel/{PathEditPanel,NodeEditControls,PathNodePosition}.tsx`, `app/svgedit/operations/pathActions.ts`, `app/svgedit/path/{straightEdits,straightNodes}.ts` |
 
-Paths are relative to `packages/core/src/web/` except for `apps/`.
+Paths are relative to `packages/core/src/web/`.
 
 ## Summary
 
-Show one coordinate editor for a selected node. Use the [two-axis draft](path-node-edits.md) for a supported standalone outline. On desktop, a straight node on an eligible mixed path may also be edited one axis at a time. Multiple selection uses shared X and Y fields for alignment. Leave curve handles and corner-model geometry alone.
+Keep X and Y visible at the top of Edit Path. Position a single anchor on a straight, curved or compound path with the [two-axis draft](path-node-edits.md). Desktop multiple selection keeps the shared axes for alignment.
 
 ## Background and current state
 
-Single-node editing provides handles and node types. Whole-object coordinates affect all points.
+Previously `PathEditPanel.tsx` showed no coordinates before selecting an eligible node, placed them below node types and corner controls, and omitted them entirely for anchors beside curves. Object panel X and Y move the whole object.
 
 ## Goals and non-goals
 
-Keep the existing workflow available. The new control is optional. No changes to saved file formats, machine commands or global shortcuts.
+Make node coordinates discoverable before the first click and editable for Bézier anchors. Keep dragging, selection, live corner treatments and independent handle editing unchanged. No new metadata, machine commands or global shortcuts.
 
 ## Scenarios and acceptance criteria
 
-Edit a notched path. Select the corner at 140,96 mm. Enter Y = 98, leaving X and all other nodes unchanged. Preserve closure, rotation pivot and layer. Escape cancels. Undo once restores the old value. Check inches and rotation. Multiple points show the original pair readout. Reject stale or singular geometry.
+1. Enter Edit Path on an unfilled outline. In the default floating panel, see the position heading, X and Y placeholders, document unit and instructions without scrolling. With a handle or unsupported selection the fields remain disabled with guidance. Check mobile, narrow docks, long translations and both appearances.
+2. Select a notch at 140,96 mm. Change Y to 98 and press Enter. X retains full precision, other anchors stay fixed, and the closing edge follows its start point. Tab between fields to change both and choose Move to commit together. Desktop Done applies a valid draft before closing. An invalid draft keeps the editor open and focuses the invalid field. Escape cancels. Check inches, rotation and one-step undo/redo. Invalid input, a different selection or a stale or singular transform must not move anything.
+3. Select a cubic or quadratic anchor on a mixed or compound path. Edit X and Y. Only that anchor and its attached handles move, as during dragging. Keep the curve type, other subpaths and handle ownership. Repeat at a closed start.
+4. Select two nodes on desktop. Keep distance, eligible shared coordinates, alignment previews and segment actions. Enter applies the shared axis. Blur or Escape cancels its preview. Clear the selection and check the hint returns.
 
 ## Must not change
 
-- PathEditPanel.tsx — RightPanel retains pair readouts and existing keyboard actions.
-- pathActions.ts — svgCanvas callers keep moveNode, drag and transform behavior.
-- PathEditPanel.module.scss — desktop controls fit the scrollable panel. Mobile action sizing stays unchanged.
-- app/lang and interfaces/ILang.ts — all locale consumers retain existing wording and interpolation parameters.
+- `app/components/beambox/RightPanel/RightPanel.tsx` → PathEditPanel and its styles — preserve mobile close, desktop Done, node type, corner controls, delete, connect, disconnect and extend.
+- `app/widgets/dockable/constants.tsx` → PathEditPanel — keep scrolling and sticky Done in small docks.
+- PathEditPanel → `NodeEditControls.tsx`, `PathNodePosition.tsx` — retain the cut preview, pair commands, multi-node validation, keyboard commit and cancellation.
+- `app/svgedit/operations/pathActions.ts` → `straightEdits.ts` — keep segment cut eligibility, history and pivot preservation. `straightNodes.ts` → same helpers — retain shared-axis eligibility.
+- `app/lang/*.ts` and `interfaces/ILang.ts` → path panel — preserve all interpolation parameters.
 
 ## Design and data contracts
 
-Transform the node through the canvas matrix, replace one axis and invert. Update the explicit closing endpoint together with its initial M. Commit one reversible attribute change. Test rotation, stale inputs, unchanged values and closure.
+Use a shared position section above node types. Keep input units and accessible names in sync. Distinguish disabled, focused, invalid and selected states with Beam design tokens. Wrap translated button labels and retain keyboard focus visibility.
 
-## Rollout and risks
+Transform the node through the canvas matrix and invert the desired displacement. Use the live grip graph built by `app/svgedit/path/Path.ts` for segment and handle ownership, including a quadratic control shared by two endpoints. Clone only changed segments. Update the explicit closing endpoint together with its initial M. Revalidate geometry, metadata and transform before committing one reversible attribute change.
 
-Ship as an additive control in the existing editor. Check small desktop panels, keyboard focus and localized text. No migration or new service required.
+## Performance and rollout
+
+Scan only the active path at commit. Ship as an additive control in the existing editor, with no new services or dependencies.
 
 ## Open decisions
 
 1. Native desktop validation remains separate from local Web verification.
 
-## Verification on 2026-12-16
+## Risks and follow-ups
 
-Local Web moved Y from 96 to 98 mm, cancelled a second draft and restored Y with Undo. A rotated matrix, a singular transform, a stale point and a closed start are covered by pathActions.spec.ts.
+Preserve unrounded coordinates, curve handles, and command structure when editing a single axis. Keep active drafts scoped to the selected node and units.
 
 ## Test plan
 
-Use focused Jest cases for the data and negative cases above. Reproduce the main scenario in the local Web editor and inspect the document or output before and after the action.
+- Scenarios 1, 2 and 4 — PathEditPanel specs for disabled fields, keyboard operation, invalid input, inches, multi-selection and cancellation. Check the actual Web layout with a small floating panel.
+- Scenarios 2 and 3 — pathActions specs for transforms, closure, handle ownership, history, metadata and negative cases. Compare the Web path data before and after editing.
+
+## Web verification on 2026-12-16
+
+- Chromium at 1280 × 780, Traditional Chinese, light and dark. The initial 296 × 371 panel fit the instructions and the selected straight node with corner controls. A cubic anchor moved from 80,68 to 83,70 mm via Done. Its attached handle moved from 120,22 to 123,24 mm. An invalid expression kept focus in X.
+- A two-node Y preview cancelled on blur. Enter aligned the pair at 65 mm. Done after typing 66 mm without pressing Enter preserved 65 mm.
+- At 242 × 264 in German, tabbing to Extend and Delete scrolled them above Done. English inches showed four decimal places. At 390 × 844 in Traditional Chinese, both fields and the Move action were visible in the mobile panel.

@@ -7,11 +7,10 @@ import { sprintf } from 'sprintf-js';
 import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import { nodeMoves, type NodePosition } from '@core/app/svgedit/path/straightNodes';
-import UnitInput, { type UnitInputProps } from '@core/app/widgets/UnitInput';
+import UnitInput from '@core/app/widgets/UnitInput';
 import { evaluateLengthExpression } from '@core/helpers/evaluateExpression';
 import useI18n from '@core/helpers/useI18n';
 
-import LengthInput from './DimensionPanel/LengthInput';
 import styles from './PathEditPanel.module.scss';
 import { focusCanvas } from './utils/focusCanvas';
 
@@ -57,56 +56,39 @@ export default function PathNodePosition({ isInch, onCommit, position }: PathNod
   };
 
   return (
-    <div aria-label={lang.node_position} className={styles.pair} role="group">
-      <span>{lang.node_position}</span>
-      <div className={styles.axes}>
+    <>
+      <div className={styles.coordinates}>
         {(['x', 'y'] as const).map((axis) => {
-          const props: UnitInputProps = {
-            'aria-label': lang.node_position + ' ' + axis.toUpperCase(),
-            controls: false,
-            displayFractionDigits: isInch ? 4 : 2,
-            id: 'path-node-' + axis,
-            isInch,
-            outOfRange: 'reject',
-            precision: isInch ? 4 : 2,
-            size: 'small',
-            underline: true,
-            unit: isInch ? 'in' : 'mm',
-            value: position[axis],
-          };
           const active = draft?.axis === axis;
 
           return (
-            <div className={styles.coordinate} key={axis}>
-              <label htmlFor={props.id}>{axis.toUpperCase()}</label>
-              {position.nodes.length === 1 ? (
-                <LengthInput
-                  {...props}
-                  key={position[axis]}
-                  onChange={(value) => {
-                    if (value !== null) onCommit(position, axis, value);
-                  }}
-                />
-              ) : (
-                <UnitInput
-                  {...props}
-                  allowExpression={(text) => evaluateLengthExpression(text, isInch)}
-                  aria-describedby={active ? 'path-node-feedback' : undefined}
-                  aria-invalid={active && !moves}
-                  keyboard={false}
-                  onBlur={() => setDraft(null)}
-                  onInput={(text) => setDraft({ axis, mm: evaluateLengthExpression(text, isInch) })}
-                  onKeyDown={onKeyDown}
-                  placeholder={position[axis] === null ? lang.mixed : undefined}
-                  status={active && !moves ? 'error' : undefined}
-                />
-              )}
-            </div>
+            <UnitInput
+              allowExpression={(text) => evaluateLengthExpression(text, isInch)}
+              aria-describedby={active ? 'path-node-feedback' : undefined}
+              aria-invalid={active && !moves}
+              aria-label={`${lang.node_position} ${axis.toUpperCase()} (${isInch ? 'in' : 'mm'})`}
+              controls={false}
+              displayFractionDigits={isInch ? 4 : 2}
+              id={'path-node-' + axis}
+              isInch={isInch}
+              key={axis}
+              keyboard={false}
+              onBlur={() => setDraft(null)}
+              onFocus={(event) => event.target.select()}
+              onInput={(text) => setDraft({ axis, mm: evaluateLengthExpression(text, isInch) })}
+              onKeyDown={onKeyDown}
+              outOfRange="reject"
+              placeholder={position[axis] === null ? lang.mixed : undefined}
+              precision={isInch ? 4 : 2}
+              prefix={axis.toUpperCase()}
+              status={active && !moves ? 'error' : undefined}
+              value={position[axis]}
+            />
           );
         })}
       </div>
       {feedback && (
-        <div className={classNames(styles.feedback, { [styles.error]: !moves })} id="path-node-feedback" role="status">
+        <div className={classNames(styles.hint, { [styles.error]: !moves })} id="path-node-feedback" role="status">
           {feedback}
         </div>
       )}
@@ -130,6 +112,6 @@ export default function PathNodePosition({ isInch, onCommit, position }: PathNod
           </g>,
           host,
         )}
-    </div>
+    </>
   );
 }

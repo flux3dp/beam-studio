@@ -1,13 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 
-import { Button, ConfigProvider, Divider, Space, Tooltip } from 'antd';
-import classNames from 'classnames';
+import { Button, Space } from 'antd';
 import { createPortal } from 'react-dom';
 
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
 import { getSessionKey } from '@core/app/components/ObjectList/projection';
-import { textButtonTheme } from '@core/app/constants/antd-config';
 import type { NodeLinkType } from '@core/app/constants/link-type-constants';
 import { TrashIcon } from '@core/app/icons/icons';
 import PathEditIcons from '@core/app/icons/path-edit-panel/PathEditIcons';
@@ -26,7 +24,7 @@ import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { ISegment } from '@core/interfaces/ISVGPath';
 
-import { CutSegment, NodePosition } from './NodeEditControls';
+import { CutSegment, InactivePosition, NodePosition } from './NodeEditControls';
 import VertexCornerOptions from './OptionsBlocks/VertexCornerOptions';
 import styles from './PathEditPanel.module.scss';
 import PathNodePosition from './PathNodePosition';
@@ -98,6 +96,7 @@ function RemoveSegment({ className, line, title }: { className: string; line: IS
 const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.ReactNode => {
   const i18n = useI18n();
   const lang = i18n.beambox.right_panel.object_panel.path_edit_panel;
+  const positionForm = useId();
   const isPathEditing = useCanvasStore((state) => state.mouseMode === 'pathedit');
   const isInch = useStorageStore((state) => state.isInch);
   const forceUpdate = useForceUpdate();
@@ -141,11 +140,10 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
   const distance = isPathEditing && currentPath ? selectedDistanceMm(currentPath) : null;
   const cubic = distance !== null ? selectedCubic(currentPath) : null;
   const cut = distance !== null && !cubic ? selectedCut(currentPath) : null;
-  // A standalone contour supports end cuts and two-axis drafts. Keep one control
-  // per action, with interior cuts on compound paths and shared axes on desktop.
+  // Keep a single editor per selection. Only desktop supports shared axes and interior cuts on compound paths.
   const line = !isMobile && distance !== null && !cubic && !cut ? removableLine(currentPath) : null;
   const single = isPathEditing && currentPath ? selectedPosition(currentPath) : null;
-  const position = !isMobile && isPathEditing && currentPath && !single ? nodePosition(currentPath) : null;
+  const position = !isMobile && isPathEditing && selectedNodes?.length > 1 ? nodePosition(currentPath) : null;
   const canExtend =
     isPathEditing &&
     selectedNodes?.length === 1 &&
@@ -155,11 +153,15 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
   const canDisconnect = selectedNodes?.length === 1 && selectedNodes[0].prev && selectedNodes[0].next;
   const hasSelectedControlPoint = Boolean(currentPath?.selectedControlPoint);
   const canDelete = isPathEditing && (selectedNodes?.length > 0 || hasSelectedControlPoint);
-  const showEmptyHint = isPathEditing && !selectedNodes?.length && !hasSelectedControlPoint;
+  const showEmptyHint = !selectedNodes?.length && !hasSelectedControlPoint;
   const buttonShape = isMobile ? 'round' : 'default';
-  const emptyHint = showEmptyHint && (
-    <div className={styles['empty-hint']}>{isMobile ? lang.empty_hint_mobile : lang.empty_hint_desktop}</div>
-  );
+  const emptyHint = isMobile ? lang.empty_hint_mobile : lang.empty_hint_desktop;
+
+  const onDone = () => {
+    // Keep the edited path selected, just like Esc.
+    clickSelect();
+    focusCanvas();
+  };
 
   const onDelete = (e: React.MouseEvent<HTMLButtonElement>) => {
     const button = e.currentTarget;
@@ -177,174 +179,175 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
 
   return (
     <div className={styles['node-type-panel']}>
+      {isPathEditing && (
+        <div aria-label={lang.node_position} className={styles.position} role="group">
+          <div aria-level={2} className={styles.title} role="heading">
+            {lang.node_position}
+            <span aria-hidden className={styles.unit}>
+              {isInch ? 'in' : 'mm'}
+            </span>
+          </div>
+          {single ? (
+            <NodePosition
+              canvas={svgCanvas}
+              formId={positionForm}
+              isInch={isInch}
+              key={String(isInch)}
+              onDone={onDone}
+              target={single}
+            />
+          ) : position ? (
+            <PathNodePosition
+              isInch={isInch}
+              key={JSON.stringify([
+                getSessionKey(currentPath.elem),
+                isInch,
+                position.source,
+                position.nodes.map(({ point, x, y }) => [point.index, x, y]),
+              ])}
+              onCommit={svgCanvas.pathActions.setNodePosition}
+              position={position}
+            />
+          ) : (
+            <InactivePosition hint={showEmptyHint ? emptyHint : lang.position_unavailable} isInch={isInch} />
+          )}
+        </div>
+      )}
       {!isMobile && (
         <div aria-level={2} className={styles.title} role="heading">
           {lang.node_type}
         </div>
       )}
-      {isMobile && emptyHint}
-      <ConfigProvider theme={textButtonTheme}>
-        <Space.Compact aria-label={lang.node_type} block role="group">
-          {(
-            [
-              { icon: <PathEditIcons.Corner />, name: lang.corner, value: LINKTYPE_CORNER },
-              { icon: <PathEditIcons.Smooth />, name: lang.smooth, value: LINKTYPE_SMOOTH },
-              { icon: <PathEditIcons.Symmetry />, name: lang.symmetric, value: LINKTYPE_SYMMETRIC },
-            ] as const
-          ).map(({ icon, name, value }) => {
-            const isPressed = selectedNodeTypes.includes(value);
-            const button = (
-              <Button
-                aria-label={name}
-                aria-pressed={isPressed}
-                className={classNames(styles['compact-button'], {
-                  [styles.active]: isPressed,
-                  [styles['with-label']]: isMobile,
-                })}
-                disabled={isDisabled}
-                icon={icon}
-                key={value}
-                onClick={() => onNodeTypeChange(value)}
-                shape={buttonShape}
-              >
-                {isMobile && <span className={styles['node-type-label']}>{name}</span>}
-              </Button>
-            );
+      <Space.Compact aria-label={lang.node_type} block role="group">
+        {(
+          [
+            { icon: <PathEditIcons.Corner />, name: lang.corner, value: LINKTYPE_CORNER },
+            { icon: <PathEditIcons.Smooth />, name: lang.smooth, value: LINKTYPE_SMOOTH },
+            { icon: <PathEditIcons.Symmetry />, name: lang.symmetric, value: LINKTYPE_SYMMETRIC },
+          ] as const
+        ).map(({ icon, name, value }) => {
+          const isPressed = selectedNodeTypes.includes(value);
 
-            return isMobile ? (
-              button
-            ) : (
-              <Tooltip key={value} title={name}>
-                {button}
-              </Tooltip>
-            );
-          })}
-        </Space.Compact>
-        {/* a property of the selected nodes, like their type: above the actions, so a short dock shows it unscrolled */}
-        {isPathEditing && currentPath && !hasSelectedControlPoint && (
-          <VertexCornerOptions className={styles.corners} elem={currentPath.elem} selected={currentPath.selected_pts} />
-        )}
-        {single && <NodePosition canvas={svgCanvas} isInch={isInch} key={String(isInch)} target={single} />}
-        {position && (
-          <PathNodePosition
-            isInch={isInch}
-            key={
-              position.nodes.length === 1
-                ? position.nodes[0].point.index
-                : JSON.stringify([
-                    getSessionKey(currentPath.elem),
-                    isInch,
-                    position.source,
-                    position.nodes.map(({ point, x, y }) => [point.index, x, y]),
-                  ])
-            }
-            onCommit={svgCanvas.pathActions.setNodePosition}
-            position={position}
-          />
-        )}
-        {distance !== null && (
-          <div className={styles.pair}>
-            <output>
-              <span>{lang.distance}</span>
-              <strong>{isInch ? `${(distance / 25.4).toFixed(4)} in` : `${distance.toFixed(2)} mm`}</strong>
-            </output>
-            {cut && <CutSegment canvas={svgCanvas} target={cut} />}
-            {line && <RemoveSegment className={styles.button} line={line} title={lang.remove_segment} />}
-            {cubic && (
-              <Button
-                block
-                className={styles.button}
-                onClick={() => {
-                  svgCanvas.pathActions.straightenSegment(cubic);
-                  focusCanvas();
-                }}
-                shape={buttonShape}
-              >
-                <span className={styles.label}>{lang.straighten}</span>
-              </Button>
-            )}
-          </div>
-        )}
-        <Divider className={styles.divider} />
-        <Space className={styles.actions} wrap>
-          <Button
-            block
-            className={styles.button}
-            disabled={!containsRoundNodes}
-            icon={<PathEditIcons.Sharp />}
-            onClick={() => svgCanvas.pathActions.setSharp()}
-            shape={buttonShape}
-          >
-            <span className={styles.label}>{lang.sharp}</span>
-          </Button>
-          <Button
-            block
-            className={styles.button}
-            disabled={!containsSharpNodes}
-            icon={<PathEditIcons.Round />}
-            onClick={() => svgCanvas.pathActions.setRound()}
-            shape={buttonShape}
-          >
-            <span className={styles.label}>{lang.round}</span>
-          </Button>
-          <Button
-            block
-            className={styles.button}
-            disabled={!canConnect && !canExtend}
-            icon={<PathEditIcons.Connect />}
-            onClick={() => {
-              if (canExtend) {
-                svgCanvas.pathActions.extendPath();
+          return (
+            <Button
+              aria-label={name}
+              aria-pressed={isPressed}
+              className={styles['compact-button']}
+              disabled={isDisabled}
+              icon={icon}
+              key={value}
+              onClick={() => onNodeTypeChange(value)}
+              shape={buttonShape}
+            >
+              <span className={styles.label}>{name}</span>
+            </Button>
+          );
+        })}
+      </Space.Compact>
+      {/* a property of the selected nodes, like their type: above the actions, so a short dock shows it unscrolled */}
+      {isPathEditing && currentPath && !hasSelectedControlPoint && (
+        <VertexCornerOptions className={styles.corners} elem={currentPath.elem} selected={currentPath.selected_pts} />
+      )}
+      {distance !== null && (
+        <div className={styles.pair}>
+          <output>
+            <span>{lang.distance}</span>
+            <strong>{isInch ? `${(distance / 25.4).toFixed(4)} in` : `${distance.toFixed(2)} mm`}</strong>
+          </output>
+          {cut && <CutSegment canvas={svgCanvas} target={cut} />}
+          {line && <RemoveSegment className={styles.button} line={line} title={lang.remove_segment} />}
+          {cubic && (
+            <Button
+              block
+              className={styles.button}
+              onClick={() => {
+                svgCanvas.pathActions.straightenSegment(cubic);
                 focusCanvas();
-              } else {
-                svgCanvas.pathActions.connectNodes();
-              }
-            }}
-            shape={buttonShape}
-          >
-            <span className={styles.label}>{canExtend ? lang.extend : lang.connect}</span>
-          </Button>
+              }}
+              shape={buttonShape}
+            >
+              <span className={styles.label}>{lang.straighten}</span>
+            </Button>
+          )}
+        </div>
+      )}
+      <div
+        aria-label={i18n.beambox.right_panel.object_panel.section_title.actions}
+        className={styles.actions}
+        role="group"
+      >
+        <Button
+          block
+          className={styles.button}
+          disabled={!containsRoundNodes}
+          icon={<PathEditIcons.Sharp />}
+          onClick={() => svgCanvas.pathActions.setSharp()}
+          shape={buttonShape}
+        >
+          <span className={styles.label}>{lang.sharp}</span>
+        </Button>
+        <Button
+          block
+          className={styles.button}
+          disabled={!containsSharpNodes}
+          icon={<PathEditIcons.Round />}
+          onClick={() => svgCanvas.pathActions.setRound()}
+          shape={buttonShape}
+        >
+          <span className={styles.label}>{lang.round}</span>
+        </Button>
+        <Button
+          block
+          className={styles.button}
+          disabled={!canConnect && !canExtend}
+          icon={<PathEditIcons.Connect />}
+          onClick={() => {
+            if (canExtend) {
+              svgCanvas.pathActions.extendPath();
+              focusCanvas();
+            } else {
+              svgCanvas.pathActions.connectNodes();
+            }
+          }}
+          shape={buttonShape}
+        >
+          <span className={styles.label}>{canExtend ? lang.extend : lang.connect}</span>
+        </Button>
+        <Button
+          block
+          className={styles.button}
+          disabled={!canDisconnect}
+          icon={<PathEditIcons.Disconnect />}
+          onClick={() => svgCanvas.pathActions.disconnectNode()}
+          shape={buttonShape}
+        >
+          <span className={styles.label}>{lang.disconnect}</span>
+        </Button>
+        <Button
+          block
+          className={styles.button}
+          disabled={!canDelete}
+          icon={<TrashIcon />}
+          onClick={onDelete}
+          shape={buttonShape}
+        >
+          <span className={styles.label}>{lang.delete}</span>
+        </Button>
+      </div>
+      {!isMobile && isPathEditing && (
+        <div className={styles.footer}>
           <Button
             block
-            className={styles.button}
-            disabled={!canDisconnect}
-            icon={<PathEditIcons.Disconnect />}
-            onClick={() => svgCanvas.pathActions.disconnectNode()}
-            shape={buttonShape}
+            className={styles.done}
+            form={single ? positionForm : undefined}
+            htmlType={single ? 'submit' : 'button'}
+            onClick={single ? undefined : onDone}
+            type="primary"
           >
-            <span className={styles.label}>{lang.disconnect}</span>
+            {i18n.buttons.done}
           </Button>
-          <Button
-            block
-            className={styles.button}
-            disabled={!canDelete}
-            icon={<TrashIcon />}
-            onClick={onDelete}
-            shape={buttonShape}
-          >
-            <span className={styles.label}>{lang.delete}</span>
-          </Button>
-        </Space>
-        {!isMobile && (emptyHint || isPathEditing) && (
-          // kept in view at the bottom when the panel is too short for everything (a small dock)
-          <div className={styles.footer}>
-            {emptyHint}
-            {isPathEditing && (
-              <Button
-                block
-                className={classNames(styles.button, styles.done)}
-                onClick={() => {
-                  // the same exit as Esc: ends in Select with the edited path still selected
-                  clickSelect();
-                  focusCanvas();
-                }}
-              >
-                <span className={styles.label}>{i18n.buttons.done}</span>
-              </Button>
-            )}
-          </div>
-        )}
-      </ConfigProvider>
+        </div>
+      )}
     </div>
   );
 };

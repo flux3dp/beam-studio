@@ -315,15 +315,17 @@ const toEditMode = (element: Element): void => {
   subpath = false;
 };
 
-const discardNodeEdit = (): void => {
-  const path: null | Path = svgedit.path.path;
+// A trace can have over 100,000 anchors. Drop the overlay and its cached
+// segment graph together instead of hiding every grip and retaining them.
+const releaseNodeEdit = (path: Path): void => {
+  document.getElementById('pathpointgrip_container')?.remove();
+  path.elem.removeAttribute('cursor');
+  svgedit.path.removePath(path.elem.id);
+  svgedit.path.path = null;
+};
 
-  if (path) {
-    path.show(false);
-    path.elem.removeAttribute('cursor');
-    svgedit.path.removePath(path.elem.id);
-    svgedit.path.path = null;
-  }
+const discardNodeEdit = (): void => {
+  if (svgedit.path.path) releaseNodeEdit(svgedit.path.path);
 
   if (getMouseMode() === 'pathedit') {
     setMouseMode('select');
@@ -358,8 +360,6 @@ const toSelectMode = (elem?: EventTarget | null): void => {
   const selPath = elem === path.elem;
 
   setMouseMode(previousMode);
-  path.elem.removeAttribute('cursor');
-  path.show(false);
   path.saveSegmentControlPointInfo();
   path.saveNodeTypeInfo();
   currentPath = null;
@@ -368,6 +368,8 @@ const toSelectMode = (elem?: EventTarget | null): void => {
   if (path.matrix && path.geometry === path.elem && canRecenterRotation(path.elem, path.oldbbox)) {
     svgedit.path.recalcRotatedPath();
   }
+
+  releaseNodeEdit(path);
 
   if (selPath) {
     const parent = path.elem.parentElement;
@@ -378,7 +380,6 @@ const toSelectMode = (elem?: EventTarget | null): void => {
     );
   }
 
-  svgedit.path.path = null;
   svgEditor.updateContextPanel();
   RightPanelController.updatePathEditPanel();
 };

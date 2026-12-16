@@ -1,80 +1,145 @@
 @use './_mixins.scss' as rightPanelMixins;
 @use '@core/styles/mixins' as mixins;
-@use '@core/styles/variables' as variables;
+@use '@core/styles/tokens' as tokens;
 
 .panel {
   @include mixins.is-not-mobile {
     @include rightPanelMixins.panel();
+    scroll-padding-block: 8px 56px;
+    background: tokens.role(surface-panel);
+
+    .node-type-panel {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
+      box-sizing: border-box;
+    }
   }
 
   .node-type-panel {
-    padding: 10px;
-    transition: height 0.1s ease-in 0s;
+    padding: 10px 12px 0;
+    color: tokens.role(text);
+    font-size: 13px;
+    line-height: 18px;
+    overflow-wrap: anywhere;
 
     .title {
-      @include rightPanelMixins.title();
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 16px;
+      margin-bottom: 6px;
+    }
+
+    .unit {
+      color: tokens.role(text-secondary);
+      font-weight: 400;
+    }
+
+    .position {
+      margin-bottom: 10px;
+    }
+
+    .coordinates {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+
+      :global(.ant-input-affix-wrapper),
+      :global(.ant-input-number-affix-wrapper) {
+        width: 100%;
+        min-width: 0;
+        align-items: center;
+        padding: 0 8px;
+        height: 32px;
+        border-radius: 6px;
+      }
+
+      :global(.ant-input-number) {
+        min-width: 0;
+      }
+
+      :global(.ant-input-prefix),
+      :global(.ant-input-number-prefix) {
+        color: tokens.role(text-secondary);
+        margin-inline-end: 8px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+
+      input {
+        min-width: 0;
+        height: 28px;
+        line-height: 20px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+
+      input::placeholder {
+        color: tokens.role(text-disabled);
+      }
+    }
+
+    .compact-button,
+    .button,
+    .confirmation button,
+    .done {
+      display: flex;
+      height: auto;
+      min-height: 30px;
+      padding: 2px 6px;
+      white-space: normal;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 13px;
+      line-height: 18px;
+
+      :global(.ant-btn-icon) {
+        flex: none;
+        font-size: 24px;
+        line-height: 0;
+      }
+
+      &:disabled {
+        background: tokens.role(surface-app);
+        color: tokens.role(text-disabled);
+        border-color: tokens.role(control-border-raised);
+      }
+    }
+
+    .label {
+      font-size: 12px;
+      line-height: 16px;
+      overflow-wrap: break-word;
     }
 
     .compact-button {
-      width: 33.3%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      flex: 1 1 0;
+      min-width: min-content;
+      flex-direction: column;
+      gap: 0;
+      padding: 1px 2px 3px;
 
-      &.active {
-        background-color: #1890ff;
-        color: #ffffff;
-      }
-
-      &.with-label {
-        flex-direction: column;
-        gap: 2px;
-        height: auto;
-        min-height: 32px;
-        white-space: normal;
-
-        .node-type-label {
-          font-size: 12px;
-          line-height: 16px;
-        }
+      &[aria-pressed='true'] {
+        color: tokens.role(action);
+        background: tokens.role(surface-selected);
+        border-color: tokens.role(action);
+        z-index: 1;
       }
     }
 
-    .corners {
-      margin-top: 12px;
-    }
-
-    .axes {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-      gap: 8px;
-    }
-    .coordinate {
-      > div {
-        width: 100%;
-      }
-
-      display: grid;
-      grid-template-columns: 18px minmax(0, 1fr);
-      align-items: center;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .feedback {
-      color: variables.$tertiary-gray;
-      font-size: 12px;
-      line-height: 16px;
-      overflow-wrap: anywhere;
-
-      &.error {
-        color: variables.$status-critical;
-      }
+    .corners,
+    .pair {
+      margin-top: 8px;
     }
 
     .pair {
       display: grid;
       gap: 6px;
-      margin-top: 12px;
 
       output {
         display: flex;
@@ -84,118 +149,113 @@
         column-gap: 8px;
         font-variant-numeric: tabular-nums;
       }
-
-      .button {
-        @include rightPanelMixins.text-button();
-        height: auto;
-        min-height: 32px;
-        white-space: normal;
-      }
-    }
-
-    .coordinates {
-      display: grid;
-      gap: 6px;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
-      font-variant-numeric: tabular-nums;
     }
 
     .confirmation {
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
+      margin-top: 6px;
 
       button {
         flex: 1;
-        height: auto;
-        min-height: 30px;
-        padding-inline: 8px;
-        white-space: normal;
-        font-size: 13px;
-        line-height: 18px;
       }
     }
 
-    .hint {
+    .hint,
+    .error {
+      display: block;
+      margin-top: 6px;
+      color: tokens.role(text-secondary);
       font-size: 12px;
-      line-height: 16px;
+      line-height: 17px;
     }
 
-    .pair + .divider {
-      margin: 10px 0;
+    .position:has(input:disabled) > .hint {
+      padding: 9px 10px;
+      line-height: 18px;
+      text-wrap: balance;
+      background: tokens.role(surface-selected);
+      border-radius: 6px;
     }
 
-    .empty-hint {
-      color: variables.$tertiary-gray;
-      font-size: 12px;
-      line-height: 16px;
-      overflow-wrap: break-word;
+    .error {
+      color: tokens.role(danger);
     }
 
     .actions {
-      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid tokens.role(divider);
 
-      > div {
-        width: calc(50% - 4px);
-        &:last-child {
-          width: 100%;
-        }
-        // desktop: Connect, Disconnect and Delete take full rows; Sharp and Round share one
-        @media screen and (min-width: 601px) {
-          &:nth-last-child(2),
-          &:nth-last-child(3) {
-            width: 100%;
-          }
+      // Keep pairs together where they fit. Long translations can use a full row.
+      .button {
+        flex: 1 1 calc(50% - 3px);
+        min-width: min-content;
+      }
+
+      .button:last-child {
+        flex-basis: 100%;
+
+        &:enabled:hover {
+          color: tokens.role(danger);
+          border-color: currentColor;
+          background: tokens.role(surface-raised);
         }
 
-        .button {
-          @include rightPanelMixins.text-button();
+        :global(.ant-btn-icon) {
+          font-size: 19px;
         }
       }
     }
 
-    // the hint and Done: sticks to the bottom of the panel when it scrolls, over the panel's padding
     .footer {
       position: sticky;
       bottom: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-bottom: -10px;
+      z-index: 2;
+      margin-top: auto;
       padding: 8px 0 10px;
-      background-color: #f8f8f8;
+      background: tokens.role(surface-panel);
+    }
+
+    &:has(.confirmation) .done {
+      color: tokens.role(text);
+      border-color: tokens.role(divider);
+      background: tokens.role(surface-raised);
+      box-shadow: none;
+
+      &:hover {
+        color: tokens.role(action);
+        border-color: currentColor;
+      }
     }
 
     .done {
-      @include rightPanelMixins.text-button();
-      height: auto;
       min-height: 32px;
-      white-space: normal;
+      font-weight: 600;
     }
   }
 
   @include mixins.is-mobile {
     .node-type-panel {
-      padding: 5px 30px 0 30px;
+      padding: 4px 20px 12px;
 
-      .divider {
-        border: none;
-        margin: 8px 0;
-      }
-
-      .empty-hint {
-        margin-bottom: 8px;
+      .button,
+      .confirmation button {
+        min-height: 38px;
       }
     }
   }
 }
 
-// the mobile complementary landmark around the floating panel; it draws no box of its own
 .landmark {
   display: contents;
 }
 
 .preview {
-  color: variables.$status-critical;
+  color: tokens.role(danger);
   opacity: 0.85;
 }

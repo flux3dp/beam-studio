@@ -153,6 +153,122 @@ afterEach(() => {
   edit.path.clearData();
 });
 
+test('Done releases the edit overlay and segment cache before the next edit', () => {
+  const elem = addPath('M0 0C1 1 2 2 3 3Q5 4 3 0L0 0Z'.repeat(128));
+  const remove = jest.spyOn(edit.path, 'removePath');
+
+  try {
+    actions.toEditMode(elem);
+    getPath().selectPt(1);
+    expect(document.getElementById('ctrlpointgrip_1c2')).not.toBeNull();
+
+    const hide = jest.spyOn(getPath(), 'hideAllNodes');
+
+    actions.clear();
+    expect(hide).not.toHaveBeenCalled();
+    expect(document.getElementById('pathpointgrip_container')).toBeNull();
+    expect(remove).toHaveBeenCalledWith(elem.id);
+    expect(getPath()).toBeNull();
+    expect(mockSelectOnly).toHaveBeenCalledWith([elem], true);
+
+    actions.toEditMode(elem);
+    expect(getPath().nodePoints).toHaveLength(384);
+    expect(document.getElementById('pathpointgrip_383')?.getAttribute('display')).toBe('block');
+    expect(document.getElementById('ctrlpointgrip_1c2')).toBeNull();
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  } finally {
+    remove.mockRestore();
+  }
+});
+
+test('a double-click edits only the current grip once after a reload or re-entry', () => {
+  const elem = addPath('M0 0L20 20L40 0');
+
+  actions.toEditMode(elem);
+
+  const previous = document.getElementById('pathpointgrip_1')!;
+
+  actions.clear();
+  actions.toEditMode(elem);
+  getPath().init().show(true).update();
+  previous.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  expect(mockAddHistory).not.toHaveBeenCalled();
+  document.getElementById('pathpointgrip_1')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+  expect(getPath().nodePoints[1].controlPoints).toHaveLength(2);
+});
+
+test.each([40, 60])('Done on a rotated compound path writes d at most once (new width %i)', (width) => {
+  const d = 'M0 0C10.1234567 0 20 0 20 10Q20 20 0 20A10 10 15 1 1 0 0Z'.repeat(64) + 'M20 20L40 40';
+  const elem = addPath(d);
+  const original = 'rotate(90 20 20)';
+  const matrix = new DOMMatrix([0, 1, -1, 0, 40, 0]);
+  const originalMath = edit.math;
+  const originalUtilities = edit.utilities;
+  const setRotate = jest.fn((angle, x, y) => elem.setAttribute('transform', `rotate(${angle} ${x} ${y})`));
+  const list = jest.spyOn(edit.transformlist, 'getTransformList').mockReturnValue({
+    getItem: () => ({ matrix, type: 4 }),
+    numberOfItems: 1,
+    replaceItem: jest.fn(),
+  });
+
+  edit.path.init({ getCurrentZoom: () => 1, getSVGRoot: () => ({ createSVGTransform: () => ({ setRotate }) }) });
+  edit.math = {
+    getMatrix: () => Object.assign(matrix, { inverse: () => new DOMMatrix([0, -1, 1, 0, 0, 40]) }),
+    transformPoint: (x: number, y: number) => ({ x: 40 - y, y: x }),
+  };
+  edit.utilities = {
+    ...originalUtilities,
+    getBBox: () => ({ height: 40, width, x: 0, y: 0 }),
+    getRotationAngle: () => 90,
+  };
+
+  try {
+    elem.setAttribute('transform', original);
+    actions.toEditMode(elem);
+    getPath().selectPt(getPath().nodePoints.length - 1);
+    actions.moveNode('x', width);
+
+    const edited = elem.getAttribute('d');
+    const writes = jest.spyOn(elem, 'setAttribute');
+
+    actions.clear();
+    expect(writes.mock.calls.filter(([name]) => name === 'd')).toHaveLength(width === 40 ? 0 : 1);
+
+    if (width === 40) {
+      expect(elem.getAttribute('d')).toBe(edited);
+      expect(setRotate).not.toHaveBeenCalled();
+    } else {
+      expect(setRotate).toHaveBeenCalledWith(90, 20, 30);
+
+      const commands = new SVGPathData(elem.getAttribute('d')!).commands;
+
+      expect(commands).toHaveLength(64 * 5 + 2);
+      expect(commands[1]).toMatchObject({ x: 10, x1: expect.closeTo(0.1234567, 9), x2: 10, y: 20, y1: 10, y2: 10 });
+      expect(commands[2]).toMatchObject({ x: -10, x1: 10, y: 30, y1: 30 });
+      expect(commands[3]).toMatchObject({ lArcFlag: 1, rX: 10, rY: 10, sweepFlag: 1, x: -10, xRot: 15, y: 10 });
+      expect(commands[4].type).toBe(SVGPathData.CLOSE_PATH);
+      expect(commands.at(-1)).toMatchObject({ x: 50, y: 50 });
+    }
+
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+    const [command] = mockAddHistory.mock.calls[0];
+
+    command.unapply(handler);
+    expect(elem.getAttribute('d')).toBe(d);
+    expect(elem.getAttribute('transform')).toBe(original);
+    command.apply(handler);
+    expect(elem.getAttribute('d')).toBe(edited);
+    expect(elem.getAttribute('transform')).toBe(original);
+  } finally {
+    edit.path.init({ getCurrentZoom: () => 1 });
+    edit.math = originalMath;
+    edit.utilities = originalUtilities;
+    list.mockRestore();
+  }
+});
+
 test('undoing creation exits node editing without selecting the removed path or reviving its grips on redo', () => {
   const elem = addPath('M0 0H20V20Z');
   const insert = new InsertElementCommand(elem);
@@ -1036,6 +1152,56 @@ describe('straight node edits', () => {
     }
 
     expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('moves a cubic anchor and both attached handles, keeping adjacent anchors and other subpaths intact', () => {
+    const path = select('M0 0C10 0 30 10 40 10C50 10 70 20 80 20M90 0L110 0', [1]);
+    const before = path.elem.getAttribute('d');
+
+    actions.positionNode(selectedPosition(path)!, { x: 6, y: 0 });
+    expect(path.selected_pts).toEqual([1]);
+    expect(path.segs.map(({ type }) => type)).toEqual([2, 6, 6, 2, 4]);
+    expect(path.segs[1].item).toMatchObject({ x: 60, x1: 10, x2: 50, y: 0, y1: 0, y2: 0 });
+    expect(path.segs[2].item).toMatchObject({ x: 80, x1: 70, x2: 70, y: 20, y1: 0, y2: 20 });
+    expect(path.nodePoints.slice(3).map(({ x, y }) => [x, y])).toEqual([
+      [90, 0],
+      [110, 0],
+    ]);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+    const after = path.elem.getAttribute('d');
+    const [command] = mockAddHistory.mock.calls[0];
+
+    command.unapply(handler);
+    expect(path.elem.getAttribute('d')).toBe(before);
+    command.apply(handler);
+    expect(path.elem.getAttribute('d')).toBe(after);
+  });
+
+  test('keeps a closing curve attached and moves only the quadratic handles owned by the selected node', () => {
+    const path = select('M0 0Q20 10 40 0Q40 30 0 0Z', [0]);
+
+    path.elem.setAttribute('data-segInfo', '{"2":1}');
+    path.reloadGeometry();
+    path.addPtsToSelection(0);
+
+    const target = selectedPosition(path)!;
+
+    path.elem.setAttribute('data-segInfo', '{}');
+    actions.positionNode(target, { x: 1, y: 2 });
+    expect(mockAddHistory).not.toHaveBeenCalled();
+    path.elem.setAttribute('data-segInfo', '{"2":1}');
+    actions.positionNode(target, { x: 1, y: 2 });
+    expect(path.segs.map(({ type }) => type)).toEqual([2, 8, 8, 1]);
+    expect(path.segs[0].item).toMatchObject({ x: 10, y: 20 });
+    expect(path.segs[1].item).toMatchObject({ x: 40, x1: 30, y: 0, y1: 30 });
+    expect(path.segs[2].item).toMatchObject({ x: 10, x1: 50, y: 20, y1: 50 });
+
+    path.clearSelection();
+    path.addPtsToSelection(1);
+    actions.positionNode(selectedPosition(path)!, { x: 5, y: 2 });
+    expect(path.segs[1].item).toMatchObject({ x: 50, x1: 30, y: 20, y1: 30 });
+    expect(path.segs[2].item).toMatchObject({ x: 10, x1: 50, y: 20, y1: 50 });
   });
 
   test('edits the first node and its closing edge together, preserving other nodes and selection', () => {

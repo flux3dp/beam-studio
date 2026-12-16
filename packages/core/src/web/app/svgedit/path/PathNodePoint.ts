@@ -95,7 +95,6 @@ export default class PathNodePoint implements IPathNodePoint {
       svgedit.utilities.assignAttributes(point, {
         cursor: 'move',
         display: 'block',
-        fill: '#ffffff',
         id,
         r: GRIP_SIZE,
         stroke: SELECTION_COLOR,
@@ -103,21 +102,13 @@ export default class PathNodePoint implements IPathNodePoint {
         style: 'pointer-events:all',
       });
       point = pointGripContainer.appendChild(point);
-
-      const i = this.index;
-      const elem = $(`#${id}`);
-
-      elem.dblclick(() => {
-        if (svgedit.path.path) {
-          svgedit.path.path.createControlPointsAtGrip(i);
-        }
-      });
     }
 
     svgedit.utilities.assignAttributes(point, {
       cx: x,
       cy: y,
       display: 'block',
+      fill: this.isSelected && this.path.selectedControlPoint?.nodePoint !== this ? SELECTION_COLOR : '#ffffff',
     });
     this.elem = point;
   }

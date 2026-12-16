@@ -47,19 +47,11 @@ export function editableStraightPath({ elem, selectedControlPoint }: ISVGPath): 
 }
 
 // The node editor already expanded relative commands, H/V, and the implicit edge before Z.
-function straightContour(path: Path, allowClosed: boolean): Frame | null {
+function editFrame(path: Path): Frame | null {
   const { elem, lastD: d, segs } = path;
 
   if (!d || elem.getAttribute('d') !== d || !editableStraightPath(path) || segs.length < 2 || segs[0].type !== 2) {
     return null;
-  }
-
-  const closed = segs.at(-1)?.type === 1;
-
-  if (closed && (!allowClosed || path.nodePoints.length < 3)) return null;
-
-  for (let i = 1; i < segs.length - Number(closed); i++) {
-    if (segs[i].type !== 4) return null;
   }
 
   const matrix = matrixToCanvas(elem);
@@ -127,7 +119,10 @@ export function selectedCut(path: Path): CutTarget | null {
 
   if (segment?.type !== 4 || !segment.startPoint || !segment.endPoint || path.nodePoints.length < 3) return null;
 
-  const frame = straightContour(path, false);
+  // Cuts are still limited to one open, straight contour.
+  if (path.segs.some(({ type }, index) => index > 0 && type !== 4)) return null;
+
+  const frame = editFrame(path);
   const first = path.nodePoints[0];
   const last = path.nodePoints.at(-1)!;
 
@@ -149,9 +144,9 @@ export function selectedPosition(path: Path): null | PositionTarget {
   if (path.selected_pts.length !== 1) return null;
 
   const node = path.nodePoints[path.selected_pts[0]];
-  const frame = straightContour(path, true);
+  const frame = editFrame(path);
 
-  if (!node || !frame) return null;
+  if (!node || (!node.prevSeg && !node.nextSeg) || !frame) return null;
 
   const { x, y } = canvasPoint(frame.matrix, node);
   const position = { x: x / constant.dpmm, y: y / constant.dpmm };
@@ -190,13 +185,44 @@ export function positionedPath(path: Path, target: PositionTarget, mm: Point): n
   // Invert a displacement, omitting translation. Preserve the exact unedited axis.
   const { a, b, c, d } = matrix;
   const det = a * d - b * c;
-  const x = node.x + (d * dx - c * dy) / det;
-  const y = node.y + (a * dy - b * dx) / det;
+  const localX = (d * dx - c * dy) / det;
+  const localY = (a * dy - b * dx) / det;
+  const x = node.x + localX;
+  const y = node.y + localY;
 
   if (!finitePoint({ x, y })) return null;
 
-  // A closed contour's M and its final L share one endpoint in the grip graph.
-  return path.segs
-    .map((seg) => (seg.endPoint === node ? `${seg.type === 2 ? 'M' : 'L'}${x} ${y}` : seg.item._asPathString()))
-    .join(' ');
+  // Match PathNodePoint.move without mutating the live graph before history is recorded.
+  // The closed start owns both M and its return endpoint. A quadratic handle can
+  // belong to either end of the curve, according to the saved segment metadata.
+  const commands: string[] = [];
+
+  for (const segment of path.segs) {
+    const endpoint = segment.endPoint === node;
+
+    if (!endpoint && !segment.controlPoints.some((handle) => handle.nodePoint === node)) {
+      commands.push(segment.item._asPathString());
+      continue;
+    }
+
+    const item = segment.item.clone();
+
+    if (endpoint) Object.assign(item, { x, y });
+
+    for (const handle of segment.controlPoints) {
+      if (handle.nodePoint !== node) continue;
+
+      const hx = handle.x + localX;
+      const hy = handle.y + localY;
+
+      if (!Number.isFinite(hx) || !Number.isFinite(hy)) return null;
+
+      item[`x${handle.index}`] = hx;
+      item[`y${handle.index}`] = hy;
+    }
+
+    commands.push(item._asPathString());
+  }
+
+  return commands.join(' ');
 }

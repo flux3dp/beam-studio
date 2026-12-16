@@ -166,15 +166,43 @@ export function CutSegment({ canvas, target }: CutProps) {
   );
 }
 
+export function InactivePosition({ hint, isInch }: { hint: string; isInch: boolean }) {
+  const lang = useI18n().beambox.right_panel.object_panel.path_edit_panel;
+  const unit = isInch ? 'in' : 'mm';
+
+  return (
+    <>
+      <div className={styles.coordinates}>
+        {(['x', 'y'] as const).map((axis) => (
+          <Input
+            aria-describedby="path-node-hint"
+            aria-label={`${lang.node_position} ${axis.toUpperCase()} (${unit})`}
+            disabled
+            id={'path-node-' + axis}
+            key={axis}
+            placeholder="—"
+            prefix={axis.toUpperCase()}
+          />
+        ))}
+      </div>
+      <span className={styles.hint} id="path-node-hint" role="status">
+        {hint}
+      </span>
+    </>
+  );
+}
+
 interface NodePositionProps {
   canvas: ISVGCanvas;
+  formId: string;
   isInch: boolean;
+  onDone: () => void;
   target: PositionTarget;
 }
 
-export function NodePosition({ canvas, isInch, target }: NodePositionProps) {
+export function NodePosition({ canvas, formId, isInch, onDone, target }: NodePositionProps) {
   const i18n = useI18n();
-  const lang = i18n.beambox.right_panel.object_panel.path_edit_panel.straight;
+  const lang = i18n.beambox.right_panel.object_panel.path_edit_panel;
   const [draft, setDraft] = useState<null | { target: PositionTarget; x: string; y: string }>(null);
 
   if (draft && (draft.target.node !== target.node || !sameFrame(draft.target, target))) {
@@ -194,20 +222,32 @@ export function NodePosition({ canvas, isInch, target }: NodePositionProps) {
     focusCanvas();
   };
   const apply = () => {
-    if (invalid || useStorageStore.getState().isInch !== isInch) return;
+    if (invalid || useStorageStore.getState().isInch !== isInch) return false;
 
-    canvas.pathActions.positionNode(fields.target, mm);
+    if (draft) canvas.pathActions.positionNode(fields.target, mm);
+
     cancel();
+
+    return true;
   };
 
   return (
-    <div aria-label={lang.position} className={styles.pair} role="group">
-      <span>{lang.position}</span>
+    <form
+      id={formId}
+      onSubmit={(event) => {
+        event.preventDefault();
+
+        // The desktop Done button submits this form. Enter in a field only moves the node.
+        if (apply()) onDone();
+        else event.currentTarget.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+      }}
+    >
       <div className={styles.coordinates}>
         {(['x', 'y'] as const).map((axis) => (
           <Input
+            aria-describedby={Number.isFinite(mm[axis]) ? undefined : 'path-node-error'}
             aria-invalid={!Number.isFinite(mm[axis])}
-            aria-label={`${lang.position} ${axis.toUpperCase()} (${unit})`}
+            aria-label={`${lang.node_position} ${axis.toUpperCase()} (${unit})`}
             id={'path-node-' + axis}
             inputMode="decimal"
             key={axis}
@@ -226,15 +266,17 @@ export function NodePosition({ canvas, isInch, target }: NodePositionProps) {
               }
             }}
             prefix={axis.toUpperCase()}
-            size="small"
             status={Number.isFinite(mm[axis]) ? undefined : 'error'}
-            suffix={unit}
             value={fields[axis]}
           />
         ))}
       </div>
-      {invalid && <span role="alert">{i18n.unit_input.invalid_length}</span>}
-      {draft && <Confirmation disabled={invalid} label={lang.move} onCancel={cancel} onConfirm={apply} />}
-    </div>
+      {invalid && (
+        <span className={styles.error} id="path-node-error" role="alert">
+          {i18n.unit_input.invalid_length}
+        </span>
+      )}
+      {draft && <Confirmation disabled={invalid} label={lang.straight.move} onCancel={cancel} onConfirm={apply} />}
+    </form>
   );
 }

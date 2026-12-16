@@ -155,7 +155,7 @@ describe('test PathEditPanel', () => {
   describe('multi-node coordinates', () => {
     const original = mockPath.nodePoints;
     const host = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    const field = (axis: string) => screen.getByRole('spinbutton', { name: 'Node position ' + axis });
+    const field = (axis: string) => screen.getByRole('spinbutton', { name: new RegExp('Node position ' + axis) });
     const edit = (axis: string, value: string) => {
       const input = field(axis);
 
@@ -254,6 +254,11 @@ describe('test PathEditPanel', () => {
     });
 
     test('discards drafts on blur or a selection change and keeps the single-node field', () => {
+      const d = 'M0 750L100 760L200 610L300 840';
+
+      mockPath.elem.setAttribute('d', d);
+      Object.assign(mockPath, { lastD: d });
+
       const { rerender } = render(<PathEditPanel />);
       const input = edit('Y', '61');
 
@@ -264,15 +269,17 @@ describe('test PathEditPanel', () => {
       mockPath.selected_pts = [2];
       rerender(<PathEditPanel />);
       expect(host.childElementCount).toBe(0);
-      expect(field('Y')).toHaveValue('61.00');
+
+      const x = screen.getByRole('textbox', { name: 'Node position X (mm)' });
+      const y = screen.getByRole('textbox', { name: 'Node position Y (mm)' });
+
+      expect(y).toHaveValue('61.00');
       expect(mockSetPosition).not.toHaveBeenCalled();
-      edit('X', '3');
-      act(() => field('Y').focus());
-      expect(mockSetPosition).toHaveBeenCalledWith(expect.anything(), 'x', 3);
-      Object.assign(mockPath.nodePoints[2], { x: 30 });
-      rerender(<PathEditPanel />);
-      expect(field('X')).toHaveValue('3.00');
-      expect(field('Y')).toHaveFocus();
+      fireEvent.change(x, { target: { value: '3' } });
+      act(() => y.focus());
+      expect(mockPosition).not.toHaveBeenCalled();
+      fireEvent.keyDown(y, { key: 'Enter' });
+      expect(mockPosition).toHaveBeenCalledWith(expect.anything(), { x: 3, y: 61 });
     });
   });
 
@@ -410,20 +417,16 @@ describe('test PathEditPanel', () => {
   });
 
   describe('node types, Delete and empty hint', () => {
-    test('names the node types in the active language', async () => {
-      const { findByRole, getByRole } = render(<PathEditPanel />);
+    test('labels each node type visibly without requiring hover', () => {
+      const { getByRole } = render(<PathEditPanel />);
       const group = getByRole('group', { name: 'Node Type' });
 
       const buttons = within(group);
-      const smooth = buttons.getByRole('button', { name: 'Smooth' });
 
-      expect(buttons.getByRole('button', { name: 'Corner' })).toBeInTheDocument();
-      expect(buttons.getByRole('button', { name: 'Symmetric' })).toBeInTheDocument();
-      expect(smooth).not.toHaveAttribute('title');
-
-      fireEvent.mouseEnter(smooth);
-      expect(await findByRole('tooltip')).toHaveTextContent('Smooth');
-    }, 15000);
+      for (const name of ['Corner', 'Smooth', 'Symmetric']) {
+        expect(buttons.getByRole('button', { name })).toHaveTextContent(name);
+      }
+    });
 
     test('presses the type shared by every selected node, none for a mixed selection', () => {
       const { getByRole, rerender } = render(<PathEditPanel />);
@@ -440,17 +443,29 @@ describe('test PathEditPanel', () => {
       );
     });
 
-    test('shows Delete on desktop, disabled with nothing selected, and a hint instead', () => {
-      useCanvasStore.setState({ mouseMode: 'pathedit' });
-      mockPath.selected_pts = [];
+    test.each([false, true])(
+      'mobile=%s shows both coordinates and selection instructions before the first click',
+      (isMobile) => {
+        useScreenStore.setState({ isMobile });
+        useCanvasStore.setState({ mouseMode: 'pathedit' });
+        useStorageStore.getState().set('default-units', 'mm');
+        mockPath.selected_pts = [];
 
-      const { getByRole, getByText } = render(<PathEditPanel />);
+        const { getAllByRole, getByRole } = render(<PathEditPanel />);
+        const position = getByRole('group', { name: 'Node position' });
 
-      expect(getByRole('button', { name: 'Delete' })).toBeDisabled();
-      expect(
-        getByText('Click a node to edit it, or click the path outline to add one. Press Esc to finish.'),
-      ).toBeInTheDocument();
-    });
+        expect(getAllByRole('group')[0]).toBe(position);
+        expect(getByRole('button', { name: 'Delete' })).toBeDisabled();
+
+        for (const axis of ['X', 'Y']) {
+          const field = within(position).getByRole('textbox', { name: `Node position ${axis} (mm)` });
+
+          expect(field).toBeDisabled();
+          expect(field).toHaveAccessibleDescription(/Select a node to enter X and Y/);
+          expect(field).toHaveValue('');
+        }
+      },
+    );
 
     test('Delete removes the selected nodes and the hint is gone', () => {
       useCanvasStore.setState({ mouseMode: 'pathedit' });
@@ -458,7 +473,7 @@ describe('test PathEditPanel', () => {
       const { getByRole, queryByText } = render(<PathEditPanel />);
       const deleteButton = getByRole('button', { name: 'Delete' });
 
-      expect(queryByText(/Click a node to edit it/)).not.toBeInTheDocument();
+      expect(queryByText(/Select a node to enter X and Y/)).not.toBeInTheDocument();
       expect(deleteButton).toBeEnabled();
       fireEvent.click(deleteButton);
       expect(deleteSelected).toHaveBeenCalledTimes(1);
@@ -472,7 +487,12 @@ describe('test PathEditPanel', () => {
       const { getByRole, queryByText } = render(<PathEditPanel />);
 
       expect(getByRole('button', { name: 'Delete' })).toBeEnabled();
-      expect(queryByText(/Click a node to edit it/)).not.toBeInTheDocument();
+
+      const field = getByRole('textbox', { name: /Node position X/ });
+
+      expect(field).toBeDisabled();
+      expect(field).toHaveAccessibleDescription(/single editable node/);
+      expect(queryByText(/Select a node to enter X and Y/)).not.toBeInTheDocument();
     });
 
     test('outside node editing Delete is disabled and no hint is shown', () => {
@@ -481,7 +501,7 @@ describe('test PathEditPanel', () => {
       const { getByRole, queryByText } = render(<PathEditPanel />);
 
       expect(getByRole('button', { name: 'Delete' })).toBeDisabled();
-      expect(queryByText(/Click a node to edit it/)).not.toBeInTheDocument();
+      expect(queryByText(/Select a node to enter X and Y/)).not.toBeInTheDocument();
     });
 
     test('mobile shows the type names under the icons and the tap hint', () => {
@@ -492,7 +512,7 @@ describe('test PathEditPanel', () => {
       const { getByRole, getByText } = render(<PathEditPanel />);
 
       expect(getByRole('button', { name: 'Smooth' })).toContainElement(getByText('Smooth'));
-      expect(getByText('Tap a node to edit it, or tap the path outline to add one.')).toBeInTheDocument();
+      expect(getByText('Select a node to enter X and Y. Select the path to add a node.')).toBeInTheDocument();
     });
   });
 });
@@ -621,12 +641,52 @@ describe('straight path controls', () => {
     expect(getByRole('button', { name: 'Move' })).toBeDisabled();
     fireEvent.keyDown(x, { key: 'Enter' });
     expect(x).toHaveAttribute('aria-invalid', 'true');
+    expect(x).toHaveAccessibleDescription(getByRole('alert').textContent);
     fireEvent.keyDown(x, { key: 'Escape' });
     expect(x).toHaveValue('80.00');
     fireEvent.change(x, { target: { value: '1' } });
     mockPath.selected_pts = [2];
     rerender(<PathEditPanel />);
     expect(getByRole('textbox', { name: 'Node position X (mm)' })).toHaveValue('220.00');
+    expect(mockPosition).not.toHaveBeenCalled();
+  });
+
+  test('Done keeps invalid fields open and commits a corrected draft once before leaving', () => {
+    mockPath.selected_pts = [1];
+
+    const { getByRole } = render(<PathEditPanel />);
+    const x = getByRole('textbox', { name: 'Node position X (mm)' });
+    const done = getByRole('button', { name: 'Done' });
+
+    fireEvent.change(x, { target: { value: '1/0' } });
+    fireEvent.click(done);
+    expect(x).toHaveFocus();
+    expect(mockPosition).not.toHaveBeenCalled();
+    expect(mockClickSelect).not.toHaveBeenCalled();
+
+    fireEvent.change(x, { target: { value: '80+3' } });
+    fireEvent.click(done);
+    expect(mockPosition).toHaveBeenCalledTimes(1);
+    expect(mockPosition).toHaveBeenCalledWith(expect.anything(), { x: 83, y: 68 });
+    expect(mockClickSelect).toHaveBeenCalledTimes(1);
+    expect(mockPosition.mock.invocationCallOrder[0]).toBeLessThan(mockClickSelect.mock.invocationCallOrder[0]);
+  });
+
+  test('accepts a curved anchor and discards an unfinished expression on a unit change', () => {
+    mockPath.selected_pts = [1];
+    mockPath.segs[2].type = 6;
+
+    const { getByRole, queryByRole, rerender } = render(<PathEditPanel />);
+    const x = getByRole('textbox', { name: 'Node position X (mm)' });
+
+    expect(x).toBeEnabled();
+    fireEvent.change(x, { target: { value: '80+3' } });
+    fireEvent.keyDown(x, { isComposing: true, key: 'Enter' });
+    expect(mockPosition).not.toHaveBeenCalled();
+    useStorageStore.getState().set('default-units', 'inches');
+    rerender(<PathEditPanel />);
+    expect(getByRole('textbox', { name: 'Node position X (in)' })).toHaveValue('3.1496');
+    expect(queryByRole('button', { name: 'Move' })).not.toBeInTheDocument();
     expect(mockPosition).not.toHaveBeenCalled();
   });
 

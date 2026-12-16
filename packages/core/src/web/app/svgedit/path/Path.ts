@@ -26,6 +26,21 @@ getSVGAsync((globalSVG) => {
 
 const { svgedit } = window;
 
+// One listener for the overlay. Legacy jQuery keeps detached grips in its
+// event cache when each anchor registers its own double-click handler.
+const onGripDoubleClick = ({ target }: MouseEvent): void => {
+  if (!(target instanceof Element)) return;
+
+  const match = /^pathpointgrip_(\d+)$/.exec(target.id);
+  const path: null | Path = svgedit.path.path;
+
+  if (!match || !path) return;
+
+  const index = Number(match[1]);
+
+  if (path.nodePoints[index]?.elem === target) path.createControlPointsAtGrip(index);
+};
+
 const isCollinear = (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) =>
   Math.abs(x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2)) <= 0.0001;
 
@@ -135,14 +150,10 @@ export default class Path implements ISVGPath {
   }
 
   init(): Path {
-    // Hide all grips, etc
+    const grips: SVGGElement = svgedit.path.getGripContainer();
 
-    // fixed, needed to work on all found elements, not just first
-    $(svgedit.path.getGripContainer())
-      .find('*')
-      .each(function () {
-        $(this).attr('display', 'none');
-      });
+    grips.addEventListener('dblclick', onGripDoubleClick);
+    for (const grip of grips.children) grip.setAttribute('display', 'none');
 
     const segList = this.geometry.pathSegList;
     const segInfo = readNodeInfo(this.elem, 'data-segInfo');
@@ -153,6 +164,7 @@ export default class Path implements ISVGPath {
     this.segs = [];
     this.nodePoints = [];
     this.selected_pts = [];
+    this.selectedControlPoint = undefined;
     this.first_seg = null;
 
     // Set up segs array
@@ -321,7 +333,6 @@ export default class Path implements ISVGPath {
         }
       }
     }
-    this.clearSelection();
 
     return this;
   }
@@ -800,7 +811,7 @@ export default class Path implements ISVGPath {
 
   clearSelection(): void {
     this.nodePoints.forEach((nodePoint) => {
-      nodePoint.setSelected(false);
+      if (nodePoint.isSelected) nodePoint.setSelected(false);
     });
     this.selected_pts = [];
     this.selectedControlPoint = undefined;
@@ -865,6 +876,14 @@ export default class Path implements ISVGPath {
       },
       text,
     );
+
+    // Done can recenter a rotation. Both saved d values use the pre-Done pivot.
+    const transform = elem.getAttribute('transform');
+
+    if (transform) {
+      cmd.oldValues.transform = transform;
+      cmd.newValues.transform = transform;
+    }
 
     if (!isSub) {
       svgCanvas.addCommandToHistory(cmd);

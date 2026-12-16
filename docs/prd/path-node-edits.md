@@ -41,12 +41,12 @@ Intersection trimming, freehand cutting, handle coordinates and editing live cor
    closed (including coincident ends), composite, curved, filled, dashed, decorated or
    nonadjacent selections. Reject cuts that would leave a chain made only of zero-length
    edges. A change to path or node metadata invalidates a preview.
-2. Select one anchor on a straight contour. Change Y from 96 to 98 mm. Enter commits both
+2. Select one anchor on a straight contour or a [curve](node-position.md). Change Y from 96 to 98 mm. Enter commits both
    fields together and Esc discards both. On a 90° rotated path, +2 mm Y still moves down
    on the canvas. Only the chosen anchor moves. Moving the first point of a closed path
    keeps the return edge attached. Reject stale, invalid and unchanged input without history.
    Undo and redo each take one step. Done preserves canvas positions for rotations around
-   an external pivot and rotations combined with translation. No fields for control handles or multiple nodes.
+   an external pivot and rotations combined with translation. Disable coordinates for control handles. Desktop multiple selection keeps its shared-axis editor when eligible.
 
 ## Must not change
 
@@ -64,6 +64,7 @@ Paths below are relative to `packages/core/src/web/app`.
 ## Design
 
 Derive the candidate from the live grip graph. Scope the preview to that selection and geometry.
+See [node position](node-position.md) for the permanent X and Y section and curve ownership.
 Render a pointer-transparent overlay in the selector group, separate from the saved scene.
 Validate again at commit and replace the incoming line with a move, dropping singleton ends.
 For positioning, map the selected point through `matrixToCanvas` in `svgedit/text/curve/model.ts`.
@@ -79,7 +80,7 @@ transform of its displacement so the rounded display of the untouched axis canno
 Use SVG `d`, existing `data-nodeTypes` and `data-segInfo` conventions. No new file metadata.
 A canvas millimetre is `constant.dpmm` units. Display inches when selected in preferences.
 A cut writes indexed link types for surviving nodes and the empty control map used by Done.
-Both coordinate fields accept the existing length expressions and commit together via Enter or Move.
+Both coordinate fields accept length expressions. Enter or Move commits them together and stays in Edit Path. Desktop Done applies a valid draft and closes the editor.
 
 ## Performance and packaging
 
