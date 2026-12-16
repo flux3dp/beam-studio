@@ -54,7 +54,7 @@ const mockChangeAttribute = jest.fn((elem: Element, attrs: Record<string, null |
     else elem.setAttribute(key, value);
   });
 
-  return { attrs, elem, type: 'change-attr-cmd' };
+  return { attrs, elem, newValues: {}, oldValues: {}, type: 'change-attr-cmd' };
 });
 
 jest.mock('@core/app/svgedit/history/changeAttribute', () => ({
@@ -118,7 +118,13 @@ jest.mock('../svg-editor-helper', () => ({
     }),
 }));
 
-import { convertAllTextToPath, convertSvgToPath, convertTextOnPathToPath, convertTextToPath } from './convertToPath';
+import {
+  convertAllTextToPath,
+  convertSvgToPath,
+  convertTextOnPathToPath,
+  convertTextToPath,
+  dispatchConvertToPath,
+} from './convertToPath';
 
 // jsdom lacks SVG geometry APIs (Gotcha 10): stub getBBox on the prototype.
 const fakeBBox = { height: 10, width: 20, x: 1, y: 2 } as DOMRect;
@@ -181,6 +187,55 @@ describe('convertToPath', () => {
   });
 
   describe('convertTextToPath', () => {
+    test('selects all welded parts and keeps each one in the source cross-layer group', async () => {
+      const text = makeText();
+      const paths = [makePath(), makePath()];
+      const command = new FakeBatchCommand('Text to Path');
+
+      text.setAttribute('data-group-ids', 'outer inner');
+      text.setAttribute('data-group-angles', '30 15');
+      mockFontFuncsConvertTextToPath.mockResolvedValueOnce({
+        command,
+        path: paths[0],
+        paths,
+        status: ConvertResult.CONTINUE,
+      });
+      await dispatchConvertToPath(text, { isToSelect: true, splitText: true });
+
+      expect(mockFontFuncsConvertTextToPath).toHaveBeenCalledWith(text, expect.objectContaining({ splitText: true }));
+      expect(mockMultiSelect).toHaveBeenCalledWith(paths);
+      expect(mockSelectOnly).not.toHaveBeenCalled();
+      expect(mockHandleHistoryActionOptions).toHaveBeenCalledWith(command, {});
+      paths.forEach((part) => {
+        expect(part.getAttribute('data-group-ids')).toBe('outer inner');
+        expect(part.getAttribute('data-group-angles')).toBe('30 15');
+      });
+    });
+
+    test('keeps all converted parts in the selection and one history entry for several labels', async () => {
+      const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      const parts = [[makePath(), makePath()], [makePath()]];
+
+      group.setAttribute('data-tempgroup', 'true');
+      mockUngroupTempGroup.mockReturnValueOnce([makeText(), makeText()]);
+      for (const paths of parts) {
+        mockFontFuncsConvertTextToPath.mockResolvedValueOnce({
+          command: new FakeBatchCommand('Text to Path'),
+          path: paths[0],
+          paths,
+          status: ConvertResult.CONTINUE,
+        });
+      }
+      await dispatchConvertToPath(group, { isToSelect: true, splitText: true });
+
+      expect(mockFontFuncsConvertTextToPath).toHaveBeenCalledTimes(2);
+      expect(mockFontFuncsConvertTextToPath.mock.calls.every(([, opts]) => opts.splitText)).toBe(true);
+      expect(mockMultiSelect).toHaveBeenCalledWith(parts.flat());
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(mockHandleHistoryActionOptions).toHaveBeenCalledTimes(2);
+      expect(mockHandleHistoryActionOptions.mock.calls[0][1].parentCmd).toBe(mockAddCommandToHistory.mock.calls[0][0]);
+    });
+
     test('exits text-edit mode, delegates to font-funcs, and returns the path/status', async () => {
       mockIsEditing.value = true;
 
@@ -285,6 +340,10 @@ describe('convertToPath', () => {
       expect(mockChangeAttribute).toHaveBeenCalledWith(group, {
         'data-ratiofixed': 'true',
         'data-textpath-g': undefined,
+      });
+      expect(mockChangeAttribute.mock.results[0].value).toMatchObject({
+        newValues: { transform: 'rotate(45)' },
+        oldValues: { transform: 'rotate(45)' },
       });
       expect(Array.from(group.children)).toEqual([pathElement, newPath]);
       expect(mockSelectOnly).toHaveBeenCalledWith([group]);

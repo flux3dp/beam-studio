@@ -1,5 +1,83 @@
 import paper from 'paper';
 
+// Balanced unions avoid repeatedly walking the full prefix of a script line.
+function merge(paths: paper.CompoundPath[], from = 0, to = paths.length): paper.PathItem {
+  if (to - from === 1) return paths[from];
+
+  const mid = Math.floor((from + to) / 2);
+
+  return merge(paths, from, mid).unite(merge(paths, mid, to), { insert: false });
+}
+
+function weldedData(paths: paper.CompoundPath[], from = 0, to = paths.length) {
+  const d = merge(paths, from, to).pathData;
+
+  if (!d || /NaN|Infinity/.test(d)) throw new Error('Invalid welded text');
+
+  return d;
+}
+
+// Without boundary intersections a contour is either wholly inside or wholly
+// outside the other glyph. Test each contour against the *compound*, so a dot
+// inside a counter does not join the surrounding letter.
+function containsContour(outer: paper.CompoundPath, inner: paper.CompoundPath) {
+  return inner.children.some((child) => {
+    const start = (child as paper.Path).firstSegment;
+
+    return start && outer.contains(start.point);
+  });
+}
+
+/** Keep a glyph's counters and detached strokes together, even after welding.
+ * A sweep over the bounds limits exact contact tests to nearby pairs. */
+export function weldGlyphGroups(glyphs: string[]): string[] {
+  if (!paper.project) paper.setup(new paper.Size(1, 1));
+
+  const data = glyphs.filter((d) => d.trim());
+  const paths = data.map((pathData) => new paper.CompoundPath({ insert: false, pathData }));
+  const order = paths.map((_, i) => i).sort((a, b) => paths[a].bounds.left - paths[b].bounds.left);
+  const parent = paths.map((_, i) => i);
+  const root = (i: number) => {
+    while (parent[i] !== i) {
+      parent[i] = parent[parent[i]];
+      i = parent[i];
+    }
+
+    return i;
+  };
+
+  for (const [i, index] of order.entries()) {
+    const a = paths[index];
+
+    for (let j = i + 1; j < order.length; j++) {
+      const other = order[j];
+      const b = paths[other];
+
+      if (b.bounds.left > a.bounds.right) break;
+
+      if (b.bounds.top > a.bounds.bottom || a.bounds.top > b.bounds.bottom || root(index) === root(other)) continue;
+
+      if (a.intersects(b) || containsContour(a, b) || containsContour(b, a)) parent[root(other)] = root(index);
+    }
+  }
+
+  // Return in shaping order, preserving original quadratic curves and closing
+  // edges wherever no boolean was necessary.
+  const groups = new Map<number, number[]>();
+
+  paths.forEach((_, i) => {
+    const key = root(i);
+    const group = groups.get(key);
+
+    if (group) group.push(i);
+    else groups.set(key, [i]);
+  });
+
+  return Array.from(groups.values(), (group) =>
+    group.length === 1 ? data[group[0]] : weldedData(group.map((i) => paths[i])),
+  );
+}
+
 // Join whole letters, including their holes, before considering the next
 // letter. Uniting outer rings and restoring all holes afterwards cuts through
 // overlapping strokes. Disjoint runs need no boolean operations.
@@ -11,15 +89,6 @@ function joinGlyphs(glyphs: string[]) {
 
   paths.sort((a, b) => a.bounds.left - b.bounds.left);
 
-  // Balanced unions avoid repeatedly walking the full prefix of a script line.
-  const merge = (from: number, to: number): paper.PathItem => {
-    if (to - from === 1) return paths[from];
-
-    const mid = Math.floor((from + to) / 2);
-
-    return merge(from, mid).unite(merge(mid, to), { insert: false });
-  };
-
   for (let first = 0; first < paths.length; ) {
     let right = paths[first].bounds.right;
     let end = first + 1;
@@ -29,11 +98,7 @@ function joinGlyphs(glyphs: string[]) {
       end++;
     }
 
-    const run = merge(first, end).pathData;
-
-    if (!run || /NaN|Infinity/.test(run)) throw new Error('Invalid welded text');
-
-    result.push(run);
+    result.push(weldedData(paths, first, end));
     first = end;
   }
 
@@ -60,7 +125,8 @@ const weldPath = (pathD: string, glyphs?: string[]): string => {
 const uniteContours = (proj: paper.Project, pathD: string): string => {
   const subPaths = pathD
     .split('M')
-    .filter((d) => d.split(' ').length > 4)
+    // Compact SVG can describe a complete contour without a single space.
+    .filter((d) => d.trim())
     .map((d) => `<path d="M${d}" />`);
   const items = proj.importSVG(`<svg>${subPaths.join('')}</svg>`);
   const objs = [...items.children] as Array<paper.CompoundPath | paper.Path>;

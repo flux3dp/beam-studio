@@ -32,15 +32,22 @@ describe('to path 2.0', () => {
 
   // Font metrics shift the glyph origin across platforms. Check the actual outlines,
   // including the counters in the substituted glyphs, independently of that translation.
-  const verifyOutline = (width: number, height: number, length: number, contours: number) => {
-    cy.get<SVGPathElement>('path#svg_2').should(($path) => {
-      const path = $path[0];
-      const box = path.getBBox();
+  const verifyOutline = (parts: number, width: number, height: number, length: number, contours: number) => {
+    const selector = parts === 1 ? 'path#svg_2' : '#svgcontent g[data-tempgroup="true"]';
 
+    cy.get<SVGGraphicsElement>(selector, { timeout: 60000 }).should(($selection) => {
+      const selection = $selection[0];
+      const box = selection.getBBox();
+      const paths = parts === 1 ? [selection as SVGPathElement] : Array.from(selection.querySelectorAll('path'));
+
+      expect(paths).to.have.length(parts);
       expect(box.width).to.be.closeTo(width, 1);
       expect(box.height).to.be.closeTo(height, 1);
-      expect(path.getTotalLength()).to.be.closeTo(length, 2);
-      expect(path.getAttribute('d')!.match(/[Mm]/g)).to.have.length(contours);
+      expect(paths.reduce((sum, path) => sum + path.getTotalLength(), 0)).to.be.closeTo(length, 2);
+      const d = paths.map((p) => p.getAttribute('d')).join(' ');
+
+      expect(d.match(/[Mm]/g)).to.have.length(contours);
+      expect(d.match(/[Zz]/g)).to.have.length(contours);
     });
   };
 
@@ -52,10 +59,11 @@ describe('to path 2.0', () => {
 
   it('to path', () => {
     cy.get('#to_path').click();
-    cy.get('#svg_2', { timeout: 60000 }).should('exist').click({ force: true });
-    cy.getElementTitle().should('have.text', 'Layer 1 > Path');
+    // The strokes of 1 and 2 overlap. Welding removes their interior seams.
+    verifyOutline(2, 257.38, 180.8, 1961.93, 2);
+    cy.get('body').type('{esc}');
+    cy.get('#svgcontent > g.layer > path').should('have.length', 2);
     checkConsoleLog();
-    verifyOutline(257.38, 180.8, 1972.1, 3);
   });
 
   it('replace text', () => {
@@ -67,10 +75,8 @@ describe('to path 2.0', () => {
     cy.get('#to_path').click();
     cy.contains("This font can't display 你, 好.", { timeout: 60000 }).should('contain.text', '思源黑體 TC');
     cy.contains('Confirm').click();
-    cy.get('#svg_2', { timeout: 60000 }).should('exist').click({ force: true });
-    cy.getElementTitle().should('have.text', 'Layer 1 > Path');
+    verifyOutline(7, 840.72, 184, 6326.4, 23);
     checkConsoleLog();
-    verifyOutline(840.72, 184, 6326.4, 23);
   });
 
   it('weld text', () => {
@@ -80,6 +86,6 @@ describe('to path 2.0', () => {
     cy.get('#svg_2', { timeout: 60000 }).should('exist').click({ force: true });
     cy.getElementTitle().should('have.text', 'Layer 1 > Path');
     checkConsoleLog();
-    verifyOutline(857.36, 180.8, 1972.1, 3);
+    verifyOutline(1, 857.36, 180.8, 1972.1, 3);
   });
 });

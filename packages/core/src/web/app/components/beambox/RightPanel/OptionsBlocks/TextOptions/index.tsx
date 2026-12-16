@@ -18,6 +18,7 @@ import OptionPanelIcons from '@core/app/icons/option-panel/OptionPanelIcons';
 import { useGoogleFontStore } from '@core/app/stores/googleFontStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
+import changeAttribute from '@core/app/svgedit/history/changeAttribute';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import selector from '@core/app/svgedit/selector';
@@ -42,7 +43,7 @@ import {
   getFontFamilyOptions,
   renderTextOptions,
 } from '@core/helpers/fonts/renderTextOptions';
-import { isAllSingleLineFont } from '@core/helpers/fonts/singleLineFont';
+import { isAllSingleLineFont, isSingleLineFont, SINGLE_LINE_FONT_ATTR } from '@core/helpers/fonts/singleLineFont';
 import useWorkarea from '@core/helpers/hooks/useWorkarea';
 import { getActiveLang } from '@core/helpers/i18n';
 import { isSingleLineFontDev } from '@core/helpers/is-dev';
@@ -204,6 +205,21 @@ const TextOptions = ({ elem, isTextPath, onSourceChange, showColorPanel, textEle
       fontLoadedPromise?: Promise<void>;
     }): Promise<void> => {
       const batchCmd = new history.BatchCommand('Change Font family');
+
+      // Open strokes describe the previous font. Carrying the flag over to
+      // an outline family removes the closing edge from each of its contours.
+      for (const text of textElements) {
+        if (!isSingleLineFont(text)) continue;
+
+        const family = textEdit.getFontFamilyData(text).replace(/^['"]|['"]$/g, '');
+
+        if (family.toLowerCase() === fontFamily.toLowerCase()) continue;
+
+        const cmd = changeAttribute(text, { [SINGLE_LINE_FONT_ATTR]: null });
+
+        if (cmd) batchCmd.addSubCommand(cmd);
+      }
+      setIsSingleLine(isAllSingleLineFont(textElements));
 
       [
         textEdit.setFontPostscriptName(font.postscriptName, true, textElements),

@@ -31,6 +31,7 @@ type ConvertToPathResult = {
 };
 
 type ConvertTextToPathResult = ConvertToPathResult & {
+  paths: SVGPathElement[];
   status: ConvertResultType;
 };
 
@@ -62,19 +63,28 @@ export const convertTextToPath = async (
   {
     isToSelect = false,
     pathPerChar = false,
+    splitText,
     weldingTexts = false,
     ...historyOptions
   }: HistoryActionOptions & {
     isToSelect?: boolean;
     pathPerChar?: boolean;
+    splitText?: boolean;
     weldingTexts?: boolean;
   },
 ): Promise<ConvertTextToPathResult> => {
   if (textActions.isEditing) textActions.toSelectMode();
 
-  const { command, path, status } = await fontFuncs.convertTextToPath(element, {
+  const {
+    command,
+    frame,
+    path,
+    paths = path ? [path] : [],
+    status,
+  } = await fontFuncs.convertTextToPath(element, {
     isSubCommand: true,
     pathPerChar,
+    splitText,
     weldingTexts,
   });
 
@@ -82,16 +92,20 @@ export const convertTextToPath = async (
     handleHistoryActionOptions(command, historyOptions);
   }
 
-  if (path) copyGroupIds(element, path);
+  const elements = frame ? [frame] : paths;
 
-  if (path && isToSelect) {
-    selectionManager.selectOnly([path]);
+  elements.forEach((part) => copyGroupIds(element, part));
+
+  if (elements.length && isToSelect) {
+    if (elements.length > 1) selectionManager.multiSelect(elements);
+    else selectionManager.selectOnly(elements);
   }
 
   return {
-    bbox: path?.getBBox()!,
+    bbox: (frame ?? path)?.getBBox()!,
     command: historyOptions.parentCmd || command || undefined,
     path: path || undefined,
+    paths,
     status,
   };
 };
@@ -99,10 +113,12 @@ export const convertTextToPath = async (
 export const convertTempGroupToPath = async ({
   element,
   isToSelect = false,
+  splitText,
   weldingTexts = false,
 }: {
   element: SVGElement;
   isToSelect?: boolean;
+  splitText?: boolean;
   weldingTexts?: boolean;
 }): Promise<void> => {
   const elements = selectionManager.ungroupTempGroup(element);
@@ -113,18 +129,20 @@ export const convertTempGroupToPath = async ({
     if (el.nodeName === 'g' && el.getAttribute('data-textpath-g')) {
       const { group } = await convertTextOnPathToPath(el, {
         parentCmd: batchCommand,
+        splitText,
         weldingTexts,
       });
 
       if (group) paths.push(group);
     } else if (el.nodeName === 'text') {
-      const { path } = await convertTextToPath(el, {
+      const { paths: parts } = await convertTextToPath(el, {
         isToSelect: false,
         parentCmd: batchCommand,
+        splitText,
         weldingTexts,
       });
 
-      if (path) paths.push(path);
+      paths.push(...parts);
     } else {
       const { path } = convertSvgToPath(el, {
         isToSelect: false,
@@ -145,9 +163,11 @@ export const convertTempGroupToPath = async ({
 export const convertTextOnPathToPath = async (
   element: SVGElement,
   {
+    splitText,
     weldingTexts = false,
     ...historyOptions
   }: HistoryActionOptions & {
+    splitText?: boolean;
     weldingTexts?: boolean;
   } = {},
 ): Promise<ConvertToPathResult & { group: SVGGElement }> => {
@@ -159,7 +179,11 @@ export const convertTextOnPathToPath = async (
 
   selectionManager.clearSelection();
 
-  const { command, path } = await fontFuncs.convertTextToPath(textElement!, { isSubCommand: true, weldingTexts });
+  const { command, path } = await fontFuncs.convertTextToPath(textElement!, {
+    isSubCommand: true,
+    splitText,
+    weldingTexts,
+  });
   const group = element as SVGGElement;
 
   if (!path) {
@@ -173,7 +197,18 @@ export const convertTextOnPathToPath = async (
 
   const changeAttrCmd = changeAttribute(group, { 'data-ratiofixed': 'true', 'data-textpath-g': undefined });
 
-  if (changeAttrCmd) cmd.addSubCommand(changeAttrCmd);
+  if (changeAttrCmd) {
+    const transform = group.getAttribute('transform');
+
+    // The old and new bounds differ. Replaying this metadata edit must
+    // keep the guide's original rotation pivot in both directions.
+    if (transform) {
+      changeAttrCmd.oldValues.transform = transform;
+      changeAttrCmd.newValues.transform = transform;
+    }
+
+    cmd.addSubCommand(changeAttrCmd);
+  }
 
   selectionManager.selectOnly([group]);
 
@@ -341,27 +376,29 @@ export const dispatchConvertToPath = async (
   element: SVGElement,
   {
     isToSelect,
+    splitText,
     weldingTexts,
     ...historyOptions
   }: HistoryActionOptions & {
     isToSelect?: boolean;
+    splitText?: boolean;
     weldingTexts?: boolean;
   },
 ) => {
   const tagName = element.tagName.toLowerCase();
 
   if (tagName === 'text') {
-    return convertTextToPath(element, { isToSelect, weldingTexts, ...historyOptions });
+    return convertTextToPath(element, { isToSelect, splitText, weldingTexts, ...historyOptions });
   } else if (tagName === 'use') {
     // Note: returns command without adding to history
     return convertUseToPath({ element, isToSelect });
   } else if (tagName === 'g') {
     if (element.getAttribute('data-tempgroup') === 'true') {
       // Note: adds command to history; returns void instead of ConvertToPathResult
-      return convertTempGroupToPath({ element, isToSelect, weldingTexts });
+      return convertTempGroupToPath({ element, isToSelect, splitText, weldingTexts });
     } else if (element.getAttribute('data-textpath-g')) {
       // Note: selects resulting path with group
-      return convertTextOnPathToPath(element, { weldingTexts, ...historyOptions });
+      return convertTextOnPathToPath(element, { splitText, weldingTexts, ...historyOptions });
     }
   }
 
