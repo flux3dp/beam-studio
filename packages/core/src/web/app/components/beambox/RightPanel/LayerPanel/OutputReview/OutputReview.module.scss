@@ -1,0 +1,165 @@
+@use '@core/styles/variables' as variables;
+@use '../../mixins' as panel;
+
+.toggle,
+.review button {
+  @include panel.tool-states;
+  cursor: pointer;
+  border: 0;
+  border-radius: 4px;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+
+button.toggle,
+.review button.toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+
+  @media (pointer: coarse) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.review {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  color: variables.$primary-gray;
+  background: white;
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+
+  header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 8px;
+    border-bottom: 1px solid variables.$panelBorderColor;
+    font-size: 13px;
+
+    > span {
+      flex: 1;
+      min-width: 0;
+      text-align: end;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: variables.$tertiary-gray;
+    }
+  }
+}
+
+.content {
+  overflow: auto;
+  padding-block: 8px;
+}
+
+.note,
+.status {
+  color: variables.$tertiary-gray;
+}
+
+.note,
+.counts {
+  padding: 0 12px 8px;
+}
+
+.counts {
+  display: flex;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+
+.labels,
+.values {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 1fr;
+  gap: 4px;
+  text-align: center;
+  margin: 0;
+  padding: 4px 12px;
+
+  dd {
+    margin: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  dt {
+    position: absolute;
+    clip-path: inset(50%);
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+  }
+}
+
+.labels {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: variables.$backgroundColor;
+}
+
+.layers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: 8px 0;
+    border-bottom: 1px solid variables.$panelBorderColor;
+  }
+
+  button.name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline: 8px;
+    padding: 4px;
+    max-width: calc(100% - 16px);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: start;
+  }
+}
+
+.status {
+  padding: 0 12px 4px;
+}
+
+.issue {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 8px 0;
+  padding: 4px;
+  background: rgba(variables.$status-warning, 0.12);
+
+  button {
+    margin-inline-start: auto;
+    padding: 4px;
+    text-decoration: underline;
+  }
+}
+
+.marker {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  border: 2px solid variables.$primary-blue;
+  box-shadow: 0 0 0 2px white;
+  box-sizing: border-box;
+}

@@ -5,6 +5,7 @@ import classNames from 'classnames';
 
 import constant, { promarkModels } from '@core/app/actions/beambox/constant';
 import svgEditor from '@core/app/actions/beambox/svg-editor';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import GeneratorFooter from '@core/app/components/Generators/GeneratorFooter';
 import { LaserType } from '@core/app/constants/promark-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
@@ -36,6 +37,8 @@ import type { SvgInfo } from './generateSvgInfo';
 import generateSvgInfo from './generateSvgInfo';
 import styles from './index.module.scss';
 import { paramString } from './paramString';
+import type { Block, Preview } from './samples/session';
+import { captureOrigin, publishGrid } from './samples/session';
 import { getTableSetting } from './TableSetting';
 import TableSettingForm from './TableSettingForm';
 import { getTextSetting } from './TextSetting';
@@ -95,6 +98,8 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
   const batchCmd = useRef(new history.BatchCommand('Material Test Generator'));
   // what Cancel puts back: the selection, the layer selection and the view from before the dialog opened
   const [editorState] = useState(() => captureEditorState({ withView: true }));
+  const [origin] = useState(captureOrigin);
+  const preview = useRef<null | Preview>(null);
   const [collapsed, setCollapsed] = useState(false);
   const hintId = useId();
 
@@ -110,7 +115,7 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       ([, { selected: a }], [, { selected: b }]) => a - b,
     ) as unknown as [[keyof typeof paramWidth, { selected: number }], [keyof typeof paramWidth, { selected: number }]];
 
-    createLayer('Material Test - Frame', {
+    const { layer: frame } = createLayer('Material Test - Frame', {
       hexCode: '#000',
       initConfig: true,
       parentCmd: batchCmd,
@@ -202,10 +207,13 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
         },
       );
     });
+
+    return { frame, info: infoLayer };
   };
 
   const generateBlocks = (svgInfos: SvgInfo[], blockSetting: BlockSetting, batchCmd: IBatchCommand) => {
     const { column, row } = blockSetting;
+    const blocks: Block[] = [];
     const startPadding = 30;
     const [width, height] = [row.size.value, column.size.value].map((value) => value * dpmm);
     const [right, bottom] = [row, column].map((block) => getEnd(startPadding, block) + 10);
@@ -281,8 +289,13 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
           }
 
           updateElementColor(newRect);
+
+          // Keep the row-major cell index. Layers are created from bottom right to top left.
+          if (origin) blocks[svgInfos.length - 1 - index] = { layer, rect: newRect };
         },
       );
+
+    return blocks;
   };
 
   const handlePreview = () => {
@@ -294,8 +307,10 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
 
     batchCmd.current = new history.BatchCommand('Material Test Generator');
 
-    generateBlocks(svgInfos, blockSetting, batchCmd.current);
-    generateText(svgInfos, blockSetting, batchCmd.current);
+    const blocks = generateBlocks(svgInfos, blockSetting, batchCmd.current);
+    const labels = generateText(svgInfos, blockSetting, batchCmd.current);
+
+    if (origin) preview.current = { ...labels, blocks, svgInfos };
   };
 
   const handleExport = () => {
@@ -303,6 +318,17 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
 
     svgEditor.updateContextPanel();
     layerManager.resync();
+
+    if (origin && preview.current) {
+      // Comparing a sample is optional. An unreadable grid must never interrupt import.
+      try {
+        if (publishGrid(origin, preview.current, blockSetting.row.count.value, tableSetting, blockOption)) {
+          MessageCaller.openMessage({ content: t.test_grid_reuse.ready, level: MessageLevel.INFO });
+        }
+      } catch (error) {
+        console.warn('Could not capture the material test grid', error);
+      }
+    }
 
     onClose();
   };
@@ -358,6 +384,7 @@ const MaterialTestGeneratorPanel = ({ onClose }: Props): React.JSX.Element => {
       <CanvasPreviewToggle collapsed={collapsed} hintId={hintId} onToggle={() => setCollapsed((value) => !value)} />
       {/* hidden, not unmounted, so the settings survive the toggle */}
       <div hidden={collapsed}>
+        {origin?.previous && <p>{t.test_grid_reuse.replace}</p>}
         <Flex className={styles.workareaRow}>
           <WorkAreaInfo isInch={isInch} />
           <Radio.Group

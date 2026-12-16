@@ -9,6 +9,7 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { promarkModels } from '@core/app/actions/beambox/constant';
 import presprayArea from '@core/app/actions/canvas/prespray-area';
 import dialogCaller from '@core/app/actions/dialog-caller';
+import CompareSamples from '@core/app/components/dialogs/MaterialTestGeneratorPanel/samples/CompareSamples';
 import GeneratorArtwork from '@core/app/components/Generators/GeneratorArtwork';
 import showMaterialTestGenerator from '@core/app/components/Generators/showMaterialTestGenerator';
 import tutorialController from '@core/app/components/tutorials/tutorialController';
@@ -491,6 +492,7 @@ const ConfigPanel = ({ UIType = 'default' }: Props): React.JSX.Element => {
                       <span>{fullLang.generators.material_test_generator}</span>
                     </button>
                   )}
+                  {isAllLaser && workarea === 'fbm1' && <CompareSamples className={styles['generator-link']} />}
                 </div>
                 {commonContent}
               </div>

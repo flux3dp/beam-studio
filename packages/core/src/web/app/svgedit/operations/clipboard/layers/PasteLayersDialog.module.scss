@@ -1,0 +1,65 @@
+@use '@core/styles/variables' as variables;
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: calc(100dvh - 180px);
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+}
+
+.route,
+.name,
+.values {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.route {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.layers {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+  border-block: 1px solid variables.$panelBorderColor;
+  overflow-y: auto;
+  min-height: 80px;
+
+  li {
+    padding: 12px 4px;
+  }
+
+  li + li {
+    border-top: 1px solid variables.$panelBorderColor;
+  }
+
+  summary {
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    width: fit-content;
+    margin-top: 4px;
+  }
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.note {
+  font-size: 13px;
+}
+
+.values {
+  margin-top: 8px;
+  column-gap: 16px;
+  font-variant-numeric: tabular-nums;
+}

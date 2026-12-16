@@ -115,7 +115,7 @@ export class Clipboard implements ClipboardCore {
     const writeRequest = useClipboardStore.getState().writeRequest + 1;
     const isCurrent = () => writeRequest === useClipboardStore.getState().writeRequest;
 
-    useClipboardStore.setState({ writeRequest });
+    useClipboardStore.setState({ layerCopy: undefined, writeRequest });
 
     const { elements: snapshots, refs, stl } = snapshotElements(elems);
 

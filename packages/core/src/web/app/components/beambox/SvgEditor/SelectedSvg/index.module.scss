@@ -1,0 +1,11 @@
+@use '@core/styles/variables' as variables;
+
+.preview {
+  width: 100%;
+  height: min(240px, 32dvh);
+  object-fit: contain;
+  padding: 16px;
+  border: 1px solid variables.$panelBorderColor;
+  border-radius: 8px;
+  background: repeating-conic-gradient(variables.$backgroundColor 0 25%, white 0 50%) 0 / 20px 20px;
+}

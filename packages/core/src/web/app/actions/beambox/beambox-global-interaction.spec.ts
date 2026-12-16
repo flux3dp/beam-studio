@@ -24,7 +24,7 @@ jest.mock('@core/app/components/dialogs/ConnectionIssueGuide/resolveConnectionIs
   isConnectionIssueGuideAvailable: (model?: string) => mockIsGuideAvailable(model),
 }));
 
-const mockCanvasState = { mode: 1 };
+const mockCanvasState = { mode: 1, mouseMode: 'select' };
 const mockCanvasSubscribe = jest.fn();
 
 jest.mock('@core/app/stores/canvas/canvasStore', () => ({
@@ -34,6 +34,20 @@ jest.mock('@core/app/stores/canvas/canvasStore', () => ({
   },
 }));
 jest.mock('@core/app/stores/selectedElementStore', () => ({ useSelectedElementStore: { getState: () => ({}) } }));
+
+const mockCanPaste = jest.fn(() => false);
+const mockSubscribeCopy = jest.fn();
+const mockSubscribeCanvases = jest.fn();
+
+jest.mock('@core/app/svgedit/operations/clipboard/canPasteWithLayers', () => ({
+  canPasteWithLayers: () => mockCanPaste(),
+}));
+jest.mock('@core/app/svgedit/operations/clipboard/useClipboardStore', () => ({
+  useClipboardStore: { subscribe: (...args: unknown[]) => mockSubscribeCopy(...args) },
+}));
+jest.mock('@core/app/stores/canvases/canvasesStore', () => ({
+  useCanvasesStore: { subscribe: (...args: unknown[]) => mockSubscribeCanvases(...args) },
+}));
 
 const mockGetSelectedElements = jest.fn();
 
@@ -159,6 +173,60 @@ describe('inner engraving and the generators menu', () => {
     beamboxGlobalInteraction.onInnerEngravingChange(false);
 
     expect(mockEnable).toHaveBeenCalledWith(expect.arrayContaining(['GENERATOR_MATERIAL_TEST']));
+  });
+});
+
+describe('Edit > Paste with Layers', () => {
+  const [[onCopy]] = mockSubscribeCopy.mock.calls;
+  const [[onCanvas]] = mockSubscribeCanvases.mock.calls;
+
+  it('tracks copy completion, canvas switches, preview and leaving the editor', () => {
+    jest.clearAllMocks();
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockCanvasState.mode = CanvasMode.Draw;
+    mockGetSelectedElements.mockReturnValue([]);
+    beamboxGlobalInteraction.attach();
+    expect(mockDisable).toHaveBeenCalledWith(['PASTE_WITH_LAYERS']);
+    mockCanPaste.mockReturnValue(true);
+    onCopy({ layerCopy: {} }, {});
+    expect(mockEnable).toHaveBeenCalledWith(['PASTE_WITH_LAYERS']);
+    mockCanPaste.mockReturnValue(false);
+    onCanvas();
+    expect(mockDisable).toHaveBeenLastCalledWith(['PASTE_WITH_LAYERS']);
+    mockCanPaste.mockReturnValue(true);
+    mockCanvasState.mode = CanvasMode.PathPreview;
+    onCanvas();
+    expect(mockDisable).toHaveBeenLastCalledWith(['PASTE_WITH_LAYERS']);
+    mockCanvasState.mode = CanvasMode.Draw;
+    mockEnable.mockClear();
+    mockIsAtPage.mockReturnValue(false);
+    onCanvas();
+    expect(mockEnable).not.toHaveBeenCalled();
+    mockCanPaste.mockReturnValue(false);
+  });
+});
+
+describe('View > Measure Two Points', () => {
+  const [, [selectMouseMode, onMouseMode]] = mockCanvasSubscribe.mock.calls;
+
+  it('only allows measuring while selecting in the 2D editor', () => {
+    jest.clearAllMocks();
+    mockIsAtPage.mockImplementation((page: string) => page === 'editor');
+    mockIsInnerEngravingActive.mockReturnValue(false);
+    mockCanvasState.mode = CanvasMode.Draw;
+    mockCanvasState.mouseMode = 'textedit';
+    expect(selectMouseMode(mockCanvasState)).toBe('textedit');
+    onMouseMode();
+    expect(mockDisable).toHaveBeenCalledWith(['MEASURE_POINTS']);
+    mockCanvasState.mouseMode = 'select';
+    onMouseMode();
+    expect(mockEnable).toHaveBeenCalledWith(['MEASURE_POINTS']);
+    mockDisable.mockClear();
+    mockIsInnerEngravingActive.mockReturnValue(true);
+    onMouseMode();
+    expect(mockDisable).toHaveBeenCalledWith(['MEASURE_POINTS']);
+    mockIsInnerEngravingActive.mockReturnValue(false);
   });
 });
 

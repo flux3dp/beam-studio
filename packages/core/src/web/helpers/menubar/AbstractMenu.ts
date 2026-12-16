@@ -4,8 +4,10 @@ import menuActions from '@core/app/actions/beambox/menuActions';
 import menuDeviceActions, { checkCalibrationProject } from '@core/app/actions/beambox/menuDeviceActions';
 import { isIdExist } from '@core/app/actions/dialog-controller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
+import { isMeasuring, stopMeasurePoints } from '@core/app/components/beambox/MeasurePoints/openState';
 import { isFindInBeamStudioOpen } from '@core/app/components/dialogs/FindInBeamStudio/openState';
 import { isKeyboardShortcutsOpen } from '@core/app/components/dialogs/KeyboardShortcuts/openState';
+import { isSampleDialogOpen } from '@core/app/components/dialogs/MaterialTestGeneratorPanel/samples/openState';
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 import { checkMenuActionInSymbolEdit } from '@core/app/svgedit/symbolDef/editMode/gate';
 import { finishWarp, useWarpDraft } from '@core/app/svgedit/warp/draft';
@@ -68,13 +70,26 @@ export default abstract class AbstractMenu {
           // nor does searching: a background accelerator must not edit the document under the palette
           if (isFindInBeamStudioOpen() && actionId !== 'FIND_IN_BEAM_STUDIO') return;
 
-          // Desktop accelerators bypass the crop dialog's keyboard scope and can delete its source image.
-          if (isIdExist('image-crop')) return;
+          // Desktop accelerators bypass the keyboard scope of the preview.
+          if (isIdExist('image-crop') || isIdExist('paste-with-layers') || isIdExist('export-selected-svg')) return;
+
+          if (isSampleDialogOpen()) return;
+
+          if (isMeasuring() && !actionId.startsWith('ZOOM_') && actionId !== 'FITS_TO_WINDOW') {
+            if (actionId === 'MEASURE_POINTS') stopMeasurePoints();
+
+            return;
+          }
 
           if (!checkMenuActionInSymbolEdit(actionId)) return;
 
           if (useWarpDraft.getState().draft) {
-            if (['COPY', 'CUT', 'DELETE', 'PASTE', 'PASTE_IN_PLACE', 'SELECT_ALL'].includes(actionId)) return;
+            if (
+              actionId === 'MEASURE_POINTS' ||
+              ['COPY', 'CUT', 'DELETE', 'PASTE', 'PASTE_IN_PLACE', 'PASTE_WITH_LAYERS', 'SELECT_ALL'].includes(actionId)
+            ) {
+              return;
+            }
 
             // History consumes the draft itself. Zoom operates on the current editing view.
             if (!['REDO', 'UNDO'].includes(actionId) && !actionId.startsWith('ZOOM_')) finishWarp();

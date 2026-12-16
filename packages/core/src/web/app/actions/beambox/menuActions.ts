@@ -237,6 +237,11 @@ export default {
   MACHINE_CHECKLIST: (): void => showMachineChecklistFromHelp(),
   MAINTENANCE_CHECKLIST: (): void => showMaintenanceChecklist(),
   MANAGE_ACCOUNT: (): Promise<void> => externalLinkMemberDashboard(),
+  MEASURE_POINTS: async (): Promise<void> => {
+    const { startMeasurePoints } = await import('@core/app/components/beambox/MeasurePoints');
+
+    startMeasurePoints();
+  },
   NETWORK_TESTING: (): void => {
     // prefill the machine selected in the top bar; never guess another one
     const ip = TopBarController.getSelectedDevice()?.ipaddr;
@@ -253,6 +258,11 @@ export default {
     cmd: IBatchCommand;
     elems: Element[];
   }> => pasteElements({ type: 'inPlace' }),
+  PASTE_WITH_LAYERS: async (): Promise<void> => {
+    const { pasteWithLayers } = await import('@core/app/svgedit/operations/clipboard/pasteWithLayers');
+
+    await pasteWithLayers();
+  },
   PREFERENCE: (): void => {
     Dialog.clearAllDialogComponents();
     showSettingsModal();

@@ -117,6 +117,7 @@ export default function Menu({ email }: Props): React.JSX.Element {
         disabled={node.disabled}
         key={key}
         onClick={() => handleItemClick(node)}
+        title={node.title}
       >
         {getLabel(node)}
       </MenuItem>
