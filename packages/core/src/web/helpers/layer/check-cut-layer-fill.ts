@@ -23,7 +23,7 @@ const shapeSelector = [...CanvasElements.fillableElems, 'circle', 'polyline'].jo
 
 // computed style sees class rules (Illustrator's .cls-1{fill:none}), inline style and inherited fill;
 // the attribute fallback covers environments that don't map presentation attributes (jsdom)
-const isFilled = (elem: Element, style = getComputedStyle(elem)): boolean => {
+export const isFilled = (elem: Element, style = getComputedStyle(elem)): boolean => {
   const fill = style.fill || elem.getAttribute('fill') || 'black';
   const fillOpacity = style.fillOpacity || elem.getAttribute('fill-opacity');
 

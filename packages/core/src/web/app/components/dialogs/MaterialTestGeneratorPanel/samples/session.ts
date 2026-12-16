@@ -9,12 +9,13 @@ import { useDocumentStore } from '@core/app/stores/documentStore';
 import { isMobile } from '@core/app/stores/screenStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { getDocumentGeneration, isCapturePaused, subscribeDocumentSignals } from '@core/helpers/browserCopies/signals';
+import { isFilled } from '@core/helpers/layer/check-cut-layer-fill';
 import { getConfigKeys, getData, resolvePresetConfig } from '@core/helpers/layer/layer-config-helper';
 
 import type { SvgInfo } from '../generateSvgInfo';
 import type { TableSetting } from '../TableSetting';
 
-import { captureGeometry, layerSignature } from './geometry';
+import { artworkNodes, captureArtwork, captureGeometry, layerSignature } from './geometry';
 
 export type Operation = 'cut' | 'engrave';
 export type Axis = 'power' | 'repeat' | 'speed';
@@ -85,7 +86,7 @@ const captureTarget = () => {
   }
 
   return {
-    artwork: Array.from(group.children),
+    artworkUnchanged: captureArtwork(group),
     dpi: getData(group, 'dpi'),
     group,
     name: layer.getDisplayName(),
@@ -99,7 +100,7 @@ const captureTarget = () => {
 // Only unambiguous, single-process vector layers can receive settings. Reject unknown descendants,
 // including imported images, symbols, clipping and hidden artwork.
 const matchesOperation = (group: SVGGElement, operation: Operation): boolean => {
-  const nodes = [group, ...group.querySelectorAll(':not(title)')];
+  const nodes = [group, ...artworkNodes(group)];
   let hasArtwork = false;
 
   for (const node of nodes) {
@@ -118,11 +119,16 @@ const matchesOperation = (group: SVGGElement, operation: Operation): boolean => 
 
     if (!node.matches('rect,ellipse,circle,line,polyline,polygon,path,text,tspan')) return false;
 
-    const fill = style.fill !== 'none' && Number(style.fillOpacity) > 0;
+    // A Beam fill retains its outline. The editor treats it as an engraving, not a second cut.
+    const fill = node.localName !== 'line' && isFilled(node, style);
     const stroke =
-      style.stroke !== 'none' && Number(style.strokeOpacity) > 0 && Number.parseFloat(style.strokeWidth) > 0;
+      style.stroke !== 'none' &&
+      style.stroke !== 'transparent' &&
+      !/^rgba\(.+,\s*0\)$/.test(style.stroke) &&
+      Number(style.strokeOpacity) > 0 &&
+      Number.parseFloat(style.strokeWidth) > 0;
 
-    if (fill === stroke || fill !== (operation === 'engrave')) return false;
+    if (operation === 'engrave' ? !fill : fill || !stroke) return false;
 
     hasArtwork = true;
   }
@@ -141,8 +147,7 @@ export const targetFor = ({ dpi, operation, target }: SampleGrid, values: Values
     layerManager.getLayerElementByName(original) !== group ||
     group.querySelector('title')?.textContent !== original ||
     layerSignature(group) !== signature ||
-    target.artwork.length !== group.childElementCount ||
-    target.artwork.some((node) => node.parentNode !== group) ||
+    !target.artworkUnchanged() ||
     dpi !== target.dpi ||
     getData(group, 'dpi') !== dpi ||
     !matchesOperation(group, operation) ||

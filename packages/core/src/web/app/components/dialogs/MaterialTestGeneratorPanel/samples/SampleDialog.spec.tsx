@@ -4,6 +4,10 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import type { SampleGrid } from './session';
 
+const mockScope = jest.fn();
+
+jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => () => mockScope());
+
 const mockSave = jest.fn();
 const mockApply = jest.fn();
 const mockTarget = jest.fn();
@@ -27,6 +31,7 @@ jest.mock('./library', () => ({
   validName: () => true,
 }));
 
+import { isSampleDialogOpen } from './openState';
 import SampleDialog from './SampleDialog';
 
 const values = { focus: -2, focusStep: -2, height: -3, minPower: 0, power: 40, repeat: 2, speed: 70, zStep: 0 };
@@ -101,4 +106,15 @@ test('a refused save keeps the draft, and a stale grid stops the next selection'
   expect(screen.getByText(/The grid or setup changed/)).toBeVisible();
   expect(screen.queryByTestId('save-sample')).toBeNull();
   expect(mockSave).toHaveBeenCalledTimes(1);
+});
+
+test('guards keyboard and desktop menu commands even while viewing the canvas', () => {
+  const { unmount } = render(<SampleDialog grid={buildGrid()} onClose={jest.fn()} />);
+
+  expect(mockScope).toHaveBeenCalled();
+  expect(isSampleDialogOpen()).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'View canvas' }));
+  expect(isSampleDialogOpen()).toBe(true);
+  unmount();
+  expect(isSampleDialogOpen()).toBe(false);
 });

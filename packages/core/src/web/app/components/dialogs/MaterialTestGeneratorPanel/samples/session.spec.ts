@@ -44,14 +44,15 @@ import { captureOrigin, publishGrid, targetFor, useSampleGrids } from './session
 const makeLayer = (content: string) => {
   const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
 
-  layer.innerHTML = '<title>Badge</title>' + content;
+  // Beam creates this non-drawing filter on every layer, including the frame and tick labels.
+  layer.innerHTML = '<title>Badge</title><filter id="filter#333"><feColorMatrix type="matrix"/></filter>' + content;
   layer.setAttribute('data-dpi', 'medium');
   document.getElementById('svgcontent')!.append(layer);
 
   return layer;
 };
 
-const setup = (width = 3, height = 2, repeat = false) => {
+const setup = (width = 3, height = 2, repeat = false, operation: 'cut' | 'engrave' = 'cut') => {
   const origin = captureOrigin()!;
   const frame = makeLayer('<rect/>');
   const info = makeLayer('<text>Label</text>'.repeat(width + height + 2));
@@ -86,7 +87,7 @@ const setup = (width = 3, height = 2, repeat = false) => {
     });
   });
 
-  const publish = () => publishGrid(origin, { blocks, frame, info, svgInfos }, width, table, 'cut');
+  const publish = () => publishGrid(origin, { blocks, frame, info, svgInfos }, width, table, operation);
 
   return { blocks, frame, info, publish };
 };
@@ -109,7 +110,7 @@ beforeEach(() => {
       ({
         display: 'inline',
         fill: node.getAttribute('fill') ?? 'none',
-        fillOpacity: '1',
+        fillOpacity: node.getAttribute('fill-opacity') ?? '1',
         opacity: '1',
         stroke: node.getAttribute('stroke') ?? 'none',
         strokeOpacity: '1',
@@ -340,3 +341,72 @@ test('rolls a partial layer write back without committing history or deleting th
   expect(mockHistory).not.toHaveBeenCalled();
   expect(stillSaved(result)).toBe(true);
 });
+
+test('definition nodes and hover-only styling leave the comparison and destination valid', () => {
+  const { blocks, publish } = setup();
+
+  expect(publish()).toBe(true);
+
+  const grid = getGrid();
+  const original = grid.target!.group;
+
+  for (const layer of [original, blocks[0].layer]) {
+    layer.setAttribute('opacity', '1');
+    layer.style.cursor = 'move';
+    layer.querySelector('rect')!.style.pointerEvents = 'inherit';
+    layer.querySelector('filter')!.remove();
+  }
+
+  expect(grid.isCurrent()).toBe(true);
+  expect(targetFor(grid, grid.cells[0].values)?.group).toBe(original);
+  blocks[0].layer.append(document.createElementNS('http://www.w3.org/2000/svg', 'rect'));
+  expect(grid.isCurrent()).toBe(false);
+});
+
+test('a filled Beam rectangle with an outline is engraving, a separate outline makes the artwork mixed', () => {
+  const filled = '<rect fill="#333333" fill-opacity="1" stroke="#333333" />';
+
+  mockGetLayer.mockReturnValue(makeLayer(filled));
+  setup(3, 2, false, 'engrave').publish();
+
+  const grid = getGrid();
+
+  expect(targetFor(grid, grid.cells[0].values)?.group).toBe(mockGetLayer());
+  setup().publish();
+  expect(getGrid().target).toBeNull();
+  mockGetLayer.mockReturnValue(makeLayer(filled + '<rect fill="none" stroke="#333333"/>'));
+  setup(3, 2, false, 'engrave').publish();
+  expect(getGrid().target).toBeNull();
+});
+
+test.each(['resize', 'replace', 'edit text', 'transform group'])(
+  'blocks a %s inside the original artwork after saving',
+  async (edit) => {
+    const original = makeLayer(
+      '<g><rect fill="none" stroke="#333" width="100"/><text fill="none" stroke="#333">A</text></g>',
+    );
+
+    mockGetLayer.mockReturnValue(original);
+    setup().publish();
+
+    const grid = getGrid();
+    const rect = original.querySelector('rect')!;
+    const saved = await save();
+
+    if (typeof saved === 'string') throw new Error(saved);
+
+    expect(targetFor(grid, saved.values)?.group).toBe(original);
+
+    if (edit === 'resize') rect.setAttribute('width', '110');
+
+    if (edit === 'replace') rect.replaceWith(rect.cloneNode(true));
+
+    if (edit === 'edit text') original.querySelector('text')!.textContent = 'B';
+
+    if (edit === 'transform group') original.querySelector('g')!.setAttribute('transform', 'translate(1 1)');
+
+    expect(applySample(grid, saved)).toBe('target_changed');
+    expect(mockHistory).not.toHaveBeenCalled();
+    expect(stillSaved(saved)).toBe(true);
+  },
+);

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import type { InputRef } from 'antd';
 import { Alert, Button, Input, theme, Typography } from 'antd';
@@ -10,11 +10,13 @@ import { formatReviewValue, getReviewRows } from '@core/app/components/beambox/R
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 import { dpiValueMap } from '@core/app/constants/resolutions';
 import DraggableModal from '@core/app/widgets/DraggableModal';
+import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import useI18n from '@core/helpers/useI18n';
 
 import { applySample } from './apply';
 import type { SavedSample } from './library';
 import { readLibrary, saveSample, validName } from './library';
+import { setSampleDialogOpen } from './openState';
 import styles from './SampleDialog.module.scss';
 import SampleTable from './SampleTable';
 import type { SampleGrid } from './session';
@@ -50,6 +52,14 @@ const SampleDialog = ({ grid, onClose }: SampleDialogProps) => {
   const destination =
     library?.key === 'materials' ? browser.catalog.materials.my_materials : lang.material_picker.my_presets;
   const stale = error === 'stale';
+
+  useNewShortcutsScope();
+
+  useEffect(() => {
+    setSampleDialogOpen(true);
+
+    return () => setSampleDialogOpen(false);
+  }, []);
 
   const select = (index: number) => {
     if (submitting.current) return;

@@ -1,12 +1,21 @@
 import constant from '@core/app/actions/beambox/constant';
+import { CanvasElements } from '@core/app/constants/canvasElements';
+
+// All new layers contain a title and a colour filter. Neither the filter nor its primitives
+// draw artwork or implement getScreenCTM / getBBox.
+const definitions = CanvasElements.defElems.join(',');
+const children = (node: Element) => Array.from(node.children).filter((child) => !child.matches(definitions));
+
+export const artworkNodes = (group: SVGGElement): SVGElement[] =>
+  Array.from(group.querySelectorAll<SVGElement>('*')).filter((node) => !node.closest(definitions));
 
 // Layer activation changes pointer-events. Compare paint and geometry independently of that, zoom and pan.
 const paint = ['display', 'visibility', 'opacity', 'fill', 'fill-opacity', 'stroke', 'stroke-opacity', 'stroke-width'];
 const appearance = (element: SVGElement) =>
   JSON.stringify(
     [...paint, 'rx', 'ry', 'font-size', 'font-family', 'transform-origin'].map((key) => [
-      element.getAttribute(key),
-      element.style.getPropertyValue(key),
+      key === 'opacity' ? (element.getAttribute(key) ?? '1') : element.getAttribute(key),
+      key === 'opacity' ? element.style.opacity || '1' : element.style.getPropertyValue(key),
     ]),
   );
 
@@ -36,18 +45,55 @@ export const layerSignature = (layer: SVGGElement): string =>
       .map((key) => [key, layer.getAttribute(key)]),
   ]);
 
+// A target can contain nested groups and text spans. Retain both identity and contents. Layer
+// hovering resets opacity to 1 and selecting a layer rewrites cursor and pointer-events.
+const transient = new Set(['cursor', 'opacity', 'pointer-events', 'style']);
+const describe = (node: SVGElement): string =>
+  JSON.stringify([
+    node.getAttribute('opacity') ?? '1',
+    node.style.opacity || '1',
+    node.localName === 'g' ? null : node.textContent,
+    node
+      .getAttributeNames()
+      .filter((key) => !transient.has(key))
+      .sort()
+      .map((key) => [key, node.getAttribute(key)]),
+    Array.from(node.style)
+      .filter((key) => !transient.has(key))
+      .sort()
+      .map((key) => [key, node.style.getPropertyValue(key)]),
+  ]);
+
+export const captureArtwork = (group: SVGGElement): (() => boolean) => {
+  const before = [group, ...artworkNodes(group)].map((node) => ({
+    node,
+    parent: node.parentNode,
+    signature: describe(node),
+  }));
+
+  return () => {
+    const current = [group, ...artworkNodes(group)];
+
+    return (
+      current.length === before.length &&
+      before.every(
+        ({ node, parent, signature }, index) =>
+          current[index] === node && node.parentNode === parent && describe(node) === signature,
+      )
+    );
+  };
+};
+
 export const captureGeometry = (root: SVGSVGElement, layers: SVGGElement[]): (() => boolean) => {
   const inverse = root.getScreenCTM()!.inverse();
   const snapshots = layers.map((layer) => ({
     layer,
-    shapes: Array.from(layer.children)
-      .filter((child) => child.localName !== 'title')
-      .map((child) => ({
-        appearance: appearance(child as SVGElement),
-        bounds: geometry(child as SVGGraphicsElement, inverse),
-        child,
-        text: child.textContent,
-      })),
+    shapes: children(layer).map((child) => ({
+      appearance: appearance(child as SVGElement),
+      bounds: geometry(child as SVGGraphicsElement, inverse),
+      child,
+      text: child.textContent,
+    })),
     signature: layerSignature(layer),
   }));
 
@@ -61,7 +107,7 @@ export const captureGeometry = (root: SVGSVGElement, layers: SVGGElement[]): (()
     return snapshots.every(({ layer, shapes, signature }) => {
       if (
         layer.parentNode !== root ||
-        layer.childElementCount !== shapes.length + 1 ||
+        children(layer).length !== shapes.length ||
         signature !== layerSignature(layer)
       ) {
         return false;
