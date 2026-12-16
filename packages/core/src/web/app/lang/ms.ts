@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Tutup Tanpa Menyimpan',
     continue_editing: 'Teruskan Mengedit',
     convert_to_symbol: 'Tukar kepada Simbol',
+    create_hint: 'Pilih objek pada kanvas, kemudian pilih “%s” dalam panel kanan.',
     default_name: 'Simbol %d',
     delete: 'Padam',
     delete_confirm: 'Padam "%s" dan %d tikanya?',

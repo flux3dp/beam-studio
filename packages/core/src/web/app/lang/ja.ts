@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: '保存せずに閉じる',
     continue_editing: '編集を続ける',
     convert_to_symbol: 'シンボルに変換',
+    create_hint: 'キャンバス上のオブジェクトを選択し、右側のパネルで「%s」を選びます。',
     default_name: 'シンボル %d',
     delete: '削除',
     delete_confirm: '「%s」とそのインスタンス %d 個を削除しますか？',

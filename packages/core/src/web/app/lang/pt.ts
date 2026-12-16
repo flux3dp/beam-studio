@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Fechar sem salvar',
     continue_editing: 'Continuar editando',
     convert_to_symbol: 'Converter em símbolo',
+    create_hint: 'Selecione um objeto na tela e escolha “%s” no painel à direita.',
     default_name: 'Símbolo %d',
     delete: 'Excluir',
     delete_confirm: 'Excluir "%s" e suas %d instância(s)?',

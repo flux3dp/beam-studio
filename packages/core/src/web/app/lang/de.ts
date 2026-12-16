@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Ohne Speichern schließen',
     continue_editing: 'Weiter bearbeiten',
     convert_to_symbol: 'In Symbol umwandeln',
+    create_hint: 'Wähle ein Objekt auf der Arbeitsfläche und dann „%s“ im rechten Bereich.',
     default_name: 'Symbol %d',
     delete: 'Löschen',
     delete_confirm: '„%s“ und seine %d Instanz(en) löschen?',

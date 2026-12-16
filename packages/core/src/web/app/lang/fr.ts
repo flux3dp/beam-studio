@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Fermer sans enregistrer',
     continue_editing: 'Continuer la modification',
     convert_to_symbol: 'Convertir en symbole',
+    create_hint: 'Sélectionnez un objet sur le canevas, puis « %s » dans le panneau de droite.',
     default_name: 'Symbole %d',
     delete: 'Supprimer',
     delete_confirm: 'Supprimer « %s » et ses %d occurrence(s) ?',

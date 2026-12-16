@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Sluiten zonder opslaan',
     continue_editing: 'Verder bewerken',
     convert_to_symbol: 'Omzetten naar symbool',
+    create_hint: 'Selecteer een object op het canvas en kies ‘%s’ in het rechterpaneel.',
     default_name: 'Symbool %d',
     delete: 'Verwijderen',
     delete_confirm: '"%s" en de %d instantie(s) ervan verwijderen?',

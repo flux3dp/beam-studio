@@ -65,9 +65,10 @@ jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback: any) => callback({ Canvas: { call: (...args: any[]) => mockCall(...args) } }),
 }));
-jest.mock('./SymbolGrid', () => ({ emptyText, getMenu, items, onItemClick, onOpen, selected }: any) => (
+jest.mock('./SymbolGrid', () => ({ emptyHint, emptyText, getMenu, items, onItemClick, onOpen, selected }: any) => (
   <div>
     {!items.length && <div>{emptyText}</div>}
+    {!items.length && <div>{emptyHint}</div>}
     {items.map((item: any) => (
       <div key={item.id}>
         <div
@@ -135,6 +136,8 @@ describe('test FileSymbols', () => {
     await renderFileSymbols();
 
     expect(screen.getByText(t.no_symbols)).toBeInTheDocument();
+    expect(screen.getByText(sprintf(t.create_hint, t.convert_to_symbol))).toBeInTheDocument();
+    expect(screen.queryByText(t.select_all)).not.toBeInTheDocument();
   });
 
   test('insert places an instance, selects it and closes the drawer', async () => {

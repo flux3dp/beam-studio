@@ -4807,6 +4807,7 @@ export interface ILang {
     close_without_saving: string;
     continue_editing: string;
     convert_to_symbol: string;
+    create_hint: string;
     default_name: string;
     delete: string;
     delete_confirm: string;

@@ -5086,6 +5086,7 @@ const lang: ILang = {
     close_without_saving: 'Cerrar sin guardar',
     continue_editing: 'Seguir editando',
     convert_to_symbol: 'Convertir en símbolo',
+    create_hint: 'Selecciona un objeto en el lienzo y elige «%s» en el panel derecho.',
     default_name: 'Símbolo %d',
     delete: 'Eliminar',
     delete_confirm: '¿Eliminar "%s" y sus %d instancia(s)?',

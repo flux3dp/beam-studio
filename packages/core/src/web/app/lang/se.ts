@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Stäng utan att spara',
     continue_editing: 'Fortsätt redigera',
     convert_to_symbol: 'Konvertera till symbol',
+    create_hint: 'Markera ett objekt på arbetsytan och välj sedan ”%s” i panelen till höger.',
     default_name: 'Symbol %d',
     delete: 'Ta bort',
     delete_confirm: 'Ta bort "%s" och dess %d instans(er)?',

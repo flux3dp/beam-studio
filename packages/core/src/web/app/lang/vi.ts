@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Đóng không lưu',
     continue_editing: 'Tiếp tục chỉnh sửa',
     convert_to_symbol: 'Chuyển thành biểu tượng',
+    create_hint: 'Chọn một đối tượng trên vùng vẽ, sau đó chọn “%s” trong bảng bên phải.',
     default_name: 'Biểu tượng %d',
     delete: 'Xóa',
     delete_confirm: 'Xóa "%s" và %d bản sao của nó?',

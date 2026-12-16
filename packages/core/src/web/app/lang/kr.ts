@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: '저장하지 않고 닫기',
     continue_editing: '계속 편집',
     convert_to_symbol: '심볼로 변환',
+    create_hint: '캔버스에서 개체를 선택한 다음 오른쪽 패널에서 “%s”을(를) 선택하세요.',
     default_name: '심볼 %d',
     delete: '삭제',
     delete_confirm: '"%s"과(와) 해당 인스턴스 %d개를 삭제하시겠습니까?',

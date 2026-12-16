@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Zavřít bez uložení',
     continue_editing: 'Pokračovat v úpravách',
     convert_to_symbol: 'Převést na symbol',
+    create_hint: 'Vyberte objekt na plátně a na pravém panelu zvolte „%s“.',
     default_name: 'Symbol %d',
     delete: 'Smazat',
     delete_confirm: 'Smazat „%s“ a jeho instance (%d)?',

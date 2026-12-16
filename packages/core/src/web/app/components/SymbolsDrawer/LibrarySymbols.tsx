@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { DownOutlined, ImportOutlined, SearchOutlined } from '@ant-design/icons';
 import { Alert, Button, Dropdown, Input } from 'antd';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
@@ -30,6 +31,8 @@ const LibrarySymbols = (): React.JSX.Element => {
   const [search, setSearch] = useState('');
   const load = useCallback(async () => {
     const list = await symbolLibrary.list();
+
+    if (!list.length) setSearch('');
 
     setEntries(list.sort((a, b) => a.name.localeCompare(b.name)));
   }, []);
@@ -70,6 +73,22 @@ const LibrarySymbols = (): React.JSX.Element => {
     { danger: true, key: 'delete', label: t.delete, onClick: () => deleteLibrarySymbol(item.id, item.name) },
   ];
 
+  const importButton = (
+    <Dropdown
+      menu={{
+        items: [
+          { key: 'files', label: t.import_files, onClick: () => importSymbols() },
+          { key: 'folder', label: t.import_folder, onClick: () => importSymbols({ folder: true }) },
+        ],
+      }}
+      trigger={['hover', 'click']}
+    >
+      <Button icon={<ImportOutlined />}>
+        {t.import} <DownOutlined />
+      </Button>
+    </Dropdown>
+  );
+
   return (
     <div
       className={styles.drop}
@@ -84,28 +103,28 @@ const LibrarySymbols = (): React.JSX.Element => {
       }}
     >
       {isWeb() && <Alert className={styles.reminder} message={t.web_backup_reminder} showIcon type="warning" />}
-      <div className={styles.toolbar}>
-        <Input.Search allowClear onChange={(e) => setSearch(e.target.value)} placeholder={t.search} />
-        {/* a picker takes either files or one folder (importSymbols) */}
-        <Dropdown
-          menu={{
-            items: [
-              { key: 'files', label: t.import_files, onClick: () => importSymbols() },
-              { key: 'folder', label: t.import_folder, onClick: () => importSymbols({ folder: true }) },
-            ],
-          }}
-        >
-          <Button>{t.import}</Button>
-        </Dropdown>
-        <Button disabled={!shown.length} onClick={selectAll}>
-          {t.select_all}
-        </Button>
-        <Button disabled={!selected.size} onClick={() => exportSelected()}>
-          {t.export}
-        </Button>
-      </div>
+      {entries.length > 0 && (
+        <div className={styles.toolbar}>
+          <Input
+            allowClear
+            aria-label={t.search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t.search}
+            prefix={<SearchOutlined />}
+            value={search}
+          />
+          {importButton}
+          <Button disabled={!shown.length} onClick={selectAll}>
+            {t.select_all}
+          </Button>
+          <Button disabled={!selected.size} onClick={() => exportSelected()}>
+            {t.export}
+          </Button>
+        </div>
+      )}
       <SymbolGrid
-        emptyText={search ? t.no_match : t.library_empty}
+        emptyAction={entries.length ? undefined : importButton}
+        emptyText={entries.length ? t.no_match : t.library_empty}
         getMenu={getMenu}
         items={shown.map(({ id, name, thumbnail }) => ({ id, name, thumbnail }))}
         onItemClick={onItemClick}

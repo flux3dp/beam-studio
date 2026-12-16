@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Luk uden at gemme',
     continue_editing: 'Fortsæt redigering',
     convert_to_symbol: 'Konvertér til symbol',
+    create_hint: 'Vælg et objekt på lærredet, og vælg derefter »%s« i panelet til højre.',
     default_name: 'Symbol %d',
     delete: 'Slet',
     delete_confirm: 'Slet "%s" og dets %d forekomst(er)?',

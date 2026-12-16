@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Sulje tallentamatta',
     continue_editing: 'Jatka muokkausta',
     convert_to_symbol: 'Muunna symboliksi',
+    create_hint: 'Valitse objekti piirtoalueelta ja sitten ”%s” oikean reunan paneelista.',
     default_name: 'Symboli %d',
     delete: 'Poista',
     delete_confirm: 'Poistetaanko "%s" ja sen esiintymät (%d)?',

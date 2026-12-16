@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'ปิดโดยไม่บันทึก',
     continue_editing: 'แก้ไขต่อ',
     convert_to_symbol: 'แปลงเป็นสัญลักษณ์',
+    create_hint: 'เลือกวัตถุบนพื้นที่ทำงาน จากนั้นเลือก “%s” ในแผงด้านขวา',
     default_name: 'สัญลักษณ์ %d',
     delete: 'ลบ',
     delete_confirm: 'ลบ "%s" และอินสแตนซ์ %d รายการของสัญลักษณ์นี้หรือไม่?',

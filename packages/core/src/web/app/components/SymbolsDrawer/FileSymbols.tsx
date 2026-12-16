@@ -166,23 +166,24 @@ const FileSymbols = (): React.JSX.Element => {
 
   return (
     <>
-      <div className={styles.toolbar}>
-        <Button disabled={!rows.length} onClick={selectAll}>
-          {t.select_all}
-        </Button>
-        <Button disabled={!selected.size} onClick={() => exportSelected()}>
-          {t.export}
-        </Button>
-        <Button
-          disabled={!selected.size}
-          onClick={async () => {
-            for (const id of selected) await addFileSymbolToLibrary(id);
-          }}
-        >
-          {t.add_to_library}
-        </Button>
-      </div>
+      {rows.length > 0 && (
+        <div className={styles.toolbar}>
+          <Button onClick={selectAll}>{t.select_all}</Button>
+          <Button disabled={!selected.size} onClick={() => exportSelected()}>
+            {t.export}
+          </Button>
+          <Button
+            disabled={!selected.size}
+            onClick={async () => {
+              for (const id of selected) await addFileSymbolToLibrary(id);
+            }}
+          >
+            {t.add_to_library}
+          </Button>
+        </div>
+      )}
       <SymbolGrid
+        emptyHint={sprintf(t.create_hint, t.convert_to_symbol)}
         emptyText={t.no_symbols}
         getMenu={getMenu}
         items={items}

@@ -2,9 +2,10 @@ import React from 'react';
 
 import { EllipsisOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
-import { Dropdown, Empty } from 'antd';
+import { Dropdown } from 'antd';
 import classNames from 'classnames';
 
+import LeftPanelIcons from '@core/app/icons/left-panel/LeftPanelIcons';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './SymbolsDrawer.module.scss';
@@ -18,6 +19,8 @@ export interface SymbolGridItem {
 }
 
 interface SymbolGridProps {
+  emptyAction?: React.ReactNode;
+  emptyHint?: string;
   emptyText: string;
   getMenu: (item: SymbolGridItem) => MenuProps['items'];
   items: SymbolGridItem[];
@@ -30,16 +33,37 @@ interface SymbolGridProps {
  * Thumbnails and names; double click inserts. The item menu opens from the "…" button shown on hover
  * (always shown on touch screens), like the My Cloud grid, or from a right click.
  */
-const SymbolGrid = ({ emptyText, getMenu, items, onItemClick, onOpen, selected }: SymbolGridProps) => {
+const SymbolGrid = ({
+  emptyAction,
+  emptyHint,
+  emptyText,
+  getMenu,
+  items,
+  onItemClick,
+  onOpen,
+  selected,
+}: SymbolGridProps) => {
   const { symbol: t } = useI18n();
 
-  if (!items.length) return <Empty description={emptyText} image={Empty.PRESENTED_IMAGE_SIMPLE} />;
+  if (!items.length) {
+    return (
+      <div className={styles.empty}>
+        <span aria-hidden className={styles['empty-icon']}>
+          <LeftPanelIcons.Symbols />
+        </span>
+        <span role="status">{emptyText}</span>
+        {emptyHint && <span className={styles.hint}>{emptyHint}</span>}
+        {emptyAction}
+      </div>
+    );
+  }
 
   return (
-    <div className={styles.grid} role="listbox">
+    <div aria-label={t.symbols} aria-multiselectable className={styles.grid} role="listbox">
       {items.map((item) => (
         <Dropdown key={item.id} menu={{ items: getMenu(item) }} trigger={['contextMenu']}>
           <div
+            aria-label={[item.name, item.sub].filter(Boolean).join(', ')}
             aria-selected={selected.has(item.id)}
             className={classNames(styles.item, { [styles.selected]: selected.has(item.id) })}
             data-testid={`symbol-item-${item.id}`}
@@ -49,7 +73,19 @@ const SymbolGrid = ({ emptyText, getMenu, items, onItemClick, onOpen, selected }
               if (!selected.has(item.id)) onItemClick(item.id);
             }}
             onDoubleClick={() => onOpen(item)}
+            onKeyDown={(event) => {
+              if (event.target !== event.currentTarget || (event.key !== ' ' && event.key !== 'Enter')) return;
+
+              event.preventDefault();
+              event.stopPropagation();
+
+              if (event.repeat) return;
+
+              if (event.key === 'Enter') onOpen(item);
+              else onItemClick(item.id, event);
+            }}
             role="option"
+            tabIndex={0}
             title={item.name}
           >
             {item.thumbnail ? (

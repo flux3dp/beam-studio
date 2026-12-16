@@ -73,6 +73,22 @@ describe('test SymbolGrid', () => {
     expect(mockOnOpen).toHaveBeenCalledWith(items[0]);
   });
 
+  test('Space selects with modifiers, Enter inserts once and the item menu handles its own keys', () => {
+    renderGrid();
+
+    const badge = screen.getByRole('option', { name: 'Badge, 2 instances' });
+
+    fireEvent.keyDown(badge, { key: ' ', shiftKey: true });
+    expect(mockOnItemClick).toHaveBeenCalledWith('a', expect.objectContaining({ shiftKey: true }));
+    expect(mockOnOpen).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(badge, { key: 'Enter' });
+    fireEvent.keyDown(badge, { key: 'Enter', repeat: true });
+    fireEvent.keyDown(screen.getByTestId('symbol-more-a'), { key: 'Enter' });
+    expect(mockOnOpen).toHaveBeenCalledTimes(1);
+    expect(mockOnOpen).toHaveBeenCalledWith(items[0]);
+  });
+
   test('the "…" button selects an unselected item and opens its menu without the click reaching the item', async () => {
     renderGrid();
 

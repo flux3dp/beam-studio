@@ -5087,6 +5087,7 @@ const lang: ILang = {
     close_without_saving: 'Κλείσιμο χωρίς αποθήκευση',
     continue_editing: 'Συνέχεια επεξεργασίας',
     convert_to_symbol: 'Μετατροπή σε σύμβολο',
+    create_hint: 'Επιλέξτε ένα αντικείμενο στον καμβά και μετά «%s» στο δεξί πλαίσιο.',
     default_name: 'Σύμβολο %d',
     delete: 'Διαγραφή',
     delete_confirm: 'Διαγραφή του "%s" και των στιγμιοτύπων του (%d);',
