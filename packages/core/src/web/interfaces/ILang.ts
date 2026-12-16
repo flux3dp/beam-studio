@@ -1524,6 +1524,9 @@ export interface ILang {
           empty_hint_desktop: string;
           empty_hint_mobile: string;
           extend: string;
+          invalid_move: string;
+          mixed: string;
+          move_count: string;
           node_position: string;
           node_type: string;
           remove_segment: string;

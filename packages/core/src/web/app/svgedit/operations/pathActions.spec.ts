@@ -79,7 +79,7 @@ import { redo, undo } from '@core/app/svgedit/history/utils';
 import { usePenHistory } from '@core/app/svgedit/path/penHistory';
 import { findPenTarget } from '@core/app/svgedit/path/penEndpoints';
 import { selectedCubic, selectedDistanceMm } from '@core/app/svgedit/path/selectedPair';
-import { nodePosition } from '@core/app/svgedit/path/straightNodes';
+import { nodeMoves, nodePosition } from '@core/app/svgedit/path/straightNodes';
 import * as curveModel from '@core/app/svgedit/text/curve/model';
 import { readCorners, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 
@@ -973,4 +973,179 @@ test('invert a rotated frame without changing the other canvas axis', () => {
   spy.mockReturnValue({ a: 0, b: 0, c: 1, d: 1, e: 0, f: 0 } as DOMMatrix);
   expect(nodePosition(path)).toBeNull();
   spy.mockRestore();
+});
+
+describe('positioning several straight nodes', () => {
+  const crown = 'M700 1360L950 760L1230 1150L1500 610L1770 1150L2050 840L2300 1360L700 1360Z';
+
+  test.each([
+    [1, 3, 5],
+    [5, 3, 1],
+  ])('align tips %i, %i, %i in one command and restore the selection', (...selection) => {
+    const elem = addPath(crown);
+
+    actions.toEditMode(elem);
+
+    const path = getPath();
+    const before = elem.outerHTML;
+
+    path.addPtsToSelection(selection);
+
+    const start = nodePosition(path)!;
+    const moves = nodeMoves(start, 'y', 61)!;
+
+    expect(start).toMatchObject({ x: null, y: null });
+    expect([...moves.keys()].map(({ index }) => index).sort()).toEqual([1, 5]);
+    expect(elem.outerHTML).toBe(before);
+    actions.setNodePosition(start, 'y', 61);
+    expect(path.nodePoints.map(({ x, y }) => [x, y])).toEqual([
+      [700, 1360],
+      [950, 610],
+      [1230, 1150],
+      [1500, 610],
+      [1770, 1150],
+      [2050, 610],
+      [2300, 1360],
+    ]);
+    expect(path.segs.at(-1)?.type).toBe(1);
+    expect(path.selected_pts).toEqual(selection);
+    expect(nodePosition(path)).toMatchObject({ x: null, y: 61 });
+    actions.setNodePosition(start, 'y', 84);
+    actions.setNodePosition(nodePosition(path)!, 'y', 61);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+    const [command] = mockAddHistory.mock.calls[0];
+    const after = elem.outerHTML;
+
+    command.unapply(handler);
+    expect(elem.outerHTML).toBe(before);
+    expect(path.selected_pts).toEqual(selection);
+    expect(nodePosition(path)?.y).toBeNull();
+    command.apply(handler);
+    expect(elem.outerHTML).toBe(after);
+    expect(path.selected_pts).toEqual(selection);
+    expect(nodePosition(path)?.y).toBe(61);
+  });
+
+  test('previews alternating tips on a 500-node line without touching the document', () => {
+    const source = 'M' + Array.from({ length: 500 }, (_, i) => [i * 5, i % 2 ? 100 : 50].join(' ')).join('L');
+    const elem = addPath(source);
+
+    actions.toEditMode(elem);
+
+    const path = getPath();
+
+    path.addPtsToSelection(Array.from({ length: 250 }, (_, i) => i * 2));
+    expect(nodeMoves(nodePosition(path)!, 'y', 3)?.size).toBe(250);
+    expect(elem.getAttribute('d')).toBe(source);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('edits a shared X on an open line without changing the two free ends', () => {
+    actions.toEditMode(addPath('M0 0H10V20H30'));
+
+    const path = getPath();
+
+    path.addPtsToSelection([2, 1]);
+    expect(nodePosition(path)).toMatchObject({ x: 1, y: null });
+    actions.setNodePosition(nodePosition(path)!, 'x', 1.5);
+    expect(path.nodePoints.map(({ x, y }) => [x, y])).toEqual([
+      [0, 0],
+      [15, 0],
+      [15, 20],
+      [30, 20],
+    ]);
+    expect(path.segs.map(({ type }) => type)).toEqual([2, 4, 4, 4]);
+  });
+
+  test('keeps canvas X and the closing edge together through a 30 degree rotation', () => {
+    actions.toEditMode(addPath('M0 0H20V20H0Z'));
+
+    const path = getPath();
+    const cos = Math.sqrt(3) / 2;
+    const matrix = jest
+      .spyOn(curveModel, 'matrixToCanvas')
+      .mockReturnValue({ a: cos, b: 0.5, c: -0.5, d: cos, e: 80, f: 60 } as DOMMatrix);
+
+    try {
+      path.addPtsToSelection([0, 1]);
+
+      const start = nodePosition(path)!;
+
+      actions.setNodePosition(start, 'y', 7);
+
+      const after = nodePosition(path)!;
+
+      expect(after.y).toBeCloseTo(7);
+      after.nodes.forEach(({ x }, i) => expect(x).toBeCloseTo(start.nodes[i].x, 9));
+      expect(path.segs[4].item.x).toBe(path.segs[0].item.x);
+      expect(path.segs[4].item.y).toBe(path.segs[0].item.y);
+      expect(path.nodePoints).toHaveLength(4);
+      expect(mockAddHistory).toHaveBeenCalledTimes(1);
+    } finally {
+      matrix.mockRestore();
+    }
+  });
+
+  test.each([
+    { d: 'M0 0L10 10L10 20L30 20', points: [1, 2], y: 8 },
+    { d: 'M0 0H20V20H0Z', points: [0, 1], y: 2 },
+    { d: 'M0 0L30 10L20 20', points: [0, 1, 2], y: 1 },
+    { d: 'M0 0L20 0L10 20Z', points: [0, 1, 2], y: 2 },
+    { d: 'M0 0L10 10L20 0L30 10L20 40L0 40Z', points: [1, 3], y: 5 },
+  ])('rejects collapsed or crossed edges on $d', ({ d, points, y }) => {
+    const elem = addPath(d);
+
+    actions.toEditMode(elem);
+
+    const path = getPath();
+    const before = elem.outerHTML;
+
+    path.addPtsToSelection(points);
+
+    const start = nodePosition(path)!;
+
+    expect(nodeMoves(start, 'y', y)).toBeNull();
+    actions.setNodePosition(start, 'y', y);
+    expect(elem.outerHTML).toBe(before);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('ignores stale input when a different tip replaces a selection member or the path is locked', () => {
+    const elem = addPath(crown);
+
+    actions.toEditMode(elem);
+
+    const path = getPath();
+
+    path.addPtsToSelection([1, 3]);
+
+    const start = nodePosition(path)!;
+
+    path.removePtFromSelection(3);
+    path.addPtsToSelection(5);
+    actions.setNodePosition(start, 'y', 61);
+
+    const current = nodePosition(path)!;
+
+    actions.setNodePosition(current, 'y', Number.NaN);
+    elem.setAttribute('data-lock', 'true');
+    actions.setNodePosition(current, 'y', 61);
+    expect(elem.getAttribute('d')).toBe(crown);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test.each(['M0 0L10 10L30 20C30 30 40 30 40 20', 'M0 0L10 10M20 20L30 30'])(
+    'only offers a single coordinate on a mixed path %s',
+    (d) => {
+      actions.toEditMode(addPath(d));
+
+      const path = getPath();
+
+      path.addPtsToSelection(0);
+      expect(nodePosition(path)).not.toBeNull();
+      path.addPtsToSelection(1);
+      expect(nodePosition(path)).toBeNull();
+    },
+  );
 });

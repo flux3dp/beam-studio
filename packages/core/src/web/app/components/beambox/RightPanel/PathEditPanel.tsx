@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
+import { getSessionKey } from '@core/app/components/ObjectList/projection';
 import { textButtonTheme } from '@core/app/constants/antd-config';
 import type { NodeLinkType } from '@core/app/constants/link-type-constants';
 import { TrashIcon } from '@core/app/icons/icons';
@@ -24,9 +25,9 @@ import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 import type { ISegment, ISVGPath } from '@core/interfaces/ISVGPath';
 
-import LengthInput from './DimensionPanel/LengthInput';
 import VertexCornerOptions from './OptionsBlocks/VertexCornerOptions';
 import styles from './PathEditPanel.module.scss';
+import PathNodePosition from './PathNodePosition';
 import { focusCanvas } from './utils/focusCanvas';
 
 let svgedit: { path: { path: Path } };
@@ -218,33 +219,21 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
           <VertexCornerOptions className={styles.corners} elem={currentPath.elem} selected={currentPath.selected_pts} />
         )}
         {position && (
-          <div aria-label={lang.node_position} className={styles.pair} role="group">
-            <span>{lang.node_position}</span>
-            <div className={styles.axes}>
-              {(['x', 'y'] as const).map((axis) => (
-                <div className={styles.coordinate} key={axis}>
-                  <label htmlFor={'path-node-' + axis}>{axis.toUpperCase()}</label>
-                  <LengthInput
-                    aria-label={lang.node_position + ' ' + axis.toUpperCase()}
-                    controls={false}
-                    displayFractionDigits={isInch ? 4 : 2}
-                    id={'path-node-' + axis}
-                    isInch={isInch}
-                    key={position.point.index + '-' + position[axis]}
-                    onChange={(v) => {
-                      if (v !== null) svgCanvas.pathActions.setNodePosition(position, axis, v);
-                    }}
-                    outOfRange="reject"
-                    precision={isInch ? 4 : 2}
-                    size="small"
-                    underline
-                    unit={isInch ? 'in' : 'mm'}
-                    value={position[axis]}
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+          <PathNodePosition
+            isInch={isInch}
+            key={
+              position.nodes.length === 1
+                ? position.nodes[0].point.index
+                : JSON.stringify([
+                    getSessionKey(currentPath.elem),
+                    isInch,
+                    position.source,
+                    position.nodes.map(({ point, x, y }) => [point.index, x, y]),
+                  ])
+            }
+            onCommit={svgCanvas.pathActions.setNodePosition}
+            position={position}
+          />
         )}
         {distance !== null && (
           <div className={styles.pair}>

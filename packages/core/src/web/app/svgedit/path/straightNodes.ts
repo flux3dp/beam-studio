@@ -1,7 +1,7 @@
 import constant from '@core/app/actions/beambox/constant';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { cornerAttribute } from '@core/app/svgedit/vertexCorners/model';
-import type { ISegment, ISVGPath } from '@core/interfaces/ISVGPath';
+import type { IPathNodePoint, ISegment, ISVGPath } from '@core/interfaces/ISVGPath';
 
 const editable = (path: ISVGPath) =>
   path.elem.isConnected && !path.selectedControlPoint && !path.elem.hasAttribute(cornerAttribute);
@@ -42,60 +42,169 @@ export function removableLine(path: ISVGPath): ISegment | null {
   return left && right ? line : null;
 }
 
+type Axis = 'x' | 'y';
+type Point = { x: number; y: number };
+
+const straightNode = (point: IPathNodePoint) =>
+  point &&
+  (point.prevSeg || point.nextSeg) &&
+  (!point.prevSeg || point.prevSeg.type === 4) &&
+  (!point.nextSeg || point.nextSeg.type === 4);
+
+const equal = (a: number, b: number) => Math.abs(a - b) < 1e-9;
+
 export function nodePosition(path: ISVGPath) {
-  if (!editable(path) || path.selected_pts.length !== 1) return null;
+  if (!editable(path) || !path.selected_pts.length) return null;
 
-  const point = path.nodePoints[path.selected_pts[0]];
+  const points = path.selected_pts.map((index) => path.nodePoints[index]);
 
-  if (
-    !point ||
-    (!point.prevSeg && !point.nextSeg) ||
-    (point.prevSeg && point.prevSeg.type !== 4) ||
-    (point.nextSeg && point.nextSeg.type !== 4)
-  ) {
-    return null;
+  if (!points.every(straightNode)) return null;
+
+  // A single node can still be edited on a mixed path. Batch edits require one straight contour.
+  if (points.length > 1) {
+    const layer = path.elem.closest('g.layer');
+
+    if (
+      (layer && layer !== path.elem.parentElement) ||
+      path.elem.closest('[data-lock="true"], [data-np="1"], [data-stl], [data-textpath-g], [data-group-ids]') ||
+      new Set(points).size !== points.length ||
+      path.segs.some(({ type }, i) => i > 0 && type !== 4 && !(type === 1 && i === path.segs.length - 1))
+    ) {
+      return null;
+    }
   }
 
   const { a, b, c, d, e, f } = matrixToCanvas(path.elem);
   const det = a * d - b * c;
-  const x = (a * point.x + c * point.y + e) / constant.dpmm;
-  const y = (b * point.x + d * point.y + f) / constant.dpmm;
-
-  if (![x, y, det].every(Number.isFinite) || Math.abs(det) < 1e-12) return null;
-
-  return { a, b, c, d, det, point, x, y };
-}
-
-export type NodePosition = NonNullable<ReturnType<typeof nodePosition>>;
-
-export function reposition(path: ISVGPath, previous: NodePosition, axis: 'x' | 'y', mm: number): null | string {
-  const current = nodePosition(path);
+  const nodes = points.map((point) => ({
+    point,
+    x: (a * point.x + c * point.y + e) / constant.dpmm,
+    y: (b * point.x + d * point.y + f) / constant.dpmm,
+  }));
 
   if (
-    !current ||
-    current.point !== previous.point ||
-    current.x !== previous.x ||
-    current.y !== previous.y ||
-    !Number.isFinite(mm) ||
-    current[axis] === mm
+    !Number.isFinite(det) ||
+    Math.abs(det) < 1e-12 ||
+    nodes.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))
   ) {
     return null;
   }
 
-  const { a, b, c, d, det, point } = current;
-  // Invert the displacement, so entering one canvas coordinate keeps the other axis fixed.
-  const delta = ((mm - current[axis]) * constant.dpmm) / det;
-  const x = point.x + (axis === 'x' ? d : -c) * delta;
-  const y = point.y + (axis === 'x' ? -b : a) * delta;
+  const shared = (axis: Axis) => (nodes.every((node) => equal(node[axis], nodes[0][axis])) ? nodes[0][axis] : null);
 
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+  return { a, b, c, d, det, nodes, path, source: path.elem.getAttribute('d'), x: shared('x'), y: shared('y') };
+}
+
+export type NodePosition = NonNullable<ReturnType<typeof nodePosition>>;
+
+const side = (a: Point, b: Point, p: Point) => {
+  const cross = (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+
+  return equal(cross, 0) ? 0 : Math.sign(cross);
+};
+
+// Neighbors may meet at their joint but must not double back along the same edge.
+const doublesBack = (a: Point, b: Point, c: Point) =>
+  side(a, b, c) === 0 && (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) < 0;
+
+function conflicts(position: NodePosition, moves: Map<IPathNodePoint, Point>, axis: Axis) {
+  // Sweep along the unchanged canvas axis so a row of selected tips stays spread out.
+  const project = (p: Point) =>
+    axis === 'x' ? position.b * p.x + position.d * p.y : position.a * p.x + position.c * p.y;
+  const edges = position.path.nodePoints.flatMap((point) => {
+    if (!point.next) return [];
+
+    const a = moves.get(point) ?? point;
+    const b = moves.get(point.next) ?? point.next;
+
+    const start = project(a);
+    const end = project(b);
+
+    return [{ a, b, changed: a !== point || b !== point.next, max: Math.max(start, end), min: Math.min(start, end) }];
+  });
+
+  edges.sort((first, second) => first.min - second.min);
+
+  for (const [index, { a, b, changed, max }] of edges.entries()) {
+    if (changed && equal(a.x, b.x) && equal(a.y, b.y)) return true;
+
+    for (let i = index + 1; i < edges.length && edges[i].min <= max + 1e-9; i += 1) {
+      if (!changed && !edges[i].changed) continue;
+
+      const { a: c, b: d } = edges[i];
+
+      if (b === c || a === d) {
+        if (b === c ? doublesBack(a, b, d) : doublesBack(c, a, b)) return true;
+
+        continue;
+      }
+
+      if (
+        Math.max(a.x, b.x) < Math.min(c.x, d.x) ||
+        Math.max(c.x, d.x) < Math.min(a.x, b.x) ||
+        Math.max(a.y, b.y) < Math.min(c.y, d.y) ||
+        Math.max(c.y, d.y) < Math.min(a.y, b.y)
+      ) {
+        continue;
+      }
+
+      if (side(a, b, c) * side(a, b, d) <= 0 && side(c, d, a) * side(c, d, b) <= 0) return true;
+    }
+  }
+
+  return false;
+}
+
+export function nodeMoves(position: NodePosition, axis: Axis, mm: number) {
+  if (!Number.isFinite(mm)) return null;
+
+  const { a, b, c, d, det, nodes } = position;
+  const moves = new Map<IPathNodePoint, Point>();
+
+  for (const node of nodes) {
+    if (equal(node[axis], mm)) continue;
+
+    // Invert each displacement separately to hold the other canvas coordinate fixed.
+    const delta = ((mm - node[axis]) * constant.dpmm) / det;
+    const x = node.point.x + (axis === 'x' ? d : -c) * delta;
+    const y = node.point.y + (axis === 'x' ? -b : a) * delta;
+
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+
+    moves.set(node.point, { x, y });
+  }
+
+  return nodes.length > 1 && moves.size && conflicts(position, moves, axis) ? null : moves;
+}
+
+export function reposition(path: ISVGPath, previous: NodePosition, axis: Axis, mm: number): null | string {
+  const current = nodePosition(path);
+
+  if (
+    !current ||
+    current.source !== previous.source ||
+    current.nodes.length !== previous.nodes.length ||
+    current.nodes.some(({ point, x, y }, i) => {
+      const start = previous.nodes[i];
+
+      return start.point !== point || start.x !== x || start.y !== y;
+    })
+  ) {
+    return null;
+  }
+
+  const moves = nodeMoves(current, axis, mm);
+
+  if (!moves?.size) return null;
 
   // A closed start node owns both M and the explicit return L.
   return path.segs
-    .map((seg) =>
-      seg.endPoint === point && (seg.type === 2 || seg.type === 4)
-        ? (seg.type === 2 ? 'M' : 'L') + x + ' ' + y
-        : seg.item._asPathString(),
-    )
+    .map((seg) => {
+      const move = seg.endPoint && moves.get(seg.endPoint);
+
+      return move && (seg.type === 2 || seg.type === 4)
+        ? (seg.type === 2 ? 'M' : 'L') + move.x + ' ' + move.y
+        : seg.item._asPathString();
+    })
     .join(' ');
 }

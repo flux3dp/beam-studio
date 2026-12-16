@@ -1721,6 +1721,9 @@ export const booleanOperationByPaperjs = (baseHTML: string, elem2: SVGElement, c
 
 export const simplifyPath = (elem: any | SVGPathElement) => smoothByFitPath(elem);
 
+// A coordinate edit keeps the node indices valid on both sides of the history entry.
+const coordinateSelections = new WeakMap<ICommand, number[]>();
+
 const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
   const EventTypes = history.HistoryEventTypes;
 
@@ -1728,8 +1731,12 @@ const handleHistoryEvent = (eventType: string, cmd: ICommand) => {
     // Only cares for updating nodes in pathedit mode
     if (svgedit.path.path?.elem.isConnected && getMouseMode() === 'pathedit' && cmd.elem === svgedit.path.path.elem) {
       const selectedPath: ISVGPath = svgedit.path.path;
+      const indices = coordinateSelections.get(cmd);
 
       selectedPath.reloadGeometry();
+
+      if (indices) selectedPath.addPtsToSelection(indices);
+
       selectedPath.show(true).update();
       RightPanelController.updatePathEditPanel();
     } else {
@@ -1815,14 +1822,16 @@ const setNodePosition = (start: NodePosition, axis: 'x' | 'y', mm: number): void
 
   const d = reposition(path, start, axis, mm);
 
-  if (d) applyNodeEdit(path, { d });
+  if (d) applyNodeEdit(path, { d }, start.nodes.length > 1);
 };
 
-const applyNodeEdit = (path: Path, changes: Record<string, string>): void => {
+const applyNodeEdit = (path: Path, changes: Record<string, string>, restoreNodes = false): void => {
   const { elem, selected_pts: selection } = path;
   const command = changeAttribute(elem, changes);
 
   if (!command) return;
+
+  if (restoreNodes) coordinateSelections.set(command, [...selection]);
 
   // Changing one curve may shift the bounding box. Undo and redo must keep the rotation pivot.
   const transform = elem.getAttribute('transform');
