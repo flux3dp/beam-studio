@@ -1,8 +1,11 @@
 import { create } from 'zustand';
 
+import { subscribeDocumentSignals } from '@core/helpers/browserCopies/signals';
 import type { ICommand } from '@core/interfaces/IHistory';
 
 import { BaseHistoryCommand } from '../../history/history';
+
+import type { LayerCopy } from './layers/capture';
 
 type State = {
   counter: number;
@@ -10,6 +13,8 @@ type State = {
 };
 
 type Action = {
+  /** Only an explicit, successful Copy can be used by Paste with Layers. */
+  layerCopy?: LayerCopy;
   reset: (initialSignature?: null | string) => void;
   set: <K extends keyof State>(key: K, value: State[K]) => void;
   updateSignature: (newSignature: string) => void;
@@ -21,7 +26,7 @@ type Action = {
 
 export const useClipboardStore = create<Action & State>((set, get) => ({
   counter: 0,
-  reset: (initialSignature = null) => set({ counter: 0, signature: initialSignature }),
+  reset: (initialSignature = null) => set({ counter: 0, layerCopy: undefined, signature: initialSignature }),
   set: (key, value) => set({ [key]: value }),
   signature: null,
   updateSignature: (newSignature) => {
@@ -32,6 +37,10 @@ export const useClipboardStore = create<Action & State>((set, get) => ({
   writeRequest: 0,
   writeVersion: 0,
 }));
+
+subscribeDocumentSignals(({ type }) => {
+  if (type === 'replaced') useClipboardStore.setState({ layerCopy: undefined });
+});
 
 export class updateSignatureClipboardCommand extends BaseHistoryCommand implements ICommand {
   private readonly writeVersion = useClipboardStore.getState().writeVersion;
