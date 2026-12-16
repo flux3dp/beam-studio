@@ -134,6 +134,7 @@ jest.mock('@core/app/svgedit/symbolDef/unlinkSymbol', () => ({
 }));
 
 const decomposePath = jest.fn();
+const simplifyPath = jest.fn();
 const replaceBitmap = jest.fn();
 const pathActions = {
   toEditMode: jest.fn(),
@@ -141,7 +142,7 @@ const pathActions = {
 
 getSVGAsync.mockImplementation((callback: any) => {
   callback({
-    Canvas: { decomposePath, pathActions },
+    Canvas: { decomposePath, pathActions, simplifyPath },
     Editor: { replaceBitmap },
   });
 });
@@ -222,6 +223,18 @@ const mockShowArrayModal = jest.fn();
 
 jest.mock('@core/app/components/dialogs/ArrayModal', () => ({
   showArrayModal: (...args: any[]) => mockShowArrayModal(...args),
+}));
+
+const mockShowTracePreview = jest.fn();
+
+jest.mock('@core/app/components/dialogs/TracePreview', () => ({
+  showTracePreview: (...args: unknown[]) => mockShowTracePreview(...args),
+}));
+
+const mockShowSimplifyPreview = jest.fn();
+
+jest.mock('@core/app/components/dialogs/SimplifyPreview', () => ({
+  showSimplifyPreview: (element: SVGPathElement) => mockShowSimplifyPreview(element),
 }));
 
 const mockShowOffsetModal = jest.fn();
@@ -358,6 +371,7 @@ describe('should render correctly', () => {
       await tick();
     });
     expect(weldButton()).toBeDisabled();
+    expect(weldButton()).not.toHaveAttribute('aria-description');
 
     await act(async () => {
       text.removeAttribute('data-single-line');
@@ -375,6 +389,7 @@ describe('should render correctly', () => {
     );
 
     expect(container.querySelector('#edit_path')).toBeDisabled();
+    expect(container.querySelector('#simplify-preview')).toBeDisabled();
 
     fireEvent.click(getByText(tActionPanel.edit_path));
     expect(pathActions.toEditMode).not.toHaveBeenCalled();
@@ -393,6 +408,11 @@ describe('should render correctly', () => {
 
     expect(container).toMatchSnapshot();
 
+    fireEvent.click(getByText(i18n.lang.simplify_preview.button));
+    expect(mockShowSimplifyPreview).toHaveBeenCalledWith(document.getElementById('svg_1'));
+    expect(simplifyPath).not.toHaveBeenCalled();
+    fireEvent.click(getByText(tActionPanel.simplify));
+    expect(simplifyPath).toHaveBeenCalledTimes(1);
     fireEvent.click(getByText(tActionPanel.edit_path));
     expect(pathActions.toEditMode).toHaveBeenCalledTimes(1);
     fireEvent.click(getByText(tActionPanel.decompose_path));
@@ -412,6 +432,7 @@ describe('should render correctly', () => {
       <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} is3d typeOverride="path" />,
     );
 
+    expect(container.querySelector('button#simplify-preview')).toBeNull();
     expect(container.querySelector('button#edit_path')).toBeDisabled();
     expect(container.querySelector('button#decompose_path')).toBeDisabled();
     expect(container.querySelector('button#offset')).toBeDisabled();
@@ -580,6 +601,26 @@ describe('should render correctly', () => {
       expect(await findByText(tActionPanel.simplify_desc)).toBeInTheDocument();
     });
 
+    test.each([
+      ['one text object', '<text id="svg_1" />'],
+      ['multiple texts', '<svg><g id="svg_1" data-tempgroup="true"><text id="svg_2" /><text id="svg_3" /></g></svg>'],
+    ])('Weld Text explains the loss of editable text for %s', async (_, html) => {
+      document.body.innerHTML = html;
+
+      const { container, findByRole } = render(
+        <ActionsPanel elem={document.getElementById('svg_1') as unknown as SVGElement} />,
+      );
+      const button = container.querySelector('button#weld') as Element;
+
+      expect(button).toHaveAttribute('aria-description', tActionPanel.weld_text_desc);
+      await hover(button);
+
+      const tooltip = await findByRole('tooltip');
+
+      expect(tooltip).toHaveTextContent(tActionPanel.weld_text);
+      expect(tooltip).toHaveTextContent(tActionPanel.weld_text_desc);
+    });
+
     test('Disassemble explains what it does', async () => {
       document.body.innerHTML = '<use id="svg_1" />';
 
@@ -652,6 +693,54 @@ describe('should render correctly', () => {
     });
   });
 
+  test('offers preview for gradient images while keeping one-click Trace disabled', () => {
+    document.body.innerHTML = '<svg><image href="data:image/png;base64,XY" data-shading="true" /></svg>';
+
+    const image = document.querySelector('image')!;
+
+    mockGetSelectedElements.mockReturnValue([image]);
+
+    const { container, getByRole } = render(<ActionsPanel elem={image} />);
+    const preview = getByRole('button', { name: i18n.lang.trace_preview.title });
+
+    expect(container.querySelector('#trace')).toBeDisabled();
+    expect(container.querySelector('#potrace')).toBeEnabled();
+    fireEvent.click(preview);
+    expect(mockShowTracePreview).toHaveBeenCalledWith(image);
+    expect(mockTraceImage).not.toHaveBeenCalled();
+    expect(mockPotrace).not.toHaveBeenCalled();
+  });
+
+  test('secondary bitmap actions follow the processed xlink and never replace the default command', async () => {
+    document.body.innerHTML = '<svg><image id="photo" width="60" height="40" /></svg>';
+
+    const image = document.querySelector('image')!;
+
+    mockGetSelectedElements.mockReturnValue([image]);
+
+    const { container, getByRole } = render(<ActionsPanel elem={image} />);
+    const fit = getByRole('button', { name: tActionPanel.replace_fit });
+    const save = getByRole('button', { name: tActionPanel.save_processed_png });
+
+    expect(fit).toBeDisabled();
+    expect(save).toBeDisabled();
+    await act(async () => {
+      image.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', 'data:image/png;base64,XY');
+    });
+    expect(save).toBeEnabled();
+    expect(fit).toBeEnabled();
+    getFileFromDialog.mockResolvedValueOnce(null);
+    fireEvent.click(fit);
+    await tick();
+    expect(getFileFromDialog).toHaveBeenCalledTimes(1);
+    expect(replaceBitmap).not.toHaveBeenCalled();
+    expect(container.querySelector('#replace_with')).toBeEnabled();
+    await act(async () => {
+      image.setAttribute('data-np', '1');
+    });
+    expect(save).toBeDisabled();
+  });
+
   describe('Use in AI Create', () => {
     test('follows Generative Upscale for a single image and hands the image over', () => {
       document.body.innerHTML = '<image id="svg_1" />';
@@ -698,6 +787,8 @@ describe('should render correctly', () => {
     expect(container.querySelector('button#invert')).toBeEnabled();
     expect(container.querySelector('button#array')).toBeEnabled();
     expect(container.querySelector('button#replace_with')).toBeEnabled();
+    expect(container.querySelector('#replace-to-fit')).toBeNull();
+    expect(container.querySelector('#save-processed-png')).toBeNull();
     expect(container.querySelector('button#crop')).toBeDisabled();
     expect(container.querySelector('button#potrace')).toBeDisabled();
   });

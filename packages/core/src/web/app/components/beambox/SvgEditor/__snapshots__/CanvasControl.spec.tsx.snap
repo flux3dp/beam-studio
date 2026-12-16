@@ -45,6 +45,45 @@ exports[`test CanvasControl preview photo time should render a single time 1`] =
       data-canvas-control-row="true"
     >
       <button
+        aria-keyshortcuts="R"
+        aria-label="Measure"
+        aria-pressed="false"
+        class="toggle"
+        id="canvas-measure"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          fill="none"
+          height="20"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.7"
+          viewBox="0 0 24 24"
+          width="20"
+        >
+          <g
+            transform="rotate(-45 12 12)"
+          >
+            <rect
+              height="9"
+              rx="1.5"
+              width="21"
+              x="1.5"
+              y="7.5"
+            />
+            <path
+              d="M6 8v3m4-3v2m4-2v3m4-3v2"
+            />
+          </g>
+        </svg>
+      </button>
+      <span
+        aria-hidden="true"
+        class="divider"
+      />
+      <button
         aria-expanded="false"
         aria-haspopup="menu"
         aria-label="Choose canvas control, Zoom"
@@ -95,6 +134,45 @@ exports[`test CanvasControl preview photo time should render no caption without 
       class="container"
       data-canvas-control-row="true"
     >
+      <button
+        aria-keyshortcuts="R"
+        aria-label="Measure"
+        aria-pressed="false"
+        class="toggle"
+        id="canvas-measure"
+        type="button"
+      >
+        <svg
+          aria-hidden="true"
+          fill="none"
+          height="20"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.7"
+          viewBox="0 0 24 24"
+          width="20"
+        >
+          <g
+            transform="rotate(-45 12 12)"
+          >
+            <rect
+              height="9"
+              rx="1.5"
+              width="21"
+              x="1.5"
+              y="7.5"
+            />
+            <path
+              d="M6 8v3m4-3v2m4-2v3m4-3v2"
+            />
+          </g>
+        </svg>
+      </button>
+      <span
+        aria-hidden="true"
+        class="divider"
+      />
       <div>
         MockZoomBlock
       </div>

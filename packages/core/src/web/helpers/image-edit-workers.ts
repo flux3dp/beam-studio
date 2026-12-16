@@ -1,11 +1,5 @@
-/**
- * The image-edit workers, kept apart from image-edit.ts: `import.meta.url` cannot be parsed by
- * Jest, so specs of image-edit.ts mock this module instead.
- */
-export const createImageTracerWorker = (): Worker =>
+// Keep Webpack's import.meta.url outside modules that run in Jest.
+export const createOutlineMaskWorker = (): Worker =>
   new Worker(
-    new URL(/* webpackChunkName: "image-tracer.worker" */ './image-tracer/image-tracer.worker.ts', import.meta.url),
+    new URL(/* webpackChunkName: "outline-mask.worker" */ './swiftray-trace/outline-mask.worker.ts', import.meta.url),
   );
-
-export const createPotraceWorker = (): Worker =>
-  new Worker(new URL(/* webpackChunkName: "potrace.worker" */ './potrace/potrace.worker.ts', import.meta.url));

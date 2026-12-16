@@ -34,6 +34,7 @@ import DimensionPanelStl from './DimensionPanel/DimensionPanelStl';
 import DimensionPanelStlMulti from './DimensionPanel/DimensionPanelStlMulti';
 import HintTooltip, { type DockHintGeometry } from './HintTooltip';
 import MobileToolStrip from './MobileToolStrip';
+import MoreArrange from './MoreArrange';
 import ObjectLayerRow from './ObjectLayerRow';
 import ObjectNameRow from './ObjectNameRow';
 import styles from './ObjectPanel.module.scss';
@@ -365,6 +366,9 @@ function ObjectPanel({ dockGeometry, hide }: Props): React.JSX.Element {
             </div>
           </div>
         </ConfigProvider>
+        {buttonAvailability.sameSize && groupAvailability.group && elem && !hide && (
+          <MoreArrange group={elem} key={elem.id} />
+        )}
       </div>
     );
   };

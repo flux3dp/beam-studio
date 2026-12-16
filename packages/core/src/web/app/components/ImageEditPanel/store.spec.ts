@@ -138,7 +138,7 @@ describe('test ImageEditPanelStore', () => {
     });
   });
 
-  test('line start should clear undone history', () => {
+  test('only a committed stroke replaces undone history', () => {
     let state = useImageEditPanelStore.getState();
 
     state.addFilter('f1' as any);
@@ -152,11 +152,28 @@ describe('test ImageEditPanelStore', () => {
       { filter: 'f2', mode: 'magicWand' },
     ]);
 
-    state.lineStart({ points: [1, 0, 1, 0], strokeWidth: 100 });
+    const line = { points: [1, 0, 1, 0], strokeWidth: 100 };
+
+    state.lineStart(line);
+    expect(useImageEditPanelStore.getState().history.operations).toHaveLength(2);
+    state.lineFinish(false);
+    expect(useImageEditPanelStore.getState()).toMatchObject({
+      currentLine: null,
+      history: { index: 1 },
+      lines: [],
+      restoreMiss: false,
+    });
+    state.redo();
+    expect(useImageEditPanelStore.getState().filters).toEqual(['f1', 'f2']);
+    state.undo();
+    state.lineStart(line);
+    state.lineFinish();
     state = useImageEditPanelStore.getState();
-    expect(state.history.index).toBe(1);
-    expect(state.history.operations).toHaveLength(1);
-    expect(state.history.operations).toEqual([{ filter: 'f1', mode: 'magicWand' }]);
+    expect(state.history.index).toBe(2);
+    expect(state.history.operations).toEqual([
+      { filter: 'f1', mode: 'magicWand' },
+      { line, mode: 'eraser' },
+    ]);
   });
 
   test('line undo / redo', () => {
@@ -190,6 +207,51 @@ describe('test ImageEditPanelStore', () => {
     expect(state.currentLine).toBeNull();
     expect(state.history.index).toBe(1);
     expect(state.history.operations).toHaveLength(1);
+  });
+
+  test('undo and redo one repair without changing the erasure, wand or corners', () => {
+    const state = useImageEditPanelStore.getState();
+    const erase = { points: [110, 270, 238, 270], strokeWidth: 76 };
+    const repair = { points: [210, 270, 210, 270], strokeWidth: 36 };
+    const filter = jest.fn();
+
+    state.addFilter(filter);
+    state.setCornerRadius(20);
+    state.addLine(erase);
+    state.setBrushMode('restore');
+    state.lineStart(repair);
+    state.lineMove(220, 270);
+    state.lineMove(225, 270);
+    state.lineFinish();
+    state.lineFinish();
+
+    const restored = { points: [...repair.points, 220, 270, 225, 270], restore: true, strokeWidth: 36 };
+
+    expect(useImageEditPanelStore.getState()).toMatchObject({
+      currentLine: null,
+      history: { index: 4 },
+      lines: [erase, restored],
+    });
+
+    state.undo();
+    expect(useImageEditPanelStore.getState()).toMatchObject({
+      cornerRadius: 20,
+      filters: [filter],
+      history: { index: 3 },
+      lines: [erase],
+    });
+
+    state.lineStart(repair);
+    state.lineFinish(false);
+    expect(useImageEditPanelStore.getState().history.operations).toHaveLength(4);
+    state.redo();
+    expect(useImageEditPanelStore.getState()).toMatchObject({
+      history: { index: 4 },
+      lines: [erase, restored],
+      restoreMiss: false,
+    });
+    state.resetState();
+    expect(useImageEditPanelStore.getState()).toMatchObject({ brushMode: 'erase', lines: [], restoreSize: 36 });
   });
 
   test("can't redo if new operation added", () => {

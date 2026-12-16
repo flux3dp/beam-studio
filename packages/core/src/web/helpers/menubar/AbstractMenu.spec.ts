@@ -4,7 +4,14 @@ jest.mock('@core/implementations/menuEventListenerFactory', () => ({
   createMenuEventListener: () => ({ on: (...args: unknown[]) => mockOn(...args) }),
 }));
 
+const mockDialogOpen = jest.fn((_id: string) => false);
+
+jest.mock('@core/app/actions/dialog-controller', () => ({
+  isIdExist: (id: string) => mockDialogOpen(id),
+}));
+
 const mockDelete = jest.fn();
+const mockUndo = jest.fn();
 const mockKeyboardShortcuts = jest.fn();
 const mockFind = jest.fn();
 
@@ -12,6 +19,7 @@ jest.mock('@core/app/actions/beambox/menuActions', () => ({
   DELETE: () => mockDelete(),
   FIND_IN_BEAM_STUDIO: () => mockFind(),
   KEYBOARD_SHORTCUTS: () => mockKeyboardShortcuts(),
+  UNDO: () => mockUndo(),
 }));
 
 const mockCalibrationProject = jest.fn();
@@ -93,6 +101,22 @@ describe('AbstractMenu menu clicks', () => {
     expect(event).toBe(MenuEvents.MenuClick);
     onMenuClick(null, { id: 'DELETE' });
     expect(mockDelete).toHaveBeenCalledTimes(1);
+  });
+
+  test('native accelerators cannot delete or undo the source image while cropping', () => {
+    mockDialogOpen.mockImplementation((id) => id === 'image-crop');
+    try {
+      onMenuClick(null, { id: 'DELETE' });
+      onMenuClick(null, { id: 'UNDO' });
+      expect(mockDelete).not.toHaveBeenCalled();
+      expect(mockUndo).not.toHaveBeenCalled();
+    } finally {
+      mockDialogOpen.mockReturnValue(false);
+    }
+    onMenuClick(null, { id: 'DELETE' });
+    onMenuClick(null, { id: 'UNDO' });
+    expect(mockDelete).toHaveBeenCalledTimes(1);
+    expect(mockUndo).toHaveBeenCalledTimes(1);
   });
 
   test('native editing commands leave the draft intact and another command cancels it before dispatch', () => {

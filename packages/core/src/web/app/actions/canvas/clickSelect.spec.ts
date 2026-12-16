@@ -41,6 +41,13 @@ describe('clickSelect', () => {
     expect(mockClearPathActions).not.toHaveBeenCalled();
   });
 
+  test('Esc puts away the ruler without changing the selection', () => {
+    mockGetMouseMode.mockReturnValue('measure');
+    clickSelect();
+    expect(mockSetMouseMode).toHaveBeenCalledWith('select');
+    expect(mockClearSelection).not.toHaveBeenCalled();
+  });
+
   test('keeps the selection when asked to', () => {
     clickSelect(false);
 

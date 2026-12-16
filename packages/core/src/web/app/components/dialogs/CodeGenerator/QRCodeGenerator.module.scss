@@ -14,6 +14,17 @@
   }
 }
 
+.module-size {
+  color: var(--bs-text-secondary, variables.$tertiary-gray);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+
+  bdi {
+    white-space: nowrap;
+  }
+}
+
 .input {
   @include mixins.input;
 }

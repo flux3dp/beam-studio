@@ -1,4 +1,5 @@
 @use '@core/styles/mixins' as core;
+@use '@core/styles/tokens';
 @use '@core/styles/variables' as variables;
 
 .canvas {
@@ -45,13 +46,17 @@
   width: 100%;
   height: 100%;
   padding: 20px 20px;
-  background-color: #f7f7f7;
+  background-color: var(--bs-surface-app, #f7f7f7);
 }
 
 .container {
   position: relative;
   width: 100%;
   height: 100%;
+  :global(html:not([data-appearance])) & {
+    @include tokens.light-role-defaults(transparency-dark, transparency-light);
+  }
+
   @include core.transparency-checkerboard;
   overflow: hidden;
 }

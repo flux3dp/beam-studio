@@ -10,6 +10,7 @@ export type CanvasMouseOperationMode =
   | 'ellipse'
   | 'fit-text'
   | 'line'
+  | 'measure'
   | 'path'
   | 'pathedit' // intermediate ?
   | 'polygon'

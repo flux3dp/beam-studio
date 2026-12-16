@@ -3,6 +3,13 @@ import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react';
 
 const mockPopUp = jest.fn();
+const mockOpenMessage = jest.fn();
+
+jest.mock('@core/app/actions/message-caller', () => ({
+  __esModule: true,
+  default: { openMessage: (...args: unknown[]) => mockOpenMessage(...args) },
+  MessageLevel: { WARNING: 'warning' },
+}));
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockPopUp(...args) }));
 jest.mock('@core/app/actions/progress-caller', () => ({ openNonstopProgress: jest.fn(), popById: jest.fn() }));
@@ -29,13 +36,24 @@ jest.mock('@core/helpers/image-edit-panel/calculate-base64', () => jest.fn());
 jest.mock('@core/helpers/image-edit-panel/handle-finish', () => jest.fn());
 jest.mock('@core/helpers/image-edit-panel/preprocess', () => ({ preprocessByUrl: jest.fn() }));
 jest.mock('react-konva', () => ({
+  Circle: () => null,
+  Group: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   Layer: ({ children }: any) => <div>{children}</div>,
   Line: () => null,
   Stage: ({ children }: any) => <div>{children}</div>,
 }));
 jest.mock('./components/KonvaImage', () => () => null);
 jest.mock('./components/TopBar', () => () => null);
-jest.mock('./components/Sider', () => ({ onClose }: any) => <button onClick={onClose}>back</button>);
+jest.mock(
+  './components/Sider',
+  () =>
+    ({ handleComplete, onClose }: { handleComplete: () => void; onClose: () => void }) => (
+      <>
+        <button onClick={onClose}>back</button>
+        <button onClick={handleComplete}>OK</button>
+      </>
+    ),
+);
 jest.mock('@core/app/widgets/FullWindowPanel/FullWindowPanel', () => ({ onClose, renderContents }: any) => (
   <div>
     <button onClick={onClose}>mobile-back</button>
@@ -65,6 +83,22 @@ describe('ImageEditPanel close guard', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('rejects a locked layer before trying to capture the view and keeps edits intact', () => {
+    const layer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const target = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+
+    layer.append(target);
+    layer.setAttribute('data-lock', 'true');
+
+    const { getByText } = render(<ImageEditPanel image={target} onClose={onClose} src="blob:image" />);
+
+    act(() => useImageEditPanelStore.getState().addLine({ points: [0, 0, 1, 1], strokeWidth: 1 }));
+    fireEvent.click(getByText('OK'));
+    expect(mockOpenMessage).toHaveBeenCalledWith({ content: 'Layer locked', level: 'warning' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(useImageEditPanelStore.getState().history.index).toBe(1);
   });
 
   it('closes right away when nothing was edited', () => {

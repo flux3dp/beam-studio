@@ -8,29 +8,18 @@ import Alert from '@core/app/actions/alert-caller';
 import constant from '@core/app/actions/beambox/constant';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
-import { GROUP_ANGLES_ATTR, GROUP_IDS_ATTR } from '@core/app/svgedit/group/crossLayerGroup';
-import { wrapGroupsAsUnits } from '@core/app/svgedit/group/groupUnits';
-import history from '@core/app/svgedit/history/history';
-import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
-import { getBBox } from '@core/app/svgedit/utils/getBBox';
-import workareaManager from '@core/app/svgedit/workarea';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
-import getClipperLib from '@core/helpers/clipper/getClipperLib';
 import isWeb from '@core/helpers/is-web';
 import requirejsHelper from '@core/helpers/requirejs-helper';
-import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import getNestElements from './getNestElements';
+import type { NestReport } from './smartNest/placement';
+import type { NestEngine } from './smartNest/session';
+import { startNest } from './smartNest/session';
 import styles from './SvgNestButtons.module.scss';
-
-let svgedit: any;
-
-getSVGAsync((globalSVG) => {
-  svgedit = globalSVG.Edit;
-});
 
 async function setUpSvgNest() {
   if (isWeb()) {
@@ -40,7 +29,7 @@ async function setUpSvgNest() {
   }
 }
 
-const getSvgNest = (): any => window['SvgNest' as any];
+const getSvgNest = (): NestEngine | undefined => (window as Window & { SvgNest?: NestEngine }).SvgNest;
 
 /** Loads the nesting library if needed; resolves whether it is available */
 const ensureSvgNest = async (): Promise<boolean> => {
@@ -76,9 +65,16 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
   const isMobile = useIsMobile();
   const isInch = useStorageStore((state) => state.isInch);
 
-  const undoNestChangesRef = useRef<any[]>([]);
-  const nestedElementsRef = useRef<any[]>([]);
-  const unwrapGroupsRef = useRef<() => void>(() => {});
+  const [report, setReport] = useState<NestReport | null>(null);
+  const finishRef = useRef<((commit: boolean) => boolean) | null>(null);
+
+  useEffect(
+    () => () => {
+      finishRef.current?.(false);
+      finishRef.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     if (getSvgNest()) return;
@@ -99,195 +95,24 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
 
   const isSpacingValid = typeof spacing === 'number' && Number.isFinite(spacing) && spacing >= 0;
 
-  const nestElements = useCallback((elements: Element[], containerElem?: HTMLElement, config?: any) => {
-    let containerPoints;
-    const ClipperLib = getClipperLib();
+  const stop = useCallback((): boolean => {
+    const finish = finishRef.current;
 
-    if (containerElem) {
-      const containerDPath = svgedit.utilities.getPathDFromElement(containerElem);
-      const bbox = getBBox(containerElem as SVGGraphicsElement, { ignoreTransform: true });
-      const rotation = {
-        angle: svgedit.utilities.getRotationAngle(containerElem),
-        cx: bbox.x + bbox.width / 2,
-        cy: bbox.y + bbox.height / 2,
-      };
-
-      containerPoints = ClipperLib.dPathToPointPathsAndScale(containerDPath, rotation, 1);
-    } else {
-      const {
-        boundary: { maxX, maxY, minX, minY },
-      } = workareaManager;
-
-      containerPoints = [
-        { x: minX, y: minY },
-        { x: maxX, y: minY },
-        { x: maxX, y: maxY },
-        { x: minX, y: maxY },
-      ];
-    }
-
-    const elemPoints = [];
-
-    undoNestChangesRef.current = [];
-    nestedElementsRef.current = [...elements];
-
-    // a cross-layer group is nested as one object, like a <g> group
-    const { elems: units, unwrap } = wrapGroupsAsUnits(elements);
-
-    elements = units;
-    unwrapGroupsRef.current = unwrap;
-    for (let i = 0; i < elements.length; i++) {
-      let elem = elements[i];
-
-      if (!elem || elem.tagName === 'filter') {
-        continue;
-      }
-
-      const bbox = getBBox(elem);
-      const id = elem.getAttribute('id');
-      const rotation = {
-        angle: svgedit.utilities.getRotationAngle(elem),
-        cx: bbox.x + bbox.width / 2,
-        cy: bbox.y + bbox.height / 2,
-      };
-
-      let points;
-      const d = svgedit.utilities.getPathDFromElement(elem);
-
-      if (d) {
-        const pointPaths = ClipperLib.dPathToPointPathsAndScale(d, rotation, 1);
-
-        if (pointPaths.length === 1) {
-          [points] = pointPaths;
-        }
-      }
-
-      if (!points) {
-        points = [
-          { x: bbox.x, y: bbox.y },
-          { x: bbox.x + bbox.width, y: bbox.y },
-          { x: bbox.x + bbox.width, y: bbox.y + bbox.height },
-          { x: bbox.x, y: bbox.y + bbox.height },
-        ];
-
-        if (rotation.angle) {
-          const rad = rotation.angle * (Math.PI / 180);
-
-          points = points.map((p) => {
-            const x = p.x - rotation.cx;
-            const y = p.y - rotation.cy;
-            const newX = x * Math.cos(rad) - y * Math.sin(rad) + rotation.cx;
-            const newY = y * Math.cos(rad) + x * Math.sin(rad) + rotation.cy;
-
-            return { x: newX, y: newY };
-          });
-        }
-      }
-
-      points.source = id;
-      points.id = elemPoints.length;
-
-      // SvgNest does not support 2 points line segment, here is a hacking to allow the arrangement
-      if (points.length === 2) {
-        points.push(points[1]);
-      }
-
-      elemPoints.push(points);
-
-      const elementsToUndo: any[] = [elem];
-
-      while (elementsToUndo.length > 0) {
-        elem = elementsToUndo.pop();
-
-        if (elem.nodeType !== 1) {
-          continue;
-        }
-
-        const undoRecord = {
-          // the angles: a group that the nesting turned remembers it (see wrapGroupsAsUnits)
-          attrs: {
-            [GROUP_ANGLES_ATTR]: elem.getAttribute(GROUP_ANGLES_ATTR),
-            [GROUP_IDS_ATTR]: elem.getAttribute(GROUP_IDS_ATTR),
-            transform: elem.getAttribute('transform'),
-          } as { [key: string]: null | string },
-          element: elem,
-        };
-
-        switch (elem.tagName) {
-          case 'path':
-            undoRecord.attrs.d = elem.getAttribute('d');
-            break;
-          case 'polygon':
-            undoRecord.attrs.points = elem.getAttribute('points');
-            break;
-          case 'ellipse':
-            undoRecord.attrs.cx = elem.getAttribute('cx');
-            undoRecord.attrs.cy = elem.getAttribute('cy');
-            break;
-          default:
-            undoRecord.attrs.x = elem.getAttribute('x');
-            undoRecord.attrs.y = elem.getAttribute('y');
-            break;
-        }
-
-        elementsToUndo.push(...elem.childNodes);
-        undoNestChangesRef.current.push(undoRecord);
-      }
-    }
-
-    const SvgNest = getSvgNest();
-
-    if (config) {
-      SvgNest.config(config);
-    }
-
-    SvgNest.nestElements(containerPoints, elemPoints);
-  }, []);
-
-  const stopNestElement = useCallback((): void => {
-    const SvgNest = getSvgNest();
-
-    SvgNest.stop();
-    // before the commands are built: they read the members' final attributes
-    unwrapGroupsRef.current();
-    unwrapGroupsRef.current = () => {};
-
-    const batchCmd = new history.BatchCommand('Svg Nest');
-
-    for (const change of undoNestChangesRef.current) {
-      const elem = change.element;
-
-      // the wrapper of a cross-layer group is gone by now
-      if (!elem.isConnected) continue;
-
-      const subCmd = new history.ChangeElementCommand(elem, change.attrs);
-
-      batchCmd.addSubCommand(subCmd);
-    }
-
-    if (!batchCmd.isEmpty()) {
-      undoManager.addCommandToHistory(batchCmd);
-    }
-
-    selectionManager.multiSelect(nestedElementsRef.current);
-    nestedElementsRef.current = [];
-  }, []);
-
-  const stop = useCallback((): void => {
-    stopNestElement();
+    finishRef.current = null;
     setIsWorking(false);
-  }, [stopNestElement]);
+
+    return finish?.(true) ?? false;
+  }, []);
 
   const close = useCallback((): void => {
-    if (isWorking) {
-      stopNestElement();
-    }
-
-    onClose();
-  }, [isWorking, onClose, stopNestElement]);
+    // Keep a failed run's explanation visible. Done while idle still dismisses the panel.
+    if (!isWorking || stop()) onClose();
+  }, [isWorking, onClose, stop]);
 
   const start = useCallback(async (): Promise<void> => {
-    if (!isSpacingValid) return;
+    if (!isSpacingValid || finishRef.current) return;
+
+    setReport(null);
 
     if (!getSvgNest()) {
       setIsLoading(true);
@@ -303,12 +128,10 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
       }
     }
 
-    const elems = selectionManager.getSelectedElements(true);
+    const selected = [...selectionManager.getSelectedElements(true)];
+    const elems = selected.length ? selected : getNestElements();
 
     selectionManager.clearSelection();
-
-    // nothing selected: everything on the shown, unlocked layers of the canvas being edited
-    if (elems.length === 0) elems.push(...getNestElements());
 
     if (elems.length === 0) {
       Alert.popUp({ caption: lang.nest, message: lang._nest.no_element });
@@ -318,22 +141,37 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
 
     try {
       // the polygons handed to SvgNest are in canvas units, so convert the physical spacing exactly once
-      nestElements(elems, undefined, {
-        // svgnest ignores a rotation count of 0, so a single orientation means no rotation
-        rotations: allowRotation ? 4 : 1,
-        spacing: spacing! * constant.dpmm,
-      });
+      const finish = startNest(
+        getSvgNest()!,
+        elems,
+        {
+          rotations: allowRotation ? 4 : 1,
+          spacing: spacing! * constant.dpmm,
+        },
+        setReport,
+      );
+
+      finishRef.current = (commit) => {
+        const { applied, restoreSelection } = finish(commit);
+
+        if (restoreSelection && (applied || selected.length)) selectionManager.multiSelect(elems);
+
+        if (applied) setReport(null);
+
+        return applied;
+      };
     } catch (error) {
       console.error('Failed to start Smart Nest', error);
       setHasFailed(true);
-      selectionManager.multiSelect(elems);
+
+      if (selected.length) selectionManager.multiSelect(selected);
 
       return;
     }
 
     setHasFailed(false);
     setIsWorking(true);
-  }, [allowRotation, isSpacingValid, lang, nestElements, spacing]);
+  }, [allowRotation, isSpacingValid, lang, spacing]);
 
   // Escape stops a run and leaves the result on the canvas; when idle it closes the panel
   const onEscape = useCallback((): void => {
@@ -341,6 +179,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
     else close();
   }, [close, isWorking, stop]);
 
+  const messages = lang._nest;
   const spacingErrorId = 'svg-nest-spacing-error';
 
   return (
@@ -390,7 +229,10 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
           id="svg-nest-spacing"
           isInch={isInch}
           min={0}
-          onChange={setSpacing}
+          onChange={(value) => {
+            setReport(null);
+            setSpacing(value);
+          }}
           precision={isInch ? 3 : 2}
           status={isSpacingValid ? undefined : 'error'}
           step={isInch ? 2.54 : 1}
@@ -408,12 +250,73 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
           checked={allowRotation}
           data-testid="allow-rotation"
           disabled={isWorking}
-          onChange={(e) => setAllowRotation(e.target.checked)}
+          onChange={(e) => {
+            setReport(null);
+            setAllowRotation(e.target.checked);
+          }}
         >
           {lang._nest.allow_rotation}
         </Checkbox>
       </div>
-      <div aria-live="polite">{hasFailed && <div className={styles.error}>{lang._nest.start_failed}</div>}</div>
+      <div aria-live="polite">
+        {hasFailed && <div className={styles.error}>{messages.start_failed}</div>}
+        {report?.type === 'empty' && <div>{messages.no_result}</div>}
+        {report?.type === 'invalid' && <div className={styles.error}>{messages.invalid_result}</div>}
+        {report?.type === 'partial' && (
+          <div className={styles.summary}>
+            <strong>
+              {messages.this_sheet} {report.count} / {report.total}
+            </strong>
+            {(['other', 'oversized', 'unplaced'] as const).map(
+              (key) =>
+                (report[key].length > 0 || key === 'oversized') && (
+                  <div key={key}>
+                    {messages[key]} {report[key].length}
+                    {report[key].map(({ label, locate }, index) => (
+                      <Button
+                        aria-label={messages.locate + ' ' + label}
+                        className={styles.part}
+                        key={index}
+                        onClick={locate}
+                        size="small"
+                        title={messages.locate}
+                        type="link"
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                ),
+            )}
+            <div>{messages.unchanged}</div>
+          </div>
+        )}
+        {report?.type === 'ready' && (
+          <>
+            <strong>
+              {messages.this_sheet} {report.outlines.length} / {report.outlines.length}
+            </strong>
+            <svg
+              aria-hidden
+              className={styles.preview}
+              viewBox={[
+                report.boundary.minX,
+                report.boundary.minY,
+                report.boundary.maxX - report.boundary.minX,
+                report.boundary.maxY - report.boundary.minY,
+              ].join(' ')}
+            >
+              {report.outlines.map((points, index) => (
+                <polygon
+                  key={report.placements[index].id}
+                  points={points.map(({ x, y }) => [x, y].join(',')).join(' ')}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ))}
+            </svg>
+          </>
+        )}
+      </div>
     </DraggableModal>
   );
 };

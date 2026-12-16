@@ -15,7 +15,18 @@
   gap: 8px;
 }
 
+.hint {
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 @include core.is-mobile {
+  .hint {
+    max-width: 144px;
+  }
+
   .block {
     display: flex;
     align-items: center;

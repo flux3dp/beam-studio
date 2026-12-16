@@ -1,4 +1,4 @@
-import { assertImageHash, cropFromBottom, openFullResolutionEditor } from '../../support/image';
+import { assertExteriorContours, assertImageHash, cropFromBottom, openFullResolutionEditor } from '../../support/image';
 
 // Helper functions for common operations
 const helpers = {
@@ -39,10 +39,17 @@ describe('Mobile Image Tools', () => {
 
       // Trace the image
       cy.get('#trace').should('exist').click({ force: true });
-      cy.get('#svg_3', { timeout: 60000 }).click({ force: true });
+      const traced = '#svgcontent g.layer > path';
+
+      cy.get(traced, { timeout: 60000 }).should('have.length', 1).click({ force: true });
+      cy.get('#svgcontent g.layer > image').should('not.exist');
       cy.getElementTitle().contains('Layer 1 > Path');
 
-      assertImageHash('#svg_3', 'tracePath');
+      assertImageHash(traced, 'tracePath');
+    });
+
+    it('leaves the bitmap below two solid exterior contours with no internal cut lines', () => {
+      assertExteriorContours(true);
     });
 
     it('should toggle gradient settings on image', () => {

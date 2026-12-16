@@ -4,7 +4,10 @@ import { fireEvent, render, waitFor, within } from '@testing-library/react';
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
+import { useStorageStore } from '@core/app/stores/storageStore';
+import * as curveModel from '@core/app/svgedit/text/curve/model';
 
+const mockStraighten = jest.fn();
 const setSelectedNodeType = jest.fn();
 const deleteSelected = jest.fn();
 const mockSetSharp = jest.fn();
@@ -61,6 +64,7 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
           extendPath: () => mockExtendPath(),
           setRound: (...args) => mockSetRound(...args),
           setSharp: (...args) => mockSetSharp(...args),
+          straightenSegment: (...args) => mockStraighten(...args),
           toSelectMode: (...args) => toSelectMode(...args),
         },
       },
@@ -88,6 +92,53 @@ describe('test PathEditPanel', () => {
     mockPath.nodePoints[1].linkType = 0;
     useCanvasStore.setState({ mouseMode: 'select' });
     useScreenStore.setState({ isMobile: false });
+  });
+
+  test.each([false, true])('mobile=%s measures the chord of exactly two nodes in document units', (isMobile) => {
+    useScreenStore.setState({ isMobile });
+    useStorageStore.getState().set('default-units', 'mm');
+    useCanvasStore.setState({ mouseMode: 'pathedit' });
+
+    const original = mockPath.nodePoints;
+    const matrix = jest.spyOn(curveModel, 'matrixToCanvas');
+
+    document.body.appendChild(mockPath.elem);
+
+    const start = { ...original[0], x: 50, y: 50 };
+    const end = { ...original[2], x: 450, y: 350 };
+
+    mockPath.nodePoints = [start, original[1], end];
+    mockPath.selected_pts = [0, 2];
+    try {
+      const { getByRole, getByText, queryByRole, queryByText, rerender } = render(<PathEditPanel />);
+
+      expect(getByText('50.00 mm')).toBeInTheDocument();
+      expect(queryByRole('button', { name: 'Straighten segment' })).not.toBeInTheDocument();
+      matrix.mockReturnValue(new DOMMatrix([0, 1, -1, 0, 800, 600]));
+      useStorageStore.getState().set('default-units', 'inches');
+      rerender(<PathEditPanel />);
+      expect(getByText('1.9685 in')).toBeInTheDocument();
+      matrix.mockReturnValue(new DOMMatrix([0, 2, -1, 0, 800, 600]));
+      useStorageStore.getState().set('default-units', 'mm');
+      rerender(<PathEditPanel />);
+      expect(getByText('85.44 mm')).toBeInTheDocument();
+      expect(matrix).toHaveBeenCalledWith(mockPath.elem);
+
+      const cubic = { endPoint: end, type: 6 };
+
+      Object.assign(start, { nextSeg: cubic });
+      rerender(<PathEditPanel />);
+      fireEvent.click(getByRole('button', { name: 'Straighten segment' }));
+      expect(mockStraighten).toHaveBeenCalledWith(cubic);
+      mockPath.selected_pts = [0];
+      rerender(<PathEditPanel />);
+      expect(queryByText('Straight-line distance')).not.toBeInTheDocument();
+      expect(queryByRole('button', { name: 'Straighten segment' })).not.toBeInTheDocument();
+    } finally {
+      matrix.mockRestore();
+      mockPath.elem.remove();
+      mockPath.nodePoints = original;
+    }
   });
 
   test.each([false, true])('mobile=%s shows corner controls for a selected eligible node', (isMobile) => {

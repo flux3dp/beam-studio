@@ -9,6 +9,7 @@ import constant from '@core/app/actions/beambox/constant';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
 import progressCaller from '@core/app/actions/progress-caller';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import currentFileManager from '@core/app/svgedit/currentFileManager';
@@ -37,6 +38,7 @@ import units from '@core/helpers/units';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './ArrayModal.module.scss';
+import { calculateSheetFit, type SheetDimensions } from './arraySheetFit';
 
 interface ArrayData {
   /** null while the field holds no number */
@@ -61,6 +63,7 @@ interface CircularData {
 }
 
 interface SelectionInfo {
+  canFit?: boolean;
   /** Number of selected top-level objects (a multi-selection counts each object, a group once) */
   count: number;
   height: number;
@@ -134,7 +137,20 @@ const measureSelection = (): SelectionInfo => {
       shapes = [getRectCorners(bbox)];
     }
 
-    return { count: elems.length, shapes, ...bbox };
+    const state = useDocumentStore.getState();
+    const canFit =
+      elems.length === 1 &&
+      ['circle', 'ellipse', 'path', 'polygon', 'polyline', 'rect'].includes(elems[0].tagName) &&
+      bbox.width > 0 &&
+      bbox.height > 0 &&
+      !state.rotary_mode &&
+      !state['auto-feeder'] &&
+      !state['pass-through'] &&
+      !elems[0].matches(
+        '[data-lock="true"],.lock,[data-group-ids],[data-text-guide],[data-stl],[data-bitmap-instance]',
+      );
+
+    return { canFit, count: elems.length, shapes, ...bbox };
   } catch (error) {
     console.error('Failed to measure the selection for the array', error);
 
@@ -200,6 +216,21 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       startAngle: 0,
     };
   });
+  const [fitting, setFitting] = useState(false);
+  const [sheet, setSheet] = useState<SheetDimensions>({
+    gap: units.convertUnit(DEFAULT_GAP_MM, unit, 'mm', config.precision),
+    height: null,
+    margin: 0,
+    width: null,
+  });
+  const fit = fitting
+    ? calculateSheetFit(
+        sheet,
+        units.convertUnit(selection.width / constant.dpmm, unit, 'mm'),
+        units.convertUnit(selection.height / constant.dpmm, unit, 'mm'),
+        config.precision,
+      )
+    : null;
   const [isCreating, setIsCreating] = useState(false);
   const creatingRef = useRef(false);
   /** True while Confirm generates the result, so a paused preview does not stop it */
@@ -226,7 +257,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     ? 0
     : selection.count * (isCircular ? circular.count! - 1 : data.column! * data.row! - 1);
   const volume = newObjects > COPY_LIMIT ? 'blocked' : newObjects > PREVIEW_LIMIT ? 'confirm' : 'normal';
-  const isPreviewPaused = !areCountsValid || volume !== 'normal';
+  const isPreviewPaused = fitting || !areCountsValid || volume !== 'normal';
   const canConfirm = areCountsValid && volume !== 'blocked' && !isCreating;
 
   const circularParams = useMemo(
@@ -300,7 +331,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   useEffect(() => {
     handlePreview();
     // eslint-disable-next-line hooks/exhaustive-deps
-  }, [data, unit, previewEnabled, mode, circular]);
+  }, [data, unit, previewEnabled, mode, circular, fitting]);
 
   const totalSize = useMemo(() => {
     if (!areCountsValid || !isSelectionMeasured) return null;
@@ -478,149 +509,269 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     );
   };
 
+  const sheetField = (label: string, key: keyof SheetDimensions) =>
+    renderField(
+      label,
+      `sheet-${key}`,
+      sheet[key],
+      (val) => setSheet((prev) => ({ ...prev, [key]: val })),
+      0,
+      config.precision,
+      { addon: unit, autoFocus: key === 'width', step: config.step },
+    );
+
+  // Session spacing can be smaller than a newly selected part. A box overlap is
+  // advisory only, since the art may interlock or intentionally share an area.
+  const overlap = (axis: string, count: null | number, size: number, pitch: number) => {
+    if (!count || count < 2) return '';
+
+    const amount = units.convertUnit((size - toPixel(pitch)) / constant.dpmm, unit, 'mm');
+
+    if (!Number.isFinite(amount) || amount <= 1e-8) return '';
+
+    const shown = Number(amount.toFixed(config.precision)) || `< ${10 ** -config.precision}`;
+
+    return `${axis} ${shown} ${unit === 'inch' ? 'in' : 'mm'}`;
+  };
+  const overlapText =
+    !isCircular && areCountsValid && isSelectionMeasured
+      ? [overlap('X', data.column, selection.width, data.dx), overlap('Y', data.row, selection.height, data.dy)]
+          .filter(Boolean)
+          .join(' · ')
+      : '';
+
+  const angles = circularParams.angles;
+  const displayAngle = (angle: number) => String(Number(angle.toFixed(4)));
+
   return (
     <DraggableModal
       className={styles.modal}
       defaultPosition={isMobile ? undefined : { x: 60, y: -60 }}
       footer={
-        <div className={styles.footer}>
-          <Checkbox
-            checked={previewEnabled}
-            className={styles.checkbox}
-            onChange={(e) => setPreviewEnabled(e.target.checked)}
-          >
-            {tGlobal.preview}
-          </Checkbox>
-          <div className={styles.buttons}>
-            <Button onClick={onCancel}>{t.cancel}</Button>
-            <Button aria-describedby="array-status" disabled={!canConfirm} onClick={onConfirm} type="primary">
-              {t.create}
+        fitting ? (
+          <div className={styles.footer}>
+            <Button onClick={() => setFitting(false)}>{tGlobal.back}</Button>
+            <Button
+              disabled={!fit || fit.total < 2 || fit.total - 1 > COPY_LIMIT}
+              onClick={() => {
+                if (fit) {
+                  setData(fit.data);
+                  setFitting(false);
+                }
+              }}
+              type="primary"
+            >
+              {tGlobal.apply}
             </Button>
           </div>
-        </div>
+        ) : (
+          <div className={styles.footer}>
+            <Checkbox
+              checked={previewEnabled}
+              className={styles.checkbox}
+              onChange={(e) => setPreviewEnabled(e.target.checked)}
+            >
+              {tGlobal.preview}
+            </Checkbox>
+            <div className={styles.buttons}>
+              <Button onClick={onCancel}>{t.cancel}</Button>
+              <Button aria-describedby="array-status" disabled={!canConfirm} onClick={onConfirm} type="primary">
+                {t.create}
+              </Button>
+            </div>
+          </div>
+        )
       }
       mask
       maskClosable={false}
       onCancel={onCancel}
       open
       styles={{ mask: { background: 'transparent' } }}
-      title={t.grid_array}
+      title={fitting ? t.array_fit : t.grid_array}
       width={280}
       wrapClassName={isPicking ? styles.picking : undefined}
       xRef={isMobile ? 'center' : 'left'}
       yRef={isMobile ? 'center' : 'bottom'}
     >
-      <Segmented<ArrayMode>
-        aria-label={t.grid_array}
-        block
-        className={styles.mode}
-        data-testid="array-mode"
-        onChange={(value) => {
-          stopPickingCenter();
-          setHasSwitchedMode(true);
-          setMode(value);
-        }}
-        options={[
-          { label: t.array_rectangular, value: 'rectangular' },
-          { label: t.array_circular, value: 'circular' },
-        ]}
-        value={mode}
-      />
-      {isCircular ? (
+      {fitting ? (
         <>
-          {renderField(t.array_count, 'count', circular.count, updateCircular('count'), CIRCULAR_ARRAY_MIN_COUNT, 0, {
-            error: isCircularCountValid ? undefined : t.array_circular_count_invalid,
-            max: CIRCULAR_ARRAY_MAX_COUNT,
-          })}
-          {renderField(
-            t.array_center_x,
-            'center-x',
-            circular.centerX,
-            updateCircular('centerX'),
-            Number.MIN_SAFE_INTEGER,
-            config.precision,
-            { addon: unit, step: config.step },
-          )}
-          {renderField(
-            t.array_center_y,
-            'center-y',
-            circular.centerY,
-            updateCircular('centerY'),
-            Number.MIN_SAFE_INTEGER,
-            config.precision,
-            { addon: unit, step: config.step },
-          )}
-          <div className={styles.pick}>
-            <Button
-              aria-pressed={isPicking}
-              className={classNames(styles['pick-button'], { [styles.active]: isPicking })}
-              data-testid="array-pick-center"
-              onClick={isPicking ? stopPickingCenter : startPicking}
-              size="small"
-              type="link"
-            >
-              {t.array_pick_center}
-            </Button>
+          {sheetField(tGlobal.width, 'width')}
+          {sheetField(tGlobal.height, 'height')}
+          {sheetField(t.array_fit_margin, 'margin')}
+          {sheetField(t.array_fit_gap, 'gap')}
+          <div aria-live="polite" className={styles.status} id="array-status">
+            {fit && (
+              <>
+                <div className={styles['total-size']}>
+                  {fit.data.column} × {fit.data.row} ·{' '}
+                  {fit.total ? sprintf(t.array_fit_total, fit.total, fit.total - 1) : '0'}
+                </div>
+                <div>
+                  {t.array_fit_remaining} {fit.remainingX} × {fit.remainingY} {unit}
+                </div>
+                {fit.total - 1 > COPY_LIMIT && <div className={styles.error}>{t.array_copy_limit}</div>}
+              </>
+            )}
           </div>
-          {isPicking && (
-            <div aria-live="polite" className={styles['pick-hint']} data-testid="array-picking-hint">
-              {t.array_picking_hint}
-            </div>
-          )}
-          {renderField(
-            t.array_start_angle,
-            'start-angle',
-            circular.startAngle,
-            updateCircular('startAngle'),
-            Number.MIN_SAFE_INTEGER,
-            2,
-            { addon: '°' },
-          )}
-          {renderField(
-            t.array_end_angle,
-            'end-angle',
-            circular.endAngle,
-            updateCircular('endAngle'),
-            Number.MIN_SAFE_INTEGER,
-            2,
-            { addon: '°', error: isAngleRangeValid ? undefined : t.array_angle_range_invalid },
-          )}
-          <Checkbox
-            checked={circular.rotateCopies}
-            data-testid="array-rotate-copies"
-            onChange={(e) => setCircular((prev) => ({ ...prev, rotateCopies: e.target.checked }))}
-          >
-            {t.array_rotate_copies}
-          </Checkbox>
         </>
       ) : (
         <>
-          <div className={styles['section-header']}>
-            <span className={styles['section-title']}>{t.array_dimension}</span>
-            <div className={styles.line} />
-          </div>
-          {renderField(t.columns, 'column', data.column, updateValue('column'), 1, 0, {
-            autoFocus: !hasSwitchedMode,
-            error: isColumnValid ? undefined : t.array_count_invalid,
-          })}
-          {renderField(t.rows, 'row', data.row, updateValue('row'), 1, 0, {
-            error: isRowValid ? undefined : t.array_count_invalid,
-          })}
+          <Segmented<ArrayMode>
+            aria-label={t.grid_array}
+            block
+            className={styles.mode}
+            data-testid="array-mode"
+            onChange={(value) => {
+              stopPickingCenter();
+              setHasSwitchedMode(true);
+              setMode(value);
+            }}
+            options={[
+              { label: t.array_rectangular, value: 'rectangular' },
+              { label: t.array_circular, value: 'circular' },
+            ]}
+            value={mode}
+          />
+          {isCircular ? (
+            <>
+              {renderField(
+                t.array_count,
+                'count',
+                circular.count,
+                updateCircular('count'),
+                CIRCULAR_ARRAY_MIN_COUNT,
+                0,
+                {
+                  error: isCircularCountValid ? undefined : t.array_circular_count_invalid,
+                  max: CIRCULAR_ARRAY_MAX_COUNT,
+                },
+              )}
+              {renderField(
+                t.array_center_x,
+                'center-x',
+                circular.centerX,
+                updateCircular('centerX'),
+                Number.MIN_SAFE_INTEGER,
+                config.precision,
+                { addon: unit, step: config.step },
+              )}
+              {renderField(
+                t.array_center_y,
+                'center-y',
+                circular.centerY,
+                updateCircular('centerY'),
+                Number.MIN_SAFE_INTEGER,
+                config.precision,
+                { addon: unit, step: config.step },
+              )}
+              <div className={styles.pick}>
+                <Button
+                  aria-pressed={isPicking}
+                  className={classNames(styles['pick-button'], { [styles.active]: isPicking })}
+                  data-testid="array-pick-center"
+                  onClick={isPicking ? stopPickingCenter : startPicking}
+                  size="small"
+                  type="link"
+                >
+                  {t.array_pick_center}
+                </Button>
+              </div>
+              {isPicking && (
+                <div aria-live="polite" className={styles['pick-hint']} data-testid="array-picking-hint">
+                  {t.array_picking_hint}
+                </div>
+              )}
+              {renderField(
+                t.array_start_angle,
+                'start-angle',
+                circular.startAngle,
+                updateCircular('startAngle'),
+                Number.MIN_SAFE_INTEGER,
+                2,
+                { addon: '°' },
+              )}
+              {renderField(
+                t.array_end_angle,
+                'end-angle',
+                circular.endAngle,
+                updateCircular('endAngle'),
+                Number.MIN_SAFE_INTEGER,
+                2,
+                { addon: '°', error: isAngleRangeValid ? undefined : t.array_angle_range_invalid },
+              )}
+              {areCountsValid && angles.length > 0 && (
+                <div className={styles['pick-hint']} data-testid="array-step">
+                  {sprintf(
+                    t.array_step_summary,
+                    displayAngle(angles[0]),
+                    displayAngle(circular.startAngle + angles[angles.length - 1]),
+                  )}
+                </div>
+              )}
+              <Checkbox
+                checked={circular.rotateCopies}
+                data-testid="array-rotate-copies"
+                onChange={(e) => setCircular((prev) => ({ ...prev, rotateCopies: e.target.checked }))}
+              >
+                {t.array_rotate_copies}
+              </Checkbox>
+            </>
+          ) : (
+            <>
+              <div className={styles['section-header']}>
+                <span className={styles['section-title']}>{t.array_dimension}</span>
+                <div className={styles.line} />
+              </div>
+              {renderField(t.columns, 'column', data.column, updateValue('column'), 1, 0, {
+                autoFocus: !hasSwitchedMode,
+                error: isColumnValid ? undefined : t.array_count_invalid,
+              })}
+              {renderField(t.rows, 'row', data.row, updateValue('row'), 1, 0, {
+                error: isRowValid ? undefined : t.array_count_invalid,
+              })}
 
-          <div className={styles['section-header']}>
-            <span className={styles['section-title']}>{t.array_interval}</span>
-            <div className={styles.line} />
+              <div className={styles['section-header']}>
+                <span className={styles['section-title']}>{t.array_interval}</span>
+                <div className={styles.line} />
+              </div>
+              {renderField('X', 'dx', data.dx, updateValue('dx'), 0, config.precision, {
+                addon: unit,
+                step: config.step,
+              })}
+              {renderField('Y', 'dy', data.dy, updateValue('dy'), 0, config.precision, {
+                addon: unit,
+                step: config.step,
+              })}
+              {selection.canFit && (
+                <div className={styles.pick}>
+                  <Button
+                    className={styles['pick-button']}
+                    onClick={() => {
+                      setHasSwitchedMode(true);
+                      setFitting(true);
+                    }}
+                    size="small"
+                    type="link"
+                  >
+                    {t.array_fit}
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+          <div aria-live="polite" className={styles.status} data-testid="array-status" id="array-status">
+            {totalSize && <div className={styles['total-size']}>{totalSize.text}</div>}
+            {overlapText && (
+              <div className={styles['overlap-note']} data-testid="array-overlap">
+                {t.array_overlap} {overlapText}
+              </div>
+            )}
+            {totalSize?.isOutside && <div className={styles.error}>{t.array_outside_workarea}</div>}
+            {volume === 'confirm' && <div className={styles.hint}>{t.array_preview_limit}</div>}
+            {volume === 'blocked' && <div className={styles.error}>{t.array_copy_limit}</div>}
           </div>
-          {renderField('X', 'dx', data.dx, updateValue('dx'), 0, config.precision, { addon: unit, step: config.step })}
-          {renderField('Y', 'dy', data.dy, updateValue('dy'), 0, config.precision, { addon: unit, step: config.step })}
         </>
       )}
-      <div aria-live="polite" className={styles.status} data-testid="array-status" id="array-status">
-        {totalSize && <div className={styles['total-size']}>{totalSize.text}</div>}
-        {totalSize?.isOutside && <div className={styles.error}>{t.array_outside_workarea}</div>}
-        {volume === 'confirm' && <div className={styles.hint}>{t.array_preview_limit}</div>}
-        {volume === 'blocked' && <div className={styles.error}>{t.array_copy_limit}</div>}
-      </div>
     </DraggableModal>
   );
 };

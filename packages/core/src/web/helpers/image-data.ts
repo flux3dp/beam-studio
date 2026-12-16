@@ -8,6 +8,7 @@ import imageProcessor from '@core/implementations/imageProcessor';
 import type { IImageDataResult } from '@core/interfaces/IImage';
 
 import grayScale from './grayscale';
+import { drawOrientedBitmap } from './image/drawOrientedBitmap';
 import getExifRotationFlag from './image/getExifRotationFlag';
 
 const MAX_IMAGE_PIXEL = 1e8;
@@ -184,61 +185,9 @@ export const imageData = async (
         }
       }
 
-      let w = size.width;
-      let h = size.height;
-      let rotation = 0;
-      let shouldFlip = false;
+      drawOrientedBitmap(ctx, img, size.width, size.height, rotationFlag);
 
-      ctx.save();
-
-      if (rotationFlag && rotationFlag > 1) {
-        if (rotationFlag > 4) {
-          [w, h] = [h, w];
-        }
-
-        switch (rotationFlag) {
-          case 2:
-            shouldFlip = true;
-            break;
-          case 3:
-            rotation = Math.PI;
-            break;
-          case 4:
-            rotation = Math.PI;
-            shouldFlip = true;
-            break;
-          case 5:
-            shouldFlip = true;
-            rotation = Math.PI / 2;
-            break;
-          case 6:
-            rotation = Math.PI / 2;
-            break;
-          case 7:
-            shouldFlip = true;
-            rotation = -Math.PI / 2;
-            break;
-          case 8:
-            rotation = -Math.PI / 2;
-            break;
-          default:
-            break;
-        }
-      }
-
-      canvas.width = w;
-      canvas.height = h;
-      ctx.translate(w / 2, h / 2);
-
-      if (shouldFlip) {
-        ctx.scale(-1, 1);
-      }
-
-      ctx.rotate(rotation);
-      ctx.drawImage(img, -size.width / 2, -size.height / 2, size.width, size.height);
-      ctx.restore();
-
-      const imageData = ctx.getImageData(0, 0, w, h);
+      const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const gray = grayScale(imageData.data, opts.grayscale);
       const imageBinary = new Uint8ClampedArray(gray.buffer, gray.byteOffset, gray.byteLength);
 

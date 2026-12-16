@@ -27,6 +27,37 @@
     border-bottom: 1px solid variables.$panelBorderColor;
   }
 
+  .outlines {
+    margin: 6px 16px;
+    padding: 8px;
+    background: #fff7e6;
+    color: #754600;
+    border-radius: 6px;
+
+    summary {
+      display: list-item;
+      list-style: disclosure-closed inside;
+      cursor: pointer;
+    }
+
+    &[open] summary {
+      list-style-type: disclosure-open;
+    }
+
+    > div {
+      overflow-y: auto;
+      max-height: 144px;
+    }
+
+    button {
+      display: block;
+      white-space: normal;
+      height: auto;
+      padding-inline: 0;
+      text-align: start;
+    }
+  }
+
   .estimate,
   .datas {
     margin: 0;

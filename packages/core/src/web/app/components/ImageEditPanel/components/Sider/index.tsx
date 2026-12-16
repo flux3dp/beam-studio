@@ -22,7 +22,6 @@ interface Props {
   mode: Mode;
   onClose: () => void;
   setMode: (mode: Mode) => void;
-  setOperation: (operation: 'drag' | 'eraser' | 'magicWand' | null) => void;
 }
 
 interface Tab extends Omit<TabPaneProps, 'tab'> {
@@ -30,12 +29,12 @@ interface Tab extends Omit<TabPaneProps, 'tab'> {
   label: React.ReactNode;
 }
 
-function Sider({ handleComplete, mode, onClose, setMode, setOperation }: Props): React.JSX.Element {
+function Sider({ handleComplete, mode, onClose, setMode }: Props): React.JSX.Element {
   const { buttons: langButtons, global: langGlobal, image_edit_panel: lang } = useI18n();
 
   const tabItems: Tab[] = [
     {
-      children: <Eraser />,
+      children: <Eraser onClose={onClose} />,
       icon: (
         <Tooltip title={lang.eraser.title}>
           <span aria-label={lang.eraser.title}>
@@ -76,21 +75,14 @@ function Sider({ handleComplete, mode, onClose, setMode, setOperation }: Props):
     <ConfigProvider theme={{ components: { InputNumber: { controlWidth: 80 } } }}>
       <FullWindowPanelSider className={styles.sider}>
         <Flex className={styles['h-100']} justify="space-between" vertical>
-          <div>
-            <BackButton onClose={onClose}>{langButtons.back_to_beam_studio}</BackButton>
-            <Header icon={<ImageEditPanelIcons.EditImage />} title={lang.title} />
-            <Tabs
-              activeKey={mode}
-              centered
-              items={tabItems}
-              onChange={(mode) => {
-                setOperation(null);
-                setMode(mode as 'eraser' | 'magicWand');
-              }}
-              size="large"
-            />
+          <div className={styles.tools}>
+            <BackButton className={styles.back} onClose={onClose}>
+              {langButtons.back_to_beam_studio}
+            </BackButton>
+            <Header className={styles.header} icon={<ImageEditPanelIcons.EditImage />} title={lang.title} />
+            <Tabs activeKey={mode} centered items={tabItems} onChange={(mode) => setMode(mode as Mode)} size="large" />
           </div>
-          <Footer>
+          <Footer className={styles.footer}>
             <Button key="ok" onClick={handleComplete} type="primary">
               {langGlobal.ok}
             </Button>

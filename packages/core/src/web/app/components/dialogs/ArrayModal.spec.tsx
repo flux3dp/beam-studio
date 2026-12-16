@@ -145,6 +145,101 @@ describe('ArrayModal', () => {
     setStorage('default-units', 'mm');
   });
 
+  describe('sheet fit', () => {
+    it('fills the existing fields for an exact fit without creating anything', () => {
+      mockGetBBoxFromElements.mockReturnValue({ height: 150, width: 280, x: 100, y: 100 });
+
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Calculate from sheet size'));
+
+      const apply = getByText('Apply').closest('button')!;
+
+      expect(apply.disabled).toBe(true);
+      setValue(container, 'sheet-width', '100');
+      setValue(container, 'sheet-height', '60');
+      setValue(container, 'sheet-margin', '5');
+      setValue(container, 'sheet-gap', '3');
+      expect(getByText(/3 × 2 · 6 incl. original/)).toBeTruthy();
+      expect(getByText('Remaining 0 × 17 mm')).toBeTruthy();
+      setValue(container, 'sheet-width', '99.99');
+      expect(getByText(/2 × 2 · 4 incl. original/)).toBeTruthy();
+      setValue(container, 'sheet-width', '100');
+      fireEvent.click(apply);
+      expect(['column', 'row', 'dx', 'dy'].map((k) => getValue(container, k))).toEqual(['3', '2', '31', '18']);
+      expect(mockCommitPreview).not.toHaveBeenCalled();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    it('leaves manual settings intact on Back and disallows one, zero or excessive results', () => {
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, 'column', '4');
+      fireEvent.click(getByText('Calculate from sheet size'));
+
+      const apply = getByText('Apply').closest('button')!;
+
+      setValue(container, 'sheet-width', '102');
+      setValue(container, 'sheet-height', '58');
+      expect(apply.disabled).toBe(true);
+      setValue(container, 'sheet-width', '99');
+      expect(apply.disabled).toBe(true);
+      setValue(container, 'sheet-width', '50000');
+      setValue(container, 'sheet-height', '50000');
+      expect(apply.disabled).toBe(true);
+      fireEvent.click(getByText('Back'));
+      expect(getValue(container, 'column')).toBe('4');
+    });
+
+    it('only offers the calculation for a single eligible vector', () => {
+      mockGetSelectedElements.mockReturnValue([document.createElementNS('http://www.w3.org/2000/svg', 'image')]);
+
+      const { queryByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(queryByText('Calculate from sheet size')).toBeNull();
+    });
+  });
+
+  it.each([
+    [5, 0, 60, '15', '60'],
+    [5, 0, 360, '72', '288'],
+    [5, 30, -30, '-15', '-30'],
+    [7, 0, 360, '51.4286', '308.5714'],
+  ] as const)('summarizes %d positions from %d to %d', (count, start, end, step, last) => {
+    const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Circular'));
+    setValue(container, 'count', String(count));
+    setValue(container, 'start-angle', String(start));
+    setValue(container, 'end-angle', String(end));
+    expect(getByTestId('array-step').textContent).toBe(`Step ${step}° · Last ${last}° · Includes original`);
+    setValue(container, 'end-angle', String(start));
+    expect(container.querySelector('[data-testid="array-step"]')).toBeNull();
+  });
+
+  it('keeps remembered pitch but shows overlap on axes with actual copies only', () => {
+    mockGetBBoxFromElements.mockReturnValue({ height: 100, width: 200, x: 0, y: 0 });
+
+    const first = render(<ArrayModal onClose={jest.fn()} />);
+
+    expect(getValue(first.container, 'dx')).toBe('22');
+    expect(first.queryByTestId('array-overlap')).toBeNull();
+    first.unmount();
+    mockGetBBoxFromElements.mockReturnValue({ height: 100, width: 300, x: 0, y: 0 });
+
+    const { container, getByTestId, getByText, queryByTestId } = render(<ArrayModal onClose={jest.fn()} />);
+
+    expect(getByTestId('array-overlap')).toHaveTextContent('Bounding box overlap X 8 mm');
+    expect(getValue(container, 'dx')).toBe('22');
+    expect(getConfirmButton(getByText)).toBeEnabled();
+    setValue(container, 'column', '1');
+    expect(queryByTestId('array-overlap')).toBeNull();
+    setValue(container, 'dy', '0');
+    expect(getByTestId('array-overlap')).toHaveTextContent('Y 10 mm');
+    fireEvent.click(getByText('Circular'));
+    expect(queryByTestId('array-overlap')).toBeNull();
+  });
+
   describe('default spacing', () => {
     test('starts at the selection size plus 2 mm', () => {
       const { container } = render(<ArrayModal onClose={jest.fn()} />);

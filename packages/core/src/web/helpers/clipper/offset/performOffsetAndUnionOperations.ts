@@ -10,6 +10,8 @@ import { processElementForOffset } from './processElementForOffset';
 
 interface OffsetOperationResult {
   errorType?: 'processing_failed' | 'union_failed' | 'unsupported_element';
+  /** Indices into the prepared inputs, before any output aggregation. */
+  missingInward?: number[];
   solutionPaths: Path[];
 }
 
@@ -29,7 +31,9 @@ export async function performOffsetAndUnionOperations(
   try {
     const pathsForFinalProcessing: Path[][] = [];
 
-    for await (const elem of elementsToOffset) {
+    const missingInward: number[] = [];
+
+    for (const [index, elem] of elementsToOffset.entries()) {
       const offsetClipper = new ClipperBase('offset', MITER_LIMIT, ARC_TOLERANCE);
 
       try {
@@ -42,13 +46,13 @@ export async function performOffsetAndUnionOperations(
         const individualOffsetResult = (await offsetClipper.execute([], delta)) as Path[];
 
         if (mode === 'inward') {
-          if (individualOffsetResult.length > 1) {
-            const paths = calculateResultHierarchy(individualOffsetResult)
-              .filter((item) => item.parent >= 0)
-              .map((item) => item.path);
+          const paths = calculateResultHierarchy(individualOffsetResult)
+            .filter((item) => item.parent >= 0 && item.path.length > 0)
+            .map((item) => item.path);
 
-            pathsForFinalProcessing.push(paths);
-          }
+          if (!paths.length) missingInward.push(index);
+
+          pathsForFinalProcessing.push(paths);
         } else {
           pathsForFinalProcessing.push(individualOffsetResult);
         }
@@ -86,7 +90,10 @@ export async function performOffsetAndUnionOperations(
       })
       .exhaustive();
 
-    return { solutionPaths: solutionPaths.filter((path) => path?.length > 0) };
+    return {
+      ...(missingInward.length ? { missingInward } : {}),
+      solutionPaths: solutionPaths.filter((path) => path?.length > 0),
+    };
   } catch (error) {
     console.error('Clipper execution failed:', error);
 

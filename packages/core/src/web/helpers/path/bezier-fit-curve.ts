@@ -26,7 +26,9 @@ interface Segment2D {
 
 let output = [] as Segment2D[];
 
-export const fitPath = (points: vector2D[], totalDist?: number) => {
+// Preview strengths change the run length and fitting threshold together. The existing
+// editor, tracing and offset operations all use the original tuning (strength 1).
+export const fitPath = (points: vector2D[], totalDist?: number, strength = 1) => {
   output = [];
 
   let start = 0;
@@ -44,7 +46,7 @@ export const fitPath = (points: vector2D[], totalDist?: number) => {
     accumulatedDist = 0;
   }
 
-  const allowedDist = Math.min(totalDist / allowedDistFactor, minAllowedDist);
+  const allowedDist = Math.min(totalDist / allowedDistFactor, minAllowedDist) * strength;
 
   for (let i = 1; i < points.length; i += 1) {
     const point = points[i];
@@ -57,7 +59,7 @@ export const fitPath = (points: vector2D[], totalDist?: number) => {
         const vStart = computeLeftTangent(points, start);
         const vEnd = computeRightTangent(points, i - 1);
 
-        fitSegment(points, start, i - 1, vStart, vEnd, accumulatedDist / 30);
+        fitSegment(points, start, i - 1, vStart, vEnd, (accumulatedDist / 30) * strength);
       }
 
       start = i - 1;
@@ -71,7 +73,7 @@ export const fitPath = (points: vector2D[], totalDist?: number) => {
       const vStart = computeLeftTangent(points, start);
       const vEnd = computeRightTangent(points, i);
 
-      fitSegment(points, start, i, vStart, vEnd, accumulatedDist / 30);
+      fitSegment(points, start, i, vStart, vEnd, (accumulatedDist / 30) * strength);
     }
   }
 

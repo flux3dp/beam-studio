@@ -48,7 +48,9 @@ jobs:
           cache: "pnpm"
 
       - name: Verify packaged Swiftray WASM assets
-        run: node tools/svg-preprocessing/sync.mjs --check
+        run: |
+          node tools/svg-preprocessing/sync.mjs --check
+          node tools/swiftray-trace/sync.mjs --check
 
       - name: Install Python dependencies
         run: |
@@ -100,6 +102,7 @@ jobs:
           pnpm -r install --filter="." --filter="app" --filter="core"
           pnpm nx run app:build
           node tools/svg-preprocessing/sync.mjs --check apps/app/public/assets/svg-preprocessing
+          node tools/swiftray-trace/sync.mjs --check apps/app/public/assets/swiftray-trace
 
       - name: Sign and Publish
         shell: bash

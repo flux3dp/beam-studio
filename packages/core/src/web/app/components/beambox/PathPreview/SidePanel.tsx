@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { lazy, Suspense, useMemo } from 'react';
 
 import { Button, Switch } from 'antd';
 import classNames from 'classnames';
@@ -17,6 +17,8 @@ import type { SendState } from './sendState';
 import { isSendEnabled } from './sendState';
 import styles from './SidePanel.module.scss';
 import { usePreviewLabels } from './usePreviewLabels';
+
+const OutlineNotice = lazy(() => import('./OutlineNotice'));
 
 const PLACEHOLDER = '—';
 
@@ -136,6 +138,11 @@ function SidePanel({
         {renderDataBlock(LANG.size, size, isLoaded)}
         {renderDataBlock(LANG.current_position, currentPosition, true)}
       </dl>
+      {isLoaded && sendState !== 'sending' && document.getElementById('svgcontent') && (
+        <Suspense fallback={null}>
+          <OutlineNotice />
+        </Suspense>
+      )}
       <div className={styles.remark}>{localOnly ? localHint : LANG.remark}</div>
       <div className={styles.display}>
         <div>

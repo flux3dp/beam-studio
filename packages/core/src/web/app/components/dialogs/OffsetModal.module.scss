@@ -1,6 +1,18 @@
 @use '@core/styles/mixins' as mixins;
 
 .modal {
+  .loss {
+    border-inline-start: 3px solid var(--ant-color-warning, #d58419);
+    padding-inline-start: 8px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+
+    div {
+      max-height: 70px;
+      overflow-y: auto;
+    }
+  }
+
   .close-icon {
     font-size: 22px;
   }

@@ -11,9 +11,64 @@ exports[`test Eraser should render correctly 1`] = `
       Eraser
     </div>
     <div
+      aria-label="Eraser"
+      class="modes"
+      role="radiogroup"
+    >
+      <div
+        class="ant-radio-group ant-radio-group-solid ant-radio-group-block css-dev-only-do-not-override-hash"
+      >
+        <label
+          class="ant-radio-button-wrapper ant-radio-button-wrapper-checked ant-radio-button-wrapper-block css-dev-only-do-not-override-hash"
+        >
+          <span
+            class="ant-radio-button ant-radio-button-checked"
+          >
+            <input
+              checked=""
+              class="ant-radio-button-input"
+              name="image-eraser-mode"
+              type="radio"
+              value="erase"
+            />
+            <span
+              class="ant-radio-button-inner"
+            />
+          </span>
+          <span>
+            Erase
+          </span>
+        </label>
+        <label
+          class="ant-radio-button-wrapper ant-radio-button-wrapper-disabled ant-radio-button-wrapper-block css-dev-only-do-not-override-hash"
+          title="Erase part of the image first."
+        >
+          <span
+            class="ant-radio-button ant-radio-button-disabled"
+          >
+            <input
+              class="ant-radio-button-input"
+              disabled=""
+              name="image-eraser-mode"
+              type="radio"
+              value="restore"
+            />
+            <span
+              class="ant-radio-button-inner"
+            />
+          </span>
+          <span>
+            Restore
+          </span>
+        </label>
+      </div>
+    </div>
+    <div
       class="hint-text"
+      role="status"
     >
       <span
+        aria-hidden="true"
         aria-label="question-circle"
         class="anticon anticon-question-circle icon"
         role="img"
@@ -53,9 +108,9 @@ exports[`test Eraser should render correctly 1`] = `
           >
             <label
               class=""
-              title="Brush Size:"
+              title="Brush Size"
             >
-              Brush Size:
+              Brush Size
             </label>
           </div>
           <div
@@ -86,6 +141,7 @@ exports[`test Eraser should render correctly 1`] = `
                     />
                     <div
                       aria-disabled="false"
+                      aria-label="Brush Size"
                       aria-orientation="horizontal"
                       aria-valuemax="128"
                       aria-valuemin="1"
@@ -161,6 +217,7 @@ exports[`test Eraser should render correctly 1`] = `
                       class="ant-input-number-input-wrap"
                     >
                       <input
+                        aria-label="Brush Size"
                         aria-valuemax="128"
                         aria-valuemin="1"
                         aria-valuenow="20"

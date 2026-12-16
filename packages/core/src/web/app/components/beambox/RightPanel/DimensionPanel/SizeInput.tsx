@@ -3,7 +3,6 @@ import React, { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { objectPanelInputTheme } from '@core/app/constants/antd-config';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
-import UnitInput from '@core/app/widgets/UnitInput';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import useI18n from '@core/helpers/useI18n';
 import type { DimensionValues, SizeKey, SizeKeyShort } from '@core/interfaces/ObjectPanel';
@@ -11,6 +10,7 @@ import type { DimensionValues, SizeKey, SizeKeyShort } from '@core/interfaces/Ob
 import ObjectPanelItem from '../ObjectPanelItem';
 
 import styles from './DimensionPanel.module.scss';
+import LengthInput from './LengthInput';
 import { getValue } from './utils';
 
 interface Props {
@@ -99,8 +99,7 @@ const SizeInput = ({ disabled = false, onBlur, onChange, type, value }: Props): 
       <label className={styles.label} htmlFor={`${type}_size`}>
         {label}
       </label>
-      <UnitInput
-        allowExpression
+      <LengthInput
         // rx / ry fields show the full width / height
         aria-label={type === 'w' || type === 'rx' ? lang.width : lang.height}
         className={styles.input}

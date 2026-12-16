@@ -8,7 +8,16 @@ import { performOffsetAndUnionOperations } from './performOffsetAndUnionOperatio
 import { showOffsetAlert } from './showOffSetAlert';
 import { validateAndPrepareOffsetData } from './validateAndPrepareOffsetData';
 
+export interface InwardLoss {
+  contours: number;
+  missing: string[];
+  missingIndices: number[];
+  total: number;
+}
+
 interface OffsetOptions {
+  /** Return false to discard the computed paths before they touch the drawing. */
+  acceptResult?: (loss: InwardLoss | null) => boolean;
   /** When false, returns the BatchCommand without adding to history (for preview mode) */
   addToHistory?: boolean;
 }
@@ -47,6 +56,26 @@ const offsetElements = async (
     progressCaller.popById('offset-path');
 
     return null;
+  }
+
+  if (options.acceptResult) {
+    const missingIndices = offsetResult.missingInward ?? [];
+    const missing = missingIndices.map((index) => {
+      // Converting a bitmap or text creates a new path ID on every preview.
+      const elem = validation.sources?.[index] ?? elementsToOffset[index];
+      const label = elem.getAttribute('data-object-name')?.trim() || '';
+
+      return `#${elem.id?.replace(/^svg_/, '') || index + 1} ${label}`.trim();
+    });
+    const loss = missing.length
+      ? { contours: offsetResult.solutionPaths.length, missing, missingIndices, total: elementsToOffset.length }
+      : null;
+
+    if (!options.acceptResult(loss)) {
+      progressCaller.popById('offset-path');
+
+      return null;
+    }
   }
 
   const batchCmd = createAndApplyOffsetElement(offsetResult.solutionPaths, { addToHistory });

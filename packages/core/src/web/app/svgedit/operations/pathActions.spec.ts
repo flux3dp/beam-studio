@@ -78,6 +78,7 @@ import undoManager, { UndoManager } from '@core/app/svgedit/history/undoManager'
 import { redo, undo } from '@core/app/svgedit/history/utils';
 import { usePenHistory } from '@core/app/svgedit/path/penHistory';
 import { findPenTarget } from '@core/app/svgedit/path/penEndpoints';
+import { selectedCubic, selectedDistanceMm } from '@core/app/svgedit/path/selectedPair';
 import * as curveModel from '@core/app/svgedit/text/curve/model';
 import { readCorners, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 
@@ -256,6 +257,123 @@ test('disconnecting a treated closed path preserves a rotated arc after segment 
   cmd.apply(handler);
   expect(elem.outerHTML).toBe(after);
   expect(getPath().nodePoints).toHaveLength(5);
+});
+
+test.each([
+  [0, 1],
+  [1, 0],
+])('straighten only the cubic between nodes %i and %i, including undo and redo', (a, b) => {
+  const elem = addPath('M0 100C70 0 130 0 200 100C270 200 330.123456 200 400 100');
+
+  elem.setAttribute('data-nodeTypes', '{"0":0,"1":2,"2":0}');
+  actions.toEditMode(elem);
+
+  const path = getPath();
+  const before = elem.outerHTML;
+
+  path.addPtsToSelection([a, b]);
+  expect(selectedDistanceMm(path)).toBe(20);
+  expect(path.nodePoints[1].linkType).toBe(2);
+
+  const adjacent = path.segs[2].item._asPathString();
+  const segment = selectedCubic(path)!;
+
+  expect(segment).toBe(path.segs[1]);
+  actions.straightenSegment(segment);
+  expect(path.segs.map(({ type }) => type)).toEqual([2, 4, 6]);
+  expect(path.selected_pts).toEqual([a, b]);
+  expect(path.nodePoints.map(({ x, y }) => [x, y])).toEqual([
+    [0, 100],
+    [200, 100],
+    [400, 100],
+  ]);
+  expect(path.segs[2].item._asPathString()).toBe(adjacent);
+  expect(path.nodePoints[1].controlPoints).toHaveLength(1);
+  expect(path.nodePoints[1].linkType).toBe(0);
+  expect(selectedCubic(path)).toBeNull();
+  actions.straightenSegment(segment);
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+  const after = elem.outerHTML;
+  const [command] = mockAddHistory.mock.calls[0];
+
+  command.unapply(handler);
+  expect(elem.outerHTML).toBe(before);
+  expect(path.nodePoints[1].controlPoints).toHaveLength(2);
+  expect(path.nodePoints[1].linkType).toBe(2);
+  command.apply(handler);
+  expect(elem.outerHTML).toBe(after);
+  expect(path.segs[2].item._asPathString()).toBe(adjacent);
+});
+
+test('straightens an explicit closing cubic in a later contour without changing the first edge', () => {
+  const elem = addPath('M1 1L2 2L3 1Z M0 0C10 2 25 5 30 10L30 30C20 20 5 10 0 0Z');
+
+  actions.toEditMode(elem);
+
+  const path = getPath();
+
+  path.addPtsToSelection([3, 5]);
+
+  const segment = selectedCubic(path)!;
+
+  expect(segment).toBe(path.segs.at(-2));
+  actions.straightenSegment(segment);
+  expect(path.segs.slice(-5).map(({ type }) => type)).toEqual([2, 6, 4, 4, 1]);
+  expect(path.nodePoints).toHaveLength(6);
+  expect(path.nodePoints[3].prevSeg?.type).toBe(4);
+  expect(path.nodePoints[3].nextSeg?.type).toBe(6);
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  'M0 0C10 2 20 2 30 0C20 3 10 3 0 0Z',
+  'M0 0C10 2 20 2 30 0Z',
+  'M0 0A10 10 0 0 1 20 0',
+  'M0 0Q10 2 20 0',
+  'M0 0L20 0',
+  'M0 0C10 2 20 2 0 0',
+])('no single-segment action for an ambiguous or unsupported pair in %s', (d) => {
+  const elem = addPath(d);
+
+  actions.toEditMode(elem);
+  getPath().addPtsToSelection([0, 1]);
+  expect(selectedCubic(getPath())).toBeNull();
+  actions.straightenSegment(getPath().segs[1]);
+  expect(elem.getAttribute('d')).toBe(d);
+  expect(mockAddHistory).not.toHaveBeenCalled();
+});
+
+test('rejects an old target, a nonadjacent pair, a treated path and an externally changed path', () => {
+  const elem = addPath('M0 0C20 2 40 2 60 0C80 2 110 2 120 0');
+
+  actions.toEditMode(elem);
+
+  const path = getPath();
+
+  path.addPtsToSelection([0, 1]);
+
+  const old = selectedCubic(path)!;
+
+  path.clearSelection();
+  path.addPtsToSelection([0, 2]);
+  expect(selectedCubic(path)).toBeNull();
+  expect(selectedDistanceMm(path)).toBe(12);
+  path.clearSelection();
+  path.addPtsToSelection([1, 2]);
+  actions.straightenSegment(old);
+  elem.setAttribute('data-vertex-corners', '{}');
+  expect(selectedCubic(path)).toBeNull();
+  elem.removeAttribute('data-vertex-corners');
+
+  const current = selectedCubic(path)!;
+
+  elem.setAttribute('d', 'M0 0L1 2');
+  actions.straightenSegment(current);
+  expect(elem.getAttribute('d')).toBe('M0 0L1 2');
+  elem.remove();
+  expect(selectedDistanceMm(path)).toBeNull();
+  expect(mockAddHistory).not.toHaveBeenCalled();
 });
 
 test('Sharp on the second contour affects only the segments adjacent to the selected node', () => {

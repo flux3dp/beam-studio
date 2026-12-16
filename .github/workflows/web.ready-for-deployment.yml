@@ -11,7 +11,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Verify packaged Swiftray WASM assets
-        run: node tools/svg-preprocessing/sync.mjs --check
+        run: |
+          node tools/svg-preprocessing/sync.mjs --check
+          node tools/swiftray-trace/sync.mjs --check
       - uses: actions/setup-node@v6
         with:
           node-version: "16.19"

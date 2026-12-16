@@ -1,3 +1,6 @@
 # Asset revisions hash the shipped bytes, including on Windows checkouts.
 packages/core/src/web/assets/assets/svg-preprocessing/*.mjs text eol=lf
 packages/core/src/web/assets/assets/svg-preprocessing/*.wasm binary
+packages/core/src/web/assets/assets/swiftray-trace/*.mjs text eol=lf
+packages/core/src/web/assets/assets/swiftray-trace/*.wasm binary
+packages/core/src/web/assets/assets/swiftray-trace/*.tar.gz binary

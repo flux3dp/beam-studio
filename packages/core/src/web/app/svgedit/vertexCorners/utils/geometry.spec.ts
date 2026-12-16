@@ -1,6 +1,14 @@
 import { SVGPathData as SVG } from 'svg-pathdata';
 
-import { type CornerModel, editSource, nodeEditPath, renderCorners, transformSource, vertexList } from './geometry';
+import {
+  type CornerModel,
+  editSource,
+  limitedRadii,
+  nodeEditPath,
+  renderCorners,
+  transformSource,
+  vertexList,
+} from './geometry';
 
 const square = 'M0 0 H100 V100 H0 Z';
 const decorate = (source: string, size: number, style: 'chamfer' | 'round' = 'round'): CornerModel => ({
@@ -121,4 +129,18 @@ describe('editable vertex geometry', () => {
     expect(vertexList(model.source)[2]).toMatchObject({ x: -295, y: 207 });
     expect(arcs(renderCorners(model)).every((c) => c.rX === 3 && c.rY === 3)).toBe(true);
   });
+});
+
+it('reports only constrained selected fillets using the rendered radii across subpaths', () => {
+  const model = decorate('M0 0H200V60H0ZM300 0H500V40H300Z', 40);
+
+  model.corners[3].style = 'chamfer';
+
+  const radii = arcs(renderCorners(model)).map((arc) => arc.rX);
+
+  expect(radii).toEqual([30, 30, 30, 20, 20, 20, 20]);
+  expect(limitedRadii(model, [0, 3, 4])).toEqual({ count: 2, max: 30, min: 20 });
+  expect(limitedRadii(model, [3])).toBeNull();
+  delete model.corners[3];
+  expect(limitedRadii(model, [0])).toBeNull();
 });

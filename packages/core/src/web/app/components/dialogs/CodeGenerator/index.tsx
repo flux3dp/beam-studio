@@ -277,6 +277,7 @@ export default function CodeGenerator({ onClose }: Props): React.JSX.Element {
         isInch={isInch}
         isInvert={isInvert}
         isSideLengthValid={isSideLengthValid}
+        isVariable={isVTToggleOn}
         key={fieldsKey}
         maxSideLength={maxSideLength}
         onErrorLevelChange={setErrorLevel}
