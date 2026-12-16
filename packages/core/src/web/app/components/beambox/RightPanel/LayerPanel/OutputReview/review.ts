@@ -1,6 +1,14 @@
 import { createWorkareaCheck } from '@core/app/actions/beambox/export/GoButton/checkObjectsOutsideWorkarea';
 import { childElements, getTempGroupMembers, toArtwork } from '@core/app/components/ObjectList/projection';
-import { laserModules, type LayerModuleType, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import {
+  laserModules,
+  LayerModule,
+  type LayerModuleType,
+  printingModules,
+} from '@core/app/constants/layer-module/layer-modules';
+import { getWorkarea } from '@core/app/constants/workarea-constants';
+import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
+import { useDocumentStore } from '@core/app/stores/documentStore';
 import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { getCutLayerWarnings } from '@core/helpers/layer/check-cut-layer-fill';
@@ -57,6 +65,13 @@ const readSettings = (row: ReviewRow, selection: 'known' | 'none' | 'unknown', m
   const module = getData(group, 'module');
   const laser = module !== undefined && laserModules.has(module) && !getData(group, 'fullcolor');
   const ref = group.getAttribute('data-ref');
+  const { workarea } = useDocumentStore.getState();
+  const area = getWorkarea(workarea);
+  const maxSpeed = Math.min(
+    area.maxSpeed,
+    useCurveEngravingStore.getState().hasData ? (area.curveSpeedLimit?.x ?? Infinity) : Infinity,
+    module === LayerModule.LASER_1064 && workarea === 'fbm2' ? 150 : Infinity,
+  );
 
   if (laser) {
     if (isPromarkUV()) {
@@ -99,11 +114,14 @@ const readSettings = (row: ReviewRow, selection: 'known' | 'none' | 'unknown', m
     row.repeat === undefined ||
     !Number.isInteger(row.repeat) ||
     row.repeat < 0 ||
+    row.repeat > (area.maxRepeat ?? 100) ||
     row.power === undefined ||
     row.power < 0 ||
     row.power > 100 ||
     row.speed === undefined ||
-    row.speed <= 0
+    row.speed <= 0 ||
+    row.speed < area.minSpeed ||
+    row.speed > maxSpeed
   ) {
     reasons.push('invalid');
   } else if (row.power === 0) {

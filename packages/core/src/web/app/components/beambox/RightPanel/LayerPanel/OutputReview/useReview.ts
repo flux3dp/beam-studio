@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from 'react';
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { isCanvasSwitchLocked } from '@core/app/svgedit/canvases/canvasLock';
@@ -20,6 +21,7 @@ export const useReview = (onClose: () => void) => {
   const [summary, setSummary] = useState<null | Summary>(null);
   const layers = useLayerStore((state) => state.layers);
   const workarea = useDocumentStore((state) => state.workarea);
+  const curved = useCurveEngravingStore((state) => state.hasData);
   const dimensions = useDocumentStore((state) => state['customized-dimension']?.[state.workarea]);
   const modules = useSupportedModules(workarea);
   const printing = useDocumentStore((state) => state['enable-4c']);
@@ -103,7 +105,7 @@ export const useReview = (onClose: () => void) => {
       observer.disconnect();
       offDocument();
     };
-  }, [canvasId, dimensions, layers, modules, onClose, printing, workarea]);
+  }, [canvasId, curved, dimensions, layers, modules, onClose, printing, workarea]);
 
   return summary;
 };

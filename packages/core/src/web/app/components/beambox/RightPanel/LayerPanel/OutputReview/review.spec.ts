@@ -85,6 +85,8 @@ describe('reviewLayers', () => {
     ['data-strength="0"', 'unknown', ['zero_power']],
     ['data-strength="abc"', 'unknown', ['invalid']],
     ['data-speed="0"', 'unknown', ['invalid']],
+    ['data-speed="100000"', 'unknown', ['invalid']],
+    ['data-repeat="100000"', 'unknown', ['invalid']],
     ['data-repeat="1.5"', 'unknown', ['invalid']],
     ['data-module="7" data-strength="0"', 'unknown', ['unsupported']],
     ['data-module="4"', 'unknown', ['unsupported']],
