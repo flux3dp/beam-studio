@@ -25,6 +25,11 @@ jest.mock('./useImageEdit', () => ({
 }));
 
 const mockSharpen = jest.fn();
+const mockLocalSharpen = jest.fn();
+
+jest.mock('@core/helpers/swiftray-editor/client', () => ({
+  trySharpen: (...args) => mockLocalSharpen(...args),
+}));
 
 jest.mock('@core/helpers/api/open-cv', () => () => ({ sharpen: (...args) => mockSharpen(...args) }));
 
@@ -61,6 +66,7 @@ describe('test Sharpen', () => {
     global.URL.revokeObjectURL = jest.fn();
     mockConvert.mockResolvedValue('png:sharp');
     mockSharpen.mockResolvedValue(new Blob());
+    mockLocalSharpen.mockReset().mockResolvedValue(new Blob());
   });
   afterEach(() => image.remove());
 
@@ -88,13 +94,15 @@ describe('test Sharpen', () => {
 
       if (cancel) panel.onClose();
     });
-    expect(mockSharpen).toHaveBeenCalledTimes(1);
-    expect(mockSharpen).toHaveBeenCalledWith('blob:source', 3, 1);
+    expect(mockLocalSharpen).toHaveBeenCalledTimes(1);
+    expect(mockLocalSharpen).toHaveBeenCalledWith('blob:source', 3, 1, expect.any(AbortSignal));
+    expect(mockSharpen).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
 
     if (cancel) {
       expect(mockAddBatchCommand).not.toHaveBeenCalled();
-      expect(global.URL.revokeObjectURL).toHaveBeenCalledWith('blob:sharp');
+      expect(mockLocalSharpen.mock.lastCall[3].aborted).toBe(true);
+      expect(global.URL.createObjectURL).not.toHaveBeenCalled();
     } else {
       expect(mockAddBatchCommand).toHaveBeenCalledWith('Sharpen Image', image, {
         origImage: 'blob:sharp',
@@ -102,6 +110,20 @@ describe('test Sharpen', () => {
       });
       expect(global.URL.revokeObjectURL).not.toHaveBeenCalled();
     }
+  });
+
+  it('only uses the compatibility service if a live local render cannot finish', async () => {
+    mockLocalSharpen.mockResolvedValueOnce(null);
+
+    const { getByRole } = render(<Sharpen element={image} onClose={jest.fn()} src="blob:source" />);
+    const input = getByRole('spinbutton', { name: 'Sharpness' });
+
+    fireEvent.change(input, { target: { value: '3' } });
+    await act(async () => fireEvent.blur(input));
+    expect(mockLocalSharpen).toHaveBeenCalledWith('blob:preview', 3, 1, expect.any(AbortSignal));
+    expect(mockSharpen).toHaveBeenCalledWith('blob:preview', 3, 1);
+    expect(mockSetState).toHaveBeenCalledWith({ displaySrc: 'blob:sharp' });
+    expect(mockAddBatchCommand).not.toHaveBeenCalled();
   });
 
   it('should render end marks, the radius unit and the hint', () => {

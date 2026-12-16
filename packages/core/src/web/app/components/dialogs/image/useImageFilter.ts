@@ -3,11 +3,11 @@ import { useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTas
 
 import { useImageEdit } from './useImageEdit';
 
-type Filter = (url: string) => Promise<null | string>;
+type Filter = (url: string) => Promise<null | string | { display: string; original: string }>;
 
 /** Previews use the working image. A confirmed edit always starts from the original. */
 export const useImageFilter = (element: SVGImageElement, src: string, onClose: () => void, command: string) => {
-  const { calculateImageData, ...panel } = useImageEdit(element, src);
+  const { calculateImageData, ...panel } = useImageEdit(element, src, onClose);
   const { cancel, run } = useImageEditTask(element, src);
 
   const close = () => {
@@ -29,7 +29,8 @@ export const useImageFilter = (element: SVGImageElement, src: string, onClose: (
     return run(
       async (isCurrent) => {
         const input = preview ? previewSrc : src;
-        const output = filter ? await filter(input) : input;
+        const result = filter ? await filter(input) : input;
+        const output = typeof result === 'string' ? result : result?.original;
 
         if (!output) throw new Error('Empty filter result');
 
@@ -45,7 +46,7 @@ export const useImageFilter = (element: SVGImageElement, src: string, onClose: (
             return;
           }
 
-          const display = await calculateImageData(output);
+          const display = result && typeof result !== 'string' ? result.display : await calculateImageData(output);
 
           if (!isCurrent() || !display) return;
 

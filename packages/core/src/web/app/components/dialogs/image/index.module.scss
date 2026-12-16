@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .modal:global(.ant-modal) {
@@ -51,6 +52,8 @@
   min-width: 0;
   min-height: 0;
   img {
+    // An inline baseline overflows the full-height preview and toggles the scrollbar on each layout change.
+    display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
@@ -69,8 +72,9 @@
   }
   // held down (pointer or keyboard): the soft blue wash under a single one-pixel edge
   &[aria-pressed='true']:global(.ant-btn) {
-    background: #e6f4ff;
-    border-color: #1677ff;
+    background: tokens.role(surface-selected);
+    border-color: tokens.role(focus);
+    color: tokens.role(link);
   }
 }
 
@@ -109,23 +113,83 @@
   line-height: 20px;
 }
 
+.curveDialog {
+  .grid {
+    gap: 24px;
+  }
+
+  .preview {
+    container-type: size;
+    display: grid;
+    place-items: center;
+    padding: 16px;
+    border-radius: 10px;
+    background: tokens.role(surface-panel);
+    box-shadow: inset 0 0 0 1px tokens.role(divider);
+
+    img {
+      // Limit the white backing to the actual picture, including transparent source pixels.
+      width: min(100cqw, calc(100cqh * var(--photo-ratio)));
+      height: auto;
+      aspect-ratio: var(--photo-ratio);
+      background: tokens.role(canvas-bed);
+    }
+  }
+
+  :global(.ant-modal-footer) {
+    display: flex;
+    align-items: center;
+    padding-top: 4px;
+  }
+
+  .compareButton {
+    margin-right: auto;
+  }
+
+  .controls {
+    align-self: center;
+  }
+
+  .grid[data-side-by-side='true'] .controls {
+    align-self: start;
+    overflow-y: auto;
+    height: 100%;
+    scrollbar-width: thin;
+  }
+}
+
 .curvePanel {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  width: 260px;
-  margin: 0 auto;
+  gap: 16px;
+  width: 100%;
+  color: tokens.role(text);
 
   .hint {
-    margin: 8px 0 0;
+    margin: 0;
+    padding-top: 14px;
+    border-top: 1px solid tokens.role(divider);
+    color: tokens.role(text-secondary);
+    line-height: 18px;
   }
+}
+
+.curveHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
 
   .reset-button {
-    margin-top: 4px;
+    font-size: 13px;
+    color: tokens.role(link);
 
     &[aria-disabled='true'],
     &[aria-disabled='true']:hover {
-      color: rgba(0, 0, 0, 0.25);
+      color: tokens.role(text-disabled);
       background: transparent;
       cursor: not-allowed;
     }

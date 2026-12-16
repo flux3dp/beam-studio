@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 
+import { UndoOutlined } from '@ant-design/icons';
 import { Button, InputNumber, Slider } from 'antd';
 
 import { useIsMobile } from '@core/app/stores/screenStore';
 import type { CurveControlHandle, IPoint } from '@core/app/widgets/Curve-Control';
 import CurveControl from '@core/app/widgets/Curve-Control';
+import imageEdit from '@core/helpers/image-edit';
 import jimpHelper from '@core/helpers/jimp-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import ImageEditComparePanel from './ImageEditComparePanel';
 import styles from './index.module.scss';
+import useCurveHistogram from './useCurveHistogram';
 import { useImageFilter } from './useImageFilter';
 
 // the untouched curve: exactly the two end points of the diagonal (an extra point on the diagonal counts as changed)
@@ -41,6 +44,8 @@ export const Curve = ({ element, onClose, src }: Props) => {
     'Curve Image',
   );
 
+  const histogram = useCurveHistogram(isMobile ? '' : state.previewSrc);
+
   useEffect(() => {
     if (isMobile) {
       const a = contrast < 0 ? contrast / 200 + 1 : contrast / 50 + 1;
@@ -53,7 +58,17 @@ export const Curve = ({ element, onClose, src }: Props) => {
     const curveMap = Array.from({ length: 256 }, (_, value) => Math.round(curveFunction.current(value)));
     const unchanged = curveMap.every((value, index) => value === index);
 
-    return applyFilter(isPreview, !isPreview && unchanged ? null : (url) => jimpHelper.curveOperate(url, curveMap));
+    if (unchanged) return applyFilter(isPreview, null);
+
+    return applyFilter(isPreview, async (url) => {
+      if (!isPreview) {
+        const result = await imageEdit.tryColorEdit(element, Uint8Array.from(curveMap));
+
+        if (result) return result;
+      }
+
+      return jimpHelper.curveOperate(url, curveMap);
+    });
   };
 
   const handlePointsChange = useCallback((points: IPoint[]) => {
@@ -121,8 +136,23 @@ export const Curve = ({ element, onClose, src }: Props) => {
       </>
     ) : (
       <div className={styles.curvePanel}>
+        <div className={styles.curveHeader}>
+          <span>{t.curve_histogram}</span>
+          <Button
+            aria-disabled={isDefault}
+            aria-label={tGlobal.editing.reset}
+            className={styles['reset-button']}
+            icon={<UndoOutlined aria-hidden />}
+            onClick={handleReset}
+            size="small"
+            type="text"
+          >
+            {tGlobal.editing.reset}
+          </Button>
+        </div>
         <div aria-describedby={guideId} aria-label={t.curve} className={styles.curveControl} role="group">
           <CurveControl
+            histogram={histogram}
             onPointsChange={handlePointsChange}
             ref={curveControlRef}
             updateCurveFunction={(fn) => (curveFunction.current = fn)}
@@ -132,9 +162,6 @@ export const Curve = ({ element, onClose, src }: Props) => {
         <p className={styles.hint} id={guideId}>
           {t.curve_hint}
         </p>
-        <Button aria-disabled={isDefault} className={styles['reset-button']} onClick={handleReset} type="text">
-          {tGlobal.editing.reset}
-        </Button>
       </div>
     );
 
@@ -142,8 +169,9 @@ export const Curve = ({ element, onClose, src }: Props) => {
     <ImageEditComparePanel
       compareBase64={compareBase64}
       content={renderContent()}
-      contentHeight={isMobile ? 194 : 430}
-      contentWidth={isMobile ? 330 : 260}
+      contentHeight={isMobile ? 194 : 510}
+      contentWidth={isMobile ? 330 : 280}
+      curveLayout={!isMobile}
       displayBase64={displayBase64}
       onClose={close}
       onOk={() => handleCurve(false)}

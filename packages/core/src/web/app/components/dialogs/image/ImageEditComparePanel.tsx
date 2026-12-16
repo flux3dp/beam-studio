@@ -17,6 +17,7 @@ interface Props {
   content?: React.ReactNode;
   contentHeight?: number;
   contentWidth?: number;
+  curveLayout?: boolean;
   displayBase64: string;
   onClose: () => void;
   onOk: () => void;
@@ -30,6 +31,7 @@ export const ImageEditComparePanel = ({
   content,
   contentHeight = 60,
   contentWidth = 60,
+  curveLayout = false,
   displayBase64,
   onClose,
   onOk,
@@ -42,16 +44,22 @@ export const ImageEditComparePanel = ({
   const { imageHeight, imageWidth, isShowingOriginal } = state;
 
   const dialog = useImageDialogSize(imageWidth, imageHeight);
+
+  // Mount at the final aspect ratio. A zero-sized placeholder makes the grid change
+  // layout twice as the photo and the new modal measurements arrive on different frames.
+  if (!imageWidth || !imageHeight) return null;
+
   const toolsHeight = dialog.controlsHeight || contentHeight;
   const sideWidth = dialog.hostWidth - contentWidth - 12;
   const stackedHeight = dialog.hostHeight - toolsHeight - 12;
   const sideScale = Math.min(sideWidth / imageWidth, dialog.hostHeight / imageHeight);
   const stackScale = Math.min(dialog.hostWidth / imageWidth, stackedHeight / imageHeight);
-  const sideBySide =
-    !isMobile &&
-    sideWidth >= 120 &&
-    dialog.hostHeight >= Math.max(120, toolsHeight) &&
-    (stackedHeight < 120 || sideScale >= stackScale);
+  const sideBySide = curveLayout
+    ? sideWidth >= 222
+    : !isMobile &&
+      sideWidth >= 120 &&
+      dialog.hostHeight >= Math.max(120, toolsHeight) &&
+      (stackedHeight < 120 || sideScale >= stackScale);
 
   const previewButton = (
     <CompareButton
@@ -77,14 +85,14 @@ export const ImageEditComparePanel = ({
     >
       <Modal
         centered
-        className={styles.modal}
+        className={curveLayout ? `${styles.modal} ${styles.curveDialog}` : styles.modal}
         closeIcon={isMobile ? <Icon className={styles['close-icon']} component={ActionPanelIcons.Delete} /> : undefined}
         footer={isMobile ? footer : [previewButton, ...footer]}
         onCancel={onClose}
         open
-        styles={{ content: { height: dialog.height } }}
+        styles={{ content: { height: curveLayout ? Math.min(740, dialog.height) : dialog.height } }}
         title={isMobile ? <div className={styles.title}>{title}</div> : title}
-        width={dialog.width}
+        width={curveLayout ? 'min(1040px, calc(100vw - 32px))' : dialog.width}
       >
         {isMobile && <div className={styles['preview-btn']}>{previewButton}</div>}
         <div className={styles.layout} ref={dialog.setHost}>
@@ -93,7 +101,10 @@ export const ImageEditComparePanel = ({
             data-side-by-side={sideBySide}
             style={{ '--tools-width': `${contentWidth}px` } as React.CSSProperties}
           >
-            <div className={styles.preview}>
+            <div
+              className={styles.preview}
+              style={curveLayout ? ({ '--photo-ratio': imageWidth / imageHeight } as React.CSSProperties) : undefined}
+            >
               <img src={isShowingOriginal ? compareBase64 : displayBase64} />
             </div>
             <div className={styles.controls} ref={dialog.setControls}>

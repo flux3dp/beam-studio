@@ -1,6 +1,7 @@
 import { EventEmitter } from 'eventemitter3';
 import PQueue from 'p-queue';
 
+import { sharpenInput } from '@core/helpers/image/sharpenInput';
 import Websocket from '@core/helpers/websocket';
 import type { WrappedWebSocket } from '@core/interfaces/WebSocket';
 
@@ -87,7 +88,10 @@ class OpenCVWebSocket extends EventEmitter {
   /** Only used by `sharpen`, from inside its queue slot: enqueueing this too would deadlock. */
   private async uploadUrl(url: string): Promise<{ [key: string]: string }> {
     const resp = await fetch(url);
-    const blob = await resp.blob();
+
+    if (!resp.ok) throw new Error('Could not read sharpening input');
+
+    const blob = await sharpenInput(await resp.blob());
     const data = await blob.arrayBuffer();
     const res = await this.upload(data, url);
 
@@ -219,7 +223,10 @@ class OpenCVWebSocket extends EventEmitter {
               try {
                 await this.uploadUrl(imgUrl);
               } catch (error) {
+                this.removeCommandListeners();
                 reject(error);
+
+                return;
               }
               setMessageHandler();
               this.ws.send(`sharpen ${imgUrl} ${sharpness} ${radius}`);

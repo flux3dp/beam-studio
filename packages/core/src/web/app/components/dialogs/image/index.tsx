@@ -11,7 +11,6 @@ import i18n from '@core/helpers/i18n';
 import { MAX_UPSCALE_INPUT_SIZE } from '@core/helpers/image-edit';
 import { getLayerDpmm } from '@core/helpers/layer/layer-config-helper';
 import { getObjectLayer } from '@core/helpers/layer/layer-helper';
-import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
 
 import Curve from './Curve';
 import RotaryWarped from './RotaryWarped';
@@ -33,19 +32,18 @@ const getProps = (elem?: SVGImageElement) => {
   };
 };
 
-export const showSharpenPanel = () =>
-  webNeedConnectionWrapper(() => {
-    if (isIdExist('sharpen-panel')) return;
+export const showSharpenPanel = () => {
+  if (isIdExist('sharpen-panel')) return;
 
-    const data = getProps();
+  const data = getProps();
 
-    if (!data) return;
+  if (!data) return;
 
-    const { element, src } = data;
-    const onClose = () => popDialogById('sharpen-panel');
+  const { element, src } = data;
+  const onClose = () => popDialogById('sharpen-panel');
 
-    addDialogComponent('sharpen-panel', <Sharpen element={element} onClose={onClose} src={src} />);
-  });
+  addDialogComponent('sharpen-panel', <Sharpen element={element} onClose={onClose} src={src} />);
+};
 
 export const showCurvePanel = () => {
   if (isIdExist('curve-panel')) return;

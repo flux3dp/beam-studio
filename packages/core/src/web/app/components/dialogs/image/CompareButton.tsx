@@ -18,6 +18,18 @@ export default function CompareButton({ onChange, pressed }: CompareButtonProps)
     <Button
       aria-pressed={pressed}
       className={styles.compareButton}
+      onBlur={() => pressed && onChange(false)}
+      onKeyDown={(event) => {
+        if (event.key !== ' ' && event.key !== 'Enter') return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (!event.repeat) onChange(true);
+      }}
+      onKeyUp={(event) => {
+        if (event.key === ' ' || event.key === 'Enter') onChange(false);
+      }}
       onPointerCancel={() => onChange(false)}
       onPointerDown={(event) => {
         // Touch normally captures the pointer and suppresses pointerleave when it slides off.

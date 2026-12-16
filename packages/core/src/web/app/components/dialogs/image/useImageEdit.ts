@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import ObjectPanelController from '@core/app/components/beambox/RightPanel/contexts/ObjectPanelController';
 import { useSetState } from '@core/helpers/hooks/useSetState';
 import calculateBase64 from '@core/helpers/image-edit-panel/calculate-base64';
-import { preprocessByUrl } from '@core/helpers/image-edit-panel/preprocess';
+import { filterPreview } from '@core/helpers/image-edit-panel/filterPreview';
 import { reportImageEditError, useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTask';
 
 export type ImageEditState = {
@@ -26,7 +26,7 @@ const emptyState: ImageEditState = {
   previewSrc: '',
 };
 
-export const useImageEdit = (element: SVGElement, src: string) => {
+export const useImageEdit = (element: SVGElement, src: string, onClose: () => void) => {
   const { run } = useImageEditTask(element, src);
   const [state, setState] = useSetState<ImageEditState>(emptyState);
   const [compareBase64, setCompareBase64] = useState('');
@@ -47,46 +47,56 @@ export const useImageEdit = (element: SVGElement, src: string) => {
 
   useEffect(() => {
     let preview = '';
+    let mounted = true;
 
     setState(emptyState);
     setCompareBase64('');
     setDisplayBase64('');
-    run(async (isCurrent) => {
-      await new Promise((resolve) => setTimeout(resolve, 100)); // show progress
 
-      if (!isCurrent()) return;
+    const initialize = async () => {
+      await run(
+        async (isCurrent) => {
+          const { blobUrl, height, originalHeight, originalWidth, width } = await filterPreview(src);
 
-      const { blobUrl, dimension, originalHeight, originalWidth } = await preprocessByUrl(src);
+          try {
+            if (!isCurrent()) return;
 
-      try {
-        if (!isCurrent()) return;
+            const display = isFullColor ? blobUrl : await calculateImageData(blobUrl);
 
-        const display = await calculateImageData(blobUrl);
+            if (!isCurrent() || !display) return;
 
-        if (!isCurrent() || !display) return;
+            preview = blobUrl;
+            setCompareBase64(display);
+            setDisplayBase64(display);
+            setState({
+              displaySrc: blobUrl,
+              imageHeight: height,
+              imageWidth: width,
+              origHeight: originalHeight,
+              origWidth: originalWidth,
+              previewSrc: blobUrl,
+            });
+          } finally {
+            if (!preview && blobUrl !== src) URL.revokeObjectURL(blobUrl);
+          }
+        },
+        { preview: true },
+      );
 
-        preview = blobUrl;
-        setCompareBase64(display);
-        setDisplayBase64(display);
-        setState({
-          displaySrc: blobUrl,
-          imageHeight: dimension.height,
-          imageWidth: dimension.width,
-          origHeight: originalHeight,
-          origWidth: originalWidth,
-          previewSrc: blobUrl,
-        });
-      } finally {
-        if (!preview && blobUrl !== src) URL.revokeObjectURL(blobUrl);
-      }
-    });
+      // A failed or stale initialization must not leave an invisible dialog registered.
+      if (mounted && !preview) onClose();
+    };
+
+    initialize();
 
     return () => {
+      mounted = false;
+
       if (preview && preview !== src) URL.revokeObjectURL(preview);
 
       ObjectPanelController.updateActiveKey(null);
     };
-  }, [calculateImageData, run, setState, src]);
+  }, [calculateImageData, isFullColor, onClose, run, setState, src]);
 
   const { displaySrc, previewSrc } = state;
 
