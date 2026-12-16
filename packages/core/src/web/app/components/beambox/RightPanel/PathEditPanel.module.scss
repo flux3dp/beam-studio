@@ -44,6 +44,22 @@
       margin-top: 12px;
     }
 
+    .axes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+    }
+    .coordinate {
+      > div {
+        width: 100%;
+      }
+
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr);
+      align-items: center;
+      font-variant-numeric: tabular-nums;
+    }
+
     .pair {
       display: grid;
       gap: 6px;
@@ -138,4 +154,9 @@
 // the mobile complementary landmark around the floating panel; it draws no box of its own
 .landmark {
   display: contents;
+}
+
+.preview {
+  color: variables.$status-critical;
+  opacity: 0.85;
 }

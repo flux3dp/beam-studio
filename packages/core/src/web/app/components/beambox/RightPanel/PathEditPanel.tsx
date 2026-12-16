@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 
 import { Button, ConfigProvider, Divider, Space, Tooltip } from 'antd';
 import classNames from 'classnames';
+import { createPortal } from 'react-dom';
 
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import { clickSelect } from '@core/app/actions/canvas/clickSelect';
@@ -14,14 +15,16 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import type Path from '@core/app/svgedit/path/Path';
 import { selectedCubic, selectedDistanceMm } from '@core/app/svgedit/path/selectedPair';
+import { nodePosition, removableLine } from '@core/app/svgedit/path/straightNodes';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useForceUpdate from '@core/helpers/use-force-update';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
-import type { ISVGPath } from '@core/interfaces/ISVGPath';
+import type { ISegment, ISVGPath } from '@core/interfaces/ISVGPath';
 
+import LengthInput from './DimensionPanel/LengthInput';
 import VertexCornerOptions from './OptionsBlocks/VertexCornerOptions';
 import styles from './PathEditPanel.module.scss';
 import { focusCanvas } from './utils/focusCanvas';
@@ -41,6 +44,53 @@ const rightPanelEventEmitter = eventEmitterFactory.createEventEmitter('right-pan
 const LINKTYPE_CORNER = 0;
 const LINKTYPE_SMOOTH = 1; // same direction, different dist
 const LINKTYPE_SYMMETRIC = 2; // same direction, same dist
+
+function RemoveSegment({ className, line, title }: { className: string; line: ISegment; title: string }) {
+  const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const host = document.getElementById('selectorParentGroup');
+  const preview = host && (hover || focus);
+  const start = preview && line.startPoint?.getDisplayPosition();
+  const end = preview && line.endPoint?.getDisplayPosition();
+
+  return (
+    <>
+      <Button
+        block
+        className={className}
+        id="remove-path-segment"
+        onBlur={() => setFocus(false)}
+        onClick={() => {
+          svgCanvas.pathActions.removeSegment(line);
+          focusCanvas();
+        }}
+        onFocus={() => setFocus(true)}
+        onMouseEnter={() => setHover(true)}
+        onMouseLeave={() => setHover(false)}
+      >
+        <span className={styles.label}>{title}</span>
+      </Button>
+      {start &&
+        end &&
+        host &&
+        createPortal(
+          <line
+            aria-hidden="true"
+            className={styles.preview}
+            id="segment-removal-preview"
+            pointerEvents="none"
+            stroke="currentColor"
+            strokeWidth={4}
+            x1={start.x}
+            x2={end.x}
+            y1={start.y}
+            y2={end.y}
+          />,
+          host,
+        )}
+    </>
+  );
+}
 
 const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.ReactNode => {
   const i18n = useI18n();
@@ -86,6 +136,8 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
   }
 
   const distance = isPathEditing && currentPath ? selectedDistanceMm(currentPath) : null;
+  const line = !isMobile && distance !== null ? removableLine(currentPath) : null;
+  const position = !isMobile && isPathEditing && currentPath ? nodePosition(currentPath) : null;
   const cubic = distance !== null ? selectedCubic(currentPath) : null;
   const canExtend =
     isPathEditing &&
@@ -165,12 +217,42 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
         {isPathEditing && currentPath && !hasSelectedControlPoint && (
           <VertexCornerOptions className={styles.corners} elem={currentPath.elem} selected={currentPath.selected_pts} />
         )}
+        {position && (
+          <div aria-label={lang.node_position} className={styles.pair} role="group">
+            <span>{lang.node_position}</span>
+            <div className={styles.axes}>
+              {(['x', 'y'] as const).map((axis) => (
+                <div className={styles.coordinate} key={axis}>
+                  <label htmlFor={'path-node-' + axis}>{axis.toUpperCase()}</label>
+                  <LengthInput
+                    aria-label={lang.node_position + ' ' + axis.toUpperCase()}
+                    controls={false}
+                    displayFractionDigits={isInch ? 4 : 2}
+                    id={'path-node-' + axis}
+                    isInch={isInch}
+                    key={position.point.index + '-' + position[axis]}
+                    onChange={(v) => {
+                      if (v !== null) svgCanvas.pathActions.setNodePosition(position, axis, v);
+                    }}
+                    outOfRange="reject"
+                    precision={isInch ? 4 : 2}
+                    size="small"
+                    underline
+                    unit={isInch ? 'in' : 'mm'}
+                    value={position[axis]}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
         {distance !== null && (
           <div className={styles.pair}>
             <output>
               <span>{lang.distance}</span>
               <strong>{isInch ? `${(distance / 25.4).toFixed(4)} in` : `${distance.toFixed(2)} mm`}</strong>
             </output>
+            {line && <RemoveSegment className={styles.button} line={line} title={lang.remove_segment} />}
             {cubic && (
               <Button
                 block

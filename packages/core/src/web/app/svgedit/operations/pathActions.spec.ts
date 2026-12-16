@@ -79,6 +79,7 @@ import { redo, undo } from '@core/app/svgedit/history/utils';
 import { usePenHistory } from '@core/app/svgedit/path/penHistory';
 import { findPenTarget } from '@core/app/svgedit/path/penEndpoints';
 import { selectedCubic, selectedDistanceMm } from '@core/app/svgedit/path/selectedPair';
+import { nodePosition } from '@core/app/svgedit/path/straightNodes';
 import * as curveModel from '@core/app/svgedit/text/curve/model';
 import { readCorners, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 
@@ -870,4 +871,106 @@ describe('Pen endpoint gestures', () => {
     setMouseMode('select');
     expect(document.getElementById('pen-endpoint-target')).toBeNull();
   });
+});
+
+test.each([
+  [1, 2],
+  [2, 1],
+])('remove the edge between nodes %i and %i and preserve both sides', (a, b) => {
+  const elem = addPath('M800 1360L800 680L2200 680L2200 1360');
+
+  actions.toEditMode(elem);
+
+  const path = getPath();
+  const before = elem.outerHTML;
+
+  path.addPtsToSelection([a, b]);
+
+  const line = path.segs[2];
+
+  actions.removeSegment(line);
+  expect(path.segs.map((seg) => seg.type)).toEqual([2, 4, 2, 4]);
+  expect(path.nodePoints.map(({ x, y }) => [x, y])).toEqual([
+    [800, 1360],
+    [800, 680],
+    [2200, 680],
+    [2200, 1360],
+  ]);
+  actions.removeSegment(line);
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+  const [cmd] = mockAddHistory.mock.calls[0];
+  const after = elem.outerHTML;
+
+  cmd.unapply(handler);
+  expect(elem.outerHTML).toBe(before);
+  cmd.apply(handler);
+  expect(elem.outerHTML).toBe(after);
+});
+
+test.each([
+  'M0 0L10 0L20 0L30 0Z',
+  'M0 0L10 0L20 0',
+  'M0 0L0 0L20 0L30 0',
+  'M0 0L10 0L10 0L30 0',
+  'M0 0L10 0L20 0C30 5 30 0 40 0',
+])('skip invalid removal %s', (d) => {
+  actions.toEditMode(addPath(d));
+
+  const path = getPath();
+
+  path.addPtsToSelection([1, 2]);
+  actions.removeSegment(path.segs[2]);
+  expect(mockAddHistory).not.toHaveBeenCalled();
+});
+
+test('single coordinate edit moves the closed start and rejects stale input', () => {
+  const elem = addPath('M0 0L20 0L20 20L0 20L0 0Z');
+
+  actions.toEditMode(elem);
+
+  const path = getPath();
+
+  path.addPtsToSelection([0]);
+
+  const before = elem.outerHTML;
+  const pos = nodePosition(path)!;
+
+  actions.setNodePosition(pos, 'y', 1);
+  expect(path.nodePoints.map(({ x, y }) => [x, y])).toEqual([
+    [0, 10],
+    [20, 0],
+    [20, 20],
+    [0, 20],
+  ]);
+  expect(path.segs[4].item.y).toBe(10);
+  actions.setNodePosition(pos, 'y', 2);
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+  const [cmd] = mockAddHistory.mock.calls[0];
+
+  cmd.unapply(handler);
+  expect(elem.outerHTML).toBe(before);
+  cmd.apply(handler);
+  expect(path.nodePoints[0].y).toBe(10);
+});
+
+test('invert a rotated frame without changing the other canvas axis', () => {
+  actions.toEditMode(addPath('M0 0L20 0L20 20'));
+
+  const path = getPath();
+
+  path.addPtsToSelection([1]);
+
+  const spy = jest
+    .spyOn(curveModel, 'matrixToCanvas')
+    .mockReturnValue({ a: 0, b: 1, c: -1, d: 0, e: 80, f: 60 } as DOMMatrix);
+  const position = nodePosition(path)!;
+
+  expect(position).toMatchObject({ x: 8, y: 8 });
+  actions.setNodePosition(position, 'x', 7);
+  expect(path.nodePoints[1]).toMatchObject({ x: 20, y: 10 });
+  spy.mockReturnValue({ a: 0, b: 0, c: 1, d: 1, e: 0, f: 0 } as DOMMatrix);
+  expect(nodePosition(path)).toBeNull();
+  spy.mockRestore();
 });

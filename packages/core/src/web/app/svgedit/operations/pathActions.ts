@@ -47,6 +47,8 @@ import {
 import { usePenHistory } from '../path/penHistory';
 import Segment from '../path/Segment';
 import { selectedCubic } from '../path/selectedPair';
+import type { NodePosition } from '../path/straightNodes';
+import { removableLine, reposition } from '../path/straightNodes';
 import { remapElement } from '../transform/coords';
 import { getBBox } from '../utils/getBBox';
 import rectsIntersect from '../utils/rectsIntersect';
@@ -1773,7 +1775,7 @@ const straightenSegment = (segment: ISegment): void => {
     return;
   }
 
-  const { elem, selected_pts: selection } = path;
+  const { selected_pts: selection } = path;
   // The editable list already has explicit absolute segments, including a closed contour's
   // return edge. Keep full precision on neighboring handles instead of rounding the path.
   const d = path.segs
@@ -1783,7 +1785,42 @@ const straightenSegment = (segment: ISegment): void => {
     index,
     selection.includes(index) ? LINKTYPE_CORNER : linkType,
   ]);
-  const command = changeAttribute(elem, { d, 'data-nodeTypes': JSON.stringify(Object.fromEntries(types)) });
+
+  applyNodeEdit(path, { d, 'data-nodeTypes': JSON.stringify(Object.fromEntries(types)) });
+};
+
+const removeSegment = (line: ISegment): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (
+    !path ||
+    getMouseMode() !== 'pathedit' ||
+    path.elem.getAttribute('d') !== path.lastD ||
+    removableLine(path) !== line
+  ) {
+    return;
+  }
+
+  const d = path.segs
+    .map((seg) => (seg === line ? 'M' + seg.item.x + ' ' + seg.item.y : seg.item._asPathString()))
+    .join(' ');
+
+  applyNodeEdit(path, { d });
+};
+
+const setNodePosition = (start: NodePosition, axis: 'x' | 'y', mm: number): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (!path || getMouseMode() !== 'pathedit' || path.elem.getAttribute('d') !== path.lastD) return;
+
+  const d = reposition(path, start, axis, mm);
+
+  if (d) applyNodeEdit(path, { d });
+};
+
+const applyNodeEdit = (path: Path, changes: Record<string, string>): void => {
+  const { elem, selected_pts: selection } = path;
+  const command = changeAttribute(elem, changes);
 
   if (!command) return;
 
@@ -1923,10 +1960,12 @@ const pathActions = {
   moveNode,
   opencloseSubPath,
   penTarget,
+  removeSegment,
   reorient,
   resetOrientation,
   reverseDPath,
   select,
+  setNodePosition,
   setRound,
   setSharp,
   setVertexCorners,
