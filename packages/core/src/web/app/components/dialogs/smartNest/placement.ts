@@ -6,6 +6,8 @@ import type { sharedCuts } from './commonCuts';
 import type { Stock } from './stock';
 
 export interface NestPart {
+  // Render counters in the preview. The solver reserves the entire exterior.
+  cutouts?: IPoint[][];
   label: string;
   locate?: () => void;
   points: IPoint[];
@@ -34,6 +36,7 @@ export type NestReport =
   | {
       boundary: WorkareaBoundary;
       common?: ReturnType<typeof sharedCuts>;
+      cutouts?: IPoint[][][];
       outlines: IPoint[][];
       placements: Placement[];
       stock?: Stock;
@@ -45,7 +48,7 @@ export type NestReport =
 // The placement worker quantizes translations to 1e-7 canvas units.
 const EPSILON = 1e-6;
 
-const bounds = (points: IPoint[]): WorkareaBoundary => {
+export const bounds = (points: IPoint[]): WorkareaBoundary => {
   let minX = Infinity;
   let maxX = -Infinity;
   let minY = Infinity;
@@ -216,7 +219,11 @@ export const inspectPlacement = (job: NestJob, result: NestResult): NestReport =
   const moves = placements[0].map(({ id, rotation, x, y }) => ({ id, rotation, x, y }));
   const outlines = moves.map((move) => parts[move.id].points.map((p) => transformPoint(p, move)));
 
-  return validGeometry(job, outlines)
-    ? { boundary, outlines, placements: moves, stock: job.stock, type: 'ready' }
-    : invalid;
+  if (!validGeometry(job, outlines)) return invalid;
+
+  const cutouts = parts.some((part) => part.cutouts?.length)
+    ? moves.map((move) => parts[move.id].cutouts?.map((ring) => ring.map((p) => transformPoint(p, move))) ?? [])
+    : undefined;
+
+  return { boundary, cutouts, outlines, placements: moves, stock: job.stock, type: 'ready' };
 };

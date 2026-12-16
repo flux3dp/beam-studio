@@ -38,7 +38,15 @@ Reject incomplete, overlapping or stale results. Explain the outcome in the exis
 12. Enable **Merge shared edges** on one laser layer with zero kerf and two unfilled rectangular cuts. Set Smart Nest spacing to zero. Check the highlighted shared edge and its length in the preview. Stop and inspect the prepared job. Two adjacent 10 mm squares should retain 70 mm of cut travel and remain individually editable. Repeat with kerf, dashes, mixed layers or positive spacing. No shared-cut preference should be requested. Layer settings must stay intact.
 13. Change the material shape or layer settings during search, or interrupt the worker. Stale results cannot apply. A job with custom stock or common cutting must never fall back to rectangular SvgNest. A successful result on the original reference outline still applies in a single undo step.
 
+14. With a completed bed photo, choose **Find camera outlines** in Smart Nest. Detect only after an explicit request. Ignore partial edges, invalid and out-of-bed polygons, near duplicates and regions whose bounding boxes cannot fit even the smallest part at the chosen spacing and rotation. Show real candidate outlines over the photo, choose the largest usable region by default and offer an explicit alternate. Use one closed sheet at a time. Interior contours represent exclusions.
+15. Change the selection, spacing or rotation, or replace the photo. Never apply a stale proposal or fall back to the whole bed. There must be no new SVG image, guide or layer. Undo moves the same parts back together. With no camera photo, preserve work area and reference stock flows. Show a retryable explanation for an empty or failed scan.
+
+16. A compound letter such as A, B or D has a single outside ring. Pack that silhouette regardless of the order of the counters. The holes remain part of the letter and cannot receive other parts. Keep a conservative box for disconnected strokes, open paths or ambiguous contours.
+
 ## Must not change
+
+- Camera preview consumers in Auto Fit and object snapping keep their capture, cache and detector settings. Smart Nest reads the preview on demand without changing it or persisting camera data.
+- `ILang.ts` and all locale dictionaries — preserve existing panel keys and units for other dialogs.
 
 - `SvgNestButtons.tsx` via `app/actions/dialog-caller.tsx` — `app/actions/beambox/menuActions.ts` keeps menu availability and existing shortcuts.
 - `SvgNestButtons.tsx` via `app/actions/dialog-caller.tsx` — `app/components/beambox/RightPanel/ActionsPanel.tsx` opens the same settings and honors existing availability.
@@ -53,7 +61,9 @@ Reject incomplete, overlapping or stale results. Explain the outcome in the exis
 
 ## Design
 
-Keep proposals separate from the SVG. Use the same part contours and the same work area as the solver. Check membership before geometry. Use bounding boxes for quick rejection of distant pairs and compare polygons for close pairs. The dialog shows a miniature of the verified sheet or a breakdown of unplaced parts while searching and applies the best valid placement once on Stop, Done or Escape. Verify the sources and current canvas before writing. Use one undo batch.
+The stock control shows its source and physical size. An opt-in scan reads the existing local preview and invokes the same detector used by Auto Fit. Remap camera pixels to the original bed, keep the original concavities and validate the resulting rings. A highlighted photo overview and the stock picker describe the same choice. The panel is draggable, supports a keyboard select, keeps spacing and rotation editable while idle and retains Start, Stop, Done and Escape behavior. Changing camera, canvas or dimensions invalidates the captured geometry before applying. Only geometric coordinates go to the Swiftray worker.
+
+Draw tentative outlines on the selector overlay for the work area, reference material and camera material. Clear them after applying or closing. Keep proposals separate from the saved SVG. Use the same part contours and the same work area as the solver. Check membership before geometry. Use bounding boxes for quick rejection of distant pairs and compare polygons for close pairs. The dialog shows a miniature of the verified sheet or a breakdown of unplaced parts while searching and applies the best valid placement once on Apply layout, Done or Escape. Until a verified result arrives, Stop ends the search without moving parts. Apply layout keeps the panel open. Done applies and closes. Verify the sources and current canvas before writing. Use one undo batch.
 
 In `smartNest/session.ts`, normalize relative and shorthand commands before sampling. Apply the full SVG matrix from `matrixToCanvas` once to each local outline or fallback box. The editor writes translations in parent coordinates, so reject transformed parents and inline CSS transforms before search. After applying a proposal and returning cross-layer members to their layers, compare the resulting vertices with the preview before recording history. Allow 0.01 canvas units (0.001 mm) for SVG float precision. Roll back all moves if any vertex exceeds that tolerance.
 
@@ -100,3 +110,10 @@ For 8–10 run the worker and dialog tests in band. Run `node tools/swiftray-nes
 On 2026-12-16 the focused Jest suites passed all 59 tests. Chrome 159 exercised the shipped worker, including a failed binary download. Electron 43.8.1 loaded the worker from copied local assets and returned both rotated rectangles on one sheet. Using Swiftray’s 52 generated jobs with their corpus seeds, the editor accepted 39 complete and 13 partial proposals at one iteration, and 43 complete and 9 partial at eight. No proposal was invalid. The worker uses a fixed seed of 42, which produced 42 complete and 10 partial proposals at eight iterations. Partial proposals describe remaining work but cannot modify the drawing.
 
 For 11–13 run the stock, common-line export and dialog suites. The Chrome worker test also passes a concave remnant with a hole to the shipped WASM and checks both search budgets. A pair of 4 × 10 mm bars shared a 10 mm edge. Chrome measured 56 mm of strokes on the editable shapes and 46 mm on the detached export copy. A larger part bridging the hole was left out. These checks cover SVG geometry before machine-specific processing.
+
+
+### Camera stock verification
+
+- In Chrome at 1280 px (Traditional Chinese, light) and 1024 px (English, dark), feed a synthetic 1800 × 1200 bed photo to the production FLUXGhost OpenCV detector and run the bundled Swiftray nesting worker. Connect the detector directly for this check. No physical camera or machine is required.
+- The two usable islands are separate choices. Choose the smaller outline from the photo and switch back to the large L-shaped offcut. The solver receives one 98-vertex boundary, one circular exclusion and six parts. Six verified placements appear on the overlay. Apply once, undo once and confirm that the first part returns to its original position. A retake must remove the overlay and block the old choice.
+- The camera preview is a suggestion. Check the highlighted material edges and holes before applying. Low contrast and reflections can hide real openings. Do not combine separate islands into one enclosing polygon.

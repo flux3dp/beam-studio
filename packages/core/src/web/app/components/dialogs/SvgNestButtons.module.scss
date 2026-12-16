@@ -1,4 +1,4 @@
-@use '@core/styles/variables' as variables;
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/mixins' as mixins;
 
 .modal {
@@ -6,14 +6,14 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 8px;
+    margin-bottom: 12px;
 
     .label {
       min-width: 60px;
     }
 
     .input {
-      width: 120px;
+      width: 132px;
       :global(.ant-input-number-group) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 40px;
@@ -24,13 +24,13 @@
         :global(.ant-input-number-group-addon) {
           display: grid;
           place-items: center;
-          color: variables.$tertiary-gray;
+          color: tokens.role(text-secondary);
           width: 40px;
           padding-inline: 0;
         }
       }
       :global(.ant-input-number-input) {
-        text-align: right;
+        font-variant-numeric: tabular-nums;
         font-size: 14px;
         line-height: 20px;
         height: 30px;
@@ -38,38 +38,187 @@
     }
   }
 
-  .stock {
-    width: 130px;
-    min-height: 30px;
-    padding-inline: 6px;
-    color: inherit;
-    border: 1px solid variables.$panelBorderColor;
-    border-radius: 4px;
-    text-overflow: ellipsis;
-    font: inherit;
+  .material {
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid tokens.role(divider);
+  }
+
+  .source {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+
+  .detect {
+    font-size: 12px;
+    padding-inline: 0;
+    max-width: 70%;
+    height: auto;
+    white-space: normal;
+  }
+
+  .picker {
+    position: relative;
+    padding: 10px 12px 10px 10px;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 14px;
+    align-items: center;
+    gap: 12px;
+    background: tokens.role(surface-raised);
+    border: 1px solid tokens.role(control-border);
+    border-radius: 10px;
+    color: tokens.role(text-secondary);
+
+    &:hover:not(:has(:disabled)),
+    &:focus-within {
+      border-color: tokens.role(action);
+    }
+
+    &:focus-within {
+      box-shadow: 0 0 0 2px color-mix(in srgb, tokens.role(action) 16%, transparent);
+    }
+
+    select {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      font: inherit;
+      cursor: pointer;
+
+      &:disabled {
+        cursor: default;
+      }
+    }
+  }
+
+  .thumbnail {
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    background: tokens.role(surface-selected);
+    color: tokens.role(action);
+
+    svg {
+      width: 32px;
+      height: 26px;
+      overflow: visible;
+      fill: color-mix(in srgb, currentColor 14%, transparent);
+      stroke: currentColor;
+
+      > * {
+        stroke-width: 1.4px;
+        vector-effect: non-scaling-stroke;
+      }
+    }
+  }
+
+  .description {
+    display: grid;
+    gap: 2px;
+    font-size: 12px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+
+    > * {
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+
+    strong {
+      font-size: 14px;
+      font-weight: 550;
+      color: tokens.role(text);
+    }
+  }
+
+  .photo {
+    display: block;
+    margin-top: 8px;
+    width: 100%;
+    height: 158px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: tokens.role(canvas-surround);
+
+    path {
+      cursor: pointer;
+      stroke: tokens.role(canvas-bed);
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+      fill: color-mix(in srgb, tokens.role(canvas-bed) 12%, transparent);
+
+      &:hover:not(.chosen) {
+        fill: color-mix(in srgb, tokens.role(action) 14%, transparent);
+        stroke-width: 2;
+      }
+
+      &.chosen {
+        fill: color-mix(in srgb, tokens.role(action) 26%, transparent);
+        stroke: tokens.role(action);
+        stroke-width: 2;
+        stroke-dasharray: none;
+      }
+    }
+  }
+
+  .angle,
+  .hint {
+    font-size: 12px;
+    color: tokens.role(text-secondary);
+    line-height: 1.55;
+  }
+
+  .angle {
+    margin-left: 8px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
   }
 
   .hint {
-    margin-bottom: 10px;
-    font-size: 12px;
-    line-height: 1.4;
-    color: variables.$secondary-gray;
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+  }
+
+  .result:not(:empty) {
+    font-size: 13px;
+    border-top: 1px solid tokens.role(divider);
+    padding-top: 12px;
+  }
+
+  .ready {
+    display: flex;
+    color: tokens.role(success);
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
   }
 
   .sheet {
-    fill: variables.$panelBorderColor;
-    stroke: variables.$secondary-gray;
+    fill: tokens.role(surface-app);
+    stroke: tokens.role(text-secondary);
   }
 
   .shared {
-    stroke: currentColor;
+    stroke: tokens.role(success);
     stroke-width: 2.5px;
   }
 
   .summary {
-    max-height: 150px;
+    max-height: 158px;
     overflow: auto;
     overflow-wrap: anywhere;
+    line-height: 1.65;
   }
 
   .part {
@@ -80,17 +229,26 @@
 
   .preview {
     display: block;
-    max-width: 100%;
-    max-height: 150px;
-    margin: 8px auto 0;
-    border: 1px solid variables.$panelBorderColor;
-    fill: variables.$light-blue;
-    stroke: variables.$primary-blue;
+    width: 100%;
+    height: 155px;
+    margin-top: 8px;
+    border-radius: 8px;
+    padding: 8px;
+    box-sizing: border-box;
+    background: tokens.role(surface-app);
+    fill: tokens.role(surface-selected);
+    stroke: tokens.role(action);
+
+    .compound,
+    polygon {
+      fill: color-mix(in srgb, tokens.role(action) 25%, transparent);
+    }
   }
 
-  .error {
-    margin-bottom: 8px;
-    color: #ff4d4f;
+  .error,
+  [role='alert'] {
+    color: tokens.role(danger);
+    font-size: 13px;
   }
 }
 
@@ -104,5 +262,26 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  row-gap: 8px;
+  gap: 8px;
+
+  > button {
+    margin-inline-start: 0 !important;
+    min-width: 78px;
+  }
+
+  > :last-child {
+    min-width: 122px;
+  }
+}
+
+.overlay {
+  fill: color-mix(in srgb, tokens.role(action) 9%, transparent);
+  stroke: tokens.role(action);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+
+  .partOutline {
+    fill: color-mix(in srgb, tokens.role(action) 32%, transparent);
+    stroke-width: 1.5px;
+  }
 }

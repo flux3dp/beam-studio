@@ -16,10 +16,12 @@ import getClipperLib from '@core/helpers/clipper/getClipperLib';
 import { getSVGCanvas, getSVGEdit } from '@core/helpers/svg-editor-helper';
 import type { IPoint, IRect } from '@core/interfaces/ISVGCanvas';
 
+import type { CameraStock } from './cameraStock';
 import { sharedCuts } from './commonCuts';
 import type { NestJob, NestPart, NestReport, NestResult, Placement } from './placement';
 import { inspectPlacement, transformPoint } from './placement';
 import { InvalidStockError, onReferenceLayer, readStock, stockOptions } from './stock';
+import { readStockPaths } from './stockPaths';
 import { trySwiftray } from './swiftray';
 
 type NestConfig = Pick<NestJob, 'rotations' | 'spacing'>;
@@ -44,7 +46,9 @@ const corners = (x: number, y: number, right: number, bottom: number): IPoint[] 
 
 const center = (box: IRect): IPoint => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 
-const localOutline = (elem: SVGElement): IPoint[] => {
+type PartShape = Pick<NestPart, 'cutouts' | 'points'>;
+
+const localOutline = (elem: SVGElement): PartShape => {
   if (elem.tagName === 'circle' || elem.tagName === 'ellipse') {
     // Intersect adjacent tangents so the entire arc stays inside the envelope.
     // Half-step vertices preserve the four extrema of the untransformed ellipse.
@@ -54,11 +58,13 @@ const localOutline = (elem: SVGElement): IPoint[] => {
     const step = Math.PI / sides;
     const scale = 0.5 / Math.cos(step);
 
-    return Array.from({ length: sides }, (_, i) => {
+    const points = Array.from({ length: sides }, (_, i) => {
       const angle = (2 * i + 1) * step;
 
       return { x: x + box.width * scale * Math.cos(angle), y: y + box.height * scale * Math.sin(angle) };
     });
+
+    return { points };
   }
 
   // SVG permits whitespace alone between polygon coordinates. Do not insert line commands
@@ -79,17 +85,31 @@ const localOutline = (elem: SVGElement): IPoint[] => {
 
     if (!paths.some((path) => path.length >= 2)) throw new Error('Missing Smart Nest contour');
 
-    if (paths.length === 1) {
-      return paths[0].map(({ X, Y }) => ({ x: X, y: Y }));
+    const asPoints = (ring: (typeof paths)[number]) => ring.map(({ X, Y }) => ({ x: X, y: Y }));
+
+    if (paths.length === 1) return { points: asPoints(paths[0]) };
+
+    // Glyphs often store counters first. Use a silhouette only after proving
+    // every other closed contour is strictly inside the same exterior.
+    try {
+      const rings = readStockPaths(normalized);
+      const exterior = paths[rings[0].index];
+
+      if (rings.length === paths.length && exterior?.length >= 3) {
+        return { cutouts: paths.filter((ring) => ring !== exterior).map(asPoints), points: asPoints(exterior) };
+      }
+    } catch (error) {
+      if (!(error instanceof InvalidStockError)) throw error;
+      // Detached strokes (e.g. i) still move as a single, boxed part.
     }
   }
 
   const { height, width, x, y } = getBBox(elem, { ignoreTransform: true });
 
-  return corners(x, y, x + width, y + height);
+  return { points: corners(x, y, x + width, y + height) };
 };
 
-const outline = (unit: SVGElement[]): IPoint[] => {
+const outline = (unit: SVGElement[]): PartShape => {
   // The editor writes translations in parent coordinates. A transformed parent or a CSS
   // transform would make those coordinates differ from the solver's canvas coordinates.
   if (unit.some((elem) => elem.style.transform || !matrixToCanvas(elem.parentElement).isIdentity)) {
@@ -99,13 +119,16 @@ const outline = (unit: SVGElement[]): IPoint[] => {
   if (unit.length > 1) {
     const { height, width, x, y } = getBBoxFromElements(unit as SVGGraphicsElement[], { ignoreRotation: false });
 
-    return corners(x, y, x + width, y + height);
+    return { points: corners(x, y, x + width, y + height) };
   }
 
   const [elem] = unit;
   const { a, b, c, d, e, f } = matrixToCanvas(elem);
 
-  return localOutline(elem).map(({ x, y }) => ({ x: a * x + c * y + e, y: b * x + d * y + f }));
+  const { cutouts, points } = localOutline(elem);
+  const toCanvas = ({ x, y }: IPoint) => ({ x: a * x + c * y + e, y: b * x + d * y + f });
+
+  return { cutouts: cutouts?.map((ring) => ring.map(toCanvas)), points: points.map(toCanvas) };
 };
 
 const readPart = (unit: SVGElement[]): NestPart => {
@@ -123,13 +146,13 @@ const readPart = (unit: SVGElement[]): NestPart => {
     );
   };
 
-  return { label, locate, points: outline(unit) };
+  return { ...outline(unit), label, locate };
 };
 
 // Re-read the SVG after the editor has absorbed its transforms. For example, a path can
 // have a rotation pivot away from its current center after an asymmetric corner edit.
 const verifyMove = (unit: SVGElement[], move: Placement, expected: IPoint[]) => {
-  const actual = outline(unit);
+  const actual = outline(unit).points;
   // A cross-layer group's box is always read starting at its top left.
   const shift = unit.length > 1 ? move.rotation / 90 : 0;
 
@@ -253,11 +276,16 @@ export const startNest = (
   elements: SVGElement[],
   config: NestConfig,
   publish: (report: NestReport) => void,
-  stockElement?: SVGElement,
+  source?: CameraStock | SVGElement,
 ) => {
   const sources = expandToGroups(elements) as SVGElement[];
   const boundary = { ...workareaManager.boundary };
-  const stock = stockElement && readStock(stockElement, boundary);
+  const stockElement = source instanceof SVGElement ? source : undefined;
+  const camera = source instanceof SVGElement ? undefined : source;
+
+  if (camera && !camera.isCurrent()) throw new InvalidStockError();
+
+  const stock = camera?.stock ?? (stockElement && readStock(stockElement, boundary));
   const stockLayer = stockElement?.parentElement;
 
   // A cross-layer group may expand back into the reference layer.
@@ -407,6 +435,7 @@ export const startNest = (
     const current =
       !dirty &&
       revision === undoManager.getRevision() &&
+      (!camera || camera.isCurrent()) &&
       (!stockElement || (stockElement.parentElement === stockLayer && stockOptions().includes(stockElement))) &&
       (!mergeLayer || eligibleLayer(units, sources) === mergeLayer) &&
       sources.every((el, i) => el.isConnected && el.parentNode === parents[i]) &&
