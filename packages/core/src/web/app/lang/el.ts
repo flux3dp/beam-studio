@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Προσθήκη Υλικού',
       add_preset: 'Προσθήκη προεπιλογής',
+      all: 'Όλα',
       apply: 'Εφαρμογή',
       back_to_catalog: 'Επιστροφή στον κατάλογο',
       buy_on_shop: 'Αγορά στο κατάστημα',

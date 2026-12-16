@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: '素材を追加',
       add_preset: 'パラメータを追加',
+      all: 'すべて',
       apply: '適用',
       back_to_catalog: '素材カタログに戻る',
       buy_on_shop: 'ショップで購入',

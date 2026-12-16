@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Lägg till material',
       add_preset: 'Lägg till förinställning',
+      all: 'Alla',
       apply: 'Tillämpa',
       back_to_catalog: 'Tillbaka till katalogen',
       buy_on_shop: 'Köp i butiken',

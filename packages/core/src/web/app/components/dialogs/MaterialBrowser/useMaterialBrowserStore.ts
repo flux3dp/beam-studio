@@ -6,7 +6,7 @@ import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
 
 export const MATERIAL_BROWSER_DIALOG_ID = 'material-browser';
 
-export type BrowserTab = 'favorites' | 'recents' | 'result' | (string & {});
+export type BrowserTab = 'all' | 'favorites' | 'recents' | 'result' | (string & {});
 
 export interface PresetEditorState {
   materialId?: string;
@@ -17,7 +17,7 @@ export interface PresetEditorState {
 }
 
 const getDefaultState = () => ({
-  activeTab: 'wood' as BrowserTab,
+  activeTab: 'all' as BrowserTab,
   detailMaterialId: null as null | string,
   module: LayerModule.LASER_UNIVERSAL as LayerModuleType,
   presetEditor: { mode: 'add', open: false } as PresetEditorState,

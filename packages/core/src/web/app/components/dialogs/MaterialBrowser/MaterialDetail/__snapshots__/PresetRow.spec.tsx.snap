@@ -82,6 +82,8 @@ exports[`PresetRow default preset renders pills and state tag 1`] = `
       </span>
     </button>
     <button
+      aria-haspopup="menu"
+      aria-label="Cutting"
       class="ant-btn css-dev-only-do-not-override-hash ant-btn-text ant-btn-color-default ant-btn-variant-text ant-btn-icon-only ant-dropdown-trigger"
       data-testid="preset-menu-wood_3mm_cutting"
       type="button"

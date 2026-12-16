@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Tambah Bahan',
       add_preset: 'Tambah praset',
+      all: 'Semua',
       apply: 'Guna',
       back_to_catalog: 'Kembali ke katalog',
       buy_on_shop: 'Beli di Kedai',

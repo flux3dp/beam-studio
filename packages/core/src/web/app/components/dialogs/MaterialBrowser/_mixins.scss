@@ -6,6 +6,7 @@ $favorite-star: tokens.role(brand);
 
 /** Parameter pill (label + value); the caller sets background / border for its surface */
 @mixin param-pill {
+  display: inline-block;
   border-radius: 6px;
   padding: 2px 8px;
   font-size: 12px;

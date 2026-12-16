@@ -507,6 +507,7 @@ export interface ILang {
       };
       add_material: string;
       add_preset: string;
+      all: string;
       apply: string;
       back_to_catalog: string;
       buy_on_shop: string;

@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Přidat materiál',
       add_preset: 'Přidat předvolbu',
+      all: 'Vše',
       apply: 'Použít',
       back_to_catalog: 'Zpět do katalogu',
       buy_on_shop: 'Koupit v obchodě',

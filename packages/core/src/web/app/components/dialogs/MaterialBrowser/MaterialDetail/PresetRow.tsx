@@ -105,7 +105,13 @@ const PresetRow = ({ context, row }: PresetRowProps): React.JSX.Element => {
         {t.apply}
       </Button>
       <Dropdown menu={{ items, onClick: onMenuClick }} trigger={['click']}>
-        <Button data-testid={`preset-menu-${row.presetId}`} icon={<MoreOutlined />} type="text" />
+        <Button
+          aria-haspopup="menu"
+          aria-label={row.displayName}
+          data-testid={`preset-menu-${row.presetId}`}
+          icon={<MoreOutlined />}
+          type="text"
+        />
       </Dropdown>
     </div>
   );

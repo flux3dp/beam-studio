@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Afegeix material',
       add_preset: 'Afegeix predefinit',
+      all: 'Tots',
       apply: 'Aplica',
       back_to_catalog: 'Torna al catàleg',
       buy_on_shop: 'Compra a la botiga',

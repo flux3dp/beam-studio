@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Tambah Material',
       add_preset: 'Tambah preset',
+      all: 'Semua',
       apply: 'Terapkan',
       back_to_catalog: 'Kembali ke katalog',
       buy_on_shop: 'Beli di Toko',

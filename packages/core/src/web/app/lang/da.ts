@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Tilføj materiale',
       add_preset: 'Tilføj forudindstilling',
+      all: 'Alle',
       apply: 'Anvend',
       back_to_catalog: 'Tilbage til katalog',
       buy_on_shop: 'Køb i butikken',

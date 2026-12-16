@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Materiaal toevoegen',
       add_preset: 'Voorinstelling toevoegen',
+      all: 'Alle',
       apply: 'Toepassen',
       back_to_catalog: 'Terug naar catalogus',
       buy_on_shop: 'Kopen in de shop',

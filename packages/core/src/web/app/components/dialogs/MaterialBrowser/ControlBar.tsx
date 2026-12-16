@@ -22,6 +22,7 @@ const ControlBar = ({ onExport, onImport }: ControlBarProps): React.JSX.Element 
     <div className={styles.controls}>
       <Input
         allowClear
+        aria-label={t.search_placeholder}
         className={styles.search}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t.search_placeholder}

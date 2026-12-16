@@ -89,6 +89,8 @@ const MaterialBrowser = ({ onClose }: MaterialBrowserProps): React.JSX.Element =
   const gridMaterials = useMemo(() => {
     if (searching) return searchResults;
 
+    if (activeTab === 'all') return visibleMaterials;
+
     if (activeTab === 'favorites') return visibleMaterials.filter(({ id }) => favorites.includes(id));
 
     if (activeTab === 'recents') {
@@ -187,7 +189,7 @@ const MaterialBrowser = ({ onClose }: MaterialBrowserProps): React.JSX.Element =
   }
 
   return (
-    <DraggableModal footer={null} onCancel={handleClose} open title={title}>
+    <DraggableModal className={styles.dialog} footer={null} onCancel={handleClose} open title={title}>
       {body}
     </DraggableModal>
   );

@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: '新增材質',
       add_preset: '新增參數',
+      all: '全部',
       apply: '套用',
       back_to_catalog: '返回材質目錄',
       buy_on_shop: '前往商店購買',

@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: '소재 추가',
       add_preset: '프리셋 추가',
+      all: '전체',
       apply: '적용',
       back_to_catalog: '소재 카탈로그로 돌아가기',
       buy_on_shop: '스토어에서 구매',

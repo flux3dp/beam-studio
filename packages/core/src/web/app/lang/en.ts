@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Add Material',
       add_preset: 'Add preset',
+      all: 'All',
       apply: 'Apply',
       back_to_catalog: 'Back to catalog',
       buy_on_shop: 'Buy on Shop',

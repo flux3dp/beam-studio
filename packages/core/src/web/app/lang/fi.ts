@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Lisää materiaali',
       add_preset: 'Lisää esiasetus',
+      all: 'Kaikki',
       apply: 'Käytä',
       back_to_catalog: 'Takaisin luetteloon',
       buy_on_shop: 'Osta kaupasta',

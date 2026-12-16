@@ -505,6 +505,7 @@ const lang: ILang = {
       },
       add_material: 'Thêm vật liệu',
       add_preset: 'Thêm thông số',
+      all: 'Tất cả',
       apply: 'Áp dụng',
       back_to_catalog: 'Quay lại danh mục',
       buy_on_shop: 'Mua tại cửa hàng',
