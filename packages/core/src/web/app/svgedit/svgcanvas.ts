@@ -1493,22 +1493,30 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
       return sanitized;
     };
 
-    let scene: Element;
-
-    try {
-      const prepared = opts.expandDashes ? prepareCutScene(source, canvasId, workarea, workareaManager.minY) : source;
-
-      scene = bitmapScene(prepared, canvasId, opts.expandDashes || Boolean(opts.prepareJobScene));
+    const finish = (prepared: Element) => {
+      let scene = bitmapScene(prepared, canvasId, opts.expandDashes || Boolean(opts.prepareJobScene));
 
       if (!opts.prepareJobScene) return serialize(scene);
 
       if (scene === svgcontent) scene = scene.cloneNode(true) as Element;
+
+      // Release live defs before clipping or rotary work can inspect the document.
+      return Promise.resolve(scene)
+        .then(opts.prepareJobScene)
+        .then(() => serialize(scene));
+    };
+
+    try {
+      const prepared = opts.expandDashes
+        ? prepareCutScene(source, canvasId, workarea, workareaManager.minY, opts.signal)
+        : source;
+
+      // Only detached scenes can await the worker. Finish solid jobs synchronously
+      // while their definitions are still present, before restoring the editor.
+      return prepared instanceof Promise ? prepared.then(finish) : finish(prepared);
     } finally {
       if (!keepEditing) svgedit.utilities.moveDefsOutfromSvgContent();
     }
-
-    // Clipping may await bitmap work. Release the live defs before handing off the detached scene.
-    return opts.prepareJobScene(scene).then(() => serialize(scene));
   };
 
   // Function: svgToString
@@ -1868,7 +1876,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     }
 
     // A job scene prepared asynchronously is never a file, so it never carries the notes.
-    if (opts.prepareJobScene) return this.svgCanvasToString(opts);
+    if (opts.prepareJobScene || opts.expandDashes) return Promise.resolve(this.svgCanvasToString(opts));
 
     const scene = this.svgCanvasToString(opts);
 

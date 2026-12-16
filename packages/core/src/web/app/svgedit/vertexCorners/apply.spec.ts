@@ -119,14 +119,14 @@ test('XML round-trip and copy followed by a nonuniform transform retain independ
   expect(readCorners(original)?.corners[1].size).toBe(3);
 });
 
-test('a job segments the finished fillet. Clipper samples the same arc for offset and simplify', () => {
+test('a job segments the finished fillet. Clipper samples the same arc for offset and simplify', async () => {
   const root = scene('<path d="M0 0L40 0L40 40" fill="none"/>');
   const path = root.firstElementChild!;
 
   apply(path, { size: 10 });
   path.setAttribute(dashArray, '10 5');
 
-  const cut = dashedJobScene(root).firstElementChild!;
+  const cut = (await dashedJobScene(root)).firstElementChild!;
 
   expect(cut.getAttribute('d')).toContain('C');
   expect(cut.hasAttribute(cornerAttribute)).toBe(false);

@@ -34,6 +34,7 @@ export interface SvgStringOptions {
    * written in their layers all the same)
    */
   keepEditing?: boolean;
+  signal?: AbortSignal;
   unit?: Units;
 }
 
@@ -93,6 +94,7 @@ export default interface ISVGCanvas {
    * @param opts.canvasId a job's scene: only that canvas's layers (and no canvas registry) of a
    * multi-canvas document; omitted for a save, which always holds the whole document
    */
+  getSvgString(opts: SvgStringOptions & { expandDashes: true; prepareJobScene?: PrepareJobScene }): Promise<string>;
   getSvgString(opts: SvgStringOptions & { prepareJobScene: PrepareJobScene }): Promise<string>;
   getSvgString(opts?: SvgStringOptions): string;
   getVisibleElementsAndBBoxes: (elems?: SVGElement[]) => Array<{ bbox: IRect; elem: Element }>;

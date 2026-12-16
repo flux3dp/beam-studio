@@ -68,6 +68,7 @@ function dispose() {
 }
 
 type RasterRequest = { kind: 'rasterize'; xml: ArrayBuffer };
+type LayerProgress = { kind: 'progress'; percentage: number };
 
 // Chrome decodes isolated SVGs in an image sandbox, preserving gradients,
 // symbols and transforms. Return only the next requested layer so ten large
@@ -97,6 +98,7 @@ function request<T extends Division | Initialization | Preview>(
   data: { [key: string]: unknown; kind: string },
   buffers: ArrayBuffer[],
   signal?: AbortSignal,
+  onProgress?: (percentage: number) => void,
 ): Promise<T> {
   type Reply = T & { releaseWorker?: boolean };
 
@@ -113,7 +115,7 @@ function request<T extends Division | Initialization | Preview>(
         const timer = setTimeout(() => reject(new Error('SVG engine timeout')), 30000);
 
         signal?.addEventListener('abort', cancel, { once: true });
-        active.onmessage = async ({ data: response, ports }: MessageEvent<RasterRequest | Reply>) => {
+        active.onmessage = async ({ data: response, ports }: MessageEvent<LayerProgress | RasterRequest | Reply>) => {
           if ('ok' in response) {
             resolve(response);
 
@@ -121,6 +123,12 @@ function request<T extends Division | Initialization | Preview>(
           }
 
           try {
+            if (response.kind === 'progress' && onProgress) {
+              if (!signal?.aborted) onProgress(response.percentage);
+
+              return;
+            }
+
             if (response.kind !== 'rasterize' || !ports[0]) throw new Error('Invalid print request');
 
             await rasterize(response.xml, ports[0], signal);
@@ -195,9 +203,15 @@ export const divide = (source: string, byLayer: boolean, editableText = false) =
   return request<Division>({ byLayer, editableText, kind: 'divide', xml }, [xml]);
 };
 
-export const simulate = (layers: SimulationLayer[], ga: boolean, signal: AbortSignal) =>
+export const simulate = (
+  layers: SimulationLayer[],
+  ga: boolean,
+  signal: AbortSignal,
+  onProgress?: (percentage: number) => void,
+) =>
   request<Preview>(
-    { ga, kind: 'simulate', layers },
+    { ga, kind: 'simulate', layers, reportProgress: Boolean(onProgress) },
     layers.map(({ xml }) => xml),
     signal,
+    onProgress,
   );

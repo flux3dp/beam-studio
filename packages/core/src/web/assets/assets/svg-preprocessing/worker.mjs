@@ -65,12 +65,19 @@ async function print(module, { printing, xml, speed }) {
 }
 
 const maxRecords = 1800000; // 9 doubles per move, less than 128 MiB per job
-async function simulate(module, layers, ga) {
+async function simulate(module, layers, ga, reportProgress) {
   // The desktop and WebAssembly builds share contour planning and scanline
   // geometry. This adapter only expands their results into playback records.
   const prepared = [];
   let count = 1;
-  for (const layer of layers) {
+  let reported = 0;
+  for (const [index, layer] of layers.entries()) {
+    // The layer planner is atomic. Report only completed layers and at most once per percent.
+    const percentage = Math.floor(index * 100 / layers.length);
+    if (reportProgress && percentage > reported) {
+      reported = percentage;
+      self.postMessage({ kind: 'progress', percentage });
+    }
     const { xml, repeat, speed, travel, dpmm = 10, loopMm = 0, speedLimit = 0, engraving } = layer;
     if (!Number.isInteger(repeat) || repeat < 1 || repeat > 1000 || !(travel > 0 && Number.isFinite(travel))) {
       return { ok: false, reason: 'layer-settings' };
@@ -175,7 +182,7 @@ self.onmessage = async ({ data }) => {
     const result =
       data.kind === 'divide'
         ? invoke(module, module._divide, data.xml, Number(data.byLayer) | (data.editableText ? 2 : 0))
-        : await simulate(module, data.layers, data.ga);
+        : await simulate(module, data.layers, data.ga, data.reportProgress);
     // WASM linear memory never shrinks. Reclaim a large decode as soon as its output is copied.
     if (data.kind === 'divide' && module.HEAPU8.byteLength > 256 * 1024 * 1024) result.releaseWorker = true;
     self.postMessage(result, result.records ? [result.records.buffer] : []);

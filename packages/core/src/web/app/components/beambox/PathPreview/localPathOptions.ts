@@ -1,4 +1,5 @@
 import { promarkModels } from '@core/app/actions/beambox/constant';
+import type { PreviewProgress } from '@core/app/actions/beambox/export/parserOperation';
 import { getAddOnInfo } from '@core/app/constants/addOn';
 import { getWorkarea, type WorkAreaModel } from '@core/app/constants/workarea-constants';
 import { useCurveEngravingStore } from '@core/app/stores/curveEngravingStore';
@@ -48,11 +49,11 @@ export function localPathOptions(model: WorkAreaModel): LayerOptions {
   };
 }
 
-export async function prepareLocalPaths(signal: AbortSignal, model: WorkAreaModel) {
+export async function prepareLocalPaths(signal: AbortSignal, model: WorkAreaModel, onProgress?: PreviewProgress) {
   const options = localPathOptions(model);
   const { vectorSimulation } = await import('./localVectors');
 
   signal.throwIfAborted();
 
-  return vectorSimulation(signal, model, options);
+  return vectorSimulation(signal, model, options, onProgress);
 }

@@ -5,19 +5,25 @@ import findDefs from '@core/app/svgedit/utils/findDef';
 import workareaManager from '@core/app/svgedit/workarea';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getSvgContentActualBBox } from '@core/helpers/file/export/utils/getBBox';
+import { blobToDataUrl } from '@core/helpers/image/originalColors';
 
 /** The width the 2D path caps its thumbnail at; the 3D one matches it so both look the same size. */
 const MAX_THUMBNAIL_SIZE = 500;
 
-const toUrls = async (canvas: HTMLCanvasElement): Promise<string[]> => {
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
+type Target = 'monitor' | 'preview';
+
+const toUrls = async (canvas: HTMLCanvasElement | OffscreenCanvas): Promise<string[]> => {
+  const blob =
+    'convertToBlob' in canvas
+      ? await canvas.convertToBlob()
+      : await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
 
   if (!blob) throw new Error('Failed to encode the task thumbnail');
 
-  return [canvas.toDataURL(), URL.createObjectURL(blob)];
+  return [await blobToDataUrl(blob), URL.createObjectURL(blob)];
 };
 
-const fetchThumbnail = async (): Promise<string[]> => {
+const fetchThumbnail = async (target: Target): Promise<string[]> => {
   // the job's own canvas is the 3D one: svgcontent holds only the flat projection rects, and a
   // machine panel showing their outlines would tell the operator nothing about what is being cut
   if (isInnerEngravingActive()) {
@@ -56,24 +62,25 @@ const fetchThumbnail = async (): Promise<string[]> => {
     return clonedSvg;
   }
 
-  async function DOM2Image(svg: SVGSVGElement) {
-    const modifiedSvg = cloneAndModifySvg(svg);
-    const svgString = modifiedSvg.outerHTML;
-
-    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const img = new Image();
-
-      img.onload = () => resolve(img);
-      img.onerror = () => reject(new Error('Failed to render the task thumbnail'));
-      img.src = `data:image/svg+xml; charset=utf8, ${encodeURIComponent(svgString)}`;
-    });
-
-    return image;
-  }
-
   async function cropAndDrawOnCanvas(img: HTMLImageElement) {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d')!;
+    // A preview can be opened while Three.js is still drawing. Encode the
+    // one-shot PNG outside that graphics queue, without a synchronous readback.
+    let offscreen: null | OffscreenCanvasRenderingContext2D = null;
+
+    if (
+      target === 'preview' &&
+      typeof OffscreenCanvas === 'function' &&
+      typeof OffscreenCanvas.prototype.convertToBlob === 'function'
+    ) {
+      try {
+        offscreen = new OffscreenCanvas(1, 1).getContext('2d', { willReadFrequently: true });
+      } catch {
+        // An embedded browser can expose the API but deny a 2D context.
+      }
+    }
+
+    const ctx = offscreen ?? document.createElement('canvas').getContext('2d')!;
+    const { canvas } = ctx;
 
     if (useGlobalPreferenceStore.getState()['crop-task-thumbnail']) {
       const { maxY, minY, width } = workareaManager;
@@ -134,17 +141,32 @@ const fetchThumbnail = async (): Promise<string[]> => {
   }
 
   const svg = cloneAndModifySvg(document.getElementById('svgroot') as unknown as SVGSVGElement);
-  const img = await DOM2Image(svg);
-  const canvas = await cropAndDrawOnCanvas(img);
+  // The isolated snapshot already includes the definitions and active canvas.
+  // Avoid cloning it again and percent-encoding multi-megabyte path data.
+  const url = URL.createObjectURL(new Blob([svg.outerHTML], { type: 'image/svg+xml' }));
 
-  return toUrls(canvas);
+  try {
+    const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const img = new Image();
+
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Failed to render the task thumbnail'));
+      img.src = url;
+    });
+
+    return toUrls(await cropAndDrawOnCanvas(image));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 };
 
-const generateThumbnail = async (): Promise<{
+const generateThumbnail = async (
+  target: Target = 'monitor',
+): Promise<{
   thumbnail: string;
   thumbnailBlobURL: string;
 }> => {
-  const [thumbnail, thumbnailBlobURL] = await fetchThumbnail();
+  const [thumbnail, thumbnailBlobURL] = await fetchThumbnail(target);
 
   return { thumbnail, thumbnailBlobURL };
 };

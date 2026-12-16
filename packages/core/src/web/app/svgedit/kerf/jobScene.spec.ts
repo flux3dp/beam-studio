@@ -88,12 +88,12 @@ it('restores real vectors behind symbol caches and compensates scaled and transl
   expect(source.querySelectorAll('use')).toHaveLength(2);
 });
 
-it('retains open, filled and raster work, while expanding a round dashed contour before segmentation', () => {
+it('retains open, filled and raster work, while expanding a round dashed contour before segmentation', async () => {
   const keep =
     '<line x2="10"/><g fill="#f00"><rect width="30" height="40"/></g><path d="M10 0h12"/><image/><use data-bitmap="1"/><use data-bitmap-instance="1"/>';
   const source = svg(layer(keep + '<circle id="circle" cx="50" cy="50" r="20" stroke-dasharray="4 2"/>'));
   const cuts = kerfJobScene(source);
-  const output = dashedJobScene(cuts);
+  const output = await dashedJobScene(cuts);
 
   expect(bounds(cuts, '#circle').width).toBeCloseTo(42, 1);
   expect(cuts.querySelector('g')!.innerHTML.startsWith(source.querySelector('g')!.innerHTML.split('<circle')[0])).toBe(

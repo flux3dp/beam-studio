@@ -1,3 +1,5 @@
+import type { PreviewProgress } from '@core/app/actions/beambox/export/parserOperation';
+import { preparationBudget } from '@core/app/actions/beambox/export/preparationScheduler';
 import {
   fullColorModules,
   LayerModule,
@@ -132,7 +134,7 @@ export async function collectLayers(
   const definitions = new Map(Array.from(root.querySelectorAll('[id]'), (elem) => [elem.id, elem]));
   let budget = 30000;
   let bytes = 0;
-  let start = performance.now();
+  const checkpoint = preparationBudget(signal);
   const encoder = new TextEncoder();
 
   let activeSvg: SVGSVGElement | undefined;
@@ -147,13 +149,7 @@ export async function collectLayers(
   ): Promise<void> {
     if (--budget < 0 || depth > 60) unsupported();
 
-    if (budget % 64 === 0 && performance.now() - start >= 6) {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-
-      if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-
-      start = performance.now();
-    }
+    if (budget % 64 === 0) await checkpoint();
 
     if (hidden(item) || item.matches('title,desc,defs,metadata,filter')) return;
 
@@ -333,6 +329,7 @@ export async function collectLayers(
       if (bytes > 24 * 1024 * 1024) unsupported();
 
       layers.push(print);
+      await checkpoint();
       continue;
     }
 
@@ -368,10 +365,7 @@ export async function collectLayers(
       xml,
     });
 
-    if (performance.now() - start >= 6) {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      start = performance.now();
-    }
+    await checkpoint();
   }
 
   if (!layers.length) unsupported();
@@ -431,10 +425,19 @@ async function outlineLabels(root: Element, scene: Element, signal: AbortSignal)
   }
 }
 
-export async function vectorSimulation(signal: AbortSignal, workarea?: string, options: LayerOptions = {}) {
+export async function vectorSimulation(
+  signal: AbortSignal,
+  workarea?: string,
+  options: LayerOptions = {},
+  onProgress?: PreviewProgress,
+) {
   const root = document.getElementById('svgcontent');
 
   if (!root || !isSvgPreprocessingEnabled()) return unsupported();
+
+  const checkpoint = preparationBudget(signal);
+
+  if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
 
   const copy = copyForBackgroundSave(
     root,
@@ -442,15 +445,32 @@ export async function vectorSimulation(signal: AbortSignal, workarea?: string, o
     document.querySelector('#svg_defs defs') ?? undefined,
   );
 
+  await checkpoint();
   pruneToCanvas(copy);
   restoreSymbolReferences(copy);
 
   if (copy.querySelector('use[data-bitmap="1"]')) expandBitmapUses(copy, true);
 
+  await checkpoint();
   await outlineLabels(root, copy, signal);
+  await checkpoint();
 
-  const layers = await collectLayers(prepareCutScene(copy, undefined, workarea), signal, options);
-  const result = await simulate(layers, useGlobalPreferenceStore.getState().use_ga_reorder, signal);
+  const scene = await prepareCutScene(copy, undefined, workarea, 0, signal);
+
+  await checkpoint();
+
+  const layers = await collectLayers(scene, signal, options);
+
+  if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+
+  onProgress?.('plan');
+
+  const result = await simulate(
+    layers,
+    useGlobalPreferenceStore.getState().use_ga_reorder,
+    signal,
+    onProgress && ((percentage) => onProgress('plan', percentage)),
+  );
 
   if (result.ok === false) {
     if (result.fatal) throw new Error(result.reason);

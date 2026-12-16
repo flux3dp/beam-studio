@@ -249,6 +249,23 @@ it('fails an interrupted job upload without sending more chunks after a normal c
   expect(mockSend).toHaveBeenCalledTimes(1);
 });
 
+it('stops a cancelled preview after a pending parameter reply', async () => {
+  const parser = svgLaserParser({});
+  const controller = new AbortController();
+  const task = parser.getTaskCode([], {
+    model: 'fbm1',
+    onFinished: jest.fn(),
+    preparedConfig: { hardware_name: 'beamo', loop_compensation: 1, model: 'fbm1' },
+    signal: controller.signal,
+  });
+
+  expect(mockSend).toHaveBeenCalledWith('set_params loop_compensation 1');
+  controller.abort();
+  mockSocket.onMessage({ status: 'ok' });
+  await task;
+  expect(mockSend).toHaveBeenCalledTimes(1);
+});
+
 it('does not issue go after losing the connection while setting a parameter', async () => {
   const parser = svgLaserParser({});
   const task = parser.getTaskCode([], {

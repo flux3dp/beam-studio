@@ -53,7 +53,7 @@ const startSplit = () => {
   return { cmd, revert, urls };
 };
 
-const splitLayer = async (layerName: string, operation: ReturnType<typeof startSplit>) => {
+const splitLayer = async (layerName: string, operation: ReturnType<typeof startSplit>, showProgress = true) => {
   const layer = layerManager.getLayerElementByName(layerName)!;
   const fullColor = getData(layer, 'fullcolor');
   const ref = getData(layer, 'ref');
@@ -73,16 +73,18 @@ const splitLayer = async (layerName: string, operation: ReturnType<typeof startS
 
   selectionManager.clearSelection();
 
-  progressCaller.openNonstopProgress({
-    id: PROGRESS_ID,
-    message: 'Splitting Full Color Layer',
-    timeout: 120000,
-  });
+  if (showProgress) {
+    progressCaller.openNonstopProgress({
+      id: PROGRESS_ID,
+      message: 'Splitting Full Color Layer',
+      timeout: 120000,
+    });
+  }
 
   try {
     return await createSplitLayers(layer, layerName, layerModule === LayerModule.PRINTER_4C, operation);
   } finally {
-    progressCaller.popById(PROGRESS_ID);
+    if (showProgress) progressCaller.popById(PROGRESS_ID);
   }
 };
 
@@ -285,7 +287,7 @@ const splitFullColorLayer = async (
   }
 };
 
-export const tempSplitFullColorLayers = async (): Promise<() => void> => {
+export const tempSplitFullColorLayers = async (showProgress = true): Promise<() => void> => {
   const operation = startSplit();
   const definitions: ReadonlyArray<string> = CanvasElements.defElems;
 
@@ -297,7 +299,7 @@ export const tempSplitFullColorLayers = async (): Promise<() => void> => {
 
       if (Array.from(group.children).every((child) => definitions.includes(child.tagName))) continue;
 
-      await splitLayer(layer.getName(), operation);
+      await splitLayer(layer.getName(), operation, showProgress);
     }
 
     return operation.revert;

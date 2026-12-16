@@ -62,7 +62,13 @@ import {
 import { annotateLayerBBox } from './export/annotateLayerBBox';
 import { annotateLayerDpmm } from './export/annotateLayerDpmm';
 import generateThumbnail from './export/generate-thumbnail';
-import { isCancellation, parserOperation, type PathEngine, type TaskProgress } from './export/parserOperation';
+import {
+  isCancellation,
+  parserOperation,
+  type PathEngine,
+  type PreviewProgress,
+  type TaskProgress,
+} from './export/parserOperation';
 import { showShortJobHint } from './export/shortJob';
 import { withTaskScene } from './export/withTaskScene';
 
@@ -125,13 +131,21 @@ export const wrapUploadFile = async (
   });
 };
 
-const generateUploadFile = async (thumbnail: string, thumbnailUrl: string, rotary?: PrepareJobScene) => {
-  Progress.openNonstopProgress({
-    id: 'retrieve-image-data',
-    message: i18n.lang.beambox.bottom_right_panel.retreive_image_data,
-    showTips: true,
-  });
-  Progress.popById('retrieve-image-data');
+const generateUploadFile = async (
+  thumbnail: string,
+  thumbnailUrl: string,
+  rotary?: PrepareJobScene,
+  showProgress = true,
+  signal?: AbortSignal,
+) => {
+  if (showProgress) {
+    Progress.openNonstopProgress({
+      id: 'retrieve-image-data',
+      message: i18n.lang.beambox.bottom_right_panel.retreive_image_data,
+      showTips: true,
+    });
+    Progress.popById('retrieve-image-data');
+  }
 
   // the active canvas: it cannot change while a job is being prepared (withCanvasLocked)
   let svgString: string;
@@ -139,13 +153,12 @@ const generateUploadFile = async (thumbnail: string, thumbnailUrl: string, rotar
   try {
     const options = {
       canvasId: useCanvasesStore.getState().activeCanvasId,
-      expandDashes: true,
+      expandDashes: true as const,
       fixTopExpansion: true,
+      signal,
     };
 
-    svgString = rotary
-      ? await svgCanvas.getSvgString({ ...options, prepareJobScene: rotary })
-      : svgCanvas.getSvgString(options);
+    svgString = await svgCanvas.getSvgString(rotary ? { ...options, prepareJobScene: rotary } : options);
   } catch (error) {
     if (error instanceof KerfError) error.reportOnce((message) => Alert.popUpError({ message }));
 
@@ -165,45 +178,76 @@ interface Scene {
 }
 
 /** Prepare the current canvas as the parser's upload file; null when the text conversion failed */
-const prepareCanvasScene = (device: IDeviceInfo | null, signal?: AbortSignal): Promise<null | Scene> =>
+const prepareCanvasScene = (
+  device: IDeviceInfo | null,
+  signal?: AbortSignal,
+  onPreviewProgress?: PreviewProgress,
+): Promise<null | Scene> =>
   withTaskScene(
     svgCanvas,
-    async (register, rotary) => {
-      Progress.update('fetch-task-code', {
-        caption: i18n.lang.beambox.popup.progress.calculating,
-        message: 'Generating Thumbnail',
-      });
+    async (register, rotary, checkpoint) => {
+      if (!onPreviewProgress) {
+        Progress.update('fetch-task-code', {
+          caption: i18n.lang.beambox.popup.progress.calculating,
+          message: 'Generating Thumbnail',
+        });
+      }
 
-      const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
+      const { thumbnail, thumbnailBlobURL } = await generateThumbnail(onPreviewProgress ? 'preview' : 'monitor');
 
-      Progress.update('fetch-task-code', {
-        caption: i18n.lang.beambox.popup.progress.calculating,
-        message: 'Splitting Full color layer',
-      });
+      // Playback only consumes the task bytes. The monitor owns the URL for a normal send.
+      if (onPreviewProgress) register(() => URL.revokeObjectURL(thumbnailBlobURL));
+
+      if (signal?.aborted) return null;
+
+      if (!onPreviewProgress) {
+        Progress.update('fetch-task-code', {
+          caption: i18n.lang.beambox.popup.progress.calculating,
+          message: 'Splitting Full color layer',
+        });
+      }
+
       annotateLayerDpmm(device);
       register(removeCurveEngravingZSpeedAnnotation);
       annotateCurveEngravingZSpeed(device);
       register(await updateImagesResolution());
+
+      if (checkpoint) await checkpoint();
+
+      if (signal?.aborted) return null;
+
       register(await convertShapeToBitmap());
+
+      if (checkpoint) await checkpoint();
+
       register(annotatePrintingColor());
-      register(await tempSplitFullColorLayers());
+      register(await tempSplitFullColorLayers(!onPreviewProgress));
+
+      if (signal?.aborted) return null;
+
       register(annotateLayerBBox());
 
-      Progress.update('fetch-task-code', {
-        caption: i18n.lang.beambox.popup.progress.calculating,
-        message: 'Generating Upload File',
-      });
+      if (checkpoint) await checkpoint();
 
-      const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, rotary);
+      if (!onPreviewProgress) {
+        Progress.update('fetch-task-code', {
+          caption: i18n.lang.beambox.popup.progress.calculating,
+          message: 'Generating Upload File',
+        });
+      }
+
+      const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, rotary, !onPreviewProgress, signal);
 
       return { thumbnail, thumbnailBlobURL, uploadFile };
     },
     undefined,
     signal,
+    onPreviewProgress,
   );
 
 interface ConversionOptions {
   fgGcode?: boolean;
+  onPreviewProgress?: PreviewProgress;
   output?: 'fcode' | 'gcode';
   signal?: AbortSignal;
 }
@@ -217,8 +261,8 @@ const fetchTaskCode = async (
     scene?: Scene;
   } = {},
 ) => {
-  const { onProgress, output = 'fcode', retry, signal } = opts;
-  const scene = retry?.scene ?? opts.scene ?? (await prepareCanvasScene(device, signal));
+  const { onPreviewProgress, onProgress, output = 'fcode', retry, signal } = opts;
+  const scene = retry?.scene ?? opts.scene ?? (await prepareCanvasScene(device, signal, onPreviewProgress));
 
   if (!scene || signal?.aborted) return null;
 
@@ -261,6 +305,7 @@ const fetchTaskCode = async (
     const progress = {
       caption: retry ? i18n.lang.message.task_calculation_retry : undefined,
       interrupt: () => parser.interruptCalculation(),
+      onPreviewProgress,
       onProgress,
       signal,
     };
@@ -296,7 +341,10 @@ const fetchTaskCode = async (
     }
 
     const targetDevice = retry ? retry.device : device || TopBarController.getSelectedDevice();
-    const paddingAccel = retry?.config ? undefined : await getAdorPaddingAccel(targetDevice);
+
+    onPreviewProgress?.('plan');
+
+    const paddingAccel = retry?.config ? undefined : await getAdorPaddingAccel(targetDevice, !onPreviewProgress);
     const addOnInfo = getAddOnInfo(model);
 
     const getTaskCode = (codeType: 'fcode' | 'gcode') =>
@@ -335,6 +383,8 @@ const fetchTaskCode = async (
             preparedConfig,
             shouldMockFastGradient: mockGradient,
             shouldUseFastGradient: shouldUseFastGradient && !mockGradient,
+            showDeviceProgress: !onPreviewProgress,
+            signal,
             supportAccOverrideV1,
             supportJobOrigin,
             supportPwm,
@@ -676,9 +726,12 @@ export default {
 
     return res.taskCodeBlob;
   },
-  getFcode: async (signal?: AbortSignal): Promise<{ engine?: PathEngine; fcodeBlob?: Blob; fileTimeCost: number }> => {
+  getFcode: async (
+    signal?: AbortSignal,
+    onPreviewProgress?: PreviewProgress,
+  ): Promise<{ engine?: PathEngine; fcodeBlob?: Blob; fileTimeCost: number }> => {
     const { convertEngine } = getConvertEngine();
-    const res = await convertEngine(null, { signal });
+    const res = await convertEngine(null, { onPreviewProgress, signal });
 
     return { engine: res?.engine, fcodeBlob: res?.taskCodeBlob, fileTimeCost: res?.fileTimeCost || 0 };
   },
@@ -692,7 +745,7 @@ export default {
       thumbnail = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
     }: { onProgress?: (progress: TaskProgress) => void; thumbnail?: string } = {},
   ): Promise<Blob | undefined> => {
-    const uploadFile = await wrapUploadFile(thumbnail, expandGeneratedScene(svgString), uploadName);
+    const uploadFile = await wrapUploadFile(thumbnail, await expandGeneratedScene(svgString), uploadName);
     const res = await fetchTaskCode(null, {
       onProgress,
       scene: { thumbnail, thumbnailBlobURL: thumbnail, uploadFile },
@@ -703,13 +756,14 @@ export default {
   getGcode: async (
     engine?: PathEngine,
     signal?: AbortSignal,
+    onPreviewProgress?: PreviewProgress,
   ): Promise<{
     fileTimeCost: number;
     gcodeBlob?: Blob;
     useSwiftray: boolean;
   }> => {
     const { convertEngine, useSwiftray } = getConvertEngine(undefined, engine);
-    const res = await convertEngine(null, { output: 'gcode', signal });
+    const res = await convertEngine(null, { onPreviewProgress, output: 'gcode', signal });
     const { fileTimeCost, taskCodeBlob } = res ?? {};
 
     return {

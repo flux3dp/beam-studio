@@ -2,13 +2,14 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented in the worktree. Browser acceptance and physical cut checks pending. |
+| Status | Swiftray WASM implemented and verified in Chrome on 2026-12-16. Physical cut checks pending. |
 | Author | Codex for the Beam Studio product team |
 | Created | 2026-12-12 |
 | Target product | Beam Studio desktop and web, including mobile layout |
 | Owner area | Element Options, SVG import and vector job preparation |
 | Related code | `packages/core/src/web/app/components/beambox/RightPanel/OptionsPanel.tsx`, `packages/core/src/web/app/svgedit/svgcanvas.ts`, `packages/core/src/web/app/svgedit/operations/import/importSvg/`, `packages/core/src/web/app/actions/beambox/export-funcs{,-swiftray}.ts` |
-| External repos | FLUXGhost and its FluxSVG dependency provide the existing layer divider. The converter wire format stays SVG. |
+| Companion PRD | [Swiftray editor worker](swiftray-editor.md) |
+| External repos | Swiftray `src/editor_wasm/` provides local segmentation. FLUXGhost and its FluxSVG dependency provide the existing layer divider. The converter wire format stays SVG. |
 
 ## Summary
 
@@ -43,9 +44,18 @@ An operator alternates between engraving the interior of a shape and cutting a p
 
 - Add a valid rectangle and a line with an excessively dense dash pattern in a hidden, reference or zero-repeat layer. Preview and output must succeed. Move the line or its symbol instance into an active layer and verify the density error.
 
+7. With local SVG preprocessing switched off, export a 30 mm dashed line to FLUXGhost and then Swiftray. Both must load the Swiftray editor WASM and receive ten 2 mm runs. Repeat with the WASM unavailable and verify the same runs. A solid job must bypass the dash worker.
+8. Display a dashed cubic, a rounded rectangle and a transformed line at two zoom levels. Check positive and negative phases against the actual SVG stroke and compare the painted intervals to the segmented job in bed units. Distinguish display rasterization from endpoint geometry.
+
 ## Must not change
 
-- `dashes/jobScene.ts` → `svgcanvas.ts`, `PathPreview/localVectors.ts` and `expandGeneratedScene` — preserve the source, active symbols and the density limit.
+- `dashes/jobScene.ts` and `prepareCutScene.ts` → `svgcanvas.ts` — preserve live geometry, active symbol instances, density errors and common-line → kerf → dash order.
+- `prepareCutScene.ts` → `PathPreview/localVectors.ts` — respect cancellation and retain the local layer and text handling.
+- `svgcanvas.ts` / `ISVGCanvas.getSvgString` → `export-funcs.ts` — prepare on the selected canvas before rotary mapping, independently of FLUXGhost preprocessing preferences.
+- `svgcanvas.ts` / `ISVGCanvas.getSvgString` → `export-funcs-swiftray.ts` — prepare before clipping, then rotary mapping. Preserve mesh and image handling.
+- `helpers/swiftray-editor/{client,engine,editor.worker}.ts` → simplification, import, bitmap and sharpening clients — retain existing requests and failure handling.
+- `helpers/swiftray-editor/engine.ts` → stamp worker — retain editor ABI 1 and stamp workspace.
+- `tools/swiftray-editor/sync.mjs`, revision and packaged assets → browser and Electron workers — keep versioned URLs and the corresponding reproducible source archive.
 
 | Shared entry point | Caller and regression contract |
 |---|---|
@@ -83,6 +93,22 @@ Store normalized SVG stroke-dasharray and stroke-dashoffset in scene units. A mi
 Read attributes from the selected elements, commit changes through one history batch, and observe them for undo/redo. Desktop stacks the rows. Mobile uses the same order within its horizontally scrolling options bar. Keep controls reachable when expanded. Draw non-scaling outlines with a zoom-adjusted display pattern separate from the stored value.
 
 Expand only converter geometry. Retain element IDs, positions, transforms, clipping and layer membership. Measure progress along the transformed curve in bed coordinates, emit each interval in the element's coordinate system and keep its transform. Never split the live element for output.
+
+`app/svgedit/prepareCutScene.ts` retains common-line and kerf order. For dashed jobs,
+`dashes/jobScene.ts` builds a detached copy and queues one editor worker request for all
+eligible shapes. `svgcanvas.ts` returns live definitions immediately, waits for the segmented
+paths, then applies job clipping and rotary preparation. Both converter builders await the
+result. Solid jobs still serialize synchronously before definitions move out of the scene.
+Ordinary file saves retain their synchronous string API. Local path preview awaits the same
+cut scene. Generated calibration jobs pass through `expandGeneratedScene`.
+
+The worker uses SVGPathData for local path syntax. Relative, shorthand and quadratic
+commands normalize to absolute lines and cubics. Elliptic arcs use at most 30° per cubic
+to limit phase drift on large circles. Swiftray's `src/editor_wasm/dashes.cpp` integrates
+transformed speed by adaptive Gauss–Legendre quadrature, finds interval boundaries by
+bracketed Newton iteration and returns exact slices of the input cubics in local space.
+The canvas and worker receive the same normalized physical pattern via `cuttingPattern`.
+Zoom applies only to the display stylesheet in `dashes/display.ts`.
 
 ## Data contracts
 
@@ -128,7 +154,13 @@ Reproduce from the repository root:
 TS_NODE_COMPILER_OPTIONS='{"module":"commonjs","moduleResolution":"node","esModuleInterop":true}' node -r ts-node/register/transpile-only packages/core/src/benchmarks/dashed-lines.ts
 ```
 
-Native SVG `getPointAtLength` requires a browser geometry engine. Node and jsdom do not provide it. Sampling transformed curves that way also requires mapping screen/local distances and reconstructing curves or polylines between samples. A browser timing is still open. WASM would require a compiler and build targets, a parser or geometry bridge, packaging for web and Electron, and timing buffer transfers plus final SVG emission. There is no measured WASM speedup. The existing JavaScript dependency wins the measured comparison without adding a binary. Revisit a worker or WASM if representative production documents exceed the interaction budget.
+The earlier benchmark describes the Paper.js fallback. The new default sends all eligible outlines in a detached scene to one editor worker, regardless of the converter. The host passes local path data, the composed affine transform and the same physical lengths and signed offset as the canvas. Swiftray measures the transformed curves, places the intervals and slices the original geometry. The worker returns local path strings. Unsupported or missing modules retain JS segmentation. A density failure stops the job before attempting an unbounded allocation.
+
+The editor reactor is now 17,618 bytes. Its 26,327-byte source archive includes the
+matching build script, tests and license. An offline build of the unpacked kit using
+Zig 0.17.1 reproduced the binary and archive byte for byte. The editor worker accepts
+at most 500,000 drawing records per subpath. The shared 30 s timeout terminates a
+stalled request. Cancellation aborts preparation without starting a JS fallback.
 
 ## Rollout
 
@@ -140,7 +172,7 @@ Native SVG `getPointAtLength` requires a browser geometry engine. Node and jsdom
 1. ~~What happens to dashes on fill?~~ 2026-12-12. Clear them in the same history operation. Undo brings back the exact values.
 2. ~~Should the warning interrupt editing?~~ 2026-12-12. Inform once per enable gesture and apply immediately.
 3. ~~Which presets ship?~~ 2026-12-12. Dashed (2 mm / 1 mm) and dotted (0.1 mm / 1 mm). Preserve custom lists and expose their entries for editing.
-4. ~~Which geometry engine ships?~~ 2026-12-12. Use the curve-preserving Paper.js walk based on the measurements above.
+4. ~~Which geometry engine ships?~~ 2026-12-16. Use Swiftray editor WASM for both engines and local preview. Keep the 2026-12-12 Paper.js implementation for fallback.
 5. Physical machine evaluation of 0.1 mm dots remains open. Working default is a finite centreline cut independent of the SVG cap.
 
 ## Risks and follow-ups
@@ -159,6 +191,51 @@ Exercise direct and symbol-based inactive geometry in the dash suite.
 | 5 | Ran 36 real divider combinations across both divide commands, three style forms and unitless/px/pt/mm/in/% input. `processOutputData.spec.ts` checks all three frontend division modes and aborting before insertion. `geometry.spec.ts` checks actual Cairo output, inherited matrices, signed phase and non-uniform scaling. |
 | 6 | `geometry.spec.ts` checks lines, curves, shapes, subpath restart, seam merging, transformed symbol instances, solid-string identity, and detached scene integrity. `convertClipPath.spec.ts` checks clipping after division into cuts. Nearby save, export, preview, framing, history and panel suites exercise existing consumers. An offline pass through the actual FLUXGhost fluxclient converter on a 30 mm line yielded ten powered spans, each 2 mm long at 3 mm pitch. Its G-code contained no powered travel across the gaps. |
 
-**Worktree verification.** All 173 nearby Jest suites passed in band (1,415 tests, 232 snapshots). Changed-file ESLint passed on all 56 TypeScript, TSX and SCSS files. The core TypeScript project reports the same 1,123 diagnostics as the branch base.
+### Swiftray verification on 2026-12-16
+
+- **7.** In Chrome 159.0.8154.59, prepare the same eight shapes from the fixture in
+  `tools/swiftray-editor/dashes.mjs` on the Beam canvas. Run both pinned converter
+  entry points with SVG preprocessing enabled and disabled. Capture the job at
+  `getSvgString` and cancel before upload. Both engines returned all eight paths from
+  WASM in each configuration. The four serialized groups matched byte for byte,
+  including ten 2 mm spans at 3 mm pitch. The live geometry and stroke styles remained
+  intact. Blocking the WASM request exercised Paper.js for both converters and produced
+  matching fallback groups. Curves in the fallback use Paper's own arc approximation.
+- **8.** Run `node tools/swiftray-editor/dashes.mjs` from the Beam root. The test renders
+  the canvas stylesheet and the corresponding real worker output at device scale 1.
+  It compares black strokes on white at a threshold of 32/255 coverage in both
+  directions. Cases include nested non-uniform transforms, rotation, skew, odd arrays,
+  both offset signs, dots, cubic and quadratic shorthand, a rounded rectangle,
+  an ellipse and an arc. Every marked pixel has a match in the opposite image's
+  3 × 3 neighborhood. The maximum Euclidean distance is √2 CSS px, a diagonal neighbor.
+
+| Zoom | Mean nearest stroke distance (CSS px) |
+| ---: | ---: |
+| 0.05 | 0.0252 |
+| 0.30 | 0.0408 |
+| 0.75 | 0.0195 |
+| 1 | 0.0212 |
+| 3 | 0.0219 |
+
+Chrome's SVG stroke hit tests and rasterization vary with zoom. Sampling the live
+centerline at 0.01 local-unit steps with `isPointInStroke` at 0.75× and 3× found
+no disagreement on the 30 mm line or dots. The longest continuous disagreeing span
+on curves was 0.0994 mm and 0.0079 mm respectively. At 0.30× the ellipse's hit test
+differed over a span of 1.0153 mm even though the rendered strokes passed the
+pixel comparison. At 0.05× subpixel gaps are hard to distinguish. Zooming in to
+10× reduced the longest such curve span to 0.0011 mm. These hit-test spans vary with zoom.
+Exported coordinates remain independent of the viewport.
+
+A native AddressSanitizer and UndefinedBehaviorSanitizer run covered 3,000 randomized
+jobs. For 500 of those, a separate single-cubic test compared boundaries against
+100,000 straight subdivisions per transformed cubic. Maximum distance before SVG
+rounding was below 0.000001 mm. The packaged module tests in
+`helpers/swiftray-editor/dashes.spec.ts` also cover density, cancellation, transformed
+curves, the closing seam, a 100 mm radius circle and worker fallback.
+`export-funcs.spec.ts` checks the resolved SVG bytes in both upload builders without
+requiring a rotary or clipping callback. The 12 focused suites passed 250 tests in band.
+The shared sharpening and stamp worker browser checks also passed.
+
+**Original worktree verification.** All 173 nearby Jest suites passed in band (1,415 tests, 232 snapshots). Changed-file ESLint passed on all 56 TypeScript, TSX and SCSS files. The core TypeScript project reports the same 1,123 diagnostics as the branch base.
 
 **Integration checks pending.** In a browser, inspect both layouts, the narrowest mobile toolbar in a long-label language, switch focus and zoom at two scales. Import an attribute/inline/class fixture, disassemble, save and reopen it. Compare the same known 30 mm perforation in both converter previews and exported jobs. Check a physical dotted cut for spot size and material response.

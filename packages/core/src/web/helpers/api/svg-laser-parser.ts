@@ -76,6 +76,7 @@ const INNER_ENGRAVING_CONTROLLER_CONFIG = {
 export const getExportOpt = async (
   opt: IBaseConfig,
   args?: string[],
+  showDeviceProgress = true,
 ): Promise<{
   // without args, return config
   config?: IFcodeConfig;
@@ -187,7 +188,7 @@ export const getExportOpt = async (
         if (vc.meetRequirement('BM2_BURST_REFRESH')) config.burst_refresh = true;
 
         try {
-          await deviceMaster.select(device);
+          await deviceMaster.select(device, { showProgress: showDeviceProgress });
 
           const res = await deviceMaster.getDeviceSetting('machine_limit_position');
 
@@ -782,6 +783,8 @@ export default (parserOpts: {
         onProgressing?: (data: BackendProgressData) => void;
         /** Reuse the settings already read for this exact job on a parser retry. */
         preparedConfig?: IFcodeConfig;
+        showDeviceProgress?: boolean;
+        signal?: AbortSignal;
       },
     ) {
       const args = ['go', names.join(' '), opts.fileMode || '-f'];
@@ -795,16 +798,22 @@ export default (parserOpts: {
       if (!opts.forceArgString) {
         const { curveEngravingData, loopCompensation } = opts.preparedConfig
           ? appendExportArgs(opts.preparedConfig, args)
-          : await getExportOpt(opts, args);
+          : await getExportOpt(opts, args, opts.showDeviceProgress);
+
+        if (opts.signal?.aborted) return;
 
         if (loopCompensation !== undefined && loopCompensation >= 0) {
           await setParameter('loop_compensation', loopCompensation);
+
+          if (opts.signal?.aborted) return;
         }
 
         if (curveEngravingData) {
           await setParameter('curve_engraving', curveEngravingData);
         }
       }
+
+      if (opts.signal?.aborted) return;
 
       const finish = watchCommand((data) =>
         opts.onError?.(data?.message ?? data?.error?.toString() ?? 'FLUXGhost error'),

@@ -51,7 +51,7 @@ import { annotateLayerDpmm } from './export/annotateLayerDpmm';
 import generateThumbnail from './export/generate-thumbnail';
 import getPointCloudObjects from './export/getPointCloudObjects';
 import getStlObjects from './export/getStlObjects';
-import { isCancellation, ParserFailureError, parserOperation } from './export/parserOperation';
+import { isCancellation, ParserFailureError, parserOperation, type PreviewProgress } from './export/parserOperation';
 import { withTaskScene } from './export/withTaskScene';
 
 let svgCanvas: ISVGCanvas;
@@ -94,26 +94,33 @@ const generateUploadFile = async (
     clipJob = false,
     pointCloudObjects,
     rotary,
+    showProgress = true,
+    signal,
     withStlObjects = true,
   }: {
     clipJob?: boolean;
     pointCloudObjects?: Record<string, string>;
     rotary?: PrepareJobScene;
+    showProgress?: boolean;
+    signal?: AbortSignal;
     withStlObjects?: boolean;
   } = {},
 ): Promise<IWrappedSwiftrayTaskFile> => {
-  Progress.openNonstopProgress({
-    id: 'retrieve-image-data',
-    message: i18n.lang.beambox.bottom_right_panel.retreive_image_data,
-    showTips: true,
-  });
-  Progress.popById('retrieve-image-data');
+  if (showProgress) {
+    Progress.openNonstopProgress({
+      id: 'retrieve-image-data',
+      message: i18n.lang.beambox.bottom_right_panel.retreive_image_data,
+      showTips: true,
+    });
+    Progress.popById('retrieve-image-data');
+  }
 
   // the active canvas: it cannot change while a job is being prepared (withCanvasLocked)
   const sceneOptions = {
     canvasId: useCanvasesStore.getState().activeCanvasId,
-    expandDashes: true,
+    expandDashes: true as const,
     fixTopExpansion: true,
+    signal,
   };
   const prepareJobScene = rotary
     ? async (scene: Element) => {
@@ -124,9 +131,7 @@ const generateUploadFile = async (
     : clipJob
       ? convertClipPath
       : undefined;
-  const svgString = prepareJobScene
-    ? await svgCanvas.getSvgString({ ...sceneOptions, prepareJobScene })
-    : svgCanvas.getSvgString(sceneOptions);
+  const svgString = await svgCanvas.getSvgString(prepareJobScene ? { ...sceneOptions, prepareJobScene } : sceneOptions);
   // inner engraving only: the meshes the `data-stl` placeholder rects in svgString refer to
   const stlObjects = withStlObjects ? await getStlObjects() : undefined;
 
@@ -200,8 +205,12 @@ type EmptyTaskResult = Partial<Record<keyof TaskResult, never>>;
 
 const interrupt = () => swiftrayClient.interruptCalculation();
 
-const uploadToParser = (uploadFile: IWrappedSwiftrayTaskFile, signal?: AbortSignal) =>
-  parserOperation('swiftray', 'upload', { interrupt, signal }, async (update) => {
+const uploadToParser = (
+  uploadFile: IWrappedSwiftrayTaskFile,
+  signal?: AbortSignal,
+  onPreviewProgress?: PreviewProgress,
+) =>
+  parserOperation('swiftray', 'upload', { interrupt, onPreviewProgress, signal }, async (update) => {
     let error: string | undefined;
     const result = await swiftrayClient.loadSVG(
       uploadFile,
@@ -222,8 +231,9 @@ const getTaskCode = (
   codeType: SwiftrayConvertType,
   taskOptions: IBaseConfig & { isPromark: boolean },
   signal?: AbortSignal,
+  onPreviewProgress?: PreviewProgress,
 ) =>
-  parserOperation('swiftray', 'convert/' + codeType, { interrupt, signal }, async (update) => {
+  parserOperation('swiftray', 'convert/' + codeType, { interrupt, onPreviewProgress, signal }, async (update) => {
     // The client calls onFinished or onError before its promise resolves. Keep only
     // the first callback, including when the transport also rejects.
     type Result = Pick<TaskResult, 'fileTimeCost' | 'metadata' | 'taskCodeBlob'>;
@@ -273,39 +283,54 @@ const fetchTaskCodeSwiftray = async (
   device: IDeviceInfo | null = null,
   opts: {
     fgGcode?: boolean;
+    onPreviewProgress?: PreviewProgress;
     output?: 'fcode' | 'gcode';
     retry?: (input: RetryInput) => Promise<null | TaskResult>;
     signal?: AbortSignal;
   } = {},
 ): Promise<EmptyTaskResult | TaskResult> => {
-  const { signal } = opts;
+  const { onPreviewProgress, signal } = opts;
   const model = workareaManager.model;
   const canvasId = useCanvasesStore.getState().activeCanvasId;
   const scene = await withTaskScene(
     svgCanvas,
-    async (register, rotary) => {
-      Progress.update('fetch-task-code', {
-        caption: i18n.lang.beambox.popup.progress.calculating,
-        message: 'Generating Thumbnail',
-      });
+    async (register, rotary, checkpoint) => {
+      if (!onPreviewProgress) {
+        Progress.update('fetch-task-code', {
+          caption: i18n.lang.beambox.popup.progress.calculating,
+          message: 'Generating Thumbnail',
+        });
+      }
 
-      const { thumbnail, thumbnailBlobURL } = await generateThumbnail();
+      const { thumbnail, thumbnailBlobURL } = await generateThumbnail(onPreviewProgress ? 'preview' : 'monitor');
+
+      // Playback only consumes the task bytes. The monitor owns the URL for a normal send.
+      if (onPreviewProgress) register(() => URL.revokeObjectURL(thumbnailBlobURL));
+
+      if (signal?.aborted) return null;
+
       let pointCloudObjects: Awaited<ReturnType<typeof getPointCloudObjects>>;
 
       try {
         pointCloudObjects = await getPointCloudObjects();
       } catch (error) {
-        if (!(error instanceof PhotoTo3dCancelledError)) alertPhotoTo3dError(error);
+        if (!signal?.aborted && !(error instanceof PhotoTo3dCancelledError)) alertPhotoTo3dError(error);
 
         return null;
       }
 
+      if (signal?.aborted) return null;
+
       // Collect the cloud payload before substituting the temporary projection rectangles.
       register(preparePhotoPlaneElementsForExport());
-      Progress.update('fetch-task-code', {
-        caption: i18n.lang.beambox.popup.progress.calculating,
-        message: 'Splitting Full color layer',
-      });
+
+      if (!onPreviewProgress) {
+        Progress.update('fetch-task-code', {
+          caption: i18n.lang.beambox.popup.progress.calculating,
+          message: 'Splitting Full color layer',
+        });
+      }
+
       annotateLayerDpmm(device);
       register(removeCurveEngravingZSpeedAnnotation);
       annotateCurveEngravingZSpeed(device);
@@ -314,23 +339,39 @@ const fetchTaskCodeSwiftray = async (
 
       try {
         register(await updateImagesResolution());
+
+        if (checkpoint) await checkpoint();
+
+        if (signal?.aborted) return null;
+
         register(await convertShapeToBitmap());
+
+        if (checkpoint) await checkpoint();
+
         register(annotatePrintingColor());
-        register(await tempSplitFullColorLayers());
+        register(await tempSplitFullColorLayers(!onPreviewProgress));
+
+        if (signal?.aborted) return null;
 
         if (!clipJob) register(await convertClipPath());
 
         register(annotateLayerBBox());
 
-        Progress.update('fetch-task-code', {
-          caption: i18n.lang.beambox.popup.progress.calculating,
-          message: 'Generating Upload File',
-        });
+        if (checkpoint) await checkpoint();
+
+        if (!onPreviewProgress) {
+          Progress.update('fetch-task-code', {
+            caption: i18n.lang.beambox.popup.progress.calculating,
+            message: 'Generating Upload File',
+          });
+        }
 
         const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, {
           clipJob,
           pointCloudObjects,
           rotary,
+          showProgress: !onPreviewProgress,
+          signal,
         });
 
         return { thumbnail, thumbnailBlobURL, uploadFile };
@@ -349,6 +390,7 @@ const fetchTaskCodeSwiftray = async (
     },
     undefined,
     signal,
+    onPreviewProgress,
   );
 
   if (!scene || signal?.aborted) return {};
@@ -379,21 +421,25 @@ const fetchTaskCodeSwiftray = async (
   }
 
   try {
-    await uploadToParser(uploadFile, signal);
+    await uploadToParser(uploadFile, signal, onPreviewProgress);
 
     // Settings can require a device query. Keep the canvas covered while it is pending,
     // but never classify a failed read as a parser failure.
     const addOnInfo = getAddOnInfo(model);
     let cancelled = false;
 
-    Progress.openNonstopProgress({
-      caption: i18n.lang.beambox.popup.progress.calculating,
-      id: 'task-settings',
-      onCancel: () => {
-        cancelled = true;
-      },
-      showTips: true,
-    });
+    if (onPreviewProgress) {
+      onPreviewProgress('plan');
+    } else {
+      Progress.openNonstopProgress({
+        caption: i18n.lang.beambox.popup.progress.calculating,
+        id: 'task-settings',
+        onCancel: () => {
+          cancelled = true;
+        },
+        showTips: true,
+      });
+    }
 
     let taskConfig: IBaseConfig & { isPromark: boolean };
 
@@ -404,7 +450,7 @@ const fetchTaskCodeSwiftray = async (
         enableDiode: doesSupportDiodeAndAF && documentState['enable-diode'] && addOnInfo.hybridLaser,
         isPromark,
         model,
-        paddingAccel: await getAdorPaddingAccel(targetDevice),
+        paddingAccel: await getAdorPaddingAccel(targetDevice, !onPreviewProgress),
         shouldMockFastGradient: isNonFGCode,
         shouldUseFastGradient: shouldUseFastGradient && !isNonFGCode,
         supportAccOverrideV1,
@@ -415,14 +461,14 @@ const fetchTaskCodeSwiftray = async (
 
       if (cancelled || signal?.aborted) return {};
 
-      config = (await getExportOpt(taskConfig)).config;
+      config = (await getExportOpt(taskConfig, undefined, !onPreviewProgress)).config;
 
       if (cancelled || signal?.aborted) return {};
     } finally {
-      Progress.popById('task-settings');
+      if (!onPreviewProgress) Progress.popById('task-settings');
     }
 
-    const task = await getTaskCode(codeType, { ...taskConfig, ...config }, signal);
+    const task = await getTaskCode(codeType, { ...taskConfig, ...config }, signal, onPreviewProgress);
 
     if (isNonFGCode && !isPromark) {
       const preview = await getTaskCode(
@@ -433,6 +479,7 @@ const fetchTaskCodeSwiftray = async (
           ...(shouldUseFastGradient ? { fg: true, mfg: false } : {}),
         },
         signal,
+        onPreviewProgress,
       );
 
       task.fileTimeCost = preview.fileTimeCost;
