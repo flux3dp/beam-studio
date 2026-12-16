@@ -8,9 +8,12 @@ import undoManager from '@core/app/svgedit/history/undoManager';
 import selectionManager from '@core/app/svgedit/selection';
 import { estimateUpscaleMs, processImageWithAi } from '@core/helpers/api/ai-image-process';
 import i18n from '@core/helpers/i18n';
+import { blobToDataUrl } from '@core/helpers/image/originalColors';
 import { getAlphaCoverage, isAllTransparent } from '@core/helpers/image-alpha';
 import imageData from '@core/helpers/image-data';
+import { reportImageEditError } from '@core/helpers/image-edit-panel/useImageEditTask';
 import jimpHelper from '@core/helpers/jimp-helper';
+import { tryEditBitmap } from '@core/helpers/swiftray-editor/client';
 import { traceBitmap } from '@core/helpers/swiftray-trace/oneClick';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
 
@@ -62,14 +65,15 @@ const renderImage = (
   threshold: number,
   isFullColor = false,
 ): Promise<{ imageBinary?: Uint8ClampedArray; pngBase64: string }> =>
-  new Promise((resolve) => {
+  new Promise((resolve, reject) => {
     imageData(imgSrc, {
       grayscale: isFullColor ? undefined : { is_rgba: true, is_shading: shading, is_svg: false, threshold },
       isFullResolution: true,
-      onComplete(result: any) {
-        resolve({ imageBinary: result.imageBinary, pngBase64: result.pngBase64 });
+      onComplete({ imageBinary, pngBase64 }) {
+        resolve({ imageBinary, pngBase64 });
       },
-    });
+      onError: reject,
+    }).catch(reject);
   });
 
 const generateBase64Image = async (
@@ -80,8 +84,12 @@ const generateBase64Image = async (
 ): Promise<string> => (await renderImage(imgSrc, shading, threshold, isFullColor)).pngBase64;
 
 const readPixels = (imgSrc: string): Promise<Uint8ClampedArray | undefined> =>
-  new Promise((resolve) => {
-    imageData(imgSrc, { isFullResolution: true, onComplete: (result: any) => resolve(result.imageBinary) });
+  new Promise((resolve, reject) => {
+    imageData(imgSrc, {
+      isFullResolution: true,
+      onComplete: ({ imageBinary }) => resolve(imageBinary),
+      onError: reject,
+    }).catch(reject);
   });
 
 const addBatchCommand = (
@@ -125,47 +133,102 @@ const addBatchCommand = (
   return batchCommand;
 };
 
+const invertedThreshold = (shading: boolean, threshold: number) => (shading ? threshold : 256 - threshold);
+
+/** One worker decode produces both the full-colour original and the processed display. */
+const tryColorEdit = async (element: Element, operation: 'invert' | Uint8Array) => {
+  const { imgUrl, isFullColor, shading, threshold } = getImageAttributes(element);
+  const response = await fetch(imgUrl);
+
+  if (!response.ok) throw new Error('Could not read image');
+
+  const displayThreshold = operation === 'invert' ? invertedThreshold(shading, threshold) : threshold;
+  const result = await tryEditBitmap(
+    await response.blob(),
+    operation,
+    isFullColor ? null : { shading, threshold: displayThreshold },
+  );
+
+  if (!result) return null;
+
+  const display = await blobToDataUrl(result.display);
+
+  return {
+    display,
+    original: URL.createObjectURL(result.original),
+    showBlankHint: !isFullColor && result.isBlank && result.hasMixedAlpha,
+  };
+};
+
 const colorInvert = async (elem?: SVGImageElement): Promise<void> => {
   const element = elem || getSelectedElem();
 
-  if (!element) {
-    return;
-  }
+  if (!element) return;
 
-  progress.openNonstopProgress({
-    id: 'photo-edit-processing',
-    message: i18n.lang.beambox.photo_edit_panel.processing,
-  });
-
+  const id = 'photo-edit-processing';
   const { imgUrl, isFullColor, shading, threshold } = getImageAttributes(element);
-  const newImgUrl = await jimpHelper.colorInvert(imgUrl);
+  const newThreshold = invertedThreshold(shading, threshold);
   let isBlank = false;
+  let pending: string | undefined;
 
-  if (newImgUrl) {
-    const newThreshold = shading ? threshold : 256 - threshold;
-    const { imageBinary, pngBase64: base64Img } = await renderImage(newImgUrl, shading, newThreshold, isFullColor);
+  progress.openNonstopProgress({ id, message: i18n.lang.beambox.photo_edit_panel.processing });
+
+  try {
+    const result = await tryColorEdit(element, 'invert');
+
+    pending = result?.original ?? (await jimpHelper.colorInvert(imgUrl));
+
+    if (!pending) return;
+
+    let display = result?.display;
+
+    if (result) {
+      isBlank = result.showBlankHint;
+    } else {
+      const { imageBinary, pngBase64 } = await renderImage(pending, shading, newThreshold, isFullColor);
+
+      display = pngBase64;
+
+      // Only explain a blank result when the source contained both transparent and visible pixels.
+      if (!isFullColor && imageBinary && isAllTransparent(imageBinary)) {
+        const source = await readPixels(imgUrl);
+        const coverage = source && getAlphaCoverage(source);
+
+        isBlank = Boolean(coverage?.hasOpaque && coverage.hasTransparent);
+      }
+    }
+
+    const current = getImageAttributes(element);
+
+    if (
+      !element.isConnected ||
+      current.imgUrl !== imgUrl ||
+      current.shading !== shading ||
+      current.threshold !== threshold ||
+      current.isFullColor !== isFullColor ||
+      !display
+    ) {
+      return;
+    }
 
     addBatchCommand('Image Edit: invert', element, {
       'data-threshold': newThreshold,
-      origImage: newImgUrl,
-      'xlink:href': base64Img,
+      origImage: pending,
+      'xlink:href': display,
     });
-    selectionManager.selectOnly([element], true);
-    // inverting keeps transparency, so the visible part of a mostly transparent image can vanish:
-    // say so when a source with both transparent and visible pixels now renders nothing at all
-    isBlank = !isFullColor && imageBinary !== undefined && isAllTransparent(imageBinary);
+    pending = undefined;
 
-    if (isBlank) {
-      const source = await readPixels(imgUrl);
-      const { hasOpaque, hasTransparent } = source
-        ? getAlphaCoverage(source)
-        : { hasOpaque: false, hasTransparent: false };
+    // Editing a shared placement already selected its detached replacement.
+    if (element.isConnected) selectionManager.selectOnly([element], true);
+  } catch (error) {
+    reportImageEditError(error);
 
-      isBlank = hasOpaque && hasTransparent;
-    }
+    return;
+  } finally {
+    if (pending) URL.revokeObjectURL(pending);
+
+    progress.popById(id);
   }
-
-  progress.popById('photo-edit-processing');
 
   if (isBlank) {
     MessageCaller.openMessage({
@@ -416,5 +479,6 @@ export default {
   removeImageBackground,
   traceImage,
   trapezoid,
+  tryColorEdit,
   upscaleImage,
 };

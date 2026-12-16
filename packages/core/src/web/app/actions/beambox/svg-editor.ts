@@ -56,7 +56,6 @@ import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { toggleUnsavedChangedDialog } from '@core/helpers/file/export';
 import i18n from '@core/helpers/i18n';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
-import getExifRotationFlag from '@core/helpers/image/getExifRotationFlag';
 import ImageData from '@core/helpers/image-data';
 import isWeb from '@core/helpers/is-web';
 import { shouldStartSpacePan } from '@core/app/actions/beambox/spacePan';
@@ -783,11 +782,7 @@ const svgEditor = (window['svgEditor'] = (function () {
         return new Promise<void>((resolve, reject) => {
           const reader = new FileReader();
 
-          reader.onloadend = async function (e) {
-            let rotationFlag = getExifRotationFlag(e.target.result as string);
-
-            console.log(rotationFlag);
-
+          reader.onloadend = async function () {
             var img = new Image();
             var blob = new Blob([reader.result]);
             const src = URL.createObjectURL(blob);
@@ -838,7 +833,6 @@ const svgEditor = (window['svgEditor'] = (function () {
                   Progress.popById('loading_image');
                   resolve(null);
                 },
-                rotationFlag,
                 width: imgWidth,
               });
             };

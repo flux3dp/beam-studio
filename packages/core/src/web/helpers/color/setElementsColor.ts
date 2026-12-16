@@ -27,6 +27,12 @@ function groupPaint(element: Element, key: 'fill' | 'fill-opacity') {
   return null;
 }
 
+export const applyBitmapFilter = (elem: Element, color: string, isFullColor: boolean) => {
+  if (isFullColor) updatePrintingColorFilter(elem);
+  else if (color === '#000') elem.removeAttribute('filter');
+  else elem.setAttribute('filter', `url(#filter${color})`);
+};
+
 const setElementsColor = (elements: Element[], color: string, isFullColor = false): Promise<void> => {
   const descendants: Array<Element | typeof endByColorSymbol | typeof endByLayerSymbol> = [...elements];
   let svgByColor = 0;
@@ -92,13 +98,7 @@ const setElementsColor = (elements: Element[], color: string, isFullColor = fals
             await updateImageDisplay(elem as SVGImageElement);
           }
 
-          if (isFullColor) {
-            updatePrintingColorFilter(elem);
-          } else if (color === '#000') {
-            elem.removeAttribute('filter');
-          } else {
-            elem.setAttribute('filter', `url(#filter${color})`);
-          }
+          applyBitmapFilter(elem, color, isFullColor);
 
           resolve();
         });

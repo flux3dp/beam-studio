@@ -8,10 +8,7 @@ import imageProcessor from '@core/implementations/imageProcessor';
 import type { IImageDataResult } from '@core/interfaces/IImage';
 
 import grayScale from './grayscale';
-import { drawOrientedBitmap } from './image/drawOrientedBitmap';
-import getExifRotationFlag from './image/getExifRotationFlag';
-
-const MAX_IMAGE_PIXEL = 1e8;
+import { displaySize } from './image/displaySize';
 
 export const imageData = async (
   source: Blob | string,
@@ -27,7 +24,6 @@ export const imageData = async (
     onComplete?: (result: IImageDataResult) => Promise<void> | void;
     onError?: (error: unknown) => void;
     purpose?: string;
-    rotationFlag?: number;
     type?: string;
     width?: number;
   },
@@ -95,34 +91,12 @@ export const imageData = async (
     const resultCanvas = document.createElement('canvas');
     const resultCtx = resultCanvas.getContext('2d') as CanvasRenderingContext2D;
 
-    const size = {
-      height: opts.height || image.bitmap.height,
-      width: opts.width || image.bitmap.width,
-    };
-
-    // DownSampling
-    if (!opts.isFullResolution) {
-      const imageDownsampling = useGlobalPreferenceStore.getState()['image_downsampling'];
-
-      if (imageDownsampling !== false) {
-        const longSide = Math.max(size.width, size.height);
-        const downRatio = Math.min(1, (1.5 * window.innerWidth) / longSide);
-
-        if (downRatio < 1) {
-          size.width = Math.round(size.width * downRatio);
-          size.height = Math.round(size.height * downRatio);
-        }
-      }
-
-      if (size.width * size.height > MAX_IMAGE_PIXEL) {
-        const downRatio = Math.sqrt(MAX_IMAGE_PIXEL / (size.width * size.height));
-
-        size.width = Math.floor(size.width * downRatio);
-        size.height = Math.floor(size.height * downRatio);
-
-        console.log(`Size exceeds MAX_IMAGE_PIXEL, downsample to ${size.width} * ${size.height}`);
-      }
-    }
+    const size = displaySize(
+      opts.width || image.bitmap.width,
+      opts.height || image.bitmap.height,
+      useGlobalPreferenceStore.getState()['image_downsampling'] !== false,
+      opts.isFullResolution,
+    );
 
     resultCanvas.width = size.width;
     resultCanvas.height = size.height;
@@ -152,40 +126,17 @@ export const imageData = async (
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
     const onload = async (e: any) => {
-      const size = {
-        height: opts.height || e.target.naturalHeight,
-        width: opts.width || e.target.naturalWidth,
-      };
-      // The bitmap importer already inspected the original file before decoding.
-      let { rotationFlag } = opts;
+      const size = displaySize(
+        opts.width || e.target.naturalWidth,
+        opts.height || e.target.naturalHeight,
+        useGlobalPreferenceStore.getState()['image_downsampling'],
+        opts.isFullResolution,
+      );
 
-      if (rotationFlag === undefined) {
-        const response = await fetch(img.src);
-
-        rotationFlag = getExifRotationFlag(await response.arrayBuffer());
-      }
-
-      // DownSampling
-      if (!opts.isFullResolution) {
-        if (useGlobalPreferenceStore.getState()['image_downsampling']) {
-          const longSide = Math.max(size.width, size.height);
-          const downRatio = Math.min(1, (1.5 * window.innerWidth) / longSide);
-
-          size.width = Math.round(size.width * downRatio);
-          size.height = Math.round(size.height * downRatio);
-        }
-
-        if (size.width * size.height > MAX_IMAGE_PIXEL) {
-          const downRatio = Math.sqrt(MAX_IMAGE_PIXEL / (size.width * size.height));
-
-          size.width = Math.floor(size.width * downRatio);
-          size.height = Math.floor(size.height * downRatio);
-
-          console.log(`Size exceeds MAX_IMAGE_PIXEL, downsample to ${size.width} * ${size.height}`);
-        }
-      }
-
-      drawOrientedBitmap(ctx, img, size.width, size.height, rotationFlag);
+      // HTMLImageElement presents the EXIF-oriented frame, including any reflection.
+      canvas.width = size.width;
+      canvas.height = size.height;
+      ctx.drawImage(img, 0, 0, size.width, size.height);
 
       const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const gray = grayScale(imageData.data, opts.grayscale);

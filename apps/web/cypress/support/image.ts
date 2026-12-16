@@ -25,7 +25,9 @@ export const assertExteriorContours = (mobile = false) => {
 
     const bytes = Cypress.Buffer.from(canvas.toDataURL().split(',')[1], 'base64');
 
-    cy.wrap($input).first().selectFile({ contents: bytes, fileName: 'ring.png', mimeType: 'image/png' }, { force: true });
+    cy.wrap($input)
+      .first()
+      .selectFile({ contents: bytes, fileName: 'ring.png', mimeType: 'image/png' }, { force: true });
   });
   cy.get('#svgcontent g.layer > image').should('have.length', 1);
   if (!mobile) cy.showPanel('objects');
@@ -68,7 +70,11 @@ export const assertImageHash = (selector: string, operation: keyof typeof hashes
 // The same drag removes a different number of pixels on desktop and phone. Compare
 // the committed bitmap with the top of the original at the size shown by the cropper.
 export const cropFromBottom = (deltaY: number) => {
-  cy.get('#svg_1').invoke('attr', 'xlink:href').as('beforeCrop', { type: 'static' });
+  // The SVG element can be inserted before its first display PNG is ready.
+  cy.get('#svg_1')
+    .should('have.attr', 'xlink:href')
+    .and('match', /^data:image\/png/)
+    .as('beforeCrop', { type: 'static' });
   cy.get('#crop').click({ force: true });
   cy.get('.ant-modal output').should('have.text', '300.00 × 210.00 mm');
   // The initial resize can replace the drag handles while the modal is opening.

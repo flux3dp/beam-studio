@@ -17,17 +17,20 @@ const importBitmap = async (file: File): Promise<void> => {
     return;
   }
 
+  // Fit from the machine origin. A work area's expansion above y = 0 is outside this rectangle.
+  const fit = { height: workareaManager.maxY, width: workareaManager.width };
+
   if (modelsWithModules.has(workareaManager.model)) {
     const currentLayer = layerManager.getCurrentLayerElement()!;
 
     if (printingModules.has(getData(currentLayer, 'module')!) && getData(currentLayer, 'fullcolor')) {
-      await readBitmapFile(file, { gray: false });
+      await readBitmapFile(file, { fit, gray: false });
 
       return;
     }
   }
 
-  await readBitmapFile(file);
+  await readBitmapFile(file, { fit });
 };
 
 export default importBitmap;
