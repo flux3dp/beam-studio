@@ -4,7 +4,7 @@ import history from '@core/app/svgedit/history/history';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
-import { sameRequest, trySwiftrayBoolean } from '@core/helpers/swiftray-boolean/client';
+import { sameRequest, tryWorkerBoolean } from '@core/helpers/swiftray-boolean/client';
 import type { BooleanMode } from '@core/helpers/swiftray-boolean/engine';
 import type { HistoryActionOptions } from '@core/interfaces/IHistory';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
@@ -56,7 +56,7 @@ export const doBooleanOperation = (
   elements: SVGElement[],
   mode: BooleanOperationMode,
   options?: HistoryActionOptions,
-  nativeD?: null | string,
+  workerD?: null | string,
 ): void => {
   if (elements.length < 2) {
     alertCaller.popUp({
@@ -79,7 +79,7 @@ export const doBooleanOperation = (
   }
 
   const batchCmd = new history.BatchCommand(`${mode} Elements`);
-  const d = nativeD ?? paperResult(elements, mode);
+  const d = workerD ?? paperResult(elements, mode);
 
   if (d === '') {
     // An empty Boolean region removes the operands without introducing a
@@ -105,7 +105,7 @@ export const doBooleanOperation = (
     element: 'path',
   }) as SVGPathElement;
 
-  if (nativeD == null) fixEnd(element);
+  if (workerD == null) fixEnd(element);
 
   updateElementColor(element);
   batchCmd.addSubCommand(new history.InsertElementCommand(element));
@@ -130,7 +130,7 @@ export async function previewSubtraction(group: SVGElement): Promise<null | stri
 
   if (!captured) return null;
 
-  const d = await trySwiftrayBoolean(captured.request);
+  const d = await tryWorkerBoolean(captured.request);
 
   if (!current(group)) return null;
 
@@ -159,7 +159,7 @@ export const doBooleanOperationOnSelected = async (
   let d: null | string = null;
 
   if (captured) {
-    d = await trySwiftrayBoolean(captured.request);
+    d = await tryWorkerBoolean(captured.request);
 
     if (!current(group)) return;
 

@@ -7,10 +7,10 @@ jest.mock('@core/app/svgedit/operations/import/importSvgString', () => ({
   default: (...args: unknown[]) => mockImportSvgString(...args),
 }));
 
-const mockTrySwiftrayBoolean = jest.fn();
+const mockTryWorkerBoolean = jest.fn();
 
 jest.mock('@core/helpers/swiftray-boolean/client', () => ({
-  trySwiftrayBoolean: (...args: unknown[]) => mockTrySwiftrayBoolean(...args),
+  tryWorkerBoolean: (...args: unknown[]) => mockTryWorkerBoolean(...args),
 }));
 
 const mockBooleanOperation = jest.fn();
@@ -71,14 +71,14 @@ describe('test svgOperation output', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockImportSvgString.mockResolvedValue(['imported']);
-    mockTrySwiftrayBoolean.mockResolvedValue(null);
+    mockTryWorkerBoolean.mockResolvedValue(null);
   });
 
   it('imports a QR code unchanged except for the transparent background', async () => {
     const result = await importQrCodeSvgElement(createQrSvg(), false);
 
     expect(result).toBe('imported');
-    expect(mockTrySwiftrayBoolean).not.toHaveBeenCalled();
+    expect(mockTryWorkerBoolean).not.toHaveBeenCalled();
     expect(mockImportSvgString).toHaveBeenCalledTimes(1);
     expect(mockImportSvgString).toHaveBeenCalledWith(
       '<svg xmlns="http://www.w3.org/2000/svg" height="1000" width="1000" viewBox="0 0 21 21"><path fill="black" d="M0 0h7v7H0z"/></svg>',
@@ -93,10 +93,10 @@ describe('test svgOperation output', () => {
 
     code.setAttribute('fill-rule', 'evenodd');
     code.setAttribute('shape-rendering', 'crispEdges');
-    mockTrySwiftrayBoolean.mockResolvedValue(d);
+    mockTryWorkerBoolean.mockResolvedValue(d);
     await importQrCodeSvgElement(svg, true);
 
-    expect(mockTrySwiftrayBoolean).toHaveBeenCalledWith({
+    expect(mockTryWorkerBoolean).toHaveBeenCalledWith({
       mode: 'diff',
       operands: [
         { d: 'M0,0 h21v21H0z', evenOdd: false, matrix: [1, 0, 0, 1, 0, 0] },
@@ -108,7 +108,7 @@ describe('test svgOperation output', () => {
   });
 
   it('accepts an empty subtraction without retrying in Paper', async () => {
-    mockTrySwiftrayBoolean.mockResolvedValue('');
+    mockTryWorkerBoolean.mockResolvedValue('');
     await importQrCodeSvgElement(createQrSvg('black', 'white'), true);
     expect(mockBooleanOperation).not.toHaveBeenCalled();
     expect(mockImportSvgString.mock.calls[0][0]).toContain('<path fill="black" d=""/>');
@@ -125,7 +125,7 @@ describe('test svgOperation output', () => {
     mockBooleanOperation.mockReturnValue('M2 2z');
     await importQrCodeSvgElement(svg, true);
 
-    expect(mockTrySwiftrayBoolean).not.toHaveBeenCalled();
+    expect(mockTryWorkerBoolean).not.toHaveBeenCalled();
     expect(mockBooleanOperation).toHaveBeenCalledWith(
       expect.any(String),
       expect.stringContaining(`${key}="${value}"`),
@@ -141,14 +141,14 @@ describe('test svgOperation output', () => {
 
     const svg = createQrSvg('black', 'white');
 
-    mockTrySwiftrayBoolean.mockImplementationOnce(async () => {
+    mockTryWorkerBoolean.mockImplementationOnce(async () => {
       svg.querySelectorAll('path')[1].setAttribute('d', 'M9 9Z');
 
       return null;
     });
     await importQrCodeSvgElement(svg, true, { batchCmd, hidden: true });
 
-    expect(mockTrySwiftrayBoolean).toHaveBeenCalledTimes(1);
+    expect(mockTryWorkerBoolean).toHaveBeenCalledTimes(1);
     expect(mockBooleanOperation).toHaveBeenCalledWith(
       '<path xmlns="http://www.w3.org/2000/svg" fill="black" d="M0,0 h21v21H0z"/>',
       '<path xmlns="http://www.w3.org/2000/svg" fill="white" d="M0 0h7v7H0z"/>',
@@ -180,12 +180,12 @@ describe('test svgOperation output', () => {
     const svg = invertedBarcode();
     const d = 'M0 0H222V120H0ZM10 10V110H14V10ZM20 20V35H30V20ZM22 22H28V33H22Z';
 
-    mockTrySwiftrayBoolean.mockResolvedValue(d);
+    mockTryWorkerBoolean.mockResolvedValue(d);
     await importBarcodeSvgElement(svg, true, { editableCaption: true, hidden: true });
 
     expect(svg.querySelector('rect')).toHaveAttribute('x', '10');
     expect(svg.querySelector('rect')).toHaveAttribute('y', '10');
-    expect(mockTrySwiftrayBoolean).toHaveBeenCalledWith({
+    expect(mockTryWorkerBoolean).toHaveBeenCalledWith({
       mode: 'diff',
       operands: [
         { d: 'M0 0h222v120H0z', evenOdd: false, matrix: [1, 0, 0, 1, 0, 0] },
@@ -208,7 +208,7 @@ describe('test svgOperation output', () => {
       mockBooleanOperation.mockReturnValue('M2 2z');
       await importBarcodeSvgElement(svg, true);
 
-      expect(mockTrySwiftrayBoolean).toHaveBeenCalledTimes(transform === 'rotate(90)' ? 0 : 1);
+      expect(mockTryWorkerBoolean).toHaveBeenCalledTimes(transform === 'rotate(90)' ? 0 : 1);
       expect(mockBooleanOperation).toHaveBeenCalledWith(
         expect.stringContaining('d="M0 0h222v120H0z"'),
         expect.stringContaining('d="M10 10h4v100h-4z M20 20H30V35H20ZM22 22V33H28V22Z"'),
@@ -234,7 +234,7 @@ describe('test svgOperation output', () => {
     expect(doc.querySelector('tspan')?.getAttribute('y')).toBe('132');
     expect(doc.querySelector('path')?.getAttribute('d')).toBe('M10 10h4v100h-4z');
     expect(mockConvertTextToPathByFontkit).not.toHaveBeenCalled();
-    expect(mockTrySwiftrayBoolean).not.toHaveBeenCalled();
+    expect(mockTryWorkerBoolean).not.toHaveBeenCalled();
   });
 
   it('imports a barcode as one path at 1 px = 1 mm', async () => {

@@ -1,10 +1,10 @@
-import { trySwiftrayBoolean } from './client';
+import { tryWorkerBoolean, usesCurves } from './client';
 import type { Request } from './engine';
 import { revision } from './revision';
 
 const mockCreate = jest.fn();
 
-jest.mock('./createWorker', () => ({ createBooleanWorker: () => mockCreate() }));
+jest.mock('./createWorker', () => ({ createBooleanWorker: (curved: boolean) => mockCreate(curved) }));
 
 const request: Request = {
   mode: 'diff',
@@ -32,9 +32,9 @@ afterEach(() => {
 
 it('shares preview and click, binds the asset revision, caches empty paths and expires idle memory', async () => {
   const w = stub();
-  const result = trySwiftrayBoolean(request);
+  const result = tryWorkerBoolean(request);
 
-  expect(trySwiftrayBoolean(JSON.parse(JSON.stringify(request)))).toBe(result);
+  expect(tryWorkerBoolean(JSON.parse(JSON.stringify(request)))).toBe(result);
   await jest.advanceTimersByTimeAsync(0);
   expect(w.postMessage).toHaveBeenCalledWith({
     request,
@@ -42,7 +42,7 @@ it('shares preview and click, binds the asset revision, caches empty paths and e
   });
   w.onmessage({ data: { d: '' } });
   await expect(result).resolves.toBe('');
-  await expect(trySwiftrayBoolean(request)).resolves.toBe('');
+  await expect(tryWorkerBoolean(request)).resolves.toBe('');
   expect(w.postMessage).toHaveBeenCalledTimes(1);
   await jest.advanceTimersByTimeAsync(60000);
   expect(w.terminate).toHaveBeenCalledTimes(1);
@@ -50,8 +50,8 @@ it('shares preview and click, binds the asset revision, caches empty paths and e
 
 it('serializes distinct requests and discards an invalid worker', async () => {
   const w = stub();
-  const a = trySwiftrayBoolean(request);
-  const b = trySwiftrayBoolean({ ...request, mode: 'union' });
+  const a = tryWorkerBoolean(request);
+  const b = tryWorkerBoolean({ ...request, mode: 'union' });
 
   await jest.advanceTimersByTimeAsync(0);
   expect(w.postMessage).toHaveBeenCalledTimes(1);
@@ -66,7 +66,7 @@ it('serializes distinct requests and discards an invalid worker', async () => {
 
 it('falls back on timeout, initialization failure or absent workers', async () => {
   const w = stub();
-  const result = trySwiftrayBoolean(request);
+  const result = tryWorkerBoolean(request);
 
   await jest.advanceTimersByTimeAsync(12001);
   await expect(result).resolves.toBeNull();
@@ -74,8 +74,41 @@ it('falls back on timeout, initialization failure or absent workers', async () =
   mockCreate.mockImplementation(() => {
     throw new Error('Worker disabled');
   });
-  await expect(trySwiftrayBoolean(request)).resolves.toBeNull();
+  await expect(tryWorkerBoolean(request)).resolves.toBeNull();
   Reflect.deleteProperty(global, 'Worker');
-  await expect(trySwiftrayBoolean(request)).resolves.toBeNull();
+  await expect(tryWorkerBoolean(request)).resolves.toBeNull();
   expect(mockCreate).toHaveBeenCalledTimes(2);
+});
+
+it.each('ACQSTacqst'.split(''))('routes mixed geometry containing %s through Paper', (command) => {
+  const last = { ...request.operands[1], d: 'M0 0L40 0L40 20ZM20 10' + command + '5 6 0 0 0 12 14Z' };
+
+  expect(usesCurves({ mode: 'union', operands: [...request.operands, last] })).toBe(true);
+});
+
+it('distinguishes exponential coordinates from curve commands', () => {
+  expect(usesCurves({ ...request, operands: [{ ...request.operands[0], d: 'M1e1 0l2E-1 0H3v2h-2Z' }] })).toBe(false);
+});
+
+it('switches workers between shapes, shares the curve hover and click, and never sends curves to the polygon worker', async () => {
+  const polygon = stub();
+  const first = tryWorkerBoolean(request);
+
+  await jest.advanceTimersByTimeAsync(0);
+  expect(mockCreate).toHaveBeenLastCalledWith(false);
+  polygon.onmessage({ data: { d: 'M0 0Z' } });
+  await first;
+
+  const paper = stub();
+  const curved = { ...request, operands: [request.operands[0], { ...request.operands[1], d: 'M0 0C1 8 7 8 8 0Z' }] };
+  const result = tryWorkerBoolean(curved);
+
+  expect(tryWorkerBoolean(curved)).toBe(result);
+  await jest.advanceTimersByTimeAsync(0);
+  expect(polygon.terminate).toHaveBeenCalled();
+  expect(mockCreate).toHaveBeenLastCalledWith(true);
+  expect(paper.postMessage).toHaveBeenCalledWith({ request: curved });
+  paper.onmessage({ data: { error: true } });
+  await expect(result).resolves.toBeNull();
+  expect(polygon.postMessage).toHaveBeenCalledTimes(1);
 });

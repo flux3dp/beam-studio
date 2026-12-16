@@ -1,4 +1,4 @@
-import { trySwiftrayBoolean } from '@core/helpers/swiftray-boolean/client';
+import { tryWorkerBoolean } from '@core/helpers/swiftray-boolean/client';
 import type { Request } from '@core/helpers/swiftray-boolean/engine';
 
 import selectionManager from '../selection';
@@ -19,7 +19,7 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
 }));
 jest.mock('@core/helpers/swiftray-boolean/client', () => ({
   ...jest.requireActual('@core/helpers/swiftray-boolean/client'),
-  trySwiftrayBoolean: jest.fn(),
+  tryWorkerBoolean: jest.fn(),
 }));
 jest.mock('../history/history', () => ({ BatchCommand: jest.fn() }));
 jest.mock('../history/utils/handleHistoryActionOptions', () => ({ handleHistoryActionOptions: jest.fn() }));
@@ -29,7 +29,7 @@ jest.mock('./delete', () => ({ deleteElements: jest.fn() }));
 
 let group: SVGGElement;
 const mockSelect = jest.mocked(selectionManager.getSelectedElements);
-const mockWasm = jest.mocked(trySwiftrayBoolean);
+const mockWorker = jest.mocked(tryWorkerBoolean);
 
 beforeEach(() => {
   document.body.innerHTML =
@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 
 it('previews the document order including shifted selection and original layers without ungrouping', async () => {
-  mockWasm.mockResolvedValue('M0 0Z');
+  mockWorker.mockResolvedValue('M0 0Z');
   group.append(group.firstElementChild!);
   group.lastElementChild!.removeAttribute('data-next-sibling');
 
@@ -48,7 +48,7 @@ it('previews the document order including shifted selection and original layers 
 
   await expect(previewSubtraction(group)).resolves.toBe('M0 0Z');
 
-  const request: Request = mockWasm.mock.calls[0][0];
+  const request: Request = mockWorker.mock.calls[0][0];
 
   expect(request.operands.map((o) => o.evenOdd)).toEqual([false, true]);
   expect(group.outerHTML).toBe(before);
@@ -60,7 +60,7 @@ it('previews the document order including shifted selection and original layers 
 it.each(['detach', 'change', 'replace', 'deselect'])('ignores a pending operation after %s', async (change) => {
   let finish!: (result: string) => void;
 
-  mockWasm.mockImplementationOnce(
+  mockWorker.mockImplementationOnce(
     () =>
       new Promise((resolve) => {
         finish = resolve;
@@ -85,14 +85,14 @@ it.each(['detach', 'change', 'replace', 'deselect'])('ignores a pending operatio
 });
 
 it('keeps an empty region distinct from an engine failure', async () => {
-  mockWasm.mockResolvedValue('');
+  mockWorker.mockResolvedValue('');
   await doBooleanOperationOnSelected('intersect');
   expect(deleteElements).toHaveBeenCalledWith(Array.from(group.children), true);
   expect(booleanOperationByPaperjs).not.toHaveBeenCalled();
 });
 
 it('uses JS for a small fallback but avoids a synchronous large hover and never converts text on hover', async () => {
-  mockWasm.mockResolvedValue(null);
+  mockWorker.mockResolvedValue(null);
   jest.mocked(booleanOperationByPaperjs).mockReturnValue('M0 0Z');
   expect(await previewSubtraction(group)).toEqual('M0 0Z');
   group.lastElementChild!.setAttribute('d', 'M0 0H20V20Z'.repeat(400));

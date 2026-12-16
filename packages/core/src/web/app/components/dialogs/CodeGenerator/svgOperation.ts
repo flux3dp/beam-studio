@@ -2,7 +2,7 @@ import fontFuncs, { convertTextToPathByFontkit, getFontObj } from '@core/app/act
 import NS from '@core/app/constants/namespaces';
 import importSvgString from '@core/app/svgedit/operations/import/importSvgString';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
-import { trySwiftrayBoolean } from '@core/helpers/swiftray-boolean/client';
+import { tryWorkerBoolean } from '@core/helpers/swiftray-boolean/client';
 import type { Operand } from '@core/helpers/swiftray-boolean/engine';
 import type { GeneralFont } from '@core/interfaces/IFont';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
@@ -103,7 +103,7 @@ async function subtractCode(background: SVGPathElement, code: SVGPathElement, pl
   const cutout = plain && codeOperand(code);
 
   if (base && cutout) {
-    const d = await trySwiftrayBoolean({ mode: 'diff', operands: [base, cutout] });
+    const d = await tryWorkerBoolean({ mode: 'diff', operands: [base, cutout] });
 
     if (d !== null) return d;
   }
