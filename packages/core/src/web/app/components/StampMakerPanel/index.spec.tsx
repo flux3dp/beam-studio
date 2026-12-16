@@ -21,12 +21,7 @@ const mockStage = { batchDraw: jest.fn(), height: () => 600, position: jest.fn()
 jest.mock('@core/app/actions/progress-caller', () => ({ openNonstopProgress: jest.fn(), popById: jest.fn() }));
 jest.mock('@core/helpers/hooks/useNewShortcutsScope', () => jest.fn());
 jest.mock('@core/helpers/shortcuts', () => ({ on: (...args: unknown[]) => mockShortcuts(...args) }));
-jest.mock(
-  '@core/helpers/image-edit-panel/handle-finish',
-  () =>
-    (...args: unknown[]) =>
-      mockFinish(...args),
-);
+jest.mock('./commit', () => ({ commitStamp: (...args: unknown[]) => mockFinish(...args) }));
 jest.mock('@core/helpers/hooks/konva/useKonvaCanvas', () => () => ({ handleZoomByScale: mockZoom }));
 jest.mock(
   '@core/app/widgets/FullWindowPanel/FullWindowPanel',
@@ -98,7 +93,11 @@ describe('image stamp editor', () => {
     });
     await act(async () => jest.advanceTimersByTimeAsync(90));
   };
-  const open = () => render(<StampMakerPanel image={image} onClose={mockClose} src="photo.png" />);
+  const open = () => {
+    const selection = { element: image, matrix: new DOMMatrix(), original: 'photo.png', revision: 0 };
+
+    return render(<StampMakerPanel image={image} onClose={mockClose} selection={selection} src="photo.png" />);
+  };
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -172,14 +171,20 @@ describe('image stamp editor', () => {
       fireEvent.click(button(view));
       fireEvent.click(button('Apply stamp'));
       expect(mockEncode).toHaveBeenCalledWith('image/png');
-      expect(mockFinish).toHaveBeenCalledWith(image, 'data:image/png;base64,stamp', 'data:image/png;base64,stamp', {
-        'data-pwm': 1,
-        'data-shading': 'true',
-        height: 10,
-        width: 12,
-        x: 16,
-        y: 26,
-      });
+      expect(mockFinish).toHaveBeenCalledWith(
+        image,
+        'data:image/png;base64,stamp',
+        {
+          'data-pwm': 1,
+          'data-shading': 'true',
+          height: 10,
+          width: 12,
+          x: 16,
+          y: 26,
+        },
+        false,
+        expect.objectContaining({ element: image }),
+      );
       expect(mockClose).toHaveBeenCalledTimes(1);
     },
   );
@@ -193,7 +198,20 @@ describe('image stamp editor', () => {
     expect(screen.getByTestId('original-extent')).toBeVisible();
     fireEvent.click(button('Apply stamp'));
     expect(mockEncode).toHaveBeenCalledTimes(1);
-    expect(mockFinish.mock.calls[0][3]).toMatchObject({ height: 10, width: 12 });
+    expect(mockFinish.mock.calls[0][2]).toMatchObject({ height: 10, width: 12 });
+  });
+
+  it('overlays an opt-in cut line without rerendering the bitmap or changing the PNG', async () => {
+    open();
+    await wait();
+    fireEvent.click(button(stamp_ui.artwork));
+    act(() => get().update({ cutLine: true }));
+    await wait();
+    expect(screen.getByText(stamp_ui.cut_layer)).toBeVisible();
+    expect(request).toHaveBeenCalledTimes(1);
+    fireEvent.click(button('Apply stamp'));
+    expect(mockFinish).toHaveBeenCalledWith(image, expect.any(String), expect.anything(), true, expect.anything());
+    expect(mockEncode).toHaveBeenCalledTimes(1);
   });
 
   it('respects a bitmap threshold and does not submit an old render when disabling the shoulder', async () => {
@@ -207,7 +225,7 @@ describe('image stamp editor', () => {
     expect(mockFinish).not.toHaveBeenCalled();
     await wait();
     fireEvent.click(button('Apply stamp'));
-    expect(mockFinish).toHaveBeenCalledWith(image, expect.any(String), expect.any(String), {});
+    expect(mockFinish).toHaveBeenCalledWith(image, expect.any(String), {}, false, expect.anything());
   });
 
   it('ignores work that finishes during the debounce after undoing to the last complete preview', async () => {

@@ -120,6 +120,45 @@ export default function Content({ bitmap, onView }: ProofProps): React.JSX.Eleme
           ))}
         </div>
       </div>
+      <div className={styles.group}>
+        <div className={styles.field}>
+          <Guide htmlFor={id + 'padding'} title={t.padding} tooltip={t.padding_help} topic="padding" />
+          <LengthInput
+            id={id + 'padding'}
+            onChange={(paddingWidth) => update({ paddingWidth })}
+            value={options.paddingWidth ?? 0}
+          />
+        </div>
+        <div aria-label={t.padding} className={styles.padding} role="radiogroup">
+          {[false, true].map((ink) => (
+            <label key={String(ink)}>
+              <input
+                checked={Boolean(options.paddingInk) === ink}
+                name={id + 'border'}
+                onChange={() => update({ paddingInk: ink })}
+                type="radio"
+              />
+              <svg aria-hidden fill="none" height="18" stroke="currentColor" viewBox="0 0 20 20" width="18">
+                <rect
+                  height="14"
+                  rx="2"
+                  strokeDasharray={ink ? undefined : '2 2'}
+                  strokeWidth={ink ? 3 : 1.2}
+                  width="14"
+                  x="3"
+                  y="3"
+                />
+                <circle cx="10" cy="10" fill="currentColor" r="2.5" stroke="none" />
+              </svg>
+              {ink ? t.padding_ink : t.padding_clear}
+            </label>
+          ))}
+        </div>
+        <div className={styles.row}>
+          <Guide htmlFor={id + 'cut'} title={t.cut_line} tooltip={t.cut_line_help} topic="cut" />
+          <Switch checked={Boolean(options.cutLine)} id={id + 'cut'} onChange={(cutLine) => update({ cutLine })} />
+        </div>
+      </div>
       <button
         aria-controls={id + 'advanced'}
         aria-expanded={expanded}

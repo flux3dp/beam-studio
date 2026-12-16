@@ -9,7 +9,27 @@ import type { StampOptions } from './store/types';
 interface Rendered {
   bitmap: BitmapStamp;
   options: StampOptions;
-  raster: StampRaster;
+  raster: Pick<StampRaster, 'blank' | 'inkSize' | 'padding' | 'pixels'>;
+}
+
+// The optional cut path overlays the engraving. Toggling it must not rerun
+// a full distance transform or reset the camera on a large stamp.
+function samePixels(a: StampOptions, b: StampOptions) {
+  return (
+    a === b ||
+    Object.keys(a).every((key) => key === 'cutLine' || a[key as keyof StampOptions] === b[key as keyof StampOptions])
+  );
+}
+
+export function createPreviewBitmap(raster: StampRaster): BitmapStamp {
+  const { contact, mm, pixels } = raster;
+  const bitmap = { canvas: stampCanvas(raster), contact, mm, pixels };
+
+  // React's development profiler recursively enumerates props. Keep the full-resolution
+  // contact mask available to the proof renderers without logging millions of pixel keys.
+  Object.defineProperty(bitmap, 'contact', { enumerable: false });
+
+  return bitmap;
 }
 
 export function useStampBitmap(src: string, mm: null | Size, options: StampOptions) {
@@ -35,7 +55,7 @@ export function useStampBitmap(src: string, mm: null | Size, options: StampOptio
 
         job = startStampTask(source, (revision, reply) => {
           // A user can undo during the debounce before a newer revision reaches the worker.
-          if (closed || revision !== useStampMakerPanelStore.getState().options) return;
+          if (closed || !samePixels(revision, useStampMakerPanelStore.getState().options)) return;
 
           if ('error' in reply) {
             setFailure({ code: reply.error, options: revision });
@@ -45,11 +65,12 @@ export function useStampBitmap(src: string, mm: null | Size, options: StampOptio
 
           try {
             const { raster } = reply;
-            const { contact, mm: size, pixels } = raster;
-            const bitmap = { canvas: stampCanvas(raster), contact, mm: size, pixels };
+            const bitmap = createPreviewBitmap(raster);
+
+            const { blank, inkSize, padding, pixels } = raster;
 
             setFailure(undefined);
-            setResult({ bitmap, options: revision, raster });
+            setResult({ bitmap, options: revision, raster: { blank, inkSize, padding, pixels } });
           } catch {
             setFailure({ code: 'limit', options: revision });
           }
@@ -69,15 +90,15 @@ export function useStampBitmap(src: string, mm: null | Size, options: StampOptio
   }, [src, mm]);
 
   useEffect(() => {
-    if (!task) return;
+    if (!task || (result && samePixels(result.options, options))) return;
 
     const timer = window.setTimeout(() => task.request(options), 65);
 
     return () => window.clearTimeout(timer);
-  }, [task, options]);
+  }, [task, options, result]);
 
-  const error = failure?.options && failure.options !== options ? undefined : failure?.code;
-  const busy = !error && result?.options !== options;
+  const error = failure?.options && !samePixels(failure.options, options) ? undefined : failure?.code;
+  const busy = !error && (!result || !samePixels(result.options, options));
 
   // Keep the previous preview while waiting. Only an exact revision is eligible for Apply.
   return { busy, error, result: error ? undefined : result };

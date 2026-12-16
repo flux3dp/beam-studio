@@ -43,6 +43,12 @@ const icons = {
       <path d="M12 4V20H6Q4 20 4 18V6Q4 4 6 4Z" fill="currentColor" />
     </>
   ),
+  cut: (
+    <>
+      <path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15" />
+      <rect height="10" width="10" x="7" y="7" />
+    </>
+  ),
   flip: <path d="M12 3V6M12 10V14M12 18V21M8 6L2 18H8ZM16 6L22 18H16Z" />,
   invert: (
     <>
@@ -54,6 +60,12 @@ const icons = {
     <>
       <rect height="18" rx="2" strokeDasharray="3 3" width="18" x="3" y="3" />
       <rect height="10" rx="1" width="10" x="7" y="7" />
+    </>
+  ),
+  padding: (
+    <>
+      <rect height="18" rx="3" width="18" x="3" y="3" />
+      <rect height="10" rx="1" strokeDasharray="2 3" width="10" x="7" y="7" />
     </>
   ),
   profile: <path d="M3 5H8Q10 5 12 11T19 17H21M3 19H21M3 5V19" />,
@@ -107,6 +119,16 @@ const diagrams = {
       <path d="M194 21H226V67H194Z" fill={palette.text} />
     </>
   ),
+  cut: (
+    <>
+      <rect fill={palette.text} height="52" rx="2" stroke="none" width="80" x="14" y="18" />
+      <path d={glyph} fill={palette['canvas-bed']} stroke="none" transform="translate(54 44) scale(-1 1)" />
+      {arrow}
+      <rect fill={palette.text} height="52" rx="2" stroke="none" width="80" x="146" y="18" />
+      <path d={glyph} fill={palette['canvas-bed']} stroke="none" transform="translate(186 44) scale(-1 1)" />
+      <rect height="52" stroke={palette.danger} strokeWidth="2.5" width="80" x="146" y="18" />
+    </>
+  ),
   flip: (
     <>
       <g fill={palette['text-secondary']} stroke="none" transform="translate(58 44) scale(-1.5 1.5)">
@@ -134,6 +156,26 @@ const diagrams = {
       <path d="M22 70H218V52H157L125 22H93L61 52H22Z" fill={palette['surface-selected']} />
       <path d="M157 17V51M218 17V51" strokeDasharray="3 4" />
       <path d="M157 32H218M163 26L157 32L163 38M212 26L218 32L212 38" stroke={palette.success} />
+    </>
+  ),
+  padding: (
+    <>
+      {[false, true].map((ink, index) => (
+        <g key={String(ink)} transform={`translate(${index * 116 + 62} 44)`}>
+          <rect fill={palette['canvas-bed']} height="64" rx="6" stroke={palette.divider} width="96" x="-48" y="-32" />
+          <rect
+            height="48"
+            rx="2"
+            stroke={ink ? palette.danger : palette['text-secondary']}
+            strokeDasharray={ink ? undefined : '3 4'}
+            strokeWidth={ink ? 7 : 1.5}
+            width="80"
+            x="-40"
+            y="-24"
+          />
+          <path d={glyph} fill={palette.danger} stroke="none" />
+        </g>
+      ))}
     </>
   ),
   profile: (

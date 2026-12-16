@@ -34,6 +34,7 @@ import SocialMediaModal from '@core/app/components/dialogs/SocialMediaModal';
 import SvgNestButtons from '@core/app/components/dialogs/SvgNestButtons';
 import ImageEditPanel from '@core/app/components/ImageEditPanel';
 import StampMakerPanel from '@core/app/components/StampMakerPanel';
+import { openStamp } from '@core/app/components/StampMakerPanel/openStamp';
 import TabPanel from '@core/app/components/TabPanel';
 import InterfaceTour from '@core/app/components/tutorials/InterfaceTour';
 import Tutorial from '@core/app/components/tutorials/Tutorial';
@@ -747,30 +748,20 @@ export default {
       return;
     }
 
-    if (selectionManager.isMultiSelecting) {
-      return;
-    }
-
-    const element = selectionManager.getSelectedElements()[0];
-
-    if (!element || !isBitmap(element)) {
-      return;
-    }
-
-    const src = originalUrl(element);
-
-    addDialogComponent(
-      'stamp-maker-panel',
-      <StampMakerPanel
-        image={element as SVGImageElement}
-        onClose={() => {
-          onClose();
-          ObjectPanelController.updateActiveKey(null);
-          popDialogById('stamp-maker-panel');
-        }}
-        src={src!}
-      />,
-    );
+    void openStamp((props, release) => {
+      addDialogComponent(
+        'stamp-maker-panel',
+        <StampMakerPanel
+          {...props}
+          onClose={() => {
+            release();
+            onClose();
+            ObjectPanelController.updateActiveKey(null);
+            popDialogById('stamp-maker-panel');
+          }}
+        />,
+      );
+    });
   },
   showSvgNestButtons: (): void => {
     if (isIdExist('svg-nest')) {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { langs } from '@core/app/lang';
 import { setStorage } from '@core/app/stores/storageStore';
@@ -40,6 +40,32 @@ describe('stamp controls', () => {
     expect(state().history.operations).toHaveLength(0);
     expect(screen.getByText('How to make a stamp?')).toBeInTheDocument();
     expect(screen.queryByRole('spinbutton', { name: t.widening })).toBeNull();
+  });
+
+  it('makes the optional cut layer reversible and defaults it to off', () => {
+    render(<Content />);
+
+    const toggle = screen.getByRole('switch', { name: t.cut_line });
+
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    expect(state().options.cutLine).toBe(true);
+    act(() => state().undo());
+    expect(toggle).not.toBeChecked();
+    act(() => state().redo());
+    expect(toggle).toBeChecked();
+    act(() => state().restore());
+    expect(toggle).not.toBeChecked();
+  });
+
+  it('records width and ink choices separately and restores the default border', () => {
+    render(<Content />);
+    edit(t.padding, '1');
+    fireEvent.click(screen.getByRole('radio', { name: t.padding_ink }));
+    expect(state().options).toMatchObject({ paddingInk: true, paddingWidth: 1 });
+    act(() => state().undo());
+    expect(screen.getByRole('radio', { name: t.padding_clear })).toBeChecked();
+    expect(state().options.paddingWidth).toBe(1);
   });
 
   it('shows only real contact pixels, reflects the paper once and opens each view', () => {
