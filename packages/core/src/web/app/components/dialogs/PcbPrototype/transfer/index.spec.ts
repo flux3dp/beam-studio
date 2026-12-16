@@ -29,6 +29,7 @@ const mockState = {
   laserType: LaserType.UV,
   mode: CanvasMode.Draw,
   mouseMode: 'select',
+  ready: true,
   rotary_mode: false,
   uv: true,
   workarea: 'fpm1',
@@ -81,7 +82,10 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
     return { layer, name };
   },
 }));
-jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGCanvas: () => window.svgCanvas }));
+jest.mock('@core/helpers/svg-editor-helper', () => ({
+  getSVGCanvas: () => window.svgCanvas,
+  isSVGEditorReady: () => mockState.ready,
+}));
 
 const bounds = { height: 20, width: 30, x: -10, y: 5 };
 const polygons = [
@@ -163,6 +167,7 @@ it.each([
   { rotary_mode: true },
   { 'inner-engraving': true },
   { busy: true },
+  { ready: false },
   { mode: CanvasMode.PathPreview },
   { mouseMode: 'textedit' },
   { bed: 200 },

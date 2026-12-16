@@ -147,6 +147,18 @@ it('preserves diagonal crossings, endpoints, tiny gaps and distinct parallel lin
   expect(travel(source) - travel(job)).toBeCloseTo(Math.SQRT2 * 10, 8);
 });
 
+it.each([
+  'rgb(0 0 0 / 0)',
+  'rgb(0, 0, 0, 0)',
+  'hsl(120 50% 50% / 0%)',
+  'color-mix(in srgb, transparent, transparent)',
+  ' transparent ',
+])('never removes a real cut behind an overlapping transparent stroke (%s)', (stroke) => {
+  const source = svg(layer(`<line x2="100" stroke="${stroke}"/><line id="real" x2="100"/>`));
+
+  expect(commonLineJobScene(source).querySelector('#real')).not.toBeNull();
+});
+
 it('only modifies eligible strokes, never references, filled, hidden, raster, dashed, curved or clipped art', () => {
   const keep = [
     '<g fill="black"><rect width="100" height="10"/></g>',

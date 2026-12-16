@@ -113,8 +113,8 @@ const inspectCutLayer = (layer: Element) => {
 
     if (
       (style.display || elem.getAttribute('display')) === 'none' ||
-      style.visibility === 'hidden' ||
-      elem.getAttribute('visibility') === 'hidden' ||
+      ['collapse', 'hidden'].includes(style.visibility) ||
+      ['collapse', 'hidden'].includes(elem.getAttribute('visibility') ?? '') ||
       zero(style.opacity || elem.getAttribute('opacity'))
     ) {
       continue;

@@ -201,7 +201,7 @@ export function StockPanel({ faces, onChange, report: status, stock, zh }: Props
           </p>
           <label className={styles.field}>
             {t('ZIP ring width (mm)', 'ZIP 孔環寬度 (mm)')}
-            <InputNumber
+            <InputNumber<number>
               disabled={busy}
               max={100}
               min={0.001}

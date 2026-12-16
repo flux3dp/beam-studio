@@ -15,13 +15,10 @@ const knownPrefixes = {
 // creates an opacity mask and a page-sized clip around the outlined glyphs, blocking
 // disassembly. Keep compositing intact for inherited paints, effects and multiple runs.
 function normalizeTextStrokeOpacity(root: Element): boolean {
-  if (
-    root.querySelector(
-      'style, use, [stroke-opacity], [style*="stroke-opacity" i], [filter], [mask], [marker-start], [marker-mid], [marker-end]',
-    )
-  ) {
-    return false;
-  }
+  const composite =
+    'style, use, [stroke-opacity], [style*="stroke-opacity" i], [filter], [mask], [marker-start], [marker-mid], [marker-end]';
+
+  if (root.matches(composite) || root.querySelector(composite)) return false;
 
   let changed = false;
 

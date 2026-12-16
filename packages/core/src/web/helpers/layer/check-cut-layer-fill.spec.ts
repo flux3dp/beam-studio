@@ -133,6 +133,7 @@ describe('check-cut-layer-fill', () => {
       '<mask>' + vector + '</mask>',
       '<g style="display:none">' + vector + '</g>',
       '<g visibility="hidden">' + vector + '</g>',
+      '<g visibility="collapse">' + vector + '</g>',
       '<g opacity="0">' + vector + '</g>',
       '<path d="M0 0h5" fill="none" stroke="none"/>',
       '<path d="M0 0h5" fill="none" stroke="red" stroke-width="0"/>',

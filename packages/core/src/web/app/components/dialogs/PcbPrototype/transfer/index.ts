@@ -15,7 +15,7 @@ import updateElementColor from '@core/helpers/color/updateElementColor';
 import { getPromarkInfo } from '@core/helpers/device/promark/promark-info';
 import { getActiveLang } from '@core/helpers/i18n';
 import { createLayer } from '@core/helpers/layer/layer-helper';
-import { getSVGCanvas } from '@core/helpers/svg-editor-helper';
+import { getSVGCanvas, isSVGEditorReady } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import type { Machine } from '../project';
@@ -36,12 +36,7 @@ export function getTransferBlock(machine: Machine, lens: number): string | undef
     return t('Turn off rotary and inner engraving for a flat PCB.', '請關閉旋轉軸及內雕，切換到平面加工。');
   }
 
-  if (
-    mode !== CanvasMode.Draw ||
-    mouseMode !== 'select' ||
-    isCanvasSwitchLocked() ||
-    !window.svgCanvas?.getContentElem?.()?.isConnected
-  ) {
+  if (mode !== CanvasMode.Draw || mouseMode !== 'select' || isCanvasSwitchLocked() || !isSVGEditorReady()) {
     return t('Return to the 2D editor and choose the selection tool.', '請回到 2D 編輯器並使用選取工具。');
   }
 

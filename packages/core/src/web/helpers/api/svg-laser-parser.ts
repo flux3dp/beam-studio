@@ -784,8 +784,6 @@ export default (parserOpts: {
         preparedConfig?: IFcodeConfig;
       },
     ) {
-      opts = opts || {};
-
       const args = ['go', names.join(' '), opts.fileMode || '-f'];
       const blobs: Blob[] = [];
       let duration: number;

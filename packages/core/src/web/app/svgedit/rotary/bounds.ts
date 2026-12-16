@@ -23,11 +23,16 @@ export function includeBounds(el: SVGGraphicsElement, transform: DOMMatrix, box:
 export function isHidden(el: SVGElement) {
   // The editor container itself has visibility:hidden while preview is open.
   for (let node: Element | null = el; node && node.id !== 'svgcontent'; node = node.parentElement) {
-    if (node.matches('defs,clipPath,mask,symbol,pattern,[display="none"],[visibility="hidden"],[opacity="0"]')) {
-      return true;
-    }
+    if (node.matches('defs,clipPath,mask,symbol,pattern')) return true;
 
-    if (node instanceof SVGElement && (node.style.display === 'none' || node.style.visibility === 'hidden')) {
+    const style = (node as SVGElement).style;
+    const opacity = style?.opacity || node.getAttribute('opacity');
+
+    if (
+      (style?.display || node.getAttribute('display')) === 'none' ||
+      ['collapse', 'hidden'].includes(style?.visibility || node.getAttribute('visibility') || '') ||
+      Number.parseFloat(opacity ?? '') === 0
+    ) {
       return true;
     }
   }
