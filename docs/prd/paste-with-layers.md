@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented, awaiting browser and desktop verification |
+| Status | Implemented and verified on local Web. Native desktop verification pending |
 | Author | Codex |
 | Created | 2026-12-16 |
 | Target product | Beam Studio web and desktop |

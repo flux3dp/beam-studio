@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented, verified on local Web |
+| Status | Implemented and verified on local Web. Native desktop verification pending |
 | Author | Codex |
 | Created | 2026-12-16 |
 | Target product | Beam Studio Web and Electron, desktop 2D editor |

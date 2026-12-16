@@ -1,3 +1,5 @@
+/// <reference lib="dom.iterable" />
+
 describe('Paste with Layers', () => {
   const preview = '[data-testid="paste-layers-preview"]';
   const target = '#svgcontent > g.layer[data-canvas-id]';
