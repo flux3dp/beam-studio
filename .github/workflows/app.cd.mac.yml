@@ -72,6 +72,7 @@ jobs:
         run: |
           node tools/svg-preprocessing/sync.mjs --check
           node tools/swiftray-trace/sync.mjs --check
+          node tools/swiftray-boolean/sync.mjs --check
 
       - name: Install Python dependencies
         run: |
@@ -126,6 +127,7 @@ jobs:
           pnpm nx run app:build
           node tools/svg-preprocessing/sync.mjs --check apps/app/public/assets/svg-preprocessing
           node tools/swiftray-trace/sync.mjs --check apps/app/public/assets/swiftray-trace
+          node tools/swiftray-boolean/sync.mjs --check apps/app/public/assets/swiftray-boolean
 
       # It is said codesign --deep is not a good practice, but it is the only way to sign Swiftray successfully
       # https://developer.apple.com/forums/thread/129980
