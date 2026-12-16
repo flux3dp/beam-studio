@@ -5,3 +5,47 @@
   margin-right: 4px;
   margin-bottom: 0;
 }
+
+.convert {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  border: none;
+  border-radius: 4px;
+
+  svg {
+    width: 26px;
+    height: 26px;
+    transform: translate(-3px, -1px);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    right: 1px;
+    border: 3px solid transparent;
+    border-right-color: currentColor;
+    border-bottom-color: currentColor;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(120, 130, 155, 0.14);
+  }
+}
+
+.result {
+  display: block;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 6px;
+  background: rgba(120, 130, 155, 0.08);
+  font-variant-numeric: tabular-nums;
+}
