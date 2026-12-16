@@ -528,12 +528,19 @@ class FramingTaskManager extends EventEmitter {
       return;
     }
 
+    // before the awaits: a start still waiting on the machine must see it and not begin after the stop
+    this.interrupted = true;
     await deviceMaster.stopFraming();
 
-    if (!this.isPromark) await deviceMaster.quit();
+    if (!this.isPromark) {
+      try {
+        await deviceMaster.quit();
+      } catch {
+        // refused: a job is running by now, and it is not this dialog's to clear
+      }
+    }
 
     this.changeWorkingStatus(false);
-    this.interrupted = true;
   };
 
   /**

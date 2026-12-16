@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { Alert, Button, Descriptions, Flex, Form, InputNumber, Modal, Select, Spin, Switch } from 'antd';
 
@@ -35,6 +35,8 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');
   const [backup, setBackup] = useState<CalibrationWrite>();
+  // what the machine held when this dialog last read it
+  const onMachine = useRef<Partial<BeamGoCalibration & BeamGoSafety>>({});
   const [info, setInfo] = useState(device);
   const [watt, setWatt] = useState<10 | 20>(() => getBeamGoWatt(device.serial));
 
@@ -56,6 +58,7 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
         if (disposed) return;
 
         form.setFieldsValue(result);
+        onMachine.current = result;
         setInfo({ ...device, ...identity });
         setLoaded(true);
       } catch (cause) {
@@ -74,7 +77,16 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
 
   const save = async (restore = false) => {
     try {
-      const values = restore ? undefined : await form.validateFields();
+      // Only what was edited here: another window may have changed the rest since this one loaded.
+      // Swapping X and Y moves every value, so that one still sends the whole table.
+      const all: typeof onMachine.current = restore ? {} : await form.validateFields();
+      const held = onMachine.current;
+      const values =
+        restore || all.swapXY !== held.swapXY
+          ? all
+          : Object.fromEntries(
+              Object.entries(all).filter(([name, value]) => value !== held[name as keyof typeof held]),
+            );
 
       setBusy(true);
       setError('');
@@ -94,6 +106,7 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
       if (calibration) {
         // Stay open so the pre-edit backup can still be restored after a test cut.
         form.setFieldsValue(result.readback!);
+        onMachine.current = result.readback!;
         MessageCaller.openMessage({ content: t.saved, level: MessageLevel.SUCCESS });
       } else {
         setBeamGoWatt(device.serial, watt);

@@ -80,7 +80,8 @@ describe('BeamGoSettings', () => {
     await clickSave();
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'setSafetySettings', { doorCheck: true, tiltCheck: true });
+    // nothing edited: nothing sent, so another window's change to the switches survives
+    expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'setSafetySettings', {});
     expect(mockSetBeamGoWatt).toHaveBeenCalledWith('SN1', 10);
     expect(mockOpenMessage).not.toHaveBeenCalled();
   });

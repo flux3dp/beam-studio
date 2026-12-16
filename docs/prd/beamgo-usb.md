@@ -366,3 +366,10 @@ Fixed after the review of `2323f52f8`: a new upload revokes `rerunnable`, so Ret
 ## Review round 6 (2026-12-15)
 
 Fixed after the review of `dffe3158d`: Retry on an error popup no longer re-uploads the dashboard's own task when Swiftray answers `STALE_JOB` (the aborted job was another tab's); only a rerun the user starts does. Acceptance: finish A and keep its dashboard, run B from another tab and abort it while preloading, press Retry on A's dashboard — a message, and nothing is sent to the machine.
+
+## Review round 10 (2026-12-16, whole-code review)
+
+Fixed after the review of `e8cc177e7`: closing the framing dialog cancels a start that is still waiting on the machine (shared with Promark); a framing dialog that closes late neither stops nor clears a job another tab has started (with Swiftray); the BeamGo settings and calibration dialogs send only the values that differ from what they last read, so a second window's change to another field survives (swapping X and Y still sends the whole table).
+
+Accepted, by decision: the tool bar and F1 start the red-light run with the remembered power without a second confirmation; an automatic pause shows as paused one exchange early (SR-R9-2); two tabs computing a task at the same moment share Swiftray's canvas, as Promark does today, to be fixed in Swiftray on its own (SR-R10-1); a stale pause popup can resume another tab's manual pause (BS-R10-3).
+

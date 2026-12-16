@@ -72,6 +72,7 @@ jest.mock(
 
 jest.mock('@core/helpers/device-master', () => ({
   getReport: jest.fn().mockResolvedValue({ st_id: 0 }),
+  quit: jest.fn(),
   setField: jest.fn(),
   setGalvoParameters: jest.fn(),
   startFraming: (...args: any[]) => mockStartFraming(...args),
@@ -198,6 +199,30 @@ describe('framing.ts — getCoords frame-preview coordinate logic (via Promark F
     expect(mockStartFraming.mock.calls[0][1]).toBeUndefined();
     expect(deviceMaster.setField).not.toHaveBeenCalled();
     expect(deviceMaster.setGalvoParameters).not.toHaveBeenCalled();
+  });
+
+  test('closing the dialog while the start still waits on the machine: the red light never starts', async () => {
+    mockGetAllLayers.mockReturnValue([makeLayer('beamgo')]);
+    mockGetVisibleElementsAndBBoxes.mockReturnValue([bbox(100, 100, 200, 200)]);
+
+    let machineReady = (_ok: boolean) => {};
+
+    mockCheckDeviceStatus.mockReturnValueOnce(new Promise<boolean>((resolve) => (machineReady = resolve)));
+
+    const manager = new FramingTaskManager({ ...PROMARK_DEVICE, model: 'fbg1' });
+    const start = manager.startFraming(FramingType.Framing, { lowPower: 30 });
+
+    // let the start reach the machine check
+    for (let i = 0; i < 20 && !mockCheckDeviceStatus.mock.calls.length; i += 1) await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const stop = manager.stopFraming();
+
+    machineReady(true);
+    await Promise.all([start, stop]);
+
+    expect(mockStopFraming).toHaveBeenCalled();
+    expect(mockStartFraming).not.toHaveBeenCalled();
   });
 
   test('BeamGo tells the user why Swiftray refused to frame', async () => {
