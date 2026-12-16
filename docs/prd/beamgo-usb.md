@@ -369,7 +369,12 @@ Fixed after the review of `dffe3158d`: Retry on an error popup no longer re-uplo
 
 ## Review round 10 (2026-12-16, whole-code review)
 
-Fixed after the review of `e8cc177e7`: closing the framing dialog cancels a start that is still waiting on the machine (shared with Promark); a framing dialog that closes late neither stops nor clears a job another tab has started (with Swiftray); the BeamGo settings and calibration dialogs send only the values that differ from what they last read, so a second window's change to another field survives (swapping X and Y still sends the whole table); Retry on a door-open pause popup asks the machine first and resumes only a pause that still carries the error, so it does not release another tab's manual pause (BS-R10-3).
+Fixed after the review of `e8cc177e7`: closing the framing dialog cancels a start that is still waiting on the machine (shared with Promark); a framing dialog that closes late neither stops nor clears a job another tab has started (with Swiftray); the BeamGo settings and calibration dialogs send only the values that differ from what they last read, so a second window's change to another field survives; Retry on a door-open pause popup asks the machine first and resumes only a pause that still carries the error, so it does not release another tab's manual pause (BS-R10-3).
 
 Accepted, by decision: the tool bar and F1 start the red-light run with the remembered power without a second confirmation; an automatic pause shows as paused one exchange early (SR-R9-2); two tabs computing a task at the same moment share Swiftray's canvas, as Promark does today, to be fixed in Swiftray on its own (SR-R10-1); a stale pause popup can still resume another tab's job when that one is also paused by a door or tilt error (BS-R10-3).
 
+## Review round 11 (2026-12-16)
+
+Fixed after the review of `45088b01c`: a framing start that was stopped stays cancelled when the next start begins (each stop moves a run counter on); closing a framing dialog only asks Swiftray to stop framing, which clears a red-light run it stops and leaves everything else alone, so Beam Studio no longer sends `quit` after it; swapping X and Y sends the swap and what else was edited, not the whole table; after a calibration write that fails its readback the dialog compares against what the machine now holds, and Restore keeps the first backup of the dialog's lifetime.
+
+Known limit: a poll answered while the door was open that arrives after it has shut refuses the first resume; the second goes through (SR-R10-5).

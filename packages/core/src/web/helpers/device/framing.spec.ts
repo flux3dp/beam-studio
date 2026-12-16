@@ -225,6 +225,39 @@ describe('framing.ts — getCoords frame-preview coordinate logic (via Promark F
     expect(mockStartFraming).not.toHaveBeenCalled();
   });
 
+  test('stopped, then started again at another power: only the second start reaches the machine', async () => {
+    mockGetAllLayers.mockReturnValue([makeLayer('beamgo')]);
+    mockGetVisibleElementsAndBBoxes.mockReturnValue([bbox(100, 100, 200, 200)]);
+
+    const ready: Array<(ok: boolean) => void> = [];
+    const waiting = async (count: number) => {
+      for (let i = 0; i < 50 && ready.length < count; i += 1) await new Promise((resolve) => setTimeout(resolve));
+    };
+
+    mockCheckDeviceStatus.mockImplementation(() => new Promise<boolean>((resolve) => ready.push(resolve)));
+
+    const manager = new FramingTaskManager({ ...PROMARK_DEVICE, model: 'fbg1' });
+    const first = manager.startFraming(FramingType.Framing, { lowPower: 30 });
+
+    await waiting(1);
+    await manager.stopFraming();
+
+    const second = manager.startFraming(FramingType.Framing, { lowPower: 5 });
+
+    await waiting(2);
+    ready[0](true);
+    await first;
+    ready[1](true);
+    await second;
+
+    expect(mockStartFraming.mock.calls.map(([request]) => request.framingPower)).toEqual([5]);
+
+    // and the dialog can still stop the run it shows
+    mockStopFraming.mockClear();
+    await manager.stopFraming();
+    expect(mockStopFraming).toHaveBeenCalledTimes(1);
+  });
+
   test('BeamGo tells the user why Swiftray refused to frame', async () => {
     mockGetAllLayers.mockReturnValue([makeLayer('beamgo')]);
     mockGetVisibleElementsAndBBoxes.mockReturnValue([bbox(100, 100, 200, 200)]);

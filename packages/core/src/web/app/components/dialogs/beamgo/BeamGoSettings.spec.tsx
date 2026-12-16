@@ -112,6 +112,39 @@ describe('BeamGoSettings', () => {
     expect(mockOpenMessage).toHaveBeenCalledWith({ content: 'Saved', level: 'success' });
     expect(onClose).not.toHaveBeenCalled();
   });
+  it('sends only the swap, then nothing, then the first backup on restore', async () => {
+    const swapped = { ...calibration, swapXY: true };
+    const first = { backupHex: 'aa', backupLens: { swapXY: false }, readback: swapped, success: true };
+
+    mockBeamGoAction.mockImplementation(async (_device, action: string) => {
+      if (action === 'getCalibration') return { ...calibration, scaleY: 0.9, success: true };
+
+      if (action === 'getDeviceInfo') return { success: true };
+
+      return mockBeamGoAction.mock.calls.filter((call) => call[1] === 'setCalibration').length > 1
+        ? { ...first, backupHex: 'bb' }
+        : first;
+    });
+
+    render(<BeamGoSettings calibration device={device} onClose={jest.fn()} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled(), { timeout: 15000 });
+    fireEvent.click(screen.getAllByRole('switch')[0]);
+    await clickSave();
+    // the form moved scaleX and scaleY itself, as the machine will: neither is an edit
+    await waitFor(() => expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'setCalibration', { swapXY: true }));
+
+    await clickSave();
+    await waitFor(() => expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'setCalibration', {}));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Previous Values' }));
+    await waitFor(() =>
+      expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'restoreCalibration', {
+        lens: first.backupLens,
+        rawHex: 'aa',
+      }),
+    );
+  });
+
   it('shows the readback error and restores the pre-write values', async () => {
     const backupLens = { fieldMm: 90, reverseX: false, reverseY: false, swapXY: false };
 

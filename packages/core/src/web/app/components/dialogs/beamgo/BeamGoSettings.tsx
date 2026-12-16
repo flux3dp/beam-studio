@@ -78,15 +78,15 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
   const save = async (restore = false) => {
     try {
       // Only what was edited here: another window may have changed the rest since this one loaded.
-      // Swapping X and Y moves every value, so that one still sends the whole table.
       const all: typeof onMachine.current = restore ? {} : await form.validateFields();
-      const held = onMachine.current;
-      const values =
-        restore || all.swapXY !== held.swapXY
-          ? all
-          : Object.fromEntries(
-              Object.entries(all).filter(([name, value]) => value !== held[name as keyof typeof held]),
-            );
+      const held = { ...onMachine.current };
+
+      // a swap moves each pair on the machine as it did in the form: compare against that
+      if (all.swapXY !== held.swapXY) pairs.forEach(([x, y]) => ([held[x], held[y]] = [held[y], held[x]]));
+
+      const values = Object.fromEntries(
+        Object.entries(all).filter(([name, value]) => value !== held[name as keyof typeof held]),
+      );
 
       setBusy(true);
       setError('');
@@ -98,15 +98,17 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
         restore ? { lens: backup?.backupLens, rawHex: backup?.backupHex } : values,
       );
 
-      // Keep the first backup even after a failed restore; it is the known pre-edit state.
-      if (!restore && result.backupHex) setBackup(result);
+      // Keep the first backup, also after a failed restore or a later save: it is the known pre-edit state.
+      if (!restore && result.backupHex) setBackup((first) => first ?? result);
+
+      // a failed write may have changed part of it
+      if (result.readback) onMachine.current = result.readback;
 
       if (!result.success) throw new Error(calibration ? `${t.readback_error} (${result.error})` : result.error);
 
       if (calibration) {
         // Stay open so the pre-edit backup can still be restored after a test cut.
         form.setFieldsValue(result.readback!);
-        onMachine.current = result.readback!;
         MessageCaller.openMessage({ content: t.saved, level: MessageLevel.SUCCESS });
       } else {
         setBeamGoWatt(device.serial, watt);

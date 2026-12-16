@@ -338,6 +338,7 @@ class FramingTaskManager extends EventEmitter {
   private isBeamo2 = false;
   private isWorking = false;
   private interrupted = false;
+  private run = 0; // a stop moves it on, so a start still waiting on the machine knows it is no longer wanted
   private rotaryInfo: RotaryInfo = null;
   private enabledInfo: {
     '24v': boolean;
@@ -417,6 +418,8 @@ class FramingTaskManager extends EventEmitter {
       return false;
     }
 
+    const { run } = this;
+
     swiftrayClient.on('disconnected', this.onSwiftrayDisconnected);
 
     if (this.isWorking) {
@@ -450,7 +453,8 @@ class FramingTaskManager extends EventEmitter {
       return false;
     }
 
-    if (this.interrupted) {
+    // not `interrupted` alone: the next start clears that while this one may still be waiting
+    if (this.interrupted || run !== this.run) {
       return false;
     }
 
@@ -530,16 +534,9 @@ class FramingTaskManager extends EventEmitter {
 
     // before the awaits: a start still waiting on the machine must see it and not begin after the stop
     this.interrupted = true;
+    this.run += 1;
+    // BeamGo: Swiftray stops and clears only a red-light run, never a job another tab has started since
     await deviceMaster.stopFraming();
-
-    if (!this.isPromark) {
-      try {
-        await deviceMaster.quit();
-      } catch {
-        // refused: a job is running by now, and it is not this dialog's to clear
-      }
-    }
-
     this.changeWorkingStatus(false);
   };
 
