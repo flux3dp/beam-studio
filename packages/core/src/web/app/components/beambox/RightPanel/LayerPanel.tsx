@@ -36,6 +36,7 @@ import RightPanelController from './contexts/RightPanelController';
 import DragImage from './DragImage';
 import LayerContextMenu from './LayerPanel/LayerContextMenu';
 import LayerList from './LayerPanel/LayerList';
+import OutputReviewButton from './LayerPanel/OutputReview/OutputReviewButton';
 import styles from './LayerPanel.module.scss';
 import MobileToolStrip from './MobileToolStrip';
 import ObjectPanelItem from './ObjectPanelItem';
@@ -47,6 +48,7 @@ getSVGAsync((globalSVG) => {
   svgCanvas = globalSVG.Canvas;
 });
 
+const OutputReview = React.lazy(() => import('./LayerPanel/OutputReview'));
 const minLayerHeight = 100;
 const defaultLayerHeight = layoutConstants.layerListHeight;
 // the parameters always keep this much of the panel; below MIN_SPLIT_HEIGHT the panel scrolls as one
@@ -78,6 +80,7 @@ interface State {
   draggingDestIndex?: null | number;
   draggingLayer?: string;
   focusLayer?: SVGGElement;
+  reviewing?: boolean;
 }
 
 const OrderHint = () => {
@@ -578,6 +581,12 @@ class LayerPanel extends React.PureComponent<Props, State> {
     }
   };
 
+  closeReview = (layer?: SVGGElement): void => {
+    this.setState({ focusLayer: layer, reviewing: false }, () => {
+      if (!layer) this.containerRef.current?.querySelector<HTMLButtonElement>('#output-review-button')?.focus();
+    });
+  };
+
   renderLayerPanel(): React.JSX.Element {
     const { draggingDestIndex, draggingLayer } = this.state;
 
@@ -586,6 +595,11 @@ class LayerPanel extends React.PureComponent<Props, State> {
     const toolbar = (
       <div className={styles.toolbar}>
         <OrderHint />
+        <OutputReviewButton
+          onClose={this.closeReview}
+          onOpen={() => this.setState({ reviewing: true })}
+          open={Boolean(this.state.reviewing)}
+        />
         <AddLayerButton onAdded={this.focusAddedLayer} />
       </div>
     );
@@ -650,6 +664,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
         aria-label={i18n.lang.topbar.menu.tab_layers}
         className={classNames(styles.container, {
           [styles.hide]: hide,
+          [styles.reviewing]: !mobile && this.state.reviewing,
           [styles.split]: !mobile && !listLayout.fallback,
         })}
         id="layer-and-laser-panel"
@@ -681,6 +696,11 @@ class LayerPanel extends React.PureComponent<Props, State> {
           </>
         ) : (
           <>
+            {this.state.reviewing && (
+              <React.Suspense fallback={<div role="status">{i18n.lang.output_review.checking}</div>}>
+                <OutputReview onClose={this.closeReview} />
+              </React.Suspense>
+            )}
             <ResizableBox
               axis="y"
               className={styles['list-box']}

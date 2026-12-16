@@ -19,6 +19,14 @@ $layer-background: white;
   }
 }
 
+// Keep the user's list position and parameter panel mounted while comparing layers.
+.container.reviewing {
+  > .list-box,
+  > .params-region {
+    display: none;
+  }
+}
+
 // desktop, tall enough: the layer list and the parameters scroll on their own, no outer scroll
 .container.split {
   @include mixins.is-not-mobile {
@@ -90,7 +98,7 @@ $layer-background: white;
   min-height: 32px;
   background: white;
 
-  > button {
+  > button:first-of-type {
     margin-inline-start: auto;
   }
 

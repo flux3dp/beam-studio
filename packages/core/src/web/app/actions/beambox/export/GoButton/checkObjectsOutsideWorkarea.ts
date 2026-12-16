@@ -29,6 +29,37 @@ const EPSILON = 1e-6;
 const isOutputLayer = (layer: Element): boolean =>
   !getData(layer, 'ref') && getData(layer, 'repeat') !== 0 && getData(layer, 'module') !== LayerModule.UV_PRINT;
 
+/** One check per layer, keeping the kerf calculation shared by all of its top-level objects. */
+export const createWorkareaCheck = (layer: Element) => {
+  const { height, minY, model, width } = workareaManager;
+  const maxY = minY + height;
+  const overflow = kerfObjectsOutside(
+    layer,
+    model,
+    ({ x, y }) => x < -EPSILON || y < minY - EPSILON || x > width + EPSILON || y > maxY + EPSILON,
+  );
+
+  return (elem: Element): 'ignored' | 'inside' | 'outside' | 'unknown' => {
+    if (nonDrawableTags.has(elem.tagName) || elem.getAttribute('display') === 'none') return 'ignored';
+
+    if (overflow.has(elem)) return 'outside';
+
+    const bbox = getBBoxFromElements([elem as SVGGraphicsElement], { ignoreRotation: false, withStroke: false });
+
+    if (![bbox?.x, bbox?.y, bbox?.width, bbox?.height].every(Number.isFinite)) return 'unknown';
+
+    // Nothing measurable (e.g. an empty group). A horizontal or vertical line still has one side.
+    if (bbox.width === 0 && bbox.height === 0) return 'unknown';
+
+    return bbox.x < -EPSILON ||
+      bbox.y < minY - EPSILON ||
+      bbox.x + bbox.width > width + EPSILON ||
+      bbox.y + bbox.height > maxY + EPSILON
+      ? 'outside'
+      : 'inside';
+  };
+};
+
 /**
  * Counts the top-level artwork objects of visible output layers (locked ones included) whose
  * geometry (transformed, before any export clamping) extends beyond the current work area,
@@ -39,8 +70,6 @@ const isOutputLayer = (layer: Element): boolean =>
  * an edge count as outside.
  */
 export const countObjectsOutsideWorkarea = (): number => {
-  const { height, minY, width } = workareaManager;
-  const maxY = minY + height;
   let count = 0;
 
   document
@@ -48,37 +77,11 @@ export const countObjectsOutsideWorkarea = (): number => {
     .forEach((layer) => {
       if (!isOutputLayer(layer)) return;
 
-      const overflow = kerfObjectsOutside(
-        layer,
-        workareaManager.model,
-        ({ x, y }) => x < -EPSILON || y < minY - EPSILON || x > width + EPSILON || y > maxY + EPSILON,
-      );
+      const check = createWorkareaCheck(layer);
 
-      Array.from(layer.children).forEach((elem) => {
-        if (nonDrawableTags.has(elem.tagName) || elem.getAttribute('display') === 'none') return;
-
-        if (overflow.has(elem)) {
-          count += 1;
-
-          return;
-        }
-
-        const bbox = getBBoxFromElements([elem as SVGGraphicsElement], { ignoreRotation: false, withStroke: false });
-
-        if (![bbox?.x, bbox?.y, bbox?.width, bbox?.height].every(Number.isFinite)) return;
-
-        // nothing to measure (e.g. an empty group); a horizontal or vertical line still has one side
-        if (bbox.width === 0 && bbox.height === 0) return;
-
-        if (
-          bbox.x < -EPSILON ||
-          bbox.y < minY - EPSILON ||
-          bbox.x + bbox.width > width + EPSILON ||
-          bbox.y + bbox.height > maxY + EPSILON
-        ) {
-          count += 1;
-        }
-      });
+      for (const elem of Array.from(layer.children)) {
+        if (check(elem) === 'outside') count += 1;
+      }
     });
 
   return count;
