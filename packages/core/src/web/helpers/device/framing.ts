@@ -434,6 +434,9 @@ class FramingTaskManager extends EventEmitter {
 
     const deviceStatus = await checkDeviceStatus(this.device);
 
+    // Stopped while waiting, here and after each wait below: the state now belongs to the next start.
+    if (run !== this.run) return false;
+
     if (!deviceStatus) {
       this.changeWorkingStatus(false);
 
@@ -445,7 +448,11 @@ class FramingTaskManager extends EventEmitter {
     // current canvas, so it is the document's lens, with the red dot correction on top.
     this.showMessage(i18n.lang.message.connecting);
 
-    if (this.isPromark && !(await applyLensProfile(deviceMaster, this.device, { redDot: true }))) {
+    const lensApplied = !this.isPromark || (await applyLensProfile(deviceMaster, this.device, { redDot: true }));
+
+    if (run !== this.run) return false;
+
+    if (!lensApplied) {
       // refused: a job is starting or running, so the red light would run on its lens
       this.closeMessage();
       this.changeWorkingStatus(false);
@@ -453,8 +460,7 @@ class FramingTaskManager extends EventEmitter {
       return false;
     }
 
-    // not `interrupted` alone: the next start clears that while this one may still be waiting
-    if (this.interrupted || run !== this.run) {
+    if (this.interrupted) {
       return false;
     }
 
@@ -477,6 +483,8 @@ class FramingTaskManager extends EventEmitter {
         );
       }
     } catch (error) {
+      if (run !== this.run) return false;
+
       // refused: a job is still running or the lens could not be applied, so nothing was started
       console.error('Failed to start the red light run', error);
       this.closeMessage();

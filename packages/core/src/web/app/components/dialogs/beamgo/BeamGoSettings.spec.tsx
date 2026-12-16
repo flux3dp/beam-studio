@@ -80,7 +80,7 @@ describe('BeamGoSettings', () => {
     await clickSave();
 
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    // nothing edited: nothing sent, so another window's change to the switches survives
+    // nothing edited, nothing sent
     expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'setSafetySettings', {});
     expect(mockSetBeamGoWatt).toHaveBeenCalledWith('SN1', 10);
     expect(mockOpenMessage).not.toHaveBeenCalled();
@@ -143,6 +143,41 @@ describe('BeamGoSettings', () => {
         rawHex: 'aa',
       }),
     );
+  });
+
+  it('after a failed write the next save starts from what the machine holds now', async () => {
+    let reads = 0;
+
+    mockBeamGoAction.mockImplementation(async (_device, action: string) => {
+      // second read: another window turned reverseY on, the failed write left reverseX on
+      if (action === 'getCalibration') {
+        reads += 1;
+
+        return { ...calibration, ...(reads > 1 && { reverseX: true, reverseY: true }), success: true };
+      }
+
+      if (action === 'getDeviceInfo') return { success: true };
+
+      const failed = !mockBeamGoAction.mock.calls.some(
+        (call) => call[1] === 'setCalibration' && call !== mockBeamGoAction.mock.lastCall,
+      );
+
+      return failed
+        ? { backupHex: 'aa', error: 'CANCELLED', readback: calibration, success: false }
+        : { readback: calibration, success: true };
+    });
+
+    render(<BeamGoSettings calibration device={device} onClose={jest.fn()} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).not.toBeDisabled(), { timeout: 15000 });
+    fireEvent.click(screen.getAllByRole('switch')[1]);
+    await clickSave();
+    await waitFor(() => expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'setCalibration', { reverseX: true }));
+    expect(await screen.findByText(/CANCELLED/)).toBeInTheDocument();
+
+    // set back by hand: an edit now, and reverseY is not sent back
+    fireEvent.click(screen.getAllByRole('switch')[1]);
+    await clickSave();
+    await waitFor(() => expect(mockBeamGoAction).toHaveBeenCalledWith(device, 'setCalibration', { reverseX: false }));
   });
 
   it('shows the readback error and restores the pre-write values', async () => {

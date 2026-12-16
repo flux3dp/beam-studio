@@ -98,17 +98,25 @@ const BeamGoSettings = ({ calibration = false, device, onClose }: Props): React.
         restore ? { lens: backup?.backupLens, rawHex: backup?.backupHex } : values,
       );
 
-      // Keep the first backup, also after a failed restore or a later save: it is the known pre-edit state.
+      // Keep the first backup: it is the known pre-edit state.
       if (!restore && result.backupHex) setBackup((first) => first ?? result);
 
-      // a failed write may have changed part of it
-      if (result.readback) onMachine.current = result.readback;
+      if (!result.success) {
+        // its answer may predate what it changed: show and compare against a fresh read
+        const now = calibration ? await beamGoAction<BeamGoCalibration>(device, 'getCalibration') : undefined;
 
-      if (!result.success) throw new Error(calibration ? `${t.readback_error} (${result.error})` : result.error);
+        if (now?.success) {
+          form.setFieldsValue(now);
+          onMachine.current = now;
+        }
+
+        throw new Error(calibration ? `${t.readback_error} (${result.error})` : result.error);
+      }
 
       if (calibration) {
         // Stay open so the pre-edit backup can still be restored after a test cut.
         form.setFieldsValue(result.readback!);
+        onMachine.current = result.readback!;
         MessageCaller.openMessage({ content: t.saved, level: MessageLevel.SUCCESS });
       } else {
         setBeamGoWatt(device.serial, watt);

@@ -378,3 +378,9 @@ Accepted, by decision: the tool bar and F1 start the red-light run with the reme
 Fixed after the review of `45088b01c`: a framing start that was stopped stays cancelled when the next start begins (each stop moves a run counter on); closing a framing dialog only asks Swiftray to stop framing, which clears a red-light run it stops and leaves everything else alone, so Beam Studio no longer sends `quit` after it; swapping X and Y sends the swap and what else was edited, not the whole table; after a calibration write that fails its readback the dialog compares against what the machine now holds, and Restore keeps the first backup of the dialog's lifetime.
 
 Known limit: a poll answered while the door was open that arrives after it has shut refuses the first resume; the second goes through (SR-R10-5).
+
+## Review round 12 (2026-12-16)
+
+Fixed after the review of `2042205fb`: a framing start that was stopped touches no state when its wait on the machine comes back, also when that wait failed, so the next start keeps its running state and the dialog can still stop it; after a calibration write that fails, the dialog reads the machine again, shows those values in place of the edits and compares the next save against them.
+
+Known limits: a framing start cancelled while it waits on the device selection still lets the shared device check clear a finished or aborted status that another tab has produced meanwhile; two tabs that both frame cannot tell their runs apart.
