@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .panel,
@@ -21,6 +22,45 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+}
+
+:global(html[data-appearance='dark']) .panel {
+  color: tokens.role(text);
+  background: tokens.role(surface-panel);
+}
+
+.picker {
+  min-width: 0;
+  height: 36px;
+}
+
+.path {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.details {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.name,
+.layer {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.layer {
+  color: tokens.role(text-secondary);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
 }
 
 .choice {

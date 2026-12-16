@@ -4,12 +4,12 @@
 // antd's colorPrimary: the bright blue of the app's primary buttons and focused fields
 $accent: #1677ff;
 // the selected row: the pale blue of a pressed secondary button, a little deeper under the pointer
-$selected-wash: tokens.$secondary-button-pressed-bg;
-$selected-wash-hover: #d9ecff;
-$hover-wash: rgba(0, 0, 0, 0.04);
-$divider: #f0f0f0;
-$ink: variables.$primary-gray;
-$muted: variables.$tertiary-gray;
+$selected-wash: var(--list-selected, #{tokens.$secondary-button-pressed-bg});
+$selected-wash-hover: var(--list-selected, #d9ecff);
+$hover-wash: var(--list-hover, rgba(0, 0, 0, 0.04));
+$divider: var(--list-divider, #f0f0f0);
+$ink: var(--list-ink, #{variables.$primary-gray});
+$muted: var(--list-muted, #{variables.$tertiary-gray});
 $ease: 0.12s ease-out;
 
 // ===== Desktop panel =====
@@ -182,9 +182,9 @@ $ease: 0.12s ease-out;
   inset-inline: 0;
   box-sizing: border-box;
   display: grid;
-  // chevron or indent | swatch or glyph | name | extras | count or mark — the swatch and the glyph share
+  // chevron or indent | swatch or thumbnail | name | extras | count or mark — the swatch and the picture share
   // a column, so layer names and object labels start on one line
-  grid-template-columns: 16px 16px minmax(0, 1fr) auto minmax(24px, auto);
+  grid-template-columns: 16px 24px minmax(0, 1fr) auto minmax(24px, auto);
   column-gap: 8px;
   align-items: center;
   padding-inline: 8px;
@@ -512,4 +512,27 @@ $ease: 0.12s ease-out;
   text-overflow: ellipsis;
   vertical-align: bottom;
   white-space: nowrap;
+}
+
+:global(html[data-appearance='dark']) {
+  .panel,
+  .tree {
+    --list-ink: #{tokens.role(text)};
+    --list-muted: #{tokens.role(text-secondary)};
+    --list-divider: #{tokens.role(divider)};
+    --list-hover: #{tokens.role(surface-hover)};
+    --list-selected: #{tokens.role(surface-selected)};
+    background: tokens.role(surface-panel);
+    border-color: tokens.role(divider);
+    color: tokens.role(text);
+  }
+
+  .swatch {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, #{tokens.role(text)} 28%, transparent);
+  }
+
+  .object.renaming,
+  .object .renameInput {
+    background: tokens.role(surface-raised);
+  }
 }

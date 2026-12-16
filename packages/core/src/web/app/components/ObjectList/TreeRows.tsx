@@ -14,6 +14,7 @@ import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 import { match } from 'ts-pattern';
 
+import ObjectThumbnail from '@core/app/components/beambox/ObjectThumbnail';
 import LayerPanelIcons from '@core/app/icons/layer-panel/LayerPanelIcons';
 import useI18n from '@core/helpers/useI18n';
 
@@ -201,7 +202,7 @@ export const ObjectItem = memo(
       layer.displayName,
       reason,
     ].filter(Boolean);
-    // the glyph takes the layer colour; a full-colour (printing) layer has none, so it stays neutral
+    // The contour follows the layer colour. Photographs keep their own colours.
     const color = layer.isFullColor ? undefined : layer.color;
 
     const menuButton = hasMenu && !protection && !isRenaming && (
@@ -261,7 +262,7 @@ export const ObjectItem = memo(
           <span aria-hidden="true" />
         )}
         <span className={styles.glyph} style={color ? { color } : undefined}>
-          <TypeGlyph kind={entry.glyph} />
+          <ObjectThumbnail element={entry.element} fallback={<TypeGlyph kind={entry.glyph} />} size={24} />
         </span>
         {isRenaming ? (
           <RenameInput initialValue={entry.name ?? entry.label} onEnd={(value) => onRenameEnd(row, value)} />
