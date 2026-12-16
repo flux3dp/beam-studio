@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .container {
@@ -30,8 +31,8 @@
   .outlines {
     margin: 6px 16px;
     padding: 8px;
-    background: #fff7e6;
-    color: #754600;
+    background: color-mix(in srgb, tokens.role(warning) 10%, tokens.role(surface-panel));
+    color: tokens.role(warning);
     border-radius: 6px;
 
     summary {

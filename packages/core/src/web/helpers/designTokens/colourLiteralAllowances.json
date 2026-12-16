@@ -166,6 +166,16 @@
     },
     {
       "category": "document",
+      "prefix": "packages/core/src/web/helpers/swiftray-trace/bitmap.ts",
+      "reason": "Black fill of the vector path inserted in the document"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/TracePreview/TracePreview.tsx",
+      "reason": "Trace overlay over the original image on a fixed white canvas"
+    },
+    {
+      "category": "document",
       "prefix": "packages/core/src/web/app/components/ImageEditPanel/",
       "reason": "Image editing canvas and cursors over the image"
     },
@@ -466,6 +476,7 @@
     "packages/core/src/web/app/components/ImageEditPanel/components/Sider/PanelContent.module.scss": 2,
     "packages/core/src/web/app/components/ImageEditPanel/index.module.scss": 4,
     "packages/core/src/web/app/components/ImageEditPanel/index.tsx": 2,
+    "packages/core/src/web/app/components/ImageEditPanel/utils/brushMask.ts": 2,
     "packages/core/src/web/app/components/ImageEditPanel/utils/generateCursorSvg.ts": 1,
     "packages/core/src/web/app/components/JobHistory/DashboardHistoryTab.module.scss": 1,
     "packages/core/src/web/app/components/JobHistory/JobActionsButton.module.scss": 1,
@@ -676,6 +687,7 @@
     "packages/core/src/web/app/components/dialogs/StampGenerator/templates/oval-company.svg": 5,
     "packages/core/src/web/app/components/dialogs/StampGenerator/templates/rect-company.svg": 5,
     "packages/core/src/web/app/components/dialogs/SvgNestButtons.module.scss": 1,
+    "packages/core/src/web/app/components/dialogs/TracePreview/TracePreview.tsx": 1,
     "packages/core/src/web/app/components/dialogs/UsbDeviceSelector.module.scss": 5,
     "packages/core/src/web/app/components/dialogs/autoFit/AlignModal/AlignModal.module.scss": 3,
     "packages/core/src/web/app/components/dialogs/autoFit/AlignModal/AlignModal.tsx": 2,
@@ -701,7 +713,6 @@
     "packages/core/src/web/app/components/dialogs/camera/common/ImageDisplay.module.scss": 4,
     "packages/core/src/web/app/components/dialogs/camera/common/PointIndicator.module.scss": 2,
     "packages/core/src/web/app/components/dialogs/camera/common/SolvePnP.module.scss": 5,
-    "packages/core/src/web/app/components/dialogs/image/CropPanel.module.scss": 2,
     "packages/core/src/web/app/components/dialogs/image/RotaryWarped.module.scss": 6,
     "packages/core/src/web/app/components/dialogs/image/UpscaleModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/image/index.module.scss": 2,
@@ -835,6 +846,7 @@
     "packages/core/src/web/helpers/layer/deleteLayer.ts": 1,
     "packages/core/src/web/helpers/layer/layer-helper.ts": 1,
     "packages/core/src/web/helpers/path/convertToPath.ts": 1,
+    "packages/core/src/web/helpers/swiftray-trace/bitmap.ts": 1,
     "packages/core/src/web/helpers/websocket.ts": 1,
     "packages/core/src/web/styles/_variables.scss": 9
   }
