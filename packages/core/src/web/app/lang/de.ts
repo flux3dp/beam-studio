@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Glatt',
           sharp: 'Scharf',
           smooth: 'Glatt',
+          straight: {
+            cut: 'Entfernen',
+            cut_segment: 'Segment entfernen',
+            move: 'Verschieben',
+            position: 'Knotenposition',
+            preview: 'Das gestrichelte Segment wird entfernt.',
+          },
           straighten: 'Segment begradigen',
           symmetric: 'Symmetrisch',
         },

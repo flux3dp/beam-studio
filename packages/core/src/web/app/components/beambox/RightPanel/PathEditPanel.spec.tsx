@@ -1,12 +1,16 @@
 import React from 'react';
 
-import { fireEvent, render, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, waitFor, within } from '@testing-library/react';
 
 import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import * as curveModel from '@core/app/svgedit/text/curve/model';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 
+const mockCut = jest.fn();
+const mockPosition = jest.fn();
+const mockZoom = jest.fn(() => 1);
 const mockStraighten = jest.fn();
 const setSelectedNodeType = jest.fn();
 const deleteSelected = jest.fn();
@@ -58,10 +62,13 @@ jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback) =>
     callback({
       Canvas: {
+        getCurrentZoom: () => mockZoom(),
         pathActions: {
           canExtend: () => !mockPath.selectedControlPoint,
+          cutSegment: (...args) => mockCut(...args),
           disconnectNode: (...args) => mockDisconnectNode(...args),
           extendPath: () => mockExtendPath(),
+          positionNode: (...args) => mockPosition(...args),
           setRound: (...args) => mockSetRound(...args),
           setSharp: (...args) => mockSetSharp(...args),
           straightenSegment: (...args) => mockStraighten(...args),
@@ -359,5 +366,138 @@ describe('test PathEditPanel', () => {
       expect(getByRole('button', { name: 'Smooth' })).toContainElement(getByText('Smooth'));
       expect(getByText('Tap a node to edit it, or tap the path outline to add one.')).toBeInTheDocument();
     });
+  });
+});
+
+describe('straight path controls', () => {
+  const original = mockPath.nodePoints;
+  const overlay = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockZoom.mockReturnValue(1);
+    overlay.id = 'selectorParentGroup';
+    document.body.append(mockPath.elem, overlay);
+
+    const d = 'M800 1360L800 680L2200.01234 680';
+    const nodes = original.map((point, i) => ({ ...point, x: i === 2 ? 2200.01234 : 800, y: i === 0 ? 1360 : 680 }));
+    const segs = nodes.map((endPoint, i) => ({ endPoint, index: i, startPoint: nodes[i - 1], type: i ? 4 : 2 }));
+
+    nodes.forEach((node, i) => Object.assign(node, { nextSeg: segs[i + 1], prevSeg: i ? segs[i] : undefined }));
+    Object.assign(mockPath, {
+      lastD: d,
+      nodePoints: nodes,
+      segs,
+      selected_pts: [1, 2],
+      selectedControlPoint: undefined,
+    });
+    mockPath.elem.setAttribute('d', d);
+    mockPath.elem.setAttribute('fill', 'none');
+    mockPath.elem.setAttribute('stroke', 'black');
+    useStorageStore.getState().set('default-units', 'mm');
+    useCanvasStore.setState({ mouseMode: 'pathedit' });
+    useScreenStore.setState({ isMobile: false });
+  });
+
+  afterEach(() => {
+    mockPath.nodePoints = original;
+    mockPath.elem.remove();
+    overlay.remove();
+  });
+
+  test('only confirmation removes the previewed segment, with zoom and endpoint markers outside the drawing', () => {
+    const { getByRole } = render(<PathEditPanel />);
+    const cut = () => fireEvent.click(getByRole('button', { name: 'Cut segment' }));
+
+    cut();
+    expect(getByRole('button', { name: 'Cancel' })).toHaveFocus();
+    expect(mockCut).not.toHaveBeenCalled();
+    expect(overlay.querySelector('g')).toHaveAttribute('pointer-events', 'none');
+    expect(overlay.querySelectorAll('circle')).toHaveLength(2);
+    expect(overlay.querySelector('line[stroke-dasharray]')).toHaveAttribute('x1', '800');
+    mockZoom.mockReturnValue(2);
+    act(() => {
+      eventEmitterFactory.createEventEmitter('canvas').emit('zoom-changed', 2, 1);
+    });
+    expect(overlay.querySelector('line[stroke-dasharray]')).toHaveAttribute('x1', '1600');
+    fireEvent.click(getByRole('button', { name: 'Cancel' }));
+    expect(overlay).toBeEmptyDOMElement();
+    cut();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(overlay).toBeEmptyDOMElement();
+    expect(mockCut).not.toHaveBeenCalled();
+    cut();
+    fireEvent.click(getByRole('button', { name: 'Cut' }));
+    expect(mockCut).toHaveBeenCalledTimes(1);
+    expect(mockCut.mock.calls[0][0].segment.index).toBe(2);
+    expect(overlay).toBeEmptyDOMElement();
+  });
+
+  test('changing to another valid pair discards the preview', () => {
+    const { getByRole, queryByRole, rerender } = render(<PathEditPanel />);
+
+    fireEvent.click(getByRole('button', { name: 'Cut segment' }));
+    mockPath.selected_pts = [0, 1];
+    rerender(<PathEditPanel />);
+    expect(overlay).toBeEmptyDOMElement();
+    expect(getByRole('button', { name: 'Cut segment' })).toBeEnabled();
+    expect(queryByRole('button', { name: 'Cut' })).not.toBeInTheDocument();
+    expect(mockCut).not.toHaveBeenCalled();
+  });
+
+  test.each([false, true])('mobile=%s commits both fields together, without committing on blur', (isMobile) => {
+    useScreenStore.setState({ isMobile });
+    mockPath.selected_pts = [1];
+
+    const { getByRole } = render(<PathEditPanel />);
+    const x = getByRole('textbox', { name: 'Node position X (mm)' });
+    const y = getByRole('textbox', { name: 'Node position Y (mm)' });
+
+    expect(x).toHaveValue('80.00');
+    expect(y).toHaveValue('68.00');
+    fireEvent.change(x, { target: { value: '85' } });
+    fireEvent.blur(x);
+    fireEvent.change(y, { target: { value: '70' } });
+    expect(mockPosition).not.toHaveBeenCalled();
+    fireEvent.keyDown(y, { key: 'Enter' });
+    expect(mockPosition).toHaveBeenCalledTimes(1);
+    expect(mockPosition).toHaveBeenCalledWith(expect.objectContaining({ node: mockPath.nodePoints[1] }), {
+      x: 85,
+      y: 70,
+    });
+  });
+
+  test('invalid drafts and Escape do not move any node, and changing anchors discards edits', () => {
+    mockPath.selected_pts = [1];
+
+    const { getByRole, rerender } = render(<PathEditPanel />);
+    const x = getByRole('textbox', { name: 'Node position X (mm)' });
+
+    fireEvent.change(x, { target: { value: '1/0' } });
+    expect(getByRole('button', { name: 'Move' })).toBeDisabled();
+    fireEvent.keyDown(x, { key: 'Enter' });
+    expect(x).toHaveAttribute('aria-invalid', 'true');
+    fireEvent.keyDown(x, { key: 'Escape' });
+    expect(x).toHaveValue('80.00');
+    fireEvent.change(x, { target: { value: '1' } });
+    mockPath.selected_pts = [2];
+    rerender(<PathEditPanel />);
+    expect(getByRole('textbox', { name: 'Node position X (mm)' })).toHaveValue('220.00');
+    expect(mockPosition).not.toHaveBeenCalled();
+  });
+
+  test('changing only Y in inches keeps the full precision of X', () => {
+    mockPath.selected_pts = [2];
+    useStorageStore.getState().set('default-units', 'inches');
+
+    const { getByRole } = render(<PathEditPanel />);
+
+    fireEvent.change(getByRole('textbox', { name: 'Node position Y (in)' }), { target: { value: '3' } });
+    fireEvent.click(getByRole('button', { name: 'Move' }));
+
+    const mm = mockPosition.mock.calls[0][1];
+
+    expect(mm.x).toBeCloseTo(220.001234, 8);
+    expect(mm.y).toBeCloseTo(76.2, 8);
   });
 });

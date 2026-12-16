@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Rond',
           sharp: 'Scherp',
           smooth: 'Vloeiend',
+          straight: {
+            cut: 'Wegknippen',
+            cut_segment: 'Segment wegknippen',
+            move: 'Verplaatsen',
+            position: 'Positie van knooppunt',
+            preview: 'Het gestippelde segment wordt verwijderd.',
+          },
           straighten: 'Segment rechttrekken',
           symmetric: 'Symmetrisch',
         },

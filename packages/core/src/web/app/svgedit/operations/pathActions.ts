@@ -47,6 +47,7 @@ import {
 import { usePenHistory } from '../path/penHistory';
 import Segment from '../path/Segment';
 import { selectedCubic } from '../path/selectedPair';
+import { cutAttributes, type CutTarget, positionedPath, type PositionTarget } from '../path/straightEdits';
 import { remapElement } from '../transform/coords';
 import { getBBox } from '../utils/getBBox';
 import rectsIntersect from '../utils/rectsIntersect';
@@ -330,6 +331,21 @@ const discardNodeEdit = (): void => {
   }
 };
 
+// recalcRotatedPath replaces transform item 0 and assumes the original bounds
+// centre was the pivot. Off-centre pivots and mixed transforms must stay intact.
+const canRecenterRotation = (elem: SVGPathElement, bounds: ReturnType<typeof getBBox>): boolean => {
+  const list = svgedit.transformlist.getTransformList(elem);
+
+  if (!bounds || list?.numberOfItems !== 1 || !svgedit.utilities.getRotationAngle(elem)) return false;
+
+  const { a, b, c, d, e, f } = list.getItem(0).matrix;
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+
+  // A pure rotation leaves its centre fixed. Allow for SVG matrix rounding.
+  return Math.hypot(a * x + c * y + e - x, b * x + d * y + f - y) < 0.001;
+};
+
 const toSelectMode = (elem?: EventTarget | null): void => {
   if (!svgedit.path.path?.elem.isConnected) {
     discardNodeEdit();
@@ -337,7 +353,7 @@ const toSelectMode = (elem?: EventTarget | null): void => {
     return;
   }
 
-  const path: Path = svgedit.path.path;
+  const path: Path & { oldbbox: ReturnType<typeof getBBox> } = svgedit.path.path;
   const selPath = elem === path.elem;
 
   setMouseMode(previousMode);
@@ -348,8 +364,7 @@ const toSelectMode = (elem?: EventTarget | null): void => {
   currentPath = null;
   selectionManager.clearSelection();
 
-  if (path.matrix && path.geometry === path.elem && svgedit.utilities.getRotationAngle(path.elem)) {
-    // Rotated, so may need to re-calculate the center
+  if (path.matrix && path.geometry === path.elem && canRecenterRotation(path.elem, path.oldbbox)) {
     svgedit.path.recalcRotatedPath();
   }
 
@@ -1761,33 +1776,13 @@ const setSharp = () => {
   selectedPath.show(true).update();
 };
 
-const straightenSegment = (segment: ISegment): void => {
-  const path: null | Path = svgedit.path.path;
-
-  if (
-    !path ||
-    getMouseMode() !== 'pathedit' ||
-    path.elem.getAttribute('d') !== path.lastD ||
-    selectedCubic(path) !== segment
-  ) {
-    return;
-  }
-
-  const { elem, selected_pts: selection } = path;
-  // The editable list already has explicit absolute segments, including a closed contour's
-  // return edge. Keep full precision on neighboring handles instead of rounding the path.
-  const d = path.segs
-    .map((seg) => (seg === segment ? `L${seg.item.x} ${seg.item.y}` : seg.item._asPathString()))
-    .join(' ');
-  const types = path.nodePoints.map(({ index, linkType }) => [
-    index,
-    selection.includes(index) ? LINKTYPE_CORNER : linkType,
-  ]);
-  const command = changeAttribute(elem, { d, 'data-nodeTypes': JSON.stringify(Object.fromEntries(types)) });
+const applyNodeEdit = (path: Path, attrs: Record<string, null | string>, selection: number[]): void => {
+  const { elem } = path;
+  const command = changeAttribute(elem, attrs);
 
   if (!command) return;
 
-  // Changing one curve may shift the bounding box. Undo and redo must keep the rotation pivot.
+  // Changing one segment may shift the bounding box. Undo and redo must keep the rotation pivot.
   const transform = elem.getAttribute('transform');
 
   if (transform) {
@@ -1801,6 +1796,52 @@ const straightenSegment = (segment: ISegment): void => {
   path.show(true).update();
   RightPanelController.updatePathEditPanel();
   svgCanvas.call('changed', [elem]);
+};
+
+const cutSegment = (target: CutTarget): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (!path || path.dragging || getMouseMode() !== 'pathedit') return;
+
+  const attrs = cutAttributes(path, target);
+
+  if (attrs) applyNodeEdit(path, attrs, []);
+};
+
+const positionNode = (target: PositionTarget, mm: { x: number; y: number }): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (!path || path.dragging || getMouseMode() !== 'pathedit') return;
+
+  const d = positionedPath(path, target, mm);
+
+  if (d) applyNodeEdit(path, { d }, path.selected_pts);
+};
+
+const straightenSegment = (segment: ISegment): void => {
+  const path: null | Path = svgedit.path.path;
+
+  if (
+    !path ||
+    getMouseMode() !== 'pathedit' ||
+    path.elem.getAttribute('d') !== path.lastD ||
+    selectedCubic(path) !== segment
+  ) {
+    return;
+  }
+
+  const { selected_pts: selection } = path;
+  // The editable list already has explicit absolute segments, including a closed contour's
+  // return edge. Keep full precision on neighboring handles instead of rounding the path.
+  const d = path.segs
+    .map((seg) => (seg === segment ? `L${seg.item.x} ${seg.item.y}` : seg.item._asPathString()))
+    .join(' ');
+  const types = path.nodePoints.map(({ index, linkType }) => [
+    index,
+    selection.includes(index) ? LINKTYPE_CORNER : linkType,
+  ]);
+
+  applyNodeEdit(path, { d, 'data-nodeTypes': JSON.stringify(Object.fromEntries(types)) }, selection);
 };
 
 const connectEndpoints = (selectedPath: ISVGPath, pt1: number, pt2: number): void => {
@@ -1908,6 +1949,7 @@ const pathActions = {
   // Convert a path to one with only absolute or relative values
   convertPath: svgedit.utilities.convertPath,
   convertPathSegToDPath,
+  cutSegment,
   deletePathNode,
   disconnectNode,
   extendPath,
@@ -1923,6 +1965,7 @@ const pathActions = {
   moveNode,
   opencloseSubPath,
   penTarget,
+  positionNode,
   reorient,
   resetOrientation,
   reverseDPath,

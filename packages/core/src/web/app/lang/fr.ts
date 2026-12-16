@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Arrondi',
           sharp: 'Angle vif',
           smooth: 'Lisse',
+          straight: {
+            cut: 'Couper',
+            cut_segment: 'Couper ce segment',
+            move: 'Déplacer',
+            position: 'Position du nœud',
+            preview: 'Le segment en pointillés sera supprimé.',
+          },
           straighten: 'Redresser le segment',
           symmetric: 'Symétrique',
         },

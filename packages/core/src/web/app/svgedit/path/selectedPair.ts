@@ -25,7 +25,7 @@ export const selectedDistanceMm = (path: ISVGPath): null | number => {
   return Number.isFinite(mm) ? mm : null;
 };
 
-export const selectedCubic = (path: ISVGPath): ISegment | null => {
+export const selectedSegment = (path: ISVGPath): ISegment | null => {
   const pair = selectedPair(path);
 
   if (!pair || path.elem.hasAttribute(cornerAttribute)) return null;
@@ -38,6 +38,12 @@ export const selectedCubic = (path: ISVGPath): ISegment | null => {
   const segment = forward ?? backward;
 
   if ((forward && backward) || (a.x === b.x && a.y === b.y)) return null;
+
+  return segment;
+};
+
+export const selectedCubic = (path: ISVGPath): ISegment | null => {
+  const segment = selectedSegment(path);
 
   return segment?.type === 6 ? segment : null;
 };

@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Στρογγυλό',
           sharp: 'Αιχμηρό',
           smooth: 'Ομαλός',
+          straight: {
+            cut: 'Αφαίρεση',
+            cut_segment: 'Αφαίρεση τμήματος',
+            move: 'Μετακίνηση',
+            position: 'Θέση κόμβου',
+            preview: 'Το διακεκομμένο τμήμα θα αφαιρεθεί.',
+          },
           straighten: 'Ευθυγράμμιση τμήματος',
           symmetric: 'Συμμετρικός',
         },

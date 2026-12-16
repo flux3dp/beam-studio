@@ -1,3 +1,5 @@
+import { SVGPathData } from 'svg-pathdata';
+
 import type { BaseHistoryCommand } from '@core/app/svgedit/history/history';
 import type Path from '@core/app/svgedit/path/Path';
 
@@ -79,6 +81,7 @@ import { redo, undo } from '@core/app/svgedit/history/utils';
 import { usePenHistory } from '@core/app/svgedit/path/penHistory';
 import { findPenTarget } from '@core/app/svgedit/path/penEndpoints';
 import { selectedCubic, selectedDistanceMm } from '@core/app/svgedit/path/selectedPair';
+import { selectedCut, selectedPosition } from '@core/app/svgedit/path/straightEdits';
 import * as curveModel from '@core/app/svgedit/text/curve/model';
 import { readCorners, writeCorners } from '@core/app/svgedit/vertexCorners/model';
 
@@ -869,5 +872,319 @@ describe('Pen endpoint gestures', () => {
     expect(document.getElementById('pen-endpoint-target')).not.toBeNull();
     setMouseMode('select');
     expect(document.getElementById('pen-endpoint-target')).toBeNull();
+  });
+});
+
+describe('straight node edits', () => {
+  const arch = 'M800 1360V680H2200V1360';
+  const select = (d: string, indices: number[]) => {
+    const elem = addPath(d);
+
+    assignAttributes(elem, { fill: 'none', stroke: 'black' });
+    actions.toEditMode(elem);
+    getPath().addPtsToSelection(indices);
+
+    return getPath();
+  };
+
+  test.each([
+    { d: 'M800 1360L800 680M2200 680L2200 1360', pair: [2, 1], types: [0, 2, 1, 0] },
+    { d: 'M800 680L2200 680L2200 1360', pair: [0, 1], types: [2, 1, 0] },
+    { d: 'M800 1360L800 680L2200 680', pair: [2, 3], types: [0, 2, 1] },
+  ])('cuts $pair without reconnecting or orphaning nodes, including replay', ({ d, pair, types }) => {
+    const path = select(arch, pair);
+    const { elem } = path;
+
+    assignAttributes(elem, { 'data-nodeTypes': '{"1":2,"2":1}', 'data-segInfo': '{"1":1}' });
+    path.reloadGeometry();
+    path.addPtsToSelection(pair);
+
+    const before = elem.outerHTML;
+    const cut = selectedCut(path)!;
+
+    expect(elem.outerHTML).toBe(before);
+    actions.cutSegment(cut);
+    expect(getLayer().children).toHaveLength(1);
+    expect(elem.getAttribute('d')).toBe(d);
+    expect(path.nodePoints.map(({ linkType }) => linkType)).toEqual(types);
+    expect(elem.getAttribute('data-segInfo')).toBe('{}');
+    expect(path.selected_pts).toEqual([]);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+    const after = elem.outerHTML;
+    const [command] = mockAddHistory.mock.calls[0];
+
+    command.unapply(handler);
+    expect(elem.outerHTML).toBe(before);
+    expect(path.nodePoints).toHaveLength(4);
+    command.apply(handler);
+    expect(elem.outerHTML).toBe(after);
+    expect(path.nodePoints.map(({ linkType }) => linkType)).toEqual(types);
+  });
+
+  test('a middle cut survives leaving Edit Path and reading the serialized path into a fresh editor', () => {
+    const path = select(arch, [1, 2]);
+
+    expect(selectedDistanceMm(path)).toBe(140);
+    actions.cutSegment(selectedCut(path)!);
+    actions.toSelectMode();
+
+    const xml = getLayer().innerHTML;
+
+    getLayer().innerHTML = xml;
+    actions.toEditMode(getLayer().firstElementChild!);
+
+    const reopened = getPath();
+
+    expect(reopened.elem).not.toBe(path.elem);
+    expect(reopened.nodePoints[1].nextSeg).toBeUndefined();
+    expect(reopened.nodePoints[2].prevSeg).toBeUndefined();
+    reopened.addPtsToSelection(2);
+    reopened.storeD();
+    reopened.movePts(30, 20);
+    reopened.endChanges('Move endpoint');
+    expect(reopened.nodePoints.map(({ x, y }) => [x, y])).toEqual([
+      [800, 1360],
+      [800, 680],
+      [2230, 700],
+      [2200, 1360],
+    ]);
+  });
+
+  test.each([
+    ['M0 0L20 0', [0, 1]],
+    ['M0 0L20 0L20 20Z', [0, 1]],
+    ['M0 0L20 0L20 20L0 0', [0, 1]],
+    ['M0 0L20 0M30 0L60 0', [1, 2]],
+    ['M0 0L20 0M30 0L60 0', [0, 1]],
+    ['M0 0L20 0C10 2 20 2 30 0', [0, 1]],
+    ['M0 0L20 0L20 0', [1, 2]],
+    ['M0 0L0 0L100 0', [1, 2]],
+    ['M0 0L100 0L100 0', [0, 1]],
+    ['M0 0L0 0L100 0L200 0', [1, 2]],
+    ['M0 0L100 0L200 0L200 0', [1, 2]],
+    [arch, [1, 3]],
+  ] as const)('rejects unsupported cuts in %s', (d, indices) => {
+    expect(selectedCut(select(d, [...indices]))).toBeNull();
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['fill', 'blue'],
+    ['stroke-dasharray', '8 4'],
+    ['filter', 'url(#fx)'],
+    ['clip-path', 'url(#mask)'],
+    ['style', 'marker-mid: url(#arrow)'],
+    ['data-tabs', '[]'],
+    ['data-vertex-corners', '{}'],
+    ['data-lock', 'true'],
+    ['d', 'M0 0L20 0L40 0'],
+  ])('rechecks %s before committing a preview', (name, value) => {
+    const path = select(arch, [1, 2]);
+    const cut = selectedCut(path)!;
+
+    path.elem.setAttribute(name, value);
+    expect(selectedCut(path)).toBeNull();
+    actions.cutSegment(cut);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('does not overwrite new metadata and restores absent attributes through Done and undo', () => {
+    const path = select(arch, [1, 2]);
+    const cut = selectedCut(path)!;
+
+    path.elem.setAttribute('data-nodeTypes', '{"2":1}');
+    actions.cutSegment(cut);
+    expect(mockAddHistory).not.toHaveBeenCalled();
+    path.elem.removeAttribute('data-nodeTypes');
+    actions.cutSegment(cut);
+    actions.toSelectMode();
+
+    const [command] = mockAddHistory.mock.calls[0];
+
+    command.unapply(handler);
+    expect(path.elem.hasAttribute('data-nodeTypes')).toBe(false);
+    expect(path.elem.hasAttribute('data-segInfo')).toBe(false);
+    expect(path.elem.getAttribute('d')).toBe(arch);
+  });
+
+  test('a different pair, a rebuilt grip graph or another frame cannot receive the old edit', () => {
+    const path = select(arch, [1, 2]);
+    const cut = selectedCut(path)!;
+
+    path.clearSelection();
+    path.addPtsToSelection([2, 3]);
+    actions.cutSegment(cut);
+    path.reloadGeometry();
+    path.addPtsToSelection([1, 2]);
+    actions.cutSegment(cut);
+    path.clearSelection();
+    path.addPtsToSelection(0);
+
+    const point = selectedPosition(path)!;
+    const transform = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(new DOMMatrix([1, 0, 0, 1, 50, 0]));
+
+    try {
+      actions.positionNode(point, { x: 30, y: 20 });
+      transform.mockReturnValue(new DOMMatrix([0, 0, 0, 1, 0, 0]));
+      expect(selectedPosition(path)).toBeNull();
+    } finally {
+      transform.mockRestore();
+    }
+
+    expect(mockAddHistory).not.toHaveBeenCalled();
+  });
+
+  test('edits the first node and its closing edge together, preserving other nodes and selection', () => {
+    const path = select('M10 20H100V140H10Z', [0]);
+    const before = path.elem.getAttribute('d');
+    const target = selectedPosition(path)!;
+
+    expect(target.position).toEqual({ x: 1, y: 2 });
+    actions.positionNode(target, { x: 3, y: 4 });
+    expect(path.selected_pts).toEqual([0]);
+    expect(path.nodePoints).toHaveLength(4);
+    expect(path.segs[0].item).toMatchObject({ x: 30, y: 40 });
+    expect(path.segs[4].item).toMatchObject({ x: 30, y: 40 });
+    expect(path.nodePoints[1]).toMatchObject({ x: 100, y: 20 });
+    expect(path.nodePoints[3]).toMatchObject({ x: 10, y: 140 });
+    expect(path.segs.at(-1)?.type).toBe(1);
+    expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+    const after = path.elem.getAttribute('d');
+    const [command] = mockAddHistory.mock.calls[0];
+
+    command.unapply(handler);
+    expect(path.elem.getAttribute('d')).toBe(before);
+    command.apply(handler);
+    expect(path.elem.getAttribute('d')).toBe(after);
+  });
+
+  test.each([
+    { count: 1, e: 2250, f: -350, recenter: false, transform: 'rotate(90 1300 950)' },
+    { count: 2, e: 2130, f: -160, recenter: false, transform: 'translate(30 40) rotate(90 1150 950)' },
+    { count: 1, e: 2100, f: -200, recenter: true, transform: 'rotate(90 1150 950)' },
+  ])('Done and replay keep canvas endpoints under $transform', ({ count, e, f, recenter, transform }) => {
+    const elem = addPath('M1100 950H1200');
+    const matrix = new DOMMatrix([0, 1, -1, 0, e, f]);
+    const localToCanvas = (x: number, y: number) => ({ x: e - y, y: f + x });
+    const endpoints = () => {
+      expect(elem.getAttribute('transform')).toBe(transform);
+
+      return new SVGPathData(elem.getAttribute('d')!)
+        .toAbs()
+        .normalizeHVZ()
+        .commands.map((command) => {
+          if ('x' in command && 'y' in command) return localToCanvas(command.x, command.y);
+
+          throw new Error('Expected an open line');
+        });
+    };
+    const originalMath = edit.math;
+    const mockMatrix = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(matrix);
+    const angle = jest.spyOn(edit.utilities, 'getRotationAngle').mockReturnValue(90);
+    const list = jest.spyOn(edit.transformlist, 'getTransformList').mockReturnValue({
+      getItem: () => ({ matrix, type: 4 }),
+      numberOfItems: count,
+    });
+    const recalc = jest.spyOn(edit.path, 'recalcRotatedPath').mockImplementation(() => {});
+
+    edit.math = {
+      getMatrix: () => Object.assign(matrix, { inverse: () => new DOMMatrix([0, -1, 1, 0, -f, e]) }),
+      transformPoint: localToCanvas,
+    };
+
+    try {
+      elem.setAttribute('transform', transform);
+      actions.toEditMode(elem);
+
+      const path = getPath();
+
+      // The test harness normally gives every path a square bbox.
+      Object.assign(path, { oldbbox: { height: 0, width: 100, x: 1100, y: 950 } });
+      path.addPtsToSelection(0);
+
+      const target = selectedPosition(path)!;
+      const before = [localToCanvas(1100, 950), localToCanvas(1200, 950)];
+      const after = [localToCanvas(1110, 950), before[1]];
+
+      expect(target.position).toEqual({ x: before[0].x / 10, y: before[0].y / 10 });
+      actions.positionNode(target, { ...target.position, y: target.position.y + 1 });
+      actions.toSelectMode(elem);
+      expect(recalc).toHaveBeenCalledTimes(Number(recenter));
+      expect(endpoints()).toEqual(after);
+      expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+      const [command] = mockAddHistory.mock.calls[0];
+
+      command.unapply(handler);
+      expect(endpoints()).toEqual(before);
+      command.apply(handler);
+      expect(endpoints()).toEqual(after);
+    } finally {
+      recalc.mockRestore();
+      list.mockRestore();
+      angle.mockRestore();
+      mockMatrix.mockRestore();
+      edit.math = originalMath;
+    }
+  });
+
+  test('a rotated path moves down in canvas space, with a stable pivot through undo and redo', () => {
+    const rotation = new DOMMatrix([0, 1, -1, 0, 200, 0]);
+    const mockMatrix = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(rotation);
+    const originalMath = edit.math;
+
+    edit.math = {
+      getMatrix: () => ({ inverse: () => ({}) }),
+      transformPoint: (x: number, y: number) => ({ x: 200 - y, y: x }),
+    };
+
+    try {
+      const path = select('M0 0L200 0L200 200', [1]);
+      const angle = 'rotate(90 100 100)';
+
+      path.elem.setAttribute('transform', angle);
+
+      const target = selectedPosition(path)!;
+
+      expect(target.position).toEqual({ x: 20, y: 20 });
+      actions.positionNode(target, { x: 20, y: 22 });
+      expect(path.nodePoints.map(({ x, y }) => [x, y])).toEqual([
+        [0, 0],
+        [220, 0],
+        [200, 200],
+      ]);
+      expect(selectedPosition(path)?.position).toEqual({ x: 20, y: 22 });
+      expect(mockAddHistory).toHaveBeenCalledTimes(1);
+
+      const [command] = mockAddHistory.mock.calls[0];
+
+      command.unapply(handler);
+      expect(path.elem.getAttribute('transform')).toBe(angle);
+      expect(path.nodePoints[1].x).toBe(200);
+      command.apply(handler);
+      expect(path.elem.getAttribute('transform')).toBe(angle);
+      expect(path.nodePoints[1].x).toBe(220);
+    } finally {
+      mockMatrix.mockRestore();
+      edit.math = originalMath;
+    }
+  });
+
+  test('discards invalid, unchanged, disconnected or stale position edits', () => {
+    const path = select(arch, [1]);
+    const target = selectedPosition(path)!;
+
+    actions.positionNode(target, target.position);
+    actions.positionNode(target, { x: Number.NaN, y: 100 });
+    path.clearSelection();
+    path.addPtsToSelection(2);
+    actions.positionNode(target, { x: 20, y: 40 });
+    path.addPtsToSelection(1);
+    expect(selectedPosition(path)).toBeNull();
+    path.elem.remove();
+    actions.positionNode(target, { x: 10, y: 30 });
+    expect(mockAddHistory).not.toHaveBeenCalled();
   });
 });

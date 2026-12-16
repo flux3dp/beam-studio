@@ -1521,6 +1521,13 @@ export interface ILang {
           round: string;
           sharp: string;
           smooth: string;
+          straight: {
+            cut: string;
+            cut_segment: string;
+            move: string;
+            position: string;
+            preview: string;
+          };
           straighten: string;
           symmetric: string;
         };

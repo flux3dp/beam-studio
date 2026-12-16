@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Zaoblený',
           sharp: 'Ostrý',
           smooth: 'Hladký',
+          straight: {
+            cut: 'Vyjmout',
+            cut_segment: 'Vyjmout úsek',
+            move: 'Přesunout',
+            position: 'Poloha uzlu',
+            preview: 'Čárkovaný úsek bude odstraněn.',
+          },
           straighten: 'Narovnat úsek',
           symmetric: 'Symetrický',
         },

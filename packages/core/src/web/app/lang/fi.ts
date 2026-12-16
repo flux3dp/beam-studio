@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Pyöreä',
           sharp: 'Terävä',
           smooth: 'Pehmeä',
+          straight: {
+            cut: 'Poista',
+            cut_segment: 'Poista jana',
+            move: 'Siirrä',
+            position: 'Solmun sijainti',
+            preview: 'Katkoviivalla merkitty jana poistetaan.',
+          },
           straighten: 'Suorista osuus',
           symmetric: 'Symmetrinen',
         },

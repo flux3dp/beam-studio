@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Tròn',
           sharp: 'Sắc nét',
           smooth: 'Mượt',
+          straight: {
+            cut: 'Cắt bỏ',
+            cut_segment: 'Cắt bỏ đoạn thẳng',
+            move: 'Di chuyển',
+            position: 'Vị trí nút',
+            preview: 'Đoạn nét đứt sẽ bị xóa.',
+          },
           straighten: 'Làm thẳng đoạn này',
           symmetric: 'Đối xứng',
         },

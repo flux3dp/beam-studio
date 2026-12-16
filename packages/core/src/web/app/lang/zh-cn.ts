@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: '平滑',
           sharp: '锐利',
           smooth: '平顺',
+          straight: {
+            cut: '剪去',
+            cut_segment: '剪去此段',
+            move: '移动',
+            position: '节点位置',
+            preview: '将移除虚线标记的线段。',
+          },
           straighten: '拉直此段',
           symmetric: '对称',
         },

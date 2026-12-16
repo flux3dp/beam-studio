@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Bulat',
           sharp: 'Tajam',
           smooth: 'Halus',
+          straight: {
+            cut: 'Potong',
+            cut_segment: 'Potong segmen',
+            move: 'Pindahkan',
+            position: 'Posisi simpul',
+            preview: 'Segmen bergaris putus-putus akan dihapus.',
+          },
           straighten: 'Luruskan segmen',
           symmetric: 'Simetris',
         },

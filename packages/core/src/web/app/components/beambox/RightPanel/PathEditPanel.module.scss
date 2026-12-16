@@ -66,6 +66,34 @@
       }
     }
 
+    .coordinates {
+      display: grid;
+      gap: 6px;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 112px), 1fr));
+      font-variant-numeric: tabular-nums;
+    }
+
+    .confirmation {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+
+      button {
+        flex: 1;
+        height: auto;
+        min-height: 30px;
+        padding-inline: 8px;
+        white-space: normal;
+        font-size: 13px;
+        line-height: 18px;
+      }
+    }
+
+    .hint {
+      font-size: 12px;
+      line-height: 16px;
+    }
+
     .pair + .divider {
       margin: 10px 0;
     }

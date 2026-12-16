@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Okrągłe',
           sharp: 'Ostre',
           smooth: 'Gładki',
+          straight: {
+            cut: 'Wytnij',
+            cut_segment: 'Wytnij odcinek',
+            move: 'Przenieś',
+            position: 'Położenie węzła',
+            preview: 'Odcinek zaznaczony linią przerywaną zostanie usunięty.',
+          },
           straighten: 'Wyprostuj segment',
           symmetric: 'Symetryczny',
         },

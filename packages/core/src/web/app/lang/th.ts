@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'มน',
           sharp: 'แหลม',
           smooth: 'เรียบ',
+          straight: {
+            cut: 'ตัดออก',
+            cut_segment: 'ตัดส่วนของเส้นออก',
+            move: 'ย้าย',
+            position: 'ตำแหน่งโหนด',
+            preview: 'ส่วนที่แสดงเป็นเส้นประจะถูกลบ',
+          },
           straighten: 'ทำส่วนนี้ให้ตรง',
           symmetric: 'สมมาตร',
         },

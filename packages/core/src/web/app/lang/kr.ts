@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: '둥근',
           sharp: '날카로운',
           smooth: '부드럽게',
+          straight: {
+            cut: '잘라내기',
+            cut_segment: '선분 잘라내기',
+            move: '이동',
+            position: '노드 위치',
+            preview: '점선으로 표시된 선분이 삭제됩니다.',
+          },
           straighten: '이 구간을 직선으로 변경',
           symmetric: '대칭',
         },

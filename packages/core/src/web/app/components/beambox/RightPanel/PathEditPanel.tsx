@@ -14,14 +14,15 @@ import { useIsMobile } from '@core/app/stores/screenStore';
 import { useStorageStore } from '@core/app/stores/storageStore';
 import type Path from '@core/app/svgedit/path/Path';
 import { selectedCubic, selectedDistanceMm } from '@core/app/svgedit/path/selectedPair';
+import { selectedCut, selectedPosition } from '@core/app/svgedit/path/straightEdits';
 import FloatingPanel from '@core/app/widgets/FloatingPanel';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import useForceUpdate from '@core/helpers/use-force-update';
 import useI18n from '@core/helpers/useI18n';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
-import type { ISVGPath } from '@core/interfaces/ISVGPath';
 
+import { CutSegment, NodePosition } from './NodeEditControls';
 import VertexCornerOptions from './OptionsBlocks/VertexCornerOptions';
 import styles from './PathEditPanel.module.scss';
 import { focusCanvas } from './utils/focusCanvas';
@@ -60,7 +61,7 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
     };
   }, [forceUpdate]);
 
-  const currentPath: ISVGPath = svgedit?.path.path;
+  const currentPath = svgedit?.path.path;
   let containsSharpNodes = false;
   let containsRoundNodes = false;
   const isDisabled = !currentPath || currentPath.selected_pts.length === 0;
@@ -87,6 +88,8 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
 
   const distance = isPathEditing && currentPath ? selectedDistanceMm(currentPath) : null;
   const cubic = distance !== null ? selectedCubic(currentPath) : null;
+  const cut = distance !== null && !cubic ? selectedCut(currentPath) : null;
+  const position = isPathEditing && currentPath ? selectedPosition(currentPath) : null;
   const canExtend =
     isPathEditing &&
     selectedNodes?.length === 1 &&
@@ -165,12 +168,14 @@ const PanelContent = ({ isMobile = false }: { isMobile?: boolean }): React.React
         {isPathEditing && currentPath && !hasSelectedControlPoint && (
           <VertexCornerOptions className={styles.corners} elem={currentPath.elem} selected={currentPath.selected_pts} />
         )}
+        {position && <NodePosition canvas={svgCanvas} isInch={isInch} key={String(isInch)} target={position} />}
         {distance !== null && (
           <div className={styles.pair}>
             <output>
               <span>{lang.distance}</span>
               <strong>{isInch ? `${(distance / 25.4).toFixed(4)} in` : `${distance.toFixed(2)} mm`}</strong>
             </output>
+            {cut && <CutSegment canvas={svgCanvas} target={cut} />}
             {cubic && (
               <Button
                 block

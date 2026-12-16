@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: 'Rund',
           sharp: 'Skarp',
           smooth: 'Blød',
+          straight: {
+            cut: 'Klip væk',
+            cut_segment: 'Klip segment væk',
+            move: 'Flyt',
+            position: 'Knudepunktets position',
+            preview: 'Det stiplede segment fjernes.',
+          },
           straighten: 'Ret segment ud',
           symmetric: 'Symmetrisk',
         },

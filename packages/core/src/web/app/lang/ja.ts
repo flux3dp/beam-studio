@@ -1527,6 +1527,13 @@ const lang: ILang = {
           round: '滑らか',
           sharp: '鋭い',
           smooth: 'スムーズ',
+          straight: {
+            cut: '切り取る',
+            cut_segment: 'この線分を切り取る',
+            move: '移動',
+            position: 'ノードの位置',
+            preview: '破線で示した線分を削除します。',
+          },
           straighten: 'この区間を直線にする',
           symmetric: '対称',
         },
