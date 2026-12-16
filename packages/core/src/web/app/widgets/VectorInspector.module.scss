@@ -1,0 +1,14 @@
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.zoom {
+  font-variant-numeric: tabular-nums;
+  display: inline-block;
+  min-width: 52px;
+  text-align: center;
+}

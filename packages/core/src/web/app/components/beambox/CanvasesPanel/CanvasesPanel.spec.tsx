@@ -2,7 +2,9 @@ import React from 'react';
 
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
+import { showCanvasComparison } from '@core/app/components/dialogs/CanvasComparison';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useScreenStore } from '@core/app/stores/screenStore';
 
 const mockSwitchCanvas = jest.fn();
 const mockAddCanvas = jest.fn();
@@ -11,6 +13,8 @@ const mockRenameCanvas = jest.fn();
 const mockMoveCanvas = jest.fn();
 const mockDeleteCanvas = jest.fn();
 const mockDuplicateCanvas = jest.fn();
+
+jest.mock('@core/app/components/dialogs/CanvasComparison', () => ({ showCanvasComparison: jest.fn() }));
 
 jest.mock('@core/app/svgedit/canvases/canvasManager', () => ({
   moveCanvas: (...args: any[]) => mockMoveCanvas(...args),
@@ -130,19 +134,44 @@ describe('CanvasesPanel', () => {
     expect(items.map((item) => item.textContent)).toEqual([
       'Rename Canvas',
       'Duplicate Canvas',
+      'Compare with Current Canvas',
       'Move Canvas Up',
       'Move Canvas Down',
       'Delete Canvas',
     ]);
-    expect(items[2]).toHaveAttribute('aria-disabled', 'true');
-    expect(items[3]).toHaveAttribute('aria-disabled', 'false');
+    expect(items[3]).toHaveAttribute('aria-disabled', 'true');
+    expect(items[4]).toHaveAttribute('aria-disabled', 'false');
 
     fireEvent.click(items[1]);
     expect(mockDuplicateCanvas).toHaveBeenCalledWith('c0');
 
     mockDeleteCanvas.mockResolvedValue(true);
-    fireEvent.click(items[4]);
+    fireEvent.click(items[5]);
     expect(mockDeleteCanvas).toHaveBeenCalledWith('c0');
+  });
+
+  test('comparing another canvas leaves the active canvas alone', async () => {
+    render(<CanvasesPanel compact />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for “Front”' }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Compare with Current Canvas' }));
+    expect(showCanvasComparison).toHaveBeenCalledWith('c0');
+    expect(mockSwitchCanvas).not.toHaveBeenCalled();
+    expect(mockDuplicateCanvas).not.toHaveBeenCalled();
+  });
+
+  test('the active canvas has no comparison action', async () => {
+    render(<CanvasesPanel compact />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for “Back”' }));
+    await screen.findByRole('menuitem', { name: 'Duplicate Canvas' });
+    expect(screen.queryByRole('menuitem', { name: 'Compare with Current Canvas' })).not.toBeInTheDocument();
+  });
+
+  test('the mobile chooser keeps the existing actions', async () => {
+    useScreenStore.setState({ isMobile: true });
+    render(<CanvasesPanel compact />);
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for “Front”' }));
+    await screen.findByRole('menuitem', { name: 'Duplicate Canvas' });
+    expect(screen.queryByRole('menuitem', { name: 'Compare with Current Canvas' })).not.toBeInTheDocument();
   });
 
   test('F2 renames in place; Escape keeps the old name, Enter commits', () => {

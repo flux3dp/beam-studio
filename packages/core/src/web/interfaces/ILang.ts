@@ -990,6 +990,19 @@ export interface ILang {
         add_canvas_unavailable_inner_engraving: string;
         add_canvas_unavailable_print_and_cut: string;
         canvases: string;
+        compare: {
+          action: string;
+          alignment: string;
+          current: string;
+          empty: string;
+          failed: string;
+          hint: string;
+          overlay: string;
+          reference: string;
+          text: string;
+          title: string;
+          unsupported: string;
+        };
         default_name: string;
         delete: string;
         delete_confirm: string;

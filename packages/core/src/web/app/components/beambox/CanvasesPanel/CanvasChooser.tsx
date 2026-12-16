@@ -65,6 +65,7 @@ const ActiveCanvasChip = (): ReactNode => {
       aria-label={`${lang.switch_canvas}: ${name}`}
       className={classNames(styles.chip, { [styles.open]: isOpen })}
       data-canvas-obstacle
+      id="active-canvas-chip"
       onClick={isMobile ? openCanvasChooser : undefined}
       type="button"
     >
