@@ -7,6 +7,7 @@ import { useShallow } from 'zustand/shallow';
 import type { ISVGEditor } from '@core/app/actions/beambox/svg-editor';
 import FnWrapper from '@core/app/actions/beambox/svgeditor-function-wrapper';
 import dialogCaller from '@core/app/actions/dialog-caller';
+import { getSessionKey } from '@core/app/components/ObjectList/projection';
 import { iconButtonTheme } from '@core/app/constants/antd-config';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { CanvasContext } from '@core/app/contexts/CanvasContext';
@@ -40,6 +41,7 @@ import ObjectNameRow from './ObjectNameRow';
 import styles from './ObjectPanel.module.scss';
 import ObjectPanelItem from './ObjectPanelItem';
 import OptionsPanel from './OptionsPanel';
+import SubtractionPreview from './SubtractionPreview';
 import { convertAndBooleanOperate } from './utils/convertAndBooleanOperate';
 
 const TextCurve = lazy(() => import('./TextCurve'));
@@ -118,11 +120,23 @@ function ObjectPanel({ dockGeometry, hide }: Props): React.JSX.Element {
     disabled: boolean,
     onClick: () => void,
     id: string,
-  ): React.JSX.Element => (
-    <HintTooltip className={styles['tool-btn']} dockGeometry={dockGeometry} inline panelEdge title={label}>
-      <Button aria-label={label} disabled={disabled} icon={icon} id={id} onClick={onClick} type="text" />
-    </HintTooltip>
-  );
+  ): React.JSX.Element => {
+    const preview = id === 'subtract' && !disabled && !hide && elem instanceof SVGElement;
+
+    return (
+      <HintTooltip
+        className={styles['tool-btn']}
+        dockGeometry={dockGeometry}
+        inline
+        key={preview ? getSessionKey(elem) : undefined}
+        panelEdge
+        preview={preview && <SubtractionPreview group={elem} />}
+        title={label}
+      >
+        <Button aria-label={label} disabled={disabled} icon={icon} id={id} onClick={onClick} type="text" />
+      </HintTooltip>
+    );
+  };
 
   const renderCommonActionPanel = (): React.JSX.Element => (
     <div className={styles.tools}>

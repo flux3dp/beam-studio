@@ -1688,32 +1688,37 @@ const roundPath = (path: paper.CompoundPath | paper.Path, precision = 4) => {
 
 const booleanOperation = (pathHTML1: string, pathHTML2: string, clipType: number, precision = 3) => {
   const operation = ['intersect', 'unite', 'subtract', 'exclude'][clipType];
+  const previousProject = paper.project;
   const proj = new paper.Project(document.createElement('canvas'));
-  const items = proj.importSVG(`<svg>${pathHTML1}${pathHTML2}</svg>`);
-  const obj1 = items.children[0] as paper.CompoundPath | paper.Path | paper.Shape;
-  const obj2 = items.children[1] as paper.CompoundPath | paper.Path | paper.Shape;
-  const path1 = obj1 instanceof paper.Shape ? obj1.toPath() : obj1.clone();
-  const path2 = obj2 instanceof paper.Shape ? obj2.toPath() : obj2.clone();
 
-  // Round coordinates to reduce float precision issues
-  roundPath(path1, precision);
-  roundPath(path2, precision);
+  try {
+    const items = proj.importSVG(`<svg>${pathHTML1}${pathHTML2}</svg>`);
+    const obj1 = items.children[0] as paper.CompoundPath | paper.Path | paper.Shape;
+    const obj2 = items.children[1] as paper.CompoundPath | paper.Path | paper.Shape;
+    const path1 = obj1 instanceof paper.Shape ? obj1.toPath() : obj1.clone();
+    const path2 = obj2 instanceof paper.Shape ? obj2.toPath() : obj2.clone();
 
-  (path1 as any)[operation](path2);
-  obj1.remove();
-  obj2.remove();
-  path1.remove();
-  path2.remove();
+    // Round coordinates to reduce float precision issues
+    roundPath(path1, precision);
+    roundPath(path2, precision);
 
-  const svg = proj.exportSVG() as SVGElement;
-  const group = svg.children[0];
-  const group2 = group.children[0];
+    (path1 as any)[operation](path2);
+    obj1.remove();
+    obj2.remove();
+    path1.remove();
+    path2.remove();
 
-  console.log('Output Paths', group2.children.length);
+    const svg = proj.exportSVG() as SVGElement;
+    const group = svg.children[0];
+    const group2 = group.children[0];
 
-  const svgPath = group2.children[0];
+    const svgPath = group2.children[0];
 
-  return svgPath.getAttribute('d');
+    return svgPath?.getAttribute('d') ?? null;
+  } finally {
+    proj.remove();
+    previousProject?.activate();
+  }
 };
 
 export const booleanOperationByPaperjs = (baseHTML: string, elem2: SVGElement, clipType: number) => {

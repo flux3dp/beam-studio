@@ -20,6 +20,8 @@ interface HintTooltipProps {
   inline?: boolean;
   /** Place tool and action hints just outside the Objects panel. */
   panelEdge?: boolean;
+  /** Mount extra content only while visible, including when the tooltip portal stays mounted. */
+  preview?: ReactNode;
   title?: ReactNode;
 }
 
@@ -35,10 +37,29 @@ const HintTooltip = ({
   dockGeometry,
   inline = false,
   panelEdge,
+  preview,
   title,
 }: HintTooltipProps): React.JSX.Element => {
   const [open, setOpen] = useState(false);
   const Wrapper = inline ? 'span' : 'div';
+  const hasPreview = Boolean(preview);
+
+  useLayoutEffect(() => {
+    if (!open || !hasPreview) return;
+
+    // Hover does not move keyboard focus. Escape still belongs to this preview,
+    // before the canvas shortcut has a chance to clear the selection.
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.isComposing) return;
+
+      event.stopPropagation();
+      setOpen(false);
+    };
+
+    window.addEventListener('keydown', dismiss, true);
+
+    return () => window.removeEventListener('keydown', dismiss, true);
+  }, [hasPreview, open]);
 
   const tooltip = useRef<TooltipRef>(null);
   const [anchor, setAnchor] = useState<{ offset: [number, number]; side: 'left' | 'right' | 'top' }>();
@@ -100,9 +121,19 @@ const HintTooltip = ({
       ref={tooltip}
       {...(panelEdge &&
         anchor && { align: { offset: anchor.offset }, arrow: anchor.side === 'top', placement: anchor.side })}
+      fresh={hasPreview}
       onOpenChange={setOpen}
       open={Boolean(title) && open}
-      title={title}
+      title={
+        open && hasPreview ? (
+          <>
+            {title}
+            {preview}
+          </>
+        ) : (
+          title
+        )
+      }
       trigger={['hover', 'focus']}
     >
       <Wrapper
