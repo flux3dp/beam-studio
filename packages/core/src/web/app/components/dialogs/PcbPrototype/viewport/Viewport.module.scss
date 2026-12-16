@@ -1,0 +1,306 @@
+@use '@core/styles/variables' as variables;
+
+$canvas: #191d23;
+$mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+
+.viewport {
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: #22272f;
+  color: #c7ced8;
+  font-size: 12px;
+  line-height: 16px;
+  user-select: none;
+
+  > header,
+  > footer {
+    padding: 10px 16px;
+  }
+
+  > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    box-shadow: inset 0 -1px rgba(white, 0.08);
+  }
+
+  > footer {
+    box-shadow: inset 0 1px rgba(white, 0.08);
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 32px;
+    height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 6px;
+    font: inherit;
+    font-weight: 500;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:hover:enabled {
+      background-color: rgba(white, 0.09);
+      color: white;
+    }
+
+    &:focus-visible {
+      outline: 2px solid variables.$primary-blue-hover;
+      outline-offset: 2px;
+      z-index: 1;
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    svg {
+      font-size: 15px;
+    }
+  }
+
+  .toggle[aria-pressed='true'] {
+    background-color: rgba(variables.$primary-blue, 0.16);
+    color: #a8d6ff;
+
+    &:hover {
+      background-color: rgba(variables.$primary-blue, 0.24);
+    }
+  }
+}
+
+.faces,
+.controls,
+.legend,
+.legend span,
+.visibility,
+.zoom,
+.segmented {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.faces i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.segmented {
+  background-color: rgba(black, 0.32);
+  padding: 2px;
+  border-radius: 8px;
+  gap: 2px;
+
+  button {
+    height: 28px;
+    padding: 0 12px;
+
+    &[aria-pressed='true'] {
+      background-color: #464e5a;
+      color: white;
+      box-shadow:
+        inset 0 1px rgba(white, 0.1),
+        0 1px 2px rgba(black, 0.2);
+
+      &:hover {
+        background-color: #515b69;
+      }
+    }
+  }
+}
+
+.canvas {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  background-color: $canvas;
+
+  > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: crosshair;
+
+    &.pan {
+      cursor: grab;
+
+      &:active {
+        cursor: grabbing;
+      }
+    }
+  }
+}
+
+.dimensions {
+  fill: #d8dde4;
+  font: 12px $mono;
+
+  text {
+    paint-order: stroke;
+    stroke: $canvas;
+    stroke-width: 4px;
+  }
+}
+
+.meta,
+.readout {
+  display: flex;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  color: #aeb7c4;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+
+  > * {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 8px;
+    background-color: rgba($canvas, 0.94);
+    border-radius: 4px;
+  }
+}
+
+.meta {
+  top: 8px;
+
+  svg {
+    font-size: 14px;
+  }
+}
+
+.readout {
+  bottom: 8px;
+  align-items: flex-end;
+}
+
+.coordinates {
+  font-family: $mono;
+  white-space: pre;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.controls {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.visibility {
+  gap: 4px;
+}
+
+.zoom {
+  margin-left: auto;
+  gap: 0;
+
+  > span {
+    min-width: 48px;
+    text-align: center;
+    font-family: $mono;
+    color: white;
+  }
+
+  button:last-child {
+    margin-left: 8px;
+  }
+}
+
+.legend {
+  margin-top: 10px;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    box-shadow: inset 0 0 0 1px rgba(white, 0.14);
+  }
+
+  .hole {
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    box-shadow: none;
+  }
+}
+
+@container (max-width: 650px) {
+  .segmented button {
+    padding: 0 8px;
+  }
+
+  .visibility button + button .caption {
+    display: none;
+  }
+}
+
+@container (max-width: 580px) {
+  .viewport > header,
+  .viewport > footer {
+    padding-inline: 8px;
+  }
+
+  .controls .segmented button:first-child:nth-last-child(3) .caption {
+    display: none;
+  }
+
+  .meta,
+  .readout {
+    left: 0;
+    right: 0;
+  }
+
+  .controls {
+    gap: 8px;
+  }
+
+  .zoom button:last-child {
+    margin-left: 4px;
+  }
+
+  .legend {
+    gap: 4px 12px;
+  }
+
+  .viewport button {
+    gap: 4px;
+  }
+}
+
+@container (max-width: 490px) {
+  .faces .caption,
+  .visibility button:not(:only-child) .caption {
+    display: none;
+  }
+}
+
+@container (max-width: 460px) {
+  .controls .segmented button:nth-child(3) .caption {
+    display: none;
+  }
+}
