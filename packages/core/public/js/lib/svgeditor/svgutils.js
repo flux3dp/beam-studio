@@ -790,7 +790,12 @@ const path = require('path');
 
     // Opera's "d" value needs to be reset for Opera/Win/non-EN
     // Also needed for webkit (else does not keep curved segments on clone)
-    if (svgedit.browser.isWebkit() && el.nodeName == 'path' && !el.hasAttribute('data-vertex-corners')) {
+    if (
+      svgedit.browser.isWebkit() &&
+      el.nodeName == 'path' &&
+      !el.hasAttribute('data-vertex-corners') &&
+      !editorContext_?.copyPreparedPath?.(el, new_el)
+    ) {
       var fixed_d = svgedit.utilities.convertPath(el);
       new_el.setAttribute('d', fixed_d);
     }

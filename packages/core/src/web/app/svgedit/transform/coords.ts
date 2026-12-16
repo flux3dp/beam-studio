@@ -10,6 +10,7 @@ import { getSVGAsync } from '@core/helpers/svg-editor-helper';
 import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
 
 import { getBBox } from '../utils/getBBox';
+import { remapPreparedPath } from '../utils/preparedPath';
 
 import { getTransformList } from './transformlist';
 
@@ -229,7 +230,7 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
       break;
     }
     case 'path': {
-      if (remapCorners(selected, m)) break;
+      if (remapCorners(selected, m) || remapPreparedPath(selected, m, svgedit.math.transformPoint)) break;
 
       const segList = (selected as any).pathSegList;
       const len = segList.numberOfItems;

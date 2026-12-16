@@ -119,6 +119,7 @@ import { getRotationAngle, setRotationAngle } from './transform/rotation';
 import findDefs from './utils/findDef';
 import { getBBox, getBBoxFromElements } from './utils/getBBox';
 import getMouseTargetSearchRegion from './utils/getMouseTargetSearchRegion';
+import { copyPreparedPath } from './utils/preparedPath';
 import { cornerAttribute, readCorners } from './vertexCorners/model';
 import workareaManager from './workarea';
 
@@ -384,6 +385,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
   // import from svgutils.js
   svgedit.utilities.init({
+    copyPreparedPath,
     getDOMContainer: function () {
       return container;
     },

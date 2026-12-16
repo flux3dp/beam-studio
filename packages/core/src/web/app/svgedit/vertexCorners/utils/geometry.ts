@@ -26,8 +26,9 @@ interface Contour {
 const line = ({ x, y }: Point): Endpoint => ({ relative: false, type: SVG.LINE_TO, x, y });
 const encode = (command: Command) => SVG.encode([command]);
 
-function contours(source: string): Contour[] {
-  const commands = new SVG(source).toAbs().normalizeHVZ(false).normalizeST().commands;
+function contours(source: Command[] | string): Contour[] {
+  const commands =
+    typeof source === 'string' ? new SVG(source).toAbs().normalizeHVZ(false).normalizeST().commands : source;
   const result: Contour[] = [];
   let contour: Contour | undefined;
 
@@ -98,6 +99,21 @@ function cornerAngle({ closed, closing, vertices }: Contour, index: number) {
   const cotHalf = dot >= 0 ? (1 + dot) / Math.abs(cross) : Math.abs(cross) / (1 - dot);
 
   return { after, before, cotHalf, lengthIn, lengthOut, sweep: cross < 0 ? 1 : 0 };
+}
+
+export function eligibleCorners(commands: Command[]): Set<number> {
+  const indices = new Set<number>();
+  let index = 0;
+
+  for (const contour of contours(commands)) {
+    for (let i = 0; i < contour.vertices.length; i++) {
+      if (cornerAngle(contour, i)) indices.add(index);
+
+      index++;
+    }
+  }
+
+  return indices;
 }
 
 export const vertexList = (source: string) =>

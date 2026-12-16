@@ -105,18 +105,22 @@ export const disassembleUse = async (
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
 
+  // Let progress paint between batches. Waiting for every percentage (including
+  // the initial 0% twice) adds a fixed delay even to a single, small drawing.
+  let nextProgress = performance.now() + 16;
+
   for (let i = 0; i < elems.length; ++i) {
     const elem = elems[i];
     const allElementPercentage = Math.round((100 * i) / elems.length);
 
-    if (showProgress) {
+    if (showProgress && i > 0 && performance.now() >= nextProgress) {
       progressCaller.update(progressId, {
         message: `${t.right_panel.object_panel.actions_panel.ungrouping} - ${allElementPercentage}%`,
         percentage: allElementPercentage,
       });
 
-      // Wait for progress update
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      nextProgress = performance.now() + 16;
     }
 
     if (!elem || elem.tagName !== 'use' || isBitmapUse(elem)) continue;
@@ -202,7 +206,7 @@ export const disassembleUse = async (
       if (showProgress) {
         const elementPercentage = Math.round((100 * j) / nodeNumbers);
 
-        if (elementPercentage > currentElementPercentage) {
+        if (elementPercentage > currentElementPercentage && performance.now() >= nextProgress) {
           const percentage = Math.round(allElementPercentage + (0.9 * elementPercentage) / elems.length);
 
           progressCaller.update(progressId, {
@@ -210,22 +214,23 @@ export const disassembleUse = async (
             percentage,
           });
 
-          // Wait for progress update
-          await new Promise((resolve) => setTimeout(resolve, 10));
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          nextProgress = performance.now() + 16;
           currentElementPercentage = elementPercentage;
         }
       }
     }
     layer.appendChild(g);
 
-    if (showProgress) {
+    if (showProgress && performance.now() >= nextProgress) {
       const percentage = Math.round(allElementPercentage + 90 / elems.length);
 
       progressCaller.update(progressId, {
         message: `${t.right_panel.object_panel.actions_panel.ungrouping} - ${percentage}%`,
         percentage,
       });
-      await new Promise((resolve) => setTimeout(resolve, 50));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      nextProgress = performance.now() + 16;
     }
 
     batchCmd.addSubCommand(new history.InsertElementCommand(g));
