@@ -1,13 +1,15 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
 import { Button, Checkbox, Segmented } from 'antd';
 import classNames from 'classnames';
+import { createPortal } from 'react-dom';
 import { sprintf } from 'sprintf-js';
 
 import alertCaller from '@core/app/actions/alert-caller';
 import constant from '@core/app/actions/beambox/constant';
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
 import progressCaller from '@core/app/actions/progress-caller';
+import { SELECTION_COLOR } from '@core/app/constants/canvasOverlay';
 import { setMouseMode } from '@core/app/stores/canvas/utils/mouseMode';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { useIsMobile } from '@core/app/stores/screenStore';
@@ -30,6 +32,8 @@ import { getBBox, getBBoxFromElements } from '@core/app/svgedit/utils/getBBox';
 import workareaManager from '@core/app/svgedit/workarea';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import UnitInput from '@core/app/widgets/UnitInput';
+import { cssVariable } from '@core/helpers/designTokens';
+import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import useCanvasPointPicker from '@core/helpers/hooks/useCanvasPointPicker';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import usePreviewModal from '@core/helpers/hooks/usePreviewModal';
@@ -164,6 +168,43 @@ const isValidCount = (value: null | number): value is number =>
 /** Forget the remembered values, as a page reload does. Exposed for tests. */
 export const resetArraySessionConfig = (): void => {
   sessionConfig = null;
+};
+
+const countTheme = {
+  components: { InputNumber: { handleFontSize: 10, handleVisible: true, handleWidth: 28 } },
+} as const;
+
+const subscribeZoom = (refresh: () => void) => {
+  const events = eventEmitterFactory.createEventEmitter('canvas');
+
+  events.on('zoom-changed', refresh);
+
+  return () => {
+    events.off('zoom-changed', refresh);
+  };
+};
+
+// The selector overlay follows the canvas origin, but its coordinates are in screen pixels.
+const CenterMarker = ({ x, y }: Point) => {
+  const zoom = useSyncExternalStore(subscribeZoom, () => workareaManager.zoomRatio);
+  const overlay = document.getElementById('selectorParentGroup');
+
+  if (!overlay) return null;
+
+  return createPortal(
+    <circle
+      aria-hidden
+      cx={x * zoom}
+      cy={y * zoom}
+      fill={SELECTION_COLOR}
+      id="array-center-marker"
+      pointerEvents="none"
+      r={5}
+      stroke={cssVariable('canvas-bed')}
+      strokeWidth={2}
+    />,
+    overlay,
+  );
 };
 
 const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => {
@@ -475,6 +516,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     }: { addon?: string; autoFocus?: boolean; error?: string; max?: number; step?: number } = {},
   ) => {
     const errorId = `array-${key}-error`;
+    const isCount = precision === 0;
 
     return (
       <div className={classNames(styles['field-container'], { [styles['last-center']]: key === 'center-y' })} key={key}>
@@ -487,17 +529,23 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             aria-describedby={error ? errorId : undefined}
             aria-invalid={error ? true : undefined}
             autoFocus={autoFocus}
-            className={styles.input}
+            className={classNames(styles.input, { [styles.count]: isCount })}
             data-testid={key}
+            fireOnChange
             id={`array-${key}`}
+            inputMode={isCount ? 'numeric' : 'decimal'}
             max={max}
             min={min}
             onChange={onChange}
+            onInput={(text) => {
+              // UnitInput ignores empty text, but a missing count must pause the preview.
+              if (isCount && !text.trim()) onChange(null);
+            }}
             precision={precision}
             status={error ? 'error' : undefined}
-            step={step}
-            type="number"
-            value={value ?? undefined}
+            step={step ?? 1}
+            theme={isCount ? countTheme : undefined}
+            value={value}
           />
         </div>
         {error && (
@@ -588,7 +636,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       open
       styles={{ mask: { background: 'transparent' } }}
       title={fitting ? t.array_fit : t.grid_array}
-      width={280}
+      width={isMobile ? 280 : 320}
       wrapClassName={isPicking ? styles.picking : undefined}
       xRef={isMobile ? 'center' : 'left'}
       yRef={isMobile ? 'center' : 'bottom'}
@@ -634,6 +682,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           />
           {isCircular ? (
             <>
+              {previewEnabled && !isPreviewPaused && <CenterMarker {...circularParams.center} />}
               {renderField(
                 t.array_count,
                 'count',

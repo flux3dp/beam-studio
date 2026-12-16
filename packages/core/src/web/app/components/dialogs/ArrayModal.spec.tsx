@@ -4,6 +4,8 @@ import { act, fireEvent, render, within } from '@testing-library/react';
 
 import { setStorage } from '@core/app/stores/storageStore';
 
+jest.unmock('@core/app/widgets/UnitInput');
+
 const mockGetSelectedElements = jest.fn();
 
 jest.mock('@core/app/svgedit/selection', () => ({
@@ -93,6 +95,7 @@ jest.mock('@core/app/actions/progress-caller', () => ({
 
 jest.mock('@core/app/svgedit/workarea', () => ({
   boundary: { maxX: 3000, maxY: 2100, minX: 0, minY: 0 },
+  zoomRatio: 0.5,
 }));
 
 jest.mock('@core/app/stores/screenStore', () => ({ useIsMobile: () => false }));
@@ -314,6 +317,31 @@ describe('ArrayModal', () => {
 
       expect(getValue(reopened, 'dx')).toBe('4.1');
     });
+  });
+
+  test.each(['column', 'row'])('the %s stepper and arrow keys change the preview by one', async (key) => {
+    const { container, getByTestId } = render(<ArrayModal onClose={jest.fn()} />);
+    const input = getByTestId(key);
+    const field = input.closest<HTMLElement>('.ant-input-number')!;
+    const increase = within(field).getByRole('button', { name: 'Increase Value' });
+    const decrease = within(field).getByRole('button', { name: 'Decrease Value' });
+
+    fireEvent.mouseDown(increase);
+    fireEvent.mouseUp(increase);
+    expect(getValue(container, key)).toBe('4');
+    await getLatestGeneratePreview()();
+    expect(mockGenerateSelectedElementArray).toHaveBeenLastCalledWith(
+      expect.anything(),
+      key === 'column' ? { column: 4, row: 3 } : { column: 3, row: 4 },
+      expect.anything(),
+    );
+    fireEvent.mouseDown(decrease);
+    fireEvent.mouseUp(decrease);
+    expect(getValue(container, key)).toBe('3');
+    fireEvent.keyDown(input, { key: 'ArrowDown', keyCode: 40 });
+    expect(getValue(container, key)).toBe('2');
+    fireEvent.keyDown(input, { key: 'ArrowUp', keyCode: 38 });
+    expect(getValue(container, key)).toBe('3');
   });
 
   test('labels the spacing inputs', () => {
@@ -555,6 +583,34 @@ describe('ArrayModal', () => {
       expect(getValue(container, 'start-angle')).toBe('0');
       expect(getValue(container, 'end-angle')).toBe('360');
       expect(within(container).getByTestId('array-rotate-copies')).toBeChecked();
+    });
+
+    test('marks the circular preview centre in the selector overlay and removes it with the preview', () => {
+      const { container, getByText, unmount } = render(
+        <>
+          <svg>
+            <g id="selectorParentGroup" />
+          </svg>
+          <ArrayModal onClose={jest.fn()} />
+        </>,
+      );
+      const marker = () => container.querySelector('#selectorParentGroup > circle');
+
+      expect(marker()).toBeNull();
+      switchToCircular(getByText);
+      expect(marker()).toHaveAttribute('cx', '750');
+      expect(marker()).toHaveAttribute('cy', '525');
+      expect(marker()).toHaveAttribute('pointer-events', 'none');
+      act(() => mockPickerState.onPick({ x: 600, y: 400 }));
+      expect(marker()).toHaveAttribute('cx', '300');
+      expect(marker()).toHaveAttribute('cy', '200');
+      setValue(container, 'end-angle', '0');
+      expect(marker()).toBeNull();
+      setValue(container, 'end-angle', '90');
+      expect(marker()).not.toBeNull();
+      fireEvent.click(getByText('Rectangular'));
+      expect(marker()).toBeNull();
+      unmount();
     });
 
     test('does not remember the mode between openings', () => {

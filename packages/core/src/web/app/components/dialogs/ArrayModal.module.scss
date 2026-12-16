@@ -28,7 +28,13 @@
     }
 
     .input {
-      width: 120px;
+      width: 132px;
+      font-variant-numeric: tabular-nums;
+
+      &.count :global(.ant-input-number-input) {
+        padding-inline-end: 36px;
+      }
+
       :global(.ant-input-number-group) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) 40px;
@@ -64,6 +70,7 @@
     :global(.ant-segmented-item) {
       display: grid;
       align-items: center;
+      width: 100%;
       min-width: 0;
     }
     :global(.ant-segmented-item-label) {
