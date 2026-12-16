@@ -76,6 +76,7 @@ Core paths below are relative to `packages/core/src/web`. The editor and popup u
 | `app/pages/Welcome.tsx` | Welcome drop target — ordinary files still open via `setFileInAnotherTab`. Keep recent files, login and template flows unchanged. |
 | `app/lang/en.ts` | English web and native File menus — preserve every existing label. |
 | `app/lang/zh-tw.ts` | Traditional Chinese menus — preserve every existing label. |
+| `helpers/designTokens/colourLiteralAllowances.json` | Core colour checks — keep per-file limits for the fixed board artwork, layer swatches, CAD viewport and exported document paint. |
 | `interfaces/ILang.ts` | All locale objects — additional optional field with English menu fallback. |
 | `apps/app/src/node/menu/fileMenu.ts` | Electron native menu builder — preserve existing accelerators, enabled states and callbacks. |
 | `apps/app/src/node/menu/fileMenu.spec.ts` | Electron Jest — retain native menu ordering and accelerator coverage. |
