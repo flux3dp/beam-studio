@@ -36,7 +36,6 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
   const finishUp = () => {
     svgedit.utilities.assignAttributes(selected, changes, 1000, true);
   };
-  const box = getBBox(selected as SVGGraphicsElement, { ignoreTransform: true });
   const getSvgRoot = () => document.getElementById('svgroot') as unknown as SVGSVGElement;
 
   for (let i = 0; i < 2; i++) {
@@ -154,6 +153,7 @@ export const remapElement = (selected: Element, changes: Record<string, any>, m:
       break;
     }
     case 'circle': {
+      const box = getBBox(selected as SVGCircleElement, { ignoreTransform: true });
       const c = remap(changes.cx, changes.cy);
 
       changes.cx = c.x;

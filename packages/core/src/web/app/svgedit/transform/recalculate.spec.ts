@@ -1,0 +1,182 @@
+import { mat2d } from 'gl-matrix';
+
+import { moveElements } from '../operations/move';
+
+import { recalculateDimensions, setStartTransform } from './recalculate';
+import { getTransformList } from './transformlist';
+
+jest.mock('@core/helpers/svg-editor-helper', () => ({ getSVGAsync: jest.fn() }));
+jest.mock('../history/undoManager', () => ({}));
+jest.mock('../selection', () => ({}));
+jest.mock('../selector', () => ({}));
+jest.mock('../text/textedit', () => ({ isFitText: () => false }));
+jest.mock('../workarea', () => ({ zoomRatio: 2 }));
+
+// Use the canvas math and path parser. jsdom needs the matrix and transform list APIs.
+const matrix = (values: mat2d = mat2d.create()): DOMMatrix => {
+  const result = new DOMMatrix(Array.from(values));
+
+  result.inverse = () => matrix(mat2d.invert(mat2d.create(), values));
+  result.multiply = (other: DOMMatrix) => {
+    const rhs = mat2d.fromValues(other.a, other.b, other.c, other.d, other.e, other.f);
+
+    return matrix(mat2d.multiply(mat2d.create(), values, rhs));
+  };
+
+  return result;
+};
+
+const setRotate = jest.fn();
+const measure = jest.fn(() => ({ height: 10, width: 10, x: 5, y: 15 }));
+
+function attachList(element: Element, ...items: Array<{ angle?: number; matrix: DOMMatrix; type: number }>) {
+  const baseVal = {
+    appendItem: (item: SVGTransform) => items.push(item),
+    clear: () => items.splice(0),
+    getItem: (i: number) => items[i],
+    insertItemBefore: (item: SVGTransform, i: number) => items.splice(i, 0, item),
+    get numberOfItems() {
+      return items.length;
+    },
+    removeItem: (i: number) => items.splice(i, 1),
+  };
+
+  Object.assign(element, { getBBox: measure, transform: { baseVal } });
+}
+
+beforeAll(() => {
+  Object.defineProperty(window, 'SVGPathElement', { configurable: true, value: SVGElement });
+  Object.defineProperty(window, 'SVGTransform', { configurable: true, value: { SVG_TRANSFORM_ROTATE: 4 } });
+  Object.assign(SVGSVGElement.prototype, {
+    createSVGMatrix: () => matrix(),
+    createSVGTransform: () => ({
+      setRotate,
+      setTranslate(x: number, y: number) {
+        Object.assign(this, { matrix: matrix([1, 0, 0, 1, x, y]), type: 2 });
+      },
+    }),
+    createSVGTransformFromMatrix: (value: DOMMatrix) => ({ matrix: value, type: 1 }),
+  });
+  require('../../../../../public/js/lib/svgeditor/math.js');
+  require('../../../../../public/js/lib/svgeditor/pathseg.js');
+
+  const edit = window.svgedit;
+
+  edit.browser.isWebkit = () => true;
+  edit.transformlist = { getTransformList, removeElementFromListMap: jest.fn() };
+  edit.units = { convertToNum: (_name: string, value: string) => Number(value) };
+  edit.utilities = {
+    assignAttributes: (el: Element, attrs: Record<string, string>) => {
+      for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
+    },
+    getRotationAngleFromTransformList: () => 0,
+  };
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  setStartTransform(null);
+  document.body.innerHTML = '<svg id="svgroot"></svg>';
+});
+
+test('a temporary group moves mixed paths without measuring each child and preserves undo and redo', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = `
+    <g data-tempgroup="true">
+      <path data-original-layer="Cut" data-group-ids="xg" d="M1 2C3 4 5 6 7 8l9 10"/>
+      <path data-original-layer="Mark" data-group-ids="xg" d="M5 6A4 2 15 0 1 8 9Z"/>
+    </g>`;
+
+  const group = svg.querySelector('g')!;
+  const [curve, arc] = Array.from(group.querySelectorAll('path'));
+
+  for (const element of [group, curve, arc]) attachList(element);
+
+  const original = group.outerHTML;
+  const command = moveElements(8, -4, [group], false, true)!;
+
+  expect(measure.mock.contexts).toEqual([group]);
+  expect(curve).toHaveAttribute('d', 'M5,0 C7,2 9,4 11,6 l9,10 ');
+  expect(arc).toHaveAttribute('d', 'M9,4 A4,2 15 0 1 12,7 z');
+
+  const moved = group.outerHTML;
+
+  command.unapply(undefined);
+  expect(group.outerHTML).toBe(original);
+  command.apply(undefined);
+  expect(group.outerHTML).toBe(moved);
+});
+
+test('individual offsets move text, spans and bitmap instances without layout', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = `
+    <text x="3" y="6"><tspan x="3 5" y="7">ab</tspan></text>
+    <use data-bitmap="1" x="1" y="2" width="9" height="8"/>`;
+
+  const text = svg.querySelector('text')!;
+  const use = svg.querySelector('use')!;
+
+  attachList(text);
+  attachList(text.firstElementChild!);
+  attachList(use);
+  moveElements([2, 8], [-1, 5], [text, use], false, true);
+
+  expect(measure).not.toHaveBeenCalled();
+  expect(text).toHaveAttribute('y', '5');
+  expect(text.firstElementChild).toHaveAttribute('x', '5 7');
+  expect(use).toHaveAttribute('x', '9');
+  expect(use).toHaveAttribute('width', '9');
+});
+
+test('a text path keeps its position on its guide instead of absorbing a child translation', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<text data-textpath="1" x="2"><textPath href="#guide">ab</textPath></text>';
+
+  const text = svg.querySelector('text')!;
+
+  attachList(text);
+  expect(moveElements([2], [-1], [text], false, true)).toBeNull();
+  expect(text).not.toHaveAttribute('x');
+  expect(text).not.toHaveAttribute('transform');
+  expect(text.firstElementChild).toHaveAttribute('href', '#guide');
+  expect(getTransformList(text)?.numberOfItems).toBe(0);
+});
+
+test('the translated rotation pivot uses the original bounds and trailing matrix', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<rect x="5" y="15" width="10" height="10"/>';
+
+  const rect = svg.querySelector('rect')!;
+
+  attachList(
+    rect,
+    { angle: 90, matrix: matrix([0, 1, -1, 0, 60, 20]), type: 4 },
+    { matrix: matrix([2, 0, 0, 2, 0, 0]), type: 1 },
+  );
+  moveElements([8], [-4], [rect], false, true);
+
+  expect(measure.mock.contexts).toEqual([rect]);
+  expect(rect).toHaveAttribute('x', '9');
+  expect(rect).toHaveAttribute('y', '13');
+  expect(setRotate).toHaveBeenCalledWith(90, 28, 36);
+});
+
+test('circle remapping still measures the radius before nonuniform scaling', () => {
+  const svg = document.querySelector('svg')!;
+
+  svg.innerHTML = '<circle cx="10" cy="20" r="5"/>';
+
+  const circle = svg.querySelector('circle')!;
+
+  attachList(circle, { matrix: matrix([2, 0, 0, 3, 0, 0]), type: 1 });
+  recalculateDimensions(circle);
+
+  expect(measure.mock.contexts).toEqual([circle]);
+  expect(circle).toHaveAttribute('cx', '20');
+  expect(circle).toHaveAttribute('cy', '60');
+  expect(circle).toHaveAttribute('r', '10');
+});
