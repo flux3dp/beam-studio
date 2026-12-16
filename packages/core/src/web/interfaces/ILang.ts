@@ -2309,6 +2309,19 @@ export interface ILang {
     setting_description: string;
     setting_label: string;
   };
+  export_selected_svg: {
+    changed: string;
+    download: string;
+    excluded: string;
+    failed: string;
+    menu: string;
+    outside: string;
+    restricted: string;
+    selected: string;
+    size: string;
+    title: string;
+    unsupported: string;
+  };
   find_in_beam_studio: {
     back: string;
     clear: string;
@@ -3523,6 +3536,19 @@ export interface ILang {
     | 'view_canvas',
     string
   >;
+  measure_points: {
+    ambiguous: string;
+    cancel: string;
+    different: string;
+    distance: string;
+    end: string;
+    free: string;
+    menu: string;
+    restart: string;
+    snapped: string;
+    start: string;
+    unavailable: string;
+  };
   menu: {
     inches: string;
     mm: string;
@@ -3894,6 +3920,26 @@ export interface ILang {
     unavailable_during_guide: string;
     unavailable_during_preview: string;
   };
+  output_review: {
+    checking: string;
+    empty: string;
+    excluded: string;
+    expected: string;
+    hint: string;
+    invalid: string;
+    locate: string;
+    missing_vectors: string;
+    outside: string;
+    partial: string;
+    reference: string;
+    selection: string;
+    title: string;
+    unknown: string;
+    unsupported: string;
+    view_layer: string;
+    zero_pass: string;
+    zero_power: string;
+  };
   params_label: {
     check_all: string;
     layer_name: string;
@@ -3926,6 +3972,27 @@ export interface ILang {
     ref_layer_name: string;
     title: string;
     workarea_height: string;
+  };
+  paste_layers: {
+    advanced: string;
+    bounds: string;
+    changed: string;
+    confirm: string;
+    custom: string;
+    failed: string;
+    font: string;
+    hint: string;
+    incomplete: string;
+    menu: string;
+    mode: string;
+    overlap: string;
+    rename: string;
+    settings: string;
+    success: string;
+    summary: string;
+    target: string;
+    title: string;
+    unsupported: string;
   };
   print_and_cut: {
     align_progress: {
@@ -4929,6 +4996,30 @@ export interface ILang {
     help_center: string;
     manual_mode: string;
     title: string;
+  };
+  test_grid_reuse: {
+    apply: string;
+    apply_failed: string;
+    compare: string;
+    conflict: string;
+    coordinates: string;
+    done: string;
+    entire_layer: string;
+    hint: string;
+    invalid_name: string;
+    legacy_hint: string;
+    library_changed: string;
+    no_target: string;
+    preset_changed: string;
+    ready: string;
+    replace: string;
+    save: string;
+    save_failed: string;
+    saved: string;
+    source: string;
+    stale: string;
+    target_changed: string;
+    updated: string;
   };
   tips: {
     canvas_hold_space_to_pan: string;
