@@ -43,6 +43,7 @@ export interface MenuNode {
   hotkey?: MenuItemKey;
   id?: string;
   label?: string;
+  title?: string;
   type: MenuNodeType;
   url?: string;
   visible?: boolean;
@@ -596,6 +597,13 @@ const useMenuData = (email?: string): MenuNode[] => {
       { hotkey: 'copy', id: 'COPY', type: 'item' },
       { hotkey: 'paste', id: 'PASTE', type: 'item' },
       { hotkey: 'paste_in_place', id: 'PASTE_IN_PLACE', type: 'item' },
+      {
+        id: 'PASTE_WITH_LAYERS',
+        label: lang.paste_layers.menu,
+        title: disabledKeys.has('PASTE_WITH_LAYERS') ? lang.paste_layers.hint : undefined,
+        type: 'item',
+        visible: !isMobile,
+      },
       { hotkey: 'duplicate', id: 'DUPLICATE', type: 'item' },
       // no hotkey: a menuItems entry would register a second Delete shortcut next to the editor's own
       { hint: isMac() ? '⌫' : 'Delete', id: 'DELETE', label: menuCms.delete, type: 'item' },
@@ -686,6 +694,7 @@ const useMenuData = (email?: string): MenuNode[] => {
       divider,
       { checked: shouldShowGrids, id: 'SHOW_GRIDS', label: menuCms.show_grids, type: 'checkbox' },
       { checked: shouldShowRulers, id: 'SHOW_RULERS', label: menuCms.show_rulers, type: 'checkbox' },
+      { id: 'MEASURE_POINTS', label: lang.measure_points.menu, type: 'item', visible: !isMobile },
       { checked: shouldUseLayerColor, id: 'SHOW_LAYER_COLOR', label: menuCms.show_layer_color, type: 'checkbox' },
       { checked: isAutoAlign, id: 'AUTO_ALIGN', label: menuCms.auto_align, type: 'checkbox' },
       // ONNX runs in Swiftray, which the web app never has
