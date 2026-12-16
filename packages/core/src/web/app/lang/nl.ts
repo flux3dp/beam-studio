@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Doorgaan met bewerken',
     magic_wand: {
+      adjacent: 'Alleen aangrenzend',
+      all_matching: 'Alle overeenkomsten',
       description: 'Selecteer en verwijder aangrenzende gebieden op basis van kleurvergelijking.',
+      empty_warning: 'De hele afbeelding zou worden gewist. Verlaag de tolerantie of sluit een gebied uit.',
+      preview: 'Selectie bekijken',
+      remove_count: 'Verwijderen (%d)',
+      sample_hint: 'Klik op een zichtbare kleur om te zien wat wordt verwijderd.',
       title: 'Toverstok',
+      toggle_hint: 'Omlijnde gebieden worden verwijderd. Klik op een overeenkomend gebied om het uit te sluiten of weer op te nemen.',
       tolerance: 'Tolerantie',
     },
     rounded_corner: {

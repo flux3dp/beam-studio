@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Continuar editando',
     magic_wand: {
+      adjacent: 'Apenas adjacentes',
+      all_matching: 'Todas as ocorrências',
       description: 'Selecione e remova áreas adjacentes com base na similaridade de cores.',
+      empty_warning: 'A imagem inteira seria apagada. Reduza a tolerância ou exclua uma área.',
+      preview: 'Pré-visualizar seleção',
+      remove_count: 'Remover (%d)',
+      sample_hint: 'Clique numa cor visível para ver o que será removido.',
       title: 'Varinha Mágica',
+      toggle_hint: 'As áreas contornadas serão removidas. Clique numa área correspondente para a excluir ou voltar a incluir.',
       tolerance: 'Tolerância',
     },
     rounded_corner: {

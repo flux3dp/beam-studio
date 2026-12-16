@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Weiter bearbeiten',
     magic_wand: {
+      adjacent: 'Nur angrenzend',
+      all_matching: 'Alle Treffer',
       description: 'Wählen und entfernen Sie angrenzende Bereiche basierend auf Farbähnlichkeit.',
+      empty_warning: 'Das gesamte Bild würde gelöscht. Toleranz verringern oder einen Bereich ausschließen.',
+      preview: 'Auswahlvorschau',
+      remove_count: 'Entfernen (%d)',
+      sample_hint: 'Auf eine sichtbare Farbe klicken, um die zu entfernenden Bereiche zu sehen.',
       title: 'Zauberstab',
+      toggle_hint: 'Umrandete Bereiche werden entfernt. Auf einen passenden Bereich klicken, um ihn aus- oder wieder einzuschließen.',
       tolerance: 'Toleranz',
     },
     rounded_corner: {

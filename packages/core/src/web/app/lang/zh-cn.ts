@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: '继续编辑',
     magic_wand: {
+      adjacent: '仅相邻',
+      all_matching: '全图同色',
       description: '根据颜色相似性选择并移除相邻区域。',
+      empty_warning: '这会清空整张图片。请降低容差或排除部分区域。',
+      preview: '预览选区',
+      remove_count: '移除 %d 处',
+      sample_hint: '点击图片中的可见颜色，预览要移除的区域。',
       title: '魔棒',
+      toggle_hint: '将移除带轮廓的区域。点击同色区域可排除，再点一次可重新选中。',
       tolerance: '容差',
     },
     rounded_corner: {

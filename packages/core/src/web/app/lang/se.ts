@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Fortsätt redigera',
     magic_wand: {
+      adjacent: 'Endast intilliggande',
+      all_matching: 'Alla träffar',
       description: 'Välj och ta bort angränsande områden baserat på färglikhet.',
+      empty_warning: 'Hela bilden skulle raderas. Sänk toleransen eller uteslut ett område.',
+      preview: 'Förhandsvisa markering',
+      remove_count: 'Ta bort (%d)',
+      sample_hint: 'Klicka på en synlig färg för att se vad som tas bort.',
       title: 'Magisk Stav',
+      toggle_hint: 'Områden med kontur tas bort. Klicka på ett matchande område för att utesluta det eller ta med det igen.',
       tolerance: 'Tolerans',
     },
     rounded_corner: {

@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: '編集を続ける',
     magic_wand: {
+      adjacent: '隣接のみ',
+      all_matching: '画像全体',
       description: '色の類似性に基づいて隣接する領域を選択して削除します。',
+      empty_warning: '画像全体が消去されます。許容値を下げるか、一部の領域を除外してください。',
+      preview: '選択範囲をプレビュー',
+      remove_count: '削除（%d）',
+      sample_hint: '画像内の色をクリックして削除範囲を確認します。',
       title: '魔法の杖',
+      toggle_hint: '輪郭で囲んだ領域が削除されます。同じ色の領域をクリックして除外し、再度クリックして選択できます。',
       tolerance: '許容範囲',
     },
     rounded_corner: {

@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Continuar editant',
     magic_wand: {
+      adjacent: 'Només adjacents',
+      all_matching: 'Totes les coincidències',
       description: 'Selecciona i elimina àrees adjacents basades en la similitud de color.',
+      empty_warning: 'S’esborraria tota la imatge. Reduïu la tolerància o excloeu una zona.',
+      preview: 'Previsualitza la selecció',
+      remove_count: 'Elimina (%d)',
+      sample_hint: 'Feu clic en un color visible per veure què s’eliminarà.',
       title: 'Vareta màgica',
+      toggle_hint: 'S’eliminaran les zones delimitades. Feu clic en una zona coincident per excloure-la o tornar-la a incloure.',
       tolerance: 'Tolerància',
     },
     rounded_corner: {

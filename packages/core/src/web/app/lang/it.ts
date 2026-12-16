@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Continua a modificare',
     magic_wand: {
+      adjacent: 'Solo adiacenti',
+      all_matching: 'Tutte le corrispondenze',
       description: 'Seleziona e rimuovi aree adiacenti in base alla somiglianza dei colori.',
+      empty_warning: 'Verrebbe cancellata l’intera immagine. Riduci la tolleranza o escludi un’area.',
+      preview: 'Anteprima selezione',
+      remove_count: 'Rimuovi (%d)',
+      sample_hint: 'Fai clic su un colore visibile per vedere cosa verrà rimosso.',
       title: 'Bacchetta Magica',
+      toggle_hint: 'Le aree delineate verranno rimosse. Fai clic su un’area corrispondente per escluderla o includerla di nuovo.',
       tolerance: 'Tolleranza',
     },
     rounded_corner: {

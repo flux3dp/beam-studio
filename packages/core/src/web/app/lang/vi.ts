@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Tiếp tục chỉnh sửa',
     magic_wand: {
+      adjacent: 'Chỉ vùng liền kề',
+      all_matching: 'Tất cả vùng khớp',
       description: 'Chọn và xóa các khu vực liền kề dựa trên sự tương đồng về màu sắc.',
+      empty_warning: 'Toàn bộ ảnh sẽ bị xóa. Hãy giảm dung sai hoặc loại trừ một vùng.',
+      preview: 'Xem trước vùng chọn',
+      remove_count: 'Xóa (%d)',
+      sample_hint: 'Nhấp vào màu nhìn thấy trong ảnh để xem vùng sẽ bị xóa.',
       title: 'Đũa Phép',
+      toggle_hint: 'Các vùng có viền sẽ bị xóa. Nhấp vào vùng khớp để loại trừ hoặc chọn lại.',
       tolerance: 'Độ Chịu Lệch',
     },
     rounded_corner: {

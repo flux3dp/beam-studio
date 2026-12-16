@@ -2723,8 +2723,15 @@ export interface ILang {
     };
     keep_editing: string;
     magic_wand: {
+      adjacent: string;
+      all_matching: string;
       description: string;
+      empty_warning: string;
+      preview: string;
+      remove_count: string;
+      sample_hint: string;
       title: string;
+      toggle_hint: string;
       tolerance: string;
     };
     rounded_corner: {

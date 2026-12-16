@@ -2768,8 +2768,15 @@ const lang: ILang = {
     },
     keep_editing: '繼續編輯',
     magic_wand: {
+      adjacent: '僅相鄰',
+      all_matching: '全圖同色',
       description: '根據顏色相似性選擇並移除相鄰區域。',
+      empty_warning: '這會清空整張圖。請降低容差或排除部分區域。',
+      preview: '預覽選區',
+      remove_count: '移除 %d 處',
+      sample_hint: '請點圖片中有顏色的位置，預覽要移除的區域。',
       title: '魔術棒',
+      toggle_hint: '有輪廓的區域將被移除。點選同色區塊即可排除，再點一次可重新選取。',
       tolerance: '容差',
     },
     rounded_corner: {

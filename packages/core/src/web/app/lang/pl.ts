@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Kontynuuj edycję',
     magic_wand: {
+      adjacent: 'Tylko sąsiednie',
+      all_matching: 'Wszystkie pasujące',
       description: 'Wybierz i usuń sąsiadujące obszary na podstawie podobieństwa kolorów.',
+      empty_warning: 'Cały obraz zostanie usunięty. Zmniejsz tolerancję lub wyklucz obszar.',
+      preview: 'Podgląd zaznaczenia',
+      remove_count: 'Usuń (%d)',
+      sample_hint: 'Kliknij widoczny kolor, aby zobaczyć, co zostanie usunięte.',
       title: 'Magiczna Różdżka',
+      toggle_hint: 'Obszary z obrysem zostaną usunięte. Kliknij pasujący obszar, aby go wykluczyć lub ponownie dodać.',
       tolerance: 'Tolerancja',
     },
     rounded_corner: {

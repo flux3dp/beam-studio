@@ -35,22 +35,61 @@ jest.mock('@core/helpers/hooks/konva/useKonvaCanvas', () => () => ({
 jest.mock('@core/helpers/image-edit-panel/calculate-base64', () => jest.fn());
 jest.mock('@core/helpers/image-edit-panel/handle-finish', () => jest.fn());
 jest.mock('@core/helpers/image-edit-panel/preprocess', () => ({ preprocessByUrl: jest.fn() }));
+
+const mockSource = jest.fn();
+
+jest.mock('./utils/brushMask', () => ({
+  ...jest.requireActual('./utils/brushMask'),
+  readWandSource: () => mockSource(),
+}));
 jest.mock('react-konva', () => ({
   Circle: () => null,
-  Group: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  Group: ({ children, ref }: React.ComponentProps<'div'>) => <div ref={ref}>{children}</div>,
+  Image: () => <div data-testid="overlay" />,
   Layer: ({ children }: any) => <div>{children}</div>,
   Line: () => null,
-  Stage: ({ children }: any) => <div>{children}</div>,
+  Stage: ({ children, onMouseDown }: { children: React.ReactNode; onMouseDown: (event: unknown) => void }) => (
+    <div
+      data-testid="stage"
+      onMouseDown={(evt) => {
+        const stage = {
+          getPointerPosition: () => ({ x: evt.clientX, y: evt.clientY }),
+          position: () => ({ x: 100, y: 30 }),
+          scaleX: () => 2,
+        };
+
+        onMouseDown({ evt, target: { getStage: () => stage } });
+      }}
+    >
+      {children}
+    </div>
+  ),
 }));
-jest.mock('./components/KonvaImage', () => () => null);
+jest.mock('./components/KonvaImage', () => ({ ref }: { ref: React.Ref<unknown> }) => {
+  jest.requireActual('react').useImperativeHandle(ref, () => ({
+    _getCachedSceneCanvas: () => ({ _canvas: {} }),
+    isCached: () => true,
+  }));
+
+  return null;
+});
 jest.mock('./components/TopBar', () => () => null);
 jest.mock(
   './components/Sider',
   () =>
-    ({ handleComplete, onClose }: { handleComplete: () => void; onClose: () => void }) => (
+    ({
+      handleComplete,
+      onClose,
+      setMode,
+    }: {
+      handleComplete: () => void;
+      onClose: () => void;
+      setMode: (value: string) => void;
+    }) => (
       <>
         <button onClick={onClose}>back</button>
         <button onClick={handleComplete}>OK</button>
+        <button onClick={() => setMode('magicWand')}>wand</button>
       </>
     ),
 );
@@ -64,7 +103,7 @@ jest.mock('@core/app/widgets/FullWindowPanel/FullWindowPanel', () => ({ onClose,
 import ImageEditPanel from './index';
 import { useImageEditPanelStore } from './store';
 
-describe('ImageEditPanel close guard', () => {
+describe('ImageEditPanel', () => {
   const onClose = jest.fn();
   const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
 
@@ -83,6 +122,44 @@ describe('ImageEditPanel close guard', () => {
 
   afterEach(() => {
     jest.useRealTimers();
+  });
+
+  it('samples in image coordinates, isolates drafts and only accepts primary clicks', () => {
+    const source = new ImageData(4, 2);
+
+    source.data.set([255, 0, 0, 255], 4);
+    source.data.set([50, 0, 0, 255], 16);
+    source.data.set([255, 0, 0, 255], 28);
+    mockSource.mockReturnValue(source);
+
+    const { getByTestId, getByText, queryByTestId } = render(
+      <ImageEditPanel image={image} onClose={onClose} src="blob:image" />,
+    );
+    const stage = getByTestId('stage');
+    const state = useImageEditPanelStore.getState;
+
+    fireEvent.click(getByText('wand'));
+    act(() => state().setWandPreview({ all: true }));
+    fireEvent.mouseDown(stage, { button: 1, clientX: 107, clientY: 33 });
+    expect(mockSource).not.toHaveBeenCalled();
+    fireEvent.mouseDown(stage, { clientX: 107, clientY: 33 });
+    expect(state().wandPreview?.selection?.sample).toBe(7);
+    expect(getByTestId('overlay')).toBeInTheDocument();
+    fireEvent.mouseDown(stage, { clientX: 103, clientY: 31 });
+    expect(state().wandPreview?.selection?.excluded.size).toBe(1);
+    expect(mockSource).toHaveBeenCalledTimes(1);
+    fireEvent.mouseDown(stage, { clientX: 99, clientY: 31 });
+    expect(mockOpenMessage).toHaveBeenCalledTimes(1);
+    expect(state().wandPreview?.selection?.excluded.size).toBe(1);
+    fireEvent.click(getByText('OK'));
+    expect(state().history.index).toBe(0);
+    act(() => mockShortcuts.Escape());
+    expect(queryByTestId('overlay')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(mockPopUp).not.toHaveBeenCalled();
+    fireEvent.mouseDown(stage, { clientX: 107, clientY: 33 });
+    expect(state().history.index).toBe(1);
+    expect(mockSource).toHaveBeenCalledTimes(2);
   });
 
   it('rejects a locked layer before trying to capture the view and keeps edits intact', () => {

@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Fortsæt redigering',
     magic_wand: {
+      adjacent: 'Kun tilstødende',
+      all_matching: 'Alle match',
       description: 'Vælg og fjern tilstødende områder baseret på farvesimilaritet.',
+      empty_warning: 'Dette sletter hele billedet. Sænk tolerancen, eller udelad et område.',
+      preview: 'Vis markering',
+      remove_count: 'Fjern (%d)',
+      sample_hint: 'Klik på en synlig farve i billedet for at se, hvad der fjernes.',
       title: 'Tryllestav',
+      toggle_hint: 'Områder med omrids fjernes. Klik på et matchende område for at udelade det eller tage det med igen.',
       tolerance: 'Tolerance',
     },
     rounded_corner: {

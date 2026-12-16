@@ -3,11 +3,11 @@ import React from 'react';
 import { QuestionCircleOutlined } from '@ant-design/icons';
 import { Flex, Form, InputNumber, Radio, Slider } from 'antd';
 
-import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
 
 import { getBrushSize, useImageEditPanelStore } from '../../store';
 
+import { handleModeKey } from './handleModeKey';
 import styles from './PanelContent.module.scss';
 
 const MAX_BRUSH_SIZE = 128;
@@ -26,29 +26,15 @@ export default function Eraser({ onClose }: EraserProps): React.JSX.Element {
   const setBrushSize = useImageEditPanelStore((state) => state.setBrushSize);
   const restoreHint = restoreMiss ? lang.restore_empty : lang.restore_description;
 
-  // The global shortcut dispatcher skips all inputs, including these radios.
-  const handleModeKey = (event: React.KeyboardEvent) => {
-    const mac = isMac();
-
-    if (event.altKey || event.nativeEvent.isComposing || (mac ? event.ctrlKey : event.metaKey)) return;
-
-    const key = event.key.toLowerCase();
-    const modified = mac ? event.metaKey : event.ctrlKey;
-    const { redo, undo } = useImageEditPanelStore.getState();
-
-    if (!modified && !event.shiftKey && key === 'escape') onClose();
-    else if (modified && key === 'z') (event.shiftKey ? redo : undo)();
-    else if (!mac && modified && !event.shiftKey && key === 'y') redo();
-    else return;
-
-    event.preventDefault();
-    event.stopPropagation();
-  };
-
   return (
     <div className={styles.wrapper}>
       <div className={styles.title}>{lang.title}</div>
-      <div aria-label={lang.title} className={styles.modes} onKeyDown={handleModeKey} role="radiogroup">
+      <div
+        aria-label={lang.title}
+        className={styles.modes}
+        onKeyDown={(event) => handleModeKey(event, onClose)}
+        role="radiogroup"
+      >
         <Radio.Group
           block
           buttonStyle="solid"

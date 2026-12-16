@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Teruskan menyunting',
     magic_wand: {
+      adjacent: 'Bersebelahan sahaja',
+      all_matching: 'Semua padanan',
       description: 'Pilih dan keluarkan kawasan bersebelahan berdasarkan kesamaan warna.',
+      empty_warning: 'Seluruh imej akan dipadamkan. Kurangkan toleransi atau kecualikan satu kawasan.',
+      preview: 'Pratonton pilihan',
+      remove_count: 'Alih keluar (%d)',
+      sample_hint: 'Klik warna yang kelihatan untuk melihat kawasan yang akan dialih keluar.',
       title: 'Tongkat Sihir',
+      toggle_hint: 'Kawasan bergaris luar akan dialih keluar. Klik kawasan sepadan untuk mengecualikan atau menyertakannya semula.',
       tolerance: 'Toleransi',
     },
     rounded_corner: {

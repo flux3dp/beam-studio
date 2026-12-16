@@ -26,12 +26,13 @@ import KonvaImage from './components/KonvaImage';
 import type { Mode } from './components/Sider';
 import Sider from './components/Sider';
 import TopBar from './components/TopBar';
+import WandOverlay from './components/WandOverlay';
 import styles from './index.module.scss';
 import type { LineItem } from './store';
 import { getBrushSize, useImageEditPanelStore } from './store';
-import { brushProps, strokeChangesImage } from './utils/brushMask';
+import { brushProps, readWandSource, strokeChangesImage } from './utils/brushMask';
 import { generateCursorSvg } from './utils/generateCursorSvg';
-import { getMagicWandFilter } from './utils/getMagicWandFilter';
+import { getMagicWandFilter, sampleWand } from './utils/getMagicWandFilter';
 
 interface Props {
   image: SVGImageElement;
@@ -66,8 +67,9 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     lineStart,
     redo,
     resetState,
-    tolerance,
+    setWandPreview,
     undo,
+    wandPreview,
   } = useImageEditPanelStore();
   const brushSize = useImageEditPanelStore(getBrushSize);
 
@@ -90,13 +92,18 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   const stageRef = useRef<Konva.Stage | null>(null);
   const maskRef = useRef<Konva.Group>(null);
   const imageRef = useRef<KonvaImageRef>(null);
-  const imageData = useRef<ImageData | null>(null);
 
   // eslint-disable-next-line hooks/exhaustive-deps
   useEffect(() => () => resetState(), []);
 
   // Leaving without OK throws the edits away, so ask first when there is anything to lose
   const handleClose = useCallback(() => {
+    if (useImageEditPanelStore.getState().wandPreview) {
+      setWandPreview(null);
+
+      return;
+    }
+
     if (useImageEditPanelStore.getState().history.index === 0) {
       onClose();
 
@@ -112,7 +119,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
       onClose: () => {},
       primaryButtonIndex: 1,
     });
-  }, [lang, onClose]);
+  }, [lang, onClose, setWandPreview]);
 
   const { handleWheel, handleZoom, handleZoomByScale, isDragging } = useKonvaCanvas(stageRef as any, {
     onScaleChanged: setZoomScale,
@@ -170,29 +177,38 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
     return { x: (x - stageX) / scale, y: (y - stageY) / scale };
   }, []);
 
-  const getImageData = useCallback(async () => {
-    if (imageData.current) return imageData.current;
+  const handleWand = useCallback(
+    (x: number, y: number) => {
+      const source = imageRef.current;
+      const mask = maskRef.current;
+      const { tolerance, wandPreview: preview } = useImageEditPanelStore.getState();
 
-    if (imageRef.current?.isCached()) {
-      imageData.current = imageRef.current
-        ._getCachedSceneCanvas()
-        .context._context.getImageData(0, 0, imageSize.width, imageSize.height);
+      if (!source?.isCached() || !mask) return;
 
-      return imageData.current!;
-    }
+      try {
+        const data = preview?.selection?.source ?? readWandSource(mask, source._getCachedSceneCanvas()._canvas);
 
-    // wait for the image to be loaded, seldom happens but can occur if the image is not cached
-    await new Promise((resolve) => setTimeout(resolve, 500));
+        if (preview) {
+          if (preview.selection && preview.selection.tolerance !== tolerance) return;
 
-    return getImageData();
-  }, [imageSize]);
+          const next = sampleWand(data, { x, y }, tolerance, preview);
 
-  useEffect(() => {
-    imageData.current = null;
-  }, [imageSize, displayImage]);
+          if (next) setWandPreview(next);
+          else MessageCaller.openMessage({ content: lang.magic_wand.sample_hint, level: MessageLevel.WARNING });
+        } else {
+          const filter = getMagicWandFilter(data, { tolerance, x, y });
+
+          if (filter) addFilter(filter);
+        }
+      } catch (error) {
+        reportImageEditError(error);
+      }
+    },
+    [addFilter, lang.magic_wand.sample_hint, setWandPreview],
+  );
 
   const handleMouseDown = useCallback(
-    async ({ evt, target }: Konva.KonvaEventObject<MouseEvent>) => {
+    ({ evt, target }: Konva.KonvaEventObject<MouseEvent>) => {
       const stage = target.getStage();
 
       if (isDragging || evt.button !== 0 || !stage) {
@@ -207,13 +223,10 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
         lineStart({ points: [x, y, x, y], strokeWidth: brushSize / scale });
       } else if (mode === 'magicWand') {
-        const data = await getImageData();
-        const filter = getMagicWandFilter(data, { tolerance, x, y });
-
-        addFilter(filter);
+        handleWand(x, y);
       }
     },
-    [lineStart, addFilter, isDragging, getPointerPositionFromStage, mode, brushSize, tolerance, getImageData],
+    [lineStart, isDragging, getPointerPositionFromStage, mode, brushSize, handleWand],
   );
 
   const handleMouseMove = useCallback(
@@ -237,6 +250,8 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
   }, [fitScreenDimension, handleZoom]);
 
   const handleComplete = useCallback(() => {
+    if (useImageEditPanelStore.getState().wandPreview) return;
+
     const isLocked = () => {
       if (!image.closest('[data-lock="true"]')) return false;
 
@@ -423,6 +438,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
                       src={displayImage}
                     />
                   </Layer>
+                  {wandPreview && <WandOverlay {...wandPreview} />}
                 </Stage>
               </div>
             </div>

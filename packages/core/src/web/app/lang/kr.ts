@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: '계속 편집',
     magic_wand: {
+      adjacent: '인접 영역만',
+      all_matching: '이미지 전체',
       description: '색상 유사성을 기반으로 인접한 영역을 선택하여 제거합니다.',
+      empty_warning: '이미지 전체가 지워집니다. 허용 오차를 줄이거나 일부 영역을 제외하세요.',
+      preview: '선택 영역 미리보기',
+      remove_count: '%d개 제거',
+      sample_hint: '이미지에서 보이는 색상을 클릭하여 제거할 영역을 확인하세요.',
       title: '마법봉',
+      toggle_hint: '테두리 안쪽이 제거됩니다. 같은 색 영역을 클릭하여 제외하거나 다시 선택하세요.',
       tolerance: '허용 오차',
     },
     rounded_corner: {

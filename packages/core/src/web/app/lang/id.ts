@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Lanjutkan mengedit',
     magic_wand: {
+      adjacent: 'Hanya yang berdekatan',
+      all_matching: 'Semua yang cocok',
       description: 'Pilih dan hapus area yang berdekatan berdasarkan kesamaan warna.',
+      empty_warning: 'Seluruh gambar akan terhapus. Kurangi toleransi atau kecualikan area.',
+      preview: 'Pratinjau pilihan',
+      remove_count: 'Hapus (%d)',
+      sample_hint: 'Klik warna yang terlihat untuk melihat area yang akan dihapus.',
       title: 'Tongkat Ajaib',
+      toggle_hint: 'Area bergaris tepi akan dihapus. Klik area yang cocok untuk mengecualikan atau menyertakannya kembali.',
       tolerance: 'Toleransi',
     },
     rounded_corner: {

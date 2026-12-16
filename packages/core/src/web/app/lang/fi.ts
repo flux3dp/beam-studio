@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Jatka muokkausta',
     magic_wand: {
+      adjacent: 'Vain viereiset',
+      all_matching: 'Kaikki osumat',
       description: 'Valitse ja poista vierekkäiset alueet värien samankaltaisuuden perusteella.',
+      empty_warning: 'Koko kuva poistettaisiin. Pienennä toleranssia tai jätä alue pois.',
+      preview: 'Esikatsele valintaa',
+      remove_count: 'Poista (%d)',
+      sample_hint: 'Napsauta kuvassa näkyvää väriä nähdäksesi poistettavat alueet.',
       title: 'Taikasauva',
+      toggle_hint: 'Rajatut alueet poistetaan. Napsauta osumaa jättääksesi sen pois tai lisätäksesi sen takaisin.',
       tolerance: 'Toleranssi',
     },
     rounded_corner: {

@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: 'Pokračovat v úpravách',
     magic_wand: {
+      adjacent: 'Jen sousední',
+      all_matching: 'Všechny shody',
       description: 'Vyberte a odstraňte přilehlé oblasti na základě podobnosti barev.',
+      empty_warning: 'Smazal by se celý obrázek. Snižte toleranci nebo vynechte oblast.',
+      preview: 'Náhled výběru',
+      remove_count: 'Odstranit (%d)',
+      sample_hint: 'Kliknutím na viditelnou barvu zobrazíte oblasti k odstranění.',
       title: 'Kouzelná hůlka',
+      toggle_hint: 'Ohraničené oblasti se odstraní. Kliknutím na odpovídající oblast ji vyloučíte nebo znovu přidáte.',
       tolerance: 'Tolerance',
     },
     rounded_corner: {

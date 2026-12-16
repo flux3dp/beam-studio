@@ -2768,8 +2768,15 @@ const lang: ILang = {
     },
     keep_editing: 'Keep editing',
     magic_wand: {
+      adjacent: 'Adjacent only',
+      all_matching: 'All matches',
       description: 'Select and remove adjacent areas based on color similarity.',
+      empty_warning: 'This would erase the entire image. Lower the tolerance or exclude an area.',
+      preview: 'Preview selection',
+      remove_count: 'Remove (%d)',
+      sample_hint: 'Click a visible color in the image to preview what will be removed.',
       title: 'Magic Wand',
+      toggle_hint: 'Outlined areas will be removed. Click a matching area to exclude it or include it again.',
       tolerance: 'Tolerance',
     },
     rounded_corner: {

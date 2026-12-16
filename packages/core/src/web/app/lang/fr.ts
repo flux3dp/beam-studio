@@ -2715,8 +2715,15 @@ const lang: ILang = {
     },
     keep_editing: "Continuer l'édition",
     magic_wand: {
+      adjacent: 'Zones contiguës',
+      all_matching: 'Toutes les zones',
       description: 'Sélectionnez et supprimez les zones adjacentes en fonction de la similarité des couleurs.',
+      empty_warning: 'Toute l’image serait effacée. Réduisez la tolérance ou excluez une zone.',
+      preview: 'Aperçu de la sélection',
+      remove_count: 'Supprimer (%d)',
+      sample_hint: 'Cliquez sur une couleur visible pour voir les zones à supprimer.',
       title: 'Baguette magique',
+      toggle_hint: 'Les zones délimitées seront supprimées. Cliquez sur une zone de même couleur pour l’exclure ou la réintégrer.',
       tolerance: 'Tolérance',
     },
     rounded_corner: {
