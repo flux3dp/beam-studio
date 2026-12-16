@@ -1,6 +1,8 @@
 import { SVGPathData } from 'svg-pathdata';
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
+import { useDocumentStore } from '@core/app/stores/documentStore';
+import { canMergeOutlines } from '@core/app/svgedit/commonLine/jobScene';
 import { expandToGroups, splitIntoUnits } from '@core/app/svgedit/group/crossLayerGroup';
 import { wrapGroupsAsUnits } from '@core/app/svgedit/group/groupUnits';
 import history from '@core/app/svgedit/history/history';
@@ -14,8 +16,10 @@ import getClipperLib from '@core/helpers/clipper/getClipperLib';
 import { getSVGCanvas, getSVGEdit } from '@core/helpers/svg-editor-helper';
 import type { IPoint, IRect } from '@core/interfaces/ISVGCanvas';
 
+import { sharedCuts } from './commonCuts';
 import type { NestJob, NestPart, NestReport, NestResult, Placement } from './placement';
 import { inspectPlacement, transformPoint } from './placement';
+import { InvalidStockError, onReferenceLayer, readStock, stockOptions } from './stock';
 import { trySwiftray } from './swiftray';
 
 type NestConfig = Pick<NestJob, 'rotations' | 'spacing'>;
@@ -140,6 +144,8 @@ const verifyMove = (unit: SVGElement[], move: Placement, expected: IPoint[]) => 
   ) {
     throw new Error('Smart Nest placement differs from preview');
   }
+
+  return actual;
 };
 
 // Record the actual attribute changes, including those pushed into a group's children. A failed
@@ -147,7 +153,7 @@ const verifyMove = (unit: SVGElement[], move: Placement, expected: IPoint[]) => 
 const apply = (
   elements: SVGElement[],
   units: SVGElement[][],
-  { outlines, placements }: Extract<NestReport, { type: 'ready' }>,
+  { common, outlines, placements }: Extract<NestReport, { type: 'ready' }>,
 ) => {
   const observer = new MutationObserver(() => {});
   const changes = new Map<Element, Record<string, null | string>>();
@@ -193,7 +199,14 @@ const apply = (
       unwrap();
     }
 
-    placements.forEach((move, i) => verifyMove(units[move.id], move, outlines[i]));
+    const actual = placements.map((move, i) => verifyMove(units[move.id], move, outlines[i]));
+
+    // An SVG transform can be rounded when the editor absorbs it. Never
+    // promise a common cut if the actual edges no longer share a line.
+    if (common && Math.abs(sharedCuts(actual).length - common.length) > 0.01) {
+      throw new Error('Smart Nest shared edges differ from preview');
+    }
+
     collect();
 
     const batch = new history.BatchCommand('Svg Nest');
@@ -222,13 +235,34 @@ const apply = (
   }
 };
 
+function eligibleLayer(units: SVGElement[][], sources: SVGElement[]) {
+  const layer = sources[0]?.parentElement;
+  const root = layer?.parentElement;
+
+  if (units.length < 2 || units.length !== sources.length || !layer || !root || root.id !== 'svgcontent') return;
+
+  if (sources.some((elem) => elem.parentElement !== layer || elem.hasAttribute('data-tabs'))) return;
+
+  const workarea = root.getAttribute('data-workarea') || useDocumentStore.getState().workarea;
+
+  return canMergeOutlines(root, layer, sources, workarea) ? layer : undefined;
+}
+
 export const startNest = (
   engine: NestEngine,
   elements: SVGElement[],
   config: NestConfig,
   publish: (report: NestReport) => void,
+  stockElement?: SVGElement,
 ) => {
   const sources = expandToGroups(elements) as SVGElement[];
+  const boundary = { ...workareaManager.boundary };
+  const stock = stockElement && readStock(stockElement, boundary);
+  const stockLayer = stockElement?.parentElement;
+
+  // A cross-layer group may expand back into the reference layer.
+  if (stock && sources.some(onReferenceLayer)) throw new InvalidStockError();
+
   const units = splitIntoUnits(sources);
   const parts = units.map(readPart);
 
@@ -243,8 +277,9 @@ export const startNest = (
     throw new Error('Invalid Smart Nest contour');
   }
 
-  const boundary = { ...workareaManager.boundary };
-  const job = { ...config, boundary, parts };
+  const mergeLayer = config.spacing === 0 ? eligibleLayer(units, sources) : undefined;
+  const job: NestJob = { ...config, boundary, mergeLines: Boolean(mergeLayer), parts, stock };
+  const requiresSwiftray = Boolean(stock || mergeLayer);
   const { maxX, maxY, minX, minY } = boundary;
   const revision = undoManager.getRevision();
   const parents = sources.map((element) => element.parentNode);
@@ -258,9 +293,13 @@ export const startNest = (
   const observer = new MutationObserver(invalidate);
   const unsubscribe = useCanvasesStore.subscribe((state) => state.activeCanvasId, invalidate);
 
-  for (const element of sources) {
+  for (const element of stockElement ? [...sources, stockElement] : sources) {
     observer.observe(element, { attributes: true, characterData: true, childList: true, subtree: true });
   }
+
+  if (stockLayer) observer.observe(stockLayer, { attributes: true });
+
+  if (mergeLayer) observer.observe(mergeLayer, { attributes: true });
 
   const stop = () => {
     active = false;
@@ -279,6 +318,8 @@ export const startNest = (
 
     try {
       candidate = inspectPlacement(job, result);
+
+      if (mergeLayer && candidate.type === 'ready') candidate.common = sharedCuts(candidate.outlines);
     } catch {
       candidate = { type: 'invalid' };
     }
@@ -326,6 +367,16 @@ export const startNest = (
       // legacy search for unsolved jobs unless a part cannot fit on its own.
       if (!active || dirty || report.type === 'ready' || (report.type === 'partial' && report.oversized.length)) return;
 
+      // Rectangular fallback cannot enforce a stock contour or prefer shared cuts.
+      if (requiresSwiftray) {
+        if (report.type === 'empty') {
+          report = { type: 'invalid' };
+          publish(report);
+        }
+
+        return;
+      }
+
       try {
         startSvgNest();
       } catch {
@@ -338,6 +389,8 @@ export const startNest = (
         }
       }
     });
+
+    if (!stopSearch && requiresSwiftray) throw new Error('Smart Nest requires Swiftray for these settings');
 
     if (!stopSearch) startSvgNest();
   } catch (error) {
@@ -354,6 +407,8 @@ export const startNest = (
     const current =
       !dirty &&
       revision === undoManager.getRevision() &&
+      (!stockElement || (stockElement.parentElement === stockLayer && stockOptions().includes(stockElement))) &&
+      (!mergeLayer || eligibleLayer(units, sources) === mergeLayer) &&
       sources.every((el, i) => el.isConnected && el.parentNode === parents[i]) &&
       area.maxX === maxX &&
       area.maxY === maxY &&

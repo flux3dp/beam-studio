@@ -29,6 +29,17 @@ assert.equal(pair.placements.length, 1);
 assert.deepEqual(pair.placements[0].map(({ id }) => id).sort(), [0, 1]);
 assert.ok(pair.placements[0].every(({ rotation }) => rotation === 90 || rotation === 270));
 
+const remnant = { outline: [[0, 30], [40, 30], [40, 44], [20, 44], [20, 70], [0, 70]] };
+const shared = solve({
+  ...job, spacing: 0, mergeLines: true, stock: remnant,
+  parts: [rect(10, 20), rect(10, 20), rect(26, 26)],
+});
+assert.deepEqual(shared.paths, [{ id: 2 }]);
+assert.equal(shared.placements.length, 1);
+assert.equal(shared.mergedLength, 20);
+assert.equal(shared.cuts[0].length, 7);
+assert.equal(shared.cuts[0].filter(cut => cut.shared).length, 1);
+
 const hash = createHash('sha256');
 for (const buffer of buffers) hash.update(buffer);
 const revision = hash.digest('hex').slice(0, 20);

@@ -38,6 +38,34 @@
     }
   }
 
+  .stock {
+    width: 130px;
+    min-height: 30px;
+    padding-inline: 6px;
+    color: inherit;
+    border: 1px solid variables.$panelBorderColor;
+    border-radius: 4px;
+    text-overflow: ellipsis;
+    font: inherit;
+  }
+
+  .hint {
+    margin-bottom: 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: variables.$secondary-gray;
+  }
+
+  .sheet {
+    fill: variables.$panelBorderColor;
+    stroke: variables.$secondary-gray;
+  }
+
+  .shared {
+    stroke: currentColor;
+    stroke-width: 2.5px;
+  }
+
   .summary {
     max-height: 150px;
     overflow: auto;

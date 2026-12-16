@@ -91,8 +91,7 @@ function isSolidStroke(value: string): boolean {
   return /^(?:rgb|hsl)\([\d.%+\s-]+(?:,[\d.%+\s-]+,[\d.%+\s-]+)?\)$/i.test(stroke);
 }
 
-function mergeLayer(layer: Element, referenced: Set<string>) {
-  const lines = new LineIndex();
+function collectShapes(layer: Element, referenced: Set<string>, lines?: LineIndex) {
   const shapes = new Map<Element, ReturnType<typeof readEdges>>();
   let nodes = 30_000;
   let bytes = 8 * 1024 * 1024;
@@ -151,14 +150,23 @@ function mergeLayer(layer: Element, referenced: Set<string>) {
     if (segments < 0) return false;
 
     if (edges.length) {
-      lines.add(edges, matrix);
+      lines?.add(edges, matrix);
       shapes.set(node, edges);
     }
 
     return true;
   }
 
-  if (!visit(layer, new paper.Matrix(), { fill: 'black', stroke: 'none' }, 0)) return;
+  if (visit(layer, new paper.Matrix(), { fill: 'black', stroke: 'none' }, 0)) return shapes;
+
+  return;
+}
+
+function mergeLayer(layer: Element, referenced: Set<string>) {
+  const lines = new LineIndex();
+  const shapes = collectShapes(layer, referenced, lines);
+
+  if (!shapes) return;
 
   lines.trimOverlaps();
 
@@ -172,24 +180,13 @@ function mergeLayer(layer: Element, referenced: Set<string>) {
   }
 }
 
-export function commonLineJobScene(
-  source: Element,
-  canvasId?: string,
-  workarea = source.getAttribute('data-workarea'),
-) {
-  if (
-    promarkModels.has(workarea ?? '') ||
-    workarea === 'fuv1' ||
-    source.getAttribute('data-inner-engraving') === 'true' ||
-    !Array.from(source.children).some(isCommonLineLayer)
-  ) {
-    return source;
-  }
+function supportsMerging(source: Element, workarea: null | string) {
+  return (
+    !promarkModels.has(workarea ?? '') && workarea !== 'fuv1' && source.getAttribute('data-inner-engraving') !== 'true'
+  );
+}
 
-  const root = source.cloneNode(true) as Element;
-
-  if (canvasId !== undefined) pruneToCanvas(root, canvasId);
-
+function referencedIds(root: Element) {
   const referenced = new Set<string>();
 
   for (const node of root.querySelectorAll('use,textPath')) {
@@ -197,6 +194,41 @@ export function commonLineJobScene(
 
     if (link.startsWith('#')) referenced.add(link.slice(1));
   }
+
+  return referenced;
+}
+
+// Smart Nest can prefer shared edges only for cuts the exporter will merge.
+// Use the same layer walk and work limits, without indexing the old positions.
+export function canMergeOutlines(source: Element, layer: Element, parts: SVGElement[], workarea: string) {
+  if (!isCommonLineLayer(layer) || !supportsMerging(source, workarea)) return false;
+
+  const shapes = collectShapes(layer, referencedIds(source));
+
+  return parts.every((part) => {
+    const edges = shapes?.get(part);
+
+    if (!edges || edges.length < 3 || (shapePath(part).match(/m/gi) ?? []).length !== 1) return false;
+
+    const first = edges[0].start;
+    const last = edges[edges.length - 1].end;
+
+    return first.x === last.x && first.y === last.y;
+  });
+}
+
+export function commonLineJobScene(
+  source: Element,
+  canvasId?: string,
+  workarea = source.getAttribute('data-workarea'),
+) {
+  if (!supportsMerging(source, workarea) || !Array.from(source.children).some(isCommonLineLayer)) return source;
+
+  const root = source.cloneNode(true) as Element;
+
+  if (canvasId !== undefined) pruneToCanvas(root, canvasId);
+
+  const referenced = referencedIds(root);
 
   for (const layer of Array.from(root.children).filter(isCommonLineLayer)) {
     mergeLayer(layer, referenced);

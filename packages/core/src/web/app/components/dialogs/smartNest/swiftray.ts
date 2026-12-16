@@ -3,7 +3,7 @@ import { revision } from './revision';
 
 // One worker per search so Stop can interrupt a synchronous WASM call.
 export function trySwiftray(
-  { boundary, parts, rotations, spacing }: NestJob,
+  { boundary, mergeLines, parts, rotations, spacing, stock }: NestJob,
   receive: (result: NestResult) => void,
   settled: () => void,
 ): (() => void) | undefined {
@@ -45,9 +45,13 @@ export function trySwiftray(
     };
 
     // Do not clone labels, DOM references or locate callbacks.
+    const coordinates = (ring: NestJob['parts'][number]['points']) => ring.map(({ x, y }) => [x, y]);
+
     worker.postMessage({
       ...boundary,
-      parts: parts.map(({ points }) => points.map(({ x, y }) => [x, y])),
+      ...(mergeLines && { mergeLines }),
+      ...(stock && { stock: { holes: stock.holes.map(coordinates), outline: coordinates(stock.outline) } }),
+      parts: parts.map(({ points }) => coordinates(points)),
       rotations,
       spacing,
     });

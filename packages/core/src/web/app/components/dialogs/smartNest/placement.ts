@@ -2,6 +2,9 @@ import type { WorkareaBoundary } from '@core/app/svgedit/workarea';
 import getClipperLib from '@core/helpers/clipper/getClipperLib';
 import type { IPoint } from '@core/interfaces/ISVGCanvas';
 
+import type { sharedCuts } from './commonCuts';
+import type { Stock } from './stock';
+
 export interface NestPart {
   label: string;
   locate?: () => void;
@@ -10,9 +13,11 @@ export interface NestPart {
 
 export interface NestJob {
   boundary: WorkareaBoundary;
+  mergeLines?: boolean;
   parts: NestPart[];
   rotations: 1 | 4;
   spacing: number;
+  stock?: Stock;
 }
 
 export interface Placement extends IPoint {
@@ -26,7 +31,14 @@ export interface NestResult {
 }
 
 export type NestReport =
-  | { boundary: WorkareaBoundary; outlines: IPoint[][]; placements: Placement[]; type: 'ready' }
+  | {
+      boundary: WorkareaBoundary;
+      common?: ReturnType<typeof sharedCuts>;
+      outlines: IPoint[][];
+      placements: Placement[];
+      stock?: Stock;
+      type: 'ready';
+    }
   | { count: number; other: NestPart[]; oversized: NestPart[]; total: number; type: 'partial'; unplaced: NestPart[] }
   | { type: 'empty' | 'invalid' };
 
@@ -49,12 +61,13 @@ const bounds = (points: IPoint[]): WorkareaBoundary => {
   return { maxX, maxY, minX, minY };
 };
 
-const fitsAlone = ({ boundary, parts, rotations, spacing }: NestJob, id: number): boolean => {
+const fitsAlone = ({ boundary, parts, rotations, spacing, stock }: NestJob, id: number): boolean => {
   const { maxX, maxY, minX, minY } = bounds(parts[id].points);
   const width = maxX - minX;
   const height = maxY - minY;
-  const w = boundary.maxX - boundary.minX - 2 * spacing + EPSILON;
-  const h = boundary.maxY - boundary.minY - 2 * spacing + EPSILON;
+  const area = stock ? bounds(stock.outline) : boundary;
+  const w = area.maxX - area.minX - 2 * spacing + EPSILON;
+  const h = area.maxY - area.minY - 2 * spacing + EPSILON;
 
   return (width <= w && height <= h) || (rotations === 4 && height <= w && width <= h);
 };
@@ -83,7 +96,9 @@ const tooClose = (vertices: IPoint[], polygon: IPoint[], gap: number): boolean =
     }),
   );
 
-const overlaps = (first: IPoint[], second: IPoint[]): boolean => {
+// A zero-area difference means the entire part is inside the stock, including
+// edges that might cross a notch and holes completely covered by the part.
+const conflicts = (first: IPoint[], other: IPoint[][], containment = false): boolean => {
   const lib = getClipperLib();
   const clipper = new lib.Clipper();
   // Match both solvers. Coarser rounding can turn a shared diagonal into a sliver of overlap.
@@ -93,14 +108,15 @@ const overlaps = (first: IPoint[], second: IPoint[]): boolean => {
   // Positive-area intersections also catch containment and identical contours. A shared edge is fine.
   return (
     !clipper.AddPath(scale(first), lib.PolyType.ptSubject, true) ||
-    !clipper.AddPath(scale(second), lib.PolyType.ptClip, true) ||
-    !clipper.Execute(lib.ClipType.ctIntersection, intersection) ||
+    other.some((ring) => !clipper.AddPath(scale(ring), lib.PolyType.ptClip, true)) ||
+    !clipper.Execute(containment ? lib.ClipType.ctDifference : lib.ClipType.ctIntersection, intersection) ||
     intersection.length > 0
   );
 };
 
-const validGeometry = ({ boundary, spacing }: NestJob, outlines: IPoint[][]): boolean => {
+const validGeometry = ({ boundary, spacing, stock }: NestJob, outlines: IPoint[][]): boolean => {
   const boxes = outlines.map(bounds);
+  const rings = stock && [stock.outline, ...stock.holes];
   const gap = spacing - EPSILON;
 
   for (const [i, a] of boxes.entries()) {
@@ -114,6 +130,14 @@ const validGeometry = ({ boundary, spacing }: NestJob, outlines: IPoint[][]): bo
       return false;
     }
 
+    if (rings) {
+      const part = outlines[i];
+
+      if (conflicts(part, rings, true)) return false;
+
+      if (gap > 0 && rings.some((ring) => tooClose(part, ring, gap) || tooClose(ring, part, gap))) return false;
+    }
+
     for (let j = 0; j < i; j++) {
       const b = boxes[j];
 
@@ -124,7 +148,7 @@ const validGeometry = ({ boundary, spacing }: NestJob, outlines: IPoint[][]): bo
       const first = outlines[i];
       const second = outlines[j];
 
-      if (overlaps(first, second) || (gap > 0 && (tooClose(first, second, gap) || tooClose(second, first, gap)))) {
+      if (conflicts(first, [second]) || (gap > 0 && (tooClose(first, second, gap) || tooClose(second, first, gap)))) {
         return false;
       }
     }
@@ -192,5 +216,7 @@ export const inspectPlacement = (job: NestJob, result: NestResult): NestReport =
   const moves = placements[0].map(({ id, rotation, x, y }) => ({ id, rotation, x, y }));
   const outlines = moves.map((move) => parts[move.id].points.map((p) => transformPoint(p, move)));
 
-  return validGeometry(job, outlines) ? { boundary, outlines, placements: moves, type: 'ready' } : invalid;
+  return validGeometry(job, outlines)
+    ? { boundary, outlines, placements: moves, stock: job.stock, type: 'ready' }
+    : invalid;
 };

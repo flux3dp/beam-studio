@@ -1629,7 +1629,9 @@ export interface ILang {
         end: string;
         invalid_result: string;
         invalid_spacing: string;
+        invalid_stock: string;
         locate: string;
+        merge_hint: string;
         no_element: string;
         no_result: string;
         other: string;
@@ -1638,6 +1640,8 @@ export interface ILang {
         spacing: string;
         start_failed: string;
         start_nest: string;
+        stock: string;
+        stock_hint: string;
         stop_nest: string;
         this_sheet: string;
         unchanged: string;

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented. Verified with Jest and isolated Chrome and Electron worker runs |
+| Status | Implemented. One-sheet worker, custom stock and shared cuts verified in Jest and Chrome |
 | Author | Codex |
 | Created | 2026-12-16 |
 | Target product | Beam Studio Web and Desktop, existing Smart Nest entry points |
@@ -34,6 +34,9 @@ Reject incomplete, overlapping or stale results. Explain the outcome in the exis
 8. Repeat scenarios 1–3 with developer tools open. On Start the editor loads the versioned Swiftray worker, module and WASM file. Block the WASM file or disable WebAssembly and repeat. SvgNest must still report a layout. Stop a pending request, then restart. A delayed response or timeout from the first request must neither modify the drawing nor start a second search.
 9. Start a fixed-orientation job on an offset work area. Check the preview against the actual margins. A failed refinement keeps the earlier verified preview. If neither Swiftray pass solves a job with individually fitting parts, allow SvgNest to keep looking.
 10. Nest circles and ellipses near a slanted point of contact. Check that no arc enters the gap between objects. At zero spacing, two triangles sharing part of a diagonal may touch. Moving one triangle across that edge must invalidate the layout.
+11. Put a closed L outline on a visible reference layer and choose it under **Stock shape**. Select parts, then repeat with no selection. Every part must fit the chosen contour with spacing on all sides. The outline stays fixed, including when the reference layer is locked. Choose a compound path with a cutout and verify that no part spans that hole. An empty, open, self-crossing, clipped, disconnected or out-of-area outline must leave the drawing unchanged. An ellipse uses an inscribed polygon. For Bézier and arc segments, check that the approximation stays on the material side, including around holes.
+12. Enable **Merge shared edges** on one laser layer with zero kerf and two unfilled rectangular cuts. Set Smart Nest spacing to zero. Check the highlighted shared edge and its length in the preview. Stop and inspect the prepared job. Two adjacent 10 mm squares should retain 70 mm of cut travel and remain individually editable. Repeat with kerf, dashes, mixed layers or positive spacing. No shared-cut preference should be requested. Layer settings must stay intact.
+13. Change the material shape or layer settings during search, or interrupt the worker. Stale results cannot apply. A job with custom stock or common cutting must never fall back to rectangular SvgNest. A successful result on the original reference outline still applies in a single undo step.
 
 ## Must not change
 
@@ -42,6 +45,7 @@ Reject incomplete, overlapping or stale results. Explain the outcome in the exis
 - `svgnest.js` via `SvgNestButtons.tsx` — retain spacing in canvas units, one or four orientations and the genetic search on fallback.
 - `smartNest/session.ts` via `SvgNestButtons.tsx` — preserve source validation, group membership, preview-only search, stop, single-sheet checks, atomic apply and undo.
 - `smartNest/placement.ts` via `smartNest/session.ts` — retain the 1e-6 spacing tolerance, reject actual overlaps and allow touching at zero gap.
+- `app/svgedit/commonLine/jobScene.ts` via `prepareCutScene` — keep the exact same eligibility, work limits and layer-level deduplication on detached export and simulation copies. `PathPreview/coincidentOutlines.ts` retains its paint exclusions.
 - `apps/app/webpack.config.js` — Electron packaging keeps the existing worker entries and copied assets.
 - `apps/web/webpack.config.js` and `apps/web/webpack.prod.js` — Web builds preserve existing asset bytes and service worker cache policies outside the nesting asset directory.
 - `.gitattributes` — Git checkout behavior outside the nesting asset directory stays unchanged.
@@ -59,9 +63,13 @@ Read each source and descendant's original `transform` before moving. Chromium c
 
 The dialog still prepares SvgNest for fallback. A fresh module worker per request runs the same seeded search twice for jobs with multiple parts. One iteration gives the first proposal and eight iterations include that proposal in a larger search. The session checks both against the original contours. Stopping terminates the worker, including an in-flight synchronous solve. Use SvgNest directly for a line, job over the input limits, or a runtime without workers or WebAssembly. If the worker fails, takes over 15 seconds or finishes without a verified solution, use SvgNest unless the session is stale, stopped or a part is oversized.
 
+Use the reference contour only when explicitly chosen. Select from visible, active-canvas reference layers. Exclude all reference objects from part selection for a custom sheet. Require a single closed contour with disjoint interior holes. Approximate native ellipses with 96 inscribed sides. For curved paths, subdivide Béziers and sample elliptical arcs to within 0.05 local units. Inset the material by 0.051 local units to cover the approximation and rounding. Reject a collapsed or disconnected result. Test the entire part with Clipper difference against the even-odd sheet, then check edge distances in both directions. Verify layer and stock identity and changes before applying.
+
+At zero spacing request common cuts only for individually editable straight closed strokes that qualify for the existing merge operation on one laser layer. Use that operation’s line index on the placed geometry to display shared segments. The document stores original shapes. Export and simulation still process detached job copies. Neither special job can use the rectangular fallback.
+
 ## Data contracts
 
-Each placement refers to a zero-based unit index, a rotation in degrees about the origin and an x/y translation in canvas units. The worker returns `placements` grouped by sheet and unplaced `paths`. A cross-layer group occupies one index. The existing fallback for objects without a single usable contour is a box. Nothing new is persisted. Only canvas coordinates, work area bounds, spacing and rotation count cross into the worker. The Swiftray limit is 256 parts, 2,048 points per contour and 32,768 points per job.
+Each placement refers to a zero-based unit index, a rotation in degrees about the origin and an x/y translation in canvas units. The worker returns `placements` grouped by sheet and unplaced `paths`. A cross-layer group occupies one index. The existing fallback for objects without a single usable contour is a box. Nothing new is persisted. Send part coordinates, work area bounds, spacing, rotation count, optional fixed `stock` with `outline` and `holes`, and an optional `mergeLines` flag to the worker. With the flag set, the solver reports `mergedLength` and unique segments in `cuts` for each sheet. Preview and output use the editor’s own line index on the placed geometry. The Swiftray limit is 256 parts, 2,048 points per contour and 32,768 points per job.
 
 ## Performance and packaging
 
@@ -79,7 +87,7 @@ Sync with `node tools/swiftray-nesting/sync.mjs <Swiftray build output>`. Land t
 
 ## Risks and follow-ups
 
-The report describes the current solution. It does not claim a minimum sheet count. Curves encoded as SVG paths still use the editor's polygon approximation. Native ellipse contours may reserve up to about 0.12% extra radius between tangent contacts. Per-sheet thumbnails and multipage output are separate work.
+The report describes the current solution. It does not claim a minimum sheet count. Part curves encoded as SVG paths still use the editor's polygon approximation. Native ellipse contours may reserve up to about 0.12% extra radius between tangent contacts. Per-sheet thumbnails and multipage output are separate work.
 
 ## Test plan
 
@@ -90,3 +98,5 @@ Local Chrome on 2026-12-16 rejected the 500 mm wide scaled path. Two paths using
 For 8–10 run the worker and dialog tests in band. Run `node tools/swiftray-nesting/verify-worker.mjs` to verify a real Chrome worker with rectangular, oversized and concave parts. Run `node tools/swiftray-nesting/sync.mjs --check` to check the revision and solve using the shipped bridge and binary. Pass the emitted nesting asset directory as the next argument to verify copied bytes.
 
 On 2026-12-16 the focused Jest suites passed all 59 tests. Chrome 159 exercised the shipped worker, including a failed binary download. Electron 43.8.1 loaded the worker from copied local assets and returned both rotated rectangles on one sheet. Using Swiftray’s 52 generated jobs with their corpus seeds, the editor accepted 39 complete and 13 partial proposals at one iteration, and 43 complete and 9 partial at eight. No proposal was invalid. The worker uses a fixed seed of 42, which produced 42 complete and 10 partial proposals at eight iterations. Partial proposals describe remaining work but cannot modify the drawing.
+
+For 11–13 run the stock, common-line export and dialog suites. The Chrome worker test also passes a concave remnant with a hole to the shipped WASM and checks both search budgets. A pair of 4 × 10 mm bars shared a 10 mm edge. Chrome measured 56 mm of strokes on the editable shapes and 46 mm on the detached export copy. A larger part bridging the hole was left out. These checks cover SVG geometry before machine-specific processing.

@@ -19,6 +19,7 @@ import getNestElements from './getNestElements';
 import type { NestReport } from './smartNest/placement';
 import type { NestEngine } from './smartNest/session';
 import { startNest } from './smartNest/session';
+import { InvalidStockError, onReferenceLayer, stockOptions } from './smartNest/stock';
 import styles from './SvgNestButtons.module.scss';
 
 async function setUpSvgNest() {
@@ -55,11 +56,20 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
   const [isWorking, setIsWorking] = useState(false);
   const [isLoading, setIsLoading] = useState(() => !getSvgNest());
   const [hasFailed, setHasFailed] = useState(false);
+  const [invalidStock, setInvalidStock] = useState(false);
+  const [stock, setStock] = useState<SVGElement>();
+  const [choices, setChoices] = useState(stockOptions);
   /** In mm, null while the field holds no number */
   const [spacing, setSpacing] = useState<null | number>(DEFAULT_SPACING);
   const [allowRotation, setAllowRotation] = useState(true);
   const {
-    beambox: { tool_panels: lang },
+    beambox: {
+      document_panel: { workarea },
+      right_panel: {
+        laser_panel: { common_line: mergeLabel },
+      },
+      tool_panels: lang,
+    },
     buttons: tButtons,
   } = useI18n();
   const isMobile = useIsMobile();
@@ -113,6 +123,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
     if (!isSpacingValid || finishRef.current) return;
 
     setReport(null);
+    setInvalidStock(false);
 
     if (!getSvgNest()) {
       setIsLoading(true);
@@ -129,11 +140,16 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
     }
 
     const selected = [...selectionManager.getSelectedElements(true)];
-    const elems = selected.length ? selected : getNestElements();
+    const candidates = selected.length ? selected : getNestElements();
 
     selectionManager.clearSelection();
 
+    // Clearing selection first returns members of a temporary group to their real layers.
+    const elems = stock ? candidates.filter((elem) => elem !== stock && !onReferenceLayer(elem)) : candidates;
+
     if (elems.length === 0) {
+      if (selected.length) selectionManager.multiSelect(selected);
+
       Alert.popUp({ caption: lang.nest, message: lang._nest.no_element });
 
       return;
@@ -149,6 +165,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
           spacing: spacing! * constant.dpmm,
         },
         setReport,
+        stock,
       );
 
       finishRef.current = (commit) => {
@@ -161,8 +178,10 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
         return applied;
       };
     } catch (error) {
-      console.error('Failed to start Smart Nest', error);
-      setHasFailed(true);
+      setInvalidStock(error instanceof InvalidStockError);
+      setHasFailed(!(error instanceof InvalidStockError));
+
+      if (!(error instanceof InvalidStockError)) console.error('Failed to start Smart Nest', error);
 
       if (selected.length) selectionManager.multiSelect(selected);
 
@@ -171,7 +190,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
 
     setHasFailed(false);
     setIsWorking(true);
-  }, [allowRotation, isSpacingValid, lang, spacing]);
+  }, [allowRotation, isSpacingValid, lang, spacing, stock]);
 
   // Escape stops a run and leaves the result on the canvas; when idle it closes the panel
   const onEscape = useCallback((): void => {
@@ -214,6 +233,40 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
       xRef={isMobile ? 'center' : 'left'}
       yRef="bottom"
     >
+      <div className={styles.field}>
+        <label className={styles.label} htmlFor="svg-nest-stock">
+          {messages.stock}
+        </label>
+        <select
+          aria-describedby="svg-nest-stock-hint"
+          className={styles.stock}
+          disabled={isWorking}
+          id="svg-nest-stock"
+          onChange={(event) => {
+            setReport(null);
+            setInvalidStock(false);
+            setHasFailed(false);
+            setStock(choices.find((option) => option.id === event.target.value));
+          }}
+          onFocus={() => setChoices(stockOptions())}
+          value={stock?.id ?? ''}
+        >
+          <option value="">{workarea}</option>
+          {stock && !choices.includes(stock) && (
+            <option disabled value={stock.id}>
+              {messages.invalid_stock}
+            </option>
+          )}
+          {choices.map((elem) => (
+            <option key={elem.id} value={elem.id}>
+              {elem.getAttribute('data-object-name') || '#' + elem.id.replace(/^svg_/, '')}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className={styles.hint} id="svg-nest-stock-hint">
+        {messages.stock_hint}
+      </div>
       <div className={styles.field}>
         <label className={styles.label} htmlFor="svg-nest-spacing">
           {lang._nest.spacing}
@@ -258,7 +311,9 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
           {lang._nest.allow_rotation}
         </Checkbox>
       </div>
+      {spacing === 0 && !isWorking && <div className={styles.hint}>{messages.merge_hint}</div>}
       <div aria-live="polite">
+        {invalidStock && <div className={styles.error}>{messages.invalid_stock}</div>}
         {hasFailed && <div className={styles.error}>{messages.start_failed}</div>}
         {report?.type === 'empty' && <div>{messages.no_result}</div>}
         {report?.type === 'invalid' && <div className={styles.error}>{messages.invalid_result}</div>}
@@ -296,6 +351,12 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
             <strong>
               {messages.this_sheet} {report.outlines.length} / {report.outlines.length}
             </strong>
+            {report.common && (
+              <div>
+                {mergeLabel} ≈ {(report.common.length / constant.dpmm / (isInch ? 25.4 : 1)).toFixed(isInch ? 3 : 2)}{' '}
+                {isInch ? 'in' : 'mm'}
+              </div>
+            )}
             <svg
               aria-hidden
               className={styles.preview}
@@ -306,11 +367,32 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
                 report.boundary.maxY - report.boundary.minY,
               ].join(' ')}
             >
+              {report.stock && (
+                <path
+                  className={styles.sheet}
+                  d={[report.stock.outline, ...report.stock.holes]
+                    .map((ring) => 'M' + ring.map(({ x, y }) => [x, y].join(',')).join('L') + 'Z')
+                    .join('')}
+                  fillRule="evenodd"
+                  vectorEffect="non-scaling-stroke"
+                />
+              )}
               {report.outlines.map((points, index) => (
                 <polygon
                   key={report.placements[index].id}
                   points={points.map(({ x, y }) => [x, y].join(',')).join(' ')}
                   vectorEffect="non-scaling-stroke"
+                />
+              ))}
+              {report.common?.shared.map(([start, end], i) => (
+                <line
+                  className={styles.shared}
+                  key={i}
+                  vectorEffect="non-scaling-stroke"
+                  x1={start.x}
+                  x2={end.x}
+                  y1={start.y}
+                  y2={end.y}
                 />
               ))}
             </svg>

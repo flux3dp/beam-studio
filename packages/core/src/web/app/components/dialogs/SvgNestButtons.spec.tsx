@@ -4,6 +4,9 @@ import { act, fireEvent, render } from '@testing-library/react';
 
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { setStorage } from '@core/app/stores/storageStore';
+import { readEdges } from '@core/app/svgedit/commonLine/geometry';
+import { commonLineJobScene } from '@core/app/svgedit/commonLine/jobScene';
+import { shapePath } from '@core/app/svgedit/dashes/geometry';
 import * as curveModel from '@core/app/svgedit/text/curve/model';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 
@@ -40,7 +43,9 @@ jest.mock('@core/app/svgedit/transform/rotation', () => ({
   setRotationAngle: (elem: Element, angle: number) => elem.setAttribute('transform', 'rotate(' + angle + ')'),
 }));
 
-jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getAllLayers: () => [] }));
+const mockLayers = jest.fn();
+
+jest.mock('@core/app/svgedit/layer/layerManager', () => ({ getAllLayers: () => mockLayers() }));
 jest.mock('@core/app/svgedit/group/groupUnits', () => ({
   wrapGroupsAsUnits: (elems: Element[]) => ({ elems, unwrap: () => {} }),
 }));
@@ -107,6 +112,7 @@ const respond = (result = valid) => {
 describe('SvgNestButtons', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLayers.mockReturnValue([]);
     (window as any).SvgNest = { config: mockConfig, nestElements: mockNestElements, stop: mockStop };
     setStorage('default-units', 'mm');
 
@@ -147,6 +153,150 @@ describe('SvgNestButtons', () => {
     afterEach(() => {
       globalThis.Worker = original;
       jest.useRealTimers();
+    });
+
+    const fixture = (attrs = '') => {
+      document.body.insertAdjacentHTML(
+        'beforeend',
+        `<svg id="svgcontent" data-workarea="fbm1">
+        <g class="layer" data-ref="1">
+          <path id="stock" data-object-name="Offcut" d="M100 100h50v50h-50z M20 20h500v300h-200v200h-300z"/>
+          <rect id="guide" width="100" height="100"/>
+        </g>
+        <g class="layer" id="laser" data-common-line="1" stroke="black" fill="none" ${attrs}>
+          <rect id="first" width="10" height="10"/><rect id="second" width="10" height="10"/>
+        </g>
+      </svg>`,
+      );
+
+      const source = document.getElementById('svgcontent')!;
+
+      mockGetSelectedElements.mockReturnValue([...source.querySelectorAll('#laser rect')]);
+      mockLayers.mockReturnValue(Array.from(source.children).map((g) => ({ getGroup: () => g })));
+
+      return source;
+    };
+
+    test('uses fixed reference stock and shared edges on an unselected drawing, then trims only the export copy', () => {
+      const source = fixture();
+      const reference = source.firstElementChild!.outerHTML;
+
+      mockGetSelectedElements.mockReturnValue([]);
+
+      const { getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.change(getByLabelText('Stock shape'), { target: { value: 'stock' } });
+      fireEvent.change(getByLabelText('Spacing'), { target: { value: '0' } });
+      fireEvent.click(getByText('Start'));
+
+      const job = worker().postMessage.mock.calls[0][0];
+
+      expect(job.parts).toHaveLength(2);
+      expect(job.mergeLines).toBe(true);
+      expect(job.stock.outline).toHaveLength(6);
+      expect(job.stock.holes).toHaveLength(1);
+      act(() => {
+        worker().onmessage({ data: { paths: [], placements: [[first, { ...second, x: 30, y: 20 }]] } });
+        worker().onmessage({ data: null });
+      });
+      expect(getByText('Merge shared edges ≈ 1.00 mm')).toBeInTheDocument();
+      expect(document.querySelector('path[fill-rule="evenodd"]')).toBeInTheDocument();
+      expect(document.querySelectorAll('svg[aria-hidden] line')).toHaveLength(1);
+      expect(mockMoveElements).not.toHaveBeenCalled();
+      fireEvent.click(getByText('Stop'));
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(source.firstElementChild!.outerHTML).toBe(reference);
+      expect(source.querySelectorAll('#laser rect')).toHaveLength(2);
+      expect(source.querySelector('#laser')).toHaveAttribute('data-common-line', '1');
+
+      const output = commonLineJobScene(source);
+      const distance = Array.from(output.querySelectorAll('#laser > *'))
+        .flatMap((elem) => readEdges(shapePath(elem)))
+        .reduce((sum, { end, start }) => sum + Math.hypot(start.x - end.x, start.y - end.y), 0);
+
+      expect(distance).toBeCloseTo(70);
+      mockAddCommandToHistory.mock.calls[0][0].unapply();
+      expect(source.querySelector('#first')).not.toHaveAttribute('x');
+      expect(source.firstElementChild!.outerHTML).toBe(reference);
+    });
+
+    test.each(['data-kerf="0.2"', 'stroke-dasharray="4 2"', 'data-module="5"', 'data-repeat="0"'])(
+      'leaves merging off on an ineligible layer with %s',
+      (attrs) => {
+        fixture(attrs);
+
+        const { getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+        fireEvent.change(getByLabelText('Spacing'), { target: { value: '0' } });
+        fireEvent.click(getByText('Start'));
+        expect(worker().postMessage.mock.calls[0][0].mergeLines).toBeUndefined();
+      },
+    );
+
+    test.each(['#stock', '#laser'])('rejects a proposal after changes to %s', (selector) => {
+      const source = fixture();
+      const { getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.change(getByLabelText('Stock shape'), { target: { value: 'stock' } });
+      fireEvent.change(getByLabelText('Spacing'), { target: { value: '0' } });
+      fireEvent.click(getByText('Start'));
+      act(() => {
+        worker().onmessage({ data: { paths: [], placements: [[first, { ...second, x: 30, y: 20 }]] } });
+      });
+      source.querySelector(selector)!.setAttribute(selector === '#stock' ? 'd' : 'data-common-line', '0');
+      fireEvent.click(getByText('Stop'));
+      expect(getByText('Could not verify the layout. Drawing unchanged.')).toBeInTheDocument();
+      expect(mockMoveElements).not.toHaveBeenCalled();
+    });
+
+    test.each(['stock', 'common'])('prevents a rectangular fallback when the %s worker fails', (mode) => {
+      fixture();
+
+      const { getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      if (mode === 'stock') fireEvent.change(getByLabelText('Stock shape'), { target: { value: 'stock' } });
+      else fireEvent.change(getByLabelText('Spacing'), { target: { value: '0' } });
+
+      fireEvent.click(getByText('Start'));
+      act(() => worker().onerror());
+      expect(getByText('Could not verify the layout. Drawing unchanged.')).toBeInTheDocument();
+      expect(mockNestElements).not.toHaveBeenCalled();
+      fireEvent.click(getByText('Done'));
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test('sends a conservative curved stock outline with a round hole to the worker', () => {
+      const source = fixture();
+
+      source
+        .querySelector('#stock')!
+        .setAttribute('d', 'M10 10Q260 240 510 10V510H10Z M100 280a20 20 0 1 1 0 40a20 20 0 1 1 0-40Z');
+
+      const { getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.change(getByLabelText('Stock shape'), { target: { value: 'stock' } });
+      fireEvent.click(getByText('Start'));
+
+      const { holes, outline } = worker().postMessage.mock.calls[0][0].stock;
+
+      expect(outline.length).toBeGreaterThan(8);
+      expect(holes).toHaveLength(1);
+      for (const [x, y] of holes[0]) expect(Math.hypot(x - 100, y - 300)).toBeGreaterThan(20);
+
+      fireEvent.click(getByText('Done'));
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test('rejects an open reference path without using its bounding box', () => {
+      fixture().querySelector('#stock')!.setAttribute('d', 'M0 0h500v500');
+
+      const { getByLabelText, getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.change(getByLabelText('Stock shape'), { target: { value: 'stock' } });
+      fireEvent.click(getByText('Start'));
+      expect(getByText(/Choose one closed outline/)).toBeInTheDocument();
+      expect(createWorker).not.toHaveBeenCalled();
+      expect(mockNestElements).not.toHaveBeenCalled();
     });
 
     test('sends only geometry and settings, keeps a verified preview when refinement times out', () => {
