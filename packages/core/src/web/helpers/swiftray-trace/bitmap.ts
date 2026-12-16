@@ -7,8 +7,6 @@ import { deleteElements } from '@core/app/svgedit/operations/delete';
 import selectionManager from '@core/app/svgedit/selection';
 import updateElementColor from '@core/helpers/color/updateElementColor';
 import { isBitmapProcessing } from '@core/helpers/image/bitmapProcessing';
-import { drawOrientedBitmap } from '@core/helpers/image/drawOrientedBitmap';
-import getExifRotationFlag from '@core/helpers/image/getExifRotationFlag';
 import { canUseSelectedBitmap } from '@core/helpers/image/selectedBitmap';
 import { getSVGCanvas } from '@core/helpers/svg-editor-helper';
 import { MAX_TRACE_PIXELS, MAX_TRACE_SIDE } from '@core/helpers/swiftray-trace';
@@ -50,9 +48,7 @@ export const captureBitmap = (element: SVGElement) => {
     originalUrl(element) === src &&
     placementKeys.every((key, index) => element.getAttribute(key) === attrs[index]);
 
-  const grayscale = src !== display && element.getAttribute('data-fullcolor') !== '1';
-
-  return { element, grayscale, isCurrent, source, src };
+  return { element, isCurrent, source, src };
 };
 
 export type TraceBitmap = ReturnType<typeof captureBitmap>;
@@ -66,7 +62,7 @@ export class BitmapTooLargeError extends Error {
 
 /** Draw the exact frame sent to the worker. Animated images must not continue playing under the trace. */
 export const readBitmap = async (
-  { grayscale, src }: TraceBitmap,
+  { src }: TraceBitmap,
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
 ): Promise<ImageData> => {
@@ -77,12 +73,6 @@ export const readBitmap = async (
   if (!response.ok) throw new Error('Could not read image');
 
   const blob = await response.blob();
-  let orientation = 1;
-
-  // Imported blob URLs can have no MIME type. Avoid copying the whole PNG or WebP.
-  if (grayscale && blob.size >= 2 && new DataView(await blob.slice(0, 2).arrayBuffer()).getUint16(0) === 0xffd8) {
-    orientation = getExifRotationFlag(await blob.arrayBuffer());
-  }
 
   if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
 
@@ -99,13 +89,9 @@ export const readBitmap = async (
 
     if (!ctx) throw new Error('No drawing surface');
 
-    if (orientation > 1) {
-      drawOrientedBitmap(ctx, bitmap, width, height, orientation);
-    } else {
-      canvas.width = width;
-      canvas.height = height;
-      ctx.drawImage(bitmap, 0, 0);
-    }
+    canvas.width = width;
+    canvas.height = height;
+    ctx.drawImage(bitmap, 0, 0);
 
     return ctx.getImageData(0, 0, canvas.width, canvas.height);
   } finally {
@@ -147,7 +133,13 @@ export const placement = (element: SVGElement, pixels: Dimensions): string => {
   return [element.getAttribute('transform'), matrix].filter(Boolean).join(' ');
 };
 
-export const applyTrace = (target: TraceBitmap, d: string, transform: string, keepOriginal: boolean): boolean => {
+export const applyTrace = (
+  target: TraceBitmap,
+  d: string,
+  transform: string,
+  keepOriginal: boolean,
+  centerline = false,
+): boolean => {
   if (!d || !target.isCurrent()) return false;
 
   const { element } = target;
@@ -158,8 +150,11 @@ export const applyTrace = (target: TraceBitmap, d: string, transform: string, ke
   path.id = svgCanvas.getNextId();
   path.setAttribute('d', d);
   path.setAttribute('transform', transform);
-  path.setAttribute('fill', '#000000');
-  path.setAttribute('stroke', 'none');
+
+  const ink = '#000000';
+
+  path.setAttribute('fill', centerline ? 'none' : ink);
+  path.setAttribute('stroke', centerline ? ink : 'none');
   path.setAttribute('vector-effect', 'non-scaling-stroke');
   element.after(path);
   updateElementColor(path);

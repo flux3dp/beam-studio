@@ -4,12 +4,15 @@ import type { AlphaOutline } from '@core/helpers/swiftray-trace/oneClick';
 
 import TracePreview from './TracePreview';
 
-export const showTracePreview = (source: AlphaOutline | SVGElement) => {
+export const showTracePreview = (source: AlphaOutline | SVGElement, mode?: 'centerline') => {
   const id = 'trace-preview';
 
   if (isIdExist(id)) return;
 
-  const props = 'canvas' in source ? { alpha: source, target: source.target } : { target: captureBitmap(source) };
+  const props =
+    'canvas' in source
+      ? { alpha: source, target: source.target }
+      : { centerline: mode === 'centerline', target: captureBitmap(source) };
 
   addDialogComponent(id, <TracePreview onClose={() => popDialogById(id)} {...props} />);
 };

@@ -8,6 +8,7 @@ import {
   type TraceSession,
 } from '@core/helpers/swiftray-trace';
 import { BitmapTooLargeError, placement, readBitmap, type TraceBitmap } from '@core/helpers/swiftray-trace/bitmap';
+import { DEFAULT_SPECKLE_AREA } from '@core/helpers/swiftray-trace/defaults';
 
 interface ReadyTrace {
   height: number;
@@ -16,21 +17,27 @@ interface ReadyTrace {
   width: number;
 }
 
-type TraceError = 'changed' | 'failed' | 'too_large';
+type TraceError = 'centerline_too_dense' | 'changed' | 'failed' | 'too_large';
 
-export const defaultOptions = (element: SVGElement): TraceOptions => {
+export const defaultOptions = (element: SVGElement, centerline = false): TraceOptions => {
   const threshold = Number.parseInt(element.getAttribute('data-threshold') ?? '', 10);
   const useThreshold = element.getAttribute('data-shading') !== 'true' && threshold >= 0 && threshold <= 255;
 
-  return { cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 2, threshold: useThreshold ? threshold : 128 };
+  return {
+    cutoff: 0,
+    optimize: centerline ? 0.85 : 0.2,
+    smoothing: 1,
+    speckle: centerline ? 2 : DEFAULT_SPECKLE_AREA,
+    threshold: useThreshold ? threshold : 128,
+  };
 };
 
-export const useTrace = (target: TraceBitmap, options: TraceOptions, outline?: ImageData) => {
+export const useTrace = (target: TraceBitmap, options: TraceOptions, outline?: ImageData, centerline = false) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState<ReadyTrace>();
   const [sourceError, setError] = useState<TraceError>();
-  const [result, setResult] = useState<{ options: TraceOptions; trace?: TraceResult }>();
+  const [result, setResult] = useState<{ error?: TraceError; options: TraceOptions; trace?: TraceResult }>();
   const latest = useRef(options);
 
   useLayoutEffect(() => {
@@ -65,7 +72,10 @@ export const useTrace = (target: TraceBitmap, options: TraceOptions, outline?: I
 
         const transform = placement(target.element, image);
 
-        session = outline ? createTraceSession(image, 'outline') : createTraceSession(image);
+        if (outline) session = createTraceSession(image, 'outline');
+        else if (centerline) session = createTraceSession(image, 'centerline');
+        else session = createTraceSession(image);
+
         setReady({ height: image.height, session, transform, width: image.width });
       } catch (err) {
         if (!signal.aborted) setError(err instanceof BitmapTooLargeError ? 'too_large' : 'failed');
@@ -87,7 +97,7 @@ export const useTrace = (target: TraceBitmap, options: TraceOptions, outline?: I
       observer.disconnect();
       dispose();
     };
-  }, [attempt, outline, target]);
+  }, [attempt, centerline, outline, target]);
 
   // Sending new settings while the worker is busy would supersede every slow
   // trace during a drag. Finish one frame, then sample the newest settings.
@@ -111,9 +121,13 @@ export const useTrace = (target: TraceBitmap, options: TraceOptions, outline?: I
         const trace = await ready.session.trace(next);
 
         if (active) setResult({ options: next, trace });
-      } catch {
+      } catch (err) {
         // A rejected trace belongs only to those settings. Another adjustment can succeed.
-        if (active) setResult({ options: next });
+        if (active) {
+          const error = centerline && err instanceof RangeError ? 'centerline_too_dense' : 'failed';
+
+          setResult({ error, options: next });
+        }
       } finally {
         busy = false;
       }
@@ -123,7 +137,7 @@ export const useTrace = (target: TraceBitmap, options: TraceOptions, outline?: I
       active = false;
       clearInterval(timer);
     };
-  }, [pending, ready, sourceError]);
+  }, [centerline, pending, ready, sourceError]);
 
   const retry = () => {
     setError(undefined);
@@ -134,7 +148,7 @@ export const useTrace = (target: TraceBitmap, options: TraceOptions, outline?: I
 
   // Keep a dimmed last result for visual continuity. Only a result for the exact
   // current request, including A → B → A gestures, is eligible for Apply.
-  const error = sourceError ?? (!pending && !result?.trace ? 'failed' : undefined);
+  const error = sourceError ?? (pending ? undefined : result?.error);
   const overlay = !error && result?.trace?.d;
   const trace = !error && !pending ? result?.trace : undefined;
 

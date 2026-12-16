@@ -37,7 +37,7 @@ and mobile preview actions are out of scope. The companion PRD covers both one-c
 ## Scenarios and acceptance criteria
 
 1. Select a gradient PNG with a dark ring and a small dot. In Object → Conversions,
-   open Trace with Preview. Expect an overlay at source resolution with threshold 128.
+   open Trace with Preview. Expect an overlay at source resolution with threshold 128 and an ignored area of 10 px².
    For a monochrome image start at its existing threshold. Change the lower and upper
    brightness limits, speckle area, smoothing and optimization. Changes update the actual
    path and counts. At area zero include small contours. Increasing the limit can remove
@@ -87,7 +87,7 @@ Paths below are relative to `packages/core/src/web/`.
 - `helpers/image-edit.spec.ts` and `helpers/swiftray-trace/outline.spec.ts` — retain
   existing one-click, cancellation, histogram and alpha coverage.
 - `app/components/dialogs/TracePreview/` via `ActionsPanel.tsx` — the brightness preview
-  retains its controls, defaults, selectable output mode and stale-result guards.
+  retains its controls, selectable output mode and stale-result guards.
 
 ## Design
 
@@ -111,7 +111,7 @@ Use Swiftray outline mode for top-level contours and always keep the original.
 `helpers/swiftray-trace` creates a disposable session from RGBA ImageData. Each request
 sets inclusive brightness bounds `cutoff` and `threshold` (0–255), `speckle` (0–1000 px²,
 suppress areas at or below the limit), `smoothing` (0–1.334) and `optimize` (0–5).
-Defaults are 0, 128, 2, 1 and 0.2. The result carries `d`, `contours` and `segments`.
+Defaults are 0, 128, 10, 1 and 0.2. The result carries `d`, `contours` and `segments`.
 For transparency the worker clears RGB, leaving alpha intact. Black composited on
 white has brightness 255 minus alpha. Use inclusive brightness 0–127, speckle 10,
 smoothing 1 and optimization 0.2. No custom persisted attributes or machine API changes.

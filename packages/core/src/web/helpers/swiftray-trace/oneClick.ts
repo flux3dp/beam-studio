@@ -5,6 +5,7 @@ import i18n from '@core/helpers/i18n';
 import { createOutlineMaskWorker } from '@core/helpers/image-edit-workers';
 
 import { applyTrace, BitmapTooLargeError, captureBitmap, placement, readBitmap, type TraceBitmap } from './bitmap';
+import { DEFAULT_SPECKLE_AREA } from './defaults';
 
 import { createTraceSession, type TraceMode, type TraceSession } from '.';
 
@@ -121,7 +122,7 @@ export const traceBitmap = async (element: SVGElement, mode: TraceMode, threshol
         cutoff: 0,
         optimize: 0.2,
         smoothing: 1,
-        speckle: outline ? 10 : 0,
+        speckle: DEFAULT_SPECKLE_AREA,
         threshold: high,
       });
 
@@ -134,9 +135,10 @@ export const traceBitmap = async (element: SVGElement, mode: TraceMode, threshol
       return;
     }
 
-    if (outline) {
-      void MessageCaller.openMessage({ content: i18n.lang.trace_preview.outline_empty, level: MessageLevel.INFO });
-    }
+    void MessageCaller.openMessage({
+      content: outline ? i18n.lang.trace_preview.outline_empty : i18n.lang.trace_preview.empty,
+      level: MessageLevel.INFO,
+    });
   } catch (error) {
     if (!signal.aborted && target.isCurrent()) {
       const message =

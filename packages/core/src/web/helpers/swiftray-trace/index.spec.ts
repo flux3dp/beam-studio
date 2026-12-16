@@ -1,5 +1,9 @@
 import { createTraceSession, MAX_TRACE_PIXELS, MAX_TRACE_SIDE } from '.';
 
+jest.mock('@core/helpers/image-edit-workers', () => ({
+  createCenterlineWorker: () => new Worker('centerline.worker'),
+}));
+
 const original = globalThis.Worker;
 const settings = { cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 2, threshold: 128 };
 const result = { contours: 1, d: 'M0,0L10,0L10,10Z', segments: 2 };
@@ -157,5 +161,24 @@ it.each(['outline', 'vector'] as const)('routes %s to its own native entry point
   expect(getWorker().postMessage.mock.calls[0][0].mode).toBe(mode);
   getWorker().onmessage?.({ data: result });
   await expect(job).resolves.toEqual(result);
+  session.dispose();
+});
+
+it('uses the local centerline worker and keeps its source for another try after a dense result', async () => {
+  const session = createTraceSession(image, 'centerline');
+  const first = session.trace(settings);
+
+  expect(launch.mock.calls[0][0]).toBe('centerline.worker');
+  getWorker().onmessage?.({ data: { error: -3, fatal: false } });
+  await expect(first).rejects.toThrow(RangeError);
+
+  const second = session.trace({ ...settings, invert: true });
+
+  expect(getWorker().postMessage.mock.calls[1][0]).toMatchObject({
+    image: undefined,
+    options: { invert: true },
+  });
+  getWorker().onmessage?.({ data: result });
+  await expect(second).resolves.toEqual(result);
   session.dispose();
 });

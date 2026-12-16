@@ -94,9 +94,9 @@ afterEach(() => {
   global.createImageBitmap = originalDecode;
 });
 
-const open = async () => {
+const open = async (centerline = false) => {
   const onClose = jest.fn();
-  const view = render(<TracePreview onClose={onClose} target={captureBitmap(image)} />);
+  const view = render(<TracePreview centerline={centerline} onClose={onClose} target={captureBitmap(image)} />);
 
   await act(async () => {});
 
@@ -121,7 +121,7 @@ test('uses original pixels, coalesces changes and applies exactly the newest vis
   expect(drawImage).toHaveBeenCalledWith(bitmap, 0, 0);
   expect(getImageData).toHaveBeenCalledWith(0, 0, 300, 100);
   expect(mockCreate).toHaveBeenCalledWith(getImageData.mock.results[0].value);
-  expect(trace).toHaveBeenCalledWith({ cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 2, threshold: 128 });
+  expect(trace).toHaveBeenCalledWith({ cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 10, threshold: 128 });
   expect(apply).toBeDisabled();
   for (const value of ['100', '150', '170']) {
     fireEvent.change(getByLabelText(t.threshold, { selector: 'input' }), { target: { value } });
@@ -165,6 +165,53 @@ test('uses original pixels, coalesces changes and applies exactly the newest vis
   cmd.apply();
   expect(document.querySelector('#traced')).toBe(path);
   expect(image.isConnected).toBe(false);
+});
+
+test('draws unfilled centerlines from the latest preview at the transformed bitmap position', async () => {
+  const d = 'M10.5 3.5L98.5 3.5M20.5 30.5L40.5 30.5L30.5 50.5Z';
+
+  trace.mockResolvedValue({ contours: 2, d, segments: 4 });
+
+  const { apply, getByLabelText, getByText, overlay, queryByText } = await open(true);
+
+  await advance();
+  expect(mockCreate).toHaveBeenCalledWith(getImageData.mock.results[0].value, 'centerline');
+  expect(trace).toHaveBeenCalledWith(expect.objectContaining({ optimize: 0.85, speckle: 2, threshold: 128 }));
+  expect(queryByText(t.smoothing)).toBeNull();
+  expect(getByText(t.centerline_replace)).toBeInTheDocument();
+  expect(getByLabelText(t.centerline_simplify, { selector: 'input' })).toBeEnabled();
+  expect(overlay()).toHaveAttribute('d', d);
+
+  trace.mockRejectedValueOnce(new RangeError('too dense'));
+  fireEvent.click(getByLabelText(i18n.lang.beambox.right_panel.object_panel.actions_panel.invert));
+  expect(apply).toBeDisabled();
+  await advance();
+  expect(trace).toHaveBeenLastCalledWith(expect.objectContaining({ invert: true }));
+  expect(getByText(t.centerline_too_dense)).toBeInTheDocument();
+  expect(apply).toBeDisabled();
+  trace.mockResolvedValueOnce({ contours: 0, d: '', segments: 0 });
+  fireEvent.change(getByLabelText(t.threshold, { selector: 'input' }), { target: { value: '80' } });
+  await advance();
+  expect(getByText(t.centerline_empty)).toBeInTheDocument();
+  expect(apply).toBeDisabled();
+  fireEvent.click(getByText(i18n.lang.global.editing.reset));
+  await advance();
+  expect(mockCreate).toHaveBeenCalledTimes(1);
+  expect(trace.mock.calls.at(-1)?.[0].invert).toBeFalsy();
+  fireEvent.click(apply);
+
+  const path = document.querySelector('#traced');
+
+  expect(path).toHaveAttribute('d', d);
+  expect(path).toHaveAttribute('fill', 'none');
+  expect(path).toHaveAttribute('stroke', '#000000');
+  expect(path).toHaveAttribute('vector-effect', 'non-scaling-stroke');
+  expect(path).toHaveAttribute('transform', 'rotate(30 390 180) scale(-1 1) matrix(2 0 0 3 90 30)');
+  expect(image.isConnected).toBe(false);
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+  mockAddHistory.mock.calls[0][0].unapply();
+  expect(image.isConnected).toBe(true);
+  expect(path?.isConnected).toBe(false);
 });
 
 const openAlpha = async () => {

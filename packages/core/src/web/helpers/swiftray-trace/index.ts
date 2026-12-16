@@ -1,3 +1,5 @@
+import { createCenterlineWorker } from '@core/helpers/image-edit-workers';
+
 import { revision } from './revision';
 
 export const MAX_TRACE_PIXELS = 16 * 1024 * 1024;
@@ -5,6 +7,7 @@ export const MAX_TRACE_SIDE = 32768;
 
 export interface TraceOptions {
   cutoff: number;
+  invert?: boolean;
   optimize: number;
   smoothing: number;
   speckle: number;
@@ -51,7 +54,7 @@ export type TraceMode = 'outline' | 'vector';
 
 // Each action owns its worker. Keep only the latest pending adjustment while
 // the synchronous native tracer is busy. Never enqueue slider history in WASM.
-export function createTraceSession({ data, height, width }: ImageData, mode?: TraceMode): TraceSession {
+export function createTraceSession({ data, height, width }: ImageData, mode?: 'centerline' | TraceMode): TraceSession {
   if (
     !Number.isInteger(width) ||
     !Number.isInteger(height) ||
@@ -65,7 +68,10 @@ export function createTraceSession({ data, height, width }: ImageData, mode?: Tr
     throw new RangeError('Invalid trace source');
   }
 
-  const worker = new Worker(`assets/swiftray-trace/worker.mjs?v=${revision}`, { type: 'module' });
+  const worker =
+    mode === 'centerline'
+      ? createCenterlineWorker()
+      : new Worker(`assets/swiftray-trace/worker.mjs?v=${revision}`, { type: 'module' });
   let image: undefined | { height: number; pixels: ArrayBuffer; width: number };
   let active: Request | undefined;
   let pending: Request | undefined;
@@ -124,7 +130,8 @@ export function createTraceSession({ data, height, width }: ImageData, mode?: Tr
 
     active = undefined;
 
-    if ('error' in reply) request.reject(new Error('Swiftray trace rejected the image'));
+    if ('error' in reply && mode === 'centerline') request.reject(new RangeError('Centerline too dense'));
+    else if ('error' in reply) request.reject(new Error('Swiftray trace rejected the image'));
     else request.resolve(reply);
   };
 
