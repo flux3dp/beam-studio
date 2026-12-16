@@ -295,7 +295,7 @@ remaining changes.
 
 - **Source of truth.** Ship one typed, two-palette manifest of concrete colours, with generated CSS custom properties, a Sass partial of compatibility literals, and JS/native lookups from the same data. For example, feed the existing Sass field-focus alias and Ant field-focus shadow from the same #0091FF compatibility entry in PR1. Migrate their consumers to the effective focus colour in the visual phase. Scope root variables and the resolved colour-scheme to the HTML document so body portals inherit them. Bind antd-mobile's text, background, primary and border variables to those roles. Keep legacy Sass colour math valid until each consumer moves.
 - **Ant mapping.** Use defaultAlgorithm for Light, darkAlgorithm for Dark, then explicitly map colorBgLayout/Container/Elevated, colorText/Secondary/Disabled, colorBorder, colorPrimary/Hover/Active, colorTextLightSolid, colorLink, colorSuccess/Warning/Error and focus outlines to resolved values. Supply concrete colours to APIs that derive shades in JS. Rebuild scoped theme configs on effective shade changes, preserving non-colour tokens. Audit nested providers and static/out-of-tree messages separately from React children.
-- **As built.** Manifest `helpers/designTokens/manifest.ts` (`colorRoles` light/dark, `compatColors`); lookups `getRoleColor`, `getPalette`, `cssVariable`, `getCompatColor` in `helpers/designTokens/index.ts`; generated `styles/_tokens.scss` (compatibility literals plus `tokens.role(<name>)`, which returns `var(--bs-<name>)` and stops the build on an unknown role) and the runtime stylesheet `renderTokenStylesheet()` (light roles on `:root`, dark roles, antd-mobile and legacy-global bindings under `:root[data-appearance='dark']`). Regenerate the partial with `UPDATE_DESIGN_TOKENS=1 npx jest -c packages/core/jest.config.ts --runInBand packages/core/src/web/helpers/designTokens/generated.spec.ts`.
+- **As built.** Manifest `helpers/designTokens/manifest.ts` (`colorRoles` light/dark, `compatColors`); lookups `getRoleColor`, `getPalette`, `cssVariable`, `getCompatColor` in `helpers/designTokens/index.ts`; generated `styles/_tokens.scss` (compatibility literals plus `tokens.role(<name>)`, which returns `var(--bs-<name>, <light value>)` and stops the build on an unknown role) and the runtime stylesheet `renderTokenStylesheet()` (light roles on `:root`, dark roles, antd-mobile and legacy-global bindings under `:root[data-appearance='dark']`). Regenerate the partial with `UPDATE_DESIGN_TOKENS=1 npx jest -c packages/core/jest.config.ts --runInBand packages/core/src/web/helpers/designTokens/generated.spec.ts`.
 - **Development setting.** localStorage `appearance-dev` = `true`, read once per page load (`helpers/appearance/system.ts:isAppearanceDevEnabled`). Off: effective Light whatever is saved, document untouched, Appearance row hidden, `set-appearance` null to the desktop main process. This is the switch to remove (or replace with the public gate) in rollout step 4.
 - **Native seam.** Renderer → main `set-appearance` with `{ choice, effective }` or null. Main (`apps/app/src/node/appearance.ts`) mirrors it into `nativeTheme.themeSource` and the window background, reads a saved choice from electron-store before the first window, and gives new tab views the surface colour while they load.
 - **Storage.** Key `appearance` (built) has values `system | light | dark`. Persist the choice, never the derived shade. Web uses the existing JSON localStorage format and key whitelist. Desktop uses electron-store. Default is System for new and upgraded profiles at public launch. Treat a reset as an absent key. Keep this setting local to the installation/origin.
@@ -327,21 +327,21 @@ Status on branch simon, 2026-12-11: step 1 **done**. Step 2 **not started**. Ste
 
 **2026-12-13 update.** Chat, generator and path preview controls now use shared colours for surfaces, text and status. Chat no longer has its own OS media rules. Light and dark visual review is still pending.
 
-**Literal inventory by owner** (hex colours the check allows today, from `helpers/designTokens/colourLiteralAllowances.json`; lexical counts as in §2, URL fragments and `&#…;` entities excluded, language files out of scope). As of 2026-12-13, 56 category rules (4 unlimited for the manifest, generated Sass, icon SVGs and illustration SVGs) and 451 per-file allowances cover 158 files / 531 literals of **document** paint (canvas, generators, print and preview content), 5 / 62 of **brand art** (confetti, material thumbnails, Beamy and project illustrations), 2 / 10 of **tokens** mirrors (web entry and loading CSS), and the **legacy** UI literals below. Generator cut strokes and legend samples match the preview artwork. Model finishes, print colours and thumbnail illustrations remain independent of the active appearance. Each new exception retains a per-file cap.
+**Literal inventory by owner** (hex colours the check allows today, from `helpers/designTokens/colourLiteralAllowances.json`; lexical counts as in §2, URL fragments and `&#…;` entities excluded, language files out of scope). As of 2026-12-16, 65 category rules include five unlimited sources for generated tokens and supplied artwork. The 468 per-file limits cover 169 files / 576 literals of **document** paint (including PCB layers, preview and export), 13 / 162 of **brand art** (including the board illustration), 2 / 10 of **tokens** mirrors (web entry and loading CSS), and the **legacy** UI literals below. Generator cut strokes and legend samples match the preview artwork. Model finishes, print colours and thumbnail illustrations remain independent of the active appearance. Each new exception retains a per-file cap.
 
 | Owner | Files | Literals |
 | --- | ---: | ---: |
 | Web app global styles and entry (`apps/web/src`) | 25 | 218 |
-| Dialogs (`components/dialogs`) | 70 | 230 |
-| Right panels: layers, objects, parameters (`beambox/RightPanel`) | 36 | 166 |
+| Dialogs (`components/dialogs`) | 70 | 229 |
+| Right panels: layers, objects, parameters (`beambox/RightPanel`) | 36 | 160 |
 | Desktop legacy global styles (`apps/app/public/sass`) | 21 | 151 |
 | Pages: setup, Home, Welcome (`app/pages`) | 14 | 107 |
-| Other components (Generators, AiGenerate, common, …) | 34 | 156 |
+| Other components (Generators, AiGenerate, common, …) | 33 | 152 |
 | Editor top bar and tabs (`beambox/TopBar`) | 7 | 20 |
-| Widgets (`app/widgets`) | 18 | 50 |
+| Widgets (`app/widgets`) | 17 | 48 |
 | Welcome page (`components/welcome`) | 8 | 43 |
 | Preferences (`components/settings`) | 10 | 36 |
-| Core actions, constants, contexts and icons (`app/*`) | 9 | 77 |
+| Core actions, constants, contexts and icons (`app/*`) | 9 | 76 |
 | Canvas chrome: zoom, DPI, time, rulers (`beambox/SvgEditor`) | 8 | 20 |
 | Path preview chrome (`beambox/PathPreview`) | 2 | 13 |
 | Chat host (`components/Chat`) | 0 | 0 |
@@ -353,6 +353,8 @@ Status on branch simon, 2026-12-11: step 1 **done**. Step 2 **not started**. Ste
 | Desktop renderer and main (`apps/app/src`) | 2 | 3 |
 
 **The literal check.** `packages/core/src/web/helpers/designTokens/colourLiterals.spec.ts` runs with the core suite and fails when a UI file has more hex colours than its allowance. After a deliberate change (for example after merging the visual-polish pass, or when a migrated file loses literals) run `UPDATE_COLOUR_ALLOWANCES=1 npx jest -c packages/core/jest.config.ts --runInBand packages/core/src/web/helpers/designTokens/colourLiterals.spec.ts` and review the JSON diff; a new document or artwork path gets a category rule with a reason. Re-run it at each migration patch and refresh the table above.
+
+**Fallbacks and controls.** When appearance switching is off, the base styles publish only a subset of the roles. The generated light fallback keeps the Symbols drawer, its shared handle (`app/widgets/Drawer.module.scss`) and the Material Browser opaque. The dark stylesheet also overrides the close button colours in both apps’ global modal styles, including nested editors.
 
 **Next patches, in order.** (1) Step 2 per surface, after the polish pass lands: swap literals for `tokens.role()` / `var(--bs-*)`, light values reviewed, and give `getAppearanceTokens('light')` its mapping once decision 2 is settled. (2) Step 3 per surface: dark comes for free once a surface uses roles; add dark variants for the scoped antd-config themes (rebuild them from the effective shade). (3) Step 4: remove the development setting from `isAppearanceDevEnabled`, the bootstrap script and `General.tsx`, decide the default (decision 1), add a selected-item checkmark to the Appearance list (single antd Select shows none), and do the platform verification of D2.
 

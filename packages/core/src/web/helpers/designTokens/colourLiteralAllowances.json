@@ -793,7 +793,6 @@
     "packages/core/src/web/app/widgets/ContextMenu.module.scss": 4,
     "packages/core/src/web/app/widgets/Curve-Control.tsx": 4,
     "packages/core/src/web/app/widgets/Dialog-Box.tsx": 1,
-    "packages/core/src/web/app/widgets/Drawer.module.scss": 2,
     "packages/core/src/web/app/widgets/ElementPicker/SelectedItemSlot.module.scss": 4,
     "packages/core/src/web/app/widgets/FullWindowPanel/BackButton.module.scss": 1,
     "packages/core/src/web/app/widgets/FullWindowPanel/EmbeddedCanvas.module.scss": 2,
