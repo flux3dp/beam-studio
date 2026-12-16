@@ -177,6 +177,11 @@ export default {
     elems: Element[];
   }> => cloneSelectedElements(20, 20),
   EXPORT_BVG: (): Promise<boolean> => exportAsBVG(),
+  EXPORT_CANVASES: async (): Promise<void> => {
+    const { showCanvasPngExport } = await import('@core/app/components/dialogs/CanvasPngExport/open');
+
+    showCanvasPngExport();
+  },
   EXPORT_FLUX_TASK: async (): Promise<void> => {
     if (isCanvasEmpty()) return;
 

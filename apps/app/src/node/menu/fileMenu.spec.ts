@@ -16,6 +16,19 @@ import { buildFileMenu } from './fileMenu';
 const r = { import: 'Import', open: 'Open', recent: 'Open Recent' } as unknown as ILang['topbar']['menu'];
 
 describe('buildFileMenu', () => {
+  it('dispatches the canvas checklist separately from single PNG export', () => {
+    const callback = jest.fn();
+    const { submenu } = buildFileMenu('Cmd', { ...r, export_canvases: 'Canvases' }, callback);
+    const entries = submenu.find((item) => item.id === 'EXPORT_TO')!.submenu;
+
+    expect(entries).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ click: callback, id: 'EXPORT_PNG' }),
+        expect.objectContaining({ click: callback, id: 'EXPORT_CANVASES', label: 'Canvases' }),
+      ]),
+    );
+  });
+
   it('puts Import with its accelerator right after Open, before Open Recent', () => {
     const callback = jest.fn();
     const { submenu } = buildFileMenu('Cmd', r, callback);
