@@ -21,6 +21,7 @@ const openGenerator = () => {
   cy.get('[class*="Generators-module__item"]').contains('Material Test Generator').click();
   // Modal from DraggableModal; title comes from lang.material_test_generator.title.
   cy.get('.ant-modal-content').should('be.visible').contains('.ant-modal-title', 'Material Test Generator');
+  cy.get('.ant-modal:visible').should('not.have.class', 'ant-zoom-appear-active');
 };
 
 // antd UnitInput (InputNumber) renders data-testid directly on the <input>; it clamps to
@@ -29,7 +30,9 @@ const openGenerator = () => {
 const setByTestId = (testid: string, value: number) => {
   cy.get(`input[data-testid="${testid}"]`).as('unitInput');
   // {enter} commits and clamps the antd InputNumber (and moves focus away), so no blur needed.
-  cy.get('@unitInput').type(`{selectall}${value}{enter}`);
+  cy.get('@unitInput').focus().should('have.focus');
+  cy.get('@unitInput').type(`{selectall}${value}`);
+  cy.get('@unitInput').should('have.value', `${value}`).type('{enter}');
   cy.get('@unitInput').should('have.value', `${value}`);
 };
 

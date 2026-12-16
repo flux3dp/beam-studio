@@ -59,6 +59,10 @@ describe('google fonts panel', () => {
     cy.wait('@googleFontsList');
     fontCard('Alpha Sans').should('exist');
     fontCard('Beta Serif').should('exist');
+    // afterOpenChange focuses search on desktop and would close an already open language list.
+    cy.window().then((win) => {
+      if (win.matchMedia('(pointer: fine)').matches) searchInput().should('have.focus');
+    });
   }
 
   it('filters the font list to fonts matching the search query', () => {
