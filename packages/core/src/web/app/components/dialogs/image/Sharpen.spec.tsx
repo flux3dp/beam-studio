@@ -11,6 +11,7 @@ jest.mock('./useImageEdit', () => ({
     calculateImageData: mockConvert,
     compareBase64: 'compare-base64',
     displayBase64: 'display-base64',
+    displayOptions: { shading: false, threshold: 183 },
     setState: mockSetState,
     state: {
       displaySrc: 'mock-src',
@@ -95,7 +96,10 @@ describe('test Sharpen', () => {
       if (cancel) panel.onClose();
     });
     expect(mockLocalSharpen).toHaveBeenCalledTimes(1);
-    expect(mockLocalSharpen).toHaveBeenCalledWith('blob:source', 3, 1, expect.any(AbortSignal));
+    expect(mockLocalSharpen).toHaveBeenCalledWith('blob:source', 3, 1, expect.any(AbortSignal), {
+      shading: false,
+      threshold: 183,
+    });
     expect(mockSharpen).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalledTimes(1);
 
@@ -112,6 +116,24 @@ describe('test Sharpen', () => {
     }
   });
 
+  it('commits the worker display and editable original together without reopening the full-size PNG', async () => {
+    const original = new Blob(['original'], { type: 'image/png' });
+    const display = new Blob(['g'], { type: 'image/png' });
+    const { getByRole } = render(<Sharpen element={image} onClose={jest.fn()} src="blob:source" />);
+
+    mockLocalSharpen.mockResolvedValueOnce({ display, original });
+    fireEvent.change(getByRole('spinbutton', { name: 'Sharpness' }), { target: { value: '2' } });
+    await act(async () => mockComparePanel.mock.lastCall[0].onOk());
+    expect(mockSharpen).not.toHaveBeenCalled();
+    expect(mockConvert).not.toHaveBeenCalled();
+    expect(global.URL.createObjectURL).toHaveBeenCalledWith(original);
+    expect(mockAddBatchCommand).toHaveBeenCalledTimes(1);
+    expect(mockAddBatchCommand).toHaveBeenCalledWith('Sharpen Image', image, {
+      origImage: 'blob:sharp',
+      'xlink:href': 'data:image/png;base64,Zw==',
+    });
+  });
+
   it('only uses the compatibility service if a live local render cannot finish', async () => {
     mockLocalSharpen.mockResolvedValueOnce(null);
 
@@ -120,7 +142,7 @@ describe('test Sharpen', () => {
 
     fireEvent.change(input, { target: { value: '3' } });
     await act(async () => fireEvent.blur(input));
-    expect(mockLocalSharpen).toHaveBeenCalledWith('blob:preview', 3, 1, expect.any(AbortSignal));
+    expect(mockLocalSharpen).toHaveBeenCalledWith('blob:preview', 3, 1, expect.any(AbortSignal), undefined);
     expect(mockSharpen).toHaveBeenCalledWith('blob:preview', 3, 1);
     expect(mockSetState).toHaveBeenCalledWith({ displaySrc: 'blob:sharp' });
     expect(mockAddBatchCommand).not.toHaveBeenCalled();

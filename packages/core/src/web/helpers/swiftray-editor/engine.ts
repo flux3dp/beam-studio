@@ -15,11 +15,14 @@ export interface BitmapOptions {
   threshold: number;
 }
 
-export interface BitmapResult {
+export interface BitmapPair {
   display: Blob;
+  original: Blob;
+}
+
+export interface BitmapResult extends BitmapPair {
   hasMixedAlpha: boolean;
   isBlank: boolean;
-  original: Blob;
 }
 
 export interface DashOutline {
@@ -32,11 +35,12 @@ export interface DashOutline {
 export type DashResult = 'dense' | string[];
 
 export type Request =
+  | { display: BitmapOptions; source: ImageBitmap; type: 'canvas' }
   | { display: BitmapOptions | null; operation: 'invert' | Uint8Array; source: Blob; type: 'bitmap' }
+  | { display?: BitmapOptions | null; radius: number; sharpness: number; source: Blob; type: 'sharpen' }
   | { height: number; source: Blob; type: 'import'; width: number }
   | { matrix: Matrix; source: string; strength: number; type: 'path' }
-  | { outlines: DashOutline[]; type: 'dash' }
-  | { radius: number; sharpness: number; source: Blob; type: 'sharpen' };
+  | { outlines: DashOutline[]; type: 'dash' };
 
 export interface Engine {
   _initialize(): void;

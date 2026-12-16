@@ -42,12 +42,9 @@ jest.mock('@core/helpers/hooks/konva/useKonvaCanvas', () => () => ({
   handleZoomByScale: jest.fn(),
   isDragging: false,
 }));
-jest.mock(
-  '@core/helpers/image-edit-panel/calculate-base64',
-  () =>
-    (...args: unknown[]) =>
-      mockConvert(...args),
-);
+jest.mock('@core/helpers/image-edit-panel/encodeCanvas', () => ({
+  encodeCanvas: (...args: unknown[]) => mockConvert(...args),
+}));
 jest.mock('@core/helpers/image-edit-panel/handle-finish', () => jest.fn());
 
 const mockSource = jest.fn();

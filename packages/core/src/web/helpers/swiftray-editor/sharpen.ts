@@ -1,6 +1,6 @@
 import { crc32 } from '@core/helpers/fcode/crc32';
 
-import { context, rawFrame } from './bitmap';
+import { context, grayscalePng, rawFrame } from './bitmap';
 import type { Engine, Request } from './engine';
 
 function chunk(type: string, data: Uint8Array) {
@@ -65,7 +65,10 @@ async function encodeRgba(rgba: Uint8ClampedArray, width: number, height: number
   return new Blob(chunks, { type: 'image/png' });
 }
 
-export async function sharpen(engine: Engine, { radius, sharpness, source }: Extract<Request, { type: 'sharpen' }>) {
+export async function sharpen(
+  engine: Engine,
+  { display, radius, sharpness, source }: Extract<Request, { type: 'sharpen' }>,
+) {
   if (!Number.isInteger(radius)) throw new RangeError('Invalid sharpening radius');
 
   const bitmap = await createImageBitmap(source, { imageOrientation: 'from-image', premultiplyAlpha: 'none' });
@@ -104,10 +107,28 @@ export async function sharpen(engine: Engine, { radius, sharpness, source }: Ext
 
   if (transparent < 0) throw new RangeError('Invalid sharpening settings');
 
-  if (transparent && typeof CompressionStream !== 'undefined') return encodeRgba(rgba, width, height);
+  // A transparent original needs the raw bytes even at zero alpha. The display
+  // uses the canvas-rounded channels, just like reopening that PNG in the editor.
+  const raw = transparent && typeof CompressionStream !== 'undefined' ? encodeRgba(rgba, width, height) : null;
 
-  ctx ??= context(new OffscreenCanvas(width, height));
+  if (raw && display === undefined) return raw;
+
+  if (transparent && display) ctx = context(new OffscreenCanvas(width, height), false);
+  else ctx ??= context(new OffscreenCanvas(width, height));
+
   ctx.putImageData(new ImageData(rgba, width, height), 0, 0);
 
-  return ctx.canvas.convertToBlob();
+  const original = raw ?? ctx.canvas.convertToBlob();
+
+  if (display === undefined) return original;
+
+  try {
+    const preview = display ? grayscalePng(engine, ctx, display) : raw ? ctx.canvas.convertToBlob() : original;
+    const [color, rendered] = await Promise.all([original, preview]);
+
+    return { display: rendered, original: color };
+  } catch {
+    // A display-only failure should not repeat sharpening on the compatibility service.
+    return original;
+  }
 }

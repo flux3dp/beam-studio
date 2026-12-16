@@ -1,4 +1,4 @@
-import { tryEditBitmap, trySimplifyPath } from './client';
+import { tryCanvasGrayscale, tryEditBitmap, trySimplifyPath } from './client';
 import { revision } from './revision';
 
 const mockCreate = jest.fn();
@@ -6,6 +6,7 @@ const mockCreate = jest.fn();
 jest.mock('./createWorker', () => ({ createEditorWorker: () => mockCreate() }));
 
 const original = global.Worker;
+const createBitmap = global.createImageBitmap;
 const stub = () => {
   const worker = { onerror: jest.fn(), onmessage: jest.fn(), postMessage: jest.fn(), terminate: jest.fn() };
 
@@ -22,6 +23,7 @@ afterEach(() => {
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
   global.Worker = original;
+  global.createImageBitmap = createBitmap;
   mockCreate.mockReset();
 });
 
@@ -48,6 +50,33 @@ it('terminates only the aborted worker and allows another operation to finish', 
   bitmap.onmessage({ data });
   await expect(second).resolves.toEqual(data);
   expect(bitmap.terminate).toHaveBeenCalledTimes(1);
+});
+
+it('transfers the canvas snapshot and releases it even when the worker fails to start', async () => {
+  const source = { close: jest.fn() };
+  const display = { shading: true, threshold: 254 };
+  const canvas = document.createElement('canvas');
+  const worker = stub();
+
+  global.createImageBitmap = jest.fn().mockResolvedValue(source);
+
+  const pending = tryCanvasGrayscale(canvas, display);
+
+  await jest.advanceTimersByTimeAsync(0);
+  expect(worker.postMessage).toHaveBeenCalledWith(
+    expect.objectContaining({ request: { display, source, type: 'canvas' } }),
+    [source],
+  );
+
+  const png = new Blob();
+
+  worker.onmessage({ data: png });
+  await expect(pending).resolves.toBe(png);
+  mockCreate.mockImplementationOnce(() => {
+    throw new Error('Worker disabled');
+  });
+  await expect(tryCanvasGrayscale(canvas, display)).resolves.toBeNull();
+  expect(source.close).toHaveBeenCalledTimes(2);
 });
 
 it('falls back after timeout, startup failure or an unsupported platform', async () => {

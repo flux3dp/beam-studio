@@ -14,7 +14,7 @@ import useKonvaCanvas from '@core/helpers/hooks/konva/useKonvaCanvas';
 import { useKeyDown } from '@core/helpers/hooks/useKeyDown';
 import { useMouseDown } from '@core/helpers/hooks/useMouseDown';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
-import calculateBase64 from '@core/helpers/image-edit-panel/calculate-base64';
+import { encodeCanvas } from '@core/helpers/image-edit-panel/encodeCanvas';
 import handleFinish from '@core/helpers/image-edit-panel/handle-finish';
 import { reportImageEditError, useImageEditTask } from '@core/helpers/image-edit-panel/useImageEditTask';
 import shortcuts from '@core/helpers/shortcuts';
@@ -272,7 +272,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
 
         const scale = stage.scale();
         const position = stage.position();
-        let url: string;
+        let canvas: HTMLCanvasElement;
 
         try {
           stage.scale({ x: 1, y: 1 });
@@ -297,7 +297,7 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
             return;
           }
 
-          url = stage.toDataURL(imageSize);
+          canvas = stage.toCanvas(imageSize);
         } finally {
           if (stageRef.current === stage) {
             stage.scale(scale);
@@ -305,11 +305,11 @@ function ImageEditPanel({ image, onClose, src }: Props): React.JSX.Element {
           }
         }
 
-        const display = await calculateBase64(url, isShading, threshold, isFullColor);
+        const { display, original } = await encodeCanvas(canvas, isShading, threshold, isFullColor);
 
         if (!isCurrent() || isLocked()) return;
 
-        handleFinish(image, url, display);
+        handleFinish(image, original, display);
         onClose();
       },
       { id: 'image-editing' },

@@ -127,5 +127,7 @@ export const useImageEdit = (element: SVGElement, src: string, onClose: () => vo
     };
   }, [calculateImageData, compareBase64, displaySrc, previewSrc]);
 
-  return { calculateImageData, compareBase64, displayBase64, setState, state };
+  const displayOptions = isFullColor ? null : { shading, threshold };
+
+  return { calculateImageData, compareBase64, displayBase64, displayOptions, setState, state };
 };

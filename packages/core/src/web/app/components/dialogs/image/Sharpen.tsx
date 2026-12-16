@@ -3,6 +3,7 @@ import React, { useEffect, useId, useRef, useState } from 'react';
 import { InputNumber, Slider } from 'antd';
 
 import getOpenCV from '@core/helpers/api/open-cv';
+import { blobToDataUrl } from '@core/helpers/image/originalColors';
 import { trySharpen } from '@core/helpers/swiftray-editor/client';
 import useI18n from '@core/helpers/useI18n';
 
@@ -20,7 +21,7 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
   const t = useI18n().beambox.photo_edit_panel;
   const [sharpness, setSharpness] = useState(0);
   const [sharpRadius, setSharpRadius] = useState(1);
-  const { applyFilter, close, compareBase64, displayBase64, setState, state } = useImageFilter(
+  const { applyFilter, close, compareBase64, displayBase64, displayOptions, setState, state } = useImageFilter(
     element,
     src,
     onClose,
@@ -46,9 +47,17 @@ export const Sharpen = ({ element, onClose, src }: Props) => {
 
       pending.current = controller;
 
-      const local = await trySharpen(url, sharpness, radius, controller.signal);
+      const local = await trySharpen(url, sharpness, radius, controller.signal, isPreview ? undefined : displayOptions);
 
       if (controller.signal.aborted) return null;
+
+      if (local && 'original' in local) {
+        const display = await blobToDataUrl(local.display);
+
+        if (controller.signal.aborted) return null;
+
+        return { display, original: URL.createObjectURL(local.original) };
+      }
 
       return URL.createObjectURL(local ?? (await getOpenCV().sharpen(url, sharpness, radius)));
     };

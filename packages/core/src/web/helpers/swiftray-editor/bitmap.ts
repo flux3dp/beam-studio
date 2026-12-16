@@ -1,30 +1,47 @@
-import type { BitmapResult, Engine, Request } from './engine';
+import type { BitmapOptions, BitmapResult, Engine, Request } from './engine';
 
 type Edit = Extract<Request, { type: 'bitmap' }>;
 
 const maxPixels = 256 * 1024;
 
-export function context(canvas: OffscreenCanvas) {
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+export function context(canvas: OffscreenCanvas, willReadFrequently = true) {
+  const ctx = canvas.getContext('2d', { willReadFrequently });
 
   if (!ctx) throw new Error('No 2D canvas');
 
   return ctx;
 }
 
-// Import only needs the display PNG. Keep the original encoded file intact and
-// reuse a single canvas for scaling, grayscale and encoding.
-export async function importGrayscale(engine: Engine, { height, source, width }: Extract<Request, { type: 'import' }>) {
-  const ctx = context(new OffscreenCanvas(width, height));
-  const bitmap = await createImageBitmap(source, { imageOrientation: 'from-image' });
+// Imports need an oriented decode. A composited edit is already upright and full-size.
+export async function displayGrayscale(engine: Engine, request: Extract<Request, { type: 'canvas' | 'import' }>) {
+  const { height, width } = request.type === 'canvas' ? request.source : request;
+  const bitmap =
+    request.type === 'canvas'
+      ? request.source
+      : await createImageBitmap(request.source, { imageOrientation: 'from-image' });
+  let ctx: OffscreenCanvasRenderingContext2D;
 
   try {
+    // Match the editor display's default canvas rounding of partial alpha.
+    ctx = context(new OffscreenCanvas(width, height), request.type === 'import');
     ctx.drawImage(bitmap, 0, 0, width, height);
   } finally {
     bitmap.close();
   }
 
+  return grayscalePng(engine, ctx, request.type === 'canvas' ? request.display : { shading: true, threshold: 254 });
+}
+
+/** Reuse the surface for the display after taking the original's PNG snapshot. */
+export function grayscalePng(
+  engine: Engine,
+  ctx: OffscreenCanvasRenderingContext2D,
+  { shading, threshold }: BitmapOptions,
+) {
+  const { height, width } = ctx.canvas;
   const rows = Math.floor(maxPixels / width);
+
+  if (!rows || !Number.isInteger(threshold)) throw new RangeError('Invalid grayscale settings');
 
   for (let y = 0; y < height; y += rows) {
     const h = Math.min(rows, height - y);
@@ -33,7 +50,7 @@ export async function importGrayscale(engine: Engine, { height, source, width }:
 
     rgba.set(ctx.getImageData(0, y, width, h).data);
 
-    if (engine.grayscalePixels(pixels, 1, 254) < 0) throw new RangeError('Invalid grayscale band');
+    if (engine.grayscalePixels(pixels, Number(shading), threshold) < 0) throw new RangeError('Invalid grayscale band');
 
     ctx.putImageData(new ImageData(rgba, width, h), 0, y);
   }

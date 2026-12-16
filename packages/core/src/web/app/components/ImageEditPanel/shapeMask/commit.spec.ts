@@ -36,12 +36,9 @@ jest.mock('@core/helpers/image-edit', () => ({
     threshold: 180,
   }),
 }));
-jest.mock(
-  '@core/helpers/image-edit-panel/calculate-base64',
-  () =>
-    (...args: unknown[]) =>
-      mockEncode(...args),
-);
+jest.mock('@core/helpers/image-edit-panel/encodeCanvas', () => ({
+  encodeCanvas: (...args: unknown[]) => mockEncode(...args),
+}));
 
 jest.mock('@core/app/svgedit/text/outlineGlyphs', () => ({}));
 jest.mock('@core/app/svgedit/prepareCutScene', () => ({}));
@@ -91,8 +88,7 @@ beforeEach(() => {
   canvas = document.createElement('canvas');
   canvas.height = 65;
   canvas.width = 1;
-  canvas.toDataURL = () => 'data:image/png;base64,YQ==';
-  mockEncode.mockResolvedValue('blob:masked');
+  mockEncode.mockResolvedValue({ display: 'blob:masked', original: 'data:image/png;base64,YQ==' });
 });
 
 function withPixels() {
@@ -205,7 +201,7 @@ test('one undo restores the source pixels, original stacking and rotation, and r
   const previous = layer.innerHTML;
 
   expect(await applyShapeMask(captureMask(photo, path)!, () => true, withPixels())).toBe(true);
-  expect(mockEncode).toHaveBeenCalledWith('data:image/png;base64,YQ==', true, 180, false);
+  expect(mockEncode).toHaveBeenCalledWith(canvas, true, 180, false);
   expect(photo).toHaveAttribute('href', 'blob:masked');
   expect(path.parentElement).toHaveAttribute('data-shape-mask-layer', '1');
   expect(mockHistory).toHaveBeenCalledTimes(1);
@@ -243,7 +239,7 @@ test('a shared photo placement detaches for editing and undo restores the origin
 test('the local job receives only the processed photo, without a vector cut for the editable source', async () => {
   const processed = 'data:image/png;base64,Yg==';
 
-  mockEncode.mockResolvedValueOnce(processed);
+  mockEncode.mockResolvedValueOnce({ display: processed, original: 'data:image/png;base64,YQ==' });
   expect(await applyShapeMask(captureMask(photo, path)!, () => true, withPixels())).toBe(true);
 
   const layers = await collectLayers(document.querySelector('#svgcontent')!, new AbortController().signal);

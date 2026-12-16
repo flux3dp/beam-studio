@@ -1,4 +1,13 @@
-import type { BitmapOptions, BitmapResult, DashOutline, DashResult, Matrix, PreviewResult, Request } from './engine';
+import type {
+  BitmapOptions,
+  BitmapPair,
+  BitmapResult,
+  DashOutline,
+  DashResult,
+  Matrix,
+  PreviewResult,
+  Request,
+} from './engine';
 import { revision } from './revision';
 
 export const editorModuleUrl = () =>
@@ -29,7 +38,10 @@ async function run<T>(request: Request, signal?: AbortSignal): Promise<null | T>
       instance.onerror = instance.onmessageerror = abort;
       instance.onmessage = ({ data }: MessageEvent<null | T>) => resolve(data);
 
-      instance.postMessage({ request, url: editorModuleUrl() });
+      const message = { request, url: editorModuleUrl() };
+
+      if (request.type === 'canvas') instance.postMessage(message, [request.source]);
+      else instance.postMessage(message);
     });
   } catch {
     return null;
@@ -54,6 +66,23 @@ export function tryImportGrayscale(source: Blob, width: number, height: number) 
   return run<Blob>({ height, source, type: 'import', width });
 }
 
+export async function tryCanvasGrayscale(canvas: HTMLCanvasElement, display: BitmapOptions) {
+  if (typeof Worker === 'undefined' || typeof createImageBitmap === 'undefined') return null;
+
+  let source: ImageBitmap | undefined;
+
+  try {
+    source = await createImageBitmap(canvas);
+
+    return await run<Blob>({ display, source, type: 'canvas' });
+  } catch {
+    return null;
+  } finally {
+    // If startup failed before transfer, the snapshot still belongs to us.
+    source?.close();
+  }
+}
+
 export function tryEditBitmap(
   source: Blob,
   operation: 'invert' | Uint8Array,
@@ -63,12 +92,18 @@ export function tryEditBitmap(
   return run<BitmapResult>({ display, operation, source, type: 'bitmap' }, signal);
 }
 
-export async function trySharpen(url: string, sharpness: number, radius: number, signal: AbortSignal) {
+export async function trySharpen(
+  url: string,
+  sharpness: number,
+  radius: number,
+  signal: AbortSignal,
+  display?: BitmapOptions | null,
+) {
   const response = await fetch(url, { signal });
 
   if (!response.ok) throw new Error('Could not read sharpening input');
 
   const source = await response.blob();
 
-  return run<Blob>({ radius, sharpness, source, type: 'sharpen' }, signal);
+  return run<BitmapPair | Blob>({ display, radius, sharpness, source, type: 'sharpen' }, signal);
 }

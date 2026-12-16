@@ -9,7 +9,7 @@ import selectionManager from '@core/app/svgedit/selection';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import i18n from '@core/helpers/i18n';
 import imageEdit from '@core/helpers/image-edit';
-import calculateBase64 from '@core/helpers/image-edit-panel/calculate-base64';
+import { encodeCanvas } from '@core/helpers/image-edit-panel/encodeCanvas';
 import { reportImageEditError } from '@core/helpers/image-edit-panel/useImageEditTask';
 import { writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { createLayer, getObjectLayer } from '@core/helpers/layer/layer-helper';
@@ -180,15 +180,11 @@ export async function applyShapeMask(mask: ShapeMask, isCurrent: () => boolean, 
     return false;
   }
 
-  const source = canvas.toDataURL('image/png');
-
-  if (!source.startsWith('data:image/png;base64,')) throw new Error('Could not encode the masked image');
-
-  const display = await calculateBase64(source, shading, threshold, isFullColor);
+  const { display, original } = await encodeCanvas(canvas, shading, threshold, isFullColor);
 
   if (!valid()) return false;
 
-  commit(mask, source, display);
+  commit(mask, original, display);
 
   return true;
 }
