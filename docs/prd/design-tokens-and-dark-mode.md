@@ -327,27 +327,27 @@ Status on branch simon, 2026-12-11: step 1 **done**. Step 2 **not started**. Ste
 
 **2026-12-13 update.** Chat, generator and path preview controls now use shared colours for surfaces, text and status. Chat no longer has its own OS media rules. Light and dark visual review is still pending.
 
-**Literal inventory by owner** (hex colours the check allows today, from `helpers/designTokens/colourLiteralAllowances.json`; lexical counts as in §2, URL fragments and `&#…;` entities excluded, language files out of scope). As of 2026-12-13, 56 category rules (4 unlimited for the manifest, generated Sass, icon SVGs and illustration SVGs) and 451 per-file allowances cover 158 files / 531 literals of **document** paint (canvas, generators, print and preview content), 5 / 62 of **brand art** (confetti, material thumbnails, Beamy and project illustrations), 2 / 10 of **tokens** mirrors (web entry and loading CSS), and the **legacy** UI literals below. Generator cut strokes and legend samples match the preview artwork. Model finishes, print colours and thumbnail illustrations remain independent of the active appearance. Each new exception retains a per-file cap.
+**Literal inventory by owner** (hex colours the check allows today, from `helpers/designTokens/colourLiteralAllowances.json`; lexical counts as in §2, URL fragments and `&#…;` entities excluded, language files out of scope). As of 2026-12-16, 61 category rules (5 unlimited for the manifest, generated Sass, optical figures, icon SVGs and illustration SVGs) and 456 per-file allowances cover 161 files / 532 literals of **document** paint, 11 / 129 of **brand art**, 2 / 10 of **tokens** mirrors and 282 / 1327 of **legacy** UI. The refresh used the existing colours at `a8f50fc78`. The black path fill in Swiftray tracing belongs to artwork. Generator cut strokes and legend samples match the preview artwork. Model finishes, print colours and thumbnail illustrations remain independent of the active appearance. Each new exception retains a per-file cap.
 
 | Owner | Files | Literals |
 | --- | ---: | ---: |
 | Web app global styles and entry (`apps/web/src`) | 25 | 218 |
-| Dialogs (`components/dialogs`) | 70 | 230 |
-| Right panels: layers, objects, parameters (`beambox/RightPanel`) | 36 | 166 |
+| Dialogs (`components/dialogs`) | 70 | 233 |
+| Right panels: layers, objects, parameters (`beambox/RightPanel`) | 34 | 101 |
 | Desktop legacy global styles (`apps/app/public/sass`) | 21 | 151 |
 | Pages: setup, Home, Welcome (`app/pages`) | 14 | 107 |
-| Other components (Generators, AiGenerate, common, …) | 34 | 156 |
+| Other components (Generators, AiGenerate, common, …) | 33 | 152 |
 | Editor top bar and tabs (`beambox/TopBar`) | 7 | 20 |
 | Widgets (`app/widgets`) | 18 | 50 |
 | Welcome page (`components/welcome`) | 8 | 43 |
 | Preferences (`components/settings`) | 10 | 36 |
-| Core actions, constants, contexts and icons (`app/*`) | 9 | 77 |
-| Canvas chrome: zoom, DPI, time, rulers (`beambox/SvgEditor`) | 8 | 20 |
-| Path preview chrome (`beambox/PathPreview`) | 2 | 13 |
+| Core actions, constants, contexts and icons (`app/*`) | 9 | 76 |
+| Canvas chrome: zoom, DPI, time, rulers (`beambox/SvgEditor`) | 9 | 26 |
+| Path preview chrome (`beambox/PathPreview`) | 2 | 15 |
 | Chat host (`components/Chat`) | 0 | 0 |
-| Core helpers (`helpers/*`) | 7 | 18 |
+| Core helpers (`helpers/*`) | 6 | 16 |
 | Core Sass partial (`styles/_variables.scss`) | 1 | 9 |
-| Machine dashboard (`components/monitor`) | 10 | 59 |
+| Machine dashboard (`components/monitor`) | 9 | 55 |
 | Mobile shell (`components/mobile`) | 2 | 7 |
 | Left toolbar (`beambox/LeftPanel`) | 2 | 9 |
 | Desktop renderer and main (`apps/app/src`) | 2 | 3 |
