@@ -26,3 +26,31 @@
 .container > .size:empty {
   margin-top: 0;
 }
+
+.check {
+  summary {
+    cursor: pointer;
+    font-weight: 500;
+    padding: 4px 0;
+  }
+  &[open] summary {
+    margin-bottom: 6px;
+  }
+}
+.inspect {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0;
+  output {
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+  }
+}
+.outline {
+  width: 100%;
+  max-height: 160px;
+  background: rgba(125, 130, 143, 0.07);
+  border-radius: 8px;
+}

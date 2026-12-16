@@ -7,7 +7,9 @@ import { sprintf } from 'sprintf-js';
 import { toBcp47 } from '@core/helpers/locale-codes';
 import useI18n from '@core/helpers/useI18n';
 
+import { Endpoints } from './Endpoints';
 import styles from './index.module.scss';
+import type { EndpointRow } from './inspectEndpoints';
 import type { DxfDrawingSize, DxfUnitChoice } from './utils';
 import {
   DXF_UNIT_FACTORS,
@@ -33,6 +35,7 @@ export interface DxfUnitDialogProps {
   bbox: DxfDrawingSize | null;
   /** Extent if the outlying construction lines are excluded */
   centerlines?: { bbox: DxfDrawingSize; count: number };
+  endpoints?: EndpointRow[];
   excluded?: string;
   /** The file's $INSUNITS header value, if any */
   insunits?: number;
@@ -45,6 +48,7 @@ export interface DxfUnitDialogProps {
 const DxfUnitDialog = ({
   bbox,
   centerlines,
+  endpoints,
   excluded,
   insunits,
   onCancel,
@@ -189,6 +193,7 @@ const DxfUnitDialog = ({
         <div aria-live="polite" className={styles.size}>
           {isValid && size ? sprintf(t.size, numberFormat.format(size.width), numberFormat.format(size.height)) : null}
         </div>
+        {endpoints && isValid && factor !== null && <Endpoints factor={factor} rows={endpoints} />}
       </div>
     </Modal>
   );
