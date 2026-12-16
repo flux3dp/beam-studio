@@ -5303,6 +5303,10 @@ export interface ILang {
     version: string;
   };
   trace_preview: {
+    alpha: string;
+    alpha_hint: string;
+    alpha_options: string;
+    alpha_required: string;
     changed: string;
     counts: string;
     cutoff: string;
@@ -5313,6 +5317,7 @@ export interface ILang {
     keep: string;
     keep_hint: string;
     optimize: string;
+    outline_empty: string;
     pending: string;
     replace_hint: string;
     smoothing: string;
@@ -5321,6 +5326,10 @@ export interface ILang {
     threshold: string;
     title: string;
     too_large: string;
+  };
+  trim_intersections: {
+    summary: string;
+    title: string;
   };
   tutorial: {
     ask_retry_calibration: string;

@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Versione',
   },
   trace_preview: {
+    alpha: 'Contorno per trasparenza',
+    alpha_hint: 'Traccia i bordi esterni con opacità ≥ 128/255. Ignora i fori e le aree fino a 10 px².',
+    alpha_options: 'Opzioni contorno',
+    alpha_required: 'Scegli un soggetto su sfondo trasparente.',
     changed: 'L’immagine o la selezione è cambiata. Riapri l’anteprima.',
     counts: '%d contorni · %d segmenti',
     cutoff: 'Luminosità minima',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Mantieni immagine originale',
     keep_hint: 'L’immagine e la forma vettoriale saranno sullo stesso livello.',
     optimize: 'Ottimizzazione tracciato',
+    outline_empty: 'Nessun contorno trovato. Prova un altro metodo di tracciamento.',
     pending: 'Aggiornamento anteprima…',
     replace_hint: 'Una forma vettoriale piena sostituirà l’immagine.',
     smoothing: 'Smussatura angoli',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Luminosità massima',
     title: 'Traccia con anteprima',
     too_large: 'Scegli un’immagine più piccola per l’anteprima (massimo %s pixel).',
+  },
+  trim_intersections: {
+    summary: 'Rimuovi il tratto tratteggiato (%s). Le altre due linee restano al loro posto.',
+    title: 'Taglia tra le intersezioni',
   },
   tutorial: {
     ask_retry_calibration: 'Vuoi calibrare nuovamente la fotocamera?',

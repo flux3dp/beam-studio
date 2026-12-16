@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: '版本',
   },
   trace_preview: {
+    alpha: '按透明度描边',
+    alpha_hint: '只描绘不透明度 ≥ 128/255 的外缘，忽略内孔和面积不超过 10 px² 的区域。',
+    alpha_options: '轮廓选项',
+    alpha_required: '请选择有主体且背景透明的图片。',
     changed: '图片或选区已更改，请重新打开预览。',
     counts: '%d 个轮廓 · %d 段路径',
     cutoff: '最低亮度',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: '保留原图',
     keep_hint: '原图和矢量图形将保留在同一图层中。',
     optimize: '路径优化',
+    outline_empty: '未找到轮廓，请尝试其他描绘方式。',
     pending: '正在更新预览…',
     replace_hint: '填充的矢量图形将替换原图。',
     smoothing: '转角平滑度',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: '最高亮度',
     title: '矢量化预览',
     too_large: '请选择较小的图片进行预览（最多 %s 像素）。',
+  },
+  trim_intersections: {
+    summary: '移除虚线标示的线段（%s），另外两条线保持原位。',
+    title: '修剪交点间线段',
   },
   tutorial: {
     ask_retry_calibration: '请问是否重新执行相机校正？',

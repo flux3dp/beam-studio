@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Verze',
   },
   trace_preview: {
+    alpha: 'Obrys podle průhlednosti',
+    alpha_hint: 'Obkreslí vnější okraje s krytím ≥ 128/255. Vynechá otvory a plochy do 10 px².',
+    alpha_options: 'Možnosti obrysu',
+    alpha_required: 'Vyberte objekt na průhledném pozadí.',
     changed: 'Obrázek nebo výběr se změnil. Otevřete náhled znovu.',
     counts: 'Počet obrysů %d · Počet úseků %d',
     cutoff: 'Minimální jas',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Zachovat původní obrázek',
     keep_hint: 'Obrázek i vektor budou ve stejné vrstvě.',
     optimize: 'Optimalizace cesty',
+    outline_empty: 'Obrys nebyl nalezen. Zkuste jiný způsob trasování.',
     pending: 'Aktualizuje se náhled…',
     replace_hint: 'Obrázek nahradí vyplněný vektorový tvar.',
     smoothing: 'Vyhlazení rohů',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Maximální jas',
     title: 'Obkreslit s náhledem',
     too_large: 'Pro náhled vyberte menší obrázek (nejvýše %s pixelů).',
+  },
+  trim_intersections: {
+    summary: 'Odstranit čárkovaný úsek (%s). Zbývající dvě čáry zůstanou na místě.',
+    title: 'Oříznout mezi průsečíky',
   },
   tutorial: {
     ask_retry_calibration: 'Přejete si znovu kalibrovat kameru?',

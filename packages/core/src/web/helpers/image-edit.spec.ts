@@ -80,7 +80,9 @@ import alertCaller from '@core/app/actions/alert-caller';
 import { makeUse } from '@core/app/svgedit/bitmapInstances/model';
 import selectionManager from '@core/app/svgedit/selection';
 
+import i18n from './i18n';
 import imageEdit from './image-edit';
+import { prepareAlphaOutline } from './swiftray-trace/oneClick';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -173,6 +175,42 @@ describe('one-click Swiftray tracing', () => {
     expect(mockDeleteElements).not.toHaveBeenCalled();
     expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
   });
+
+  test('prepares an explicit alpha mask without starting a trace or touching the source', async () => {
+    const before = img.outerHTML;
+    const preview = await prepareAlphaOutline(img, new AbortController().signal);
+
+    expect(post).toHaveBeenCalledWith({ image: pixels, noBackground: 'alpha' }, [pixels.data.buffer]);
+    expect(preview?.image).toBe(pixels);
+    expect(preview?.target.element).toBe(img);
+    expect(preview?.canvas).toBeInstanceOf(HTMLCanvasElement);
+    expect(img.outerHTML).toBe(before);
+    expect(terminate).toHaveBeenCalledTimes(1);
+    expect(mockSession).not.toHaveBeenCalled();
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
+
+  test.each([{ thresholds: [] }, { thresholds: [42, 159] }])(
+    'empty outlines preserve the source and explain the next step ($thresholds)',
+    async ({ thresholds }) => {
+      mockMaskWorker.mockImplementationOnce(() => ({
+        postMessage(this: Worker) {
+          this.onmessage?.(new MessageEvent('message', { data: { image: pixels, thresholds } }));
+        },
+        terminate,
+      }));
+      trace.mockResolvedValue({ contours: 0, d: '', segments: 0 });
+      await imageEdit.potrace(img);
+
+      expect(trace).toHaveBeenCalledTimes(thresholds.length);
+      expect(mockOpenMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ content: i18n.lang.trace_preview.outline_empty }),
+      );
+      expect(path()).toBeNull();
+      expect(mockDeleteElements).not.toHaveBeenCalled();
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    },
+  );
 
   test('zero threshold and gradient do not start one-click Vectorize', async () => {
     img.setAttribute('data-threshold', '0');

@@ -25,7 +25,7 @@ export const defaultOptions = (element: SVGElement): TraceOptions => {
   return { cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 2, threshold: useThreshold ? threshold : 128 };
 };
 
-export const useTrace = (target: TraceBitmap, options: TraceOptions) => {
+export const useTrace = (target: TraceBitmap, options: TraceOptions, outline?: ImageData) => {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState<ReadyTrace>();
@@ -59,13 +59,13 @@ export const useTrace = (target: TraceBitmap, options: TraceOptions) => {
       try {
         if (!verify()) return;
 
-        const image = await readBitmap(target, canvas.current!, signal);
+        const image = outline ?? (await readBitmap(target, canvas.current!, signal));
 
         if (signal.aborted || !verify()) return;
 
         const transform = placement(target.element, image);
 
-        session = createTraceSession(image);
+        session = outline ? createTraceSession(image, 'outline') : createTraceSession(image);
         setReady({ height: image.height, session, transform, width: image.width });
       } catch (err) {
         if (!signal.aborted) setError(err instanceof BitmapTooLargeError ? 'too_large' : 'failed');
@@ -87,7 +87,7 @@ export const useTrace = (target: TraceBitmap, options: TraceOptions) => {
       observer.disconnect();
       dispose();
     };
-  }, [attempt, target]);
+  }, [attempt, outline, target]);
 
   // Sending new settings while the worker is busy would supersede every slow
   // trace during a drag. Finish one frame, then sample the newest settings.

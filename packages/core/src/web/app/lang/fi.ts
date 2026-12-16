@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Versio',
   },
   trace_preview: {
+    alpha: 'Ääriviiva läpinäkyvyyden mukaan',
+    alpha_hint: 'Piirtää ulkoreunat, joiden peittävyys on vähintään 128/255. Ohittaa reiät ja enintään 10 px²:n alueet.',
+    alpha_options: 'Ääriviivan asetukset',
+    alpha_required: 'Valitse kohde, jolla on läpinäkyvä tausta.',
     changed: 'Kuva tai valinta on muuttunut. Avaa esikatselu uudelleen.',
     counts: 'Ääriviivoja %d · Osuuksia %d',
     cutoff: 'Vähimmäiskirkkaus',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Säilytä alkuperäinen kuva',
     keep_hint: 'Kuva ja vektorimuoto sijoitetaan samalle tasolle.',
     optimize: 'Polun optimointi',
+    outline_empty: 'Ääriviivaa ei löytynyt. Kokeile toista jäljitystapaa.',
     pending: 'Päivitetään esikatselua…',
     replace_hint: 'Täytetty vektorimuoto korvaa kuvan.',
     smoothing: 'Kulmien pehmennys',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Enimmäiskirkkaus',
     title: 'Jäljitys ja esikatselu',
     too_large: 'Valitse esikatselua varten pienempi kuva (enintään %s pikseliä).',
+  },
+  trim_intersections: {
+    summary: 'Poista katkoviivalla merkitty osa (%s). Kaksi muuta viivaa pysyvät paikoillaan.',
+    title: 'Rajaa leikkauspisteiden välistä',
   },
   tutorial: {
     ask_retry_calibration: 'Haluaisitko kalibroida kameran uudelleen?',

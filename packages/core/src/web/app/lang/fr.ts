@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Version',
   },
   trace_preview: {
+    alpha: 'Contour par transparence',
+    alpha_hint: 'Trace les bords extérieurs à partir d’une opacité de 128/255. Ignore les trous et les surfaces jusqu’à 10 px².',
+    alpha_options: 'Options de contour',
+    alpha_required: 'Choisissez un sujet sur un fond transparent.',
     changed: 'L’image ou la sélection a changé. Rouvrez l’aperçu.',
     counts: '%d contours · %d segments',
     cutoff: 'Luminosité minimale',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Conserver l’image d’origine',
     keep_hint: 'L’image et la forme vectorielle seront sur le même calque.',
     optimize: 'Optimisation du tracé',
+    outline_empty: 'Aucun contour trouvé. Essayez une autre méthode de tracé.',
     pending: 'Mise à jour de l’aperçu…',
     replace_hint: 'Une forme vectorielle remplie remplacera l’image.',
     smoothing: 'Lissage des angles',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Luminosité maximale',
     title: 'Tracer avec aperçu',
     too_large: 'Choisissez une image plus petite pour l’aperçu (%s pixels maximum).',
+  },
+  trim_intersections: {
+    summary: 'Supprimer le segment en pointillés (%s). Les deux autres lignes restent en place.',
+    title: 'Rogner entre les intersections',
   },
   tutorial: {
     ask_retry_calibration: 'Voulez-vous réétalonner la caméra ?',

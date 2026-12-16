@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Versão',
   },
   trace_preview: {
+    alpha: 'Contorno por transparência',
+    alpha_hint: 'Traça as bordas externas com opacidade ≥ 128/255. Ignora furos e áreas de até 10 px².',
+    alpha_options: 'Opções de contorno',
+    alpha_required: 'Escolha um objeto sobre um fundo transparente.',
     changed: 'A imagem ou a seleção mudou. Reabra a pré-visualização.',
     counts: '%d contornos · %d segmentos',
     cutoff: 'Brilho mínimo',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Manter imagem original',
     keep_hint: 'A imagem e a forma vetorial ficarão na mesma camada.',
     optimize: 'Otimização do caminho',
+    outline_empty: 'Nenhum contorno encontrado. Tente outro método de traçado.',
     pending: 'Atualizando a pré-visualização…',
     replace_hint: 'Uma forma vetorial preenchida substituirá a imagem.',
     smoothing: 'Suavização dos cantos',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Brilho máximo',
     title: 'Traçar com pré-visualização',
     too_large: 'Escolha uma imagem menor para a pré-visualização (até %s pixels).',
+  },
+  trim_intersections: {
+    summary: 'Remova o segmento tracejado (%s). As outras duas linhas permanecem no lugar.',
+    title: 'Aparar entre interseções',
   },
   tutorial: {
     ask_retry_calibration: 'Deseja calibrar a câmera novamente?',

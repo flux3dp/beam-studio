@@ -51,6 +51,28 @@ describe('ChangeElementCommand transform relocation', () => {
     expect(elem.getAttribute('transform')).toBe(transform);
   });
 
+  test('undoing and redoing a rename keeps a trimmed line on its original rotation axis', () => {
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    const transform = 'rotate(90 300 300)';
+
+    line.setAttribute('transform', transform);
+    line.setAttribute('data-object-name', 'Top');
+    line.setAttribute('x1', '100');
+    line.setAttribute('x2', '200');
+    line.setAttribute('y1', '300');
+    line.setAttribute('y2', '300');
+    line.getBBox = () => ({ height: 0, width: 100, x: 100, y: 300 }) as DOMRect;
+    mockGetTransformList.mockReturnValue(makeTlist([{ angle: 90, type: 4 }]));
+
+    const command = new ChangeElementCommand(line, { 'data-object-name': 'Original' });
+
+    command.unapply();
+    expect(line.getAttribute('transform')).toBe(transform);
+    command.apply();
+    expect(line.getAttribute('transform')).toBe(transform);
+    expect(line.getAttribute('data-object-name')).toBe('Top');
+  });
+
   test('still re-centers a pure rotational transform', () => {
     const elem = makeElem('rotate(30 10 10)');
 

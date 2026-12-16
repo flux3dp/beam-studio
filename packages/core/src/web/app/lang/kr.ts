@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: '버전',
   },
   trace_preview: {
+    alpha: '투명도로 윤곽선 추출',
+    alpha_hint: '불투명도가 128/255 이상인 부분의 외곽선만 추출합니다. 구멍과 10 px² 이하의 영역은 무시합니다.',
+    alpha_options: '윤곽선 옵션',
+    alpha_required: '배경이 투명하고 피사체가 있는 이미지를 선택하세요.',
     changed: '이미지나 선택 영역이 변경되었습니다. 미리보기를 다시 여세요.',
     counts: '윤곽선 %d개 · 세그먼트 %d개',
     cutoff: '최소 밝기',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: '원본 이미지 유지',
     keep_hint: '이미지와 벡터 도형이 같은 레이어에 배치됩니다.',
     optimize: '경로 최적화',
+    outline_empty: '윤곽선을 찾지 못했습니다. 다른 추적 방법을 시도하세요.',
     pending: '미리보기 업데이트 중…',
     replace_hint: '이미지가 채워진 벡터 도형으로 대체됩니다.',
     smoothing: '모서리 부드러움',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: '최대 밝기',
     title: '추적 미리보기',
     too_large: '미리 볼 이미지를 더 작은 크기로 선택하세요(최대 %s픽셀).',
+  },
+  trim_intersections: {
+    summary: '점선 구간(%s)을 제거합니다. 나머지 두 선은 그대로 유지됩니다.',
+    title: '교차점 사이 자르기',
   },
   tutorial: {
     ask_retry_calibration: '카메라를 다시 보정하시겠습니까?',

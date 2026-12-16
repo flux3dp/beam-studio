@@ -1,9 +1,10 @@
 import alertCaller from '@core/app/actions/alert-caller';
+import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import progress from '@core/app/actions/progress-caller';
 import i18n from '@core/helpers/i18n';
 import { createOutlineMaskWorker } from '@core/helpers/image-edit-workers';
 
-import { applyTrace, BitmapTooLargeError, captureBitmap, placement, readBitmap } from './bitmap';
+import { applyTrace, BitmapTooLargeError, captureBitmap, placement, readBitmap, type TraceBitmap } from './bitmap';
 
 import { createTraceSession, type TraceMode, type TraceSession } from '.';
 
@@ -14,7 +15,7 @@ interface Mask {
 
 // The histogram can scan millions of pixels. Transfer the private buffer both ways
 // and release the mask worker before allocating the WASM heap.
-const outlineMask = async (image: ImageData, noBackground: boolean, signal: AbortSignal): Promise<Mask> => {
+const outlineMask = async (image: ImageData, noBackground: 'alpha' | boolean, signal: AbortSignal): Promise<Mask> => {
   const worker = createOutlineMaskWorker();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let abort: (() => void) | undefined;
@@ -36,6 +37,32 @@ const outlineMask = async (image: ImageData, noBackground: boolean, signal: Abor
 
     worker.terminate();
   }
+};
+
+export interface AlphaOutline {
+  canvas: HTMLCanvasElement;
+  image: ImageData;
+  target: TraceBitmap;
+  threshold: number;
+}
+
+// Decode only when the dropdown opens. Keep the original frame for the preview
+// and pass its prepared mask directly to the existing outline session.
+export const prepareAlphaOutline = async (element: SVGElement, signal: AbortSignal): Promise<AlphaOutline | null> => {
+  const target = captureBitmap(element);
+
+  if (!target.isCurrent()) throw new Error('Bitmap unavailable');
+
+  const canvas = document.createElement('canvas');
+  const pixels = await readBitmap(target, canvas, signal);
+
+  if (signal.aborted || !target.isCurrent()) throw new Error('Bitmap changed');
+
+  const { image, thresholds } = await outlineMask(pixels, 'alpha', signal);
+
+  if (signal.aborted || !target.isCurrent()) throw new Error('Bitmap changed');
+
+  return thresholds.length ? { canvas, image, target, threshold: thresholds[0] } : null;
 };
 
 // The menu can dispatch again before React mounts the first progress dialog.
@@ -85,11 +112,11 @@ export const traceBitmap = async (element: SVGElement, mode: TraceMode, threshol
       ? await outlineMask(pixels, Boolean(element.getAttribute('data-no-bg')), signal)
       : { image: pixels, thresholds: [Math.min(255, threshold - 1)] };
 
-    if (signal.aborted || !target.isCurrent() || !thresholds.length) return;
-
-    session = createTraceSession(image, mode);
+    if (signal.aborted || !target.isCurrent()) return;
 
     for (const high of thresholds) {
+      session ??= createTraceSession(image, mode);
+
       const result = await session.trace({
         cutoff: 0,
         optimize: 0.2,
@@ -105,6 +132,10 @@ export const traceBitmap = async (element: SVGElement, mode: TraceMode, threshol
       applyTrace(target, result.d, transform, outline);
 
       return;
+    }
+
+    if (outline) {
+      void MessageCaller.openMessage({ content: i18n.lang.trace_preview.outline_empty, level: MessageLevel.INFO });
     }
   } catch (error) {
     if (!signal.aborted && target.isCurrent()) {

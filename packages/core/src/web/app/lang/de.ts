@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Ausführung',
   },
   trace_preview: {
+    alpha: 'Umriss nach Transparenz',
+    alpha_hint: 'Zeichnet Außenkanten ab einer Deckkraft von 128/255 nach. Löcher und Flächen bis 10 px² werden ignoriert.',
+    alpha_options: 'Umrissoptionen',
+    alpha_required: 'Wähle ein Motiv mit transparentem Hintergrund.',
     changed: 'Das Bild oder die Auswahl hat sich geändert. Die Vorschau erneut öffnen.',
     counts: '%d Konturen · %d Segmente',
     cutoff: 'Minimale Helligkeit',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Originalbild beibehalten',
     keep_hint: 'Bild und Vektorform liegen auf derselben Ebene.',
     optimize: 'Pfadoptimierung',
+    outline_empty: 'Kein Umriss gefunden. Versuche eine andere Methode zum Nachzeichnen.',
     pending: 'Vorschau wird aktualisiert…',
     replace_hint: 'Eine gefüllte Vektorform ersetzt das Bild.',
     smoothing: 'Ecken glätten',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Maximale Helligkeit',
     title: 'Nachzeichnen mit Vorschau',
     too_large: 'Für die Vorschau ein kleineres Bild mit höchstens %s Pixeln auswählen.',
+  },
+  trim_intersections: {
+    summary: 'Den gestrichelten Abschnitt entfernen (%s). Die beiden anderen Linien bleiben an ihrer Position.',
+    title: 'Zwischen Schnittpunkten kürzen',
   },
   tutorial: {
     ask_retry_calibration: 'Möchten Sie die Kamera noch einmal kalibrieren?',

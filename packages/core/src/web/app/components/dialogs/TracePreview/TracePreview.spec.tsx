@@ -167,6 +167,47 @@ test('uses original pixels, coalesces changes and applies exactly the newest vis
   expect(image.isConnected).toBe(false);
 });
 
+const openAlpha = async () => {
+  const target = captureBitmap(image);
+  const canvas = document.createElement('canvas');
+  const alpha = { canvas, image: { height: 100, width: 300 } as ImageData, target, threshold: 127 };
+  const view = render(<TracePreview alpha={alpha} onClose={jest.fn()} target={target} />);
+
+  await advance();
+
+  return { ...view, alpha, apply: view.getByText('Apply') };
+};
+
+test('previews the prepared opacity mask and adds only its outer contours in one undoable operation', async () => {
+  const before = document.querySelector('#svgcontent')!.innerHTML;
+  const { alpha, apply, container, queryByText } = await openAlpha();
+
+  expect(decode).not.toHaveBeenCalled();
+  expect(container.querySelector('canvas')).toBe(alpha.canvas);
+  expect(mockCreate).toHaveBeenCalledWith(alpha.image, 'outline');
+  expect(trace).toHaveBeenCalledWith({ cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 10, threshold: 127 });
+  expect(container.querySelector('svg[viewBox="0 0 300 100"] path')).toHaveAttribute('d', result.d);
+  expect(queryByText(t.threshold)).toBeNull();
+  expect(queryByText(t.keep)).toBeNull();
+  expect(mockAddHistory).not.toHaveBeenCalled();
+  fireEvent.click(apply);
+  expect(image.nextElementSibling).toHaveAttribute('d', result.d);
+  expect(image.nextElementSibling).toHaveAttribute('transform', 'rotate(30 390 180) scale(-1 1) matrix(2 0 0 3 90 30)');
+  expect(mockAddHistory).toHaveBeenCalledTimes(1);
+  mockAddHistory.mock.calls[0][0].unapply();
+  expect(document.querySelector('#svgcontent')!.innerHTML).toBe(before);
+});
+
+test('an empty silhouette cannot be applied and does not suggest changing hidden controls', async () => {
+  trace.mockResolvedValueOnce({ contours: 0, d: '', segments: 0 });
+
+  const { apply, getByText } = await openAlpha();
+
+  expect(getByText(t.outline_empty)).toBeInTheDocument();
+  expect(apply).toBeDisabled();
+  expect(mockAddHistory).not.toHaveBeenCalled();
+});
+
 test('100 ms traces keep updating during 360 ms of continuous slider input without superseding each other', async () => {
   trace.mockImplementation(
     ({ threshold }: TraceOptions) =>

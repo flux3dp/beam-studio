@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Phiên bản',
   },
   trace_preview: {
+    alpha: 'Vẽ viền theo độ trong suốt',
+    alpha_hint: 'Vẽ cạnh ngoài có độ đục ≥ 128/255. Bỏ qua các lỗ và vùng có diện tích tối đa 10 px².',
+    alpha_options: 'Tùy chọn đường viền',
+    alpha_required: 'Chọn đối tượng trên nền trong suốt.',
     changed: 'Ảnh hoặc vùng chọn đã thay đổi. Hãy mở lại bản xem trước.',
     counts: '%d đường viền · %d đoạn',
     cutoff: 'Độ sáng tối thiểu',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Giữ ảnh gốc',
     keep_hint: 'Ảnh và hình vector sẽ nằm trên cùng một lớp.',
     optimize: 'Tối ưu hóa đường dẫn',
+    outline_empty: 'Không tìm thấy đường viền. Hãy thử cách đồ hình khác.',
     pending: 'Đang cập nhật bản xem trước…',
     replace_hint: 'Hình vector tô đầy sẽ thay thế ảnh.',
     smoothing: 'Làm mượt góc',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Độ sáng tối đa',
     title: 'Vẽ theo đường viền có xem trước',
     too_large: 'Chọn ảnh nhỏ hơn để xem trước (tối đa %s điểm ảnh).',
+  },
+  trim_intersections: {
+    summary: 'Xóa đoạn nét đứt (%s). Hai đường còn lại vẫn ở nguyên vị trí.',
+    title: 'Cắt giữa hai giao điểm',
   },
   tutorial: {
     ask_retry_calibration: 'Bạn có muốn hiệu chuẩn lại máy ảnh không?',

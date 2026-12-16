@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented, editor integration tested with Jest |
+| Status | Brightness and transparency previews implemented locally, verified in Jest and Chrome |
 | Author | Codex |
 | Created | 2026-12-16 |
 | Target product | Beam Studio web and Electron, desktop layout, 2D workspace |
@@ -15,6 +15,7 @@
 
 Add **Trace with Preview** beside Trace and Outline. Adjust a monochrome trace over
 the source bitmap, inspect details and apply the displayed geometry in one undoable operation.
+Offer **Outline by Transparency** in the Outline dropdown for cutouts, including white subjects.
 
 ## Background and current state
 
@@ -22,6 +23,9 @@ In `ActionsPanel.tsx`, Trace is disabled for gradient images.
 `helpers/image-edit.ts` uses Swiftray in `traceImage` and replaces the image.
 Its separate `potrace` operation makes an outline and keeps the source. Neither action
 lets the user judge which small marks or holes survive before committing.
+In `helpers/swiftray-trace/outline.ts`, the existing cutout mask is selected only for
+`data-no-bg` images. An ordinary white PNG on a transparent background can have no
+brightness contour, or just one around its printed details.
 
 ## Goals and non-goals
 
@@ -51,6 +55,18 @@ and mobile preview actions are out of scope. The companion PRD covers both one-c
 4. Cancel, close or press Escape while computing. No path, history entry, image edit or
    pending callback changes the document. Reopen to start a fresh session.
 
+5. Select a white sticker with a printed dot on a transparent PNG. In Object → Conversions,
+   open the arrow beside Outline and choose Outline by Transparency. Preview the entire
+   sticker, including white pixels. Include opacity 128/255 and above. Ignore areas up to
+   10 px² and holes. Keep separate objects. Inspect shadows with zoom and fade. Apply once
+   to add the displayed silhouette above the unchanged image. Undo once to remove only
+   the new path. Cancel or change selection during preparation to prevent any edit.
+6. Open the arrow on an opaque image, a fully transparent image or a solid rectangle with
+   only an internal hole. Explain that the image needs a foreground and transparent
+   background. The transparency option cannot create a rectangular outline from these inputs. If the
+   mask produces no contours, disable Apply and suggest an alternative. The main Outline
+   button must still run immediately. For empty output, give feedback and preserve the source.
+
 ## Must not change
 
 Paths below are relative to `packages/core/src/web/`.
@@ -61,8 +77,17 @@ Paths below are relative to `packages/core/src/web/`.
 - `ActionsPanel.tsx` via `ObjectPanel.tsx` for retained 3D source types — no preview action.
 - `interfaces/ILang.ts` and all 23 locale dictionaries under `app/lang/` via `helpers/i18n`
   and `helpers/useI18n` — existing keys and menu labels keep their meanings.
-- `ActionsPanel.spec.tsx` — the 2D image gains one option. Existing buttons retain their
-  click, disable and tooltip coverage.
+- `ActionsPanel.module.scss` via `ActionsPanel.tsx` — retain label wrapping, mobile
+  actions and access to the primary Outline button in a narrow dock.
+- `ActionsPanel.spec.tsx` — existing buttons retain their click, disable and tooltip coverage.
+- `helpers/swiftray-trace/oneClick.ts` via `helpers/image-edit.ts` — keep one-click
+  thresholds, transforms, original retention, cancellation and single history entry.
+- `helpers/swiftray-trace/outline.ts` via `outline-mask.worker.ts` — keep automatic
+  brightness and legacy flattened cutout behavior, including mask ranking.
+- `helpers/image-edit.spec.ts` and `helpers/swiftray-trace/outline.spec.ts` — retain
+  existing one-click, cancellation, histogram and alpha coverage.
+- `app/components/dialogs/TracePreview/` via `ActionsPanel.tsx` — the brightness preview
+  retains its controls, defaults, selectable output mode and stale-result guards.
 
 ## Design
 
@@ -76,13 +101,20 @@ Apply the displayed path data with a pixel-to-image transform inside the origina
 Insert beside the source and use `deleteElements([element], true)` for replacement so
 shared definitions participate in the existing undo protocol. No preview DOM enters the editor.
 
+Open the dropdown on demand. Decode the captured original and prepare a mask in the
+existing outline worker. Require a background pixel on the edge below alpha 128 and at
+least one foreground pixel. Reuse the captured frame and prepared mask in preview.
+Use Swiftray outline mode for top-level contours and always keep the original.
+
 ## Data contracts
 
 `helpers/swiftray-trace` creates a disposable session from RGBA ImageData. Each request
 sets inclusive brightness bounds `cutoff` and `threshold` (0–255), `speckle` (0–1000 px²,
 suppress areas at or below the limit), `smoothing` (0–1.334) and `optimize` (0–5).
 Defaults are 0, 128, 2, 1 and 0.2. The result carries `d`, `contours` and `segments`.
-No custom persisted attributes or machine API changes.
+For transparency the worker clears RGB, leaving alpha intact. Black composited on
+white has brightness 255 minus alpha. Use inclusive brightness 0–127, speckle 10,
+smoothing 1 and optimization 0.2. No custom persisted attributes or machine API changes.
 
 ## Performance and packaging
 
@@ -101,6 +133,8 @@ Both direct commands also use the local engine. If it fails to load, preserve th
 ## Open decisions
 
 1. ~~Should preview replace one-click Trace?~~ Keep the two distinct (2026-12-16).
+2. ~~Switch ordinary images to automatic alpha masking?~~ Use an explicit desktop
+   option and retain brightness behavior on the primary button (2026-12-16).
 
 ## Risks and follow-ups
 
@@ -117,3 +151,17 @@ filter can close tiny holes. Make this visible beside the controls and allow zer
   cancellation and cleanup. Check the existing image actions in the right-panel tests.
 - In the web editor, compare the overlay and result on a transparent image before and after
   resizing and rotation. Check the gradient switch and undo history after cancellation.
+- Scenarios 5–6 — test eligibility against alpha 127/128, opaque and blank masks,
+  separate objects and interior holes. Verify menu dispatch and empty feedback. Check the
+  preview against the selected path, original placement and single-step undo in the editor.
+
+### Desktop web verification, 2026-12-16
+
+Chrome 159 at 1280 × 780, using the local production build and Swiftray trace revision
+`85038e605bcb42d7767c`. Ten PNG imports passed. On a 640 × 420 image containing a
+520 px white label and a dark dot, Outline produced a 130.55 px dot. The transparency
+option produced a 519 px silhouette for that label, a plain white label and a black
+label. The nested-hole and disconnected-parts fixture produced two outer contours.
+The path matched the preview before and after insertion. Undo restored the bitmap alone.
+Cancellation, a filtered 2 × 2 px speck, a blank brightness trace and the three
+ineligible backgrounds left the document unchanged.

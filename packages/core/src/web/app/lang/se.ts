@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Version',
   },
   trace_preview: {
+    alpha: 'Kontur efter genomskinlighet',
+    alpha_hint: 'Spåra ytterkanter med opacitet ≥ 128/255. Ignorera hål och områden upp till 10 px².',
+    alpha_options: 'Konturalternativ',
+    alpha_required: 'Välj ett motiv med genomskinlig bakgrund.',
     changed: 'Bilden eller markeringen har ändrats. Öppna förhandsgranskningen igen.',
     counts: '%d konturer · %d segment',
     cutoff: 'Lägsta ljusstyrka',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Behåll originalbilden',
     keep_hint: 'Bilden och vektorformen placeras på samma lager.',
     optimize: 'Banoptimering',
+    outline_empty: 'Ingen kontur hittades. Prova en annan spårningsmetod.',
     pending: 'Uppdaterar förhandsgranskningen…',
     replace_hint: 'En fylld vektorform ersätter bilden.',
     smoothing: 'Hörnutjämning',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Högsta ljusstyrka',
     title: 'Spåra med förhandsgranskning',
     too_large: 'Välj en mindre bild för förhandsgranskning (högst %s pixlar).',
+  },
+  trim_intersections: {
+    summary: 'Ta bort den streckade delen (%s). De andra två linjerna ligger kvar.',
+    title: 'Trimma mellan skärningspunkter',
   },
   tutorial: {
     ask_retry_calibration: 'Skulle du vilja kalibrera kameran igen?',

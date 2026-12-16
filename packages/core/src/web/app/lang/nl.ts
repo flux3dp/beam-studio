@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Versie',
   },
   trace_preview: {
+    alpha: 'Omtrek op basis van transparantie',
+    alpha_hint: 'Trek buitenranden over bij een dekking van minstens 128/255. Negeer gaten en gebieden tot en met 10 px².',
+    alpha_options: 'Opties voor omtrek',
+    alpha_required: 'Kies een onderwerp op een transparante achtergrond.',
     changed: 'De afbeelding of de selectie is gewijzigd. Open het voorbeeld opnieuw.',
     counts: '%d contouren · %d segmenten',
     cutoff: 'Minimale helderheid',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Originele afbeelding behouden',
     keep_hint: 'De afbeelding en de vectorvorm komen op dezelfde laag.',
     optimize: 'Padoptimalisatie',
+    outline_empty: 'Geen omtrek gevonden. Probeer een andere overtrekmethode.',
     pending: 'Voorbeeld bijwerken…',
     replace_hint: 'Een gevulde vectorvorm vervangt de afbeelding.',
     smoothing: 'Hoeken vloeiender maken',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Maximale helderheid',
     title: 'Natrekken met voorbeeld',
     too_large: 'Kies een kleinere afbeelding voor het voorbeeld (maximaal %s pixels).',
+  },
+  trim_intersections: {
+    summary: 'Verwijder het gestippelde deel (%s). De andere twee lijnen blijven op hun plaats.',
+    title: 'Bijsnijden tussen snijpunten',
   },
   tutorial: {
     ask_retry_calibration: 'Wilt u de camera opnieuw kalibreren?',

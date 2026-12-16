@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Versi',
   },
   trace_preview: {
+    alpha: 'Garis luar mengikut ketelusan',
+    alpha_hint: 'Jejak tepi luar dengan kelegapan ≥ 128/255. Abaikan lubang dan kawasan sehingga 10 px².',
+    alpha_options: 'Pilihan garis luar',
+    alpha_required: 'Pilih objek dengan latar belakang lut sinar.',
     changed: 'Imej atau pilihan telah berubah. Buka semula pratonton.',
     counts: '%d kontur · %d segmen',
     cutoff: 'Kecerahan minimum',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Kekalkan imej asal',
     keep_hint: 'Imej dan vektor akan berada pada lapisan yang sama.',
     optimize: 'Pengoptimuman laluan',
+    outline_empty: 'Garis luar tidak ditemui. Cuba kaedah penjejakan lain.',
     pending: 'Mengemas kini pratonton…',
     replace_hint: 'Bentuk vektor berisi akan menggantikan imej.',
     smoothing: 'Pelicinan bucu',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Kecerahan maksimum',
     title: 'Jejak dengan pratonton',
     too_large: 'Pilih imej yang lebih kecil untuk pratonton (maksimum %s piksel).',
+  },
+  trim_intersections: {
+    summary: 'Alih keluar bahagian bergaris putus-putus (%s). Dua garisan lain kekal di tempatnya.',
+    title: 'Pangkas antara titik persilangan',
   },
   tutorial: {
     ask_retry_calibration: 'Adakah anda ingin menentukur semula kamera?',

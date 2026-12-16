@@ -39,6 +39,29 @@
         max-width: 100%;
       }
 
+      &.outline {
+        .half {
+          min-width: 0;
+        }
+
+        .btn {
+          border-start-end-radius: 0;
+          border-end-end-radius: 0;
+          padding-inline: 4px;
+        }
+
+        .outline-arrow {
+          flex: 0 0 24px;
+          width: 24px;
+          height: auto;
+          padding: 0;
+          margin-inline-start: -1px;
+          border-start-start-radius: 0;
+          border-end-start-radius: 0;
+          font-size: 10px;
+        }
+      }
+
       .btn {
         @include mixins.text-button();
         @include mixins.compact-icon;
@@ -68,4 +91,11 @@
   overflow-wrap: break-word;
   min-width: 0;
   line-height: 16px;
+}
+
+.outline-option {
+  display: block;
+  max-width: min(280px, 80vw);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Wersja',
   },
   trace_preview: {
+    alpha: 'Obrys według przezroczystości',
+    alpha_hint: 'Obrysuj zewnętrzne krawędzie przy kryciu ≥ 128/255. Pomiń otwory i obszary do 10 px².',
+    alpha_options: 'Opcje obrysu',
+    alpha_required: 'Wybierz obiekt na przezroczystym tle.',
     changed: 'Obraz lub zaznaczenie uległy zmianie. Ponownie otwórz podgląd.',
     counts: 'Kontury %d · Segmenty %d',
     cutoff: 'Minimalna jasność',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Zachowaj oryginalny obraz',
     keep_hint: 'Obraz i kształt wektorowy znajdą się na tej samej warstwie.',
     optimize: 'Optymalizacja ścieżki',
+    outline_empty: 'Nie znaleziono obrysu. Wypróbuj inną metodę wektoryzacji.',
     pending: 'Aktualizowanie podglądu…',
     replace_hint: 'Wypełniony kształt wektorowy zastąpi obraz.',
     smoothing: 'Wygładzanie narożników',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Maksymalna jasność',
     title: 'Obrysuj z podglądem',
     too_large: 'Wybierz mniejszy obraz do podglądu (maks. %s pikseli).',
+  },
+  trim_intersections: {
+    summary: 'Usuń przerywany odcinek (%s). Pozostałe dwie linie pozostaną na miejscu.',
+    title: 'Przytnij między przecięciami',
   },
   tutorial: {
     ask_retry_calibration: 'Czy chcesz ponownie skalibrować aparat?',

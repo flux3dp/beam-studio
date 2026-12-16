@@ -5637,6 +5637,10 @@ const lang: ILang = {
     version: '版本',
   },
   trace_preview: {
+    alpha: '依透明度勾勒',
+    alpha_hint: '只勾勒不透明度 ≥ 128/255 的外緣，忽略內孔和面積不超過 10 px² 的區域。',
+    alpha_options: '勾勒輪廓選項',
+    alpha_required: '請選擇有主體且背景透明的圖片。',
     changed: '圖片或選取範圍已變更，請重新開啟預覽。',
     counts: '%d 個輪廓 · %d 段路徑',
     cutoff: '亮度下限',
@@ -5647,6 +5651,7 @@ const lang: ILang = {
     keep: '保留原圖',
     keep_hint: '原圖和向量圖形會留在同一個圖層。',
     optimize: '路徑最佳化',
+    outline_empty: '找不到輪廓，請試試其他勾勒方式。',
     pending: '正在更新預覽…',
     replace_hint: '填滿的向量圖形將取代原圖。',
     smoothing: '轉角平滑度',
@@ -5655,6 +5660,10 @@ const lang: ILang = {
     threshold: '亮度上限',
     title: '向量化預覽',
     too_large: '請使用較小的圖片預覽（最多 %s 像素）。',
+  },
+  trim_intersections: {
+    summary: '移除虛線標示的區段（%s），另兩條線保持原位。',
+    title: '修剪交點間線段',
   },
   tutorial: {
     ask_retry_calibration: '請問是否重新執行相機校正？',

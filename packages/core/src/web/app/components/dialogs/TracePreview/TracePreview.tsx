@@ -8,26 +8,33 @@ import DraggableModal from '@core/app/widgets/DraggableModal';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import { MAX_TRACE_PIXELS, type TraceOptions } from '@core/helpers/swiftray-trace';
 import { applyTrace, type TraceBitmap } from '@core/helpers/swiftray-trace/bitmap';
+import type { AlphaOutline } from '@core/helpers/swiftray-trace/oneClick';
 import useI18n from '@core/helpers/useI18n';
 
 import styles from './TracePreview.module.scss';
 import { defaultOptions, useTrace } from './useTrace';
 
 interface TracePreviewProps {
+  alpha?: AlphaOutline;
   onClose: () => void;
   target: TraceBitmap;
 }
 
-const TracePreview = ({ onClose, target }: TracePreviewProps) => {
+const TracePreview = ({ alpha, onClose, target }: TracePreviewProps) => {
   const { alert, global, trace_preview: t } = useI18n();
-  const [options, setOptions] = useState(() => defaultOptions(target.element));
+  const title = alpha ? t.alpha : t.title;
+  const [options, setOptions] = useState(() =>
+    alpha
+      ? { cutoff: 0, optimize: 0.2, smoothing: 1, speckle: 10, threshold: alpha.threshold }
+      : defaultOptions(target.element),
+  );
   const [keep, setKeep] = useState(false);
-  const [fade, setFade] = useState(true);
+  const [fade, setFade] = useState(!alpha);
   const [zoom, setZoom] = useState(1);
   const viewport = useRef<HTMLDivElement>(null);
   const previousZoom = useRef(1);
   const drag = useRef<null | { pointer: number; x: number; y: number }>(null);
-  const { canvas, error, overlay, ready, retry, setError, trace } = useTrace(target, options);
+  const { canvas, error, overlay, ready, retry, setError, trace } = useTrace(target, options, alpha?.image);
 
   useNewShortcutsScope();
 
@@ -47,7 +54,7 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
   const apply = () => {
     if (!ready || !trace?.d) return;
 
-    if (applyTrace(target, trace.d, ready.transform, keep)) onClose();
+    if (applyTrace(target, trace.d, ready.transform, Boolean(alpha) || keep)) onClose();
     else setError('changed');
   };
 
@@ -109,7 +116,7 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
       );
     }
 
-    return trace.d ? sprintf(t.counts, trace.contours, trace.segments) : t.empty;
+    return trace.d ? sprintf(t.counts, trace.contours, trace.segments) : alpha ? t.outline_empty : t.empty;
   };
 
   return (
@@ -122,10 +129,10 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
       onOk={apply}
       open
       scrollableContent
-      title={t.title}
-      width={880}
+      title={title}
+      width={alpha ? 680 : 880}
     >
-      <div className={styles.layout}>
+      <div className={alpha ? styles.alpha : styles.layout}>
         <div className={styles.preview}>
           <div className={styles.toolbar}>
             <Checkbox checked={fade} onChange={(event) => setFade(event.target.checked)}>
@@ -154,7 +161,7 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
             </div>
           </div>
           <div
-            aria-label={t.title}
+            aria-label={title}
             className={styles.viewport}
             onLostPointerCapture={() => {
               drag.current = null;
@@ -183,7 +190,11 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
             tabIndex={0}
           >
             <div className={styles.surface} style={{ height: `${zoom * 100}%`, width: `${zoom * 100}%` }}>
-              <canvas ref={canvas} style={{ opacity: fade ? 0.35 : 1 }} />
+              {alpha ? (
+                <div ref={(node) => node?.replaceChildren(alpha.canvas)} style={{ opacity: fade ? 0.35 : 1 }} />
+              ) : (
+                <canvas ref={canvas} style={{ opacity: fade ? 0.35 : 1 }} />
+              )}
               {ready && overlay && (
                 <svg aria-hidden viewBox={`0 0 ${ready.width} ${ready.height}`}>
                   <path
@@ -207,27 +218,33 @@ const TracePreview = ({ onClose, target }: TracePreviewProps) => {
             )}
           </div>
         </div>
-        <div className={styles.settings}>
-          {control('cutoff', options.threshold)}
-          {control('threshold', 255, 1, options.cutoff)}
-          {control('speckle', 1000)}
-          <Typography.Text className={styles.hint} type="secondary">
-            {t.speckle_hint}
+        {alpha ? (
+          <Typography.Text type="secondary">
+            {t.alpha_hint} {t.keep_hint}
           </Typography.Text>
-          {control('smoothing', 1.334, 0.01)}
-          {control('optimize', 5, 0.01)}
-          <div className={styles.output}>
-            <Checkbox checked={keep} onChange={(event) => setKeep(event.target.checked)}>
-              {t.keep}
-            </Checkbox>
+        ) : (
+          <div className={styles.settings}>
+            {control('cutoff', options.threshold)}
+            {control('threshold', 255, 1, options.cutoff)}
+            {control('speckle', 1000)}
             <Typography.Text className={styles.hint} type="secondary">
-              {keep ? t.keep_hint : t.replace_hint}
+              {t.speckle_hint}
             </Typography.Text>
+            {control('smoothing', 1.334, 0.01)}
+            {control('optimize', 5, 0.01)}
+            <div className={styles.output}>
+              <Checkbox checked={keep} onChange={(event) => setKeep(event.target.checked)}>
+                {t.keep}
+              </Checkbox>
+              <Typography.Text className={styles.hint} type="secondary">
+                {keep ? t.keep_hint : t.replace_hint}
+              </Typography.Text>
+            </div>
+            <Button onClick={() => setOptions(defaultOptions(target.element))} size="small" type="link">
+              {global.editing.reset}
+            </Button>
           </div>
-          <Button onClick={() => setOptions(defaultOptions(target.element))} size="small" type="link">
-            {global.editing.reset}
-          </Button>
-        </div>
+        )}
       </div>
     </DraggableModal>
   );

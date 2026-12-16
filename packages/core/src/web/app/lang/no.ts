@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Versjon',
   },
   trace_preview: {
+    alpha: 'Omriss etter gjennomsiktighet',
+    alpha_hint: 'Spor ytterkanter med opasitet ≥ 128/255. Ignorer hull og områder på opptil 10 px².',
+    alpha_options: 'Alternativer for omriss',
+    alpha_required: 'Velg et motiv på gjennomsiktig bakgrunn.',
     changed: 'Bildet eller utvalget er endret. Åpne forhåndsvisningen på nytt.',
     counts: '%d konturer · %d segmenter',
     cutoff: 'Laveste lysstyrke',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Behold originalbildet',
     keep_hint: 'Bildet og vektorformen plasseres på samme lag.',
     optimize: 'Baneoptimalisering',
+    outline_empty: 'Fant ikke noe omriss. Prøv en annen sporingsmetode.',
     pending: 'Oppdaterer forhåndsvisningen…',
     replace_hint: 'En fylt vektorform erstatter bildet.',
     smoothing: 'Avrunding av hjørner',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Høyeste lysstyrke',
     title: 'Spor med forhåndsvisning',
     too_large: 'Velg et mindre bilde for forhåndsvisning (maks. %s piksler).',
+  },
+  trim_intersections: {
+    summary: 'Fjern den stiplede delen (%s). De to andre linjene blir stående på samme sted.',
+    title: 'Trim mellom skjæringspunkter',
   },
   tutorial: {
     ask_retry_calibration: 'Vil du kalibrere kameraet på nytt?',

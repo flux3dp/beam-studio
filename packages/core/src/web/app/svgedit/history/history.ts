@@ -261,8 +261,11 @@ export class ChangeElementCommand extends BaseHistoryCommand implements ICommand
       }
     }
 
-    // A chamfer can leave the original pivot off-center. Styling and naming never move the path.
-    const mayChangeBounds = this.elem.localName !== 'path' || 'd' in values;
+    // Chamfer and trim can leave the pivot off-centre. Styling or renaming
+    // a shortened path or line must not move it when the edit is replayed.
+    const mayChangeBounds =
+      (this.elem.localName !== 'path' || 'd' in values) &&
+      (this.elem.localName !== 'line' || keys.some((key) => ['x1', 'x2', 'y1', 'y2'].includes(key)));
 
     if (mayChangeBounds && !('transform' in values) && !(cornerAttribute in values)) {
       this.relocateRotationalTransform();

@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'Versi',
   },
   trace_preview: {
+    alpha: 'Garis luar berdasarkan transparansi',
+    alpha_hint: 'Telusuri tepi luar dengan opasitas ≥ 128/255. Abaikan lubang dan area hingga 10 px².',
+    alpha_options: 'Opsi garis luar',
+    alpha_required: 'Pilih objek dengan latar belakang transparan.',
     changed: 'Gambar atau pilihan telah berubah. Buka kembali pratinjau.',
     counts: '%d kontur · %d segmen',
     cutoff: 'Kecerahan minimum',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: 'Pertahankan gambar asli',
     keep_hint: 'Gambar dan vektor akan berada di lapisan yang sama.',
     optimize: 'Pengoptimalan jalur',
+    outline_empty: 'Garis luar tidak ditemukan. Coba metode penelusuran lain.',
     pending: 'Memperbarui pratinjau…',
     replace_hint: 'Gambar akan diganti dengan bentuk vektor berisi.',
     smoothing: 'Penghalusan sudut',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: 'Kecerahan maksimum',
     title: 'Telusuri dengan pratinjau',
     too_large: 'Pilih gambar yang lebih kecil untuk pratinjau (maksimal %s piksel).',
+  },
+  trim_intersections: {
+    summary: 'Hapus bagian bergaris putus-putus (%s). Dua garis lainnya tetap di tempatnya.',
+    title: 'Pangkas di antara titik potong',
   },
   tutorial: {
     ask_retry_calibration: 'Apakah Anda ingin mengkalibrasi kamera lagi?',

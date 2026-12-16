@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 
-import { DownloadOutlined, ExpandOutlined, EyeOutlined } from '@ant-design/icons';
+import { DownloadOutlined, ExpandOutlined, EyeOutlined, ScissorOutlined } from '@ant-design/icons';
 import { Button, ConfigProvider } from 'antd';
 import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
@@ -20,6 +20,8 @@ import {
   showSharpenPanel,
   showUpscaleModal,
 } from '@core/app/components/dialogs/image';
+import { showIntersectionTrim } from '@core/app/components/dialogs/IntersectionTrim';
+import { captureTrim } from '@core/app/components/dialogs/IntersectionTrim/session';
 import { showOffsetModal } from '@core/app/components/dialogs/OffsetModal';
 import { showSimplifyPreview } from '@core/app/components/dialogs/SimplifyPreview';
 import { showTracePreview } from '@core/app/components/dialogs/TracePreview';
@@ -75,6 +77,7 @@ import styles from './ActionsPanel.module.scss';
 import ObjectPanelController from './contexts/ObjectPanelController';
 import HintTooltip, { type DockHintGeometry } from './HintTooltip';
 import ObjectPanelItem from './ObjectPanelItem';
+import OutlineOptions from './OutlineOptions';
 import notifyTextMovedToPathLayers from './utils/notifyTextMovedToPathLayers';
 
 let svgCanvas: ISVGCanvas;
@@ -467,11 +470,23 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
     }
 
     const bitmapActions: React.JSX.Element[] = [];
-    const conversions = [content.trace, content.potrace];
+    const conversions = [content.trace];
+    const canPreview = !is3d && isBitmap(elem) && canUseSelectedBitmap(elem);
+
+    conversions.push(
+      canPreview ? (
+        <div className={classNames(styles['btn-container'], styles.half, styles.outline)} key="outline">
+          {content.potrace}
+          <OutlineOptions element={elem} />
+        </div>
+      ) : (
+        content.potrace
+      ),
+    );
 
     if (!is3d && isBitmap(elem)) {
       const opts = {
-        isDisabled: !canUseSelectedBitmap(elem),
+        isDisabled: !canPreview,
         isFullLine: true,
         tooltipIfDisabled: lang.bitmap_unavailable,
       };
@@ -951,6 +966,19 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
       );
     }
 
+    if (!is3d && !isMobile() && captureTrim(elem)) {
+      actionButtons.push(
+        renderButtons(
+          'trim-intersections',
+          i18n.trim_intersections.title,
+          () => showIntersectionTrim(elem),
+          <ScissorOutlined aria-hidden />,
+          <ScissorOutlined aria-hidden />,
+          { isFullLine: true },
+        ),
+      );
+    }
+
     if (onlyPaths) {
       optimizationButtons.push(
         renderButtons(
@@ -1031,6 +1059,12 @@ const ActionsPanel = ({ dockGeometry, elem, is3d, onCurveText, typeOverride }: P
     if (elem) observer.observe(elem, { attributes: true });
 
     if (imageSource && imageSource !== elem) observer.observe(imageSource, { attributes: true });
+
+    // The dash and fill controls edit members inside the temporary selection group.
+    if (elem?.matches('g[data-tempgroup="true"]') && elem.childElementCount === 3) {
+      for (const name of ['d', 'x1', 'x2', 'y1', 'y2', 'transform', 'stroke-dasharray', 'style']) attributes.add(name);
+      for (const member of elem.children) observer.observe(member, { attributes: true });
+    }
 
     return () => observer.disconnect();
   }, [elem, forceUpdate, imageSource]);

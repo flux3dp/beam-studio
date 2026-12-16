@@ -5584,6 +5584,10 @@ const lang: ILang = {
     version: 'バージョン',
   },
   trace_preview: {
+    alpha: '透明度で輪郭を抽出',
+    alpha_hint: '不透明度が 128/255 以上の外周を抽出します。穴と 10 px² 以下の領域は無視します。',
+    alpha_options: '輪郭抽出のオプション',
+    alpha_required: '透明な背景に被写体がある画像を選択してください。',
     changed: '画像または選択範囲が変更されました。プレビューを開き直してください。',
     counts: '輪郭 %d 個 · セグメント %d 個',
     cutoff: '輝度の下限',
@@ -5594,6 +5598,7 @@ const lang: ILang = {
     keep: '元の画像を残す',
     keep_hint: '画像とベクター図形は同じレイヤーに配置されます。',
     optimize: 'パスの最適化',
+    outline_empty: '輪郭が見つかりません。別のトレース方法をお試しください。',
     pending: 'プレビューを更新中…',
     replace_hint: '画像は塗りつぶされたベクター図形に置き換わります。',
     smoothing: '角の滑らかさ',
@@ -5602,6 +5607,10 @@ const lang: ILang = {
     threshold: '輝度の上限',
     title: 'ベクトル化のプレビュー',
     too_large: 'プレビューには、より小さい画像を選択してください（最大 %s ピクセル）。',
+  },
+  trim_intersections: {
+    summary: '破線部分（%s）を削除します。他の 2 本の線はそのまま残ります。',
+    title: '交点間の線分をトリミング',
   },
   tutorial: {
     ask_retry_calibration: 'カメラをもう一度キャリブレーションしますか？',

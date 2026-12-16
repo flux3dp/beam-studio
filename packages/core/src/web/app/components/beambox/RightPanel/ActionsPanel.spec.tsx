@@ -2,6 +2,7 @@ import React from 'react';
 
 import { act, fireEvent, render } from '@testing-library/react';
 
+import * as curveModel from '@core/app/svgedit/text/curve/model';
 import { fluxIDEvents, getCurrentUser } from '@core/helpers/api/flux-id';
 import i18n from '@core/helpers/i18n';
 import { VariableTextType } from '@core/interfaces/ObjectPanel';
@@ -14,6 +15,7 @@ const mockAddCommandToHistory = jest.fn();
 
 jest.mock('@core/app/svgedit/history/undoManager', () => ({
   addCommandToHistory: (...args: any[]) => mockAddCommandToHistory(...args),
+  getRevision: () => 0,
 }));
 jest.mock('@core/app/actions/dialog-caller', () => ({
   showCropPanel: (...args: any[]) => mockShowCropPanel(...args),
@@ -225,10 +227,22 @@ jest.mock('@core/app/components/dialogs/ArrayModal', () => ({
   showArrayModal: (...args: any[]) => mockShowArrayModal(...args),
 }));
 
+const mockPrepareAlphaOutline = jest.fn();
+
+jest.mock('@core/helpers/swiftray-trace/oneClick', () => ({
+  prepareAlphaOutline: (...args: unknown[]) => mockPrepareAlphaOutline(...args),
+}));
+
 const mockShowTracePreview = jest.fn();
 
 jest.mock('@core/app/components/dialogs/TracePreview', () => ({
   showTracePreview: (...args: unknown[]) => mockShowTracePreview(...args),
+}));
+
+const mockShowTrim = jest.fn();
+
+jest.mock('@core/app/components/dialogs/IntersectionTrim', () => ({
+  showIntersectionTrim: (element: SVGElement) => mockShowTrim(element),
 }));
 
 const mockShowSimplifyPreview = jest.fn();
@@ -423,6 +437,34 @@ describe('should render correctly', () => {
     expect(mockShowArrayModal).toHaveBeenCalledTimes(1);
     fireEvent.click(getByText(tActionPanel.smart_nest));
     expect(mockSvgNestButtons).toHaveBeenCalledTimes(1);
+  });
+
+  test('trim follows the current three-line selection and its dash settings', async () => {
+    document.body.innerHTML = `<svg id="svgcontent"><g class="layer"/>
+      <g data-tempgroup="true">
+        <path fill="none" stroke="blue" d="M0 50H400"/>
+        <path fill="none" stroke="blue" d="M100 0V100"/>
+        <line fill="none" stroke="blue" x1="300" x2="300" y2="100"/>
+      </g></svg>`;
+
+    const group = document.querySelector<SVGGElement>('[data-tempgroup]')!;
+    const identity = Object.assign(new DOMMatrix(), { transformPoint: (p: DOMPoint) => p });
+    const matrix = jest.spyOn(curveModel, 'matrixToCanvas').mockReturnValue(identity);
+
+    mockGetObjectLayer.mockReturnValue({ elem: document.querySelector('.layer') });
+
+    const { getByText, queryByText, rerender } = render(<ActionsPanel elem={group} />);
+    const title = i18n.lang.trim_intersections.title;
+
+    fireEvent.click(getByText(title));
+    expect(mockShowTrim).toHaveBeenCalledWith(group);
+    await act(async () => group.firstElementChild!.setAttribute('stroke-dasharray', '5 5'));
+    expect(queryByText(title)).toBeNull();
+    await act(async () => group.firstElementChild!.removeAttribute('stroke-dasharray'));
+    expect(getByText(title)).toBeInTheDocument();
+    rerender(<ActionsPanel elem={group} is3d />);
+    expect(queryByText(title)).toBeNull();
+    matrix.mockRestore();
   });
 
   test('disables path-only actions for a retained 3D path source', () => {
@@ -709,6 +751,46 @@ describe('should render correctly', () => {
     expect(mockShowTracePreview).toHaveBeenCalledWith(image);
     expect(mockTraceImage).not.toHaveBeenCalled();
     expect(mockPotrace).not.toHaveBeenCalled();
+  });
+
+  test('opens the transparency preview on demand and retains the one-click Outline command', async () => {
+    document.body.innerHTML = '<svg><image href="blob:cutout" data-shading="true" /></svg>';
+
+    const image = document.querySelector('image')!;
+    const preview = { target: { element: image } };
+
+    mockGetSelectedElements.mockReturnValue([image]);
+    mockPrepareAlphaOutline.mockResolvedValue(preview);
+
+    const { container, findByText, getByRole } = render(<ActionsPanel elem={image} />);
+    const options = getByRole('button', { name: i18n.lang.trace_preview.alpha_options });
+
+    fireEvent.click(container.querySelector('#potrace')!);
+    expect(mockPotrace).toHaveBeenCalledWith(image);
+    expect(mockPrepareAlphaOutline).not.toHaveBeenCalled();
+    fireEvent.click(options);
+    fireEvent.click(await findByText(`${i18n.lang.trace_preview.alpha}…`));
+    expect(mockShowTracePreview).toHaveBeenCalledWith(preview);
+    expect(mockPotrace).toHaveBeenCalledTimes(1);
+    expect(mockPrepareAlphaOutline.mock.calls[0][1].aborted).toBe(true);
+  });
+
+  test('explains why opaque or empty images have no transparency action', async () => {
+    document.body.innerHTML = '<svg><image href="blob:opaque" /></svg>';
+
+    const image = document.querySelector('image')!;
+
+    mockGetSelectedElements.mockReturnValue([image]);
+    mockPrepareAlphaOutline.mockResolvedValue(null);
+
+    const { findByText, getByRole } = render(<ActionsPanel elem={image} />);
+
+    fireEvent.click(getByRole('button', { name: i18n.lang.trace_preview.alpha_options }));
+    expect((await findByText(i18n.lang.trace_preview.alpha_required)).closest('[role="menuitem"]')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(mockShowTracePreview).not.toHaveBeenCalled();
   });
 
   test('secondary bitmap actions follow the processed xlink and never replace the default command', async () => {
