@@ -47,3 +47,19 @@ it('rejects nonfinite and degenerate input without returning the preceding path'
   expect(() => runBoolean(api, { mode: 'diff', operands: [rect(), rect(Number.NaN)] })).toThrow();
   expect(() => runBoolean(api, { mode: 'union', operands: [rect(), { ...rect(), d: 'M1 1Z' }] })).toThrow();
 });
+
+it('loads the packaged Skia module and keeps the thin curved intersection', async () => {
+  const bytes = readFileSync(resolve(__dirname, '../../assets/assets/swiftray-boolean/swiftray-curve-boolean.wasm'));
+  const skia = await loadBooleanEngine(Uint8Array.from(bytes).buffer);
+  const d = runBoolean(skia, {
+    mode: 'intersect',
+    operands: [
+      { ...rect(), d: 'M100 200C220 199.98 380 199.98 500 200L500 400L100 400Z' },
+      { ...rect(), d: 'M80 140h440v59.995h-440Z' },
+    ],
+  });
+
+  expect(d.match(/C/g)).toHaveLength(1);
+  expect(d.match(/L/g)).toHaveLength(1);
+  expect(d).not.toMatch(/NaN|Infinity/);
+});

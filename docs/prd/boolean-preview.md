@@ -2,17 +2,17 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented and locally verified. Experimental PathOps module evaluated separately |
+| Status | Length-based routing implemented and tested in production builds |
 | Author | Codex |
 | Created | 2026-12-16 |
 | Target product | Beam Studio Web and Electron. Desktop tooltip, desktop and phone shape commands |
 | Owner area | SVG editing / Object panel |
 | Related code | `packages/core/src/web/app/components/beambox/RightPanel/ObjectPanel.tsx`, `app/svgedit/operations/booleanOperation.ts`, `helpers/swiftray-boolean` |
-| External repos | Swiftray `src/boolean_wasm`, Clipper in `third_party/clipper`, experimental `src/curve_boolean_wasm` |
+| External repos | Swiftray `src/boolean_wasm`, Clipper in `third_party/clipper`, `src/curve_boolean_wasm` |
 
 ## Summary
 
-Show the retained region in the existing subtraction hint. Benchmark the current Paper.js path against an independent Swiftray WASM build. Route all four commands by input geometry. Keep the existing fast Swiftray path for straight edges. Use Paper.js whenever any operand contains curves so the preview and committed path preserve editable handles. Evaluate a native curve engine separately.
+Show the retained region in the existing subtraction hint. Benchmark the current Paper.js path against an independent Swiftray WASM build. Route all four commands by input geometry. Keep the existing fast Swiftray path for straight edges. Keep the Paper.js worker for short curves. Above a combined length of 24,000 SVG path characters, use Swiftray Skia PathOps for curved selections to reduce latency on slower computers. Preview and apply share the same decision.
 
 ## Background and current state
 
@@ -27,8 +27,10 @@ Make the result predictable before clicking. Keep existing command IDs, order, g
 1. In Objects select a rectangle from (5,5) to (45,35) mm and another from (35,10) to (55,30). Hover or focus Subtract. The result has a notch on the right and bounds 40 × 30 mm. Reverse stacking and expect a strip of 10 × 20. Esc and blur close without modifying selection, document or history. Reopening after a change cannot show the previous result.
 2. Click Union, Intersect, Subtract and Exclude on separate copies. Results agree with preview and preserve holes. Three operands use existing folding order. Undo restores source elements, a single redo restores the result. Empty results must not create malformed paths.
 3. Try high vertex counts, many holes, curved paths, coincident and transformed shapes. Validate regions as well as timing. Unavailable module, unsupported data, invalid values, memory or timeout must not corrupt the document. Preview must not block the UI or issue a destructive edit.
-4. Subtract, unite, intersect and exclude a pair of overlapping 40 mm circles with centres 21.5 mm apart. The output must retain curved joins and have no new straight chords. Subtraction keeps six cubic spans. A small positive intersection must not disappear. Mixed, transformed and compound curves, smooth and quadratic segments, arcs, ellipses, rounded corners and outlined text all use Paper.js even when a straight shape is first.
+4. Subtract, unite, intersect and exclude a pair of overlapping 40 mm circles with centres 21.5 mm apart. The output must retain curved joins and have no new straight chords. Subtraction keeps six cubic spans. A small positive intersection must not disappear. Mixed, transformed and compound curves, smooth and quadratic segments, arcs, ellipses, rounded corners and outlined text all use Paper.js for small requests even when a straight shape is first.
 5. Repeat with polygons, rectangles and SVG paths containing only move, line, horizontal, vertical and close commands. They retain Swiftray, including decimal and exponential coordinates. Preview and click use one immutable request. No extra prompt or switch is added.
+6. Select two or more paths whose combined `d.length` exceeds 24,000 and includes a curve. Use the curve WASM for the whole operation, including when the first operand is straight. At exactly 24,000 use Paper.js. Check all four commands, hover reuse, completed empty results and switching between the two WASM binaries. A missing or failed curve module retries in the Paper worker. Never pass curved input to the polygon engine.
+7. In the Web production and Electron builds, verify both independent revisions and offline source kits. A short curve must not fetch either WASM module. A large curve should load only the Skia module.
 
 ## Must not change
 
@@ -38,6 +40,10 @@ Make the result predictable before clicking. Keep existing command IDs, order, g
 - `helpers/swiftray-boolean/client.ts` → desktop preview, editor commands, inverted barcode/QR — one queue, cancellation safety, empty vs failure, replay and idle disposal. Never send curves through the polygon fallback.
 - `CodeGenerator/svgOperation.ts` → regular and variable barcode generation — preserve order, negative text, original SVG fallback and empty results.
 - `apps/app/webpack.config.js` → Electron worker entries — retain existing filenames and asset checks.
+- `tools/swiftray-boolean/sync.mjs` → current build and CI callers retain the polygon import command and verify both deployed binaries, source archives and licenses with the same `--check` command.
+- `apps/web/webpack.prod.js` → service worker caches versioned requests for both binaries on demand. Neither is precached. Existing unrelated rules remain unchanged.
+- `helpers/swiftray-boolean/client.ts` → all consumers keep identical inputs, fresh-worker isolation between WASM binaries, bounded execution and the existing DOM fallback.
+- `.gitattributes` → the Skia notice retains LF on Windows so its digest matches the packaged revision.
 
 ## Design and data contracts
 
@@ -49,9 +55,9 @@ Measure complex polygon, hole and curve cases using all four commands on the sam
 
 ## Rollout
 
-Inspect all operands after shape conversion. Any SVG C, S, Q, T or A command, absolute or relative, selects the Paper.js worker for the whole request. The polygon worker is used otherwise. The same rule covers both desktop and phone and inverted QR and barcode generation. Text conversion remains click-only. Geometry and ordering are captured before dismantling the temporary selection. Reuse the most recent preview for identical requests and discard edits if the group, members, order or geometry changed while waiting. Empty results delete the operands in one reversible command. The tooltip shows ∅ and zero dimensions for that case.
+Inspect all operands after shape conversion. Any SVG C, S, Q, T or A command, absolute or relative, selects the curve route for the whole request. Compare the sum of path string lengths with 24,000 without joining strings or parsing paths. Use Paper through the limit and Skia above it. All straight shapes continue through Clipper. The same rule covers both desktop and phone and inverted QR and barcode generation. Text conversion remains click-only. Geometry and ordering are captured before dismantling the temporary selection. Reuse the most recent preview for identical requests and discard edits if the group, members, order or geometry changed while waiting. Empty results delete the operands in one reversible command. The tooltip shows ∅ and zero dimensions for that case.
 
-Close the Worker after 60 seconds of inactivity. A trap, unsupported geometry, unavailable module or 12-second worker timeout leaves Paper.js available for the command. Restrict JS hover fallback to two small paths (up to 3,000 path characters each, without a group transform) so a failed fetch cannot cause a large synchronous edit on hover. The worker serializes each closing segment explicitly, including its Bézier handles. The polygon module's chord subdivision is never used on curves via this route.
+Close the Worker after 60 seconds of inactivity. Switching between Skia and Clipper terminates the previous worker because its reactor caches the first loaded binary. An unavailable module, trap, unsupported geometry or 12-second timeout on Skia retries the same request in a Paper.js worker. Cache successful fallback paths, including empty ones, for the next identical click. If both fail, retain the original main-thread fallback for the command. Restrict synchronous JS hover fallback to two small paths (up to 3,000 path characters each, without a group transform) so a failed fetch cannot cause a large synchronous edit on hover. The worker serializes each closing segment explicitly, including its Bézier handles. The polygon module's chord subdivision is never used on curves via this route.
 
 ## Earlier Clipper measurements
 
@@ -73,9 +79,25 @@ Build Swiftray commit `3945b078` with `sh src/boolean_wasm/build.sh build/boolea
 
 ## Curve comparison and decision
 
-Use the dedicated Paper.js worker for any curved operand. Keep the experimental Swiftray module at `src/curve_boolean_wasm` (commit `f3317fa2`) out of the application bundle. The speed criterion is met. Preserving user-editable segments and the topology of subsequent operations remains a requirement. The existing straight-edge module and its source archive are unchanged.
+A second size sweep found that a dense 49,942-character subtraction already took 357.6 ms in the Paper worker. A 32,126-character example took 93.1 ms. Start at 24,000 to keep the previous 15,728-character editable fixture on Paper and route both slower examples to Skia. Length predicts neither the number of intersections nor CPU speed exactly.
 
-The candidate wraps [Skia PathOps](https://github.com/google/skia/blob/03c4671cffded59a3bb00e18bfae3c2763424fc6/include/pathops/SkPathOps.h) in a single-threaded 254,097-byte WASM module with the existing Swiftray ABI. It processes cubic curves directly, stores coordinates as floats internally, elevates quadratic output to cubic and restores nonzero winding for nested contours. [Skia's official PathKit](https://skia.googlesource.com/skia/%2B/8ce24b1d11f25a871fa23285cfd29373aa5d1d6a/site/docs/user/modules/pathkit.md) 1.0.0 is an independent packaging comparison. [Qt QPainterPath](https://doc.qt.io/qt-6/qpainterpath.html#intersected) documents possible flattening, so it was excluded. A separate reimplementation of Paper.js was unnecessary for this comparison.
+The size sweep used 17 two-operand subtractions in Chrome on the same machine. Times are warm medians of nine runs per engine. The full lace repeat is separate from the initial four-engine comparison below. Estimated slowdowns are extrapolations only. At six times the measured latency, the full lace case would take about 1.85 seconds in Paper and 0.25 seconds in Skia.
+
+| Input | Total characters | Paper worker (ms) | Skia (ms) | Selected |
+| --- | ---: | ---: | ---: | --- |
+| Dense lobes | 15,728 | 15.4 | 3.4 | Paper |
+| Dense lobes | 23,928 | 40.1 | 5.6 | Paper |
+| Lace subset | 23,972 | 6.9 | 1.5 | Paper |
+| Dense lobes | 24,034 | 40.5 | 5.5 | Skia |
+| Dense lobes | 32,126 | 93.1 | 9.7 | Skia |
+| Dense lobes | 49,942 | 357.6 | 22.1 | Skia |
+| Full lace | 380,303 | 308.2 | 42.0 | Skia |
+
+Build the curve reactor with `sh src/curve_boolean_wasm/build.sh build/curve` in Swiftray and import via `node tools/swiftray-boolean/sync.mjs --curve ../swiftray/build/curve`. Each versioned request fetches only the active binary. The Skia revision `d2fad2ea180a79b04e97` covers its WASM, offline archive and Skia notice. The existing `--check` command verifies both engines.
+
+Use Swiftray `src/curve_boolean_wasm` (commit `f3317fa2`) for large curve requests only. More editable splits on these requests are an accepted trade-off for lower latency. Keep preview and apply consistent. The straight-edge module and its archive remain unchanged.
+
+The shipped curve engine wraps [Skia PathOps](https://github.com/google/skia/blob/03c4671cffded59a3bb00e18bfae3c2763424fc6/include/pathops/SkPathOps.h) in a single-threaded 254,097-byte WASM module with the existing Swiftray ABI. It processes cubic curves directly, stores coordinates as floats internally, elevates quadratic output to cubic and restores nonzero winding for nested contours. [Skia's official PathKit](https://skia.googlesource.com/skia/%2B/8ce24b1d11f25a871fa23285cfd29373aa5d1d6a/site/docs/user/modules/pathkit.md) 1.0.0 is an independent packaging comparison. [Qt QPainterPath](https://doc.qt.io/qt-6/qpainterpath.html#intersected) documents possible flattening, so it was excluded. A separate reimplementation of Paper.js was unnecessary for this comparison.
 
 Chrome 159.0.8154.59 ran 22 cases with alternating engine order, one warm-up and nine timed samples per engine. Small cases batch 12 requests per sample. The figures include parsing, path serialization and worker round trips where applicable. The editor's preview cache, rendering and undo are excluded. On the initial two-circle subtraction the three workers took 21.6, 7.6 and 12.7 ms respectively including startup. The table reports warm medians in milliseconds. The total sums eight medians for the two complex fixtures, counting each operation once.
 
@@ -89,7 +111,7 @@ For each curve, compare endpoints and both controls to original Paper output in 
 
 - Overlapping circles produced 6, 8, 4 and 12 cubic segments with no straight chords for subtraction, union, intersection and exclusion in both workers. All controls matched within the threshold.
 - On dense lobes, subtraction produced 335 cubics in Paper and 476 in PathOps. Only 194 matched one-to-one. Exclusion produced 130 versus 62 contours. Lace subtraction matched 2,829 out of 2,844 original cubics. The prototype emitted 2,859. Lace exclusion produced 1,249 versus 1,229 contours.
-- Both kept the 0.001 mm-high intersection. Its left endpoint differed by 0.002959 mm along X. This observation is specific to that fixture. Review near-tangencies, shared vertices, edit handles and subpath order before enabling a different backend. Do not use the prototype only for hover, as this could show a different result from the committed geometry.
+- Both kept the 0.001 mm-high intersection. Its left endpoint differed by 0.002959 mm along X. This observation is specific to that fixture. Include near-tangencies, shared vertices, edit handles and subpath order in future engine comparisons.
 
 ## Risks and follow-ups
 
@@ -97,4 +119,4 @@ Near-coincident boundaries, winding and tiny holes require region checks. Curve 
 
 ## Test plan
 
-Exercise hover, focus, Escape, changed selections, request coalescing, timeout and fallback. Sixteen localhost cases in the Web production build covered both stacking orders, all four commands on circles and polygons, three-way union, a forced module load failure, complete removal, an ellipse inside a rounded rectangle, mixed geometry, a thin cap and traced lace. Check exact preview/apply equivalence for worker subtraction and undo/redo after each edit. Electron 43.8.1 exercised both workers over file URLs and passed all four commands on both fixtures. Unit tests cover worker lifetime, path conversion, winding, transform order, stale results and code inversion.
+Exercise hover, focus, Escape, changed selections, request coalescing, timeout and fallback. Twenty-two localhost cases in the Web production build covered both stacking orders, all four commands on circles and polygons, three-way union, a forced module load failure, complete removal, an ellipse inside a rounded rectangle, mixed geometry, a thin cap, all four operations on traced lace, blocked Skia loading and two dense curves just below and above the limit. Check exact preview/apply equivalence for worker subtraction and undo/redo after each edit. Electron 43.8.1 exercised the three engines over file URLs and passed all four commands on polygons, overlapping circles and lace respectively. Unit tests cover worker lifetime, path conversion, winding, transform order, stale results and code inversion.

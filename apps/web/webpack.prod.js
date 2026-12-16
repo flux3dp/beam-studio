@@ -25,8 +25,8 @@ module.exports = merge(config, {
       runtimeCaching: [
         {
           handler: 'CacheFirst',
-          options: { cacheName: 'swiftray-boolean', expiration: { maxEntries: 3 } },
-          urlPattern: /\/assets\/swiftray-boolean\/swiftray-boolean\.wasm\?v=[a-f0-9]{20}$/,
+          options: { cacheName: 'swiftray-boolean', expiration: { maxEntries: 6 } },
+          urlPattern: /\/assets\/swiftray-boolean\/swiftray-(?:curve-)?boolean\.wasm\?v=[a-f0-9]{20}$/,
         },
         {
           handler: 'CacheFirst',
