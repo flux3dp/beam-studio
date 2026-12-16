@@ -1,0 +1,201 @@
+import paper from 'paper';
+
+import NS from '@core/app/constants/namespaces';
+import { elementMatrix } from '@core/app/svgedit/dashes/geometry';
+import { dashShapes } from '@core/app/svgedit/dashes/pattern';
+import { ORIGINAL_LAYER_ATTR } from '@core/app/svgedit/layer/layerNames';
+import { isNounProjectElement, NOUN_PROJECT_SELECTOR } from '@core/app/svgedit/utils/nounProject';
+import type { WorkareaBoundary } from '@core/app/svgedit/workarea';
+
+import { check, prepareShape } from './geometry';
+
+const blocked = [
+  '.lock',
+  '[data-lock="true"]',
+  '[data-group-ids]',
+  '[data-code]',
+  '[data-props]',
+  '[data-tabs]',
+  '[data-symbol-instance]',
+  '[data-symbol-ref]',
+  '[data-symbol-layer]',
+  '[data-stl]',
+  '[data-stl-kind]',
+  '[data-stl-photo]',
+  '[data-pnc-hidden]',
+  '[data-pnc-cut]',
+  '[data-pass-through]',
+  '[data-textpath]',
+  '[data-trapezoid]',
+  '[data-clipRect]',
+  '[data-params-label]',
+  '[data-vt-type]:not([data-vt-type="0"])',
+  '[data-imageborder]',
+  '[href]',
+  '[requiredFeatures]',
+  '[systemLanguage]',
+].join(',');
+
+function validate(node: SVGElement, layer: boolean) {
+  check(!node.matches(blocked));
+
+  const css = getComputedStyle(node);
+  const read = (key: string) => css.getPropertyValue(key) || node.getAttribute(key);
+
+  check(read('display') !== 'none' && !['collapse', 'hidden'].includes(read('visibility') ?? ''));
+  for (const attr of ['filter', 'mask-image', 'marker-start', 'marker-mid', 'marker-end', 'stroke-dasharray']) {
+    check(!read(attr) || read(attr) === 'none');
+  }
+
+  const clip = read('clip-path');
+
+  check(!clip || clip === 'none' || (layer && /^url\(["']?#scene_mask["']?\)$/.test(clip)));
+  check(!node.hasAttribute('mask') && !node.style.mask && (!css.mixBlendMode || css.mixBlendMode === 'normal'));
+  check(!css.paintOrder || css.paintOrder === 'normal');
+  check(!node.style.transform && (!css.transformOrigin || css.transformOrigin === '0px 0px'));
+
+  if (node.getAttribute('transform')?.trim()) check((node as SVGGraphicsElement).transform?.baseVal.numberOfItems);
+
+  if (layer) {
+    check(Number(read('opacity') ?? '1') === 1);
+  } else {
+    check(node.matches(dashShapes) && !node.childElementCount);
+    check(!['d', 'x', 'y', 'width', 'height', 'rx', 'ry', 'cx', 'cy', 'r'].some((p) => node.style.getPropertyValue(p)));
+  }
+}
+
+// Reconstruct the original stack using only references. Mirrors the reverse insertion
+// in SelectionManager.ungroupTempGroup, without reparenting live artwork.
+function ordered(layer: SVGElement, members: SVGElement[], temp: boolean) {
+  const stack = Array.from(layer.children) as SVGElement[];
+  const selected = new Set(members);
+
+  if (temp) {
+    for (const member of [...members].reverse()) {
+      const next = member.getAttribute('data-next-sibling');
+      const index = next ? stack.findIndex((elem) => elem.id === next) : stack.length;
+
+      check(index >= 0);
+      stack.splice(index, 0, member);
+    }
+  }
+
+  const result = stack.filter((elem) => selected.has(elem));
+
+  check(result.length === members.length);
+
+  return result;
+}
+
+export interface SelectionInput {
+  boundary: WorkareaBoundary;
+  layers: SVGGElement[];
+  selected: SVGElement[];
+  temp: boolean;
+}
+
+function build({ boundary, layers, selected, temp }: SelectionInput) {
+  const first = selected[0];
+  const members = temp ? (Array.from(first.children) as SVGElement[]) : selected;
+  const layer = temp
+    ? layers.find(
+        (g) => g.querySelector(':scope > title')?.textContent === members[0]?.getAttribute(ORIGINAL_LAYER_ATTR),
+      )
+    : layers.find((g) => g === first.parentNode);
+
+  check(layer?.parentElement?.id === 'svgcontent' && layer.isConnected && layer.matches('g.layer'));
+  check(members.length > 0 && members.length <= 1000);
+
+  if (temp) {
+    check(selected.length === 1 && first.parentElement === layer.parentElement && !first.getAttribute('transform'));
+    check(
+      members.every(
+        (member) => member.getAttribute(ORIGINAL_LAYER_ATTR) === members[0].getAttribute(ORIGINAL_LAYER_ATTR),
+      ),
+    );
+    // The editor moves a multi-selection outside its layer. Inherited paint would be ambiguous.
+    check(!layer.hasAttribute('transform') && !first.matches(blocked));
+    for (const node of [first, layer]) {
+      check(!Array.from(node.attributes).some(({ name }) => /^(?:fill|stroke|color)/.test(name)));
+      check(!Array.from(node.style).some((key) => /^(?:fill|stroke|color)/.test(key)));
+    }
+    validate(first, true);
+  }
+
+  if (isNounProjectElement(layer)) return 'restricted' as const;
+
+  validate(layer, true);
+
+  const sources = ordered(layer, members, temp);
+  const parent = elementMatrix(layer, new paper.Matrix());
+  let budget = 1_000_000;
+  const shapes = sources.map((source) => {
+    validate(source, false);
+    budget -= source.getAttribute('d')?.length ?? source.getAttribute('points')?.length ?? 0;
+    check(budget >= 0);
+
+    return prepareShape(source, parent);
+  });
+  const x = Math.min(...shapes.map((s) => s.minX));
+  const y = Math.min(...shapes.map((s) => s.minY));
+  const right = Math.max(...shapes.map((s) => s.maxX));
+  const bottom = Math.max(...shapes.map((s) => s.maxY));
+  const width = right - x;
+  const height = bottom - y;
+  const svg = document.createElementNS(NS.SVG, 'svg');
+
+  check(Number.isFinite(width + height));
+  svg.setAttribute('width', String(width / 10) + 'mm');
+  svg.setAttribute('height', String(height / 10) + 'mm');
+  svg.setAttribute('viewBox', [0, 0, width, height].join(' '));
+  for (const {
+    copy,
+    matrix: { a, b, c, d, tx, ty },
+  } of shapes) {
+    copy.setAttribute('transform', 'matrix(' + [a, b, c, d, tx - x, ty - y].join(' ') + ')');
+    svg.appendChild(copy);
+  }
+
+  let excluded = 0;
+
+  for (const group of layers) {
+    for (const object of group.children) {
+      if (!object.matches('title,desc,defs,filter,style,metadata,[data-imageborder]')) excluded += 1;
+    }
+  }
+
+  return {
+    content: new XMLSerializer().serializeToString(svg),
+    excluded: excluded - (temp ? 0 : sources.length),
+    height: height / 10,
+    layer,
+    outside: x < boundary.minX || y < boundary.minY || right > boundary.maxX || bottom > boundary.maxY,
+    sources,
+    width: width / 10,
+  };
+}
+
+export function selectedSvg(input: SelectionInput) {
+  try {
+    if (input.selected.some((el) => isNounProjectElement(el) || el.querySelector(NOUN_PROJECT_SELECTOR))) {
+      return 'restricted' as const;
+    }
+
+    return build(input);
+  } catch {
+    return 'unsupported' as const;
+  }
+}
+
+export type Preview = Exclude<ReturnType<typeof selectedSvg>, string>;
+
+export function isCurrent(preview: Preview, current: ReturnType<typeof selectedSvg>) {
+  return (
+    typeof current !== 'string' &&
+    current.content === preview.content &&
+    current.layer === preview.layer &&
+    current.excluded === preview.excluded &&
+    current.outside === preview.outside &&
+    current.sources.every((source, i) => source === preview.sources[i])
+  );
+}

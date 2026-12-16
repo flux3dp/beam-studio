@@ -228,6 +228,30 @@ describe('test workarea', () => {
     expect(mockFlipSelectedElements).toHaveBeenLastCalledWith(1, -1);
   });
 
+  test('only offers selected SVG on the selected vector and via the keyboard context menu', async () => {
+    const eventEmitter = eventEmitterFactory.createEventEmitter('workarea');
+    const { container, queryByTestId } = render(<Workarea className="mac" />);
+    const canvas = container.querySelector('#svgcanvas')!;
+    const workarea = container.querySelector('#workarea')!;
+
+    canvas.innerHTML = '<svg><rect/><circle/></svg>';
+
+    const selected = canvas.querySelector('rect')!;
+
+    getSelectedElements.mockReturnValue([selected]);
+    act(() => eventEmitter.emit('update-context-menu', { select: true }));
+    await act(() => fireEvent.contextMenu(canvas));
+    expect(queryByTestId('export-selected-svg')).toBeNull();
+    await act(() => fireEvent.contextMenu(canvas.querySelector('circle')!));
+    expect(queryByTestId('export-selected-svg')).toBeNull();
+    await act(() => fireEvent.contextMenu(selected));
+    expect(queryByTestId('export-selected-svg')).toBeInTheDocument();
+    await act(() => fireEvent.contextMenu(canvas));
+    expect(queryByTestId('export-selected-svg')).toBeNull();
+    await act(() => fireEvent.keyDown(workarea, { key: 'F10', shiftKey: true }));
+    expect(queryByTestId('export-selected-svg')).toBeInTheDocument();
+  });
+
   test('shows Mac shortcut hints', async () => {
     const { baseElement, container } = render(<Workarea className="mac" />);
 
