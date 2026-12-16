@@ -1,8 +1,12 @@
+import constant from '@core/app/actions/beambox/constant';
+import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { isLayerOnCanvas } from '@core/app/svgedit/canvases/scope';
 import { shapePath } from '@core/app/svgedit/dashes/geometry';
+import layerManager from '@core/app/svgedit/layer/layerManager';
 import { matrixToCanvas } from '@core/app/svgedit/text/curve/model';
 import { getBBox } from '@core/app/svgedit/utils/getBBox';
 import type { WorkareaBoundary } from '@core/app/svgedit/workarea';
+import workareaManager from '@core/app/svgedit/workarea';
 import type { IPoint } from '@core/interfaces/ISVGCanvas';
 
 import { curvedStock } from './curvedStock';
@@ -15,31 +19,148 @@ export interface Stock {
   outline: IPoint[];
 }
 
-const reference = 'g.layer[data-ref="1"]';
+export interface CustomStock {
+  isCurrent: () => boolean;
+  kind: 'custom';
+  stock: Stock;
+}
 
-export const onReferenceLayer = (elem: SVGElement) => Boolean(elem.closest(reference));
+// The work area is mutable and may have a non-zero or negative origin.
+export function customStock(width: number, height: number): CustomStock | undefined {
+  const { activeCanvasId } = useCanvasesStore.getState();
+  const { maxX, maxY, minX, minY } = workareaManager.boundary;
+  const right = minX + width;
+  const bottom = minY + height;
+
+  if (!(right > minX && right <= maxX && bottom > minY && bottom <= maxY)) return;
+
+  return {
+    isCurrent: () => {
+      const area = workareaManager.boundary;
+
+      return (
+        activeCanvasId === useCanvasesStore.getState().activeCanvasId &&
+        area.minX === minX &&
+        area.minY === minY &&
+        area.maxX === maxX &&
+        area.maxY === maxY
+      );
+    },
+    kind: 'custom',
+    stock: {
+      holes: [],
+      outline: [
+        { x: minX, y: minY },
+        { x: right, y: minY },
+        { x: right, y: bottom },
+        { x: minX, y: bottom },
+      ],
+    },
+  };
+}
+
+export interface Dimensions {
+  height: string;
+  inch: boolean;
+  width: string;
+}
+
+const scale = (inch: boolean) => constant.dpmm * (inch ? 25.4 : 1);
+// Round down so a full-bed measurement still fits when entered in inches.
+const formatDimension = (length: number, inch: boolean) => String(Math.floor((length / scale(inch)) * 1000) / 1000);
+
+export const parseDimension = (text: string, inch: boolean) =>
+  /^\s*(?:\d+(?:[.,]\d*)?|[.,]\d+)\s*$/.test(text) ? Number(text.replace(',', '.')) * scale(inch) : Number.NaN;
+
+// Keep the exact physical stock if the user switches display units in the
+// editor. Converted strings are only committed on the next explicit edit.
+export function displayDimensions(draft: Dimensions, inch: boolean): Dimensions {
+  if (draft.inch === inch) return draft;
+
+  const convert = (text: string) => {
+    const value = parseDimension(text, draft.inch);
+
+    return Number.isFinite(value) ? formatDimension(value, inch) : text;
+  };
+
+  return { height: convert(draft.height), inch, width: convert(draft.width) };
+}
+
+export function sizeLimit(inch: boolean) {
+  const { maxX, maxY, minX, minY } = workareaManager.boundary;
+
+  return { height: formatDimension(maxY - minY, inch), inch, width: formatDimension(maxX - minX, inch) };
+}
+
+export const sheetFromSize = ({ height, inch, width }: Dimensions) =>
+  customStock(parseDimension(width, inch), parseDimension(height, inch));
+
+const reference = 'g.layer[data-ref="1"]';
+const temporary = 'g[data-tempgroup="true"]';
+
+export function stockLayer(elem: SVGElement) {
+  const original = elem.getAttribute('data-original-layer');
+
+  return original && elem.parentElement?.matches(temporary)
+    ? layerManager.getLayerElementByName(original)
+    : elem.closest<SVGGElement>('g.layer');
+}
+
+export const onReferenceLayer = (elem: SVGElement) => Boolean(stockLayer(elem)?.matches(reference));
 
 const visible = (elem: SVGElement) =>
   (elem.style.display || elem.getAttribute('display')) !== 'none' &&
   !['collapse', 'hidden'].includes(elem.style.visibility || elem.getAttribute('visibility') || '');
 
-// Locked reference layers are useful here. Nothing in that layer will move.
-export const stockOptions = (): SVGElement[] => {
-  const layers = document.getElementById('svgcontent')?.children;
+const locked = '.lock,[data-lock="true"]';
 
-  return Array.from(layers ?? [])
-    .filter(
-      (layer): layer is SVGGElement =>
-        layer instanceof SVGElement && layer.matches(reference) && isLayerOnCanvas(layer) && visible(layer),
-    )
-    .flatMap((layer) =>
-      Array.from(layer.children).filter(
-        (elem): elem is SVGElement =>
-          elem instanceof SVGElement &&
-          Boolean(elem.id) &&
-          elem.matches('path,polygon,rect,ellipse,circle') &&
-          visible(elem),
-      ),
+const clipped = (elem: SVGElement) =>
+  elem.matches('[data-group-ids],[mask],[clip-path],[data-clipRect]') ||
+  elem.style.clipPath ||
+  elem.style.mask ||
+  elem.style.transform ||
+  elem.parentElement?.style.transform;
+
+export function movable(elem: SVGElement) {
+  const layer = stockLayer(elem);
+
+  return (
+    elem.isConnected &&
+    visible(elem) &&
+    !elem.matches(locked + ',[data-imageborder]') &&
+    (!layer || (isLayerOnCanvas(layer) && visible(layer) && !layer.matches(locked + ',' + reference)))
+  );
+}
+
+function canChoose(elem: SVGElement) {
+  if (!elem.id || !elem.matches('path,polygon,rect,ellipse,circle') || !visible(elem)) return false;
+
+  const layer = stockLayer(elem);
+
+  if (!layer || !isLayerOnCanvas(layer) || !visible(layer)) return false;
+
+  // Locked reference layers remain available as fixed material. Keep their
+  // existing choices so an invalid reference can be explained in the panel.
+  if (layer.matches(reference)) return true;
+
+  if (layer.matches(locked) || elem.matches(locked + ',[data-imageborder]') || clipped(elem)) return false;
+
+  // A cheap closure check like the image mask picker. Validate topology and
+  // fit only for the chosen object, not every path on a large drawing.
+  const data = shapePath(elem).trim();
+
+  return !!data && data.length <= 512_000 && data.split(/(?=[mM])/).every((ring) => /[zZ]\s*$/.test(ring));
+}
+
+// A temporary selection lives next to the layers. Reading its members must
+// leave the selection and the order of objects in the drawing intact.
+export const stockOptions = (): SVGElement[] => {
+  const root = document.getElementById('svgcontent');
+
+  return Array.from(root?.children ?? [])
+    .filter((group) => group.matches('g.layer,' + temporary))
+    .flatMap((group) =>
+      Array.from(group.children).filter((elem): elem is SVGElement => elem instanceof SVGElement && canChoose(elem)),
     );
 };
 
@@ -74,12 +195,11 @@ function localRings(elem: SVGElement): IPoint[][] {
 export function readStock(elem: SVGElement, area: WorkareaBoundary): Stock {
   try {
     if (
-      !stockOptions().includes(elem) ||
-      elem.matches('[data-group-ids],[mask],[clip-path],[data-clipRect]') ||
-      elem.style.clipPath ||
-      elem.style.mask ||
-      elem.style.transform ||
-      elem.parentElement?.style.transform
+      !elem.isConnected ||
+      elem.parentElement?.parentElement?.id !== 'svgcontent' ||
+      !elem.parentElement.matches('g.layer,' + temporary) ||
+      !canChoose(elem) ||
+      clipped(elem)
     ) {
       throw new InvalidStockError();
     }

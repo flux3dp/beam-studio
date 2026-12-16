@@ -1644,8 +1644,12 @@ export interface ILang {
         camera_find: string;
         camera_hint: string;
         camera_stale: string;
+        closed_path: string;
+        custom_hint: string;
+        custom_size: string;
         end: string;
         invalid_result: string;
+        invalid_size: string;
         invalid_spacing: string;
         invalid_stock: string;
         locate: string;
@@ -1655,6 +1659,7 @@ export interface ILang {
         other: string;
         oversized: string;
         rotations: string;
+        shape_hint: string;
         spacing: string;
         start_failed: string;
         start_nest: string;

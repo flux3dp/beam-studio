@@ -15,13 +15,13 @@ import isWeb from '@core/helpers/is-web';
 import requirejsHelper from '@core/helpers/requirejs-helper';
 import useI18n from '@core/helpers/useI18n';
 
-import getNestElements from './getNestElements';
 import { stockPath } from './smartNest/cameraStock';
+import { candidates } from './smartNest/candidates';
 import type { NestReport } from './smartNest/placement';
 import { bounds } from './smartNest/placement';
 import type { NestEngine } from './smartNest/session';
 import { startNest } from './smartNest/session';
-import { InvalidStockError, onReferenceLayer } from './smartNest/stock';
+import { InvalidStockError } from './smartNest/stock';
 import type { Material } from './smartNest/StockPicker';
 import { StockPicker } from './smartNest/StockPicker';
 import styles from './SvgNestButtons.module.scss';
@@ -124,7 +124,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
   }, [isWorking, onClose, stop]);
 
   const start = useCallback(async (): Promise<void> => {
-    if (!isSpacingValid || finishRef.current || unavailable || scanning) return;
+    if (!isSpacingValid || finishRef.current || unavailable || scanning || typeof stock === 'string') return;
 
     setReport(null);
     setInvalidStock(false);
@@ -144,12 +144,11 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
     }
 
     const selected = [...selectionManager.getSelectedElements(true)];
-    const candidates = selected.length ? selected : getNestElements();
 
     selectionManager.clearSelection();
 
     // Clearing selection first returns members of a temporary group to their real layers.
-    const elems = stock ? candidates.filter((elem) => elem !== stock && !onReferenceLayer(elem)) : candidates;
+    const elems = candidates(selected, stock instanceof SVGElement ? stock : undefined);
 
     if (elems.length === 0) {
       if (selected.length) selectionManager.multiSelect(selected);
@@ -175,7 +174,7 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
       finishRef.current = (commit) => {
         const { applied, restoreSelection } = finish(commit);
 
-        if (restoreSelection && (applied || selected.length)) selectionManager.multiSelect(elems);
+        if (restoreSelection && (applied || selected.length)) selectionManager.multiSelect(applied ? elems : selected);
 
         if (applied) setReport(null);
 
@@ -218,7 +217,9 @@ const SvgNestButtons = ({ onClose }: SvgNestButtonsProps): React.JSX.Element => 
             {tButtons.done}
           </Button>
           <Button
-            disabled={!isWorking && (isLoading || !isSpacingValid || scanning || unavailable)}
+            disabled={
+              !isWorking && (isLoading || !isSpacingValid || scanning || unavailable || typeof stock === 'string')
+            }
             icon={
               !isWorking ? (
                 <CaretRightOutlined aria-hidden />

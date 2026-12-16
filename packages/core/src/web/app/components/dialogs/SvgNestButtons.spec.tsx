@@ -103,6 +103,7 @@ const mockNestElements = jest.fn();
 const mockStop = jest.fn();
 const mockConfig = jest.fn();
 
+import { trySwiftray } from './smartNest/swiftray';
 import SvgNestButtons from './SvgNestButtons';
 
 const first = { id: 0, rotation: 0, x: 20, y: 20 };
@@ -158,6 +159,42 @@ describe('SvgNestButtons', () => {
     afterEach(() => {
       globalThis.Worker = original;
       jest.useRealTimers();
+    });
+
+    test.each([false, true])('a detailed search only follows an incomplete dense pass (solved = %s)', (solved) => {
+      const points = Array.from({ length: 108 }, (_, i) => {
+        const rad = (i * Math.PI) / 54;
+        const radius = i % 2 ? 40 : 50;
+
+        return { x: radius * Math.cos(rad), y: radius * Math.sin(rad) };
+      });
+      const parts = Array.from({ length: 20 }, () => ({ label: 'star', points }));
+      const done = jest.fn();
+      const stop = trySwiftray(
+        {
+          boundary: { maxX: 3000, maxY: 2100, minX: 0, minY: 0 },
+          parts,
+          rotations: 4,
+          spacing: 20,
+        },
+        () => solved,
+        done,
+      );
+      const initial = worker();
+
+      expect(initial.postMessage.mock.calls[0][0].parts[0]).toHaveLength(54);
+      initial.onmessage({ data: valid });
+      initial.onmessage({ data: null });
+      expect(initial.terminate).toHaveBeenCalledTimes(1);
+      expect(createWorker).toHaveBeenCalledTimes(solved ? 1 : 2);
+      expect(done).toHaveBeenCalledTimes(solved ? 1 : 0);
+
+      if (!solved) {
+        expect(worker().postMessage.mock.calls[0][0].parts[0]).toHaveLength(108);
+      }
+
+      stop?.();
+      expect(worker().terminate).toHaveBeenCalledTimes(1);
     });
 
     const fixture = (attrs = '') => {
@@ -541,7 +578,7 @@ describe('SvgNestButtons', () => {
     test.each([
       ['counter first', 'M45 30h10v10H45Z M0 110L50 0L100 110Z', 100],
       ['counter last', 'M0 110L50 0L100 110Z M45 30h10v10H45Z', 100],
-      ['detached dot', 'M0 30h20v60H0Z M0 0h20v20H0Z', 10],
+      ['detached dot', 'M0 30h20v60H0Z M0 0h20v20H0Z', 20],
     ] as const)('nests a compound glyph with %s using its verified envelope', (_, d, width) => {
       const source = fixture();
       const letter = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -610,15 +647,23 @@ describe('SvgNestButtons', () => {
       });
     });
 
-    test('uses SvgNest directly for a two-point line', () => {
+    test('sends the 1 mm envelope of a two-point stroke to Swiftray', () => {
       document.body.insertAdjacentHTML('beforeend', '<svg id="svgcontent"><path d="M10 20h40"/></svg>');
       mockGetSelectedElements.mockReturnValue([document.querySelector('#svgcontent path')]);
 
       const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
 
       fireEvent.click(getByText('Start'));
-      expect(createWorker).not.toHaveBeenCalled();
-      expect(mockNestElements.mock.calls[0][1][0]).toHaveLength(3);
+      expect(mockNestElements).not.toHaveBeenCalled();
+      expect(worker().postMessage.mock.calls[0][0].parts).toEqual([
+        [
+          [5, 15],
+          [55, 15],
+          [55, 25],
+          [5, 25],
+        ],
+      ]);
+      expect(document.querySelector('#svgcontent path')).toHaveAttribute('d', 'M10 20h40');
     });
   });
 
@@ -803,6 +848,34 @@ describe('SvgNestButtons', () => {
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 
+  test('a bitmap display filter can refresh during search, but a changed image frame invalidates placement', async () => {
+    document.body.insertAdjacentHTML(
+      'beforeend',
+      '<svg id="svgcontent"><image id="photo" width="10" height="10"/></svg>',
+    );
+
+    const image = document.getElementById('photo')!;
+
+    mockGetSelectedElements.mockReturnValue([image]);
+
+    const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Start'));
+    image.setAttribute('filter', 'url(#filterBlack)');
+    await act(async () => {});
+    respond();
+    image.setAttribute('width', '40');
+    fireEvent.click(getByText('Apply layout'));
+    expect(mockMoveElements).not.toHaveBeenCalled();
+
+    fireEvent.click(getByText('Start'));
+    respond();
+    image.removeAttribute('filter');
+    fireEvent.click(getByText('Apply layout'));
+    expect(mockMoveElements).toHaveBeenCalledTimes(1);
+    expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+  });
+
   test('invalidates a verified proposal after an edit or canvas change', () => {
     const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
     const [element] = mockGetSelectedElements();
@@ -863,16 +936,17 @@ describe('SvgNestButtons', () => {
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 
-  test('retains a two-point line and pads only the worker copy', () => {
+  test('uses the same 1 mm footprint in the fallback solver and the preview', () => {
     document.body.insertAdjacentHTML('beforeend', '<svg id="svgcontent"><path d="M10 20h40"/></svg>');
     mockGetSelectedElements.mockReturnValue([document.querySelector('#svgcontent path')]);
 
     const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
 
     fireEvent.click(getByText('Start'));
-    expect(mockNestElements.mock.calls[0][1][0]).toHaveLength(3);
+    expect(mockNestElements.mock.calls[0][1][0]).toHaveLength(4);
     respond();
-    expect(document.querySelector('polygon')).toHaveAttribute('points', '30,40 70,40');
+    expect(document.querySelector('polygon')).toHaveAttribute('points', '25,35 75,35 75,45 25,45');
+    expect(document.querySelector('#svgcontent path')).toHaveAttribute('d', 'M10 20h40');
   });
 
   test('rejects an apparently fitting local path wider than the sheet after scaling', () => {

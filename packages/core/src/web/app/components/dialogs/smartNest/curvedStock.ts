@@ -16,7 +16,15 @@ function check(ok: boolean): asserts ok {
 
 // A cubic is contained in its control hull. Test distance to the finite chord
 // so a control point extending past an endpoint also triggers subdivision.
-function cubic(a: IPoint, b: IPoint, c: IPoint, d: IPoint, add: (p: IPoint) => void, depth = 0) {
+export function sampleCubic(
+  a: IPoint,
+  b: IPoint,
+  c: IPoint,
+  d: IPoint,
+  add: (p: IPoint) => void,
+  tolerance = error,
+  depth = 0,
+) {
   const x = d.x - a.x;
   const y = d.y - a.y;
   const length2 = x * x + y * y;
@@ -25,7 +33,7 @@ function cubic(a: IPoint, b: IPoint, c: IPoint, d: IPoint, add: (p: IPoint) => v
     const v = p.y - a.y;
     const t = length2 ? Math.min(1, Math.max(0, (u * x + v * y) / length2)) : 0;
 
-    return Math.hypot(u - x * t, v - y * t) <= error;
+    return Math.hypot(u - x * t, v - y * t) <= tolerance;
   };
 
   if (near(b) && near(c)) return add(d);
@@ -39,19 +47,23 @@ function cubic(a: IPoint, b: IPoint, c: IPoint, d: IPoint, add: (p: IPoint) => v
   const right = midpoint(bc, cd);
   const mid = midpoint(left, right);
 
-  cubic(a, ab, left, mid, add, depth + 1);
-  cubic(mid, right, cd, d, add, depth + 1);
+  sampleCubic(a, ab, left, mid, add, tolerance, depth + 1);
+  sampleCubic(mid, right, cd, d, add, tolerance, depth + 1);
 }
 
 type Arc = Extract<SVGPathData['commands'][number], { type: typeof SVGPathData.ARC }>;
 
-function arc({ cX, cY, phi1, phi2, rX, rY, x, xRot, y }: Arc, add: (p: IPoint) => void) {
+export function sampleArc(
+  { cX, cY, phi1, phi2, rX, rY, x, xRot, y }: Arc,
+  add: (p: IPoint) => void,
+  tolerance = error,
+) {
   check(cX !== undefined && cY !== undefined && phi1 !== undefined && phi2 !== undefined);
 
   const rad = Math.PI / 180;
   const sweep = (phi2 - phi1) * rad;
   // Linear interpolation error <= max |p''| * step² / 8, also for rotated ellipses.
-  const steps = Math.ceil(Math.abs(sweep) * Math.sqrt(Math.max(rX, rY) / (8 * error)));
+  const steps = Math.ceil(Math.abs(sweep) * Math.sqrt(Math.max(rX, rY) / (8 * tolerance)));
 
   check(steps >= 1 && steps <= 2048);
 
@@ -107,9 +119,9 @@ function flatten(d: string): IPoint[][] {
       } else if (cmd.type === SVGPathData.LINE_TO) {
         add(cmd);
       } else if (cmd.type === SVGPathData.ARC) {
-        arc(cmd, add);
+        sampleArc(cmd, add);
       } else if (cmd.type === SVGPathData.CURVE_TO) {
-        cubic(ring.at(-1)!, { x: cmd.x1, y: cmd.y1 }, { x: cmd.x2, y: cmd.y2 }, cmd, add);
+        sampleCubic(ring.at(-1)!, { x: cmd.x1, y: cmd.y1 }, { x: cmd.x2, y: cmd.y2 }, cmd, add);
       } else {
         throw new InvalidStockError();
       }

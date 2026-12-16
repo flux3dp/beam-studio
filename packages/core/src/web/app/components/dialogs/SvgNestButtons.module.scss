@@ -107,7 +107,9 @@
     background: tokens.role(surface-selected);
     color: tokens.role(action);
 
-    svg {
+    font-size: 20px;
+
+    > svg {
       width: 32px;
       height: 26px;
       overflow: visible;
@@ -185,6 +187,7 @@
   }
 
   .hint {
+    text-wrap: pretty;
     margin-top: 8px;
     overflow-wrap: anywhere;
   }
@@ -283,5 +286,45 @@
   .partOutline {
     fill: color-mix(in srgb, tokens.role(action) 32%, transparent);
     stroke-width: 1.5px;
+  }
+}
+
+.dimensions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+  font-variant-numeric: tabular-nums;
+
+  label {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  :global(.ant-input-suffix) {
+    color: tokens.role(text-secondary);
+    font-size: 12px;
+  }
+}
+
+.shapes {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  height: 30px;
+
+  > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
