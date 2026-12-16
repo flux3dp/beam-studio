@@ -1,3 +1,4 @@
+@use '@core/styles/tokens' as tokens;
 @use '@core/styles/variables' as variables;
 
 .toggle {
@@ -11,16 +12,16 @@
   border: 0;
   border-radius: 5px;
   background: none;
-  color: white;
+  color: tokens.role(on-chrome);
   cursor: pointer;
 
   &:hover {
-    background: rgba(#fff, 0.16);
+    background: color-mix(in srgb, tokens.role(on-chrome) 16%, transparent);
   }
 
   &[aria-pressed='true'] {
-    color: #222;
-    background: white;
+    color: tokens.role(chrome);
+    background: tokens.role(on-chrome);
   }
 
   &:disabled {
@@ -31,7 +32,7 @@
   &:focus-visible {
     outline: 2px solid variables.$focus-edge-color;
     outline-offset: 2px;
-    box-shadow: 0 0 0 2px #fff;
+    box-shadow: 0 0 0 2px tokens.role(on-chrome);
   }
 
   @media (pointer: coarse) {
@@ -90,9 +91,9 @@
   gap: 2px 14px;
   padding: 7px 14px;
   border-radius: 10px;
-  background: rgba(#202124, 0.9);
-  box-shadow: 0 1px 4px rgba(#000, 0.16);
-  color: #fff;
+  background: tokens.role(tooltip-surface);
+  box-shadow: 0 1px 4px color-mix(in srgb, tokens.role(tooltip-surface) 16%, transparent);
+  color: tokens.role(on-tooltip);
   font-size: 13px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;

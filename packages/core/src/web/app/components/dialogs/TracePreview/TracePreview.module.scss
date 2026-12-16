@@ -1,4 +1,5 @@
 @use '@core/styles/mixins' as core;
+@use '@core/styles/tokens' as tokens;
 
 .layout {
   display: grid;
@@ -49,8 +50,8 @@
   overscroll-behavior: contain;
   user-select: none;
   border-radius: 6px;
-  background: white;
-  border: 1px solid #d9d9d9;
+  background: tokens.role(canvas-bed);
+  border: 1px solid tokens.role(divider);
 }
 
 .surface {

@@ -1,8 +1,9 @@
 @use '@core/styles/mixins' as mixins;
+@use '@core/styles/tokens' as tokens;
 
 .modal {
   .loss {
-    border-inline-start: 3px solid var(--ant-color-warning, #d58419);
+    border-inline-start: 3px solid tokens.role(warning);
     padding-inline-start: 8px;
     font-size: 13px;
     overflow-wrap: anywhere;

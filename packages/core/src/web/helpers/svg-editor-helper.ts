@@ -20,7 +20,7 @@ export const getSVGEditor = () => window.svgEditor;
 export const getSVGEdit = () => window.svgedit;
 
 /** The canvas on the page, if one was built; never throws */
-export const peekSVGCanvas = (): ISVGCanvas | undefined => window.svgCanvas;
+const peekSVGCanvas = (): ISVGCanvas | undefined => window.svgCanvas;
 
 const getSVGGlobal = (): ISVGGlobal => ({
   Canvas: getSVGCanvas(),
@@ -69,7 +69,7 @@ export const getSVGAsync = (callback: (p: ISVGGlobal) => void): void => {
 };
 
 /** The canvas of the editor on the page has been built (its content is in the document) */
-const isSVGEditorReady = (): boolean =>
+export const isSVGEditorReady = (): boolean =>
   Boolean(
     initializedCanvas &&
       initializedCanvas === peekSVGCanvas() &&

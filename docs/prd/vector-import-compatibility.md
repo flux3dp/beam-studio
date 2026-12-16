@@ -57,7 +57,7 @@ Paths below are relative to `packages/core/src/web/app/svgedit/operations/` unle
 - With a valid DXF drawing extent, import a sheet crossed by a long CENTER, CENTER2 or CENTERX2 line. The unit dialog starts with all geometry included. Offer a checkbox to omit just the centerlines that cross opposite boundaries. Switching the checkbox updates the measured size in the chosen units. OK imports the previewed geometry. Cancel leaves the canvas unchanged. Keep normal geometry, in-bounds centerlines, skipped-entity warnings and insert references intact. Hide the option for missing extents or when exclusion leaves no measurable art.
 - Import by color with a saved list of layer settings. Use the matching row even when an old configuration lacks a lookup table or the table points to another color. Reusing an existing layer preserves its settings.
 - Import a PDF-compatible drawing where the converter wraps a single path in a rectangular clip. Allow disassembly when the clip provably encloses the painted path. Keep effective clips, masks and unrecognized transform combinations intact.
-- Import a translucent, stroke-only text run as paths in a simple SVG. Keep its stroke opacity when outlining and avoid adding a page clip. Preserve composite opacity for filled text, multiple text runs and independently styled paints.
+- Import a translucent, stroke-only text run as paths in a simple SVG. Keep its stroke opacity when outlining and avoid adding a page clip. Preserve composite opacity for filled text, multiple text runs and independently styled paints. With stroke opacity 0.8 on the root attribute or inline style and text opacity 0.5, preserve both factors.
 
 ## Must not change
 

@@ -18,7 +18,7 @@ const b = { id: 1, rotation: 0, x: 20, y: 1190 };
 const sheet = (...moves: Placement[]): NestResult => ({ paths: [], placements: [moves] });
 
 describe('Smart Nest placement', () => {
-  test.each([
+  test.each<[string, NestResult]>([
     ['missing', sheet(a)],
     ['duplicate', sheet(a, a)],
     ['foreign', sheet(a, { ...b, id: 2 })],
@@ -29,7 +29,7 @@ describe('Smart Nest placement', () => {
     ['1.99 mm spacing', sheet(a, { ...b, y: 1189.9 })],
     ['rotation disabled', sheet(a, { ...b, rotation: 90, x: 1170 })],
     ['empty extra sheet', { paths: [], placements: [[a, b], []] }],
-  ] as const)('rejects %s', (_, result) => {
+  ])('rejects %s', (_, result) => {
     expect(inspectPlacement(job, result)).toEqual({ type: 'invalid' });
   });
 

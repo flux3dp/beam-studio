@@ -166,6 +166,16 @@
     },
     {
       "category": "document",
+      "prefix": "packages/core/src/web/helpers/swiftray-trace/bitmap.ts",
+      "reason": "Black fill of the vector path inserted in the document"
+    },
+    {
+      "category": "document",
+      "prefix": "packages/core/src/web/app/components/dialogs/TracePreview/TracePreview.tsx",
+      "reason": "Trace overlay over the original image on a fixed white canvas"
+    },
+    {
+      "category": "document",
       "prefix": "packages/core/src/web/app/components/ImageEditPanel/",
       "reason": "Image editing canvas and cursors over the image"
     },
@@ -293,11 +303,6 @@
       "category": "document",
       "prefix": "packages/core/src/web/helpers/image-trace-panel/",
       "reason": "Traced paths in the document"
-    },
-    {
-      "category": "document",
-      "prefix": "packages/core/src/web/helpers/swiftray-trace/bitmap.ts",
-      "reason": "Black fill of the vector written into the document by Swiftray tracing"
     },
     {
       "category": "document",
@@ -495,7 +500,7 @@
     "packages/core/src/web/app/components/beambox/PathPreview/ObjectPreview/snapshot.ts": 1,
     "packages/core/src/web/app/components/beambox/PathPreview/PreviewColor.tsx": 9,
     "packages/core/src/web/app/components/beambox/PathPreview/ProgressBar.module.scss": 4,
-    "packages/core/src/web/app/components/beambox/PathPreview/SidePanel.module.scss": 11,
+    "packages/core/src/web/app/components/beambox/PathPreview/SidePanel.module.scss": 9,
     "packages/core/src/web/app/components/beambox/PathPreview/localPrint.ts": 6,
     "packages/core/src/web/app/components/beambox/RightPanel/AddLayerButton.module.scss": 1,
     "packages/core/src/web/app/components/beambox/RightPanel/Block.module.scss": 4,
@@ -542,7 +547,6 @@
     "packages/core/src/web/app/components/beambox/SvgEditor/Banner.module.scss": 3,
     "packages/core/src/web/app/components/beambox/SvgEditor/CanvasControl.module.scss": 4,
     "packages/core/src/web/app/components/beambox/SvgEditor/ElementTitle.module.scss": 1,
-    "packages/core/src/web/app/components/beambox/SvgEditor/MeasureTool/index.module.scss": 6,
     "packages/core/src/web/app/components/beambox/SvgEditor/PreviewFloatingBar.module.scss": 6,
     "packages/core/src/web/app/components/beambox/SvgEditor/PreviewSlider.module.scss": 1,
     "packages/core/src/web/app/components/beambox/SvgEditor/Ruler.module.scss": 2,
@@ -570,7 +574,7 @@
     "packages/core/src/web/app/components/dialogs/AddColorConfigModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/AddColorConfigModal.tsx": 1,
     "packages/core/src/web/app/components/dialogs/AlertAndProgress.module.scss": 3,
-    "packages/core/src/web/app/components/dialogs/ArrayModal.module.scss": 5,
+    "packages/core/src/web/app/components/dialogs/ArrayModal.module.scss": 4,
     "packages/core/src/web/app/components/dialogs/CodeGenerator/BarcodeGenerator.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/CodeGenerator/BarcodeGenerator.tsx": 2,
     "packages/core/src/web/app/components/dialogs/CodeGenerator/BarcodePreview.tsx": 2,
@@ -620,7 +624,7 @@
     "packages/core/src/web/app/components/dialogs/MaterialTestGeneratorPanel/Form.module.scss": 4,
     "packages/core/src/web/app/components/dialogs/MaterialTestGeneratorPanel/InnerEngraving/generate.ts": 2,
     "packages/core/src/web/app/components/dialogs/MaterialTestGeneratorPanel/index.tsx": 9,
-    "packages/core/src/web/app/components/dialogs/OffsetModal.module.scss": 2,
+    "packages/core/src/web/app/components/dialogs/OffsetModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/PcbPrototype/PcbPrototype.module.scss": 3,
     "packages/core/src/web/app/components/dialogs/PcbPrototype/Start.tsx": 29,
     "packages/core/src/web/app/components/dialogs/PcbPrototype/geometry/export.ts": 1,
@@ -650,7 +654,6 @@
     "packages/core/src/web/app/components/dialogs/RecipeGenerator/components/Preview.module.scss": 2,
     "packages/core/src/web/app/components/dialogs/RecipeGenerator/constants.ts": 4,
     "packages/core/src/web/app/components/dialogs/RecipeGenerator/exportToCanvas.ts": 1,
-    "packages/core/src/web/app/components/dialogs/SimplifyPreview/SimplifyPreview.module.scss": 8,
     "packages/core/src/web/app/components/dialogs/SocialMediaModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/StampGenerator/components/OptionsPanel.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/StampGenerator/components/TemplatePicker.module.scss": 1,
@@ -676,7 +679,6 @@
     "packages/core/src/web/app/components/dialogs/StampGenerator/templates/oval-company.svg": 5,
     "packages/core/src/web/app/components/dialogs/StampGenerator/templates/rect-company.svg": 5,
     "packages/core/src/web/app/components/dialogs/SvgNestButtons.module.scss": 1,
-    "packages/core/src/web/app/components/dialogs/TracePreview/TracePreview.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/TracePreview/TracePreview.tsx": 1,
     "packages/core/src/web/app/components/dialogs/UsbDeviceSelector.module.scss": 5,
     "packages/core/src/web/app/components/dialogs/autoFit/AlignModal/AlignModal.module.scss": 3,
@@ -703,7 +705,6 @@
     "packages/core/src/web/app/components/dialogs/camera/common/ImageDisplay.module.scss": 4,
     "packages/core/src/web/app/components/dialogs/camera/common/PointIndicator.module.scss": 2,
     "packages/core/src/web/app/components/dialogs/camera/common/SolvePnP.module.scss": 5,
-    "packages/core/src/web/app/components/dialogs/image/CropPanel.module.scss": 3,
     "packages/core/src/web/app/components/dialogs/image/RotaryWarped.module.scss": 6,
     "packages/core/src/web/app/components/dialogs/image/UpscaleModal.module.scss": 1,
     "packages/core/src/web/app/components/dialogs/image/index.module.scss": 2,

@@ -25,7 +25,7 @@ Help a user notice the difference before sending a job. Do not trace, create or 
 
 1. Draw a filled rectangle or import a bitmap, select a built-in cutting or kiss-cut preset, then press Start. Even after dismissing the old reminder permanently, a warning identifies the layer and suggests a stroke without fill or tracing. Enter, Escape and closing cancel. Continue proceeds to the next check.
 2. Give two such layers different names and add a third with both a vector stroke and a fill. Start shows one warning listing the first two. With just the third layer, only the original optional reminder applies.
-3. Test a nested group, a referenced symbol with a bitmap cache, a wireframe vector and a clip definition. Only the drawn artwork counts. A hidden, non-repeated, reference, print or empty layer must never trigger the new warning.
+3. Test a nested group, a referenced symbol with a bitmap cache, a wireframe vector and a clip definition. Only the drawn artwork counts. A stroke inside a group with hidden or collapsed visibility must not suppress the missing-vector warning. A hidden, non-repeated, reference, print or empty layer must never trigger the new warning.
 4. Use a normal engraving preset or an unlabeled legacy project. No warning until the user selects a cutting preset or explicitly enables merging shared edges on that layer.
 
 ## Must not change

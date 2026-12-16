@@ -22,6 +22,16 @@ describe('SVG import preflight', () => {
     expect(doc.querySelector('text')?.getAttribute('style')).toBe('stroke-opacity:0.5;fill:none;stroke:#000');
   });
 
+  it.each(['stroke-opacity="0.8"', 'style="stroke-opacity:0.8"'])(
+    'preserves stroke opacity inherited from the SVG root via %s',
+    async (attributes) => {
+      const label = '<text style="opacity:0.5;fill:none;stroke:black">AB</text>';
+      const doc = await parse(svg(attributes, label));
+
+      expect(doc.querySelector('text')?.getAttribute('style')).toBe('opacity:0.5;fill:none;stroke:black');
+    },
+  );
+
   it.each([
     '<text style="opacity:0.5;fill:red;stroke:black">AB</text>',
     '<text style="opacity:0.5;fill:none;stroke:black"><tspan>A</tspan><tspan>B</tspan></text>',

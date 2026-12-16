@@ -54,6 +54,16 @@ test('converts closed and open shapes to paths, keeps process attributes, ignore
   expect(live.outerHTML).toBe(original);
 });
 
+it.each(['opacity="0.0"', 'style="opacity:0"', 'visibility="collapse"', 'style="visibility:collapse"'])(
+  'ignores hidden artwork under %s when compensating the visible design',
+  async (attrs) => {
+    const root = svg(`<g ${attrs}><text>unoutlined</text></g><path id="mark" d="M200 300H1400"/>`);
+
+    await convert(root);
+    expect(root.querySelector('#mark')?.getAttribute('d')).toMatch(/^M200 300/);
+  },
+);
+
 test('uses the job bitmap and the vector projection with identical coordinates', async () => {
   const root = svg(
     '<image x="200" y="300" width="1200" height="200" href="data:image/png;base64,input" origImage="other"/>',

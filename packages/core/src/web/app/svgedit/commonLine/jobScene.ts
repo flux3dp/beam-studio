@@ -77,6 +77,20 @@ export function paintOf(node: Element, inherited: Paint): null | Paint {
   };
 }
 
+// Presentation attributes can retain unnormalized CSS functions and alpha.
+// Only plain colours are evidence that another stroke is redundant.
+function isSolidStroke(value: string): boolean {
+  const stroke = value.trim();
+
+  if (/^#[\da-f]{3}(?:[\da-f]{3})?$/i.test(stroke)) return true;
+
+  if (/^[a-z]+$/i.test(stroke)) {
+    return !/^(?:none|transparent|inherit|currentcolor|initial|unset|revert)$/i.test(stroke);
+  }
+
+  return /^(?:rgb|hsl)\([\d.%+\s-]+(?:,[\d.%+\s-]+,[\d.%+\s-]+)?\)$/i.test(stroke);
+}
+
 function mergeLayer(layer: Element, referenced: Set<string>) {
   const lines = new LineIndex();
   const shapes = new Map<Element, ReturnType<typeof readEdges>>();
@@ -114,10 +128,7 @@ function mergeLayer(layer: Element, referenced: Set<string>) {
     }
 
     if (
-      /^(?:none|transparent|inherit|currentcolor|var\(|rgba\(|hsla\(|#[\da-f]{4}(?:[\da-f]{4})?$)/i.test(
-        paint.stroke,
-      ) ||
-      paint.stroke.startsWith('url(') ||
+      !isSolidStroke(paint.stroke) ||
       (node.localName !== 'line' &&
         paint.fill !== 'none' &&
         Number((node as SVGElement).style?.fillOpacity || node.getAttribute('fill-opacity') || 1) !== 0) ||
