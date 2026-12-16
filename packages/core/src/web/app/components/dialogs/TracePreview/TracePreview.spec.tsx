@@ -52,7 +52,7 @@ jest.mock(
     ),
 );
 
-import { applyTrace, captureBitmap, placement } from './bitmap';
+import { applyTrace, captureBitmap, placement } from '@core/helpers/swiftray-trace/bitmap';
 import TracePreview from './TracePreview';
 
 const result = { contours: 2, d: 'M10 10L10 90L80 90ZM20 40L40 60L20 60Z', segments: 4 };

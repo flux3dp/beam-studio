@@ -316,6 +316,7 @@
       'data-pnc-hidden',
     ],
     image: [
+      'data-no-bg',
       'data-ratiofixed',
       'data-shading',
       'data-threshold',

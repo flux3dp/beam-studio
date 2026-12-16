@@ -19,7 +19,7 @@ the source bitmap, inspect details and apply the displayed geometry in one undoa
 ## Background and current state
 
 In `ActionsPanel.tsx`, Trace is disabled for gradient images.
-`helpers/image-edit.ts` runs ImageTracer in `traceImage` and replaces the image.
+`helpers/image-edit.ts` uses Swiftray in `traceImage` and replaces the image.
 Its separate `potrace` operation makes an outline and keeps the source. Neither action
 lets the user judge which small marks or holes survive before committing.
 
@@ -28,7 +28,7 @@ lets the user judge which small marks or holes survive before committing.
 Support a single selected local raster or bitmap instance, including gradient images.
 Preserve source resolution, transparent margins, layer and placement. Limit this feature to
 editable, unclipped 2D bitmaps. Camera tracing, color separation, multiple selections,
-mobile actions and changes to the existing algorithms are out of scope.
+and mobile preview actions are out of scope. The companion PRD covers both one-click actions.
 
 ## Scenarios and acceptance criteria
 
@@ -96,7 +96,7 @@ effect on computation. Dispose of the worker on close.
 ## Rollout
 
 Ship the optional action with the Swiftray worker and bundled WebAssembly build.
-The default commands remain available if the module fails to initialize.
+Both direct commands also use the local engine. If it fails to load, preserve the source and report the failure.
 
 ## Open decisions
 

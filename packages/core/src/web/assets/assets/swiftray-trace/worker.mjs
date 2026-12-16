@@ -1,4 +1,4 @@
-// One Swiftray WASM instance per dialog. The worker receives RGBA only on the first request.
+// One Swiftray WASM instance per image action. The worker receives RGBA only on the first request.
 // See source.tar.gz in this directory for the native bridge, libpotrace and licenses.
 let engine;
 
@@ -27,11 +27,14 @@ async function initialize({ width, height, pixels }) {
   return m;
 }
 
-self.onmessage = async ({ data: { image, options } }) => {
+self.onmessage = async ({ data: { image, mode, options } }) => {
   try {
     if (!engine) engine = await initialize(image);
     const { cutoff, threshold, speckle, smoothing, optimize } = options;
-    const size = engine.traceImage(cutoff, threshold, speckle, smoothing, optimize);
+    let trace = engine.traceImage;
+    if (mode === 'outline') trace = engine.traceOutline;
+    if (mode === 'vector') trace = engine.traceVector;
+    const size = trace(cutoff, threshold, speckle, smoothing, optimize);
     if (size < 0) {
       self.postMessage({ error: size, fatal: size === -2 });
       return;

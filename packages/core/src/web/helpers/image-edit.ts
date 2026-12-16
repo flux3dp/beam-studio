@@ -1,6 +1,3 @@
-// @ts-expect-error don't has type definition
-import ImageTracer from 'imagetracerjs';
-
 import alertCaller from '@core/app/actions/alert-caller';
 import MessageCaller, { MessageLevel } from '@core/app/actions/message-caller';
 import progress from '@core/app/actions/progress-caller';
@@ -8,28 +5,14 @@ import { writableBitmap } from '@core/app/svgedit/bitmapInstances/changes';
 import { isBitmap, originalUrl } from '@core/app/svgedit/bitmapInstances/model';
 import history from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
-import { deleteElements } from '@core/app/svgedit/operations/delete';
-import { moveElements } from '@core/app/svgedit/operations/move';
-import { simplifyPath } from '@core/app/svgedit/operations/pathActions';
 import selectionManager from '@core/app/svgedit/selection';
 import { estimateUpscaleMs, processImageWithAi } from '@core/helpers/api/ai-image-process';
-import updateElementColor from '@core/helpers/color/updateElementColor';
 import i18n from '@core/helpers/i18n';
 import { getAlphaCoverage, isAllTransparent } from '@core/helpers/image-alpha';
 import imageData from '@core/helpers/image-data';
-import { createImageTracerWorker, createPotraceWorker } from '@core/helpers/image-edit-workers';
 import jimpHelper from '@core/helpers/jimp-helper';
-import { getSVGAsync } from '@core/helpers/svg-editor-helper';
+import { traceBitmap } from '@core/helpers/swiftray-trace/oneClick';
 import type { IBatchCommand } from '@core/interfaces/IHistory';
-import type ISVGCanvas from '@core/interfaces/ISVGCanvas';
-
-let svgCanvas: ISVGCanvas;
-let svgedit: any;
-
-getSVGAsync((globalSVG) => {
-  svgCanvas = globalSVG.Canvas;
-  svgedit = globalSVG.Edit;
-});
 
 const REMOVE_BACKGROUND_COST = 0.02;
 
@@ -194,18 +177,10 @@ const colorInvert = async (elem?: SVGImageElement): Promise<void> => {
   }
 };
 
-// The tracer reads untransformed pixels. Move the path inside the local image rectangle first,
-// then apply the placement once, including any reflection retained by a shared bitmap.
-const placeTrace = (path: Element, dx: number, dy: number, transform: null | string) => {
-  moveElements([dx], [dy], [path], false);
-
-  if (transform) path.setAttribute('transform', [transform, path.getAttribute('transform')].filter(Boolean).join(' '));
-};
-
 const traceImage = async (element: null | SVGImageElement | SVGUseElement = getSelectedElem()): Promise<void> => {
   if (!element) return;
 
-  const { imgUrl, shading, threshold } = getImageAttributes(element);
+  const { shading, threshold } = getImageAttributes(element);
 
   if (shading) {
     alertCaller.popUp({ message: i18n.lang.beambox.popup.vectorize_shading_image });
@@ -213,118 +188,11 @@ const traceImage = async (element: null | SVGImageElement | SVGUseElement = getS
     return;
   }
 
-  const worker = createImageTracerWorker();
-  let canceled = false;
+  await traceBitmap(element, 'vector', threshold);
+};
 
-  progress.openNonstopProgress({
-    id: 'vectorize-image',
-    message: i18n.lang.beambox.photo_edit_panel.processing,
-    onCancel: () => {
-      worker.terminate();
-      canceled = true;
-    },
-  });
-
-  const batchCmd = new history.BatchCommand('Vectorize Image');
-  const imgBBox = element.getBBox();
-  const transform = element.getAttribute('transform');
-  const grayScaleImageData = await new Promise<any>((resolve) =>
-    imageData(imgUrl, {
-      grayscale: { is_rgba: true, is_shading: false, is_svg: false, threshold: shading ? 128 : threshold },
-      height: Number(element.getAttribute('height')),
-      isFullResolution: true,
-      onComplete: (result: any) => resolve(result.data),
-      width: Number(element.getAttribute('width')),
-    }),
-  );
-
-  const res = await new Promise<{ data: { svg: string }; success: true } | { success: false }>((resolve) => {
-    const checkCancelInterval = setInterval(() => {
-      if (canceled) {
-        clearInterval(checkCancelInterval);
-        resolve({ success: false });
-      }
-    }, 1000);
-
-    worker.postMessage({ imageData: grayScaleImageData });
-
-    worker.onerror = (e) => {
-      console.error(e);
-
-      clearInterval(checkCancelInterval);
-      resolve({ success: false });
-      worker.terminate();
-      alertCaller.popUpError({ message: 'Failed to trace image' });
-    };
-
-    worker.onmessage = ({ data }) => {
-      clearInterval(checkCancelInterval);
-      resolve({ data, success: true });
-      worker.terminate();
-    };
-  });
-
-  if (!res.success) return;
-
-  const { svg: svgStr } = res.data;
-  const gId = svgCanvas.getNextId();
-  const g = svgCanvas.addSvgElementFromJson<SVGGElement>({ attr: { id: gId }, element: 'g' });
-
-  ImageTracer.appendSVGString(svgStr, gId);
-
-  selectionManager.selectOnly([g]);
-
-  let gBBox = g.getBBox();
-
-  if (imgBBox.width !== gBBox.width) svgCanvas.setSvgElemSize('width', imgBBox.width);
-
-  if (imgBBox.height !== gBBox.height) svgCanvas.setSvgElemSize('height', imgBBox.height);
-
-  gBBox = g.getBBox();
-
-  const dx = imgBBox.x + 0.5 * imgBBox.width - (gBBox.x + 0.5 * gBBox.width);
-  const dy = imgBBox.y + 0.5 * imgBBox.height - (gBBox.y + 0.5 * gBBox.height);
-  let d = '';
-
-  for (let i = 0; i < g.childNodes.length; i++) {
-    const child = g.childNodes[i] as SVGPathElement;
-
-    if (child.getAttribute('opacity') !== '0') d += child.getAttribute('d');
-
-    child.remove();
-    i--;
-  }
-
-  g.remove();
-
-  if (!d) {
-    progress.popById('vectorize-image');
-    selectionManager.selectOnly([element]);
-
-    return;
-  }
-
-  const path = svgCanvas.addSvgElementFromJson({
-    attr: { fill: '#000000', id: svgCanvas.getNextId(), 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' },
-    element: 'path',
-  });
-
-  path.setAttribute('d', d);
-  placeTrace(path, dx, dy, transform);
-  updateElementColor(path);
-  batchCmd.addSubCommand(new history.InsertElementCommand(path));
-
-  const cmd = deleteElements([element], true);
-
-  if (cmd && !cmd.isEmpty()) {
-    batchCmd.addSubCommand(cmd);
-  }
-
-  // after the delete, whose clearSelection would otherwise drop the new path from the selection
-  selectionManager.selectOnly([path], true);
-
-  svgCanvas.addCommandToHistory(batchCmd);
-  progress.popById('vectorize-image');
+const potrace = async (element: null | SVGImageElement | SVGUseElement = getSelectedElem()): Promise<void> => {
+  if (element) await traceBitmap(element, 'outline');
 };
 
 /**
@@ -452,145 +320,6 @@ const removeBackground = async (elem?: SVGImageElement): Promise<void> => {
   } finally {
     progress.popById('photo-edit-processing');
   }
-};
-
-const potrace = async (elem?: SVGImageElement | SVGUseElement): Promise<void> => {
-  const element = elem || getSelectedElem();
-
-  if (!element) {
-    return;
-  }
-
-  const worker = createPotraceWorker();
-  let canceled = false;
-
-  progress.openNonstopProgress({
-    id: 'potrace',
-    message: i18n.lang.beambox.photo_edit_panel.processing,
-    onCancel: () => {
-      worker.terminate();
-      canceled = true;
-    },
-  });
-
-  const isTransparentBackground = element.getAttribute('data-no-bg');
-  const imgBBox = element.getBBox();
-  const transform = element.getAttribute('transform');
-  let { imgUrl } = getImageAttributes(element);
-
-  if (!imgUrl) {
-    progress.popById('potrace');
-
-    return;
-  }
-
-  if (isTransparentBackground) {
-    imgUrl = await generateBase64Image(imgUrl, false, 254);
-  }
-
-  const res = await new Promise<{ data: { svg: string; sx: number; sy: number }; success: true } | { success: false }>(
-    (resolve) => {
-      const checkCancelInterval = setInterval(() => {
-        if (canceled) {
-          clearInterval(checkCancelInterval);
-          resolve({ success: false });
-        }
-      }, 1000);
-
-      worker.postMessage({
-        imgBBox: { height: imgBBox.height, width: imgBBox.width },
-        imgUrl,
-        method: isTransparentBackground ? 'trace' : 'posterize',
-        options: { addZ: true },
-      });
-      worker.onerror = (e) => {
-        console.error(e);
-        clearInterval(checkCancelInterval);
-        resolve({ success: false });
-        worker.terminate();
-        alertCaller.popUpError({
-          message: 'Failed to potrace image',
-        });
-      };
-      worker.onmessage = (e) => {
-        clearInterval(checkCancelInterval);
-        resolve({ data: e.data, success: true });
-        worker.terminate();
-      };
-    },
-  );
-
-  if (!res.success) {
-    return;
-  }
-
-  const { svg: final, sx, sy } = res.data;
-
-  const svgStr = final.replace(/<\/?svg[^>]*>/g, '');
-  const gId = svgCanvas.getNextId();
-  const g = svgCanvas.addSvgElementFromJson<SVGGElement>({ attr: { id: gId }, element: 'g' });
-  const svgRoot = svgCanvas.getRoot();
-  const transforms = svgedit.transformlist.getTransformList(g);
-  const scale = svgRoot.createSVGTransform();
-
-  scale.setScale(sx, sy);
-  transforms.insertItemBefore(scale, 0);
-  g.innerHTML = svgStr;
-  svgCanvas.pushGroupProperties(g, false);
-
-  const path = svgCanvas.addSvgElementFromJson({
-    attr: {
-      fill: '#000000',
-      id: svgCanvas.getNextId(),
-      'stroke-width': 1,
-      'vector-effect': 'non-scaling-stroke',
-    },
-    element: 'path',
-  }) as SVGPathElement;
-
-  selectionManager.selectOnly([g]);
-
-  const dx = imgBBox.x;
-  const dy = imgBBox.y;
-  let fillOpacity = 0;
-  let d = '';
-
-  for (let i = 0; i < g.childNodes.length; i += 1) {
-    const child = g.childNodes[i] as SVGPathElement;
-
-    if (child.tagName === 'path') {
-      const opacity = Number(child.getAttribute('fill-opacity'));
-
-      if (opacity >= fillOpacity) {
-        fillOpacity = opacity;
-
-        const pathD = child.getAttribute('d');
-
-        if (isTransparentBackground) {
-          const longestPath = pathD!.split('M').reduce((a, b) => (a.length > b.length ? a : b));
-
-          d = `M${longestPath}`;
-        } else {
-          d = pathD!;
-        }
-      }
-    }
-  }
-
-  g.remove();
-  path.setAttribute('d', d);
-  path.setAttribute('d', svgCanvas.pathActions.convertPath(path, false));
-  svgCanvas.pathActions.fixEnd(path);
-  simplifyPath(path);
-  placeTrace(path, dx, dy, transform);
-  updateElementColor(path);
-  selectionManager.selectOnly([path], true);
-
-  const batchCmd = new history.BatchCommand('Potrace Image');
-
-  batchCmd.addSubCommand(new history.InsertElementCommand(path));
-  svgCanvas.addCommandToHistory(batchCmd);
-  progress.popById('potrace');
 };
 
 /**

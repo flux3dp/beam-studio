@@ -1,6 +1,6 @@
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
+import { captureBitmap } from '@core/helpers/swiftray-trace/bitmap';
 
-import { captureBitmap } from './bitmap';
 import TracePreview from './TracePreview';
 
 export const showTracePreview = (element: SVGElement) => {

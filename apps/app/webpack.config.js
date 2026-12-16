@@ -40,9 +40,8 @@ module.exports = [
       // referer.ts first: it must hook flux-id requests before main.ts's imports send any
       main: [path.resolve(app, 'referer.ts'), path.resolve(app, 'main.ts')],
       // Workers must be explicit entries in Electron to ensure proper bundling with polyfills
-      ['potrace.worker']: path.resolve(coreWeb, 'helpers/potrace/potrace.worker.ts'),
+      ['outline-mask.worker']: path.resolve(coreWeb, 'helpers/swiftray-trace/outline-mask.worker.ts'),
       ['clipper.worker']: path.resolve(coreWeb, 'helpers/clipper/clipper.worker.ts'),
-      ['image-tracer.worker']: path.resolve(coreWeb, 'helpers/image-tracer/image-tracer.worker.ts'),
       ['image-symbol.worker']: path.resolve(coreWeb, 'helpers/symbol-helper/image-symbol.worker.ts'),
     },
     externals: {

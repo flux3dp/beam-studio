@@ -7,8 +7,7 @@ import {
   type TraceResult,
   type TraceSession,
 } from '@core/helpers/swiftray-trace';
-
-import { BitmapTooLargeError, placement, readBitmap, type TraceBitmap } from './bitmap';
+import { BitmapTooLargeError, placement, readBitmap, type TraceBitmap } from '@core/helpers/swiftray-trace/bitmap';
 
 interface ReadyTrace {
   height: number;
@@ -60,7 +59,7 @@ export const useTrace = (target: TraceBitmap, options: TraceOptions) => {
       try {
         if (!verify()) return;
 
-        const image = await readBitmap(target.src, canvas.current!, signal);
+        const image = await readBitmap(target, canvas.current!, signal);
 
         if (signal.aborted || !verify()) return;
 

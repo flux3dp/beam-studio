@@ -47,9 +47,11 @@ function validOptions({ cutoff, optimize, smoothing, speckle, threshold }: Trace
   );
 }
 
-// One dialog owns its worker. Keep only the latest pending adjustment while
+export type TraceMode = 'outline' | 'vector';
+
+// Each action owns its worker. Keep only the latest pending adjustment while
 // the synchronous native tracer is busy. Never enqueue slider history in WASM.
-export function createTraceSession({ data, height, width }: ImageData): TraceSession {
+export function createTraceSession({ data, height, width }: ImageData, mode?: TraceMode): TraceSession {
   if (
     !Number.isInteger(width) ||
     !Number.isInteger(height) ||
@@ -89,7 +91,7 @@ export function createTraceSession({ data, height, width }: ImageData): TraceSes
     timer = setTimeout(failed, 15_000);
 
     try {
-      worker.postMessage({ image, options: request.options }, image ? [image.pixels] : []);
+      worker.postMessage({ image, mode, options: request.options }, image ? [image.pixels] : []);
       image = undefined;
     } catch {
       failed();

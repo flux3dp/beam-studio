@@ -149,3 +149,13 @@ it('accepts another adjustment after the result complexity limit', async () => {
   await expect(second).resolves.toEqual(result);
   session.dispose();
 });
+
+it.each(['outline', 'vector'] as const)('routes %s to its own native entry point', async (mode) => {
+  const session = createTraceSession(image, mode);
+  const job = session.trace(settings);
+
+  expect(getWorker().postMessage.mock.calls[0][0].mode).toBe(mode);
+  getWorker().onmessage?.({ data: result });
+  await expect(job).resolves.toEqual(result);
+  session.dispose();
+});

@@ -7,9 +7,9 @@ import { sprintf } from 'sprintf-js';
 import DraggableModal from '@core/app/widgets/DraggableModal';
 import useNewShortcutsScope from '@core/helpers/hooks/useNewShortcutsScope';
 import { MAX_TRACE_PIXELS, type TraceOptions } from '@core/helpers/swiftray-trace';
+import { applyTrace, type TraceBitmap } from '@core/helpers/swiftray-trace/bitmap';
 import useI18n from '@core/helpers/useI18n';
 
-import { applyTrace, type TraceBitmap } from './bitmap';
 import styles from './TracePreview.module.scss';
 import { defaultOptions, useTrace } from './useTrace';
 

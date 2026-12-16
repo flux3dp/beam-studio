@@ -2,26 +2,26 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Implemented, tested in a local web editor and verified against the packaged desktop assets |
+| Status | Implemented locally, including both one-click commands |
 | Author | Beam Studio engineering |
 | Created | 2026-12-16 |
-| Target product | Beam Studio Web and Electron, desktop 2D editor |
+| Target product | Beam Studio Web and Electron, 2D editor (desktop and phone for one-click actions) |
 | Owner area | Image editing, Swiftray |
-| Related code | `packages/core/src/web/helpers/swiftray-trace/index.ts`, `packages/core/src/web/assets/assets/swiftray-trace/worker.mjs`, `tools/swiftray-trace/sync.mjs` |
+| Related code | `packages/core/src/web/helpers/swiftray-trace/index.ts`, `packages/core/src/web/assets/assets/swiftray-trace/worker.mjs`, `tools/swiftray-trace/sync.mjs`, `packages/core/src/web/helpers/image-edit.ts`, `packages/core/src/web/helpers/swiftray-trace/oneClick.ts` |
 | Companion PRD | [Trace with Preview](trace-preview.md) |
-| External repos | Swiftray commit `2b369d88`, standalone `src/image_trace_wasm`, libpotrace 1.16 |
+| External repos | Swiftray commit `d0e9d493`, standalone `src/image_trace_wasm`, libpotrace 1.16 |
 
 ## Summary
 
-Run the adjustable vector preview entirely on the user's device. Each dialog owns a dedicated worker and a small Swiftray module. The editor receives the exact SVG geometry that it will apply.
+Run Vectorize, Outline and Trace with Preview locally with Swiftray. A single compound path is applied at the source position. Vectorize replaces the bitmap and preserves holes. Outline leaves the bitmap under a solid silhouette of every separate foreground object. Preview remains adjustable.
 
 ## Background and current state
 
-Beam's `helpers/image-tracer/image-tracer.worker.ts` uses ImageTracer's detailed preset. `helpers/potrace/potrace.worker.ts` has a separate JS trace/posterize flow. Swiftray's `src/windows/image-trace-dialog.cpp` and `third_party/QxPotrace/src/qxpotrace.cpp` already use an inclusive brightness interval, area filter, corner smoothing and curve optimization. The shipped SVG planner in `assets/assets/svg-preprocessing` has its own import and job APIs.
+Before this change, `helpers/image-edit.ts` used ImageTracer detailed and resized a temporary group of paths for Vectorize. Outline rendered up to three JS Potrace layers, selected one by opacity and simplified a compound path. In a 1254 × 1254 street scene, 41.54 s of 44.27 s elapsed after the ImageTracer worker replied. A separate instrumented run found 16,812 temporary nodes for this image. The group's measured 1254.978 × 1255.045 bounds triggered both width and height adjustment, spending 35.92 s of 36.70 s of post-processing on those passes. Transferring a single path and applying one placement matrix avoids both passes. Swiftray's `src/windows/image-trace-dialog.cpp` and `third_party/QxPotrace/src/qxpotrace.cpp` already use an inclusive brightness interval, area filter, corner smoothing and curve optimization. The shipped SVG planner in `assets/assets/svg-preprocessing` has its own import and job APIs.
 
 ## Goals and non-goals
 
-Reuse the native tracer, keep input pixels out of network requests, bound resource use and prevent stale responses. No changes to existing vectorization, outlines, machine code, SVG planning or desktop Qt dialogs. Centerline tracing and photo segmentation are outside the scope of this binary outline tool.
+Reuse the native tracer, keep input pixels out of network requests, bound resource use and prevent stale responses. Keep existing entry points, gradient restrictions and one-step undo. No changes to machine code, SVG planning or desktop Qt dialogs. Centerline tracing and photo segmentation are outside the scope of this binary outline tool.
 
 ## Scenarios and acceptance criteria
 
@@ -29,9 +29,19 @@ Reuse the native tracer, keep input pixels out of network requests, bound resour
 2. Change several settings while tracing. The editor stays responsive, sends RGBA once and buffers only the last waiting option set. Closing the dialog releases the worker immediately. Reopening starts a new session.
 3. Try an empty mask, invalid image or missing module. Empty masks report zero contours. Failures reject cleanly without changing the image. A source above 16,777,216 pixels is rejected before tracing.
 4. Run the same fixture in the web and desktop assets. Require the same SVG commands, matching revision and no host imports.
+5. With a single bitmap selected in Object → Conversions, switch Gradient off and use Vectorize. Trace at the current strict brightness threshold, including small marks and holes, replace only that placement and select one path. The menu command behaves identically. At zero or on blank output keep the image. The gradient guard stays in effect.
+6. Select a ring with an interior island and a detached disk. Use Outline with Gradient on or off. Keep the bitmap, add one filled path above it with two exterior subpaths and no internal cuts. For a background-removed object, preserve disconnected parts and skip the transparent background. An opaque black rectangle has an exterior. Blank or transparent images must not add an empty path.
+7. For either command, try a translated, scaled and mirrored bitmap instance. Keep transparent margins and sibling placements unchanged. Undo once and redo once. Cancel, change selection or replace the source mid-flight, or block the module. No stale edit, lost image or stuck progress indicator is allowed.
 
 ## Must not change
 
+- `helpers/image-edit.ts` via `app/actions/beambox/menuActions.ts` and `app/components/beambox/RightPanel/ActionsPanel.tsx` — keep the same commands, availability and completion semantics. Other image operations, camera tracing in `helpers/image-trace-panel/trace-and-import-path.ts` and SVG text processing in `helpers/svg-preprocessing/traceGlyph.ts` retain their own algorithms.
+- `helpers/image-data.ts` via image import and display and `helpers/image/drawOrientedBitmap.ts` via tracing — keep the existing grayscale JPEG orientation for all eight EXIF values. Full-color images use their displayed orientation.
+- `packages/core/public/js/lib/svgeditor/sanitize.js` via reopening a document — keep `data-no-bg` on plain images as well as bitmap instances. Keep the rest of the allowlist intact.
+- `helpers/image-edit-workers.ts` via Outline and the Electron webpack entry — use a dedicated mask worker, release it before loading the shared trace engine and preserve the other workers.
+- `helpers/swiftray-trace/bitmap.ts` via `app/components/dialogs/TracePreview` — preserve placement, cancel, preview fidelity, history and keep-original behavior.
+- `helpers/swiftray-trace/index.ts` and `assets/assets/swiftray-trace/worker.mjs` via preview — omitted mode continues to trace all contours with the existing limits. `tools/swiftray-trace/sync.mjs` via CI still validates the emitted files.
+- `apps/web/cypress/support/image.ts` via desktop and mobile image tests — retain bitmap hashes and verify the updated vector geometry without depending on temporary SVG IDs.
 - `apps/web/webpack.config.js` and `apps/app/webpack.config.js` — CopyPlugin must preserve existing SVG worker bytes, keep other assets on their current paths and copy trace files byte for byte.
 - `apps/web/webpack.prod.js` — GenerateSW still caches the SVG planner on demand and skips source maps and template assets. Trace assets use a separate revision and runtime cache.
 - `.gitattributes` — LF and binary rules apply only to the new Swiftray trace assets. Keep the SVG module revision unchanged.
@@ -48,15 +58,29 @@ Reuse the native tracer, keep input pixels out of network requests, bound resour
 
 ## Data contracts
 
-`createTraceSession(ImageData)` provides `trace(options)` and `dispose()`. Options are cutoff and threshold (inclusive integer 0–255), speckle (maximum ignored integer area 0–1000 px²), smoothing (0–1.334), optimize (0–5). Return a pixel-space SVG path string, contour count and number of drawn L/C commands. An empty result is valid. Superseded requests reject with AbortError. Worker initialization, protocol, memory, complexity and timeout failures never fall through to a different algorithm.
+One-click Vectorize uses original pixels with an inclusive upper bound one level below the image threshold and zero speckle filtering. Outline prepares Rec.709 grayscale, prioritizes the existing posterized levels by opacity and traces the first non-empty result at speckle area 10. On a background-removed image with transparent background, the mask uses alpha ≥ 128 so a white subject is included. On flattened legacy cutouts it uses the existing 254 preparation and a single automatic level. The mask worker prepares the histogram, ranks thresholds by opacity (later layers win ties) and transfers the same RGBA buffer back. All path extraction and fitting run in Swiftray. The native outline traverses only top-level contours. This excludes holes even in wireframe mode, regardless of fill rule.
+
+`createTraceSession(image, mode?)` accepts ImageData with optional mode `vector` or `outline`. Omitting mode selects preview. The session provides `trace(options)` and `dispose()`. Options are cutoff and threshold (inclusive integer 0–255), speckle (maximum ignored integer area 0–1000 px²), smoothing (0–1.334), optimize (0–5). Return a pixel-space SVG path string, contour count and number of drawn L/C commands. An empty result is valid. Superseded requests reject with AbortError. Worker initialization, protocol, memory, complexity and timeout failures never fall through to a different algorithm.
 
 ## Performance and packaging
 
-Transfer one copy of RGBA to a local worker, compute luminance once inside WASM, reuse the packed mask for geometry-only adjustments, run one job at a time. Limit linear memory to 256 MiB, path output to 4 MiB and 100,000 segments. Start only on demand. Ship pinned source and license information with the binary. Validate the worker and WASM as a pair with a content revision.
+Transfer one copy of RGBA to a local worker, compute luminance once inside WASM, reuse the packed mask for geometry-only adjustments, run one job at a time. Limit linear memory to 256 MiB, preview and outline output to 4 MiB and 100,000 segments. Allow 8 MiB and 200,000 segments for the non-interactive detail-preserving Vectorize command. Start only on demand. Ship pinned source and license information with the binary. Validate the worker and WASM as a pair with a content revision.
 
 ### Local measurements
 
-The standalone module weighs 24,628 bytes (11,355 bytes with gzip). Chrome on localhost, 2026-12-16, used the real worker on three white canvases. Each contained a 10 × 10 grid of gray disks with radius height / 25, centered in each cell, and luminance 11 × (column + row), zero-based. Each run created a worker, transferred the full image once and varied the upper threshold as 100 + 8 × (index mod 6) with other controls at defaults. First call includes startup and transfer. Subsequent figures are the median and nearest-rank p95 for 20 worker round trips per size, excluding image decoding, UI scheduling and painting. This is a low-complexity fixture. Detailed photos or noisy line art can take much longer.
+On an Apple M4 Pro using the production web editor on localhost in Chrome 159, each command ran three times on each 1254 × 1254 PNG. The median below spans the click through the animation frame after the editor inserted the resulting path. Import and gradient changes are excluded. The earlier version is Beam `de75434c2`. The updated version uses trace asset `85038e605bcb42d7767c`. These measurements include editor changes, curve fitting and differences in the output.
+
+| Source | Earlier Vectorize | Updated Vectorize | Earlier Outline | Updated Outline | Updated subpaths (Vectorize / Outline) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lace cutout | 1,400 ms | 146 ms | 1,074 ms | 157 ms | 1,218 / 1 |
+| Hatched owl | 37,996 ms | 396 ms | 3,472 ms | 289 ms | 16,158 / 2,396 |
+| Street scene | 44,269 ms | 394 ms | 2,226 ms | 251 ms | 17,641 / 2,405 |
+
+The owl produced 101,357 Vectorize segments. It would exceed the interactive limit. The street scene demonstrates that automatic thresholding can leave thousands of disconnected regions. Remove the background first to isolate a photographic subject. Undo and redo succeeded for every source and mode.
+
+### Original preview benchmark
+
+The current module weighs 24,832 bytes (11,459 bytes with gzip). The following synthetic measurements used the original preview revision `2b369d88`. Chrome on localhost, 2026-12-16, used the real worker on three white canvases. Each contained a 10 × 10 grid of gray disks with radius height / 25, centered in each cell, and luminance 11 × (column + row), zero-based. Each run created a worker, transferred the full image once and varied the upper threshold as 100 + 8 × (index mod 6) with other controls at defaults. First call includes startup and transfer. Subsequent figures are the median and nearest-rank p95 for 20 worker round trips per size, excluding image decoding, UI scheduling and painting. This is a low-complexity fixture. Detailed photos or noisy line art can take much longer.
 
 | Source | First call | Median adjustment | p95 |
 | --- | ---: | ---: | ---: |
@@ -68,7 +92,7 @@ The dialog samples settings at 40 ms intervals while pending and runs one trace 
 
 ## Rollout
 
-Build in Swiftray, install and verify the assets in Beam, then expose the optional preview using the existing bitmap action panel. The old direct action stays available independently.
+Both one-click actions use the same versioned Swiftray module in Beam. The dedicated preview remains independently accessible.
 
 With sibling checkouts, follow Swiftray’s `src/image_trace_wasm/README.md` to build, then run the following from Beam Studio.
 
@@ -91,6 +115,8 @@ Noisy images can have excessive contour density even at modest sizes. Reject cos
 
 ## Test plan
 
-Use native-library geometry fixtures in the compiled module for 1 and 3, Jest session tests for 2 and 3, the asset verification tool and browser tests for 4. Verify editor history separately in the companion PRD.
+Use native-library geometry fixtures in the compiled module for 1 and 3, Jest session tests for 2 and 3, the asset verification tool and browser tests for 4. Verify editor history separately in the companion PRD. For 5–7 check the single-click wrapper, cancellation, threshold ordering, native topology and browser results with the same sources used before the change.
+
+Editor tests use a ring with a nested island and a separate square. Check for exactly two closed contours, solid even-odd fill in the hole and an empty gap. An asymmetric EXIF-6 JPEG must align with the displayed bitmap in all three modes. Compare one-click results on dense linework, nested cutouts and a textured street scene.
 
 The compiled tests covered signed rings and nested islands, alpha, color conversion, thresholds, speckle removal, optimization, invalid settings, bounded output and repeated calls. Rebuilding the packaged source produced byte-identical WASM. The live editor traced a 600 × 400 grayscale bitmap, changed settings, applied three contours and restored the original bitmap with one Undo.
