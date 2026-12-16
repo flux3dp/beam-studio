@@ -549,10 +549,11 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           PAUSING_FROM_RUNNING,
         ];
 
-        if (report.st_id === ABORTED) {
-          // BeamGo, asked now: the popup can outlive its report, and the poll may be behind
-          const now = this.props.device.model === 'fbg1' ? await DeviceMaster.getReport() : report;
+        const isBeamGo = this.props.device.model === 'fbg1';
+        // BeamGo, asked now: the popup can outlive its report, and the poll may be behind
+        const now = isBeamGo ? await DeviceMaster.getReport() : report;
 
+        if (report.st_id === ABORTED) {
           // another panel has dealt with this abort already
           if (now.st_id !== ABORTED) return;
 
@@ -563,6 +564,9 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           // the aborted job may be another tab's: never answer its error by sending this panel's
           this.onPlay(false, false);
         } else if (pauseStates.includes(report.st_id)) {
+          // BeamGo keeps the error on a pause it caused: without one this is another pause, or none
+          if (isBeamGo && !(pauseStates.includes(now.st_id) && now.error?.length)) return;
+
           await this.resume();
         }
       };

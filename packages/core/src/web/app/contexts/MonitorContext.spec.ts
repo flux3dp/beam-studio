@@ -33,13 +33,13 @@ jest.mock('@core/implementations/dialog', () => ({}));
 type Props = ConstructorParameters<typeof MonitorContextProvider>[0];
 
 /** A BeamGo run is aborted and the user answers the error with Retry */
-const retryAfterAbort = async (rerunnable: boolean | undefined, later?: Partial<IReport>) => {
+const retryAfterAbort = async (rerunnable: boolean | undefined, later?: Partial<IReport>, st_id = 128) => {
   const monitor = new MonitorContextProvider({
     device: { model: 'fbg1' },
     mode: Mode.WORKING,
     onClose: jest.fn(),
   } as Props);
-  const report = { error: ['HARDWARE_ERROR', 'DOOR_OPENED'], prog: 0, rerunnable, st_id: 128 } as IReport;
+  const report = { error: ['HARDWARE_ERROR', 'DOOR_OPENED'], prog: 0, rerunnable, st_id } as IReport;
 
   monitor.state = { ...monitor.state, report };
   monitor.applyTaskLens = jest.fn();
@@ -77,6 +77,25 @@ describe('retry after an aborted run', () => {
 
     expect(DeviceMaster.quit).toHaveBeenCalledTimes(1);
     expect(DeviceMaster.restart).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('retry on a door-open pause popup', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  test('still that pause: the job resumes', async () => {
+    await retryAfterAbort(true, undefined, 48);
+
+    expect(DeviceMaster.resume).toHaveBeenCalledTimes(1);
+  });
+
+  test.each([
+    ['another job, paused by hand', { error: [], st_id: 48 }],
+    ['running again', { error: [], st_id: 16 }],
+  ])('%s: left alone', async (_, later) => {
+    await retryAfterAbort(true, later, 48);
+
+    expect(DeviceMaster.resume).not.toHaveBeenCalled();
   });
 });
 
