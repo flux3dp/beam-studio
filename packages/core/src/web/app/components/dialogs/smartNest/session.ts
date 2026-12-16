@@ -16,6 +16,7 @@ import type { IPoint, IRect } from '@core/interfaces/ISVGCanvas';
 
 import type { NestJob, NestPart, NestReport, NestResult, Placement } from './placement';
 import { inspectPlacement, transformPoint } from './placement';
+import { trySwiftray } from './swiftray';
 
 type NestConfig = Pick<NestJob, 'rotations' | 'spacing'>;
 
@@ -40,6 +41,22 @@ const corners = (x: number, y: number, right: number, bottom: number): IPoint[] 
 const center = (box: IRect): IPoint => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
 
 const localOutline = (elem: SVGElement): IPoint[] => {
+  if (elem.tagName === 'circle' || elem.tagName === 'ellipse') {
+    // Intersect adjacent tangents so the entire arc stays inside the envelope.
+    // Half-step vertices preserve the four extrema of the untransformed ellipse.
+    const box = getBBox(elem, { ignoreTransform: true });
+    const { x, y } = center(box);
+    const sides = 64;
+    const step = Math.PI / sides;
+    const scale = 0.5 / Math.cos(step);
+
+    return Array.from({ length: sides }, (_, i) => {
+      const angle = (2 * i + 1) * step;
+
+      return { x: x + box.width * scale * Math.cos(angle), y: y + box.height * scale * Math.sin(angle) };
+    });
+  }
+
   // SVG permits whitespace alone between polygon coordinates. Do not insert line commands
   // between individual numbers as getPathDFromElement does for comma-separated points.
   const d =
@@ -231,6 +248,7 @@ export const startNest = (
   const { maxX, maxY, minX, minY } = boundary;
   const revision = undoManager.getRevision();
   const parents = sources.map((element) => element.parentNode);
+  let stopSearch: (() => void) | undefined;
   let dirty = false;
   let active = true;
   let report: NestReport = { type: 'empty' };
@@ -251,7 +269,7 @@ export const startNest = (
     if (observer.takeRecords().length) invalidate();
 
     observer.disconnect();
-    engine.stop();
+    stopSearch?.();
   };
 
   const receive = (result: NestResult): boolean => {
@@ -282,8 +300,10 @@ export const startNest = (
     return report.type === 'ready';
   };
 
-  try {
-    // The worker mutates and expands its input in place. Keep the originals for checking spacing.
+  const startSvgNest = () => {
+    stopSearch = () => engine.stop();
+
+    // SvgNest mutates its input in place. Keep the originals for checking spacing.
     const paths = parts.map(({ points }, id) => {
       const path = Object.assign([...points], { id });
 
@@ -298,6 +318,28 @@ export const startNest = (
     if (engine.nestElements(corners(minX, minY, maxX, maxY), paths, undefined, receive) === false) {
       throw new Error('Invalid Smart Nest work area');
     }
+  };
+
+  try {
+    stopSearch = trySwiftray(job, receive, () => {
+      // Keep a verified first pass even when refinement times out. Continue the
+      // legacy search for unsolved jobs unless a part cannot fit on its own.
+      if (!active || dirty || report.type === 'ready' || (report.type === 'partial' && report.oversized.length)) return;
+
+      try {
+        startSvgNest();
+      } catch {
+        stopSearch?.();
+        stopSearch = undefined;
+
+        if (report.type === 'empty') {
+          report = { type: 'invalid' };
+          publish(report);
+        }
+      }
+    });
+
+    if (!stopSearch) startSvgNest();
   } catch (error) {
     stop();
     throw error;

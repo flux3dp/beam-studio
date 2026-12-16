@@ -2,12 +2,13 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented, verified with Jest and local Web for rectangles and transformed SVGs |
+| Status | Implemented. Verified with Jest and isolated Chrome and Electron worker runs |
 | Author | Codex |
 | Created | 2026-12-16 |
 | Target product | Beam Studio Web and Desktop, existing Smart Nest entry points |
 | Owner area | SVG editor |
-| Related code | `packages/core/public/js/lib/svg-nest/svgnest.js`, `packages/core/src/web/app/components/dialogs/{SvgNestButtons.tsx,smartNest/}` |
+| Related code | `packages/core/public/js/lib/svg-nest/svgnest.js`, `packages/core/src/web/app/components/dialogs/{SvgNestButtons.tsx,smartNest/}`, `packages/core/src/web/assets/assets/swiftray-nesting/`, `tools/swiftray-nesting/sync.mjs` |
+| External repos | Swiftray `src/nesting_wasm/` |
 
 ## Summary
 
@@ -19,7 +20,7 @@ The placement worker in `svgnest.js` returns an array of sheets and a list of re
 
 ## Goals and non-goals
 
-Reject incomplete, overlapping or stale results. Explain the outcome in the existing panel. Keep the current solver, selection rules, units and keyboard workflow. No extra confirmation, additional canvases, partial placement, machine checks or multipage export.
+Reject incomplete, overlapping or stale results. Explain the outcome in the existing panel. Use Swiftray WASM for polygon jobs and keep SvgNest available as a fallback. Preserve selection rules, units and keyboard workflow. No extra confirmation, additional canvases, partial placement, machine checks or multipage export.
 
 ## Scenarios and acceptance criteria
 
@@ -30,12 +31,20 @@ Reject incomplete, overlapping or stale results. Explain the outcome in the exis
 5. Select a cross-layer group and another object. Count the group once, keep its members together. Stop and restart, edit a source, change canvas or close during a run. Late callbacks cannot change the document. A placement failure leaves no partial moves.
 6. On the same work area, import a 100 × 100 mm path with its horizontal scale set to 5. Start Smart Nest with rotation off. An object 500 mm wide cannot fit. Stop leaves it unchanged. Repeat with a smaller, reflected L-shaped path whose commands include relative moves and horizontal and vertical lines. The preview and applied outline must match, and Undo restores the original. An unsupported coordinate system, a path containing only one distinct point or a discrepancy after applying the move must leave the drawing and history intact. Retain support for a line with two distinct endpoints.
 7. On Beambox, select two 100 × 390 mm paths with rotation enabled and 2 mm spacing. Use a half-scale matrix on each path and reflect one horizontally. The parts fit only after quarter turns. Stop places them on one sheet. Undo restores the original path data, matrices and positions. Redo restores the placed geometry.
+8. Repeat scenarios 1–3 with developer tools open. On Start the editor loads the versioned Swiftray worker, module and WASM file. Block the WASM file or disable WebAssembly and repeat. SvgNest must still report a layout. Stop a pending request, then restart. A delayed response or timeout from the first request must neither modify the drawing nor start a second search.
+9. Start a fixed-orientation job on an offset work area. Check the preview against the actual margins. A failed refinement keeps the earlier verified preview. If neither Swiftray pass solves a job with individually fitting parts, allow SvgNest to keep looking.
+10. Nest circles and ellipses near a slanted point of contact. Check that no arc enters the gap between objects. At zero spacing, two triangles sharing part of a diagonal may touch. Moving one triangle across that edge must invalidate the layout.
 
 ## Must not change
 
 - `SvgNestButtons.tsx` via `app/actions/dialog-caller.tsx` — `app/actions/beambox/menuActions.ts` keeps menu availability and existing shortcuts.
 - `SvgNestButtons.tsx` via `app/actions/dialog-caller.tsx` — `app/components/beambox/RightPanel/ActionsPanel.tsx` opens the same settings and honors existing availability.
-- `svgnest.js` via `SvgNestButtons.tsx` — retain spacing in canvas units, one or four orientations and the genetic search. No new worker dependency.
+- `svgnest.js` via `SvgNestButtons.tsx` — retain spacing in canvas units, one or four orientations and the genetic search on fallback.
+- `smartNest/session.ts` via `SvgNestButtons.tsx` — preserve source validation, group membership, preview-only search, stop, single-sheet checks, atomic apply and undo.
+- `smartNest/placement.ts` via `smartNest/session.ts` — retain the 1e-6 spacing tolerance, reject actual overlaps and allow touching at zero gap.
+- `apps/app/webpack.config.js` — Electron packaging keeps the existing worker entries and copied assets.
+- `apps/web/webpack.config.js` and `apps/web/webpack.prod.js` — Web builds preserve existing asset bytes and service worker cache policies outside the nesting asset directory.
+- `.gitattributes` — Git checkout behavior outside the nesting asset directory stays unchanged.
 - `app/lang/*.ts` and `interfaces/ILang.ts` via `useI18n` — all consumers keep existing keys and placeholders. Only add messages in `beambox.tool_panels._nest`.
 
 ## Design
@@ -44,19 +53,25 @@ Keep proposals separate from the SVG. Use the same part contours and the same wo
 
 In `smartNest/session.ts`, normalize relative and shorthand commands before sampling. Apply the full SVG matrix from `matrixToCanvas` once to each local outline or fallback box. The editor writes translations in parent coordinates, so reject transformed parents and inline CSS transforms before search. After applying a proposal and returning cross-layer members to their layers, compare the resulting vertices with the preview before recording history. Allow 0.01 canvas units (0.001 mm) for SVG float precision. Roll back all moves if any vertex exceeds that tolerance.
 
+For native circles and ellipses use a circumscribed 64-sided polygon in local coordinates. Every side is tangent, and the four axial extrema align with the element bounds. This avoids losing clearance at diagonal contacts. Quantize the Clipper overlap check on the same 1e-7 canvas grid as both solvers. A coarser grid can turn a shared slanted edge into an apparent overlap.
+
 Read each source and descendant's original `transform` before moving. Chromium can change the live SVG transform list without recording an attribute mutation. Use these snapshots for history and rollback alongside observed changes to geometry and group attributes.
+
+The dialog still prepares SvgNest for fallback. A fresh module worker per request runs the same seeded search twice for jobs with multiple parts. One iteration gives the first proposal and eight iterations include that proposal in a larger search. The session checks both against the original contours. Stopping terminates the worker, including an in-flight synchronous solve. Use SvgNest directly for a line, job over the input limits, or a runtime without workers or WebAssembly. If the worker fails, takes over 15 seconds or finishes without a verified solution, use SvgNest unless the session is stale, stopped or a part is oversized.
 
 ## Data contracts
 
-Each placement refers to a zero-based unit index, a rotation in degrees about the origin and an x/y translation in canvas units. The worker returns `placements` grouped by sheet and unplaced `paths`. A cross-layer group occupies one index. The existing fallback for objects without a single usable contour is a box. Nothing new is persisted.
+Each placement refers to a zero-based unit index, a rotation in degrees about the origin and an x/y translation in canvas units. The worker returns `placements` grouped by sheet and unplaced `paths`. A cross-layer group occupies one index. The existing fallback for objects without a single usable contour is a box. Nothing new is persisted. Only canvas coordinates, work area bounds, spacing and rotation count cross into the worker. The Swiftray limit is 256 parts, 2,048 points per contour and 32,768 points per job.
 
 ## Performance and packaging
 
-Use the bundled Clipper library. Keep expensive geometry checks out of React rendering and discard stale worker replies before they update the search. Ship the shared public script with both clients.
+Use the bundled Clipper library. Keep expensive geometry checks out of React rendering and discard stale worker replies before they update the search. Ship the shared public script and the Swiftray source archive with both clients. Copy the worker, bridge and WASM unchanged. Key their on-demand Web cache by one content revision.
+
+In Chrome 159 on an Apple M4 Pro, the median time from worker creation through the first checked response was 7.30 ms. The median through both responses was 7.85 ms. These figures summarize 52 per-job medians with five fresh workers per job. Playwright fulfilled asset requests from disk. SVG extraction, the optional fallback and rendering were outside the timer. From the Beam root, pass the generated Swiftray `layouts.json` and an output CSV path to `node tools/swiftray-nesting/verify-worker.mjs` to repeat the measurement.
 
 ## Rollout
 
-Land the worker, dialog, translations and regression tests together.
+Sync with `node tools/swiftray-nesting/sync.mjs <Swiftray build output>`. Land the adapter, assets and regression tests together.
 
 ## Open decisions
 
@@ -64,10 +79,14 @@ Land the worker, dialog, translations and regression tests together.
 
 ## Risks and follow-ups
 
-The report describes the current solution. It does not claim a minimum sheet count. Curved paths use the editor's polygon approximation. Per-sheet thumbnails and multipage output are separate work.
+The report describes the current solution. It does not claim a minimum sheet count. Curves encoded as SVG paths still use the editor's polygon approximation. Native ellipse contours may reserve up to about 0.12% extra radius between tangent contacts. Per-sheet thumbnails and multipage output are separate work.
 
 ## Test plan
 
 Run the Smart Nest Jest suites in band. Exercise the real placement algorithm for scenarios 1–3, inject malformed results and boundary cases for 4 and test dialog sessions, group handling, failure and history for 5. For 6, test scaling, reflected shorthand, a transformed fallback box, a transformed parent, point-only paths, line segments and rollback of an incorrect move in `SvgNestButtons.spec.tsx`. For 7, suppress transform mutation records in the dialog tests and verify undo and redo both with and without an existing matrix. Repeat the rectangle cases via both entry points in the editor. The 2026-12-16 local Web check of the smaller rectangles preserved (10, 10) and (90, 90) mm during preview. Stop moved them to (2, 2) and (2, 119) mm, and one undo and redo restored the corresponding positions.
 
 Local Chrome on 2026-12-16 rejected the 500 mm wide scaled path. Two paths using relative and horizontal and vertical commands with scale factors of 0.5 and −0.5 on the horizontal axis produced the same 150 × 115 mm placement as the rectangles. The two 100 × 390 mm paths rotated to 390 × 100 mm at (2, 2) and (2, 104) mm. Undo restored both original matrices and path data. Redo restored the one-sheet layout.
+
+For 8–10 run the worker and dialog tests in band. Run `node tools/swiftray-nesting/verify-worker.mjs` to verify a real Chrome worker with rectangular, oversized and concave parts. Run `node tools/swiftray-nesting/sync.mjs --check` to check the revision and solve using the shipped bridge and binary. Pass the emitted nesting asset directory as the next argument to verify copied bytes.
+
+On 2026-12-16 the focused Jest suites passed all 59 tests. Chrome 159 exercised the shipped worker, including a failed binary download. Electron 43.8.1 loaded the worker from copied local assets and returned both rotated rectangles on one sheet. Using Swiftray’s 52 generated jobs with their corpus seeds, the editor accepted 39 complete and 13 partial proposals at one iteration, and 43 complete and 9 partial at eight. No proposal was invalid. The worker uses a fixed seed of 42, which produced 42 complete and 10 partial proposals at eight iterations. Partial proposals describe remaining work but cannot modify the drawing.

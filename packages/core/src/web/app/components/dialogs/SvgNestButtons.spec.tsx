@@ -5,6 +5,7 @@ import { act, fireEvent, render } from '@testing-library/react';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { setStorage } from '@core/app/stores/storageStore';
 import * as curveModel from '@core/app/svgedit/text/curve/model';
+import { getBBox } from '@core/app/svgedit/utils/getBBox';
 
 const mockGetSelectedElements = jest.fn();
 const mockClearSelection = jest.fn();
@@ -45,12 +46,12 @@ jest.mock('@core/app/svgedit/group/groupUnits', () => ({
 }));
 
 jest.mock('@core/app/svgedit/utils/getBBox', () => ({
-  getBBox: (elem: Element) => ({
+  getBBox: jest.fn((elem: Element) => ({
     height: 10,
     width: 10,
     x: Number(elem.getAttribute('x')),
     y: Number(elem.getAttribute('y')),
-  }),
+  })),
   getBBoxFromElements: () => ({ height: 10, width: 30, x: 0, y: 0 }),
 }));
 
@@ -122,6 +123,202 @@ describe('SvgNestButtons', () => {
   afterEach(() => {
     jest.restoreAllMocks();
     document.body.querySelectorAll('rect, #svgcontent').forEach((element) => element.remove());
+  });
+
+  describe('Swiftray search', () => {
+    const original = globalThis.Worker;
+    const createWorker = jest.fn();
+
+    class TestWorker {
+      onerror: () => void;
+      onmessage: (event: { data: unknown }) => void;
+      postMessage = jest.fn();
+      terminate = jest.fn();
+    }
+
+    const worker = (): TestWorker => createWorker.mock.results.at(-1)!.value;
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      createWorker.mockImplementation(() => new TestWorker());
+      globalThis.Worker = createWorker as unknown as typeof Worker;
+    });
+
+    afterEach(() => {
+      globalThis.Worker = original;
+      jest.useRealTimers();
+    });
+
+    test('sends only geometry and settings, keeps a verified preview when refinement times out', () => {
+      const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Start'));
+      expect(createWorker).toHaveBeenCalledWith(
+        expect.stringMatching(/^assets\/swiftray-nesting\/worker\.mjs\?v=[a-f0-9]{20}$/),
+        { type: 'module' },
+      );
+      expect(worker().postMessage).toHaveBeenCalledWith({
+        maxX: 3000,
+        maxY: 2100,
+        minX: 0,
+        minY: 0,
+        parts: [
+          [
+            [0, 0],
+            [10, 0],
+            [10, 10],
+            [0, 10],
+          ],
+        ],
+        rotations: 4,
+        spacing: 20,
+      });
+      act(() => {
+        worker().onmessage({ data: valid });
+        jest.advanceTimersByTime(15_000);
+      });
+      expect(getByText('This sheet 1 / 1')).toBeInTheDocument();
+      expect(mockMoveElements).not.toHaveBeenCalled();
+      expect(mockNestElements).not.toHaveBeenCalled();
+      fireEvent.click(getByText('Done'));
+      expect(worker().terminate).toHaveBeenCalledTimes(1);
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(mockStop).not.toHaveBeenCalled();
+    });
+
+    test.each(['error', 'timeout', 'invalid result'])('uses SvgNest once after a worker %s', (failure) => {
+      const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Start'));
+      act(() => {
+        if (failure === 'timeout') jest.advanceTimersByTime(15_000);
+        else if (failure === 'error') worker().onerror();
+        else worker().onmessage({ data: { paths: [], placements: [[first, first]] } });
+
+        worker().onmessage({ data: null });
+        worker().onmessage({ data: valid });
+      });
+      expect(mockNestElements).toHaveBeenCalledTimes(1);
+      expect(mockConfig).toHaveBeenCalledWith({ rotations: 4, spacing: 20 });
+      expect(document.querySelector('polygon')).toBeNull();
+      respond();
+      fireEvent.click(getByText('Stop'));
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+      expect(mockStop).toHaveBeenCalledTimes(1);
+    });
+
+    test('retains an error and stops once if neither solver starts', () => {
+      mockNestElements.mockReturnValueOnce(false);
+
+      const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Start'));
+      act(() => worker().onerror());
+      fireEvent.click(getByText('Stop'));
+      expect(getByText('Could not verify the layout. Drawing unchanged.')).toBeInTheDocument();
+      expect(mockStop).toHaveBeenCalledTimes(1);
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test('keeps a split-sheet report until the fallback finds a full solution', () => {
+      const [a] = mockGetSelectedElements();
+      const b = a.cloneNode();
+
+      b.id = 'svg_93';
+      document.body.appendChild(b);
+      mockGetSelectedElements.mockReturnValue([a, b]);
+
+      const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Start'));
+      act(() => {
+        worker().onmessage({ data: { paths: [], placements: [[first], [second]] } });
+        worker().onmessage({ data: null });
+      });
+      expect(getByText('Other sheets 1')).toBeInTheDocument();
+      expect(mockNestElements).toHaveBeenCalledTimes(1);
+      respond({ paths: [], placements: [[first, second]] });
+      expect(getByText('This sheet 2 / 2')).toBeInTheDocument();
+      fireEvent.click(getByText('Stop'));
+      expect(mockAddCommandToHistory).toHaveBeenCalledTimes(1);
+    });
+
+    test('does not retry an oversized part or modify the document', () => {
+      document.body.insertAdjacentHTML('beforeend', '<svg id="svgcontent"><path d="M0 0h5000v5000H0z"/></svg>');
+      mockGetSelectedElements.mockReturnValue([document.querySelector('#svgcontent path')]);
+
+      const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Start'));
+      act(() => {
+        worker().onmessage({ data: { paths: [{ id: 0 }], placements: [] } });
+        worker().onmessage({ data: null });
+      });
+      expect(getByText('Too large 1')).toBeInTheDocument();
+      expect(mockNestElements).not.toHaveBeenCalled();
+      fireEvent.click(getByText('Stop'));
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test('interrupts an in-flight worker and ignores late results after restart', () => {
+      const { getByText, unmount } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Start'));
+
+      const firstWorker = worker();
+
+      fireEvent.click(getByText('Stop'));
+      fireEvent.click(getByText('Start'));
+      act(() => {
+        firstWorker.onmessage({ data: valid });
+        firstWorker.onerror();
+      });
+      expect(firstWorker.terminate).toHaveBeenCalledTimes(1);
+      expect(mockNestElements).not.toHaveBeenCalled();
+      expect(document.querySelector('polygon')).toBeNull();
+      unmount();
+      expect(worker().terminate).toHaveBeenCalledTimes(1);
+      expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ['circle', 500],
+      ['ellipse', 250],
+    ] as const)('encloses a native %s with tangent edges while preserving its bounds', (tag, ry) => {
+      document.body.insertAdjacentHTML('beforeend', '<svg id="svgcontent"><' + tag + ' id="round"/></svg>');
+      mockGetSelectedElements.mockReturnValue([document.getElementById('round')]);
+      jest.mocked(getBBox).mockReturnValueOnce({ height: 2 * ry, width: 1000, x: 100, y: 200 });
+
+      const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Start'));
+
+      const ring: number[][] = worker().postMessage.mock.calls[0][0].parts[0];
+      const xs = ring.map(([x]) => x);
+      const ys = ring.map(([, y]) => y);
+
+      expect(ring).toHaveLength(64);
+      expect(Math.min(...xs)).toBeCloseTo(100, 6);
+      expect(Math.max(...xs)).toBeCloseTo(1100, 6);
+      expect(Math.min(...ys)).toBeCloseTo(200, 6);
+      expect(Math.max(...ys)).toBeCloseTo(200 + 2 * ry, 6);
+      ring.forEach(([x, y], i) => {
+        const [u, v] = ring[(i + 1) % ring.length];
+
+        expect(Math.hypot(((x + u) / 2 - 600) / 500, ((y + v) / 2 - 200 - ry) / ry)).toBeCloseTo(1, 10);
+      });
+    });
+
+    test('uses SvgNest directly for a two-point line', () => {
+      document.body.insertAdjacentHTML('beforeend', '<svg id="svgcontent"><path d="M10 20h40"/></svg>');
+      mockGetSelectedElements.mockReturnValue([document.querySelector('#svgcontent path')]);
+
+      const { getByText } = render(<SvgNestButtons onClose={jest.fn()} />);
+
+      fireEvent.click(getByText('Start'));
+      expect(createWorker).not.toHaveBeenCalled();
+      expect(mockNestElements.mock.calls[0][1][0]).toHaveLength(3);
+    });
   });
 
   test('leaves Smart Nest with Done', () => {

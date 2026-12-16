@@ -64,6 +64,34 @@ describe('Smart Nest placement', () => {
     expect(inspectPlacement({ ...zero, parts }, sheet(a, { ...b, x: 50, y: 50 })).type).toBe('invalid');
   });
 
+  test('preserves contact along a slanted edge on the solver grid', () => {
+    const parts = [
+      {
+        label: 'a',
+        points: [
+          { x: 0, y: 0 },
+          { x: 1000, y: 0 },
+          { x: 0, y: 100 },
+        ],
+      },
+      {
+        label: 'b',
+        points: [
+          { x: 500, y: 0 },
+          { x: 500, y: 50 },
+          { x: 0, y: 50 },
+        ],
+      },
+    ];
+    const zero = { ...job, parts, spacing: 0 };
+    // Both hypotenuses lie on x + 10y = 1000.
+    const first = { ...a, x: 0, y: 0 };
+    const second = { ...b, x: 100.000006, y: 39.9999994 };
+
+    expect(inspectPlacement(zero, sheet(first, second)).type).toBe('ready');
+    expect(inspectPlacement(zero, sheet(first, { ...second, y: second.y - 0.001 })).type).toBe('invalid');
+  });
+
   test('checks the actual clearance inside a concave part with overlapping bounding boxes', () => {
     const parts = [
       {

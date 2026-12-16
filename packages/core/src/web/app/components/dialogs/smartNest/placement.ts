@@ -86,7 +86,8 @@ const tooClose = (vertices: IPoint[], polygon: IPoint[], gap: number): boolean =
 const overlaps = (first: IPoint[], second: IPoint[]): boolean => {
   const lib = getClipperLib();
   const clipper = new lib.Clipper();
-  const scale = (points: IPoint[]) => points.map(({ x, y }) => ({ X: Math.round(x * 1e6), Y: Math.round(y * 1e6) }));
+  // Match both solvers. Coarser rounding can turn a shared diagonal into a sliver of overlap.
+  const scale = (points: IPoint[]) => points.map(({ x, y }) => ({ X: Math.round(x * 1e7), Y: Math.round(y * 1e7) }));
   const intersection = new lib.Paths();
 
   // Positive-area intersections also catch containment and identical contours. A shared edge is fine.

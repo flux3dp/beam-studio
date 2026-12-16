@@ -7,3 +7,6 @@ packages/core/src/web/assets/assets/swiftray-trace/*.tar.gz binary
 packages/core/src/web/assets/assets/swiftray-boolean/*.wasm binary
 packages/core/src/web/assets/assets/swiftray-boolean/*.tar.gz binary
 packages/core/src/web/assets/assets/swiftray-boolean/SKIA_LICENSE.txt text eol=lf
+packages/core/src/web/assets/assets/swiftray-nesting/*.mjs text eol=lf
+packages/core/src/web/assets/assets/swiftray-nesting/*.wasm binary
+packages/core/src/web/assets/assets/swiftray-nesting/*.tar.gz binary
