@@ -135,7 +135,7 @@ const Results = ({ isCurrent, onClose, rows }: NonNullable<ReturnType<typeof use
           );
         })}
       </ul>
-      {marker && <Marker key={getSessionKey(marker.target)} target={marker.target} />}
+      {marker && <Marker request={marker} />}
     </>
   );
 };

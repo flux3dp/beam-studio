@@ -13,7 +13,7 @@ import { filterCanvasLayers } from '@core/app/svgedit/canvases/scope';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import { getCutLayerWarnings } from '@core/helpers/layer/check-cut-layer-fill';
 import { getData, isPromarkUV } from '@core/helpers/layer/layer-config-helper';
-import { uvFrequencyToPower } from '@core/helpers/layer/uvPowerFrequency';
+import { UV_FREQUENCY_LIMIT, uvFrequencyToPower } from '@core/helpers/layer/uvPowerFrequency';
 
 type Reason = 'empty' | 'hidden' | 'invalid' | 'reference' | 'selection' | 'unsupported' | 'zero_pass' | 'zero_power';
 
@@ -32,15 +32,14 @@ export interface ReviewRow {
 }
 
 const hidden = (element: SVGElement): boolean =>
-  element.matches('[display="none"],[visibility="hidden"],[opacity="0"]') ||
-  element.style.display === 'none' ||
-  element.style.visibility === 'hidden' ||
-  element.style.opacity === '0';
+  (element.style.display || element.getAttribute('display')) === 'none' ||
+  ['collapse', 'hidden'].includes(element.style.visibility || element.getAttribute('visibility') || '') ||
+  Number.parseFloat(element.style.opacity || element.getAttribute('opacity') || '1') <= 0;
 
 const hasArtwork = (element: Element): boolean => {
   const artwork = toArtwork(element);
 
-  if (!artwork || hidden(artwork)) return false;
+  if (!artwork || hidden(artwork) || (element !== artwork && hidden(element as SVGElement))) return false;
 
   if (artwork.matches('g, a')) return Array.from(artwork.children).some(hasArtwork);
 
@@ -77,7 +76,10 @@ const readSettings = (row: ReviewRow, selection: 'known' | 'none' | 'unknown', m
     if (isPromarkUV()) {
       const frequency = finite(getData(group, 'frequency'));
 
-      if (frequency !== undefined) row.power = Math.round(uvFrequencyToPower(frequency) * 10) / 10;
+      // Conversion clamps the endpoints. An invalid frequency has no verified power.
+      if (frequency !== undefined && frequency >= UV_FREQUENCY_LIMIT.min && frequency <= UV_FREQUENCY_LIMIT.max) {
+        row.power = Math.round(uvFrequencyToPower(frequency) * 10) / 10;
+      }
     } else {
       row.power = finite(getData(group, 'power'));
     }
@@ -164,7 +166,7 @@ export function* reviewLayers(root: Element, modules: LayerModuleType[]): Genera
     try {
       readSettings(row, unresolved ? 'unknown' : selected.has(name) ? 'known' : 'none', modules);
 
-      if (row.status === 'expected' && !row.reasons.length) {
+      if (row.status === 'expected') {
         const check = createWorkareaCheck(group);
         let count = 0;
 
@@ -175,14 +177,21 @@ export function* reviewLayers(root: Element, modules: LayerModuleType[]): Genera
 
           if (!hasArtwork(element)) continue;
 
-          const result = needsTextPlaceholder(element) ? 'unknown' : check(element);
+          try {
+            const result = needsTextPlaceholder(element) ? 'unknown' : check(element);
 
-          if (result === 'outside') row.outside.push(element);
+            if (result === 'outside') row.outside.push(element);
 
-          if (result === 'unknown') row.partial = true;
+            if (result === 'unknown') row.partial = true;
+          } catch {
+            // A broken transform must not hide later off-bed objects on this layer.
+            row.partial = true;
+          }
         }
 
-        row.missingVectors = getCutLayerWarnings([group]).missingVectors.length > 0;
+        // Selected shapes live outside the layer. Remaining objects still have checkable bounds,
+        // but the complete set of cutting strokes is only known after deselection.
+        if (!selected.has(name)) row.missingVectors = getCutLayerWarnings([group]).missingVectors.length > 0;
       }
     } catch {
       row.partial = true;

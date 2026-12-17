@@ -54,6 +54,28 @@ describe('Output summary', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  test('locating a single target again recentres after the user pans away', () => {
+    const area = document.createElement('div');
+
+    area.id = 'workarea-container';
+    area.innerHTML = '<div id="workarea"><svg><g><rect/></g></svg></div>';
+    document.body.append(area);
+
+    const group = area.querySelector('g')!;
+    const target = group.querySelector('rect')!;
+    const scroll = document.getElementById('workarea')!;
+
+    mockUseReview.mockReturnValue({
+      isCurrent: () => true,
+      rows: [{ group, name: 'Cut', outside: [target], reasons: [], status: 'expected' }],
+    });
+    render(<OutputReview onClose={close} />);
+    fireEvent.click(screen.getByRole('button', { name: t.locate }));
+    scroll.scrollLeft = 500;
+    fireEvent.click(screen.getByRole('button', { name: t.locate }));
+    expect(scroll.scrollLeft).toBe(200);
+  });
+
   test('formats units, marks locked targets outside the SVG and rejects stale actions', () => {
     const area = document.createElement('div');
 

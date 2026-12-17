@@ -1,4 +1,7 @@
 import { LayerModule } from '@core/app/constants/layer-module/layer-modules';
+import { LaserType } from '@core/app/constants/promark-constants';
+import { useDocumentStore } from '@core/app/stores/documentStore';
+import { getPromarkInfo, setPromarkInfo } from '@core/helpers/device/promark/promark-info';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 
 jest.unmock('@core/helpers/layer/layer-config-helper');
@@ -44,6 +47,21 @@ describe('reviewLayers', () => {
       x: Number(elem.getAttribute('x')),
       y: 10,
     }));
+  });
+
+  test('still reports unselected off-bed objects on a partly selected layer', () => {
+    const root = scene(`
+      <g class="layer"><title>Cut</title><rect x="-15"/></g>
+      <g data-tempgroup="true"><rect data-original-layer="Cut"/><rect data-original-layer="Cut"/></g>`);
+
+    expect(read(root)[0]).toMatchObject({ outside: [root.querySelector('g.layer rect')], reasons: ['selection'] });
+  });
+
+  test('excludes artwork made fully transparent by fractional SVG opacity notation', () => {
+    const root = scene('<g class="layer"><title>Cut</title><g opacity="0.00"><rect x="-5"/></g></g>');
+
+    expect(read(root)[0]).toMatchObject({ reasons: ['empty'], status: 'excluded' });
+    expect(mockMeasure).not.toHaveBeenCalled();
   });
 
   test('uses active-canvas layer order, display names, editor defaults and locked artwork', () => {
@@ -116,6 +134,19 @@ describe('reviewLayers', () => {
     ]);
   });
 
+  test('skips a failed measurement and still locates later artwork on the same layer', () => {
+    const root = scene('<g class="layer"><title>Cut</title><rect/><rect x="-10"/></g>');
+
+    mockMeasure.mockImplementationOnce(() => {
+      throw new Error('measurement failed');
+    });
+
+    const [row] = read(root);
+
+    expect(row.partial).toBe(true);
+    expect(row.outside).toEqual([root.querySelector('rect:last-child')]);
+  });
+
   test('checks ordinary edges and compensated groups once, in agreement with Go', () => {
     const root = scene(`
       <g class="layer" data-kerf="0.2"><title>Cut</title>
@@ -173,4 +204,23 @@ describe('reviewLayers', () => {
     ]);
     expect(mockMeasure).toHaveBeenCalledTimes(2);
   });
+});
+
+test('does not report clamped power for out-of-range UV frequencies', () => {
+  const previous = getPromarkInfo();
+  const { workarea } = useDocumentStore.getState();
+
+  try {
+    setPromarkInfo({ laserType: LaserType.UV, watt: 5 });
+    useDocumentStore.setState({ workarea: 'fpm1' });
+
+    const root = scene('<g class="layer" data-frequency="27"><title>Cut</title><rect/></g>');
+
+    expect(read(root)[0]).toMatchObject({ reasons: ['invalid'], status: 'unknown' });
+    root.firstElementChild!.setAttribute('data-frequency', '40');
+    expect(read(root)[0]).toMatchObject({ power: 100, status: 'expected' });
+  } finally {
+    setPromarkInfo(previous);
+    useDocumentStore.setState({ workarea });
+  }
 });

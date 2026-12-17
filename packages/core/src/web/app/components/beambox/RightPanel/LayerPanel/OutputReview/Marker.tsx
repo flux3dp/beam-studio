@@ -7,7 +7,8 @@ import { getCanvasViewport } from '@core/app/svgedit/workarea';
 import styles from './OutputReview.module.scss';
 
 /** Pan only the drawing surface. A short-lived HTML marker also works on locked objects. */
-const Marker = ({ target }: { target: Element }) => {
+const Marker = ({ request }: { request: { target: Element } }) => {
+  const { target } = request;
   const container = document.getElementById('workarea-container');
   const marker = useRef<HTMLDivElement>(null);
 
@@ -47,7 +48,7 @@ const Marker = ({ target }: { target: Element }) => {
       area.removeEventListener('scroll', position);
       window.removeEventListener('resize', position);
     };
-  }, [container, target]);
+  }, [container, request, target]);
 
   return container
     ? createPortal(
