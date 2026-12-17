@@ -15,6 +15,7 @@ import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
+import { isSymbolEditing } from '@core/app/svgedit/symbolDef/editMode/store';
 import i18n from '@core/helpers/i18n';
 import { deleteLayerByName } from '@core/helpers/layer/deleteLayer';
 import { getData } from '@core/helpers/layer/layer-config-helper';
@@ -113,7 +114,8 @@ const moveSelection = async (
   const destination = layerManager.getLayerElementByName(layerName);
 
   sources.forEach((layer) => {
-    if (layer === destination || hasObjects(layer) || layerManager.getNumLayers() <= 1) return;
+    // Edit mode has temporarily stashed the other objects on this layer.
+    if (isSymbolEditing() || layer === destination || hasObjects(layer) || layerManager.getNumLayers() <= 1) return;
 
     deleteLayerByName(getLayerName(layer), { parentCmd: batchCmd });
   });

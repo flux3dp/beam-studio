@@ -17,31 +17,37 @@ const mockUpdateElementColor = jest.fn();
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
 
 // the existing batch as moveElementsToLayer builds it: append to the layer, recolour, one move command
-jest.mock('@core/helpers/layer/moveToLayer', () => (layerName: string, elements: SVGElement[]) => {
-  const { BatchCommand, MoveElementCommand } = jest.requireActual('@core/app/svgedit/history/history');
-  const layer = Array.from(document.querySelectorAll('g.layer')).find(
-    (group) => group.querySelector('title')!.textContent === layerName,
-  );
+const mockMoveWithSymbols = jest.fn();
 
-  if (!layer) return null;
+jest.mock('@core/helpers/layer/moveToLayer', () => ({
+  __esModule: true,
+  default: (layerName: string, elements: SVGElement[]) => {
+    const { BatchCommand, MoveElementCommand } = jest.requireActual('@core/app/svgedit/history/history');
+    const layer = Array.from(document.querySelectorAll('g.layer')).find(
+      (group) => group.querySelector('title')!.textContent === layerName,
+    );
 
-  const batch = new BatchCommand('Move Elements to Layer');
+    if (!layer) return null;
 
-  elements.forEach((element) => {
-    const oldNextSibling = element.nextSibling;
-    const oldParent = element.parentNode!;
+    const batch = new BatchCommand('Move Elements to Layer');
 
-    layer.appendChild(element);
-    mockUpdateElementColor(element);
-    batch.addSubCommand(new MoveElementCommand(element, oldNextSibling, oldParent));
-  });
+    elements.forEach((element) => {
+      const oldNextSibling = element.nextSibling;
+      const oldParent = element.parentNode!;
 
-  return batch;
-});
+      layer.appendChild(element);
+      mockUpdateElementColor(element);
+      batch.addSubCommand(new MoveElementCommand(element, oldNextSibling, oldParent));
+    });
+
+    return batch;
+  },
+  moveWithSymbols: (...args: unknown[]) => mockMoveWithSymbols(...args),
+}));
 
 import { buildProjection } from './projection';
 import type { DropTarget } from './reorder';
-import { getStepTarget, moveAcrossLayers, planMove, restack } from './reorder';
+import { getStepTarget, moveAcrossLayers, moveSymbolAcrossLayers, planMove, restack } from './reorder';
 
 const mount = (markup: string) => {
   document.body.innerHTML = `<svg id="svgcontent" xmlns="http://www.w3.org/2000/svg">${markup}</svg>`;
@@ -209,6 +215,23 @@ describe('moveAcrossLayers', () => {
 
     return { cut, entry, mark, projection, root };
   };
+
+  test('a cancelled symbol move leaves the row and history untouched', async () => {
+    const { entry, mark, projection, root } = setup();
+    const symbol = entry('b');
+    const plan = planMove(
+      projection,
+      symbol,
+      { anchorKey: null, layerKey: mark.key, position: 'top' },
+      { allowCrossLayer: true },
+    )!;
+
+    mockMoveWithSymbols.mockResolvedValueOnce(null);
+    expect(await moveSymbolAcrossLayers(plan)).toBeNull();
+    expect(mockMoveWithSymbols).toHaveBeenCalledWith([symbol.element], 'Mark', expect.anything());
+    expect(domOrder(root)).toEqual(['title a b c', 'title m']);
+    expect(mockAddCommandToHistory).not.toHaveBeenCalled();
+  });
 
   test('moves next to a row in another layer as one undo step and makes that layer current', () => {
     const { entry, mark, projection, root } = setup();

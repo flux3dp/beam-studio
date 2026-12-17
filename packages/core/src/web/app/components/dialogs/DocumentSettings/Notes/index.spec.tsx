@@ -125,7 +125,14 @@ describe('note editor interactions', () => {
     fireEvent.click(getByRole('button', { name: 'Insert link' }));
     fireEvent.click(getByRole('button', { name: 'Apply' }));
     expect(pending).toHaveBeenLastCalledWith(true);
-    fireEvent.keyDown(getByRole('textbox', { name: 'Insert link' }), { key: 'Escape' });
+
+    const input = getByRole('textbox', { name: 'Insert link' });
+
+    fireEvent.change(input, { target: { value: 'https://example.com' } });
+    fireEvent.click(getByRole('button', { name: 'Insert link' }));
+    expect(input).toHaveValue('https://example.com');
+    expect(input).toHaveFocus();
+    fireEvent.keyDown(input, { key: 'Escape' });
     expect(pending).toHaveBeenLastCalledWith(false);
   });
 

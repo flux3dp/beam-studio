@@ -105,7 +105,14 @@ const BarcodeGenerator = ({
                 )}
             </span>
           </PreviewHeading>
-          <BarcodePreview onRender={onArtworkSizeChange} options={options} ref={ref} renderer="svg" value={text} />
+          <BarcodePreview
+            inverted={isInvert}
+            onRender={onArtworkSizeChange}
+            options={options}
+            ref={ref}
+            renderer="svg"
+            value={text}
+          />
         </div>
       }
     >

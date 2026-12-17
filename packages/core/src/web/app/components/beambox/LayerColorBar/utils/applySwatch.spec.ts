@@ -1,4 +1,7 @@
 const mockPopUp = jest.fn();
+const mockIsSymbolEditing = jest.fn(() => false);
+
+jest.mock('@core/app/svgedit/symbolDef/editMode/store', () => ({ isSymbolEditing: () => mockIsSymbolEditing() }));
 
 jest.mock('@core/app/actions/alert-caller', () => ({ popUp: (...args: unknown[]) => mockPopUp(...args) }));
 
@@ -238,6 +241,18 @@ describe('applySwatch', () => {
   });
 
   describe('with objects selected', () => {
+    test('during a symbol edit, a layer emptied by the move still belongs to the document', () => {
+      const cut = mockMakeLayer('Cut', '#B53031');
+      const rect = addShape(layer1);
+
+      mockIsSymbolEditing.mockReturnValueOnce(true);
+      mockSelection = [rect];
+      applySwatch('#B53031', { name: 'Cut', type: 'layer' });
+      expect(rect.parentNode).toBe(cut);
+      expect(mockDeleteLayerByName).not.toHaveBeenCalled();
+      expect(layerNames()).toEqual(['Layer 1', 'Cut']);
+    });
+
     test('a symbol follows the same move confirmation as the Layers panel', async () => {
       const instance = document.createElementNS(NS, 'g');
 

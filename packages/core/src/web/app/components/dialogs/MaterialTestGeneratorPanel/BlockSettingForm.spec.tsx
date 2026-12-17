@@ -45,3 +45,15 @@ describe('test BlockSettingForm', () => {
     expect(screen.getByTestId('row-size')).toHaveAccessibleName('Columns (X) Size (HxW)');
   });
 });
+
+test('shows the fractional grid dimensions and spacing that determine the generated blocks', () => {
+  const blockSetting = getBlockSetting();
+
+  blockSetting.column.size.value = 12.49;
+  blockSetting.row.size.value = 15.51;
+  blockSetting.row.spacing.value = 4.3;
+  render(<BlockSettingForm blockSetting={blockSetting} handleChange={jest.fn()} isInch={false} />);
+  expect(screen.getByTestId('column-size')).toHaveValue('12.49');
+  expect(screen.getByTestId('row-size')).toHaveValue('15.51');
+  expect(screen.getByTestId('row-spacing')).toHaveValue('4.3');
+});

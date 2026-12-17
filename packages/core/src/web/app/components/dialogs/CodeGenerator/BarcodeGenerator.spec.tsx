@@ -96,3 +96,29 @@ describe('test BarcodeGenerator', () => {
     expect(screen.getByText(/Text Margin .*Enter a size greater than zero/)).toBeVisible();
   });
 });
+
+test('ordinary imports measure the groups without the quiet zone and restore the preview background', () => {
+  const prototype = SVGSVGElement.prototype;
+  const original = Object.getOwnPropertyDescriptor(prototype, 'getBBox');
+  const onArtworkSizeChange = jest.fn();
+
+  Object.defineProperty(prototype, 'getBBox', {
+    configurable: true,
+    value(this: SVGSVGElement) {
+      return this.firstElementChild?.tagName === 'g' ? { height: 12.5, width: 85 } : { height: 0, width: 0 };
+    },
+  });
+  try {
+    const options = { ...defaultOptions, height: 12.5, width: 1.25 };
+    const { unmount } = renderGenerator({ onArtworkSizeChange, options, text: 'ABC' });
+
+    expect(onArtworkSizeChange).toHaveBeenLastCalledWith({ height: 12.5, width: 85 });
+    expect(document.querySelector('#barcode')?.firstElementChild?.tagName).toBe('rect');
+    unmount();
+    renderGenerator({ isInvert: true, onArtworkSizeChange, options, text: 'ABC' });
+    expect(onArtworkSizeChange).toHaveBeenLastCalledWith({ height: 32.5, width: 105 });
+  } finally {
+    if (original) Object.defineProperty(prototype, 'getBBox', original);
+    else Reflect.deleteProperty(prototype, 'getBBox');
+  }
+});

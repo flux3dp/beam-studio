@@ -46,6 +46,8 @@ const parseCell = (raw: string, unit: string) => {
   return PLAIN_NUMBER.test(value) ? Number(value) : Number.NaN;
 };
 
+const PAGE_SIZE = 8;
+
 const EditableCell = ({
   borderColor,
   children,
@@ -131,7 +133,15 @@ const EditableCell = ({
   return (
     <td {...restProps}>
       <InputKeyWrapper inputRef={inputRef}>
-        <div style={{ alignItems: 'center', display: 'flex' }}>
+        <div
+          onKeyDown={(event) => {
+            if (editing && event.key === 'Escape') {
+              event.stopPropagation();
+              setEditing(false);
+            }
+          }}
+          style={{ alignItems: 'center', display: 'flex' }}
+        >
           {dataIndex === 'color' && (
             <div
               aria-hidden
@@ -165,6 +175,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
   const { token } = theme.useToken();
   const [displayAddPanel, setDisplayAddPanel] = useState(false);
   const { draft, onClose } = props;
+  const [page, setPage] = useState(1);
   const nextKey = useRef(0);
   const toRow = (row: ColorConfig): DataType => ({ ...row, key: nextKey.current++ });
   const [dataSource, setDataSource] = useState<DataType[]>(() => {
@@ -271,6 +282,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
       buttonType: AlertConstants.YES_NO,
       message: t.sure_to_reset,
       onYes: () => {
+        setPage(1);
         setDataSource(DefaultColorConfigs.map(toRow));
       },
     });
@@ -319,6 +331,7 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
 
     const entry = toRow({ ...config, color });
 
+    setPage(Math.floor(dataSource.length / PAGE_SIZE) + 1);
     setDataSource((prev) => [...prev, entry]);
     setDisplayAddPanel(false);
   };
@@ -339,7 +352,13 @@ const LayerColorConfigPanel = (props: Props): React.JSX.Element => {
             },
           }}
           dataSource={dataSource}
-          pagination={{ hideOnSinglePage: true, pageSize: 8 }}
+          pagination={{
+            current: Math.min(page, Math.ceil(dataSource.length / PAGE_SIZE) || 1),
+            hideOnSinglePage: true,
+            onChange: setPage,
+            pageSize: PAGE_SIZE,
+            showSizeChanger: false,
+          }}
           rowClassName={() => 'editable-row'}
           scroll={{ x: 'max-content' }}
           size="small"

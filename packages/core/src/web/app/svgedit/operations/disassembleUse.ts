@@ -26,7 +26,7 @@ import { handleHistoryActionOptions } from '../history/utils/handleHistoryAction
 import selectionManager from '../selection';
 import { recalculateDimensions } from '../transform/recalculate';
 import { getRotationAngle, setRotationAngle } from '../transform/rotation';
-import { getHref } from '../utils/href';
+import { resolveLocalHref } from '../utils/href';
 
 let svgCanvas: ISVGCanvas;
 
@@ -58,7 +58,6 @@ function hasValidClipPaths(root: SVGElement): boolean {
   return false;
 }
 
-// TODO: add unit test
 export const disassembleUse = async (
   elems: null | SVGElement[] = null,
   {
@@ -130,6 +129,19 @@ export const disassembleUse = async (
       continue;
     }
 
+    // Inspect the original symbol before switching the image proxy. A rejected
+    // disassembly must not change the reference, layer selection or undo stack.
+    const current = resolveLocalHref(elem);
+    const origin = current?.getAttribute('data-origin-symbol');
+    const svg = origin ? document.getElementById(origin) : current;
+
+    if (!(svg instanceof SVGElement)) continue;
+
+    if (hasValidClipPaths(svg)) {
+      isSomeWithClipPath = true;
+      continue;
+    }
+
     const isFromNP = elem.getAttribute('data-np') === '1';
     const ratioFixed = elem.getAttribute('data-ratiofixed');
     const cmd = symbolMaker.switchImageSymbol(elem as SVGUseElement, false);
@@ -150,19 +162,6 @@ export const disassembleUse = async (
     const translate = `translate(${x},${y})`;
 
     transform = `${transform} ${translate}`;
-
-    const href = getHref(elem);
-
-    if (!href) continue;
-
-    const svg = document.querySelector<SVGElement>(href);
-
-    if (!svg) continue;
-
-    if (hasValidClipPaths(svg)) {
-      isSomeWithClipPath = true;
-      continue;
-    }
 
     const children = [...Array.from(svg.childNodes).reverse()];
     let g = document.createElementNS(NS.SVG, 'g');

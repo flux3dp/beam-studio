@@ -24,7 +24,7 @@ import type { Outcome } from './build';
 import { buildProject } from './build';
 import Drawing from './Drawing';
 import type { Form } from './form';
-import { defaultForm, parse, stepOf } from './form';
+import { defaultForm, parse, sourceLines, stepOf } from './form';
 import PrintPreview from './Keepsakes/PrintPreview';
 import { printSize } from './Keepsakes/printSize';
 import styles from './ProjectDialog.module.scss';
@@ -191,7 +191,8 @@ export default function ProjectDialog({ onClose, project }: ProjectDialogProps) 
   const fitMessage = project.id === 'G01' ? t.join : t.fit;
   const missingLine =
     fontIssue?.code === 'missing_glyphs' && maxLines > 1
-      ? lines.findIndex((line) => fontIssue.characters.some((character) => line.includes(character))) + 1
+      ? sourceLines(form.text).findIndex((line) => fontIssue.characters.some((character) => line.includes(character))) +
+        1
       : 0;
   const textError = project.id === 'G02' && lines.length < 2 ? t.minimum : !lines.length ? r.errors.required : limit;
 

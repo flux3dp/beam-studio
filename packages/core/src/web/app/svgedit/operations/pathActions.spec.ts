@@ -62,7 +62,12 @@ jest.mock('@core/app/svgedit/warp/draft', () => ({ cancelWarp: () => false, fini
 jest.mock('@core/app/svgedit/canvases/canvasManager', () => ({}));
 jest.mock('@core/app/svgedit/workarea', () => ({ zoomRatio: 1 }));
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
-jest.mock('@core/helpers/path/simplifyPath', () => ({}));
+
+const mockSimplifyPathD = jest.fn((d: string, _rotation: unknown) => d);
+
+jest.mock('@core/helpers/path/simplifyPath', () => ({
+  simplifyPathD: (d: string, rotation: unknown) => mockSimplifyPathD(d, rotation),
+}));
 
 const mockUnregisterDelete = jest.fn();
 const mockShortcuts: Record<string, () => void> = {};
@@ -2123,4 +2128,14 @@ describe('positioning several straight nodes', () => {
       expect(nodePosition(path)).toBeNull();
     },
   );
+});
+
+it('simplifies in path coordinates without applying the SVG rotation twice', () => {
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+
+  path.setAttribute('d', 'M0 0L20 10');
+  path.setAttribute('transform', 'rotate(45 10 5)');
+  actions.simplifyPath(path);
+  expect(mockSimplifyPathD).toHaveBeenCalledWith('M0 0L20 10', { angle: 0, cx: 0, cy: 0 });
+  expect(path.getAttribute('transform')).toBe('rotate(45 10 5)');
 });

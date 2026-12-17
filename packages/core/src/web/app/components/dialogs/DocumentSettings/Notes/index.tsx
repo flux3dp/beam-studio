@@ -9,6 +9,7 @@ import {
   PictureOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons';
+import type { InputRef } from 'antd';
 import { Button, Input } from 'antd';
 
 import { MiscEvents } from '@core/app/constants/ipcEvents';
@@ -128,7 +129,14 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
     changed();
   };
 
+  const linkInput = useRef<InputRef>(null);
   const beginLink = () => {
+    if (url !== null) {
+      linkInput.current?.focus();
+
+      return;
+    }
+
     restoreSelection();
 
     const range = window.getSelection()!.getRangeAt(0);
@@ -294,8 +302,9 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
           <form
             className={styles.link}
             onKeyDown={(event) => {
+              if (event.key !== 'Tab') event.stopPropagation();
+
               if (event.key === 'Escape') {
-                event.stopPropagation();
                 setUrl(null);
                 restoreSelection();
               }
@@ -314,6 +323,7 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
                 setInvalidLink(false);
               }}
               placeholder="https://"
+              ref={linkInput}
               value={url}
             />
             <Button htmlType="submit" size="small" type="primary">

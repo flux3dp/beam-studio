@@ -17,6 +17,8 @@ export const defaultForm = (project: Project): Form => ({
 
 export const stepOf = (field: NumberField) => field.step ?? (field.unit === 'count' ? 1 : 0.1);
 
+export const sourceLines = (text: string) => text.split(/\r\n?|[\n\u2028\u2029]/);
+
 export const parse = (project: Project, form: Form) => {
   const values: Record<string, number> = {};
   const invalid = new Set<string>();
@@ -47,8 +49,7 @@ export const parse = (project: Project, form: Form) => {
 
   if (issue) invalid.add(issue.key);
 
-  const lines = form.text
-    .split(/\r\n?|[\n\u2028\u2029]/)
+  const lines = sourceLines(form.text)
     .map((line) => line.trim())
     .filter(Boolean);
   const maxChars = project.text?.maxChars ?? 40;

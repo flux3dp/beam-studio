@@ -63,6 +63,21 @@ describe('test ColorPicker', () => {
     expect(baseElement.querySelector('.preset')).not.toHaveClass('two-rows');
   });
 
+  test('dismissing a draft outside the picker never changes the next session', () => {
+    const { baseElement, getByText } = render(
+      <ColorPicker colorPresets="layer" initColor="#3168EB" onChange={mockOnChange} triggerType="fill" />,
+    );
+    const trigger = queryRequired(baseElement, '.trigger');
+
+    fireEvent.click(trigger);
+    fireEvent.click(queryRequired(baseElement, '.preset-block.color'));
+    fireEvent.mouseDown(document.body);
+    expect(mockOnChange).not.toHaveBeenCalled();
+    fireEvent.click(trigger);
+    fireEvent.click(getByText('ok'));
+    expect(mockOnChange).toHaveBeenCalledWith('#3168EB');
+  });
+
   test('preset color and complete should work', () => {
     const { baseElement, container, getByText } = render(
       <ColorPicker allowClear initColor="#ff0000" onChange={mockOnChange} triggerType="fill" />,

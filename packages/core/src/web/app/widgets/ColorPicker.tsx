@@ -166,7 +166,11 @@ const ColorPicker = ({
         disabled={disabled}
         disabledAlpha
         onChange={(c: Color) => setColor(c.toHexString())}
-        onOpenChange={(o: boolean) => setOpen(o)}
+        onOpenChange={(nextOpen: boolean) => {
+          if (nextOpen) setColor(initColor);
+
+          setOpen(nextOpen);
+        }}
         open={open}
         panelRender={panelRender}
         placement="bottomLeft"

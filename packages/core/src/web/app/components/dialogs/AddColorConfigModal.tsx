@@ -68,8 +68,9 @@ function AddColorConfigModal({ handleAddConfig, onClose }: Props): React.JSX.Ele
               max={max}
               min={min}
               onChange={(val) => {
-                valuesRef.current[key] = val ?? defaultValue;
+                valuesRef.current[key] = Number((val ?? defaultValue).toFixed(precision));
               }}
+              outOfRange="clamp"
               precision={precision}
               unit={unit}
               unitClassName={styles.unit}

@@ -1650,15 +1650,10 @@ TODO: Merge C, Change straight C into L
 */
 const smoothByFitPath = (elem: SVGPathElement) => {
   const d = elem.getAttribute('d')!;
-  const bbox = getBBox(elem, { ignoreTransform: true });
-  const rotation = {
-    angle: elem.hasAttribute(cornerAttribute) ? 0 : svgedit.utilities.getRotationAngle(elem),
-    cx: bbox.x + bbox.width / 2,
-    cy: bbox.y + bbox.height / 2,
-  };
 
   try {
-    const simplified = simplifyPathD(d, rotation);
+    // d is local to the path. Its transform still applies to the simplified result.
+    const simplified = simplifyPathD(d, { angle: 0, cx: 0, cy: 0 });
 
     // Update the element in place so callers that read it (e.g. image tracing) get the result.
     elem.setAttribute('d', simplified);

@@ -101,6 +101,7 @@ import { MouseInteraction } from './interaction/mouse';
 import { getEventPageXY } from './interaction/mouse/utils/getEventPoint';
 import layerManager from './layer/layerManager';
 import { LAYER_VERBAL_NAME_ATTR, ORIGINAL_LAYER_ATTR, toDisplayLayerName } from './layer/layerNames';
+import { placeSubpath, subpathAttributes } from './operations/decomposePath';
 import setSvgContent from './operations/import/setSvgContent';
 import { prepareDividedPaths } from './operations/import/vectorImport/preparePaths';
 import { makeSameSize } from './operations/makeSameSize';
@@ -2716,24 +2717,14 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
         return;
       }
 
-      const angle = getRotationAngle(elem);
-
-      setRotationAngle(elem, 0, { addToHistory: false });
-
       const dAbs: string = svgedit.utilities.convertPath(elem);
       const subPaths = dAbs.split('M').filter((d) => d.length);
 
-      if (subPaths.length === 1) return;
+      if (subPaths.length < 2 || !elem.parentNode) return;
 
+      const angle = getRotationAngle(elem);
       const newPaths: SVGPathElement[] = [];
-      const layer = LayerHelper.getObjectLayer(elem)!.elem;
-      const attrs = {
-        fill: $(elem).attr('fill') || 'none',
-        'fill-opacity': $(elem).attr('fill-opacity') || '0',
-        stroke: $(elem).attr('stroke') || '#333333',
-        'stroke-opacity': $(elem).attr('stroke-opacity') || '1',
-        transform: $(elem).attr('transform') || '',
-      };
+      const attrs = subpathAttributes(elem);
 
       subPaths.forEach((d) => {
         const id = getNextId();
@@ -2742,12 +2733,11 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
             ...attrs,
             d: `M${d}`,
             id,
-            'vector-effect': 'non-scaling-stroke',
           },
           element: 'path',
         });
 
-        layer.appendChild(path);
+        placeSubpath(elem, path);
         newPaths.push(path);
         batchCmd.addSubCommand(new history.InsertElementCommand(path));
       });
@@ -2763,7 +2753,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
         const g = selectionManager.getSelectedElements()[0];
 
-        setRotationAngle(g, angle, { addToHistory: false });
+        if (angle) setRotationAngle(g, angle, { parentCmd: batchCmd });
+
         allNewPaths.push(...newPaths);
       }
     });

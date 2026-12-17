@@ -4,6 +4,7 @@ import { SearchOutlined } from '@ant-design/icons';
 import { Button, Input } from 'antd';
 import { sprintf } from 'sprintf-js';
 
+import { instanceSelector } from '@core/app/svgedit/symbolDef/constants';
 import { confirmPrintingBoundary } from '@core/helpers/layer/layer-helper';
 import { isMac } from '@core/helpers/system-helper';
 import useI18n from '@core/helpers/useI18n';
@@ -12,8 +13,9 @@ import { canRename, renameObject } from './commands';
 import styles from './ObjectList.module.scss';
 import type { ActivateOptions } from './ObjectTree';
 import ObjectTree from './ObjectTree';
+import { getSessionKey } from './projection';
 import type { DropTarget } from './reorder';
-import { getStepTarget, moveAcrossLayers, planMove, restack } from './reorder';
+import { getStepTarget, moveAcrossLayers, moveSymbolAcrossLayers, planMove, restack } from './reorder';
 import { getProtection, getRange } from './rows';
 import { getScopeKey } from './scope';
 import { applySelection } from './selection';
@@ -174,12 +176,22 @@ const ObjectListContent = ({
 
         if (!confirmed?.isCrossLayer || confirmed.layer.group !== plan.layer.group) return;
 
-        if (moveAcrossLayers(confirmed)) {
-          // the object stays selected and its new place is shown
-          noteListSelection([row.entry]);
-          applySelection([confirmed.element]);
+        const reveal = (element: SVGElement) => {
+          const key = getSessionKey(element);
+
+          noteListSelection([{ ...row.entry, element, key, layerKey: confirmed.layer.key }]);
+          applySelection([element]);
           useObjectListStore.getState().expand([confirmed.layer.key]);
-          requestReveal(row.key);
+          requestReveal(key);
+        };
+        const { element } = confirmed;
+
+        if (element.matches(instanceSelector) || element.querySelector(instanceSelector)) {
+          void moveSymbolAcrossLayers(confirmed).then((replacement) => {
+            if (replacement && getScopeKey() === scope) reveal(replacement);
+          });
+        } else if (moveAcrossLayers(confirmed)) {
+          reveal(element);
         }
       });
     },

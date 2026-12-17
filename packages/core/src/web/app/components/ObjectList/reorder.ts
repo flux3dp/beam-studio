@@ -1,8 +1,8 @@
-import { MoveElementCommand } from '@core/app/svgedit/history/history';
+import { BatchCommand, MoveElementCommand } from '@core/app/svgedit/history/history';
 import undoManager from '@core/app/svgedit/history/undoManager';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import updateElementColor from '@core/helpers/color/updateElementColor';
-import moveElementsToLayer from '@core/helpers/layer/moveToLayer';
+import moveElementsToLayer, { moveWithSymbols } from '@core/helpers/layer/moveToLayer';
 
 import { hiddenInList, toArtwork } from './projection';
 import type { LayerEntry, ObjectEntry, Projection } from './types';
@@ -132,10 +132,10 @@ export const restack = ({ element, layer, nextSibling }: MovePlan): void => {
  * destination becomes the current layer, as with the other Move to layer commands. Anything that
  * fails half way is rolled back.
  */
-export const moveAcrossLayers = (plan: MovePlan): boolean => {
-  const { element, layer, nextSibling } = plan;
-  const batch = moveElementsToLayer(layer.name, [element]);
-
+export const moveAcrossLayers = (
+  { element, layer, nextSibling }: MovePlan,
+  batch = moveElementsToLayer(layer.name, [element]),
+): boolean => {
   if (!batch || batch.isEmpty()) return false;
 
   try {
@@ -159,4 +159,19 @@ export const moveAcrossLayers = (plan: MovePlan): boolean => {
   layerManager.setSelectedLayers([layer.name]);
 
   return true;
+};
+
+/** A symbol move can rebuild the row. Place and select the replacement in the same undo step. */
+export const moveSymbolAcrossLayers = async (plan: MovePlan): Promise<null | SVGElement> => {
+  const batch = new BatchCommand('Move Elements to Layer');
+  const result = await moveWithSymbols([plan.element], plan.layer.name, batch);
+  const element = result?.elements[0];
+
+  if (!element || element.parentNode !== plan.layer.group) {
+    if (!batch.isEmpty()) batch.unapply(undefined);
+
+    return null;
+  }
+
+  return moveAcrossLayers({ ...plan, element }, batch) ? element : null;
 };

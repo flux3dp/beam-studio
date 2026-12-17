@@ -25,7 +25,7 @@ import styles from './OffsetModal.module.scss';
 
 interface OffsetData {
   cornerType: CornerType;
-  distances: Record<OffsetMode, number>;
+  distances: Record<OffsetMode, null | number>;
   mode: OffsetMode;
 }
 
@@ -65,7 +65,7 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
       : { cornerType: 'round', distances: { ...defaultDistances[unit] }, mode: 'outward' },
   );
 
-  const distanceMm = +units.convertUnit(data.distances[data.mode], 'mm', unit).toFixed(2);
+  const distanceMm = +units.convertUnit(data.distances[data.mode] ?? 0, 'mm', unit).toFixed(2);
   const validDistance = distanceMm > 0;
 
   // Save config to in-memory store on change
@@ -252,9 +252,14 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
           className={styles.input}
           data-testid="offset-distance"
           disabled={submitting}
+          fireOnChange
           min={0}
           onChange={(dist) => {
-            if (dist != null) setData((prev) => ({ ...prev, distances: { ...prev.distances, [prev.mode]: dist } }));
+            setData((prev) => ({ ...prev, distances: { ...prev.distances, [prev.mode]: dist } }));
+          }}
+          onInput={(raw) => {
+            // InputNumber parses an empty draft as NaN, so onChange may never run.
+            if (!raw.trim()) setData((prev) => ({ ...prev, distances: { ...prev.distances, [prev.mode]: null } }));
           }}
           precision={precision}
           type="number"

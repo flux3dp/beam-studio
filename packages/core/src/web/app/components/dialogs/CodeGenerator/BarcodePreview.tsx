@@ -64,8 +64,28 @@ export interface ArtworkSize {
   width: number;
 }
 
+// JsBarcode's first rectangle is the quiet-zone background. Ordinary imports
+// keep only the groups, including any translations between EAN guard bars.
+function measureArtwork(element: Element, viewport: ArtworkSize, inverted: boolean): ArtworkSize {
+  if (inverted || !(element instanceof SVGSVGElement) || !element.getBBox) return viewport;
+
+  const background = element.firstElementChild;
+
+  if (background?.tagName !== 'rect') return viewport;
+
+  background.remove();
+  try {
+    const { height, width } = element.getBBox();
+
+    return width > 0 && height > 0 ? { height, width } : viewport;
+  } finally {
+    element.prepend(background);
+  }
+}
+
 export interface BarcodeProps {
   className?: string;
+  inverted?: boolean;
   /** called with the size of the rendered artwork (1 px = 1 mm once imported), or null when there is none */
   onRender?: (size: ArtworkSize | null) => void;
   options?: Options;
@@ -79,7 +99,7 @@ export interface BarcodeRef {
 }
 
 const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<BarcodeRef> }>): React.JSX.Element => {
-  const { className, onRender, options = defaultOptions, ref, renderer = 'svg', value } = props;
+  const { className, inverted = false, onRender, options = defaultOptions, ref, renderer = 'svg', value } = props;
   const {
     barcode_generator: { barcode: t, text_margin: textMargin },
     global: tGlobal,
@@ -118,13 +138,13 @@ const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<Barcode
         }
 
         setError(null);
-        onRenderRef.current?.({ height, width });
+        onRenderRef.current?.(measureArtwork(element, { height, width }, inverted));
       } catch {
         setError(t.invalid_value);
         onRenderRef.current?.(null);
       }
     }
-  }, [value, options, t, textMargin, positiveSize]);
+  }, [value, options, inverted, t, textMargin, positiveSize]);
 
   useImperativeHandle(ref, () => ({
     getElem: () => containerRef.current,

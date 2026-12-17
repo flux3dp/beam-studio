@@ -135,3 +135,18 @@ it('rejects zero distance and recovers when a positive distance is entered', asy
   await waitFor(() => expect(confirm()).toBeEnabled());
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });
+
+it('does not commit the previous preview when the distance field is cleared', async () => {
+  mockLoss = null;
+  render(<OffsetModal onClose={mockClose} />);
+
+  const input = screen.getByTestId('offset-distance');
+
+  fireEvent.change(input, { target: { value: '' } });
+  expect(await screen.findByRole('alert')).toBeVisible();
+  expect(confirm()).toBeDisabled();
+  fireEvent.click(confirm());
+  expect(mockHistory).not.toHaveBeenCalled();
+  fireEvent.change(input, { target: { value: '2' } });
+  await waitFor(() => expect(confirm()).toBeEnabled());
+});
