@@ -78,18 +78,9 @@ export const setupTextInputEvents = () => {
   textInput.addEventListener('keydown', (evt: KeyboardEvent) => {
     evt.stopPropagation();
 
-    if (evt.key === 'ArrowUp') {
+    if (['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(evt.key)) {
       evt.preventDefault();
-      textActions.onUpKey();
-    } else if (evt.key === 'ArrowDown') {
-      evt.preventDefault();
-      textActions.onDownKey();
-    } else if (evt.key === 'ArrowLeft') {
-      evt.preventDefault();
-      textActions.onLeftKey();
-    } else if (evt.key === 'ArrowRight') {
-      evt.preventDefault();
-      textActions.onRightKey();
+      textActions.onArrowKey(evt.key, evt.shiftKey);
     } else if (evt.key === 'Escape') {
       textActions.toSelectMode();
     }

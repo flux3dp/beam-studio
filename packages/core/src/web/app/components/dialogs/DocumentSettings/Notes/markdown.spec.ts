@@ -32,6 +32,22 @@ describe('file notes Markdown', () => {
     expect(readEditor(root, images).images).toEqual({});
   });
 
+  it('retains both lines of a link across a soft break', () => {
+    const root = document.createElement('div');
+
+    root.innerHTML = '<a href="https://example.com/design">Project A<br>Plans</a>';
+
+    const notes = readEditor(root, {});
+    const reopened = render(notes.markdown);
+
+    expect(Array.from(reopened.querySelectorAll('a'), (a) => [a.textContent, a.href])).toEqual([
+      ['Project A', 'https://example.com/design'],
+      ['Plans', 'https://example.com/design'],
+    ]);
+    expect(reopened.querySelector('br')).not.toBeNull();
+    expect(readEditor(reopened, {})).toEqual(notes);
+  });
+
   it('round-trips a linked picture and browser-generated inline style spans', () => {
     const linked = '[![Photo](notes:photo)](https://example.com)';
     const root = render(linked);

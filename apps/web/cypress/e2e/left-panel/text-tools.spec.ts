@@ -73,6 +73,18 @@ describe('text tools', () => {
     cy.get('#svg_2').should('have.attr', 'letter-spacing').and('eq', '1.5em');
   });
 
+  it('replaces all manual lines on double-click while editing', () => {
+    cy.clickToolBtn('Text');
+    cy.get('svg#svgcontent').realClick({ x: 100, y: 200 });
+    cy.inputText('ABC');
+    cy.realPress(['Shift', 'Enter']);
+    cy.inputText('WORLD');
+    cy.get('#svg_1 tspan').should('have.length', 2).first().dblclick();
+    cy.inputText('Y');
+    cy.realPress(['Enter']);
+    cy.get('#svg_1').should('have.text', 'Y');
+  });
+
   it('line spacing', () => {
     drawText1();
     drawText2();

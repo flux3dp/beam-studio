@@ -8,7 +8,7 @@ import { DEFAULT_LABEL_COLOR, DEFAULT_STROKE_COLOR } from '@core/app/constants/b
 import type { IController, IExportOptions } from '@core/interfaces/IBoxgen';
 
 import type { BoxRole } from './boxKitData';
-import { prismPanels } from './prism';
+import { prismPanels, prismWarning } from './prism';
 
 interface ShapeDisplayObject {
   shape: THREE.Shape;
@@ -119,6 +119,8 @@ export const getLayouts = (
   data: IController,
   options: IExportOptions,
 ): { pages: Array<{ label: React.JSX.Element[]; roles: BoxRole[]; shape: React.JSX.Element[] }> } => {
+  if (data.sides === undefined && prismWarning(data, { canvasHeight, canvasWidth })) return { pages: [] };
+
   const color = DEFAULT_STROKE_COLOR;
   const textColor = DEFAULT_LABEL_COLOR;
   const shapes = getPanelShapes(data);

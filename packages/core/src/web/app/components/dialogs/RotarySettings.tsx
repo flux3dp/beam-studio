@@ -26,8 +26,13 @@ import type { DocumentState } from '@core/interfaces/Preference';
 
 import styles from './RotarySettings.module.scss';
 
-interface OverwrittrnData {
+export type RotaryDraft = Partial<
+  Pick<DocumentState, 'extend-rotary-workarea' | 'rotary-mirror' | 'rotary-overlap' | 'rotary-scale' | 'rotary-split'>
+>;
+
+interface RotaryInput {
   diameter?: number;
+  draft?: RotaryDraft;
   ring?: boolean;
   rotaryMode: boolean;
   rotaryType: RotaryType;
@@ -35,12 +40,12 @@ interface OverwrittrnData {
 }
 
 interface Props {
-  afterSave?: (diameter: number) => void;
-  initData?: OverwrittrnData;
+  initData?: RotaryInput;
   onClose: () => void;
+  onDraft?: (draft: RotaryDraft, mode: boolean, type: RotaryType, diameter: number) => void;
 }
 
-const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Element => {
+const RotarySettings = ({ initData, onClose, onDraft }: Props): React.JSX.Element => {
   const {
     beambox: { document_panel: tDocu },
     global: tGlobal,
@@ -62,37 +67,22 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
   const [diameter, setDiaMeter] = useState(
     initData?.diameter ?? chuckDiameter(state['rotary-chuck-obj-d'], state['rotary-object']),
   );
-  const [scale, setScale] = useState<number>(useDocumentStore.getState()['rotary-scale']);
-  const [split, setSplit] = useState(useDocumentStore.getState()['rotary-split']);
-  const [overlap, setOverlap] = useState(useDocumentStore.getState()['rotary-overlap']);
-  const [extend, setExtend] = useState<boolean>(Boolean(useDocumentStore.getState()['extend-rotary-workarea']));
-  const [mirror, setMirror] = useState<boolean>(Boolean(useDocumentStore.getState()['rotary-mirror']));
+  const draft = initData?.draft;
+  const [scale, setScale] = useState<number>(draft?.['rotary-scale'] ?? state['rotary-scale']);
+  const [split, setSplit] = useState(draft?.['rotary-split'] ?? state['rotary-split']);
+  const [overlap, setOverlap] = useState(draft?.['rotary-overlap'] ?? state['rotary-overlap']);
+  const [extend, setExtend] = useState<boolean>(
+    Boolean(draft?.['extend-rotary-workarea'] ?? state['extend-rotary-workarea']),
+  );
+  const [mirror, setMirror] = useState<boolean>(Boolean(draft?.['rotary-mirror'] ?? state['rotary-mirror']));
   const isInch = useStorageStore((state) => state.isInch);
 
   useEffect(() => {
     if (overlap > split) setOverlap(split);
   }, [split, overlap]);
 
-  const handleSave = () => {
-    const { update, ...origState } = useDocumentStore.getState();
-    const rotaryChanged = rotaryMode !== origState.rotary_mode;
-    const extendChanged = extend !== origState['extend-rotary-workarea'];
-
-    const newState: Partial<DocumentState> = {
-      'rotary-scale': scale,
-      'rotary-type': rotaryType,
-    };
-
-    setExclusiveMode('rotary', rotaryMode, {
-      addOnInfo,
-      update: (values) => Object.assign(newState, values),
-      values: origState,
-      workarea,
-    });
-
-    if (rotaryType === RotaryType.Chuck && !ring && initData?.diameter === undefined) {
-      newState['rotary-chuck-obj-d'] = diameter;
-    }
+  const getOptions = (): RotaryDraft => {
+    const newState: RotaryDraft = { 'rotary-scale': scale };
 
     if (addOnInfo.rotary?.mirror) {
       newState['rotary-mirror'] = mirror;
@@ -107,6 +97,30 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
       newState['rotary-overlap'] = overlap;
     }
 
+    return newState;
+  };
+
+  const handleSave = () => {
+    const { update, ...origState } = useDocumentStore.getState();
+    const rotaryChanged = rotaryMode !== origState.rotary_mode;
+    const extendChanged = extend !== origState['extend-rotary-workarea'];
+
+    const newState: Partial<DocumentState> = {
+      ...getOptions(),
+      'rotary-type': rotaryType,
+    };
+
+    setExclusiveMode('rotary', rotaryMode, {
+      addOnInfo,
+      update: (values) => Object.assign(newState, values),
+      values: origState,
+      workarea,
+    });
+
+    if (rotaryType === RotaryType.Chuck && !ring && initData?.diameter === undefined) {
+      newState['rotary-chuck-obj-d'] = diameter;
+    }
+
     update(newState);
 
     if (rotaryChanged || extendChanged) {
@@ -119,7 +133,6 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
   };
   const saveAndClose = () => {
     handleSave();
-    afterSave?.(diameter);
     onClose();
   };
 
@@ -137,6 +150,14 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
   };
 
   const handleOk = () => {
+    // Document Settings owns its confirmation, mode switch and work area update.
+    if (onDraft) {
+      onDraft(getOptions(), rotaryMode, rotaryType, diameter);
+      onClose();
+
+      return;
+    }
+
     if (rotaryMode && isInnerEngravingActive()) {
       leaveInnerEngravingAndSave();
 
@@ -371,11 +392,11 @@ const RotarySettings = ({ afterSave, initData, onClose }: Props): React.JSX.Elem
 
 export default RotarySettings;
 
-export const showRotarySettings = (initData?: OverwrittrnData, afterSave?: (diameter: number) => void): void => {
+export const showRotarySettings = (initData?: RotaryInput, onDraft?: Props['onDraft']): void => {
   if (!isIdExist('rotary-settings')) {
     addDialogComponent(
       'rotary-settings',
-      <RotarySettings afterSave={afterSave} initData={initData} onClose={() => popDialogById('rotary-settings')} />,
+      <RotarySettings initData={initData} onClose={() => popDialogById('rotary-settings')} onDraft={onDraft} />,
     );
   }
 };

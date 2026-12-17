@@ -173,6 +173,18 @@ jest.mock('@core/app/svgedit/layer/layerManager', () => ({
   getDocumentLayers: (...args) => mockGetAllLayers(...args),
 }));
 
+const mockApplyDpiOverrides = jest.fn();
+const mockSwitchDpiGroup = jest.fn();
+const mockInitConfigPanel = jest.fn();
+
+jest.mock('@core/app/components/beambox/RightPanel/ConfigPanel/sideEffects', () => ({
+  applyDpiOverrides: (...args: unknown[]) => mockApplyDpiOverrides(...args),
+}));
+jest.mock('@core/helpers/materials/material-apply', () => ({
+  switchPresetDpiGroup: (...args: unknown[]) => mockSwitchDpiGroup(...args),
+}));
+jest.mock('@core/app/components/beambox/RightPanel/ConfigPanel/initState', () => () => mockInitConfigPanel());
+
 const mockConfigPanelChange = jest.fn();
 
 jest.mock('@core/app/stores/configPanel', () => ({
@@ -607,7 +619,7 @@ describe('test DocumentSettings', () => {
   it('labels the resolution select as applying to all layers', () => {
     const { getByLabelText } = render(<DocumentSettings unmount={mockUnmount} />);
 
-    expect(getByLabelText('Resolution for all layers')).toHaveAttribute('id', 'dpi-select');
+    expect(getByLabelText('Resolution for all layers')).toHaveAttribute('id', 'document-dpi-select');
   });
 
   describe('translated scale label', () => {
@@ -853,6 +865,23 @@ describe('test DocumentSettings', () => {
         'pass-through': false,
       }),
     );
+  });
+
+  it('applies the per-layer preset when switching resolution and marks a saved project dirty', () => {
+    const group = document.createElement('g');
+
+    mockGetAllLayers.mockReturnValue([{ getGroup: () => group }]);
+    mockGetData.mockReturnValue('medium');
+    mockApplyDpiOverrides.mockReturnValueOnce(true);
+
+    const { getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+    selectDpi('Fine (500 DPI)');
+    fireEvent.click(getByText('Save'));
+    expect(mockSwitchDpiGroup).toHaveBeenCalledWith(group, 'high');
+    expect(mockApplyDpiOverrides).toHaveBeenCalledWith(group, 'medium', 'high', 'fbm1');
+    expect(mockInitConfigPanel).toHaveBeenCalledTimes(1);
+    expect(mockDirty).toHaveBeenCalledWith(true);
   });
 
   test('change dpis in document settings', async () => {
@@ -1166,7 +1195,7 @@ describe('test DocumentSettings', () => {
     const { baseElement } = render(<DocumentSettings unmount={mockUnmount} />);
 
     // The select should show the "Mixed" value
-    expect(baseElement.querySelector('input#dpi-select')).toHaveValue('');
+    expect(baseElement.querySelector('input#document-dpi-select')).toHaveValue('');
     expect(baseElement.querySelector('.ant-select-selection-item[title="Mixed"]')).toBeInTheDocument();
   });
 

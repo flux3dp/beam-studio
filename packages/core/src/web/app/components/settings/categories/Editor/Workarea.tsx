@@ -63,6 +63,14 @@ function Workarea({ unitInputProps }: Props): React.JSX.Element {
         onChange={(e: AnnotatedWorkareaModel) => {
           const { annotation, workarea: newModel } = decodeWorkareaAnnotation(e);
 
+          const { displayHeight, height, width } = getWorkarea(newModel);
+          const maxY = displayHeight ?? height;
+
+          // Guide origins are stored in mm, even when the input displays inches.
+          if (getPreference('guide_x0') > width) setPreference('guide_x0', width);
+
+          if (getPreference('guide_y0') > maxY) setPreference('guide_y0', maxY);
+
           setPreference('model', newModel);
           setPreference('model-annotation', {
             ...getPreference('model-annotation'),

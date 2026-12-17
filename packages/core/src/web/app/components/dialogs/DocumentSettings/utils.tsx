@@ -1,28 +1,14 @@
 import { addDialogComponent, isIdExist, popDialogById } from '@core/app/actions/dialog-controller';
-import type { WorkAreaModel } from '@core/app/constants/workarea-constants';
 
 import { ModuleSettings4C } from './ModuleSettings4C';
-import { PassthroughSettings } from './PassthroughSettings';
+import { type Props as PassthroughProps, PassthroughSettings } from './PassthroughSettings';
 
-export const showPassthroughSettings = ({
-  isManualMode,
-  onSave,
-  workarea,
-}: {
-  isManualMode?: boolean;
-  onSave?: () => void;
-  workarea?: WorkAreaModel;
-}) => {
+export const showPassthroughSettings = (props: Omit<PassthroughProps, 'onClose'>) => {
   if (isIdExist('passthrough-settings')) return;
 
   addDialogComponent(
     'passthrough-settings',
-    <PassthroughSettings
-      isManualMode={isManualMode}
-      onClose={() => popDialogById('passthrough-settings')}
-      onSave={onSave}
-      workarea={workarea}
-    />,
+    <PassthroughSettings {...props} onClose={() => popDialogById('passthrough-settings')} />,
   );
 };
 

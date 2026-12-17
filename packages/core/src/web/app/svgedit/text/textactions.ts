@@ -21,6 +21,7 @@ import { getBBox } from '../utils/getBBox';
 
 import { isClipped } from './curve/bounds';
 import { matrixToCanvas } from './curve/model';
+import { moveCaret } from './moveCaret';
 import { isFitText } from './textedit';
 
 enum TextType {
@@ -645,62 +646,31 @@ class TextActions {
     this.setSelection(start, end, !apply);
   }
 
-  private moveCursorLastRow = () => {
-    const res = this.indexToRowAndIndex(this.textinput.selectionEnd!);
-    const { index } = res;
-    let { rowIndex } = res;
+  private adjacentRowIndex = (focus: number, delta: number): number => {
+    const { index, rowIndex } = this.indexToRowAndIndex(focus);
+    const target = rowIndex + delta;
 
-    if (rowIndex === 0) {
-      this.textinput.selectionEnd = 0;
-      this.textinput.selectionStart = 0;
-    } else {
-      let newCursorIndex = 0;
+    if (target < 0) return 0;
 
-      rowIndex -= 1;
-      for (let i = 0; i < rowIndex; i += 1) {
-        const { bboxes, isWrapped } = this.chardata[i];
+    if (target >= this.chardata.length) return this.textinput.value.length;
 
-        newCursorIndex += bboxes.length - (isWrapped ? 1 : 0);
-      }
+    let offset = 0;
 
-      const { bboxes, isWrapped } = this.chardata[rowIndex];
+    for (let i = 0; i < target; i += 1) {
+      const { bboxes, isWrapped } = this.chardata[i];
 
-      newCursorIndex += Math.max(0, Math.min(bboxes.length - (isWrapped ? 2 : 1), index));
-      this.textinput.selectionEnd = newCursorIndex;
-      this.textinput.selectionStart = newCursorIndex;
+      offset += bboxes.length - (isWrapped ? 1 : 0);
     }
-  };
 
-  private moveCursorNextRow = () => {
-    const res = this.indexToRowAndIndex(this.textinput.selectionEnd!);
-    const { index } = res;
-    let { rowIndex } = res;
+    const { bboxes, isWrapped } = this.chardata[target];
 
-    if (rowIndex === this.chardata.length - 1) {
-      this.textinput.selectionEnd = this.textinput.selectionEnd! + this.chardata[rowIndex].bboxes.length - index - 1;
-      this.textinput.selectionStart = this.textinput.selectionEnd;
-    } else {
-      let newCursorIndex = 0;
-
-      rowIndex += 1;
-      for (let i = 0; i < rowIndex; i += 1) {
-        const { bboxes, isWrapped } = this.chardata[i];
-
-        newCursorIndex += bboxes.length - (isWrapped ? 1 : 0);
-      }
-
-      const { bboxes, isWrapped } = this.chardata[rowIndex];
-
-      newCursorIndex += Math.max(0, Math.min(bboxes.length - (isWrapped ? 2 : 1), index));
-      this.textinput.selectionEnd = newCursorIndex;
-      this.textinput.selectionStart = newCursorIndex;
-    }
+    return offset + Math.max(0, Math.min(bboxes.length - (isWrapped ? 2 : 1), index));
   };
 
   dbClickSelectAll = (): void => {
     if (!this.curtext) return;
 
-    this.setSelection(0, this.curtext.textContent?.length ?? 0);
+    this.setSelection(0, this.textinput.value.length);
   };
 
   private selectWord(evt: MouseEvent) {
@@ -887,48 +857,17 @@ class TextActions {
     document.getElementById('text_selectblock')?.remove();
   }
 
-  onUpKey = () => {
-    const { isVertical, textinput } = this;
+  onArrowKey = (key: string, extend: boolean) => {
+    const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+    const acrossRows = horizontal === this.isVertical;
+    const forward = horizontal ? key === (this.isVertical ? 'ArrowLeft' : 'ArrowRight') : key === 'ArrowDown';
 
-    if (isVertical) {
-      textinput.selectionEnd = Math.max(textinput.selectionEnd! - 1, 0);
-      textinput.selectionStart = textinput.selectionEnd;
-    } else {
-      this.moveCursorLastRow();
-    }
-  };
-
-  onDownKey = () => {
-    const { isVertical, textinput } = this;
-
-    if (isVertical) {
-      textinput.selectionEnd = textinput.selectionEnd! + 1;
-      textinput.selectionStart = textinput.selectionEnd;
-    } else {
-      this.moveCursorNextRow();
-    }
-  };
-
-  onLeftKey = () => {
-    const { isVertical, textinput } = this;
-
-    if (isVertical) {
-      this.moveCursorNextRow();
-    } else {
-      textinput.selectionEnd = Math.max(textinput.selectionEnd! - 1, 0);
-      textinput.selectionStart = textinput.selectionEnd;
-    }
-  };
-
-  onRightKey = () => {
-    const { isVertical, textinput } = this;
-
-    if (isVertical) {
-      this.moveCursorLastRow();
-    } else {
-      textinput.selectionEnd = textinput.selectionEnd! + 1;
-      textinput.selectionStart = textinput.selectionEnd;
-    }
+    moveCaret(
+      this.textinput,
+      forward,
+      extend,
+      acrossRows ? (focus) => this.adjacentRowIndex(focus, forward ? 1 : -1) : undefined,
+    );
   };
 
   newLine = () => {

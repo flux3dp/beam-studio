@@ -26,7 +26,7 @@ export const undo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
 
   if (checkShortCutsScope && !shortcuts.isInBaseScope()) return;
 
-  if (checkFocus && isFocusingOnInputs()) {
+  if (checkFocus && isFocusingOnInputs({ includeSliders: false })) {
     try {
       document.execCommand('undo');
     } catch (error) {
@@ -67,7 +67,7 @@ export const redo = ({ checkFocus = true, checkShortCutsScope = true }: Options 
 
   if (checkShortCutsScope && !shortcuts.isInBaseScope()) return;
 
-  if (checkFocus && isFocusingOnInputs()) {
+  if (checkFocus && isFocusingOnInputs({ includeSliders: false })) {
     try {
       document.execCommand('redo');
     } catch (error) {

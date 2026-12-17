@@ -95,3 +95,11 @@ test.each([
   expect(prismWarning(invalid, workarea)).toBe('polygon_size_warning');
   expect(getLayouts(300, 210, invalid, options).pages).toHaveLength(0);
 });
+
+test.each(['width', 'depth', 'height'])('rejects a basic box with zero internal %s before offsetting', (axis) => {
+  const data = { ...DEFAULT_CONTROLLER_MM, [axis]: 6, sheetThickness: 3 };
+
+  expect(prismWarning(data, workarea)).toBe('polygon_size_warning');
+  expect(getLayouts(300, 210, data, options).pages).toHaveLength(0);
+  expect(prismWarning({ ...data, [axis]: 7 }, workarea)).toBeUndefined();
+});

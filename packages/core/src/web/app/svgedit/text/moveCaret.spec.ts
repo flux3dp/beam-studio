@@ -1,0 +1,47 @@
+import { moveCaret } from './moveCaret';
+
+const inputAtEnd = (value: string) => {
+  const input = document.createElement('input');
+
+  input.value = value;
+  input.setSelectionRange(value.length, value.length);
+
+  return input;
+};
+
+it.each(['😀', '👩‍🔬', 'e\u0301'])('moves across %s without splitting it', (character) => {
+  const input = inputAtEnd(`A${character}B`);
+
+  moveCaret(input, false, false);
+  moveCaret(input, false, false);
+  expect(input.selectionStart).toBe(1);
+  moveCaret(input, true, true);
+  expect(input.value.slice(input.selectionStart!, input.selectionEnd!)).toBe(character);
+});
+
+it('keeps the selection anchor when extending and reversing a selection', () => {
+  const input = inputAtEnd('HELLO');
+
+  moveCaret(input, false, true);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([4, 5]);
+  moveCaret(input, false, true);
+  moveCaret(input, true, true);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([4, 5]);
+  input.setRangeText('Y');
+  expect(input.value).toBe('HELLY');
+});
+
+it('collapses a selection to its leading edge on Left', () => {
+  const input = inputAtEnd('HELLO');
+
+  input.select();
+  moveCaret(input, false, false);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([0, 0]);
+});
+
+it('avoids splitting a character when changing rows', () => {
+  const input = inputAtEnd('A😀B\u0085CD');
+
+  moveCaret(input, false, true, () => 2);
+  expect([input.selectionStart, input.selectionEnd]).toEqual([1, 7]);
+});

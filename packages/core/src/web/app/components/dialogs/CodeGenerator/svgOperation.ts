@@ -122,7 +122,7 @@ async function subtractCode(background: SVGPathElement, code: SVGPathElement, pl
 }
 
 /* Barcode */
-async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = false, captions?: string[]) {
+async function getDFromBarcodeSvgElement(svgElement: SVGElement, captions?: string[]) {
   const ds = Array.of<string>();
 
   preProcessTextTag(svgElement);
@@ -133,17 +133,12 @@ async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = fals
   svgElement.querySelectorAll('g').forEach((g) => {
     const transform = getTranslateValues(g.getAttribute('transform') ?? '');
 
-    if (isInvert) {
-      g.removeAttribute('transform');
-    }
-
+    // The single exported path has no parent groups. Preserve every group's
+    // origin (EAN/UPC use separate groups for guard bars and digit runs).
+    g.removeAttribute('transform');
     g.querySelectorAll('rect').forEach((rect) => {
-      if (isInvert) {
-        const { x, y } = rect.getBBox();
-
-        rect.setAttribute('x', `${x + transform.x}`);
-        rect.setAttribute('y', `${y + transform.y}`);
-      }
+      rect.setAttribute('x', String(Number(rect.getAttribute('x')) + transform.x));
+      rect.setAttribute('y', String(Number(rect.getAttribute('y')) + transform.y));
 
       const { path } = svgCanvas.convertToPath(rect, true);
 
@@ -159,11 +154,8 @@ async function getDFromBarcodeSvgElement(svgElement: SVGElement, isInvert = fals
 
       const tspan = document.createElementNS(NS.SVG, 'tspan');
 
-      if (isInvert || captions) {
-        tspan.setAttribute('x', String(Number(text.getAttribute('x')) + transform.x));
-        tspan.setAttribute('y', String(Number(text.getAttribute('y')) + transform.y));
-      }
-
+      tspan.setAttribute('x', String(Number(text.getAttribute('x')) + transform.x));
+      tspan.setAttribute('y', String(Number(text.getAttribute('y')) + transform.y));
       tspan.textContent = textContent;
 
       text.textContent = '';
@@ -215,7 +207,7 @@ async function getSubtractedDFromBarcodeSvgElement(svgElement: SVGElement) {
     Array.from(svgElement.querySelectorAll('g[transform]')).every((g) =>
       /^translate\(\s*-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?\s*\)$/.test(g.getAttribute('transform')!),
     );
-  const d = await getDFromBarcodeSvgElement(svgElement, true);
+  const d = await getDFromBarcodeSvgElement(svgElement);
   const codePath = document.createElementNS(NS.SVG, 'path');
 
   codePath.setAttribute('fill', 'black');
@@ -236,7 +228,7 @@ export async function importBarcodeSvgElement(
   const viewBox = svgElement.getAttribute('viewBox') ?? '';
   const d = isInvert
     ? await getSubtractedDFromBarcodeSvgElement(svgElement)
-    : await getDFromBarcodeSvgElement(svgElement, false, captions);
+    : await getDFromBarcodeSvgElement(svgElement, captions);
   const svgString = `<svg width="${width}" height="${height}" viewBox="${viewBox}" xmlns="http://www.w3.org/2000/svg">
   <path d="${d}" fill="black" fill-opacity="1"></path>${captions?.join('') ?? ''}</svg>`;
 

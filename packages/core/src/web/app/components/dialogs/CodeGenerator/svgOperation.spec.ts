@@ -296,4 +296,23 @@ describe('test svgOperation output', () => {
       { hidden: undefined, parentCmd: undefined, removeDefaultLayer: true, type: 'layer' },
     );
   });
+
+  it('preserves each EAN group origin when flattening non-inverted bars', async () => {
+    const svg = createBarcodeSvg();
+
+    svg.querySelector('text')!.remove();
+    svg.innerHTML += '<g transform="translate(194, 10)"><rect x="2" y="0" width="2" height="100"/></g>';
+    mockConvertToPath.mockImplementation((rect: SVGRectElement) => {
+      const path = document.createElementNS(NS_SVG, 'path');
+
+      path.setAttribute('d', `M${rect.getAttribute('x')} ${rect.getAttribute('y')}v100`);
+
+      return { path };
+    });
+
+    await importBarcodeSvgElement(svg, false);
+
+    expect(mockImportSvgString.mock.calls[0][0]).toContain('d="M10 10v100 M196 10v100"');
+    expect(svg.querySelector('rect')).toHaveAttribute('x', '10');
+  });
 });

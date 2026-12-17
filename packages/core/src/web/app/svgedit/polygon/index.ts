@@ -9,6 +9,8 @@ import { handleHistoryActionOptions } from '../history/utils/handleHistoryAction
 import selectionManager from '../selection';
 import { resizeSelector } from '../selector';
 
+import { resamplePolygon } from './resamplePolygon';
+
 let svgCanvas: ISVGCanvas;
 let svgEditor: ISVGEditor;
 
@@ -117,7 +119,11 @@ export const updatePolygonSides = (polygon: Element, sideChange: number, opts: H
 
   if (newSides === currentSides) return currentSides;
 
-  const points = computePolygonPoints(cx, cy, edge, angleOffset, newSides);
+  const vertices = (polygon as SVGPolygonElement).points;
+  const points =
+    currentSides >= 3 && vertices?.numberOfItems === currentSides
+      ? resamplePolygon(vertices, cx, cy, newSides)
+      : computePolygonPoints(cx, cy, edge, angleOffset, newSides);
 
   const cmd = changeAttribute(polygon, {
     points,

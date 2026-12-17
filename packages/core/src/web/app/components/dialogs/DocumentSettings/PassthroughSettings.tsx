@@ -17,17 +17,24 @@ import browser from '@core/implementations/browser';
 import { FeatureTitle } from './icons';
 import styles from './PassthroughSettings.module.scss';
 
-interface Props {
+export interface FeedDimensions {
+  autoFeederHeight?: number;
+  autoFeederScale: number;
+  passThroughHeight?: number;
+}
+
+export interface Props {
+  draft?: FeedDimensions;
   /**
    * true for passthrough, false for auto feeder
    */
   isManualMode?: boolean;
   onClose: () => void;
-  onSave?: () => void;
+  onSave?: (values: Partial<FeedDimensions>) => void;
   workarea?: WorkAreaModel;
 }
 
-export const PassthroughSettings = ({ isManualMode, onClose, onSave, workarea }: Props) => {
+export const PassthroughSettings = ({ draft, isManualMode, onClose, onSave, workarea }: Props) => {
   const lang = useI18n();
   const {
     beambox: { document_panel: tDocument },
@@ -47,11 +54,13 @@ export const PassthroughSettings = ({ isManualMode, onClose, onSave, workarea }:
   }, [workarea]);
   const panelHint = getFeederPanelHint(targetWorkarea, lang);
   const [autoFeederHeight, setAutoFeederHeight] = useState(
-    useDocumentStore.getState()['auto-feeder-height'] ?? minHeight,
+    draft?.autoFeederHeight ?? useDocumentStore.getState()['auto-feeder-height'] ?? minHeight,
   );
-  const [autoFeederScale, setAutoFeederScale] = useState(useDocumentStore.getState()['auto-feeder-scale']);
+  const [autoFeederScale, setAutoFeederScale] = useState(
+    draft?.autoFeederScale ?? useDocumentStore.getState()['auto-feeder-scale'],
+  );
   const [passThroughHeight, setPassThroughHeight] = useState(
-    useDocumentStore.getState()['pass-through-height'] ?? minHeight,
+    draft?.passThroughHeight ?? useDocumentStore.getState()['pass-through-height'] ?? minHeight,
   );
 
   useEffect(() => {
@@ -64,7 +73,9 @@ export const PassthroughSettings = ({ isManualMode, onClose, onSave, workarea }:
   }, [minHeight, autoFeederMaxHeight, isManualMode]);
 
   const handleSave = useCallback(() => {
-    if (isManualMode) {
+    if (onSave) {
+      onSave(isManualMode ? { passThroughHeight } : { autoFeederHeight, autoFeederScale });
+    } else if (isManualMode) {
       useDocumentStore.getState().update({ 'pass-through-height': passThroughHeight });
     } else {
       useDocumentStore.getState().update({
@@ -73,7 +84,6 @@ export const PassthroughSettings = ({ isManualMode, onClose, onSave, workarea }:
       });
     }
 
-    onSave?.();
     onClose();
   }, [onClose, onSave, isManualMode, passThroughHeight, autoFeederHeight, autoFeederScale]);
 

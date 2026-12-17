@@ -441,11 +441,12 @@ class LayerPanel extends React.PureComponent<Props, State> {
     }
   };
 
-  onLayerDragEnd = (): void => {
+  // Native dragend also fires on Escape or a drop outside the list. Only an accepted drop moves layers.
+  onLayerDragEnd = (dropped: boolean): void => {
     const { draggingDestIndex } = this.state;
     const selectedLayers = layerManager.getSelectedLayers();
 
-    if (draggingDestIndex !== null && draggingDestIndex !== undefined) {
+    if (dropped && draggingDestIndex !== null && draggingDestIndex !== undefined) {
       moveLayersToPosition(selectedLayers, draggingDestIndex);
       selectionManager.sortTempGroupByLayer();
     }
@@ -552,7 +553,7 @@ class LayerPanel extends React.PureComponent<Props, State> {
 
       if (draggingLayer) {
         document.removeEventListener('touchmove', this.preventDefault);
-        this.onLayerDragEnd();
+        this.onLayerDragEnd(true);
       }
     }
   };

@@ -5,7 +5,7 @@ import { SettingOutlined } from '@ant-design/icons';
 import { Button, Segmented, Switch } from 'antd';
 import classNames from 'classnames';
 
-import { showRotarySettings } from '@core/app/components/dialogs/RotarySettings';
+import { type RotaryDraft, showRotarySettings } from '@core/app/components/dialogs/RotarySettings';
 import RotaryObjectFields from '@core/app/components/RotaryObject';
 import type { AddOnInfo } from '@core/app/constants/addOn';
 import { RotaryType } from '@core/app/constants/addOn';
@@ -24,10 +24,12 @@ interface Props {
   lengthDisplay: (length: number) => string;
   renderWarningIcon: (tooltipText: string) => ReactNode;
   rotaryDimensions: Dimensions;
+  rotaryDraft: RotaryDraft;
   rotaryMode: boolean;
   rotaryType: RotaryType;
   setBorderless: (borderless: boolean) => void;
   setRotaryDimensions: (next: Dimensions) => void;
+  setRotaryDraft: (draft: RotaryDraft) => void;
   setRotaryMode: (mode: boolean) => void;
   setRotaryType: (type: RotaryType) => void;
   workarea: WorkAreaModel;
@@ -41,10 +43,12 @@ const RotaryBlock = memo(
     lengthDisplay,
     renderWarningIcon,
     rotaryDimensions,
+    rotaryDraft,
     rotaryMode,
     rotaryType,
     setBorderless,
     setRotaryDimensions,
+    setRotaryDraft,
     setRotaryMode,
     setRotaryType,
     workarea,
@@ -57,7 +61,7 @@ const RotaryBlock = memo(
         menu: { rotary_setup: tRotarySetup },
       },
     } = useI18n();
-    const rotaryScale = useDocumentStore((state) => state['rotary-scale']);
+    const rotaryScale = useDocumentStore((state) => rotaryDraft['rotary-scale'] ?? state['rotary-scale']);
     const chuck = Boolean(addOnInfo.rotary?.chuck && rotaryType === RotaryType.Chuck);
 
     const activeDiameter = chuckDiameter(rotaryDimensions.diameter, rotaryDimensions.object);
@@ -69,12 +73,16 @@ const RotaryBlock = memo(
           className={styles.icon}
           icon={<SettingOutlined />}
           onClick={() =>
-            showRotarySettings({ diameter: activeDiameter, ring, rotaryMode, rotaryType, workarea }, (diameter) => {
-              if (!ring) setRotaryDimensions({ ...rotaryDimensions, diameter });
+            showRotarySettings(
+              { diameter: activeDiameter, draft: rotaryDraft, ring, rotaryMode, rotaryType, workarea },
+              (draft, mode, type, diameter) => {
+                if (!ring) setRotaryDimensions({ ...rotaryDimensions, diameter });
 
-              setRotaryMode(useDocumentStore.getState().rotary_mode);
-              setRotaryType(useDocumentStore.getState()['rotary-type']);
-            })
+                setRotaryDraft(draft);
+                setRotaryMode(mode);
+                setRotaryType(type);
+              },
+            )
           }
           size="small"
           type="text"

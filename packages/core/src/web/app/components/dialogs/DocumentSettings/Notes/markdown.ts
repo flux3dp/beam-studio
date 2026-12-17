@@ -176,7 +176,13 @@ export const readEditor = (root: HTMLElement, assets: FileNotes['images']): File
     if (tag === 'a') {
       const href = node.getAttribute('href') ?? '';
 
-      if (safeLink(href)) return `[${content}](${escapeDestination(href)})`;
+      if (safeLink(href)) {
+        // The inline grammar ends at a line break. Keep each line independently clickable.
+        return content
+          .split('\n')
+          .map((line) => (line ? `[${line}](${escapeDestination(href)})` : ''))
+          .join('\n');
+      }
     }
 
     return content;

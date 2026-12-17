@@ -13,6 +13,7 @@ jest.mock('@core/helpers/fonts/renderTextOptions', () => ({
 }));
 
 import BarcodeGenerator from './BarcodeGenerator';
+import { defaultOptions } from './BarcodePreview';
 
 const renderGenerator = (props: Partial<React.ComponentProps<typeof BarcodeGenerator>> = {}) =>
   render(<BarcodeGenerator isInvert={false} setIsInvert={jest.fn()} setText={jest.fn()} text="" {...props} />);
@@ -80,5 +81,18 @@ describe('test BarcodeGenerator', () => {
     renderGenerator();
 
     expect(screen.getByPlaceholderText('Enter numbers or text')).toBeInTheDocument();
+  });
+
+  it('rejects a zero-height preview and identifies the negative text margin', () => {
+    const onArtworkSizeChange = jest.fn();
+
+    renderGenerator({
+      onArtworkSizeChange,
+      options: { ...defaultOptions, displayValue: true, textMargin: -80 },
+      text: 'ABC',
+    });
+
+    expect(onArtworkSizeChange).toHaveBeenLastCalledWith(null);
+    expect(screen.getByText(/Text Margin .*Enter a size greater than zero/)).toBeVisible();
   });
 });

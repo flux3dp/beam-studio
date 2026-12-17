@@ -99,7 +99,7 @@ const keyupEvent = (event: KeyboardEvent) => {
   }
 };
 
-export const isFocusingOnInputs = () => {
+export const isFocusingOnInputs = ({ includeSliders = true } = {}) => {
   if (!document.activeElement) {
     return false;
   }
@@ -107,13 +107,12 @@ export const isFocusingOnInputs = () => {
   return (
     document.activeElement.tagName.toLowerCase() === 'input' ||
     document.activeElement.tagName.toLowerCase() === 'textarea' ||
-    document.activeElement?.getAttribute('role') === 'slider'
+    (includeSliders && document.activeElement.getAttribute('role') === 'slider')
   );
 };
 
 const keydownEvent = (event: KeyboardEvent) => {
-  // ignore autocomplete input
-  if (event.key === undefined || isFocusingOnInputs()) {
+  if (event.key === undefined || isFocusingOnInputs({ includeSliders: false })) {
     return;
   }
 
@@ -137,9 +136,19 @@ const keydownEvent = (event: KeyboardEvent) => {
     currentPressedKeys.clear();
   }
 
+  // Sliders own navigation keys but have no native Undo stack. Keep modifier state for history chords.
+  const onSlider = document.activeElement?.getAttribute('role') === 'slider';
+
+  if (onSlider && !modifierKeys.includes(currentKey) && !['y', 'z'].includes(currentKey)) return;
+
   currentPressedKeys.add(currentKey);
 
   const currentKeySet = [...currentPressedKeys].sort().join('+');
+
+  if (onSlider && !['control+shift+z', 'control+y', 'control+z', 'meta+shift+z', 'meta+z'].includes(currentKeySet)) {
+    return;
+  }
+
   const { matches } = matchedEventsByKeySet(currentKeySet);
 
   matches.forEach((matchedEvent) => {

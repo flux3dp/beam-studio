@@ -110,6 +110,7 @@ import Editor from '.';
 
 describe('settings/Editor', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     setStorage('default-font', { family: 'Arial', postscriptName: 'ArialMT', style: 'Regular' });
 
     mockGetPreference.mockImplementation((key) => {
@@ -394,5 +395,23 @@ describe('settings/Editor', () => {
       'description:Lower resolution uses less memory to display large images on the canvas.',
     );
     expect(container).toHaveTextContent('description:Reduces the number of anchor points in generated offset paths.');
+  });
+
+  test('switching to beamo stages guide coordinates within its work area', () => {
+    const original = mockGetPreference.getMockImplementation()!;
+
+    mockGetPreference.mockImplementation((key) => {
+      if (key === 'guide_x0') return 599;
+
+      if (key === 'guide_y0') return 380;
+
+      return original(key);
+    });
+
+    const { container } = render(<Editor unitInputProps={{}} />);
+
+    fireEvent.change(queryRequired(container, '#set-default-model'), { target: { value: 'fbm1' } });
+    expect(mockSetPreference).toHaveBeenCalledWith('guide_x0', 300);
+    expect(mockSetPreference).toHaveBeenCalledWith('guide_y0', 210);
   });
 });

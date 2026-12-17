@@ -81,8 +81,9 @@ export interface BarcodeRef {
 const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<BarcodeRef> }>): React.JSX.Element => {
   const { className, onRender, options = defaultOptions, ref, renderer = 'svg', value } = props;
   const {
-    barcode_generator: { barcode: t },
+    barcode_generator: { barcode: t, text_margin: textMargin },
     global: tGlobal,
+    unit_input: { positive_size: positiveSize },
   } = useI18n();
   const containerRef = useRef(null);
   const [error, setError] = useState<null | string>(null);
@@ -102,19 +103,28 @@ const BarcodePreview = (props: Readonly<BarcodeProps & { ref?: React.Ref<Barcode
     if (containerRef.current) {
       try {
         JsBarcode(containerRef.current, value, options);
-        setError(null);
 
         const element = containerRef.current as Element;
         const width = Number.parseFloat(element.getAttribute('width') ?? '');
         const height = Number.parseFloat(element.getAttribute('height') ?? '');
 
-        onRenderRef.current?.(Number.isFinite(width) && Number.isFinite(height) ? { height, width } : null);
+        if (!(Number.isFinite(width) && width > 0 && Number.isFinite(height) && height > 0)) {
+          setError(
+            options.displayValue && Number(options.textMargin) < 0 ? `${textMargin} — ${positiveSize}` : positiveSize,
+          );
+          onRenderRef.current?.(null);
+
+          return;
+        }
+
+        setError(null);
+        onRenderRef.current?.({ height, width });
       } catch {
         setError(t.invalid_value);
         onRenderRef.current?.(null);
       }
     }
-  }, [value, options, t]);
+  }, [value, options, t, textMargin, positiveSize]);
 
   useImperativeHandle(ref, () => ({
     getElem: () => containerRef.current,

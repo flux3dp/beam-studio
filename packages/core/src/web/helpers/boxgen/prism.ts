@@ -184,7 +184,13 @@ export function prismWarning(
   data: IController,
   { canvasHeight, canvasWidth }: { canvasHeight: number; canvasWidth: number },
 ) {
-  if (data.sides === undefined) return undefined;
+  if (data.sides === undefined) {
+    const inset = boxInsets(data);
+
+    return data.width > inset.width && data.depth > inset.width && data.height > inset.height
+      ? undefined
+      : 'polygon_size_warning';
+  }
 
   const panels = prismPanels(data);
 
