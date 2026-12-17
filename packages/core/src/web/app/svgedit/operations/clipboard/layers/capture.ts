@@ -44,6 +44,7 @@ const supportedData = new Set([
   'data-line-spacing',
   'data-object-name',
   'data-original-layer',
+  'data-origin-layer',
   'data-ratiofixed',
   'data-verti',
 ]);
@@ -118,14 +119,19 @@ export const captureLayers = (elements: Element[]): Omit<LayerCopy, 'signature'>
       const clone = element.cloneNode(true) as SVGElement;
 
       clone.removeAttribute('data-original-layer');
+      clone.removeAttribute('data-origin-layer');
       items.push({ bounds: getBBox(element as SVGElement, { ignoreRotation: false }), element: clone });
       result.unsupported -= 1;
     }
 
     if (items.length) {
+      const snapshot = group.cloneNode(false) as SVGGElement;
+
+      // The exporter computes density from the copied DPI for each job.
+      snapshot.removeAttribute('data-dpmm');
       result.layers.unshift({
         color: getData(group, 'color') ?? '',
-        group: group.cloneNode(false) as SVGGElement,
+        group: snapshot,
         items,
         name: toDisplayLayerName(name),
         settings: {

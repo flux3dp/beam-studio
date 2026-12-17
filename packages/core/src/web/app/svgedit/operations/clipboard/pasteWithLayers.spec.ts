@@ -48,6 +48,7 @@ jest.mock('./layers/PasteLayersDialog', () => ({
 }));
 
 import alertCaller from '@core/app/actions/alert-caller';
+import { annotateLayerDpmm } from '@core/app/actions/beambox/export/annotateLayerDpmm';
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import undoManager from '@core/app/svgedit/history/undoManager';
@@ -283,4 +284,61 @@ it.each(['layer', 'object'])('rolls back a second %s failure with no additional 
   expect(layerManager.getCanvasDisplayNames()).toEqual(['Frame copy', 'Frame']);
   expect(selectionManager.multiSelect).toHaveBeenLastCalledWith([node('prior')]);
   expect(undoManager.getUndoStackSize()).toBe(0);
+});
+
+it('copies effective settings after job preparation without carrying over the derived density', async () => {
+  annotateLayerDpmm(null);
+
+  const source = node('blue');
+
+  expect(source.hasAttribute('data-dpmm')).toBe(true);
+  await copy('outline', 'name');
+  await pasteWithLayers();
+  expect(mockShowDialog).toHaveBeenCalledTimes(1);
+  await preview().onConfirm();
+
+  const pasted = layerManager.getCurrentLayerElement()!;
+
+  expect(pasted).toHaveAttribute('data-dpi', 'high');
+  expect(pasted).toHaveAttribute('data-strength', '12.345');
+  expect(pasted).toHaveAttribute('data-speed', '78.9');
+  expect(pasted).not.toHaveAttribute('data-dpmm');
+  expect(source.hasAttribute('data-dpmm')).toBe(true);
+});
+
+it('copies rectangles pasted earlier from multiple layers without carrying origin hints', async () => {
+  node('outline').setAttribute('data-origin-layer', 'Frame');
+  await copy('outline');
+  await pasteWithLayers();
+  expect(mockShowDialog).toHaveBeenCalledTimes(1);
+  expect(preview().plan.layers[0].items[0].element).not.toHaveAttribute('data-origin-layer');
+});
+
+it('rejects a destination hidden with inline styles at confirmation', async () => {
+  await copy('outline');
+  await pasteWithLayers();
+  layerManager.getCurrentLayerElement()!.style.visibility = 'hidden';
+  await preview().onConfirm();
+  expect(undoManager.getUndoStackSize()).toBe(0);
+  expect(alertCaller.popUp).toHaveBeenCalledWith(expect.objectContaining({ message: t.target }));
+});
+
+it('requests a fresh preview when an empty destination gains artwork during review', async () => {
+  await copy('outline');
+  node('prior').remove();
+  await pasteWithLayers();
+  expect(preview().plan.overlap).toBe(false);
+  layerManager.getCurrentLayerElement()!.append(document.createElementNS('http://www.w3.org/2000/svg', 'rect'));
+  await preview().onConfirm();
+  expect(undoManager.getUndoStackSize()).toBe(0);
+  expect(alertCaller.popUp).toHaveBeenCalledWith(expect.objectContaining({ message: t.changed }));
+});
+
+it('rejects a tspan that needs an unavailable font despite a loaded parent face', async () => {
+  node('line').setAttribute('font-family', 'Unloaded');
+  node('line').setAttribute('font-postscript', 'Unloaded-Regular');
+  await copy('name');
+  await pasteWithLayers();
+  expect(mockShowDialog).not.toHaveBeenCalled();
+  expect(alertCaller.popUp).toHaveBeenCalledWith(expect.objectContaining({ message: sprintf(t.font, 'Nia') }));
 });

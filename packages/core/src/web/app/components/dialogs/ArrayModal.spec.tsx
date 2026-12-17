@@ -148,6 +148,63 @@ describe('ArrayModal', () => {
     setStorage('default-units', 'mm');
   });
 
+  it('discards sheet measurements when leaving the calculator with Back', () => {
+    const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Calculate from sheet size'));
+    setValue(container, 'sheet-width', '250');
+    setValue(container, 'sheet-height', '120');
+    setValue(container, 'sheet-margin', '5');
+    fireEvent.click(getByText('Back'));
+    fireEvent.click(getByText('Calculate from sheet size'));
+    expect(getByText('Apply').closest('button')).toBeDisabled();
+    expect(getValue(container, 'sheet-margin')).toBe('0');
+  });
+
+  it('shows a negative shortfall for a part narrower than the field precision beyond the sheet', () => {
+    mockGetBBoxFromElements.mockReturnValue({ height: 50, width: 100.04, x: 100, y: 100 });
+
+    const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Calculate from sheet size'));
+    setValue(container, 'sheet-width', '10');
+    setValue(container, 'sheet-height', '12');
+    expect(getByText(/^Remaining/)).toHaveTextContent(/Remaining -0\.004 × 0 mm/);
+  });
+
+  it('uses the exact work area and picked centers in inches even after untouched blur', async () => {
+    setStorage('default-units', 'inches');
+
+    const { getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    fireEvent.click(getByText('Circular'));
+
+    const checkCenter = async (x: number, y: number) => {
+      fireEvent.focus(getByTestId('center-x'));
+      fireEvent.blur(getByTestId('center-x'));
+      await getLatestGeneratePreview()();
+
+      const { center } = mockGenerateCircularArray.mock.lastCall![0];
+
+      expect(center.x).toBeCloseTo(x, 6);
+      expect(center.y).toBeCloseTo(y, 6);
+    };
+
+    await checkCenter(1500, 1050);
+    act(() => mockPickerState.onPick({ x: 1234.567, y: 89 }));
+    await checkCenter(1234.567, 89);
+  });
+
+  it('requires a real pitch instead of treating a cleared pitch as deliberate overlap', async () => {
+    const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+    setValue(container, 'dx', '');
+    expect(getConfirmButton(getByText)).toBeDisabled();
+    expect(await getLatestGeneratePreview()()).toBeNull();
+    setValue(container, 'dx', '0');
+    expect(getConfirmButton(getByText)).toBeEnabled();
+  });
+
   describe('sheet fit', () => {
     it('fills the existing fields for an exact fit without creating anything', () => {
       mockGetBBoxFromElements.mockReturnValue({ height: 150, width: 280, x: 100, y: 100 });
@@ -666,6 +723,32 @@ describe('ArrayModal', () => {
       expect(getByTestId('array-status')).toHaveTextContent('Part of the array is outside the work area.');
     });
 
+    test.each(['1', '361', '3.5', 'oops'])('rejects an invalid typed circular count %s', async (count) => {
+      const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'count', count);
+      expect(getConfirmButton(getByText)).toBeDisabled();
+      expect(await getLatestGeneratePreview()()).toBeNull();
+      fireEvent.blur(getByTestId('count'));
+      expect(getConfirmButton(getByText)).toBeDisabled();
+      setValue(container, 'count', '3');
+      expect(getConfirmButton(getByText)).toBeEnabled();
+    });
+
+    test('keeps the first digit of a two-digit count while editing', () => {
+      const { container, getByTestId, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      fireEvent.keyDown(getByTestId('count'), { key: '1' });
+      setValue(container, 'count', '1');
+      expect(getValue(container, 'count')).toBe('1');
+      expect(getConfirmButton(getByText)).toBeDisabled();
+      setValue(container, 'count', '12');
+      expect(getValue(container, 'count')).toBe('12');
+      expect(getConfirmButton(getByText)).toBeEnabled();
+    });
+
     test('rejects an empty count and equal start and end angles', () => {
       const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
 
@@ -682,6 +765,22 @@ describe('ArrayModal', () => {
 
       expect(getByText('The start and end angles must differ.')).toBeInTheDocument();
       expect(getConfirmButton(getByText)).toBeDisabled();
+    });
+
+    test('can recover from exceeding the circular copy limit with a large selection', () => {
+      mockGetSelectedElements.mockReturnValue(
+        Array.from({ length: 150 }, () => document.createElementNS('http://www.w3.org/2000/svg', 'rect')),
+      );
+
+      const { container, getByText } = render(<ArrayModal onClose={jest.fn()} />);
+
+      switchToCircular(getByText);
+      setValue(container, 'count', '360');
+      expect(getByText('Reduce the array to 10,000 new objects or fewer.')).toBeInTheDocument();
+      expect(getConfirmButton(getByText)).toBeDisabled();
+
+      setValue(container, 'count', '3');
+      expect(getConfirmButton(getByText)).toBeEnabled();
     });
 
     test('counts the new objects of a circular array for the large-array guard', () => {

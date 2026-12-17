@@ -29,52 +29,58 @@ export const generateSelectedElementArray = async (
 
   if (!cache?.isCurrent()) return null;
 
-  for (let i = 0; i < column; i++) {
-    for (let j = 0; j < row; j++) {
-      if (i !== 0 || j !== 0) {
-        const pasteRes = await pasteElements({
-          cache,
-          isSubCmd: true,
-          selectElement: false,
-          type: 'inPlace',
-        });
+  try {
+    for (let i = 0; i < column; i++) {
+      for (let j = 0; j < row; j++) {
+        if (i !== 0 || j !== 0) {
+          const pasteRes = await pasteElements({
+            cache,
+            isSubCmd: true,
+            selectElement: false,
+            type: 'inPlace',
+          });
 
-        if (!cache.isCurrent()) {
-          pasteRes?.cmd.unapply(undefined);
-          batchCmd.unapply();
+          if (!cache.isCurrent()) {
+            pasteRes?.cmd.unapply(undefined);
+            batchCmd.unapply();
 
-          return null;
-        }
+            return null;
+          }
 
-        if (!pasteRes) {
+          if (!pasteRes) {
+            done += 1;
+            onProgress?.(done, total);
+            continue;
+          }
+
+          const { cmd: pasteCmd, elems } = pasteRes;
+
+          if (pasteCmd && !pasteCmd.isEmpty()) {
+            batchCmd.addSubCommand(pasteCmd);
+          }
+
+          shiftVtOffsets(elems, i + j * column);
+
+          const dx = Array(elems.length).fill(i * interval.dx);
+          const dy = Array(elems.length).fill(j * interval.dy);
+          const moveCmd = moveElements(dx, dy, elems, false, true);
+
+          if (moveCmd && !moveCmd.isEmpty()) {
+            batchCmd.addSubCommand(moveCmd);
+          }
+
+          // the grid interval was applied to the projection rects only; the 3D objects have to follow
+          syncStlTransformsFromRects(elems, batchCmd);
+
           done += 1;
           onProgress?.(done, total);
-          continue;
         }
-
-        const { cmd: pasteCmd, elems } = pasteRes;
-
-        shiftVtOffsets(elems, i + j * column);
-
-        if (pasteCmd && !pasteCmd.isEmpty()) {
-          batchCmd.addSubCommand(pasteCmd);
-        }
-
-        const dx = Array(elems.length).fill(i * interval.dx);
-        const dy = Array(elems.length).fill(j * interval.dy);
-        const moveCmd = moveElements(dx, dy, elems, false, true);
-
-        if (moveCmd && !moveCmd.isEmpty()) {
-          batchCmd.addSubCommand(moveCmd);
-        }
-
-        // the grid interval was applied to the projection rects only; the 3D objects have to follow
-        syncStlTransformsFromRects(elems, batchCmd);
-
-        done += 1;
-        onProgress?.(done, total);
       }
     }
+  } catch (error) {
+    batchCmd.unapply();
+
+    throw error;
   }
 
   if (!cache.isCurrent()) {

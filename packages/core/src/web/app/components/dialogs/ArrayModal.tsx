@@ -47,8 +47,8 @@ import { calculateSheetFit, type SheetDimensions } from './arraySheetFit';
 interface ArrayData {
   /** null while the field holds no number */
   column: null | number;
-  dx: number;
-  dy: number;
+  dx: null | number;
+  dy: null | number;
   /** null while the field holds no number */
   row: null | number;
 }
@@ -246,7 +246,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   const [hasSwitchedMode, setHasSwitchedMode] = useState(false);
   const [circular, setCircular] = useState<CircularData>(() => {
     const { boundary } = workareaManager;
-    const toUnit = (px: number) => Math.round(units.convertUnit(px / constant.dpmm, unit, 'mm') * 100) / 100;
+    const toUnit = (px: number) => units.convertUnit(px / constant.dpmm, unit, 'mm');
 
     return {
       centerX: toUnit((boundary.minX + boundary.maxX) / 2),
@@ -258,12 +258,13 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     };
   });
   const [fitting, setFitting] = useState(false);
-  const [sheet, setSheet] = useState<SheetDimensions>({
+  const newSheet = (): SheetDimensions => ({
     gap: units.convertUnit(DEFAULT_GAP_MM, unit, 'mm', config.precision),
     height: null,
     margin: 0,
     width: null,
   });
+  const [sheet, setSheet] = useState(newSheet);
   const fit = fitting
     ? calculateSheetFit(
         sheet,
@@ -280,7 +281,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
 
   // Save config to in-memory store on change
   useEffect(() => {
-    sessionConfig = { data, unit };
+    if (data.dx !== null && data.dy !== null) sessionConfig = { data, unit };
   }, [data, unit]);
 
   const toPixel = useCallback((val: number) => units.convertUnit(val, 'mm', unit) * constant.dpmm, [unit]);
@@ -293,7 +294,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   const isSelectionMeasured = Number.isFinite(selection.width) && Number.isFinite(selection.height);
   const areCountsValid = isCircular
     ? isCircularCountValid && isAngleRangeValid && isSelectionMeasured
-    : isColumnValid && isRowValid;
+    : isColumnValid && isRowValid && data.dx !== null && data.dy !== null;
   const newObjects = !areCountsValid
     ? 0
     : selection.count * (isCircular ? circular.count! - 1 : data.column! * data.row! - 1);
@@ -332,7 +333,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     }
 
     return generateSelectedElementArray(
-      { dx: toPixel(data.dx), dy: toPixel(data.dy) },
+      { dx: toPixel(data.dx!), dy: toPixel(data.dy!) },
       { column: data.column!, row: data.row! },
       { addToHistory: false, onProgress: progressRef.current },
     );
@@ -346,19 +347,14 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
 
   // Unified state updater
   const updateValue = (key: keyof ArrayData) => (val: null | number) => {
-    const isCountField = key === 'column' || key === 'row';
-
-    setData((prev) => ({ ...prev, [key]: isCountField ? val : (val ?? 0) }));
+    setData((prev) => ({ ...prev, [key]: val }));
   };
 
   const updateCircular = (key: 'centerX' | 'centerY' | 'count' | 'endAngle' | 'startAngle') => (val: null | number) => {
     setCircular((prev) => ({ ...prev, [key]: key === 'count' ? val : (val ?? 0) }));
   };
 
-  const toDisplayUnit = useCallback(
-    (px: number) => Math.round(units.convertUnit(px / constant.dpmm, unit, 'mm') * 100) / 100,
-    [unit],
-  );
+  const toDisplayUnit = useCallback((px: number) => units.convertUnit(px / constant.dpmm, unit, 'mm'), [unit]);
 
   const {
     isPicking,
@@ -380,8 +376,8 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     const getRect = (): null | Rect => {
       if (!isCircular) {
         return {
-          height: selection.height + (data.row! - 1) * toPixel(data.dy),
-          width: selection.width + (data.column! - 1) * toPixel(data.dx),
+          height: selection.height + (data.row! - 1) * toPixel(data.dy!),
+          width: selection.width + (data.column! - 1) * toPixel(data.dx!),
           x: selection.x,
           y: selection.y,
         };
@@ -517,6 +513,16 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   ) => {
     const errorId = `array-${key}-error`;
     const isCount = precision === 0;
+    const isCenter = key === 'center-x' || key === 'center-y';
+    // Validate the raw count before UnitInput clamps to a bound or rounds
+    // on blur. A partial count (e.g. the first digit of 12) stays editable.
+    const parseCount = (text: string) => {
+      const count = Number(text);
+
+      return /^\d+$/.test(text.trim()) && count >= min && count <= (max ?? Number.MAX_SAFE_INTEGER)
+        ? count
+        : Number.NaN;
+    };
 
     return (
       <div className={classNames(styles['field-container'], { [styles['last-center']]: key === 'center-y' })} key={key}>
@@ -526,11 +532,14 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           </label>
           <UnitInput
             addonAfter={addon}
+            allowExpression={isCount ? parseCount : undefined}
             aria-describedby={error ? errorId : undefined}
             aria-invalid={error ? true : undefined}
             autoFocus={autoFocus}
+            changeOnBlur={!isCenter}
             className={classNames(styles.input, { [styles.count]: isCount })}
             data-testid={key}
+            displayFractionDigits={isCount ? 0 : undefined}
             fireOnChange
             id={`array-${key}`}
             inputMode={isCount ? 'numeric' : 'decimal'}
@@ -538,9 +547,11 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             min={min}
             onChange={onChange}
             onInput={(text) => {
-              // UnitInput ignores empty text, but a missing count must pause the preview.
-              if (isCount && !text.trim()) onChange(null);
+              if (isCount && Number.isNaN(parseCount(text))) onChange(null);
+
+              if ((key === 'dx' || key === 'dy') && !text.trim()) onChange(null);
             }}
+            outOfRange={isCenter ? 'clamp' : undefined}
             precision={precision}
             status={error ? 'error' : undefined}
             step={step ?? 1}
@@ -583,7 +594,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
   };
   const overlapText =
     !isCircular && areCountsValid && isSelectionMeasured
-      ? [overlap('X', data.column, selection.width, data.dx), overlap('Y', data.row, selection.height, data.dy)]
+      ? [overlap('X', data.column, selection.width, data.dx!), overlap('Y', data.row, selection.height, data.dy!)]
           .filter(Boolean)
           .join(' · ')
       : '';
@@ -797,6 +808,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
                     className={styles['pick-button']}
                     onClick={() => {
                       setHasSwitchedMode(true);
+                      setSheet(newSheet());
                       setFitting(true);
                     }}
                     size="small"

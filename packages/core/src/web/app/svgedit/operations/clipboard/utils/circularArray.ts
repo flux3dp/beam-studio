@@ -111,27 +111,35 @@ export const getCircularArrayBounds = ({
   selectionCenter: Point;
   shapes: Point[][];
 }): null | Rect => {
-  const points = shapes.flat();
-  const originals = [...points];
+  const originals = shapes.flat();
 
-  if (!points.length) return null;
+  if (!originals.length) return null;
 
+  // The size line is rendered even when the copy limit blocks creation.
+  // Accumulate bounds without passing thousands of corners as arguments.
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const include = ({ x, y }: Point) => {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  };
+
+  originals.forEach(include);
   angles.forEach((angle) => {
     if (rotateCopies) {
-      originals.forEach((point) => points.push(rotatePoint(point, center, angle)));
+      originals.forEach((point) => include(rotatePoint(point, center, angle)));
     } else {
       const moved = rotatePoint(selectionCenter, center, angle);
       const dx = moved.x - selectionCenter.x;
       const dy = moved.y - selectionCenter.y;
 
-      originals.forEach(({ x, y }) => points.push({ x: x + dx, y: y + dy }));
+      originals.forEach(({ x, y }) => include({ x: x + dx, y: y + dy }));
     }
   });
 
-  const xs = points.map(({ x }) => x);
-  const ys = points.map(({ y }) => y);
-  const minX = Math.min(...xs);
-  const minY = Math.min(...ys);
-
-  return { height: Math.max(...ys) - minY, width: Math.max(...xs) - minX, x: minX, y: minY };
+  return { height: maxY - minY, width: maxX - minX, x: minX, y: minY };
 };

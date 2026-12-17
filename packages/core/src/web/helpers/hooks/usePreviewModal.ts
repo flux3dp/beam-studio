@@ -57,6 +57,9 @@ const usePreviewModal = ({
   // a rerender after confirmation takes the newly selected array apart again.
   const [initialSelection] = useState(() => [...selectionManager.getSelectedElements(true)]);
   const processing = useRef(false);
+  const creating = useRef(false);
+  const cancelled = useRef(false);
+  const previewRevision = useRef(0);
   const queueNext = useRef(false);
   const focusedInputRef = useRef<HTMLElement | null>(null);
   // A queued preview re-runs from the closure that was generating, so read the latest generator from a ref
@@ -70,6 +73,11 @@ const usePreviewModal = ({
   // Sync state changes to the store
   const setPreviewEnabled = useCallback(
     (enabled: boolean) => {
+      if (!enabled) {
+        previewRevision.current++;
+        queueNext.current = false;
+      }
+
       previewStateStore[key] = enabled;
       setPreviewEnabledState(enabled);
     },
@@ -83,6 +91,8 @@ const usePreviewModal = ({
   }, [initialSelection]);
 
   const handlePreview = useCallback(async () => {
+    if (cancelled.current || creating.current) return;
+
     // If preview is disabled, just unapply any existing preview
     if (!previewEnabled) {
       if (batchCmd.current) {
@@ -113,22 +123,27 @@ const usePreviewModal = ({
 
     processing.current = true;
 
-    // Unapply previous preview if exists
-    if (batchCmd.current) {
-      batchCmd.current.unapply();
+    const revision = previewRevision.current;
+
+    try {
+      batchCmd.current?.unapply();
       batchCmd.current = null;
+      restoreSelection();
+
+      const command = await generatePreviewRef.current();
+
+      // A slow paste can complete after Cancel or after Preview was turned off.
+      if (cancelled.current || revision !== previewRevision.current) command?.unapply();
+      else batchCmd.current = command;
+    } catch (error) {
+      console.error('Failed to generate preview', error);
+    } finally {
+      processing.current = false;
     }
 
-    // Restore original selection before generating new preview
+    if (cancelled.current) return;
+
     restoreSelection();
-
-    // Generate the preview
-    batchCmd.current = await generatePreviewRef.current();
-
-    // Restore original selection after preview
-    restoreSelection();
-
-    processing.current = false;
 
     // Process queued update if one occurred during generation
     if (queueNext.current) {
@@ -139,12 +154,18 @@ const usePreviewModal = ({
     }
 
     // Restore focus after React re-renders have settled (double RAF pattern)
+    if (revision !== previewRevision.current) return;
+
     const elementToFocus = focusedInputRef.current;
 
     if (elementToFocus && document.body.contains(elementToFocus)) {
       requestAnimationFrame(() => {
         requestAnimationFrame(() => {
-          if (document.body.contains(elementToFocus)) {
+          if (
+            !cancelled.current &&
+            document.activeElement === document.body &&
+            document.body.contains(elementToFocus)
+          ) {
             elementToFocus.focus();
           }
         });
@@ -153,6 +174,9 @@ const usePreviewModal = ({
   }, [previewEnabled, restoreSelection]);
 
   const cancelPreview = useCallback(() => {
+    cancelled.current = true;
+    queueNext.current = false;
+
     if (batchCmd.current) {
       batchCmd.current.unapply();
       batchCmd.current = null;
@@ -176,19 +200,29 @@ const usePreviewModal = ({
       });
     }
 
+    if (cancelled.current || creating.current) return null;
+
     let cmd: BatchCommand | null;
 
-    if (!previewEnabled) {
-      // Preview was disabled, generate the actual result
-      cmd = await generatePreview();
-    } else if (batchCmd.current) {
+    if (previewEnabled && batchCmd.current) {
       // Use the existing preview command
       cmd = batchCmd.current;
       batchCmd.current = null; // Clear ref since it's being committed
     } else {
-      // Preview is enabled but batchCmd is null - this shouldn't happen after waiting
-      // but generate fresh as fallback
-      cmd = await generatePreview();
+      // Preview may be toggled while a slow clipboard write is in progress.
+      // Do not leave a second, untracked copy behind after confirmation.
+      creating.current = true;
+      try {
+        cmd = await generatePreview();
+      } finally {
+        creating.current = false;
+      }
+    }
+
+    if (cancelled.current) {
+      cmd?.unapply();
+
+      return null;
     }
 
     // Select elements based on selectionMode

@@ -3,6 +3,7 @@ import alertConstants from '@core/app/constants/alert-constants';
 import type { StlObject } from '@core/app/stores/stlStore';
 import { hasValidBitmapRefs, installBitmaps } from '@core/app/svgedit/bitmapInstances/copy';
 import { getGroupIds, remapGroupIds } from '@core/app/svgedit/group/crossLayerGroup';
+import type { BatchCommand } from '@core/app/svgedit/history/history';
 import history from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { moveElements } from '@core/app/svgedit/operations/move';
@@ -65,15 +66,7 @@ const showSkippedPasteAlert = ({ no2dVersion, notExtrudable, otherTab }: Skipped
   alertCaller.popUp({ id: 'paste-3d-skipped', message: messages.join('\n'), type: alertConstants.SHOW_POPUP_WARNING });
 };
 
-export const pasteElements = async ({
-  cache,
-  isSubCmd = false,
-  parentCmd,
-  selectElement = true,
-  type,
-  x,
-  y,
-}: {
+interface PasteOptions {
   /** Local copies carry their own references as well as their detached artwork. */
   cache?: Partial<Pick<ClipboardCopy, 'refs' | 'stl'>> & Pick<ClipboardCopy, 'elements' | 'isCurrent'>;
   isSubCmd?: boolean;
@@ -83,7 +76,12 @@ export const pasteElements = async ({
   type: 'coordinate' | 'inPlace' | 'mouse';
   x?: number;
   y?: number;
-}): Promise<null | { cmd: IBatchCommand; elems: Element[] }> => {
+}
+
+const pasteIntoBatch = async (
+  batchCmd: BatchCommand,
+  { cache, parentCmd, selectElement = true, type, x, y }: PasteOptions,
+): Promise<null | { cmd: IBatchCommand; elems: Element[] }> => {
   const isCurrent = cache?.isCurrent ?? captureRead();
   const clipboard = cache?.elements ?? (await clipboardCore.getData());
 
@@ -132,14 +130,15 @@ export const pasteElements = async ({
   const convertedPhotos = Array.of<StlObject>();
   const skipped: SkippedPaste = { no2dVersion: 0, notExtrudable: 0, otherTab: 0 };
   const innerEngraving = isInnerEngravingActive();
-  const batchCmd = new history.BatchCommand('Paste elements');
   const drawing = svgCanvas.getCurrentDrawing();
   const symbolContext = createPasteSymbolContext();
 
   // instances copied in another tab bring their definitions (docs/prd/symbol.md S2)
   parentCmd?.addSubCommand(batchCmd);
 
-  if (!cache) {
+  // Keyboard paste buffers decoded elements to preserve gesture order. Only
+  // private copies already carry the references they need.
+  if (!cache?.refs) {
     const packages = clipboardCore.getSymbolPackages(clipboard);
 
     if (Object.keys(packages).length) {
@@ -319,11 +318,6 @@ export const pasteElements = async ({
     batchCmd.onAfter = () => syncStlObjectsWithDom(objects);
   }
 
-  if (!isSubCmd && !parentCmd) {
-    undoManager.addCommandToHistory(batchCmd);
-    svgCanvas.call('changed', pasted);
-  }
-
   if (selectElement) {
     if (pasted.length === 1) {
       const selectorManager = selector.getSelectorManager();
@@ -337,6 +331,27 @@ export const pasteElements = async ({
   showSkippedPasteAlert(skipped);
 
   return { cmd: batchCmd, elems: pasted };
+};
+
+export const pasteElements = async (options: PasteOptions) => {
+  const batch = new history.BatchCommand('Paste elements');
+  let result;
+
+  try {
+    result = await pasteIntoBatch(batch, options);
+  } catch (error) {
+    // An explicit parent (e.g. Auto Fit) already owns the partially populated command.
+    if (!options.parentCmd) batch.unapply();
+
+    throw error;
+  }
+
+  if (result && !options.isSubCmd && !options.parentCmd) {
+    undoManager.addCommandToHistory(batch);
+    svgCanvas.call('changed', result.elems);
+  }
+
+  return result;
 };
 
 let pendingPaste: undefined | { done: Promise<void>; generation: number };

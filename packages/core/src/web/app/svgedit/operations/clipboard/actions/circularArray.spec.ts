@@ -199,6 +199,24 @@ describe('generateSelectedElementCircularArray', () => {
     expect(round(dy)).toEqual([-110, -110]);
   });
 
+  test('keeps the variable text increment when a copied symbol is rebuilt', async () => {
+    const instance = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    const text = createElem({ 'data-vt-offset': '5' });
+
+    instance.setAttribute('data-symbol-instance', 'copy');
+    instance.setAttribute('data-symbol-vt-offset', '2');
+    instance.append(text);
+    mockPasteElements.mockResolvedValueOnce({ cmd: { isEmpty: () => false }, elems: [instance] });
+
+    await generateSelectedElementCircularArray(
+      { ...params, angles: [90], rotateCopies: false },
+      { addToHistory: false },
+    );
+
+    expect(text.getAttribute('data-vt-offset')).toBe('6');
+    expect(instance.getAttribute('data-symbol-vt-offset')).toBe('3');
+  });
+
   test('shifts the variable-text offset by the copy number', async () => {
     const vt = createElem({ 'data-vt-offset': '2' });
     const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');

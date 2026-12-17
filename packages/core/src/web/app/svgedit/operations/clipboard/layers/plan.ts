@@ -93,15 +93,21 @@ const compatibleLayer = ({ color, group, settings }: CopiedLayer, defaults: SVGG
 };
 
 const fontAvailable = (element: SVGElement): boolean => {
-  const postscriptName = element.getAttribute('font-postscript');
-  const family = element.getAttribute('font-family');
+  const span = element.querySelector('tspan');
+  const postscriptName = span?.getAttribute('font-postscript') || element.getAttribute('font-postscript');
+  const fontValue = (key: string) =>
+    span?.style.getPropertyValue(key) ||
+    span?.getAttribute(key) ||
+    element.style.getPropertyValue(key) ||
+    element.getAttribute(key);
+  const family = fontValue('font-family');
 
   if (!family || !postscriptName) return false;
 
   const font = getBundledFont(postscriptName) ?? fontHelper.findFont({ postscriptName });
   const name = family.replace(/^(['"])(.*)\1$/, '$2');
-  const weight = element.getAttribute('font-weight') || 'normal';
-  const style = element.getAttribute('font-style') || 'normal';
+  const weight = fontValue('font-weight') || 'normal';
+  const style = fontValue('font-style') || 'normal';
 
   // Check the actual glyphs and face. A family may have independently loaded Unicode ranges.
   if (font?.postscriptName !== postscriptName || font.family !== name) return false;
@@ -124,7 +130,16 @@ export const planPaste = (copy: LayerCopy): PastePlan | string => {
 
   if (!copy.standard || !standardMode()) return t.mode;
 
-  if (!canSwitchCanvas() || !current?.isVisible() || current.getGroup().matches('[data-lock="true"], .lock')) {
+  const target = current?.getGroup();
+
+  if (
+    !canSwitchCanvas() ||
+    !current?.isVisible() ||
+    !target ||
+    target.matches('[data-lock="true"], .lock, [visibility="hidden"], [visibility="collapse"]') ||
+    target.style.display === 'none' ||
+    ['collapse', 'hidden'].includes(target.style.visibility)
+  ) {
     return t.target;
   }
 

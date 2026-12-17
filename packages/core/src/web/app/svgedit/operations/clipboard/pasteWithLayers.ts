@@ -79,6 +79,8 @@ export const pasteWithLayers = async (): Promise<void> => {
 
       if (typeof checked === 'string') return warn(checked);
 
+      if (!plan.overlap && checked.overlap) return warn(t.changed);
+
       if (checked.layers.some(({ target }, index) => target !== plan.layers[index].target)) return warn(t.changed);
 
       const result = commitPaste(checked);
