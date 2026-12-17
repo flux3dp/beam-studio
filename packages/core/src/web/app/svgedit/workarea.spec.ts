@@ -134,6 +134,26 @@ describe('workareaManager.setWorkarea', () => {
     expect(workareaManager.maxY).toBe(expected.maxY);
     expect(workareaManager.width).toBe(expected.maxX);
   });
+
+  // the backends' fbm2 module boundaries assume a 280 mm task with the laser origin 40 mm down
+  it.each([
+    { name: 'printing on', state: { 'enable-4c': true } },
+    { name: 'printing off', state: { 'enable-4c': false } },
+  ])('keeps the beamo II task frame with $name', ({ state }) => {
+    useDocumentStore.setState({ ...baseState, ...state } as any);
+    workareaManager.setWorkarea('fbm2');
+
+    expect(workareaManager.taskMinY).toBe(-400);
+    expect(workareaManager.taskHeight).toBe(2800);
+  });
+
+  it('has no hidden task strip in rotary mode', () => {
+    useDocumentStore.setState({ ...baseState, 'enable-4c': false, rotary_mode: true } as any);
+    workareaManager.setWorkarea('fbm2');
+
+    expect(workareaManager.taskMinY).toBe(workareaManager.minY);
+    expect(workareaManager.taskHeight).toBe(workareaManager.height);
+  });
 });
 
 describe('getWorkareaLayout', () => {

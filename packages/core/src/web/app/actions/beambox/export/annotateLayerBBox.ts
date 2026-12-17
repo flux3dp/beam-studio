@@ -6,7 +6,7 @@ import { getAllLayers } from '@core/helpers/layer/layer-helper';
 
 export const annotateLayerBBox = (): (() => void) => {
   const allLayers = getAllLayers();
-  const { height, minY, width } = workareaManager;
+  const { taskHeight: height, taskMinY: minY, width } = workareaManager;
 
   allLayers.forEach((layer) => {
     const repeat = getData(layer, 'repeat');

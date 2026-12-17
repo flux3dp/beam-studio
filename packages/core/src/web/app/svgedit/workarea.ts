@@ -68,6 +68,8 @@ export interface WorkareaLayout {
   expansionType?: ExpansionType;
   /** (px) total height including expansion */
   height: number;
+  /** (px) top expansion the canvas hides but tasks still include, see getWorkareaLayout */
+  hiddenTop: number;
   /** (px) height without expansion */
   modelHeight: number;
   /** (px) */
@@ -101,6 +103,7 @@ export const getWorkareaLayout = (model: WorkAreaModel, state: WorkareaDocumentS
   const modelHeight = height;
   let expansion = [0, 0];
   let expansionType: ExpansionType | undefined = undefined;
+  let hiddenTop = 0;
 
   const { dpmm } = constant;
   const rotaryConstant =
@@ -140,12 +143,23 @@ export const getWorkareaLayout = (model: WorkAreaModel, state: WorkareaDocumentS
     expansion = [workarea.topExpansion, 0];
     height += workarea.topExpansion;
     expansionType = ExpansionType.MODULE;
+  } else if (workarea.topExpansion && !isRotaryMode) {
+    // fluxclient and Swiftray module boundaries assume the strip is always part of the task
+    hiddenTop = workarea.topExpansion;
   }
 
   const minY = -expansion[0];
   const maxY = height - expansion[0];
 
-  return { boundary: { maxX: width, maxY, minX: 0, minY }, expansion, expansionType, height, modelHeight, width };
+  return {
+    boundary: { maxX: width, maxY, minX: 0, minY },
+    expansion,
+    expansionType,
+    height,
+    hiddenTop,
+    modelHeight,
+    width,
+  };
 };
 
 export const getWorkareaBoundary = (model: WorkAreaModel, state: WorkareaDocumentState): WorkareaBoundary =>
@@ -194,6 +208,17 @@ class WorkareaManager {
    * (px) The boundary of the work area, used for alignment
    */
   boundary = { maxX: 3000, maxY: 2100, minX: 0, minY: 0 };
+  private hiddenTop = 0;
+
+  /** (px) minY of the frame tasks are exported in; includes a top expansion the canvas hides */
+  get taskMinY(): number {
+    return this.minY - this.hiddenTop;
+  }
+
+  /** (px) height of the frame tasks are exported in */
+  get taskHeight(): number {
+    return this.height + this.hiddenTop;
+  }
 
   zoomRatio = 1;
   canvasExpansion = 3; // extra space
@@ -237,6 +262,7 @@ class WorkareaManager {
     this.width = layout.width;
     this.height = layout.height;
     this.modelHeight = layout.modelHeight;
+    this.hiddenTop = layout.hiddenTop;
     this.expansion = layout.expansion;
     this.expansionType = layout.expansionType;
     this.minY = layout.boundary.minY;

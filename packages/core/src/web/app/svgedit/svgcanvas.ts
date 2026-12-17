@@ -1486,7 +1486,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     let scene: Element;
 
     try {
-      const cuts = opts.expandDashes ? kerfJobScene(source, canvasId, workarea, workareaManager.minY) : source;
+      const cuts = opts.expandDashes ? kerfJobScene(source, canvasId, workarea, workareaManager.taskMinY) : source;
       const prepared = opts.expandDashes ? dashedJobScene(cuts, canvasId, cuts !== source) : source;
 
       scene = bitmapScene(prepared, canvasId, opts.expandDashes || Boolean(opts.prepareJobScene));
@@ -1515,7 +1515,7 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     const out = [];
     const toXml = svgedit.utilities.toXml;
     const unitRe = new RegExp('^-?[\\d\\.]+' + unit + '$');
-    const { minY } = workareaManager;
+    const minY = fixTopExpansion ? workareaManager.taskMinY : workareaManager.minY;
 
     if (elem) {
       cleanupElement(elem);
@@ -1537,7 +1537,8 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
 
       if (elem.id === 'svgcontent') {
         // Process root element separately
-        const { height, width } = workareaManager;
+        const { width } = workareaManager;
+        const height = fixTopExpansion ? workareaManager.taskHeight : workareaManager.height;
         const vb = `viewBox="0 ${fixTopExpansion ? 0 : minY} ${width} ${height}"`;
         let w = units.convertUnit(width, unit).toString();
         let h = units.convertUnit(height, unit).toString();

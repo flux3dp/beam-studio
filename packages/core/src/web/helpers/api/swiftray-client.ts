@@ -498,7 +498,7 @@ class SwiftrayClient extends EventEmitter {
       height =
         workareaManager.expansionType === ExpansionType.PASS_THROUGH
           ? deviceHeight
-          : workareaManager.height / constant.dpmm;
+          : workareaManager.taskHeight / constant.dpmm;
     } else {
       height = deviceHeight;
       width = workarea.width;

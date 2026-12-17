@@ -465,7 +465,7 @@ export const getExportOpt = async (
   if (modelsWithModules.has(model)) {
     const offsets = structuredClone(await getAllOffsets(model, { useCache: false }));
     const keys = Object.keys(offsets) as unknown as LayerModuleType[];
-    const { minY } = workareaManager;
+    const { taskMinY: minY } = workareaManager;
     let offsetX = 0;
     let offsetY = minY / dpmm;
 
@@ -1040,9 +1040,9 @@ export default (parserOpts: { onFatal?: (data) => void; type?: string }) => {
 
           const args = [orderName, file.uploadName, file.size, file.thumbnailSize];
 
-          const { expansion, expansionType, height, width } = workareaManager;
+          const { expansionType, modelHeight, taskHeight: height, width } = workareaManager;
 
-          if (expansion.some((val) => val > 0) && expansionType !== ExpansionType.PASS_THROUGH) {
+          if (height > modelHeight && expansionType !== ExpansionType.PASS_THROUGH) {
             args.push('-workarea');
             args.push(JSON.stringify([width / constant.dpmm, height / constant.dpmm]));
           }
