@@ -2,6 +2,10 @@
 @use '@core/styles/mixins' as mixins;
 
 .container {
+  .framing-power {
+    margin-bottom: 16px;
+  }
+
   .low-laser {
     padding: 20px 0;
     margin: 20px 0;

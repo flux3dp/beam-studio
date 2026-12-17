@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import Alert from '@core/app/actions/alert-caller';
-import { promarkModels } from '@core/app/actions/beambox/constant';
+import { galvoModels, promarkModels } from '@core/app/actions/beambox/constant';
 import exportFuncs, { getConvertEngine } from '@core/app/actions/beambox/export-funcs';
 import Progress from '@core/app/actions/progress-caller';
 import AlertConstants from '@core/app/constants/alert-constants';
@@ -11,6 +11,7 @@ import type { ItemType } from '@core/app/constants/monitor-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { setVariableTextState, useVariableTextState } from '@core/app/stores/variableText';
 import { swiftrayClient } from '@core/helpers/api/swiftray-client';
+import { getBeamGoStartRefusal } from '@core/helpers/device/beamgo/startRefusal';
 import doZSpeedLimitTest from '@core/helpers/device/doZSpeedLimitTest';
 import { applyLensProfile, getJobLens } from '@core/helpers/device/promark/apply-lens-profile';
 import promarkButtonHandler from '@core/helpers/device/promark/promark-button-handler';
@@ -164,6 +165,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   isClosed: boolean;
 
   isPromark: boolean;
+  isGalvo: boolean;
 
   autoStart?: boolean;
 
@@ -180,6 +182,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     this.isClosed = false;
     this.autoStart = autoStart;
     this.isPromark = promarkModels.has(device.model);
+    this.isGalvo = galvoModels.has(device.model);
     this.state = {
       currentPath: [],
       downloadProgress: null,
@@ -244,12 +247,12 @@ export class MonitorContextProvider extends React.Component<Props, State> {
     const { mode } = this.state;
     const { device } = this.props;
 
-    if (this.isPromark) {
+    if (this.isGalvo) {
       swiftrayClient.on('disconnected', this.onSwiftrayDisconnected);
     }
 
     if (mode === Mode.WORKING) {
-      if (this.isPromark) {
+      if (this.isGalvo) {
         const cachedTask = exportFuncs.getCachedPromarkTask(device.serial);
 
         if (cachedTask) {
@@ -469,7 +472,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
             console.log('to work mode');
             this.enterWorkingMode();
           }
-        } else if (report.st_id === IDLE && !this.isPromark) {
+        } else if (report.st_id === IDLE && !this.isGalvo) {
           if (mode === Mode.WORKING || (mode === Mode.CAMERA && this.modeBeforeCamera === Mode.WORKING)) {
             this.exitWorkingMode();
           }
@@ -546,11 +549,25 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           PAUSING_FROM_RUNNING,
         ];
 
+        const isBeamGo = this.props.device.model === 'fbg1';
+        // BeamGo, asked now: the popup can outlive its report, and the poll may be behind
+        const now = isBeamGo ? await DeviceMaster.getReport() : report;
+
         if (report.st_id === ABORTED) {
+          // another panel has dealt with this abort already
+          if (now.st_id !== ABORTED) return;
+
           await DeviceMaster.quit();
-          this.onPlay();
+
+          if (now.rerunnable === false) return;
+
+          // the aborted job may be another tab's: never answer its error by sending this panel's
+          this.onPlay(false, false);
         } else if (pauseStates.includes(report.st_id)) {
-          DeviceMaster.resume();
+          // BeamGo keeps the error on a pause it caused: without one this is another pause, or none
+          if (isBeamGo && !(pauseStates.includes(now.st_id) && now.error?.length)) return;
+
+          await this.resume();
         }
       };
 
@@ -691,7 +708,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         taskImageURL = URL.createObjectURL(imageBlob);
       }
 
-      if (!this.isPromark) {
+      if (!this.isGalvo) {
         taskTime = newTaskTime;
         totalTaskTime = newTaskTime ?? 0;
       }
@@ -978,7 +995,7 @@ export class MonitorContextProvider extends React.Component<Props, State> {
   private getTaskLens = (): JobLens | undefined =>
     this.isPromark ? getJobLens(this.props.device, { key: this.state.previewTask?.lensProfileKey }) : undefined;
 
-  onPlay = async (forceResend = false): Promise<null | number> => {
+  onPlay = async (forceResend = false, resendIfStale = true): Promise<null | number> => {
     const { device } = this.props;
     const { currentPath, fileInfo, mode, report } = this.state;
     let { totalTaskTime } = this.state;
@@ -1030,6 +1047,16 @@ export class MonitorContextProvider extends React.Component<Props, State> {
           setTimeout(() => promarkButtonHandler.setStatus('listening'), 1000);
         } catch (error) {
           this.setState({ uploadProgress: null });
+
+          const refusal = getBeamGoStartRefusal(this.props.device, error);
+
+          if (refusal) {
+            Alert.popUp({ message: refusal, type: AlertConstants.SHOW_POPUP_ERROR });
+            promarkButtonHandler.setStatus('listening');
+
+            return null;
+          }
+
           Alert.popUp(
             withErrorReportConsent(
               {
@@ -1055,21 +1082,47 @@ export class MonitorContextProvider extends React.Component<Props, State> {
         await this.applyTaskLens();
         await DeviceMaster.restart(this.getTaskLens());
       } catch (error) {
+        // another tab's job is on the machine now: send this panel's own again
+        if (resendIfStale && (error as { error?: string[] }).error?.[0] === 'STALE_JOB' && this.state.previewTask) {
+          return this.onPlay(true);
+        }
+
         // never rerun on whatever lens happens to be on the machine
         console.error('Failed to rerun the task with its lens', error);
-        Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
+        Alert.popUp({
+          message: getBeamGoStartRefusal(this.props.device, error) ?? LANG.message.unable_to_start,
+          type: AlertConstants.SHOW_POPUP_ERROR,
+        });
 
         return null;
       }
-    } else {
-      // PAUSED
-      DeviceMaster.resume();
+    } else if (!(await this.resume())) {
+      // PAUSED, and still is
+      return null;
     }
 
     eventEmitter.emit('PLAY');
     deviceEventEmitter.emit(DeviceOperationEvents.JobStarted, device);
 
     return totalTaskTime;
+  };
+
+  /** BeamGo refuses to resume while the door or tilt error is still reported */
+  private resume = async (): Promise<boolean> => {
+    try {
+      await DeviceMaster.resume();
+
+      return true;
+    } catch (error) {
+      console.error('Failed to resume', error);
+
+      // a hardware error comes back with the next report, in its own popup
+      if ((error as { error?: string[] })?.error?.[0] !== 'HARDWARE_ERROR') {
+        Alert.popUp({ message: LANG.message.unable_to_start, type: AlertConstants.SHOW_POPUP_ERROR });
+      }
+
+      return false;
+    }
   };
 
   onPause = (): void => {

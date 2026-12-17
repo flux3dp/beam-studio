@@ -43,7 +43,21 @@ import Websocket from '@core/helpers/websocket';
 import type { Option } from '@core/interfaces/WebSocket';
 
 import Control from './api/control';
-import deviceMaster from './device-master';
+import deviceMaster, { getConnectionErrorCode } from './device-master';
+
+describe('getConnectionErrorCode', () => {
+  test('reads the code from every shape a select failure takes', () => {
+    // getDeviceClient (Swiftray), e.g. a BeamGo unplugged while connecting
+    expect(getConnectionErrorCode(new Error('DISCONNECTED'))).toBe('DISCONNECTED');
+    // FLUXGhost
+    expect(getConnectionErrorCode({ error: 'TIMEOUT' })).toBe('TIMEOUT');
+    expect(getConnectionErrorCode('error: auth_error')).toBe('AUTH_ERROR');
+    // An Error carrying an explicit code keeps that code
+    expect(getConnectionErrorCode(Object.assign(new Error('x'), { error: 'NOT_FOUND' }))).toBe('NOT_FOUND');
+    expect(getConnectionErrorCode(undefined)).toBe('');
+    expect(getConnectionErrorCode({ error: ['LIST'] })).toBe('');
+  });
+});
 
 describe('deviceMaster log downloads share the control queue', () => {
   let control: Control;

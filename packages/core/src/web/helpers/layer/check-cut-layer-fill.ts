@@ -1,5 +1,6 @@
 import alertCaller from '@core/app/actions/alert-caller';
 import alertConstants from '@core/app/constants/alert-constants';
+import { beamGoPresetNames } from '@core/app/constants/beamgo-presets';
 import { CanvasElements } from '@core/app/constants/canvasElements';
 import { presetMappings } from '@core/app/constants/material-catalog/mapping';
 import { presetNames } from '@core/app/constants/presetNames';
@@ -11,7 +12,12 @@ import { getData } from '@core/helpers/layer/layer-config-helper';
 // the keys only the Material Browser has); custom presets are stored by name and are in neither,
 // so a custom "my_cutting" does not match
 export const isCutPreset = (configName?: string): boolean => {
-  const preset = configName ? (presetNames[configName]?.preset ?? presetMappings[configName]?.nameKey) : undefined;
+  if (!configName) return false;
+
+  // BeamGo presets are named in their own table, with a mode instead of a preset kind
+  if (beamGoPresetNames[configName]) return beamGoPresetNames[configName].mode === 'cut';
+
+  const preset = presetNames[configName]?.preset ?? presetMappings[configName]?.nameKey;
 
   return preset === 'cutting' || preset === 'kiss_cut';
 };

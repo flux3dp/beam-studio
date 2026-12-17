@@ -6,7 +6,7 @@ jest.mock('./is-web', () => () => mockIsWeb());
 jest.mock('./is-dev', () => () => mockIsDev());
 jest.mock('./locale-helper', () => mockLocale);
 
-import { checkFpm1UV } from './checkFeature';
+import { checkFbg1, checkFpm1UV } from './checkFeature';
 
 describe('checkFpm1UV', () => {
   beforeEach(() => {
@@ -48,5 +48,14 @@ describe('checkFpm1UV', () => {
     mockLocale.isTw = true;
     jest.setSystemTime(new Date(2027, 0, 1));
     expect(checkFpm1UV()).toBe(false);
+  });
+});
+
+describe('checkFbg1', () => {
+  test('hides BeamGo on web, where there is no USB connection', () => {
+    mockIsWeb.mockReturnValue(true);
+    expect(checkFbg1()).toBe(false);
+    mockIsWeb.mockReturnValue(false);
+    expect(checkFbg1()).toBe(true);
   });
 });

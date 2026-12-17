@@ -1,3 +1,4 @@
+export const checkFbg1 = (): boolean => true;
 export const checkFpm1 = (): boolean => true;
 export const checkFpm1UV = (): boolean => true;
 export const checkBM24C = (): boolean => true;

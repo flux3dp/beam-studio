@@ -1097,6 +1097,41 @@ export interface ILang {
       fit_to_window: string;
     };
   };
+  beamgo: {
+    calibration: string;
+    connection: {
+      check_device: string;
+      check_service: string;
+      contact_support: string;
+      export_report: string;
+      failed_connect: string;
+      failed_not_found: string;
+      failed_service: string;
+      failed_service_persist: string;
+      step_cable: string;
+      step_power: string;
+      tip_cable: string;
+      tip_hub: string;
+      tip_replug: string;
+      title: string;
+    };
+    cut: string;
+    door_check: string;
+    fill: string;
+    framing_power: string;
+    framing_warning: string;
+    line: string;
+    readback_error: string;
+    restore: string;
+    reverse_x: string;
+    reverse_y: string;
+    saved: string;
+    settings: string;
+    swap_xy: string;
+    tilt_check: string;
+    tilt_error: string;
+    watt: string;
+  };
   boxgen: {
     add_option: string;
     basic_box: string;
@@ -2386,6 +2421,7 @@ export interface ILang {
     DEVICE_ERROR: string;
     download: string;
     extensionNotSupported: string;
+    FIELD_MISMATCH: string;
     fileExistContinue: string;
     forceStop: string;
     go: string;
@@ -2418,6 +2454,7 @@ export interface ILang {
     HARDWARE_ERROR_REMOTE_INTERLOCK_OPENED: string;
     HARDWARE_ERROR_ROTARY_NOT_DETECTED: string;
     HARDWARE_ERROR_SUBSYSTEM_ERROR: string;
+    HARDWARE_ERROR_TILT: string;
     HARDWARE_FAILURE: string;
     hour: string;
     MAINBOARD_OFFLINE: string;
@@ -2432,6 +2469,7 @@ export interface ILang {
     resume: string;
     savingPreview: string;
     second: string;
+    STALE_JOB: string;
     start: string;
     stop: string;
     SUBSYSTEM_ERROR: string;

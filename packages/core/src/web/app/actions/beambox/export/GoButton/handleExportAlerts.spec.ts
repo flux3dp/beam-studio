@@ -180,3 +180,32 @@ describe('test handleExportAlerts lens profile warning', () => {
     expect(mockGetDocumentLensProfile).not.toHaveBeenCalled();
   });
 });
+
+describe('test handleExportAlerts power too high', () => {
+  const { showConfirmPromptDialog: mockShowConfirmPromptDialog } = jest.requireMock('@core/app/actions/dialog-caller');
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockRead.mockReturnValue(false);
+    mockShowConfirmPromptDialog.mockResolvedValue(true);
+    setLayer({ 'data-strength': '80' });
+  });
+
+  test('asks to confirm above 70% on a CO2 machine', async () => {
+    await handleExportAlerts({ model: 'fbm1', version: '5.0.0' } as IDeviceInfo, i18n.lang);
+    expect(mockShowConfirmPromptDialog).toHaveBeenCalledTimes(1);
+  });
+
+  test('BeamGo has no laser tube to protect', async () => {
+    await handleExportAlerts({ model: 'fbg1', version: 'V2.0.79' } as IDeviceInfo, i18n.lang);
+    expect(mockShowConfirmPromptDialog).not.toHaveBeenCalled();
+  });
+
+  test('BeamGo is not sent to a firmware update for a PWM image', async () => {
+    document.querySelector('g.layer')!.innerHTML = '<image data-pwm="1"></image>';
+    mockPopUp.mockImplementation(({ onConfirm }) => onConfirm?.());
+
+    await handleExportAlerts({ model: 'fbg1', version: 'V2.0.79' } as IDeviceInfo, i18n.lang);
+    expect(mockExecuteFirmwareUpdate).not.toHaveBeenCalled();
+  });
+});

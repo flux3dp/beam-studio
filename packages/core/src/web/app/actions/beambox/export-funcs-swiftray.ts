@@ -37,13 +37,14 @@ import type { TaskMetaData } from '@core/interfaces/ITask';
 import type { IBaseConfig, IFcodeConfig } from '@core/interfaces/ITaskConfig';
 import type { IWrappedSwiftrayTaskFile } from '@core/interfaces/IWrappedFile';
 
-import { adorModels, promarkModels } from './constant';
+import { adorModels, galvoModels } from './constant';
 import { getAdorPaddingAccel } from './export/ador-utils';
 import { annotateLayerBBox } from './export/annotateLayerBBox';
 import { annotateLayerDpmm } from './export/annotateLayerDpmm';
 import generateThumbnail from './export/generate-thumbnail';
 import getPointCloudObjects from './export/getPointCloudObjects';
 import getStlObjects from './export/getStlObjects';
+import { normalizeBeamGoLayers } from './export/normalizeBeamGoLayers';
 
 let svgCanvas: ISVGCanvas;
 
@@ -291,30 +292,35 @@ const fetchTaskCodeSwiftray = async (
   annotateLayerDpmm(device);
   annotateCurveEngravingZSpeed(device);
 
-  // Prepare for Printing task & clean up temp modification
-  revertFunctions.push(
-    removeCurveEngravingZSpeedAnnotation,
-    await updateImagesResolution(),
-    await convertShapeToBitmap(),
-    annotatePrintingColor(),
-    await tempSplitFullColorLayers(),
-    await convertClipPath(),
-    annotateLayerBBox(),
-  );
+  if (workareaManager.model === 'fbg1') revertFunctions.push(normalizeBeamGoLayers());
 
   const cleanUpTempModification = async () => {
     revertFunctions.toReversed().forEach((revert) => revert());
     SymbolMaker.switchImageSymbolForAll(true);
   };
+  let uploadFile: Awaited<ReturnType<typeof generateUploadFile>>;
 
-  Progress.update('fetch-task-code', {
-    caption: i18n.lang.beambox.popup.progress.calculating,
-    message: 'Generating Upload File',
-  });
+  // a step that throws must not leave the temp modifications on the document
+  try {
+    // Prepare for Printing task & clean up temp modification
+    // one push per step: a later step that throws must not lose the reverts before it
+    revertFunctions.push(removeCurveEngravingZSpeedAnnotation);
+    revertFunctions.push(await updateImagesResolution());
+    revertFunctions.push(await convertShapeToBitmap());
+    revertFunctions.push(annotatePrintingColor());
+    revertFunctions.push(await tempSplitFullColorLayers());
+    revertFunctions.push(await convertClipPath());
+    revertFunctions.push(annotateLayerBBox());
 
-  const uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { pointCloudObjects });
+    Progress.update('fetch-task-code', {
+      caption: i18n.lang.beambox.popup.progress.calculating,
+      message: 'Generating Upload File',
+    });
 
-  await cleanUpTempModification();
+    uploadFile = await generateUploadFile(thumbnail, thumbnailBlobURL, { pointCloudObjects });
+  } finally {
+    await cleanUpTempModification();
+  }
 
   const didUpload = await uploadToParser(uploadFile);
 
@@ -333,7 +339,7 @@ const fetchTaskCodeSwiftray = async (
     const isAdor = adorModels.has(device.model);
 
     doesSupportDiodeAndAF = vc.meetRequirement('DIODE_AND_AUTOFOCUS');
-    shouldUseFastGradient = shouldUseFastGradient && vc.meetRequirement('FAST_GRADIENT');
+    shouldUseFastGradient = shouldUseFastGradient && (device.model === 'fbg1' || vc.meetRequirement('FAST_GRADIENT'));
     supportPwm = vc.meetRequirement(isAdor ? 'ADOR_PWM' : 'PWM');
     supportJobOrigin = vc.meetRequirement(isAdor ? 'ADOR_JOB_ORIGIN' : 'JOB_ORIGIN');
     supportAccOverrideV1 = vc.meetRequirement('BEAMO_ACC_OVERRIDE');
@@ -355,7 +361,7 @@ const fetchTaskCodeSwiftray = async (
   const { fgGcode = false } = opts;
   const isNonFGCode = codeType === 'gcode' && !fgGcode;
   const model = workareaManager.model;
-  const isPromark = promarkModels.has(model);
+  const isPromark = galvoModels.has(model);
 
   if (isPromark) {
     codeType = 'gcode';
@@ -376,7 +382,7 @@ const fetchTaskCodeSwiftray = async (
     supportAccOverrideV1,
     supportJobOrigin,
     supportPwm,
-    travelSpeed: isPromark ? controlConfig.travelSpeed : 100,
+    travelSpeed: model === 'fbg1' ? 2000 : isPromark ? controlConfig.travelSpeed : 100,
   };
 
   taskConfig = {

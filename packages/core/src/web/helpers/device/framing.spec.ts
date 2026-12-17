@@ -31,6 +31,12 @@ const mockPromarkGet = jest.fn();
 const mockClearSelection = jest.fn();
 const mockOpenMessage = jest.fn();
 const mockCloseMessage = jest.fn();
+const mockPopUpError = jest.fn();
+
+jest.mock('@core/app/actions/alert-caller', () => ({
+  popUp: jest.fn(),
+  popUpError: (...args: unknown[]) => mockPopUpError(...args),
+}));
 
 jest.mock('@core/helpers/variableText', () => ({
   convertVariableText: (...args: any[]) => mockConvertVariableText(...args),
@@ -66,6 +72,7 @@ jest.mock(
 
 jest.mock('@core/helpers/device-master', () => ({
   getReport: jest.fn().mockResolvedValue({ st_id: 0 }),
+  quit: jest.fn(),
   setField: jest.fn(),
   setGalvoParameters: jest.fn(),
   startFraming: (...args: any[]) => mockStartFraming(...args),
@@ -173,6 +180,97 @@ describe('framing.ts — getCoords frame-preview coordinate logic (via Promark F
 
     return mockStartFraming.mock.calls[0][0].points;
   };
+
+  test('BeamGo sends a closed rectangle and explicit power without Promark calibration', async () => {
+    mockGetAllLayers.mockReturnValue([makeLayer('beamgo')]);
+    mockGetVisibleElementsAndBBoxes.mockReturnValue([bbox(100, 100, 200, 200)]);
+
+    const deviceMaster = jest.requireMock('@core/helpers/device-master');
+    const manager = new FramingTaskManager({ ...PROMARK_DEVICE, model: 'fbg1' });
+
+    await manager.startFraming(FramingType.Framing, { lowPower: 30 });
+
+    const request = mockStartFraming.mock.calls[0][0];
+
+    expect(request.framingPower).toBe(30);
+    expect(request.rotaryInfo).toBeNull();
+    expect(request.points).toHaveLength(5);
+    expect(request.points[0]).toEqual(request.points[4]);
+    expect(mockStartFraming.mock.calls[0][1]).toBeUndefined();
+    expect(deviceMaster.setField).not.toHaveBeenCalled();
+    expect(deviceMaster.setGalvoParameters).not.toHaveBeenCalled();
+  });
+
+  test('closing the dialog while the start still waits on the machine: the red light never starts', async () => {
+    mockGetAllLayers.mockReturnValue([makeLayer('beamgo')]);
+    mockGetVisibleElementsAndBBoxes.mockReturnValue([bbox(100, 100, 200, 200)]);
+
+    let machineReady = (_ok: boolean) => {};
+
+    mockCheckDeviceStatus.mockReturnValueOnce(new Promise<boolean>((resolve) => (machineReady = resolve)));
+
+    const manager = new FramingTaskManager({ ...PROMARK_DEVICE, model: 'fbg1' });
+    const start = manager.startFraming(FramingType.Framing, { lowPower: 30 });
+
+    for (let i = 0; i < 20 && !mockCheckDeviceStatus.mock.calls.length; i += 1) await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    const stop = manager.stopFraming();
+
+    machineReady(true);
+    await Promise.all([start, stop]);
+
+    expect(mockStopFraming).toHaveBeenCalled();
+    expect(mockStartFraming).not.toHaveBeenCalled();
+  });
+
+  test.each([true, false])(
+    'stopped, then started again at another power: only the second start counts (the first reaches the machine: %s)',
+    async (firstReady) => {
+      mockGetAllLayers.mockReturnValue([makeLayer('beamgo')]);
+      mockGetVisibleElementsAndBBoxes.mockReturnValue([bbox(100, 100, 200, 200)]);
+
+      const ready: Array<(ok: boolean) => void> = [];
+      const waiting = async (count: number) => {
+        for (let i = 0; i < 50 && ready.length < count; i += 1) await new Promise((resolve) => setTimeout(resolve));
+      };
+
+      mockCheckDeviceStatus.mockImplementation(() => new Promise<boolean>((resolve) => ready.push(resolve)));
+
+      const manager = new FramingTaskManager({ ...PROMARK_DEVICE, model: 'fbg1' });
+      const first = manager.startFraming(FramingType.Framing, { lowPower: 30 });
+
+      await waiting(1);
+      await manager.stopFraming();
+
+      const second = manager.startFraming(FramingType.Framing, { lowPower: 5 });
+
+      await waiting(2);
+      ready[0](firstReady);
+      await first;
+      ready[1](true);
+      await second;
+
+      expect(mockStartFraming.mock.calls.map(([request]) => request.framingPower)).toEqual([5]);
+
+      mockStopFraming.mockClear();
+      await manager.stopFraming();
+      expect(mockStopFraming).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test('BeamGo tells the user why Swiftray refused to frame', async () => {
+    mockGetAllLayers.mockReturnValue([makeLayer('beamgo')]);
+    mockGetVisibleElementsAndBBoxes.mockReturnValue([bbox(100, 100, 200, 200)]);
+    mockStartFraming.mockRejectedValueOnce(Object.assign(new Error('FIELD_MISMATCH'), { error: ['FIELD_MISMATCH'] }));
+
+    const manager = new FramingTaskManager({ ...PROMARK_DEVICE, model: 'fbg1' });
+
+    expect(await manager.startFraming(FramingType.Framing, { lowPower: 15 })).toBe(false);
+    expect(mockPopUpError).toHaveBeenCalledWith({
+      message: expect.stringContaining('field size other than 90 mm'),
+    });
+  });
 
   describe('Promark lens before every red light run', () => {
     const deviceMaster = jest.requireMock('@core/helpers/device-master');

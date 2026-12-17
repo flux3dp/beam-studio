@@ -38,6 +38,7 @@ import FacebookOAuth from '@core/app/pages/FacebookOAuth';
 import FluxIdLogin from '@core/app/pages/FluxIdLogin';
 import GoogleOAuth from '@core/app/pages/GoogleOAuth';
 import Home from '@core/app/pages/Home';
+import ConnectBeamGo from '@core/app/pages/InitializeMachine/ConnectBeamGo';
 import ConnectEthernet from '@core/app/pages/InitializeMachine/ConnectEthernet';
 import ConnectMachineIp from '@core/app/pages/InitializeMachine/ConnectMachineIp';
 import ConnectUsb from '@core/app/pages/InitializeMachine/ConnectUsb';
@@ -152,6 +153,7 @@ const App = (): React.JSX.Element => {
                     <Route element={<SelectMachineModel />} path="/initialize/connect/select-machine-model" />
                     <Route element={<ConnectMachineIp />} path="/initialize/connect/connect-machine-ip" />
                     <Route element={<ConnectUsb />} path="/initialize/connect/connect-usb" />
+                    <Route element={<ConnectBeamGo />} path="/initialize/connect/beamgo" />
                     <Route element={<ConnectWiFi />} path="/initialize/connect/connect-wi-fi" />
                     <Route element={<ConnectWired />} path="/initialize/connect/connect-wired" />
                     <Route element={<ConnectEthernet />} path="/initialize/connect/connect-ethernet" />

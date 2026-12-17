@@ -3,13 +3,16 @@ import React, { use, useCallback, useEffect, useMemo, useRef, useState } from 'r
 import { ClockCircleOutlined, FileOutlined, LoadingOutlined } from '@ant-design/icons';
 import type { ProgressProps } from 'antd';
 import { Button, Col, Progress, Row } from 'antd';
+import classNames from 'classnames';
 import { sprintf } from 'sprintf-js';
 
-import { promarkModels } from '@core/app/actions/beambox/constant';
+import { galvoModels } from '@core/app/actions/beambox/constant';
+import FramingPower from '@core/app/components/dialogs/beamgo/FramingPower';
 import DeviceConstants from '@core/app/constants/device-constants';
 import { Mode } from '@core/app/constants/monitor-constants';
 import { MonitorContext } from '@core/app/contexts/MonitorContext';
 import { renderFramingIcon } from '@core/app/icons/framing/FramingIcons';
+import { getFramingPower, setFramingPower } from '@core/helpers/device/beamgo/settings';
 import type { TFramingType } from '@core/helpers/device/framing';
 import FramingTaskManager, { framingOptions, getFramingOptions } from '@core/helpers/device/framing';
 import FormatDuration from '@core/helpers/duration-formatter';
@@ -28,14 +31,17 @@ interface Props {
 const MonitorTask = ({ device }: Props): React.JSX.Element => {
   const { framing: tFraming, monitor: tMonitor } = useI18n();
   const { fileInfo, mode, previewTask, report, taskImageURL, totalTaskTime, uploadProgress } = use(MonitorContext);
-  const isPromark = useMemo(() => promarkModels.has(device.model), [device.model]);
+  const isPromark = useMemo(() => galvoModels.has(device.model), [device.model]);
   const [isOnPlaying, setIsOnPlaying] = useState(false);
   /* for Promark framing */
   const options = useMemo(() => getFramingOptions(device), [device]);
+  const isBeamGo = device.model === 'fbg1';
+  const [framingPower, updateFramingPower] = useState(getFramingPower);
   const manager = useRef<FramingTaskManager | null>(null);
   const [isFraming, setIsFraming] = useState(false);
   const [isFramingTask, setIsFramingTask] = useState(false);
   const [isStoppingFraming, setIsStoppingFraming] = useState(false);
+
   const [type, setType] = useState(options[0]);
   const isInWorkingState = useMemo(
     () =>
@@ -87,13 +93,13 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
     async (forceType: TFramingType) => {
       setType(forceType);
 
-      const res = await manager.current?.startFraming(forceType, { lowPower: 0 });
+      const res = await manager.current?.startFraming(forceType, { lowPower: isBeamGo ? framingPower : 0 });
 
       if (!res) {
         setType(type);
       }
     },
-    [type],
+    [type, isBeamGo, framingPower],
   );
 
   const renderIcon = useCallback(
@@ -107,33 +113,37 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
     [isFraming, isFramingTask, type],
   );
 
+  const renderFramingButtons = (): React.ReactNode =>
+    options.map((option) => (
+      <Button
+        disabled={shouldDisableFraming}
+        icon={renderIcon(option)}
+        key={option}
+        onClick={async () => {
+          if (isFraming) {
+            await handleFramingStop();
+            await new Promise((resolve) => setTimeout(resolve, 500));
+          }
+
+          if (!isFraming || option !== type) {
+            setIsFramingTask(true);
+            setIsFraming(true);
+            handleFramingStart(option);
+          }
+        }}
+      >
+        {tFraming[framingOptions[option].title]}
+      </Button>
+    ));
+
   const renderPromarkFramingButton = (): React.ReactNode => {
-    if (!isPromark) return null;
+    // BeamGo puts its framing button on the framing power row instead.
+    if (!isPromark || isBeamGo) return null;
 
     return (
       <div className={styles['framing-buttons']}>
         <div className={styles.label}>{tFraming.framing}:</div>
-        {options.map((option) => (
-          <Button
-            disabled={shouldDisableFraming}
-            icon={renderIcon(option)}
-            key={option}
-            onClick={async () => {
-              if (isFraming) {
-                await handleFramingStop();
-                await new Promise((resolve) => setTimeout(resolve, 500));
-              }
-
-              if (!isFraming || option !== type) {
-                setIsFramingTask(true);
-                setIsFraming(true);
-                handleFramingStart(option);
-              }
-            }}
-          >
-            {tFraming[framingOptions[option].title]}
-          </Button>
-        ))}
+        {renderFramingButtons()}
       </div>
     );
   };
@@ -204,7 +214,7 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
   }, [device, manager, setIsFraming]);
 
   return (
-    <div className={styles.task}>
+    <div className={classNames(styles.task, { [styles.beamgo]: isBeamGo })}>
       <div className={styles['info-container']}>
         <img src={taskImageURL || defaultImage} />
         <div className={styles['info-bar']}>
@@ -220,6 +230,19 @@ const MonitorTask = ({ device }: Props): React.JSX.Element => {
       </div>
       {taskImageURL || isInWorkingState ? (
         <>
+          {isBeamGo && (
+            <div className={styles['beamgo-framing']}>
+              <FramingPower
+                disabled={isFraming || shouldDisableFraming}
+                extra={renderFramingButtons()}
+                onChange={(value) => {
+                  setFramingPower(value);
+                  updateFramingPower(value);
+                }}
+                value={framingPower}
+              />
+            </div>
+          )}
           {renderPromarkFramingButton()}
           <Row>
             <Col md={12} span={24}>

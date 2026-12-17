@@ -140,7 +140,7 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
         if (!isMobile && !isInnerEngravingMode) {
           blocks.push(<DepthBlock changeAttribute={changeAttribute} elem={elem} key="depth" />);
         }
-      } else {
+      } else if (workarea !== 'fbg1') {
         blocks.push(<PwmBlock changeAttribute={changeAttribute} elem={elem} key="pwm" />);
       }
     } else {
@@ -155,7 +155,17 @@ const ImageOptions = ({ elem }: Props): React.ReactNode => {
     }
 
     return blocks;
-  }, [changeAttribute, generateImageData, isGradient, isPromark, isMobile, isInnerEngravingMode, elem, threshold]);
+  }, [
+    changeAttribute,
+    generateImageData,
+    isGradient,
+    isPromark,
+    isMobile,
+    isInnerEngravingMode,
+    elem,
+    threshold,
+    workarea,
+  ]);
 
   return isMobile ? content : <div className={styles.options}>{content}</div>;
 };

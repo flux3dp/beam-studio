@@ -287,6 +287,19 @@ describe('test DocumentSettings', () => {
     expect(mockUnmount).toHaveBeenCalledTimes(1);
   });
 
+  it('turns rotary off when switching to a work area without one', async () => {
+    mockGetState.mockReturnValue({ ...mockDocumentState, rotary_mode: true });
+
+    const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
+
+    act(() => fireEvent.mouseDown(baseElement.querySelector('input#workareaSelect')));
+    fireEvent.click(baseElement.querySelector('.rc-virtual-list [title="BeamGo"]'));
+    expect(baseElement.querySelector('button#rotaryMaster')).not.toBeInTheDocument();
+    fireEvent.click(getByText('Save'));
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
+    expect(mockUpdate).toHaveBeenLastCalledWith(expect.objectContaining({ rotary_mode: false }));
+  });
+
   it('should render correctly for promark', async () => {
     const { baseElement, getByText } = render(<DocumentSettings unmount={mockUnmount} />);
 

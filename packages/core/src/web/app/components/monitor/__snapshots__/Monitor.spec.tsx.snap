@@ -26,7 +26,7 @@ exports[`test Monitor should display uploading when has upload progress 1`] = `
             tabindex="0"
           >
             <div
-              class="container react-draggable"
+              class="container scrollable react-draggable"
               style="min-width: min(520px, 95vw); transform: translate(0px, 0px)translate(0px,0px);"
             >
               <div
@@ -312,7 +312,7 @@ exports[`test Monitor should render correctly 1`] = `
             tabindex="0"
           >
             <div
-              class="container react-draggable"
+              class="container scrollable react-draggable"
               style="min-width: min(520px, 95vw); transform: translate(0px, 0px)translate(0px,0px);"
             >
               <div
@@ -598,7 +598,7 @@ exports[`test Monitor should render correctly when isNorthAmerica 1`] = `
             tabindex="0"
           >
             <div
-              class="container react-draggable"
+              class="container scrollable react-draggable"
               style="min-width: min(520px, 95vw); transform: translate(0px, 0px)translate(0px,0px);"
             >
               <div

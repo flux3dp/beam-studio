@@ -204,6 +204,13 @@ useDocumentStore.subscribe(
   { equalityFn: shallow },
 );
 
+// Rotary can be turned off outside the document settings (a work-area change, undo).
+useDocumentStore.subscribe(
+  (state) => [state.workarea, state.rotary_mode, state['enable-job-origin']],
+  () => toggleDisplay(),
+  { equalityFn: shallow },
+);
+
 // TODO: add test
 export default {
   checkMouseTarget,

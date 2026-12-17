@@ -1,6 +1,6 @@
 import { SWIFTRAY_PORT } from '@core/app/constants/swiftray-constants';
 
-import { parseNetstatPids, parseTasklistName } from './swiftrayProcess';
+import { isExternalSwiftray, parseNetstatPids, parseTasklistName } from './swiftrayProcess';
 
 // Windows-only parsing, so it can only be covered here rather than by running the real commands.
 describe('parseNetstatPids', () => {
@@ -57,5 +57,14 @@ describe('parseTasklistName', () => {
 
   it('handles empty output', () => {
     expect(parseTasklistName('')).toBe('');
+  });
+});
+
+describe('isExternalSwiftray', () => {
+  it('is on only when BEAM_STUDIO_EXTERNAL_SWIFTRAY is exactly "1"', () => {
+    expect(isExternalSwiftray({ BEAM_STUDIO_EXTERNAL_SWIFTRAY: '1' })).toBe(true);
+    expect(isExternalSwiftray({})).toBe(false);
+    expect(isExternalSwiftray({ BEAM_STUDIO_EXTERNAL_SWIFTRAY: '0' })).toBe(false);
+    expect(isExternalSwiftray({ BEAM_STUDIO_EXTERNAL_SWIFTRAY: 'true' })).toBe(false);
   });
 });
