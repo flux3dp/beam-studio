@@ -48,7 +48,7 @@ interface Props {
   onPrepareTask?: () => void;
   onToggleInvert: () => void;
   onToggleTraversal: () => void;
-  onUploadCanvases?: () => void;
+  onUploadCanvases?: (scope: 'all' | 'current') => void;
   rapidDist: string;
   rapidTime: string;
   /** Timeline clock (m:ss) the job would be sent from, for the `from` hint. */
@@ -132,7 +132,12 @@ function SidePanel({
   const outputButton = (destination: 'export' | 'upload', label: string) => {
     const items = [
       ...(canSlice ? [{ key: 'from', label: from }] : []),
-      ...(destination === 'upload' && canQueue ? [{ key: 'all', label: lang.production_queue.upload_all }] : []),
+      ...(destination === 'upload' && canQueue
+        ? [
+            { key: 'current', label: lang.production_queue.upload_current },
+            { key: 'all', label: lang.production_queue.upload_all },
+          ]
+        : []),
     ];
 
     return (
@@ -150,7 +155,7 @@ function SidePanel({
           menu={{
             items,
             onClick: ({ key }) => {
-              if (key === 'all') onUploadCanvases?.();
+              if (key === 'current' || key === 'all') onUploadCanvases?.(key);
               else onOutput?.(destination, 'from');
             },
           }}

@@ -389,8 +389,11 @@ describe('side panel test', () => {
 
         renderSend({ onOutput, onUploadCanvases, sendState });
         fireEvent.click(screen.getByRole('button', { name: /Upload to machine · / }));
-        fireEvent.click(await screen.findByRole('menuitem', { name: 'Upload all canvases to machine' }));
-        expect(onUploadCanvases).toHaveBeenCalledTimes(1);
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Upload canvases to queue…' }));
+        expect(onUploadCanvases).toHaveBeenCalledWith('all');
+        fireEvent.click(screen.getByRole('button', { name: /Upload to machine · / }));
+        fireEvent.click(await screen.findByRole('menuitem', { name: 'Upload current canvas to queue' }));
+        expect(onUploadCanvases).toHaveBeenCalledWith('current');
         expect(onOutput).not.toHaveBeenCalled();
       },
     );

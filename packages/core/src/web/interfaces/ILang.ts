@@ -1848,7 +1848,7 @@ export interface ILang {
     usage: string;
     write_failed: string;
   };
-  bug_report_review?: {
+  bug_report_review: {
     antivirus: string;
     app: string;
     arch: string;
@@ -4112,7 +4112,7 @@ export interface ILang {
     title: string;
     unsupported: string;
   };
-  pcb_prototype?: string;
+  pcb_prototype: string;
   print_and_cut: {
     align_progress: {
       calculating: string;
@@ -4198,23 +4198,31 @@ export interface ILang {
   };
   production_queue: {
     action_failed: string;
+    add_to_queue: string;
     complete: string;
     completed: string;
     confirm_delete: string;
     confirm_start: string;
+    current: string;
+    document_changed: string;
     empty: string;
     folder: string;
     load_failed: string;
+    no_content: string;
     pending: string;
     queue: string;
     refresh: string;
     select_all: string;
+    select_canvases: string;
     select_machine: string;
     selected: string;
     sent_history: string;
     start: string;
     upload_all: string;
+    upload_current: string;
+    upload_failed: string;
     uploaded: string;
+    variable_text: string;
   };
   project_templates: {
     allow_new_tab: string;

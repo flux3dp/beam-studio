@@ -6,7 +6,7 @@ import type { IDeviceInfo } from '@core/interfaces/IDevice';
 
 import { usePreparingJob } from '../GoButton/preparingJob';
 
-import { prepareCanvases } from './prepareCanvases';
+import { getQueueCanvases, prepareCanvases } from './prepareCanvases';
 import { usePinnedPreviewCanvas, usePreviewCanvases } from './previewCanvas';
 
 jest.unmock('zustand');
@@ -49,7 +49,7 @@ jest.mock('@core/helpers/device/checkOldFirmware', () => () => true);
 jest.mock('@core/helpers/i18n', () => ({
   lang: {
     message: { task_calculation_failed: 'failed' },
-    topbar: { menu: { export_canvases_changed: 'changed', export_canvases_variable: 'variable' } },
+    production_queue: { document_changed: 'changed', variable_text: 'variable' },
   },
 }));
 jest.mock('@core/helpers/variableText', () => ({ hasVariableText: () => mockVariable() }));
@@ -59,7 +59,13 @@ jest.mock('../GoButton/exportTask', () => ({ warnJobOrigin: jest.fn() }));
 jest.mock('../GoButton/handleExportAlerts', () => ({ handleExportAlerts: () => true }));
 
 const device = { version: '1.0' } as IDeviceInfo;
-const options = () => ({ onJob: jest.fn(), onProgress: jest.fn(), signal: new AbortController().signal });
+const options = () => ({
+  canvasIds: new Set(['c0', 'c2']),
+  checkSource: jest.fn(),
+  onJob: jest.fn(),
+  onProgress: jest.fn(),
+  signal: new AbortController().signal,
+});
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -159,7 +165,8 @@ it('does not send a cancelled calculation', async () => {
 
 it('skips a document with only hidden or stopped artwork', async () => {
   document.querySelectorAll('g.layer').forEach((layer) => layer.setAttribute('display', 'none'));
-  expect(await prepareCanvases(device, options())).toBe(0);
+  expect(getQueueCanvases().some(({ eligible }) => eligible)).toBe(false);
+  expect(await prepareCanvases(device, { ...options(), canvasIds: new Set() })).toBe(0);
   expect(mockConvert).not.toHaveBeenCalled();
 });
 
@@ -174,4 +181,29 @@ it('fails before upload if the parser returns an empty job', async () => {
 it.each(['circle', 'polyline'])('keeps an imported %s as the only artwork on its canvas', async (tag) => {
   document.querySelector('.layer')!.innerHTML = `<${tag}/>`;
   expect(await prepareCanvases(device, options())).toBe(2);
+});
+
+it('only preflights and counts chosen canvases', async () => {
+  const opts = { ...options(), canvasIds: new Set(['c2']) };
+
+  mockVariable.mockImplementation(() => mockActive() === 'c0');
+  expect(await prepareCanvases(device, opts)).toBe(1);
+  expect(mockCheck).toHaveBeenCalledTimes(1);
+  expect(opts.onJob).toHaveBeenCalledWith(expect.any(Blob), 'three', 0, 1);
+});
+
+it('keeps multi-selected artwork eligible by its original layer without ungrouping', async () => {
+  const layer = document.querySelector('[data-canvas-id="c2"]')!;
+
+  layer.innerHTML = '<title>Layer</title>';
+  layer.insertAdjacentHTML(
+    'afterend',
+    '<g data-tempgroup="true"><rect data-original-layer="Layer"/><path data-original-layer="Layer"/></g>',
+  );
+  expect(getQueueCanvases('c2')).toEqual([{ eligible: true, id: 'c2', name: 'three' }]);
+  expect(document.querySelector('[data-tempgroup] > rect')).toBeTruthy();
+  layer.setAttribute('data-repeat', '0');
+  expect(getQueueCanvases('c2')[0].eligible).toBe(false);
+  layer.removeAttribute('data-repeat');
+  await prepareCanvases(device, options());
 });

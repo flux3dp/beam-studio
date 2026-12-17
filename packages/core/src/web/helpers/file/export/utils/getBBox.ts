@@ -37,7 +37,14 @@ export async function getSvgContentActualBBox(
 
     let mask = getCanvasMaskCss(canvasId, canvases[0].id, canvases.length > 1);
 
-    if (scope === 'job') mask += '#svgcontent > g.layer[data-repeat="0"] { display: none !important; }';
+    if (scope === 'job') {
+      mask += '#svgcontent > g.layer[data-repeat="0"] { display: none !important; }';
+
+      // A multi-selection is a sibling of the layers and belongs only to the visible canvas.
+      if (canvasId !== useCanvasesStore.getState().activeCanvasId) {
+        mask += '#svgcontent > [data-tempgroup="true"] { display: none !important; }';
+      }
+    }
 
     bbox = withCanvasMask(mask, () => svgcontent.getBBox());
   } finally {

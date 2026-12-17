@@ -16,6 +16,7 @@ import { useDeviceList } from '@core/helpers/hooks/useDeviceList';
 import {
   formatClock,
   formatCount,
+  getDisplayName,
   getMachineKey,
   getMachineLabel,
   getMachineTitle,
@@ -39,6 +40,7 @@ type Details = Awaited<ReturnType<Queue['details']>>;
 type Operation = 'complete' | 'remove' | 'start';
 
 const PAGE_SIZE = 12;
+const jobLabel = ({ fileName }: QueueJob) => getDisplayName(fileName);
 
 // The machine has one command stream. Let an in-flight preview settle before the next
 // operation, even when a new tab or machine has replaced the old list.
@@ -172,7 +174,7 @@ const QueuePanel = ({ initialMachine, onBusy, onStarted }: QueuePanelProps): Rea
           try {
             await session.queue[operation](job);
           } catch {
-            failures.push(job.fileName);
+            failures.push(jobLabel(job));
           }
 
           setProgress(`${index + 1} / ${batch.length}`);
@@ -299,20 +301,21 @@ const QueuePanel = ({ initialMachine, onBusy, onStarted }: QueuePanelProps): Rea
             {visible.map((job) => {
               const info = details.get(job);
               const checked = selected.includes(job);
+              const label = jobLabel(job);
 
               return (
                 <li className={styles.row} data-selected={checked} key={job.fileName}>
                   <Checkbox
-                    aria-label={job.fileName}
+                    aria-label={label}
                     checked={checked}
                     disabled={busy}
                     onChange={() => setSelected(checked ? selected.filter((item) => item !== job) : [...selected, job])}
                   />
                   <JobThumbnail blob={info?.thumbnail} size="queue" />
                   <div className={styles.title}>
-                    <Tooltip title={job.fileName} trigger="click">
+                    <Tooltip title={label} trigger="click">
                       <button className={styles.name} type="button">
-                        {job.fileName}
+                        {label}
                       </button>
                     </Tooltip>
                     {info?.incompatible && <div className={styles.meta}>{lang.canvas_control.not_supported}</div>}
@@ -405,14 +408,14 @@ const QueuePanel = ({ initialMachine, onBusy, onStarted }: QueuePanelProps): Rea
           title={
             removing
               ? sprintf(t.confirm_delete, confirm.jobs.length)
-              : sprintf(t.confirm_start, confirm.jobs[0].fileName, getMachineTitle(session.device, devices))
+              : sprintf(t.confirm_start, jobLabel(confirm.jobs[0]), getMachineTitle(session.device, devices))
           }
         >
           {removing ? (
             <div className={styles.summary}>
               {getMachineTitle(session.device, devices)}
               <br />
-              {confirm.jobs.map((job) => job.fileName).join(', ')}
+              {confirm.jobs.map(jobLabel).join(', ')}
             </div>
           ) : (
             <div className={styles.controls}>

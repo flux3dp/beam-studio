@@ -74,9 +74,7 @@ const loadImage = (url: string): Promise<HTMLImageElement> =>
  * Rasterize a canvas's picture into a PNG object URL (white bed, transparent never), or null when
  * the canvas shows nothing. The caller owns the URL and revokes it.
  */
-export const renderCanvasThumbnail = async (canvasId: string): Promise<null | string> => {
-  const source = buildCanvasThumbnailSource(canvasId);
-
+export const renderThumbnailSource = async (source: CanvasThumbnailSource): Promise<null | string> => {
   if (source.isEmpty) return null;
 
   const svgUrl = URL.createObjectURL(new Blob([source.svg], { type: 'image/svg+xml' }));
@@ -103,3 +101,6 @@ export const renderCanvasThumbnail = async (canvasId: string): Promise<null | st
     URL.revokeObjectURL(svgUrl);
   }
 };
+
+export const renderCanvasThumbnail = async (canvasId: string): Promise<null | string> =>
+  renderThumbnailSource(buildCanvasThumbnailSource(canvasId));

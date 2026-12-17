@@ -11,6 +11,7 @@ import { getCanvasLayerSelector } from '@core/app/svgedit/canvases/scope';
 import { dashShapes } from '@core/app/svgedit/dashes/pattern';
 import { useHistoryStore } from '@core/app/svgedit/history/historyStore';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { ORIGINAL_LAYER_ATTR } from '@core/app/svgedit/layer/layerNames';
 import selectionManager from '@core/app/svgedit/selection';
 import { isInnerEngravingActive } from '@core/helpers/addOn/innerEngraving';
 import { getDocumentGeneration } from '@core/helpers/browserCopies/signals';
@@ -27,8 +28,11 @@ import { usePreparingJob } from '../GoButton/preparingJob';
 import type { PreviewProgress } from '../parserOperation';
 
 import { usePinnedPreviewCanvas } from './previewCanvas';
+import { QueueMessageError } from './QueueMessageError';
 
 interface BatchOptions {
+  canvasIds: ReadonlySet<string>;
+  checkSource: () => void;
   onJob: (blob: Blob, canvasName: string, index: number, total: number) => Promise<void>;
   onProgress: (canvasName: string, index: number, total: number, percentage: number) => void;
   signal: AbortSignal;
@@ -40,8 +44,30 @@ const hasArtwork = ({ id }: { id: string }) => {
   );
   const artwork = `:is(${dashShapes},image,text,use):not(defs *,symbol *,mask *,clipPath *)`;
 
-  return Array.from(layers).some((layer) => layer.querySelector(artwork));
+  if (Array.from(layers).some((layer) => layer.querySelector(artwork))) return true;
+
+  if (id !== useCanvasesStore.getState().activeCanvasId) return false;
+
+  // Multi-selection parks the artwork outside its layer until prepareCanvasChange.
+  // Inspect the original owners without disturbing selection if the picker is cancelled.
+  const group = document.querySelector('#svgcontent > g[data-tempgroup="true"]');
+
+  if (!group) return false;
+
+  const owners = new Set(Array.from(layers, (layer) => layer.querySelector(':scope > title')?.textContent));
+
+  return Array.from(group.children).some((element) => {
+    const owner = element.getAttribute(ORIGINAL_LAYER_ATTR);
+
+    return owner && owners.has(owner) && (element.matches(artwork) || element.querySelector(artwork));
+  });
 };
+
+export const getQueueCanvases = (onlyId?: string) =>
+  useCanvasesStore
+    .getState()
+    .canvases.filter(({ id }) => onlyId === undefined || id === onlyId)
+    .map((canvas) => ({ ...canvas, eligible: hasArtwork(canvas) }));
 
 const checkContinue = (signal: AbortSignal, accepted = true) => {
   if (signal.aborted || !accepted) throw new DOMException('Cancelled', 'AbortError');
@@ -49,11 +75,13 @@ const checkContinue = (signal: AbortSignal, accepted = true) => {
 
 const stages = { plan: [35, 64], prepare: [0, 20], render: [99, 0], upload: [20, 15] } as const;
 
-async function compile(device: IDeviceInfo, { onJob, onProgress, signal }: BatchOptions) {
+async function compile(device: IDeviceInfo, { canvasIds, onJob, onProgress, signal }: BatchOptions) {
   const { lang } = i18n;
   const { canvases } = useCanvasesStore.getState();
-  const jobs = canvases.filter(hasArtwork);
+  const jobs = canvases.filter((canvas) => canvasIds.has(canvas.id) && hasArtwork(canvas));
   const total = jobs.length;
+
+  if (total !== canvasIds.size) throw new QueueMessageError(lang.production_queue.document_changed);
 
   if (!total) return 0;
 
@@ -67,14 +95,16 @@ async function compile(device: IDeviceInfo, { onJob, onProgress, signal }: Batch
       version !== useHistoryStore.getState().version ||
       (id && layerManager.getActiveCanvasId() !== id)
     ) {
-      throw new Error(lang.topbar.menu.export_canvases_changed);
+      throw new QueueMessageError(lang.production_queue.document_changed);
     }
   };
 
   const activate = (id: string) => {
     validate();
 
-    if (!layerManager.setActiveCanvas(id)) throw new Error(lang.beambox.right_panel.canvas_panel.switch_busy);
+    if (!layerManager.setActiveCanvas(id)) {
+      throw new QueueMessageError(lang.beambox.right_panel.canvas_panel.switch_busy);
+    }
   };
 
   // Check every scene before writing the first file. Variable data needs
@@ -82,7 +112,7 @@ async function compile(device: IDeviceInfo, { onJob, onProgress, signal }: Batch
   for (const { id } of jobs) {
     activate(id);
 
-    if (hasVariableText({ visibleOnly: true })) throw new Error(lang.topbar.menu.export_canvases_variable);
+    if (hasVariableText({ visibleOnly: true })) throw new QueueMessageError(lang.production_queue.variable_text);
 
     checkContinue(signal, await checkExportBlockers(device, lang));
   }
@@ -115,7 +145,7 @@ async function compile(device: IDeviceInfo, { onJob, onProgress, signal }: Batch
 
     validate(id);
 
-    if (!result?.taskCodeBlob.size) throw new Error(lang.message.task_calculation_failed);
+    if (!result?.taskCodeBlob.size) throw new QueueMessageError(lang.message.task_calculation_failed);
 
     onProgress(name, index, total, 100);
     checkContinue(signal);
@@ -138,7 +168,7 @@ export async function prepareCanvases(device: IDeviceInfo, options: BatchOptions
     isInnerEngravingActive() ||
     (mode !== CanvasMode.Draw && mode !== CanvasMode.PathPreview)
   ) {
-    throw new Error(i18n.lang.beambox.right_panel.canvas_panel.switch_busy);
+    throw new QueueMessageError(i18n.lang.beambox.right_panel.canvas_panel.switch_busy);
   }
 
   return withCanvasLocked(async () => {
@@ -147,6 +177,7 @@ export async function prepareCanvases(device: IDeviceInfo, options: BatchOptions
       if (previewModeController.isPreviewMode) await previewModeController.end();
 
       checkContinue(options.signal);
+      options.checkSource();
 
       const generation = getDocumentGeneration();
       const original = layerManager.getActiveCanvasId();

@@ -694,6 +694,23 @@ describe('canvasManager', () => {
     expect(layerManager.getCanvasDisplayNames(BACK_ID)).toContain('Back mark');
   });
 
+  test('the first export of a newly created document stays on the added canvas', () => {
+    const root = setUpDocument(['Cut']);
+
+    // New documents use reset without identifying the layers until an export or a layer edit.
+    layerManager.reset(root);
+    layerManager.resync();
+
+    const id = addCanvas()!;
+
+    expect(id).toBe(BACK_ID);
+    layerManager.identifyLayers();
+    expect(layerManager.getActiveCanvasId()).toBe(id);
+
+    layerManager.reset(root, true);
+    expect(layerManager.getActiveCanvasId()).toBe('c0');
+  });
+
   test('identifying the same document again stays on its canvas; another document starts as one canvas', () => {
     const svgContent = setUpDocument(['Cut']);
     const id = addCanvas()!;

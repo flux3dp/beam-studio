@@ -48,7 +48,8 @@ test('loads only the visible machine files and starts one after explicit confirm
   const dialog = await screen.findByRole('dialog');
 
   expect(mockQueue.start).not.toHaveBeenCalled();
-  expect(dialog).toHaveTextContent(first.fileName);
+  expect(dialog).toHaveTextContent('Badge 1');
+  expect(dialog).not.toHaveTextContent('.fc');
   expect(dialog).toHaveTextContent(device.name);
   fireEvent.click(within(dialog).getByRole('button', { name: 'Start' }));
   await waitFor(() => expect(onStarted).toHaveBeenCalledWith(device));
@@ -63,25 +64,27 @@ test('reports failed files in a mixed batch and refreshes from storage', async (
   fireEvent.click(screen.getAllByRole('button', { name: /Mark complete/ })[0]);
   await waitFor(() => expect(mockQueue.list).toHaveBeenCalledTimes(2));
   expect(mockQueue.complete.mock.calls).toEqual([[first], [second]]);
-  expect(await screen.findByRole('alert')).toHaveTextContent(first.fileName);
-  expect(screen.queryByText(second.fileName)).toBeNull();
+  expect(await screen.findByRole('alert')).toHaveTextContent('Badge 1');
+  expect(screen.getByRole('alert')).not.toHaveTextContent('.fc');
+  expect(screen.queryByText('Badge 2')).toBeNull();
 });
 
 test('bulk deletion can be cancelled and never includes the completed folder', async () => {
   mount();
-  fireEvent.click(await screen.findByRole('checkbox', { name: first.fileName }));
-  fireEvent.click(screen.getByRole('checkbox', { name: second.fileName }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Badge 1' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Badge 2' }));
 
   const remove = screen.getAllByRole('button', { name: /Delete/ })[0];
 
   fireEvent.click(remove);
-  fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' }));
+  expect(await screen.findByRole('dialog')).toHaveTextContent('Badge 1, Badge 2');
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }));
   expect(mockQueue.remove).not.toHaveBeenCalled();
   fireEvent.click(remove);
   fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(mockQueue.remove.mock.calls).toEqual([[first], [second]]));
   fireEvent.click(await screen.findByText(/Completed · 1/));
-  expect(await screen.findByText(done.fileName)).toBeInTheDocument();
+  expect(await screen.findByText('Box')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /Start/ })).toBeNull();
 });
 
@@ -90,7 +93,7 @@ test('failed reads allow retry without pretending the queue is empty', async () 
   mount();
   expect(await screen.findByRole('alert')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
-  expect(await screen.findByText(first.fileName)).toBeInTheDocument();
+  expect(await screen.findByText('Badge 1')).toBeInTheDocument();
 });
 
 test('keeps a selection across pages and marks only those files complete', async () => {
@@ -98,11 +101,11 @@ test('keeps a selection across pages and marks only those files complete', async
 
   mockQueue.list.mockResolvedValueOnce(jobs);
   mount();
-  fireEvent.click(await screen.findByRole('checkbox', { name: jobs[0].fileName }));
-  expect(screen.queryByText(jobs[12].fileName)).toBeNull();
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Badge_1' }));
+  expect(screen.queryByText('Badge_13')).toBeNull();
   expect(mockQueue.details).toHaveBeenCalledTimes(12);
   fireEvent.click(screen.getByText('2'));
-  fireEvent.click(await screen.findByRole('checkbox', { name: jobs[12].fileName }));
+  fireEvent.click(await screen.findByRole('checkbox', { name: 'Badge_13' }));
   expect(screen.getByText('2 selected')).toBeVisible();
   expect(mockQueue.details).toHaveBeenCalledTimes(16);
   fireEvent.click(screen.getByRole('button', { name: /Mark complete/ }));
@@ -112,12 +115,13 @@ test('keeps a selection across pages and marks only those files complete', async
 });
 
 test('shows a long filename on demand without starting or selecting the job', async () => {
-  const job = { ...first, fileName: 'December workshop_coffee counter sign and drink menu.fc' };
+  const label = 'December workshop_coffee counter.fc and drink menu';
+  const job = { ...first, fileName: label + '.FC' };
 
   mockQueue.list.mockResolvedValueOnce([job]);
   mount();
-  fireEvent.click(await screen.findByRole('button', { name: job.fileName }));
-  expect(await screen.findByRole('tooltip')).toHaveTextContent(job.fileName);
-  expect(screen.getByRole('checkbox', { name: job.fileName })).not.toBeChecked();
+  fireEvent.click(await screen.findByRole('button', { name: label }));
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(label);
+  expect(screen.getByRole('checkbox', { name: label })).not.toBeChecked();
   expect(mockQueue.start).not.toHaveBeenCalled();
 });

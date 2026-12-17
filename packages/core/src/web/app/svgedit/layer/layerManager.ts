@@ -639,6 +639,11 @@ export class LayerManager {
     const currentGroup = groupOf(currentLayerName);
     const selectedGroups = selectedLayers.map(groupOf);
     const { canvases, layers } = this.buildDocumentFromDom(repairEmptyCanvases);
+
+    // A fresh document can add canvases via resync before its first identifyLayers.
+    // Export cleanup must recognize that same root and keep the chosen canvas.
+    this.identifiedRoot = this.svgContent;
+
     const nameNow = (group: Element | undefined, name: string) =>
       (group && layers.find((layer) => layer.getGroup() === group)?.getName()) ?? name;
     const exists = (id?: string) => Boolean(id && canvases.some((canvas) => canvas.id === id));
