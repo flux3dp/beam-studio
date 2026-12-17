@@ -10,11 +10,14 @@ import alertConstants from '@core/app/constants/alert-constants';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import { useConfigPanelStore } from '@core/app/stores/configPanel';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
+import history from '@core/app/svgedit/history/history';
+import undoManager from '@core/app/svgedit/history/undoManager';
 import { getConfigKeys, writeData } from '@core/helpers/layer/layer-config-helper';
 import { getAllPresets, savePreset } from '@core/helpers/presets/preset-helper';
 import useI18n from '@core/helpers/useI18n';
 import type { ConfigKey, Preset } from '@core/interfaces/ILayerConfig';
 
+import initState from './initState';
 import styles from './SaveConfigButton.module.scss';
 
 const SaveConfigButton = (): React.JSX.Element => {
@@ -54,7 +57,13 @@ const SaveConfigButton = (): React.JSX.Element => {
       newConfig[key] = state[key].value as never;
     });
     savePreset(newConfig);
-    selectedLayers.forEach((layerName) => writeData(layerName, 'configName', name));
+
+    // Saving adds a reusable preset. Only its assignment to this document participates in undo.
+    const batchCmd = new history.BatchCommand('Assign saved preset');
+
+    selectedLayers.forEach((layerName) => writeData(layerName, 'configName', name, { batchCmd }));
+    batchCmd.onAfter = initState;
+    undoManager.addCommandToHistory(batchCmd);
     rename(name);
 
     return true;

@@ -2487,6 +2487,10 @@ export default $.SvgCanvas = function (container: SVGElement, config: ISVGConfig
     );
 
     if (path) {
+      const name = elem.getAttribute('data-object-name');
+
+      if (name) path.setAttribute('data-object-name', name);
+
       copyGroupIds(elem, path);
 
       if (selectionManager.getSelectedElements().includes(elem)) selectionManager.selectOnly([path]);

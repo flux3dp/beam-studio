@@ -35,6 +35,15 @@ const measureDetached = (
 };
 
 const getTextBBox = (text: SVGTextElement): { height: number; width: number; x: number; y: number } => {
+  // Empty rows need a glyph for vertical measurement, but it must not widen
+  // narrow horizontal text (e.g. a single I followed by a blank line).
+  const measureWidth =
+    text.textContent &&
+    !isFitText(text) &&
+    !text.hasAttribute('data-textpath') &&
+    text.getAttribute('data-verti') !== 'true' &&
+    Array.from(text.children).some((child) => child.textContent === '');
+  const original = measureWidth ? measureDetached(text, text.getBBox()) : null;
   let emptyContextIndices = [];
 
   if (text.childElementCount > 0) {
@@ -59,6 +68,11 @@ const getTextBBox = (text: SVGTextElement): { height: number; width: number; x: 
     }
   } else if (emptyContextIndices.length > 0) {
     text.textContent = '';
+  }
+
+  if (original) {
+    bbox.x = original.x;
+    bbox.width = original.width;
   }
 
   if (isFitText(text)) {

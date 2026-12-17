@@ -6,6 +6,11 @@ import { showCanvasComparison } from '@core/app/components/dialogs/CanvasCompari
 import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useScreenStore } from '@core/app/stores/screenStore';
 
+const mockLeaveScope = jest.fn();
+const mockEnterScope = jest.fn(() => mockLeaveScope);
+
+jest.mock('@core/helpers/shortcuts', () => ({ enterScope: () => mockEnterScope() }));
+
 const mockSwitchCanvas = jest.fn();
 const mockAddCanvas = jest.fn();
 const mockRenameCanvas = jest.fn();
@@ -151,6 +156,7 @@ describe('CanvasesPanel', () => {
 
     const items = await screen.findAllByRole('menuitem');
 
+    expect(mockEnterScope).toHaveBeenCalledTimes(1);
     expect(items.map((item) => item.textContent)).toEqual([
       'Rename Canvas',
       'Duplicate Canvas',
@@ -163,6 +169,7 @@ describe('CanvasesPanel', () => {
     expect(items[4]).toHaveAttribute('aria-disabled', 'false');
 
     fireEvent.click(items[1]);
+    expect(mockLeaveScope).toHaveBeenCalledTimes(1);
     expect(mockDuplicateCanvas).toHaveBeenCalledWith('c0');
 
     mockDeleteCanvas.mockResolvedValue(true);

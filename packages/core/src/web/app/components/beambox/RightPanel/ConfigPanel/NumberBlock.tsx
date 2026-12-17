@@ -122,7 +122,9 @@ const NumberBlock = ({
   });
 
   const handleChange = useCallback(
-    (newVal: number) => {
+    (input: number) => {
+      const newVal = key === 'repeat' ? Math.round(input) : input;
+
       if ((newVal === value && !hasMultiValue) || typeof value !== 'number') return;
 
       const noHistory = value > max || value < min;

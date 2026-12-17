@@ -189,11 +189,12 @@ class TextActions {
 
         let start: DOMPoint | undefined;
         let end: DOMPoint | undefined;
-        const tspanbb = getBBox(tspans[i], { ignoreTransform: true });
         const rowText = tspans[i].textContent || '';
 
         // temporarily set text content to get bbox
         if (rowText === '') tspans[i].textContent = 'a';
+
+        const tspanbb = getBBox(tspans[i], { ignoreTransform: true });
 
         for (let j = 0; j < tspans[i].textContent!.length; j += 1) {
           start = tspans[i].getStartPositionOfChar(j);
@@ -219,7 +220,7 @@ class TextActions {
           let y: number;
 
           if (isVertical) y = start!.y - charHeight;
-          else if (svgedit.browser?.isChrome() && rowText !== '') y = tspanbb.y;
+          else if (svgedit.browser?.isChrome()) y = tspanbb.y;
           else y = textbb.y + charHeight * i;
 
           rowData.bboxes.push({
@@ -1020,6 +1021,7 @@ class TextActions {
     if (!batchCmd.isEmpty()) undoManager.addCommandToHistory(batchCmd);
 
     this.textinput.blur();
+    this.textinput.value = '';
     this.curtext = null;
   }
 

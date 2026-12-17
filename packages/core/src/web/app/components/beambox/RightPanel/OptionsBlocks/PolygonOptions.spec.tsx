@@ -95,6 +95,23 @@ describe('test PolygonOptions', () => {
     expect(mockAddCommandToHistory).not.toHaveBeenCalled();
   });
 
+  it('uses only whole side counts for manually entered decimals', () => {
+    const elem = document.createElement('polygon');
+
+    elem.setAttribute('sides', '5');
+
+    const { container } = render(
+      <ObjectPanelContext value={{ polygonSides: 5 } as any}>
+        <PolygonOptions elem={elem} />
+      </ObjectPanelContext>,
+    );
+    const input = container.querySelector('input')!;
+
+    fireEvent.change(input, { target: { value: '6.5' } });
+    fireEvent.blur(input);
+    expect(elem.getAttribute('sides')).toBe('7');
+  });
+
   test('should render correctly in mobile', async () => {
     useScreenStore.setState({ isMobile: true });
 

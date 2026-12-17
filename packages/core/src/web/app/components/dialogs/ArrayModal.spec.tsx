@@ -348,6 +348,18 @@ describe('ArrayModal', () => {
       expect(getValue(container, 'dy')).toBe('20');
     });
 
+    test.each(['column', 'row'])('retains the last complete settings after clearing %s', (field) => {
+      const { container, unmount } = render(<ArrayModal onClose={jest.fn()} />);
+
+      setValue(container, field, '4');
+      setValue(container, field, '');
+      unmount();
+
+      const { container: reopened } = render(<ArrayModal onClose={jest.fn()} />);
+
+      expect(getValue(reopened, field)).toBe('4');
+    });
+
     test('keeps values typed earlier in the session, including 0', () => {
       const { container, unmount } = render(<ArrayModal onClose={jest.fn()} />);
 

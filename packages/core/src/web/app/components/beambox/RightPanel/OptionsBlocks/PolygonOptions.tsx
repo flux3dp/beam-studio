@@ -30,13 +30,13 @@ function PolygonOptions({ elem, sideControl }: Props): React.JSX.Element {
   }, [polygonSides, sideControl]);
 
   const handleSideChange = (val: null | number) => {
-    if (val === null || val === sides) {
-      return;
-    }
+    if (val === null || !Number.isFinite(val)) return;
+
+    const next = Math.max(Math.round(val), 3);
+
+    if (next === sides) return;
 
     if (sideControl) {
-      const next = Math.max(Math.round(val), 3);
-
       sideControl.onChange(next);
       setSides(next);
 
@@ -45,13 +45,13 @@ function PolygonOptions({ elem, sideControl }: Props): React.JSX.Element {
 
     const batchCmd = HistoryCommandFactory.createBatchCommand('Change Polygon Sides');
 
-    updatePolygonSides(elem, val - sides, { parentCmd: batchCmd });
+    updatePolygonSides(elem, next - sides, { parentCmd: batchCmd });
 
     if (!batchCmd.isEmpty()) {
       undoManager.addCommandToHistory(batchCmd);
     }
 
-    setSides(Number.parseInt(elem.getAttribute('sides') || `${val}`, 10));
+    setSides(Number.parseInt(elem.getAttribute('sides') || `${next}`, 10));
   };
 
   const renderSides = () =>

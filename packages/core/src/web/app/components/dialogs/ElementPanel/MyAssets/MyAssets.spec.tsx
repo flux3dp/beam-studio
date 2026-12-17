@@ -129,6 +129,24 @@ describe('My Assets: favorites', () => {
     });
   });
 
+  test('keeps focus for repeated keyboard insertion if the drawer stays open', async () => {
+    localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([builtin('basic/icon-circle')]));
+
+    const { getByRole } = renderMyAssets();
+    const button = getByRole('button', { name: 'Insert Circle' });
+
+    button.focus();
+    mockSelectElement.mockImplementationOnce(async () => {
+      button.blur();
+
+      return true;
+    });
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(button).toHaveFocus();
+  });
+
   test('a failed insert keeps the row, says so, offers Retry and touches no history', async () => {
     localStorage.setItem(FAVORITES_STORAGE_KEY, JSON.stringify([builtin('basic/icon-circle')]));
     mockImportElementToCanvas.mockResolvedValue(null);

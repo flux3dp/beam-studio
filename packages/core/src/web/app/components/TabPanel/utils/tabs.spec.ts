@@ -5,6 +5,8 @@ import { cutPathAtPoint } from './cutPathAtPoint';
 import { cutPathByGap } from './cutPathByGap';
 import { drawPerpendicularLineOnPath } from './drawPerpendicularLineOnPath';
 
+import { getClosestHit } from './getClosestHit';
+
 beforeAll(() => paper.setup(new paper.Size(600, 500)));
 afterEach(() => paper.project.clear());
 
@@ -15,6 +17,20 @@ const setup = (source: string) => {
 
   return path;
 };
+
+test.each([0.25, 1, 4])('targets nearby contours at zoom %s and ignores distant clicks', (zoom) => {
+  const path = setup('M0 0H400V400H0Z');
+
+  path.strokeColor = new paper.Color('black');
+  paper.view.zoom = zoom;
+  try {
+    expect(getClosestHit(new paper.Point(200, 5 / zoom))?.item).toBe(path.firstChild);
+    expect(getClosestHit(new paper.Point(200, 16 / zoom))).toBeNull();
+    expect(getClosestHit(new paper.Point(200, 200))).toBeNull();
+  } finally {
+    paper.view.zoom = 1;
+  }
+});
 
 test('keeps all cuts even when the bridge is wider than the cut', () => {
   const source = 'M0 0H410V275H0Z';

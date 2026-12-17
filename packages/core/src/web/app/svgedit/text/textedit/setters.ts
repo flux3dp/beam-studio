@@ -65,18 +65,18 @@ const changeTextMetrics = (elems: SVGTextElement[], attrs: Record<string, string
   const batch = new history.BatchCommand('Change text metrics');
 
   for (const elem of elems) {
+    const geometry = ['x', 'y', 'transform'];
+    const oldGeometry = geometry.map((key) => elem.getAttribute(key));
+
     const command = changeAttribute(elem, attrs);
 
     if (!command) continue;
-
-    const geometry = ['x', 'y', 'transform'];
-    const oldGeometry = geometry.map((key) => elem.getAttribute(key));
 
     renderText(elem);
     geometry.forEach((key, index) => {
       const value = elem.getAttribute(key);
 
-      if (value !== oldGeometry[index]) {
+      if (value !== oldGeometry[index] || (key === 'transform' && value)) {
         command.oldValues[key] = oldGeometry[index];
         command.newValues[key] = value;
       }
@@ -84,7 +84,11 @@ const changeTextMetrics = (elems: SVGTextElement[], attrs: Record<string, string
     batch.addSubCommand(command);
   }
 
-  if (!batch.isEmpty()) undoManager.addCommandToHistory(batch);
+  if (!batch.isEmpty()) {
+    if ('data-fit-text-align' in attrs) batch.onAfter = () => elems.forEach((elem) => renderText(elem));
+
+    undoManager.addCommandToHistory(batch);
+  }
 };
 
 export const setFontSize = (val: number, textElems: SVGTextElement[]): void => {
@@ -177,7 +181,7 @@ export const setFitTextAlign = (text: SVGTextElement, align: FitTextAlign): void
   if (currentAlign === align) return;
 
   const isVertical = getIsVertical(text);
-  const command = new history.BatchCommand('Set Fit Text Align');
+  const attrs: Record<string, string> = { 'data-fit-text-align': align };
 
   if (!isVertical) {
     const anchorRatio = { end: 1, justify: 0.5, middle: 0.5, start: 0 } as const;
@@ -185,23 +189,9 @@ export const setFitTextAlign = (text: SVGTextElement, align: FitTextAlign): void
     const newRatio = anchorRatio[align];
     const width = Number.parseFloat(text.getAttribute('data-fit-text-size') || '0');
     const currentX = Number.parseFloat(text.getAttribute('x') || '0');
-    const subCommand = changeAttribute(text, { x: (currentX + (newRatio - oldRatio) * width).toString() });
 
-    if (subCommand) {
-      command.addSubCommand(subCommand);
-    }
+    attrs.x = (currentX + (newRatio - oldRatio) * width).toString();
   }
 
-  const alignCommand = changeAttribute(text, { 'data-fit-text-align': align });
-
-  if (alignCommand) {
-    command.addSubCommand(alignCommand);
-  }
-
-  if (!command.isEmpty()) {
-    command.onAfter = () => renderText(text);
-    undoManager.addCommandToHistory(command);
-  }
-
-  renderText(text);
+  changeTextMetrics([text], attrs);
 };

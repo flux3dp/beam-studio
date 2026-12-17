@@ -308,6 +308,7 @@ const ObjectListContent = ({
               else onEscape?.();
             } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
               event.preventDefault();
+              event.stopPropagation();
               focusFirstMatch();
             }
           }}

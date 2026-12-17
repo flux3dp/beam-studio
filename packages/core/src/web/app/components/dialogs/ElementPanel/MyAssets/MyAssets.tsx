@@ -182,6 +182,8 @@ const MyAssets = (): ReactNode => {
   const runInsert = async (key: string, place: Parameters<typeof library.insertAsset>[0]): Promise<boolean> => {
     if (insertingRef.current) return false;
 
+    const trigger = document.activeElement;
+
     insertingRef.current = true;
     setRowError(key, null);
 
@@ -189,6 +191,15 @@ const MyAssets = (): ReactNode => {
       return await selectElement(key, () => library.insertAsset(place));
     } finally {
       insertingRef.current = false;
+
+      // Canvas selection blurs the Insert button. Keep it available for repeat placement on desktop.
+      if (
+        document.activeElement === document.body &&
+        trigger instanceof HTMLButtonElement &&
+        containerRef.current?.contains(trigger)
+      ) {
+        trigger.focus({ preventScroll: true });
+      }
     }
   };
 

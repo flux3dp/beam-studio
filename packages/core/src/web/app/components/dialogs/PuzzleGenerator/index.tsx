@@ -56,6 +56,21 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
     [state.columns, state.rows, state.pieceSize],
   );
 
+  // Along the 45° diagonal a rounded corner loses (sqrt(2) - 1) * radius.
+  // The outer arc must stay strictly outside the puzzle even at that point.
+  const maxBoardRadius = useMemo(() => {
+    if (state.typeId !== 'rectangle' || !state.border.enabled) return null;
+
+    const halfSide = Math.min(puzzleDimensions.width, puzzleDimensions.height) / 2;
+    const radiusLimit = Math.min(state.radius, halfSide) + (2 + Math.SQRT2) * state.border.width;
+
+    // The SVG generator already caps both radii at their shortest half-side.
+    if (halfSide + state.border.width < radiusLimit) return null;
+
+    return Math.ceil(radiusLimit) - 1;
+  }, [state, puzzleDimensions]);
+  const invalidBoard = maxBoardRadius !== null && state.border.radius > maxBoardRadius;
+
   const handleTypeChange = useCallback(
     (typeId: ShapeType) => {
       // If switching to the same type, do nothing
@@ -103,10 +118,9 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
     setIsModified(true);
   }, []);
 
-  const handleViewModeChange = useCallback(
-    (viewMode: ViewMode) => handleStateChange({ viewMode }),
-    [handleStateChange],
-  );
+  const handleViewModeChange = useCallback((viewMode: ViewMode) => {
+    setState((prev) => ({ ...prev, viewMode }));
+  }, []);
 
   const handleImport = useCallback(async () => {
     setIsExporting(true);
@@ -130,10 +144,15 @@ const PuzzleGenerator = ({ onClose }: PuzzleGeneratorProps): React.JSX.Element =
     <GeneratorDialog
       footer={
         <GeneratorFooter reset={<ResetToDefaultButton disabled={isDefault || isExporting} onReset={handleReset} />}>
+          {invalidBoard && (
+            <span role="alert">
+              {t.board_radius} ≤ {maxBoardRadius} mm
+            </span>
+          )}
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
-          <Button loading={isExporting} onClick={handleImport} type="primary">
+          <Button disabled={invalidBoard} loading={isExporting} onClick={handleImport} type="primary">
             {tGenerators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>

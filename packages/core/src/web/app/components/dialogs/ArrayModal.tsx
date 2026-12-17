@@ -282,7 +282,9 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
 
   // Save config to in-memory store on change
   useEffect(() => {
-    if (data.dx !== null && data.dy !== null) sessionConfig = { data, unit };
+    if (data.dx !== null && data.dy !== null && isValidCount(data.column) && isValidCount(data.row)) {
+      sessionConfig = { data, unit };
+    }
   }, [data, unit]);
 
   const toPixel = useCallback((val: number) => units.convertUnit(val, 'mm', unit) * constant.dpmm, [unit]);

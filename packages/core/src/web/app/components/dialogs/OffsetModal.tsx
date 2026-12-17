@@ -51,6 +51,7 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
   const {
     beambox: { tool_panels: lang },
     global: tGlobal,
+    unit_input: tInput,
   } = useI18n();
   const unit = useStorageStore((state) => (state.isInch ? 'inch' : 'mm'));
   const { precision } = useMemo(() => unitSettings[unit], [unit]);
@@ -64,10 +65,13 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
       : { cornerType: 'round', distances: { ...defaultDistances[unit] }, mode: 'outward' },
   );
 
+  const distanceMm = +units.convertUnit(data.distances[data.mode], 'mm', unit).toFixed(2);
+  const validDistance = distanceMm > 0;
+
   // Save config to in-memory store on change
   useEffect(() => {
-    sessionConfig = { data, unit };
-  }, [data, unit]);
+    if (validDistance) sessionConfig = { data, unit };
+  }, [data, unit, validDistance]);
 
   const [loss, setLoss] = useState<InwardLoss | null>(null);
   const [busy, setBusy] = useState(false);
@@ -80,10 +84,9 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
   const approved = useRef<InwardLoss | null>(null);
 
   const generatePreview = useCallback(async () => {
-    if (!active.current || (!previewOn.current && !confirming.current)) return null;
+    if (!validDistance || !active.current || (!previewOn.current && !confirming.current)) return null;
 
-    const { cornerType, distances, mode } = data;
-    const distanceMm = +units.convertUnit(distances[mode], 'mm', unit).toFixed(2);
+    const { cornerType, mode } = data;
     const isPreview = previewOn.current;
 
     setBusy(true);
@@ -120,7 +123,7 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
     } finally {
       if (active.current) setBusy(false);
     }
-  }, [data, key, unit]);
+  }, [data, distanceMm, key, validDistance]);
 
   const { cancelPreview, commitPreview, handlePreview, previewEnabled, setPreviewEnabled } = usePreviewModal({
     generatePreview,
@@ -150,7 +153,7 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
   };
 
   const onOk = async () => {
-    if (busy || submitting) return;
+    if (!validDistance || busy || submitting) return;
 
     confirming.current = true;
     approved.current = loss;
@@ -193,7 +196,7 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
           <div className={styles.buttons}>
             <Button onClick={handleCancel}>{lang.cancel}</Button>
             <Button
-              disabled={busy || submitting || Boolean(loss && loss.missing.length === loss.total)}
+              disabled={!validDistance || busy || submitting || Boolean(loss && loss.missing.length === loss.total)}
               onClick={onOk}
               type="primary"
             >
@@ -258,6 +261,11 @@ const OffsetModal = ({ onClose }: Props): React.JSX.Element => {
           value={data.distances[data.mode]}
         />
       </div>
+      {!validDistance && (
+        <div className={styles.loss} role="alert">
+          {tInput.positive_size}
+        </div>
+      )}
       {loss && (
         <div className={styles.loss} role="status">
           <strong>{sprintf(lang._offset.missing_inward, loss.missing.length, loss.total)}</strong>

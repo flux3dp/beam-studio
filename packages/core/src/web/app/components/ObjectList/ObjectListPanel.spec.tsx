@@ -287,6 +287,20 @@ describe('ObjectListPanel', () => {
     expect(mockSelectOnly).not.toHaveBeenCalled();
   });
 
+  test.each(['ArrowDown', 'Enter'])('search handles %s before it can reach canvas shortcuts', (key) => {
+    renderPanel();
+
+    const search = screen.getByRole('textbox', { name: 'Search objects' });
+    const shortcut = jest.fn();
+
+    document.addEventListener('keydown', shortcut);
+    fireEvent.change(search, { target: { value: 'plate' } });
+    fireEvent.keyDown(search, { key });
+    document.removeEventListener('keydown', shortcut);
+    expect(tree()).toHaveFocus();
+    expect(shortcut).not.toHaveBeenCalled();
+  });
+
   test('search keeps headings for matches, says when nothing matches, and Clear search restores the list', () => {
     renderPanel();
 

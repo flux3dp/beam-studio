@@ -19,7 +19,7 @@ export function getClosestHit(point: paper.Point): null | paper.HitResult {
     },
     segments: true,
     stroke: true,
-    tolerance: TOLERANCE,
+    tolerance: TOLERANCE / paper.view.zoom,
   });
 
   if (!hits.length) return null;

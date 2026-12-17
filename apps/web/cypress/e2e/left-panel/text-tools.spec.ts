@@ -85,6 +85,30 @@ describe('text tools', () => {
     cy.get('#svg_1').should('have.text', 'Y');
   });
 
+  it('keeps the caret on the same baseline when filling an empty row', () => {
+    cy.clickToolBtn('Text');
+    cy.get('svg#svgcontent').realClick({ x: 100, y: 200 });
+    cy.inputText('First');
+    cy.realPress(['Shift', 'Enter']);
+    cy.realPress(['Shift', 'Enter']);
+    cy.inputText('Third');
+    cy.realPress('Enter');
+    cy.showPanel('objects');
+    cy.get('#line_spacing').clear().type('2').blur();
+    cy.get('#svg_1 tspan').first().dblclick();
+    cy.realPress('Home');
+    cy.realPress('ArrowDown');
+    cy.get('#text_cursor')
+      .invoke('attr', 'y1')
+      .then((before) => {
+        cy.inputText('X');
+        cy.get('#svg_1 tspan').eq(1).should('have.text', 'X');
+        cy.get('#text_cursor').should(($cursor) => {
+          expect(Number($cursor.attr('y1'))).to.be.closeTo(Number(before), 0.1);
+        });
+      });
+  });
+
   it('line spacing', () => {
     drawText1();
     drawText2();

@@ -121,3 +121,17 @@ it('discards a result after cancellation', async () => {
   expect(mockWrite).not.toHaveBeenCalled();
   expect(mockHistory).not.toHaveBeenCalled();
 });
+
+it('rejects zero distance and recovers when a positive distance is entered', async () => {
+  mockLoss = null;
+  render(<OffsetModal onClose={mockClose} />);
+
+  const field = screen.getByTestId('offset-distance');
+
+  fireEvent.change(field, { target: { value: '0' } });
+  expect(await screen.findByRole('alert')).toHaveTextContent('Enter a size greater than zero.');
+  expect(confirm()).toBeDisabled();
+  fireEvent.change(field, { target: { value: '2' } });
+  await waitFor(() => expect(confirm()).toBeEnabled());
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});

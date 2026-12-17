@@ -227,6 +227,19 @@ describe('test NumberBlock', () => {
     },
   );
 
+  test('persists an integer for a fractional pass count', () => {
+    mockUseConfigPanelStore.mockReturnValue({ change: mockChange, repeat: { hasMultiValue: false, value: 1 } });
+    mockGetLayerByName.mockReturnValue('layer');
+
+    const { container } = render(
+      <NumberBlock configKey="repeat" id="repeat" panelType="button" title="Pass Count" unit="×" />,
+    );
+
+    fireEvent.change(container.querySelector('input')!, { target: { value: '0.4' } });
+    expect(mockChange).toHaveBeenCalledWith({ repeat: 0 });
+    expect(mockWriteDataLayer).toHaveBeenCalledWith('layer', 'repeat', 0, { batchCmd });
+  });
+
   test('should handle change correctly', () => {
     const { container } = render(
       <NumberBlock
