@@ -10,6 +10,8 @@ type HandleChangePathDataCommandParams = {
   batchCommand?: BatchCommand;
   d: string;
   element: SVGPathElement;
+  /** Initial normalized geometry, before any bridge edits. */
+  originalD?: string;
   subCommand?: ICommand;
 };
 
@@ -17,8 +19,16 @@ export function handleChangePathDataCommand({
   batchCommand = new history.BatchCommand('Tab Panel'),
   d,
   element,
+  originalD,
   subCommand,
 }: HandleChangePathDataCommandParams): void {
+  if (d === originalD) {
+    // Opening Tabs temporarily converts non-path objects to paths.
+    subCommand?.doUnapply();
+
+    return;
+  }
+
   const changes = { d: element.getAttribute('d') ?? '' };
 
   element.setAttribute('d', d);

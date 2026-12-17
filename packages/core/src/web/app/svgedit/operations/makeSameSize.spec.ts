@@ -49,6 +49,8 @@ jest.mock('@core/app/svgedit/transform/recalculate', () => ({
   },
 }));
 
+import { setFitTextBBox } from '../text/fitText';
+
 import { makeSameSize } from './makeSameSize';
 
 beforeEach(() => {
@@ -169,4 +171,17 @@ test('a temporary multi-selection restores both layers and sibling order through
   expect(undoManager.redo()).toBe(true);
   expect(document.getElementById('locked')!.getAttribute('transform')).toContain('scale(4 4)');
   expect(ids()).toEqual(layers);
+});
+
+test('same height scales the constraint of a wrapping text box with the text', () => {
+  const [small, large] = selectionManager.getSelectedElements();
+
+  small.setAttribute('data-fit-text', '1');
+  jest.mocked(selectionManager.getSelectedElements).mockReturnValue([small, large]);
+  makeSameSize('height');
+  expect(setFitTextBBox).toHaveBeenCalledWith(
+    small,
+    { height: 60, width: 480 },
+    expect.objectContaining({ addToHistory: false }),
+  );
 });

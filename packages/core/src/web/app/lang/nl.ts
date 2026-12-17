@@ -3716,6 +3716,7 @@ const lang: ILang = {
     max: 'Max',
     min: 'Min',
     parameter: 'Parameter',
+    repeated_values: 'Sommige testwaarden worden herhaald. Verlaag het aantal of vergroot het bereik voor verschillende waarden.',
     rows: 'Rijen',
     rows_y: 'Rijen (Y)',
     scaled_block_size: 'Blokgrootte na schalen: %s %s',

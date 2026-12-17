@@ -267,6 +267,7 @@ export class ChangeElementCommand extends BaseHistoryCommand implements ICommand
     const fixedImage =
       this.elem.localName === 'image' && this.elem.hasAttribute('width') && this.elem.hasAttribute('height');
     const mayChangeBounds =
+      keys.some((key) => key !== 'data-object-name') &&
       (!fixedImage || keys.some((key) => ['height', 'width', 'x', 'y'].includes(key))) &&
       (this.elem.localName !== 'path' || 'd' in values) &&
       (this.elem.localName !== 'line' || keys.some((key) => ['x1', 'x2', 'y1', 'y2'].includes(key)));

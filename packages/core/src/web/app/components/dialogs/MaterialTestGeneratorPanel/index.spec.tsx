@@ -12,17 +12,34 @@ jest.mock('@core/app/widgets/DraggableModal', () => ({ children, footer, onCance
   </div>
 ));
 jest.mock('./WorkAreaInfo', () => () => null);
-jest.mock('./TableSettingForm', () => () => null);
-jest.mock('./TextSettingForm', () => () => null);
-jest.mock('./BlockSettingForm', () => ({ blockSetting, handleChange }: any) => (
+jest.mock('./TableSettingForm', () => ({ handleChange, tableSetting }: any) => (
   <button
-    onClick={() =>
-      handleChange({ ...blockSetting, row: { ...blockSetting.row, count: { ...blockSetting.row.count, value: 3 } } })
-    }
+    onClick={() => handleChange({ ...tableSetting, strength: { ...tableSetting.strength, maxValue: 16 } })}
     type="button"
   >
-    {`row-count-${blockSetting.row.count.value}`}
+    narrow-range
   </button>
+));
+jest.mock('./TextSettingForm', () => () => null);
+jest.mock('./BlockSettingForm', () => ({ blockSetting, handleChange }: any) => (
+  <>
+    <button
+      onClick={() =>
+        handleChange({ ...blockSetting, row: { ...blockSetting.row, size: { ...blockSetting.row.size, value: 30 } } })
+      }
+      type="button"
+    >
+      widen
+    </button>
+    <button
+      onClick={() =>
+        handleChange({ ...blockSetting, row: { ...blockSetting.row, count: { ...blockSetting.row.count, value: 3 } } })
+      }
+      type="button"
+    >
+      {`row-count-${blockSetting.row.count.value}`}
+    </button>
+  </>
 ));
 
 jest.mock('@core/app/actions/beambox/svg-editor', () => ({ updateContextPanel: jest.fn() }));
@@ -35,10 +52,17 @@ jest.mock('@core/helpers/layer/layer-helper', () => ({
   createLayer: (name: string) => ({ layer: document.createElementNS('http://www.w3.org/2000/svg', 'g'), name }),
 }));
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
-jest.mock(
-  '@core/app/svgedit/text/createNewText',
-  () => () => document.createElementNS('http://www.w3.org/2000/svg', 'text'),
-);
+
+const mockLabels: SVGTextElement[] = [];
+
+jest.mock('@core/app/svgedit/text/createNewText', () => () => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+
+  node.getBBox = () => ({ height: 200, width: 2000, x: 0, y: 0 }) as DOMRect;
+  mockLabels.push(node);
+
+  return node;
+});
 jest.mock('@core/app/svgedit/transform/rotation', () => ({ setRotationAngle: jest.fn() }));
 jest.mock('@core/helpers/svg-editor-helper', () => ({
   getSVGAsync: (callback: (globalSVG: unknown) => void) =>
@@ -104,6 +128,8 @@ describe('test MaterialTestGeneratorPanel', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockLabels.length = 0;
+    useDocumentStore.setState({ workarea: 'fbm1' });
     document.body.innerHTML = '';
     workarea = document.createElement('div');
     workarea.id = 'workarea';
@@ -123,6 +149,34 @@ describe('test MaterialTestGeneratorPanel', () => {
       expect(document.getElementById('craft-sample')).toBeVisible();
     },
   );
+
+  it('counts the frame and spacing when checking the work area and recovers on resize', () => {
+    render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
+
+    const button = screen.getByText('Import to Canvas').closest('button');
+
+    fireEvent.click(screen.getByText('widen'));
+    expect(button).toBeDisabled();
+    expect(screen.getByRole('alert')).toHaveTextContent(/outside the work area/);
+    fireEvent.click(screen.getByText('row-count-10'));
+    expect(button).toBeEnabled();
+  });
+
+  it('warns about repeated integer test values without blocking import', () => {
+    render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(screen.getByText('narrow-range'));
+    expect(screen.getByRole('alert')).toHaveTextContent(/test values repeat/);
+    expect(screen.getByText('Import to Canvas').closest('button')).toBeEnabled();
+  });
+
+  it('fits long axis titles and cell labels within the available space', () => {
+    render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);
+
+    expect(mockLabels).toHaveLength(22);
+    expect(mockLabels[0].getAttribute('transform')).toContain('scale(0.8)');
+    expect(mockLabels[2].getAttribute('transform')).toContain('rotate(90) scale(0.085)');
+  });
 
   it('opens at the top right and fits the view once, not on every change', () => {
     render(<MaterialTestGeneratorPanel onClose={jest.fn()} />);

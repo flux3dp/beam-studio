@@ -91,7 +91,7 @@ function UnmemorizedTabPanel({ command, element, onClose }: Props): React.JSX.El
 
     if (!d) return;
 
-    handleChangePathDataCommand({ d, element: element as SVGPathElement, subCommand: command });
+    handleChangePathDataCommand({ d, element: element as SVGPathElement, originalD: pathData[0], subCommand: command });
     handleOnClose(true);
   }, [command, element, handleOnClose, pathData]);
 

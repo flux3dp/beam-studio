@@ -48,6 +48,21 @@ const withFonts = (list: ReadonlyArray<string>) => STAMP_TEMPLATES.find((t) => t
 describe('useStampStore.selectTemplate', () => {
   afterEach(() => useStampStore.getState().reset());
 
+  it('marks the old shape stale immediately and tracks the settings of a finished build', async () => {
+    const plain = STAMP_TEMPLATES.find((t) => !t.preferredFonts)!.id;
+
+    await useStampStore.getState().selectTemplate(plain);
+    await flush();
+
+    const initial = useStampStore.getState();
+
+    expect(initial.builtState).toBe(initial.state);
+    initial.updateState({ invertColor: !initial.state!.invertColor });
+    expect(useStampStore.getState().builtState).not.toBe(useStampStore.getState().state);
+    await useStampStore.getState().applyOptions();
+    expect(useStampStore.getState().builtState).toBe(useStampStore.getState().state);
+  });
+
   it('lets the newest selection win even when an older font probe resolves later', async () => {
     const kaiTemplate = withFonts(['TW-MOE-Std-Kai']);
     const plain = STAMP_TEMPLATES.find((t) => !t.preferredFonts)!.id;

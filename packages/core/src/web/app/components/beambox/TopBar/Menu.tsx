@@ -1,4 +1,4 @@
-import React, { useId, useMemo } from 'react';
+import React, { useId, useMemo, useRef } from 'react';
 
 import { ExportOutlined } from '@ant-design/icons';
 import { MenuButton, MenuDivider, MenuItem, SubMenu, Menu as TopBarMenu } from '@szhsin/react-menu';
@@ -6,6 +6,7 @@ import '@szhsin/react-menu/dist/index.css';
 import '@szhsin/react-menu/dist/transitions/slide.css';
 import classNames from 'classnames';
 
+import { FIND_COMMAND_ID } from '@core/app/components/dialogs/FindInBeamStudio/constants';
 import { MenuEvents } from '@core/app/constants/ipcEvents';
 import { menuItems } from '@core/app/constants/menuItems';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
@@ -30,6 +31,7 @@ export default function Menu({ email }: Props): React.JSX.Element {
   const menuData = useMenuData(email);
   const menuCms = useI18n().topbar.menu;
   const externalDescriptionId = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
 
   const callback = (id: string, device?: IDeviceInfo) => {
     eventEmitter.emit(MenuEvents.MenuClick, null, {
@@ -78,6 +80,9 @@ export default function Menu({ email }: Props): React.JSX.Element {
 
       return;
     }
+
+    // The menu item disappears. Give the palette a stable focus target for cancellation.
+    if (node.id === FIND_COMMAND_ID) trigger.current?.focus({ preventScroll: true });
 
     if (node.id) callback(node.id, node.device);
   };
@@ -138,6 +143,7 @@ export default function Menu({ email }: Props): React.JSX.Element {
             {...events}
             aria-label={menuCms.main_menu}
             className={styles['menu-btn-container']}
+            ref={trigger}
             title={menuCms.main_menu}
           >
             <Brand aria-hidden className={styles.icon} />

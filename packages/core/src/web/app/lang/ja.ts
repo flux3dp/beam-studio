@@ -3716,6 +3716,7 @@ const lang: ILang = {
     max: '最大',
     min: '最小',
     parameter: 'パラメータ',
+    repeated_values: '同じテスト値が含まれています。異なる値にするには、個数を減らすか範囲を広げてください。',
     rows: '行',
     rows_y: '行（Y）',
     scaled_block_size: '縮小後のブロックサイズ：%s %s',

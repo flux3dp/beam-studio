@@ -1,5 +1,12 @@
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
+// SVG hit testing returns a UTF-16 index, including positions within a glyph.
+export const caretAtGlyph = (value: string, index: number, after: boolean): number => {
+  const segment = segmenter.segment(value).containing(index);
+
+  return segment ? segment.index + (after ? segment.segment.length : 0) : index;
+};
+
 export const moveCaret = (
   input: HTMLInputElement,
   forward: boolean,

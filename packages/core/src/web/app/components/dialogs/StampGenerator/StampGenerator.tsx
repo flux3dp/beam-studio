@@ -35,8 +35,8 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
   const templateId = current?.id;
   const category = current?.category;
   const isModified = useStampStore((s) => s.isModified);
-  // Nothing to import until the first build of the selected template has landed.
-  const hasShape = useStampStore((s) => s.shape !== null);
+  // User edits are debounced. The old shape may still be on screen during the next build.
+  const canImport = useStampStore((s) => !s.pendingTemplateId && s.shape !== null && s.builtState === s.state);
   const selectTemplate = useStampStore((s) => s.selectTemplate);
   const canReset = useStampStore((s) => Boolean(s.template && s.state));
   const resetState = useStampStore((s) => s.resetState);
@@ -104,7 +104,7 @@ const StampGenerator = ({ onClose }: StampGeneratorProps): React.JSX.Element => 
           <Button disabled={isExporting} onClick={onClose}>
             {tGlobal.cancel}
           </Button>
-          <Button disabled={!hasShape} loading={isExporting} onClick={handleImport} type="primary">
+          <Button disabled={!canImport} loading={isExporting} onClick={handleImport} type="primary">
             {tGenerators.general.import_to_canvas}
           </Button>
         </GeneratorFooter>

@@ -80,7 +80,7 @@ export const setupTextInputEvents = () => {
 
     if (['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp'].includes(evt.key)) {
       evt.preventDefault();
-      textActions.onArrowKey(evt.key, evt.shiftKey);
+      textActions.onArrowKey(evt.key, evt.shiftKey, evt.metaKey && getOS() === 'MacOS');
     } else if (evt.key === 'Escape') {
       textActions.toSelectMode();
     }

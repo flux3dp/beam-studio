@@ -3716,6 +3716,7 @@ const lang: ILang = {
     max: 'Max',
     min: 'Min',
     parameter: 'Parametr',
+    repeated_values: 'Některé hodnoty se opakují. Pro různé hodnoty snižte počet nebo zvětšete rozsah.',
     rows: 'Řádky',
     rows_y: 'Řádky (Y)',
     scaled_block_size: 'Velikost bloku po změně měřítka: %s %s',

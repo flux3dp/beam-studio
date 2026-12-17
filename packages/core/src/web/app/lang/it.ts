@@ -3716,6 +3716,7 @@ const lang: ILang = {
     max: 'Max',
     min: 'Min',
     parameter: 'Parametro',
+    repeated_values: 'Alcuni valori si ripetono. Riduci il numero o amplia l’intervallo per ottenere valori diversi.',
     rows: 'Righe',
     rows_y: 'Righe (Y)',
     scaled_block_size: 'Dimensione del blocco dopo il ridimensionamento: %s %s',

@@ -626,6 +626,9 @@ const DocumentSettings = ({ focusWorkarea = false, unmount }: Props): React.JSX.
     );
 
     if (
+      (!modeChanged && workareaChanged) ||
+      Boolean(newState['enable-autofocus']) !== Boolean(origState['enable-autofocus']) ||
+      Boolean(newState['enable-diode']) !== Boolean(origState['enable-diode']) ||
       objectChanged ||
       rotaryChanged ||
       rotaryOptionsChanged ||

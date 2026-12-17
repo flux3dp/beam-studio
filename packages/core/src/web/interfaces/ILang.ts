@@ -3603,6 +3603,7 @@ export interface ILang {
     | 'max'
     | 'min'
     | 'parameter'
+    | 'repeated_values'
     // table setting form
     | 'rows'
     | 'rows_y'

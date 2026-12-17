@@ -86,7 +86,7 @@ const EditableCell = ({
             setEditing(false);
             handleSave({ ...record, color: event.target.value });
           }}
-          onPressEnter={(event) => event.currentTarget.blur()}
+          onPressEnter={() => inputRef.current?.blur()}
           ref={inputRef}
           size="small"
         />
@@ -112,7 +112,7 @@ const EditableCell = ({
 
             handleSave({ ...record, [dataIndex]: dataIndex === 'repeat' ? Math.round(bounded) : bounded });
           }}
-          onPressEnter={(event) => event.currentTarget.blur()}
+          onPressEnter={() => inputRef.current?.blur()}
           parser={(value) => Number(value?.replace(unit, ''))}
           ref={inputRef as any}
           size="small"

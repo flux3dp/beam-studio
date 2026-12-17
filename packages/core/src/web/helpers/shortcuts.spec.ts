@@ -1,10 +1,10 @@
 jest.mock('@core/app/stores/screenStore', () => ({ isMobile: () => false }));
 jest.mock('@core/helpers/system-helper', () => ({ isMac: () => false }));
 
-import shortcuts from './shortcuts';
+import shortcuts, { isFocusingOnInputs } from './shortcuts';
 
-test('a slider keeps its navigation keys while document history shortcuts still work', () => {
-  const slider = document.createElement('div');
+test.each(['slider', 'radio'])('a %s keeps its navigation keys while document history shortcuts still work', (role) => {
+  const control = document.createElement(role === 'slider' ? 'div' : 'input');
   const input = document.createElement('input');
   const history = jest.fn();
   const navigation = jest.fn();
@@ -15,12 +15,17 @@ test('a slider keeps its navigation keys while document history shortcuts still 
     for (const key of keys.reverse()) window.dispatchEvent(new KeyboardEvent('keyup', { key }));
   };
 
-  slider.tabIndex = 0;
-  slider.setAttribute('role', 'slider');
-  document.body.append(slider, input);
+  control.tabIndex = 0;
+
+  if (role === 'slider') control.setAttribute('role', role);
+  else control.setAttribute('type', role);
+
+  document.body.append(control, input);
 
   try {
-    slider.focus();
+    control.focus();
+    expect(isFocusingOnInputs()).toBe(true);
+    expect(isFocusingOnInputs({ allowHistory: true })).toBe(false);
     press('ArrowLeft');
     press('z');
     press('Control', 'z');
@@ -35,7 +40,7 @@ test('a slider keeps its navigation keys while document history shortcuts still 
   } finally {
     clearHistory();
     clearNavigation();
-    slider.remove();
+    control.remove();
     input.remove();
   }
 });

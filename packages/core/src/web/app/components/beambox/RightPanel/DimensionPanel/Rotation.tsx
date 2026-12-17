@@ -6,6 +6,7 @@ import { objectPanelInputTheme } from '@core/app/constants/antd-config';
 import DimensionPanelIcons from '@core/app/icons/dimension-panel/DimensionPanelIcons';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import UnitInput from '@core/app/widgets/UnitInput';
+import { evaluateExpression, PLAIN_NUMBER } from '@core/helpers/evaluateExpression';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
 import useI18n from '@core/helpers/useI18n';
 
@@ -66,6 +67,32 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
     [onChange],
   );
 
+  const finishPreview = () => {
+    const input = inputRef.current;
+
+    if (!input || !previewRef.current.isPreviewing) return;
+
+    // While typing an expression its numeric prefix has already rotated the artwork.
+    const raw = input.value
+      .trim()
+      .replace(/(?:deg|°)$/i, '')
+      .trim()
+      .replaceAll(',', '.');
+    const result = PLAIN_NUMBER.test(raw) ? Number(raw) : evaluateExpression(raw);
+
+    if (!Number.isFinite(result)) {
+      const { original } = previewRef.current;
+
+      previewRef.current.isPreviewing = false;
+      onChange(original, false);
+      input.value = original.toFixed(2);
+
+      return;
+    }
+
+    onChangeComplete(value);
+  };
+
   if (isMobile) {
     return (
       <ObjectPanelItem.Number
@@ -92,9 +119,9 @@ const Rotation = ({ onChange, value }: Props): React.JSX.Element => {
         displayFractionDigits={2}
         fireOnChange
         id="rotate"
-        onBlur={() => onChangeComplete(value)}
+        onBlur={finishPreview}
         onChange={onPreview}
-        onPressEnter={() => onChangeComplete(value)}
+        onPressEnter={finishPreview}
         precision={2}
         ref={inputRef}
         theme={objectPanelInputTheme}

@@ -309,6 +309,13 @@ describe('test DocumentSettings', () => {
       expect(getFileNotes(root).markdown).toBe('New settings');
     }, 15000);
 
+    it.each(['Autofocus', 'Diode Laser'])('marks a saved change to %s as a file edit', async (label) => {
+      render(<DocumentSettings unmount={mockUnmount} />);
+      fireEvent.click(screen.getByLabelText(label));
+      fireEvent.click(getAction('Save'));
+      await waitFor(() => expect(mockDirty).toHaveBeenCalledWith(true));
+    });
+
     it('discards edits on Cancel and keeps a save with untouched notes out of the dirty path', async () => {
       const dialog = render(<DocumentSettings unmount={mockUnmount} />);
       const editor = dialog.getByRole('textbox', { name: 'Notes' });

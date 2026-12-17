@@ -55,7 +55,7 @@ import { swiftrayClient } from '@core/helpers/api/swiftray-client';
 import checkDeviceStatus from '@core/helpers/check-device-status';
 import deviceMaster from '@core/helpers/device-master';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
-import { PATH_SEPARATORS } from '@core/helpers/file/export/utils/fileStem';
+import { DOWNLOAD_INVALID_CHARACTERS } from '@core/helpers/file/export/utils/fileStem';
 import i18n from '@core/helpers/i18n';
 import versionChecker from '@core/helpers/version-checker';
 import webNeedConnectionWrapper from '@core/helpers/web-need-connection-helper';
@@ -247,7 +247,7 @@ export default {
             popDialogById('scene-download-name');
             resolve(fileName);
           }}
-          separators={PATH_SEPARATORS}
+          separators={DOWNLOAD_INVALID_CHARACTERS}
           suffix=".beam"
           title={title}
         />,

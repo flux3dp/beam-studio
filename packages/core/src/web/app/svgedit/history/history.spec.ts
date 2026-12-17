@@ -37,6 +37,22 @@ describe('ChangeElementCommand transform relocation', () => {
     return elem;
   };
 
+  test('renaming a rotated text box keeps the box pivot even when the glyph bounds differ', () => {
+    const transform = 'rotate(45 100 200)';
+    const elem = makeElem(transform);
+
+    elem.setAttribute('data-fit-text', '1');
+    elem.setAttribute('data-object-name', 'Title');
+    mockGetTransformList.mockReturnValue(makeTlist([{ angle: 45, type: 4 }]));
+
+    const command = new ChangeElementCommand(elem, { 'data-object-name': 'Original' });
+
+    command.unapply();
+    expect(elem.getAttribute('transform')).toBe(transform);
+    command.apply();
+    expect(elem.getAttribute('transform')).toBe(transform);
+  });
+
   test('keeps scale matrix on rotated element when undoing a non-transform attribute', () => {
     const transform = 'rotate(30 10 10) matrix(2 0 0 2 0 0)';
     const elem = makeElem(transform);

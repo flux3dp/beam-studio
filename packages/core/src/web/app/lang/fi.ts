@@ -3716,6 +3716,7 @@ const lang: ILang = {
     max: 'Max',
     min: 'Min',
     parameter: 'Parametri',
+    repeated_values: 'Osa testiarvoista toistuu. Saat eri arvot pienentämällä määrää tai laajentamalla väliä.',
     rows: 'Rivit',
     rows_y: 'Rivit (Y)',
     scaled_block_size: 'Lohkon koko skaalauksen jälkeen: %s %s',

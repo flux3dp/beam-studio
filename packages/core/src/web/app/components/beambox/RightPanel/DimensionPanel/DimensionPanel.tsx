@@ -28,6 +28,7 @@ import ObjectPanelItem from '../ObjectPanelItem';
 
 import styles from './DimensionPanel.module.scss';
 import FlipButtons from './FlipButtons';
+import { lockedLinePosition } from './lockedLine';
 import PositionInput from './PositionInput';
 import RatioLock from './RatioLock';
 import Rotation from './Rotation';
@@ -123,6 +124,29 @@ const DimensionPanel = ({ elem }: Props): React.JSX.Element => {
       if (!elem) return;
 
       const posVal = val * Constant.dpmm;
+
+      if (elem.tagName === 'line' && elem.getAttribute('data-ratiofixed') === 'true') {
+        const positions = lockedLinePosition(elem, type, posVal);
+        const batch = HistoryCommandFactory.createBatchCommand('Move line endpoint');
+
+        for (const [key, value] of Object.entries(positions)) {
+          if (Number(elem.getAttribute(key)) === value) continue;
+
+          undoManager.beginUndoableChange(key, [elem]);
+          svgCanvas.changeSelectedAttributeNoUndo(key, value, [elem]);
+
+          const command = undoManager.finishUndoableChange();
+
+          if (!command.isEmpty()) batch.addSubCommand(command);
+        }
+
+        if (!batch.isEmpty()) undoManager.addCommandToHistory(batch);
+
+        updateDimensionValues(positions);
+        forceUpdate();
+
+        return;
+      }
 
       if (isBitmapUse(elem) || !['text', 'use'].includes(elem.tagName)) {
         svgCanvas.changeSelectedAttribute(type, posVal, [elem]);

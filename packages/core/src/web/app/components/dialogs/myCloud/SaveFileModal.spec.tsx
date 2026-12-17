@@ -2,6 +2,8 @@ import React from 'react';
 
 import { fireEvent, render } from '@testing-library/react';
 
+import { DOWNLOAD_INVALID_CHARACTERS } from '@core/helpers/file/export/utils/fileStem';
+
 import SaveFileModal from './SaveFileModal';
 
 jest.mock('@core/helpers/useI18n', () => () => ({
@@ -97,7 +99,7 @@ describe('SaveFileModal naming a download', () => {
         hint="Each save downloads a new copy."
         okText="Download"
         onClose={mockOnClose}
-        separators={['/', '\\']}
+        separators={DOWNLOAD_INVALID_CHARACTERS}
         suffix=".beam"
         title="Save"
       />,
@@ -128,17 +130,20 @@ describe('SaveFileModal naming a download', () => {
     expect(mockOnClose).toHaveBeenCalledWith('coaster');
   });
 
-  test.each(['a/b', 'a\\b', '  ', '.beam'])('does not accept %j', (value) => {
-    const { getByLabelText, getByRole } = renderDownloadName();
-    const input = getByLabelText('File name');
+  test.each(['a/b', 'a\\b', '  ', '.beam', '<test>', 'test*#1', 'a:b', 'a|b', 'cut?sheet', '...', '..beam'])(
+    'does not accept %j',
+    (value) => {
+      const { getByLabelText, getByRole } = renderDownloadName();
+      const input = getByLabelText('File name');
 
-    fireEvent.change(input, { target: { value } });
+      fireEvent.change(input, { target: { value } });
 
-    expect(getByRole('button', { name: 'Download' })).toBeDisabled();
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    fireEvent.keyDown(input, { code: 'Enter', key: 'Enter', keyCode: 13 });
-    expect(mockOnClose).not.toHaveBeenCalled();
-  });
+      expect(getByRole('button', { name: 'Download' })).toBeDisabled();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      fireEvent.keyDown(input, { code: 'Enter', key: 'Enter', keyCode: 13 });
+      expect(mockOnClose).not.toHaveBeenCalled();
+    },
+  );
 
   test('lists both separators in the error', () => {
     const { getByLabelText, getByText } = renderDownloadName();

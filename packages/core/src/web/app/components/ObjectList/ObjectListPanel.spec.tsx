@@ -7,6 +7,11 @@ import { useCanvasStore } from '@core/app/stores/canvas/canvasStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
 import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
 
+const mockLeaveScope = jest.fn();
+const mockEnterScope = jest.fn(() => mockLeaveScope);
+
+jest.mock('@core/helpers/shortcuts', () => ({ enterScope: () => mockEnterScope() }));
+
 const mockGetSelectedElements = jest.fn((): SVGElement[] => []);
 const mockSelectOnly = jest.fn();
 const mockMultiSelect = jest.fn();
@@ -476,7 +481,11 @@ describe('ObjectListPanel', () => {
       fireEvent.keyDown(tree(), { key: 'ArrowDown' });
       fireEvent.keyDown(tree(), { key: 'F10', shiftKey: true });
 
-      fireEvent.click(await screen.findByRole('menuitem', { name: 'Rename' }));
+      const rename = await screen.findByRole('menuitem', { name: 'Rename' });
+
+      expect(mockEnterScope).toHaveBeenCalledTimes(1);
+      fireEvent.click(rename);
+      expect(mockLeaveScope).toHaveBeenCalledTimes(1);
       expect(nameField()).toHaveValue('Image');
     });
 

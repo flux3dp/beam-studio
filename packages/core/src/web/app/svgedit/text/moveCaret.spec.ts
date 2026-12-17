@@ -1,4 +1,4 @@
-import { moveCaret } from './moveCaret';
+import { caretAtGlyph, moveCaret } from './moveCaret';
 
 const inputAtEnd = (value: string) => {
   const input = document.createElement('input');
@@ -44,4 +44,13 @@ it('avoids splitting a character when changing rows', () => {
 
   moveCaret(input, false, true, () => 2);
   expect([input.selectionStart, input.selectionEnd]).toEqual([1, 7]);
+});
+
+it.each(['😀', '👩‍🔬', 'e\u0301'])('snaps pointer hits on %s to a full grapheme', (character) => {
+  const value = `A${character}B`;
+
+  for (let i = 1; i <= character.length; i++) {
+    expect(caretAtGlyph(value, i, false)).toBe(1);
+    expect(caretAtGlyph(value, i, true)).toBe(1 + character.length);
+  }
 });

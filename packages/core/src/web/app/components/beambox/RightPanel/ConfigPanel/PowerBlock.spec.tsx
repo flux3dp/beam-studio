@@ -379,6 +379,29 @@ describe('test PowerBlock', () => {
       );
     });
 
+    test('keeps fractional power visible above the warning threshold', () => {
+      mockGetLayerElementByName.mockReturnValue(createLayer(70.01));
+      mockUseConfigPanelStore.mockReturnValue({ change: mockChange, power: { hasMultiValue: false, value: 70.01 } });
+
+      const { getByText } = render(<PowerBlock />);
+
+      expect(getByText('decimal: 2')).toBeInTheDocument();
+      expect(getByText('Power above 70% wears the laser tube faster.')).toBeInTheDocument();
+    });
+
+    test('a mixed selection warns about the low power of a non-current layer', () => {
+      mockUseWorkarea.mockReturnValue('fbm1');
+
+      const layers = { layer1: createLayer(15), layer2: createLayer(1) };
+
+      mockGetLayerElementByName.mockImplementation((name: string) => layers[name]);
+      mockUseConfigPanelStore.mockReturnValue({ change: mockChange, power: { hasMultiValue: true, value: 15 } });
+
+      const { getByText } = render(<PowerBlock />);
+
+      expect(getByText(/Lower laser power/)).toBeInTheDocument();
+    });
+
     test('shows above 70% on a non high power model', () => {
       const layers = { layer1: createLayer(80), layer2: createLayer(5) };
 

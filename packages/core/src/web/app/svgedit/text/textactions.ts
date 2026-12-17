@@ -22,7 +22,7 @@ import { getBBox } from '../utils/getBBox';
 import { fromClipboardText, toClipboardText } from './clipboardText';
 import { isClipped } from './curve/bounds';
 import { matrixToCanvas } from './curve/model';
-import { moveCaret } from './moveCaret';
+import { caretAtGlyph, moveCaret } from './moveCaret';
 import { getTextContent, isFitText } from './textedit';
 
 enum TextType {
@@ -63,6 +63,8 @@ class TextActions {
   private lastY: number = 0;
   private allowDbl: boolean = false;
   private isVertical = false;
+  // A soft break shares one input offset between two visual caret positions.
+  private wrappedEnd: null | number = null;
 
   private fontSize = 100;
 
@@ -404,7 +406,11 @@ class TextActions {
     let isWrapped = currentRow.isWrapped;
     let currentRowLength = currentRow.bboxes.length - (isWrapped ? 1 : 0);
 
+    const preferPreviousRow = index === this.wrappedEnd;
+
     while (index >= currentRowLength) {
+      if (preferPreviousRow && isWrapped && index === currentRowLength) break;
+
       index -= currentRowLength;
 
       rowIndex += 1;
@@ -559,6 +565,8 @@ class TextActions {
   }
 
   private getIndexFromPoint(mouseX: number, mouseY: number) {
+    this.wrappedEnd = null;
+
     // Position cursor here
     const svgroot = document.getElementById('svgroot') as unknown as SVGSVGElement;
     const pt = svgroot.createSVGPoint();
@@ -603,31 +611,16 @@ class TextActions {
         rowIndex += 1;
       }
 
-      const charbb = this.chardata[rowIndex].bboxes[index];
-      const { angle = 0, height, width, x, y } = charbb;
+      const { angle = 0, height, width, x, y } = this.chardata[rowIndex].bboxes[index];
+      const direction = this.isVertical ? angle + 0.5 * Math.PI : angle;
+      const distance = (mouseX - x) * Math.cos(direction) + (mouseY - y) * Math.sin(direction);
+      const after = distance > (this.isVertical ? height : width) / 2;
+      const manualBreaks = this.chardata.slice(0, rowIndex).filter((row) => !row.isWrapped).length;
 
-      if (this.isVertical) {
-        const normalAngle = angle + 0.5 * Math.PI;
-        const dist = (mouseX - x) * Math.cos(normalAngle) + (mouseY - y) * Math.sin(normalAngle);
-
-        if (dist > height / 2) {
-          charpos += 1;
-        }
-      } else {
-        const dist = (mouseX - x) * Math.cos(angle) + (mouseY - y) * Math.sin(angle);
-
-        if (dist > width / 2) {
-          charpos += 1;
-        }
-      }
+      return caretAtGlyph(this.textinput.value, charpos + manualBreaks, after);
     }
 
-    // Add count for non-wrapped rows
-    const nonWrappedRows = Array.from({ length: rowIndex }, (_, i) => i).filter(
-      (i) => !this.chardata[i].isWrapped,
-    ).length;
-
-    return charpos + nonWrappedRows;
+    return Math.min(charpos, this.textinput.value.length);
   }
 
   private setCursorFromPoint(mouseX: number, mouseY: number) {
@@ -782,6 +775,8 @@ class TextActions {
       }
     }
 
+    if (cursorIndex !== this.wrappedEnd) this.wrappedEnd = null;
+
     if (!empty) {
       this.textinput.setSelectionRange(cursorIndex, cursorIndex);
     }
@@ -843,10 +838,32 @@ class TextActions {
     document.getElementById('text_selectblock')?.remove();
   }
 
-  onArrowKey = (key: string, extend: boolean) => {
+  onArrowKey = (key: string, extend: boolean, command = false) => {
     const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
     const acrossRows = horizontal === this.isVertical;
     const forward = horizontal ? key === (this.isVertical ? 'ArrowLeft' : 'ArrowRight') : key === 'ArrowDown';
+
+    if (command) {
+      moveCaret(this.textinput, forward, extend, (focus) => {
+        if (acrossRows) {
+          this.wrappedEnd = null;
+
+          return forward ? this.textinput.value.length : 0;
+        }
+
+        const { index, rowIndex } = this.indexToRowAndIndex(focus);
+        const start = focus - index;
+        const { bboxes, isWrapped } = this.chardata[rowIndex];
+
+        const end = start + bboxes.length - 1;
+
+        this.wrappedEnd = forward && isWrapped ? end : null;
+
+        return forward ? end : start;
+      });
+
+      return;
+    }
 
     moveCaret(
       this.textinput,
@@ -854,6 +871,7 @@ class TextActions {
       extend,
       acrossRows ? (focus) => this.adjacentRowIndex(focus, forward ? 1 : -1) : undefined,
     );
+    this.wrappedEnd = null;
   };
 
   newLine = () => {
@@ -1022,6 +1040,7 @@ class TextActions {
 
     this.textinput.blur();
     this.textinput.value = '';
+    this.wrappedEnd = null;
     this.curtext = null;
   }
 

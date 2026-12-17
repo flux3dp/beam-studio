@@ -114,6 +114,8 @@ const getDefaultState = (template: StampTemplate, defaultFont: TextOptionValues[
 };
 
 interface StoreState {
+  /** Immutable settings used to build the current preview and export geometry. */
+  builtState: null | StampState;
   /** Resolved default text font for the current template (kept for reset). */
   defaultFont: null | TextOptionValues['font'];
   isModified: boolean;
@@ -130,6 +132,7 @@ interface StoreState {
 }
 
 const initialState: StoreState = {
+  builtState: null,
   defaultFont: null,
   isModified: false,
   parsed: null,
@@ -170,7 +173,7 @@ const useStampStore = create(
         return;
       }
 
-      if (version !== buildVersion) {
+      if (version !== buildVersion || get().state !== state) {
         shape.group.remove();
 
         return;
@@ -180,7 +183,12 @@ const useStampStore = create(
 
       const widthMm = template.sizes[state.sizeIndex]?.widthMm ?? template.sizes[0].widthMm;
 
-      set({ previewSvg: buildPreviewSvg(shape), shape, sizeRatio: (widthMm * PX_TO_MM_RATIO) / shape.bounds.width });
+      set({
+        builtState: state,
+        previewSvg: buildPreviewSvg(shape),
+        shape,
+        sizeRatio: (widthMm * PX_TO_MM_RATIO) / shape.bounds.width,
+      });
     };
 
     // User edits (typing, steppers) arrive faster than a build runs; rebuild once after the burst.
@@ -241,6 +249,7 @@ const useStampStore = create(
 
         get().project?.remove();
         set({
+          builtState: null,
           defaultFont,
           isModified: false,
           parsed,

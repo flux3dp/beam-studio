@@ -49,7 +49,7 @@ const SaveFileModal = ({
   const isNamingDownload = suffix !== undefined;
   const name = isNamingDownload ? normalizeFileStem(fileName, suffix) : fileName;
   const slashError = useMemo(() => hasPathSeparator(name, separators), [name, separators]);
-  const error = slashError || !name;
+  const error = slashError || !name || (isNamingDownload && /^\.+$/.test(name));
   const ids = {
     error: `${idPrefix}-error`,
     hint: `${idPrefix}-hint`,

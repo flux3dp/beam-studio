@@ -3716,6 +3716,7 @@ const lang: ILang = {
     max: 'Tối đa',
     min: 'Tối thiểu',
     parameter: 'Tham số',
+    repeated_values: 'Một số giá trị thử nghiệm bị lặp. Giảm số lượng hoặc mở rộng phạm vi để có các giá trị khác nhau.',
     rows: 'Hàng',
     rows_y: 'Hàng (Y)',
     scaled_block_size: 'Kích thước khối sau khi thu phóng: %s %s',

@@ -254,6 +254,9 @@ const NotesEditor = ({ initial, onChange, onPending }: NotesEditorProps) => {
           aria-label={t.toolbar}
           className={styles.toolbar}
           onKeyDown={(event) => {
+            // The toolbar owns editing and navigation keys while the canvas selection is retained.
+            if (event.key !== 'Escape' && event.key !== 'Tab') event.stopPropagation();
+
             const delta = event.key === 'ArrowLeft' ? -1 : Number(event.key === 'ArrowRight');
 
             if (!delta) return;

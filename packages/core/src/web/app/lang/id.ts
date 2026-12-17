@@ -3716,6 +3716,7 @@ const lang: ILang = {
     max: 'Maks',
     min: 'Min',
     parameter: 'Parameter',
+    repeated_values: 'Beberapa nilai uji berulang. Kurangi jumlah atau perluas rentang untuk mendapatkan nilai yang berbeda.',
     rows: 'Baris',
     rows_y: 'Baris (Y)',
     scaled_block_size: 'Ukuran blok setelah penskalaan: %s %s',
