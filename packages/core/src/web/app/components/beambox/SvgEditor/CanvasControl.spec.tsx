@@ -3,10 +3,24 @@ import React from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import { useCameraPreviewStore } from '@core/app/stores/cameraPreview';
+import { useSelectedElementStore } from '@core/app/stores/selectedElementStore';
+import workareaManager from '@core/app/svgedit/workarea';
+import zoomToSelection, { zoomAroundSelection } from '@core/app/svgedit/zoomToSelection';
 
 import CanvasControl from './CanvasControl';
 
-jest.mock('@core/app/components/common/ZoomBlock', () => () => <div>MockZoomBlock</div>);
+const mockZoomBlock = jest.fn();
+
+jest.mock('@core/app/components/common/ZoomBlock', () => (props: unknown) => {
+  mockZoomBlock(props);
+
+  return <div>MockZoomBlock</div>;
+});
+jest.mock('@core/app/svgedit/zoomToSelection', () => ({
+  __esModule: true,
+  default: jest.fn(),
+  zoomAroundSelection: jest.fn(),
+}));
 jest.mock('./OpacitySlider', () => () => <div>MockOpacitySlider</div>);
 jest.mock('./PreviewSlider', () => () => <div>MockPreviewSlider</div>);
 jest.mock('@core/app/components/beambox/InnerEngraving/CanvasControls', () => ({
@@ -28,8 +42,30 @@ jest.mock('@core/helpers/addOn/innerEngraving', () => ({
 
 describe('test CanvasControl', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     mockUseInnerEngravingActive.mockReturnValue(false);
     useCameraPreviewStore.setState({ isClean: true, isPreviewMode: false });
+  });
+
+  test('only anchors ordinary zoom when the 2D editor has a selection', () => {
+    render(<CanvasControl />);
+
+    const zoomProps = () => mockZoomBlock.mock.lastCall[0];
+
+    expect(zoomProps().hasSelection).toBe(false);
+    zoomProps().setZoom(4);
+    expect(workareaManager.zoom).toHaveBeenCalledWith(0.4);
+    expect(zoomAroundSelection).not.toHaveBeenCalled();
+    expect(zoomProps().resetView).toBe(workareaManager.resetView);
+
+    const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+
+    act(() => useSelectedElementStore.setState({ selectedElement: rect }));
+    expect(zoomProps().hasSelection).toBe(true);
+    expect(zoomProps().onZoomToSelection).toBe(zoomToSelection);
+    zoomProps().setZoom(5);
+    expect(zoomAroundSelection).toHaveBeenCalledWith(0.5);
+    expect(workareaManager.zoom).toHaveBeenCalledTimes(1);
   });
 
   test('plain 2D keeps Zoom and adds Measure without a mode picker', () => {
@@ -68,6 +104,7 @@ describe('test CanvasControl', () => {
       fireEvent.click(screen.getByText('Zoom'));
     });
     expect(screen.getByText('MockZoomBlock')).toBeInTheDocument();
+    expect(mockZoomBlock.mock.lastCall[0].onZoomToSelection).toBeUndefined();
   });
 
   test('leaving preview returns to opacity, and clearing the preview falls back to zoom', () => {
@@ -103,6 +140,7 @@ describe('test CanvasControl', () => {
     render(<CanvasControl />);
     expect(screen.queryByRole('button', { name: 'Measure' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Choose canvas control, Zoom' })).toBeInTheDocument();
+    expect(mockZoomBlock.mock.lastCall[0].onZoomToSelection).toBeUndefined();
   });
 });
 
@@ -111,6 +149,7 @@ const T0 = Date.UTC(2026, 11, 10, 1, 10, 0);
 
 describe('test CanvasControl preview photo time', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
     mockUseInnerEngravingActive.mockReturnValue(false);
     useCameraPreviewStore.setState({ isClean: true, isPreviewMode: false, previewPhotoTime: undefined });
   });

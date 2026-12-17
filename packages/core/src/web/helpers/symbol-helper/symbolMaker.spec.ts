@@ -52,6 +52,19 @@ describe('makeImageSymbol', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
+  it('skips layout on vector uses without an image cache when returning them to their layer', async () => {
+    source('vector');
+
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+
+    use.setAttribute('href', '#vector');
+    use.getBBox = jest.fn();
+    document.querySelector('#svgcanvas')!.appendChild(use);
+    await symbolMaker.reRenderImageSymbol(use);
+    expect(use.getBBox).not.toHaveBeenCalled();
+    expect(mockCreateWorker).not.toHaveBeenCalled();
+  });
+
   it('does not replace a new drawing’s preview when a worker finishes for a detached source with the same ID', async () => {
     const pending = worker();
 

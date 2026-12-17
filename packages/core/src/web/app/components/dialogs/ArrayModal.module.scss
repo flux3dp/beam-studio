@@ -31,6 +31,10 @@
       width: 132px;
       font-variant-numeric: tabular-nums;
 
+      &.spacing {
+        width: 160px;
+      }
+
       &.count :global(.ant-input-number-input) {
         padding-inline-end: 36px;
       }
@@ -79,6 +83,15 @@
       overflow-wrap: anywhere;
     }
     margin-bottom: 12px;
+  }
+
+  .spacing-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding-block: 4px;
+    line-height: 20px;
   }
 
   // the text button sits under the centre fields, aligned with their right edge

@@ -51,6 +51,7 @@ import Ruler from './Ruler';
 import SelectionActions from './SelectionActions';
 import SelectionStatus from './SelectionStatus';
 import styles from './SvgEditor.module.scss';
+import TextPlacementGuide from './TextPlacementGuide';
 import TimeEstimationButton from './TimeEstimationButton';
 import useOverlayClearance from './useOverlayClearance';
 import Workarea from './Workarea';
@@ -173,6 +174,7 @@ const SvgEditor = (): ReactNode => {
             drawingHintId={DRAWING_HINT_ID}
             isActiveSurface={!innerEngraving}
           />
+          {!innerEngraving && mode === CanvasMode.Draw && <TextPlacementGuide />}
           {innerEngraving && <InnerEngravingCanvas />}
           <FileDropOverlay />
           {mode !== CanvasMode.PathPreview && (

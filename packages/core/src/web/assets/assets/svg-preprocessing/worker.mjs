@@ -194,7 +194,8 @@ self.onmessage = async ({ data }) => {
     }
     const result =
       data.kind === 'divide'
-        ? invoke(module, module._divide, data.xml, Number(data.byLayer) | (data.editableText ? 2 : 0))
+        ? invoke(module, module._divide, data.xml, Number(data.byLayer) | (data.editableText ? 2 : 0) |
+          (data.preserveGroups && !data.byLayer ? 4 : 0))
         : await simulate(module, data.layers, data.ga, data.reportProgress);
     // WASM linear memory never shrinks. Reclaim a large decode as soon as its output is copied.
     if (data.kind === 'divide' && module.HEAPU8.byteLength > 256 * 1024 * 1024) result.releaseWorker = true;

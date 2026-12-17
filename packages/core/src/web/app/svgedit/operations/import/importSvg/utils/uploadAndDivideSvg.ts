@@ -78,6 +78,7 @@ export async function uploadAndDivideSvg(
       return resolveFont(...args);
     },
     editableText,
+    editableText && importType === 'color',
   );
 
   if (result.engine === 'wasm') {

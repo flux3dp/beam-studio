@@ -64,6 +64,11 @@ exports[`test LayerList should render correctly 1`] = `
         <div
           class="name-group"
         >
+          <span
+            class="position"
+          >
+            1
+          </span>
           <div
             aria-label="layer2"
             class="name"
@@ -196,6 +201,11 @@ exports[`test LayerList should render correctly 1`] = `
         <div
           class="name-group"
         >
+          <span
+            class="position"
+          >
+            –
+          </span>
           <div
             aria-label="layer1"
             class="name hidden"
@@ -353,6 +363,11 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                 <div
                   class="name-group"
                 >
+                  <span
+                    class="position"
+                  >
+                    1
+                  </span>
                   <div
                     aria-label="layer2"
                     class="name"
@@ -497,6 +512,11 @@ exports[`test LayerList should render correctly on mobile 1`] = `
                 <div
                   class="name-group"
                 >
+                  <span
+                    class="position"
+                  >
+                    –
+                  </span>
                   <div
                     aria-label="layer1"
                     class="name hidden"

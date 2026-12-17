@@ -134,12 +134,32 @@ export const rotateGroup = (
  * a group (or as no group, with one member left). The ids are untouched, so moving the layer back
  * or undoing the move makes it one group again.
  */
-export const getGroupMembers = (id: string): Element[] => {
-  const holder = `[${GROUP_IDS_ATTR}~="${id}"]`;
+const queryMembers = (holder: string): Element[] => {
   const selector = `:scope > g.layer${getCanvasLayerSelector()} > ${holder}, :scope > g[data-tempgroup] > ${holder}`;
 
   return Array.from(document.getElementById('svgcontent')?.querySelectorAll(selector) ?? []);
 };
+
+export const getGroupMembers = (id: string): Element[] => queryMembers(`[${GROUP_IDS_ATTR}~="${id}"]`);
+
+// Selecting all placements of a dense SVG must not scan the canvas twice per path.
+// This index lives for one synchronous selection, so moving a layer or undoing a
+// change never needs to invalidate it.
+function indexMembers() {
+  const groups = new Map<string, Element[]>();
+
+  for (const member of queryMembers(`[${GROUP_IDS_ATTR}]`)) {
+    for (const id of getGroupIds(member)) {
+      const members = groups.get(id) ?? [];
+
+      if (members.at(-1) !== member) members.push(member);
+
+      groups.set(id, members);
+    }
+  }
+
+  return groups;
+}
 
 /** For an operation that replaces an element with a new one: the new one takes its place in the group. */
 export const copyGroupIds = (from: Element, to: Element): void => {
@@ -163,13 +183,22 @@ export const getOutermostGroupId = (elem: Element): null | string =>
 export const expandToGroups = (elems: Element[]): Element[] => {
   const result = new Set<Element>(elems);
 
-  elems.forEach((elem) => {
-    const outermostId = getOutermostGroupId(elem);
+  const expanded = new Set<string>();
+  const groups = elems.length > 32 && elems.some((elem) => elem.hasAttribute(GROUP_IDS_ATTR)) ? indexMembers() : null;
 
-    if (!outermostId) return;
+  for (const elem of elems) {
+    for (const id of getGroupIds(elem)) {
+      if (expanded.has(id)) break;
 
-    getGroupMembers(outermostId).forEach((member) => result.add(member));
-  });
+      const members = groups ? groups.get(id) : getGroupMembers(id);
+
+      if (!members || members.length < 2) continue;
+
+      expanded.add(id);
+      members.forEach((member) => result.add(member));
+      break;
+    }
+  }
 
   return Array.from(result);
 };

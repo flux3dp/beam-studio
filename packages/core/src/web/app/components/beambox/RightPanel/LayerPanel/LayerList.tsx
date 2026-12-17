@@ -27,6 +27,9 @@ import { getModuleIconKind, moduleIcons } from '@core/helpers/layer-module/modul
 import shortcuts from '@core/helpers/shortcuts';
 import useI18n from '@core/helpers/useI18n';
 
+import { getLayerRows } from '../getLayerRows';
+import LayerPosition from '../LayerPosition';
+
 import styles from './LayerList.module.scss';
 import useLayerMenuItems from './useLayerMenuItems';
 
@@ -112,8 +115,7 @@ const LayerList = ({
 
   const shouldShowModuleIcon = supportedModules.length > 1;
 
-  for (let i = layers.length - 1; i >= 0; i -= 1) {
-    const layerObject = layers[i];
+  for (const { index: i, layer: layerObject, position } of getLayerRows(layers)) {
     const layerName = layerObject.getName();
     // the key stays in data-layer and the handlers; people see and hear the display name
     const displayName = layerObject.getDisplayName();
@@ -124,7 +126,7 @@ const LayerList = ({
       const isFullColor = getData(layer, 'fullcolor');
       const color = getData(layer, 'color') ?? '#333333';
       const isSelected = selectedLayers.includes(layerName);
-      const isVisible = layerObject.isVisible();
+      const isVisible = position !== null;
       const layerModule = getData(layer, 'module');
       const colorPresets = match<LayerModuleType | undefined, 'cmyk' | 'cmykw' | 'layer' | undefined>(layerModule)
         .with(LayerModule.PRINTER_4C, () => 'cmyk')
@@ -219,6 +221,7 @@ const LayerList = ({
               </div>
             </Tooltip>
             <div className={styles['name-group']}>
+              {layers.length > 1 && <LayerPosition position={position} />}
               <div
                 aria-label={displayName}
                 className={classNames(styles.name, {

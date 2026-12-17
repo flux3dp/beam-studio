@@ -197,10 +197,10 @@ export function warmUpSvgEngine(): void {
 
 export const pendingSvgInitialization = (): Promise<boolean> | undefined => warmingUp;
 
-export const divide = (source: string, byLayer: boolean, editableText = false) => {
+export const divide = (source: string, byLayer: boolean, editableText = false, preserveGroups = false) => {
   const xml = new TextEncoder().encode(source).buffer;
 
-  return request<Division>({ byLayer, editableText, kind: 'divide', xml }, [xml]);
+  return request<Division>({ byLayer, editableText, kind: 'divide', preserveGroups, xml }, [xml]);
 };
 
 export const simulate = (

@@ -188,7 +188,7 @@ it('keeps labels in the correct part without resolving fonts and refuses invalid
   const result = await preprocessSvg(xml, false, resolve, true);
 
   expect(resolve).not.toHaveBeenCalled();
-  expect(divide).toHaveBeenCalledWith(expect.stringContaining('<text'), false, true);
+  expect(divide).toHaveBeenCalledWith(expect.stringContaining('<text'), false, true, false);
   expect(result.engine === 'wasm' && result.parts.colors.texts).toEqual([label]);
   for (const index of [0, -1, 2.1, 60000]) {
     const invalid = { ...label, guide: { d: 'M0 0L1 2', index, offset: 0, percent: false } };
@@ -210,7 +210,7 @@ it('keeps labels in the correct part without resolving fonts and refuses invalid
 it('retries composited instances locally with outlines before considering a backend', async () => {
   jest.mocked(divide).mockResolvedValueOnce({ ok: false, reason: 'text-composition' }).mockResolvedValueOnce(success);
   expect((await preprocessSvg('<svg/>', true, resolve, true)).engine).toBe('wasm');
-  expect(divide).toHaveBeenLastCalledWith('<svg/>', true, false);
+  expect(divide).toHaveBeenLastCalledWith('<svg/>', true, false, false);
 });
 
 it('forwards local page and geometry warnings even when the only contour is unusable', async () => {
@@ -241,6 +241,27 @@ it.each(['underline', 'line-through overline', 'underline overline line-through'
     const xml = '<svg xmlns="http://www.w3.org/2000/svg"><text text-decoration="' + decoration + '">Hi</text></svg>';
 
     expect(await preprocessSvg(xml, false, resolve, true)).toMatchObject({ engine: 'wasm' });
-    expect(divide).toHaveBeenCalledWith(expect.stringContaining('text-decoration="' + decoration + '"'), false, true);
+    expect(divide).toHaveBeenCalledWith(
+      expect.stringContaining('text-decoration="' + decoration + '"'),
+      false,
+      true,
+      false,
+    );
   },
 );
+
+it('keeps source identities through the local outline retry and marks only requested results', async () => {
+  const response = { ...success, parts: [{ ...part, svg: '<svg><path data-source-groups="2"/></svg>' }] };
+
+  jest.mocked(divide).mockResolvedValueOnce({ ok: false, reason: 'text-composition' }).mockResolvedValue(response);
+
+  const result = await preprocessSvg('<svg/>', false, resolve, true, true);
+
+  expect(divide).toHaveBeenNthCalledWith(1, '<svg/>', false, true, true);
+  expect(divide).toHaveBeenNthCalledWith(2, '<svg/>', false, false, true);
+  expect(result.engine === 'wasm' && result.parts.colors.grouped).toBe(true);
+
+  const plain = await preprocessSvg('<svg/>', false, resolve, true);
+
+  expect(plain.engine === 'wasm' && plain.parts.colors.grouped).toBeUndefined();
+});

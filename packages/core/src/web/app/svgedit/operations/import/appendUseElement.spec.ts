@@ -29,11 +29,20 @@ jest.mock('@core/helpers/svg-editor-helper', () => {
 jest.mock('@core/app/svgedit/selection', () => ({ clearSelection: jest.fn() }));
 jest.mock('@core/app/svgedit/stl/sync', () => ({ collectStlObjects: () => [] }));
 jest.mock('@core/app/svgedit/utils/getBBox', () => ({ getBBox: () => ({ height: 10, width: 20, x: 0, y: 0 }) }));
-jest.mock('@core/app/svgedit/operations/parseSvg', () => () => ({
-  symbols: [Object.assign(document.createElementNS('http://www.w3.org/2000/svg', 'symbol'), { id: 'piece' })],
-}));
 jest.mock('@core/helpers/color/updateElementColor', () => jest.fn());
-jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({ makeImageSymbol: async () => null }));
+jest.mock('@core/helpers/symbol-helper/symbolMaker', () => ({
+  makeImageSymbol: async () => null,
+  makeSymbol: (wrapper: Element) => {
+    const symbol = document.createElementNS('http://www.w3.org/2000/svg', 'symbol');
+    const color = wrapper.firstElementChild?.getAttribute('data-color');
+
+    symbol.id = 'piece';
+
+    if (color) symbol.setAttribute('data-color', color);
+
+    return symbol;
+  },
+}));
 jest.mock('@core/helpers/layer/full-color/toggleFullColorLayer', () => jest.fn());
 jest.mock('@core/helpers/presets/preset-helper', () => ({ getAllPresets: jest.fn(), getDefaultPreset: jest.fn() }));
 jest.unmock('@core/helpers/layer/layer-config-helper');
@@ -42,6 +51,9 @@ jest.mock('@core/helpers/layer-module/layer-module-helper', () => ({ getDefaultM
 const mockCreateLayer = jest.fn((name: string, { parentCmd }: any) => {
   const { layerManager } = jest.requireActual('@core/app/svgedit/layer/layerManager');
   const layer = layerManager.createLayer(name, { parentCmd });
+
+  // The real helper sets the requested paint even when the display name needs numbering.
+  if (/^#[0-9A-F]{6}$/.test(name)) layer.setColor(name);
 
   return { layer: layer.getGroup(), name: layer.getName() };
 });
@@ -56,6 +68,8 @@ import { useCanvasesStore } from '@core/app/stores/canvases/canvasesStore';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import { BatchCommand } from '@core/app/svgedit/history/history';
 import layerManager from '@core/app/svgedit/layer/layerManager';
+import { removeDefaultLayerIfEmpty } from '@core/helpers/layer/deleteLayer';
+import type { TextPlacement } from '@core/helpers/svg-preprocessing/editableText';
 import storage from '@core/implementations/storage';
 
 import appendUseElement, { selectImportLayer } from './appendUseElement';
@@ -66,7 +80,7 @@ const NS = 'http://www.w3.org/2000/svg';
 /** Front holds "Cut"; Back, the active canvas, holds "Layer 1" */
 const setUp = (): SVGSVGElement => {
   document.body.innerHTML = `
-    <svg id="svgroot"><svg id="svgcontent">
+    <svg id="svgroot"><svg id="svg_defs"><defs/></svg><svg id="svgcontent">
       <g class="layer"><title>Cut</title></g>
       <g class="layer" data-canvas-id="c-back"><title>Layer 1</title></g>
       <metadata class="beam-canvases">{"version":1,"canvases":[{"id":"c0","name":"Front"},{"id":"c-back","name":"Back"}]}</metadata>
@@ -88,6 +102,11 @@ const makeSymbol = (): SVGSymbolElement => {
   return symbol;
 };
 
+const svgPart = (body: string, texts?: TextPlacement[]) =>
+  Object.assign(new Blob(), { text: async () => `<svg xmlns="${NS}">${body}</svg>`, texts });
+
+const colorOptions = { targetModule: LayerModule.LASER_UNIVERSAL, type: 'color' } as const;
+
 describe('appendUseElement on a multi-canvas document', () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -95,6 +114,215 @@ describe('appendUseElement on a multi-canvas document', () => {
   });
 
   afterEach(() => jest.restoreAllMocks());
+
+  test('ten separate color imports retain the renamed process, settings, order and independent undo', async () => {
+    setUp();
+    window.svgedit.transformlist ??= { removeElementFromListMap: jest.fn() };
+
+    const front = layerManager.getCanvasLayers('c0')[0];
+
+    front.setColor('#FF0000');
+
+    const strokes = svgPart('<path stroke="rgb(100%, 0%, 0%)" fill="none" d="M1 2h3"/>');
+    const colors = svgPart('<path fill="rgb(0%, 0%, 100%)" d="M1 2h3v1z"/>');
+    const importFile = async () => {
+      const parentCmd = new BatchCommand('Import');
+
+      await processOutputData({ colors, strokes }, strokes, { ...colorOptions, parentCmd }, 'color');
+      removeDefaultLayerIfEmpty({ parentCmd });
+
+      return parentCmd;
+    };
+
+    await importFile();
+
+    const red = layerManager.getLayerByDisplayName('#FF0000')!;
+    const blue = layerManager.getLayerByDisplayName('#0000FF')!;
+
+    layerManager.setCurrentLayer(red.getName());
+    layerManager.setCurrentLayerName('Score');
+    red.setColor('#f00');
+    red.getGroup().setAttribute('data-speed', '45');
+
+    for (let i = 1; i < 9; i++) await importFile();
+
+    const last = await importFile();
+
+    expect(layerManager.getCanvasDisplayNames()).toEqual(['Score', '#0000FF']);
+    expect(mockCreateLayer).toHaveBeenCalledTimes(2);
+    expect(front.getGroup().querySelector('use')).toBeNull();
+    expect(red.getGroup().getAttribute('data-speed')).toBe('45');
+    expect(red.getColor()).toBe('#f00');
+
+    const counts = () => [red, blue].map((layer) => layer.getGroup().querySelectorAll('use').length);
+
+    expect(counts()).toEqual([10, 10]);
+    last.unapply();
+    expect(counts()).toEqual([9, 9]);
+    last.apply();
+    expect(counts()).toEqual([10, 10]);
+  });
+
+  test('editable labels and their guide paths follow the reused color layer', async () => {
+    setUp();
+
+    const layer = layerManager.createLayer('Engrave')!;
+
+    layer.setColor('rgb(255, 0, 0)');
+
+    const red = 'rgb(100%, 0%, 0%)';
+    const label: TextPlacement = {
+      anchor: 'start',
+      family: 'Arial',
+      fill: red,
+      fillOpacity: 1,
+      guide: { d: 'M0 0H100', index: 6, offset: 0, percent: true },
+      italic: false,
+      lineSpacing: 1,
+      matrix: [1, 0, 0, 1, 0, 0],
+      opacity: 1,
+      size: 12,
+      spacing: 0,
+      stroke: 'none',
+      strokeOpacity: 1,
+      strokeWidth: 0,
+      value: 'Score',
+      weight: 400,
+      x: 0,
+      y: 0,
+    };
+    const strokes = svgPart(`<path stroke="${red}" fill="none" data-guide-index="6" d="M0 0H100"/>`);
+    const colors = svgPart('<path fill="rgb(0%, 0%, 100%)" d="M0 0h10v10z"/>', [label]);
+    const parentCmd = new BatchCommand('Import');
+
+    await processOutputData({ colors, strokes }, strokes, { ...colorOptions, parentCmd }, 'color');
+
+    const guide = layer.getGroup().querySelector(':scope > path')!;
+
+    expect(layer.getGroup().querySelector('textPath')?.textContent).toBe('Score');
+    expect(layer.getGroup().querySelector('g > path[data-text-guide]')?.getAttribute('data-text-guide')).toBe(guide.id);
+    expect(layerManager.getLayerByDisplayName('#FF0000')).toBeNull();
+  });
+
+  test.each([
+    ['data-color', '#FE0000'],
+    ['data-lock', 'true'],
+    ['display', 'none'],
+    ['data-ref', '1'],
+    ['data-ref', 'true'],
+    ['data-fullcolor', '1'],
+    ['data-module', String(LayerModule.PRINTER)],
+    ['data-module', String(LayerModule.LASER_1064)],
+  ])('bypasses a stale color destination with %s=%s and keeps the numbered replacement', (key, value) => {
+    setUp();
+
+    const layerNames = new Map<string, string>();
+    const select = () => selectImportLayer(new BatchCommand('Import'), '#f00', { ...colorOptions, layerNames });
+
+    select();
+
+    const original = layerManager.getCurrentLayer()!;
+
+    original.getGroup().setAttribute(key, value);
+    select();
+
+    const replacement = layerManager.getCurrentLayer()!;
+
+    expect(replacement.getDisplayName()).toBe('#FF0000 1');
+    expect(replacement.getColor()).toBe('#FF0000');
+    expect(original.getGroup().getAttribute(key)).toBe(value);
+    layerNames.clear();
+    select();
+    expect(layerManager.getCurrentLayer()).toBe(replacement);
+    expect(mockCreateLayer).toHaveBeenCalledTimes(2);
+  });
+
+  test('prefers a valid cached destination, then the hex name, current layer and topmost match', () => {
+    setUp();
+
+    const first = layerManager.createLayer('Score')!;
+    const top = layerManager.createLayer('Cut')!;
+
+    first.setColor('#f00');
+    top.setColor('#ff0000');
+
+    const select = (layerNames = new Map<string, string>()) => {
+      selectImportLayer(new BatchCommand('Import'), 'rgb(255, 0, 0)', { ...colorOptions, layerNames });
+
+      return layerManager.getCurrentLayer();
+    };
+
+    layerManager.setCurrentLayer(layerManager.getLayerByDisplayName('Layer 1')!.getName());
+    expect(select()).toBe(top);
+    layerManager.setCurrentLayer(first.getName());
+
+    const assigned = new Map<string, string>();
+
+    expect(select(assigned)).toBe(first);
+
+    const named = layerManager.createLayer('#FF0000')!;
+
+    expect(select(assigned)).toBe(first);
+    expect(select()).toBe(named);
+    expect(mockCreateLayer).not.toHaveBeenCalled();
+  });
+
+  test('gives the first grey import its hex name and palette settings on a fresh canvas', () => {
+    setUp();
+    layerManager.getCurrentLayer()!.setColor('#333333');
+
+    const get = storage.get.bind(storage);
+    const array = [{ color: '#333', power: 15, repeat: 3, speed: 20 }];
+
+    jest
+      .spyOn(storage, 'get')
+      .mockImplementation((key) => (key === 'layer-color-config' ? { array, dict: {} } : get(key)));
+    selectImportLayer(new BatchCommand('Import'), 'rgb(20%, 20%, 20%)', colorOptions);
+
+    const grey = layerManager.getCurrentLayer()!;
+
+    expect(grey.getDisplayName()).toBe('#333333');
+    expect(grey.getGroup().getAttribute('data-repeat')).toBe('3');
+  });
+
+  test('keeps a configured grey layer even when it still has the default name and no artwork', () => {
+    setUp();
+
+    const grey = layerManager.getCurrentLayer()!;
+
+    grey.setColor('#333');
+    grey.getGroup().setAttribute('data-speed', '42');
+    selectImportLayer(new BatchCommand('Import'), 'rgb(20%, 20%, 20%)', colorOptions);
+    expect(layerManager.getCurrentLayer()).toBe(grey);
+    expect(grey.getGroup().getAttribute('data-speed')).toBe('42');
+    expect(mockCreateLayer).not.toHaveBeenCalled();
+  });
+
+  test('does not infer a renamed black process from a gradient', () => {
+    setUp();
+
+    const black = layerManager.createLayer('Black cut')!;
+
+    black.setColor('#000000');
+    selectImportLayer(new BatchCommand('Import'), 'url(#gradient)', colorOptions);
+    expect(layerManager.getCurrentLayer()).not.toBe(black);
+    expect(layerManager.getCurrentLayer()?.getDisplayName()).toBe('#000000');
+  });
+
+  test('a new color layer uses the requested laser module on every subsequent import', () => {
+    setUp();
+
+    const options = { ...colorOptions, targetModule: LayerModule.LASER_20W_DIODE };
+
+    selectImportLayer(new BatchCommand('Import'), 'rgb(100%, 0%, 0%)', options);
+
+    const red = layerManager.getCurrentLayer()!;
+
+    expect(red.getGroup().getAttribute('data-module')).toBe(String(options.targetModule));
+    selectImportLayer(new BatchCommand('Import'), '#F00', options);
+    expect(layerManager.getCurrentLayer()).toBe(red);
+    expect(mockCreateLayer).toHaveBeenCalledTimes(1);
+  });
 
   it.each([
     ['#ff0000', undefined],

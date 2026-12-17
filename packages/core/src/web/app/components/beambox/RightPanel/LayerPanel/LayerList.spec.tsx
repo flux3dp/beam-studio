@@ -1,6 +1,6 @@
 import React from 'react';
 
-import { fireEvent, render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor, within } from '@testing-library/react';
 
 import { useScreenStore } from '@core/app/stores/screenStore';
 import { useLayerStore } from '@core/app/stores/layer/layerStore';
@@ -634,6 +634,17 @@ describe('test LayerList', () => {
         />,
       );
     };
+
+    it('numbers visible layers top first without changing the original row IDs', () => {
+      const { getByTestId } = renderRows(['Layer 2']);
+      const top = within(getByTestId('Layer 3'));
+      const bottom = within(getByTestId('Layer 1'));
+
+      expect(top.getByText('1')).toBeInTheDocument();
+      expect(top.getByText('Layer 3')).toHaveAttribute('id', 'layerdoubleclick-2');
+      expect(bottom.getByText('3')).toBeInTheDocument();
+      expect(bottom.getByText('Layer 1')).toHaveAttribute('id', 'layerdoubleclick-0');
+    });
 
     it('is on every desktop row and opens the shared menu on an unselected row', async () => {
       const { getByRole, getByText, queryByRole } = renderRows(['Layer 2']);

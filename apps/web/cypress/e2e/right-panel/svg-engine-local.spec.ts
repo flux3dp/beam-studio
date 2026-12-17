@@ -43,20 +43,111 @@ const openOffline = (url: string, useDefault = false) => {
   return workers;
 };
 
-const importSource = (source: string) => {
+const openLayering = (source: string) => {
   cy.get('input[data-file-input="import_image"]')
     .first()
     .selectFile(
       { contents: Cypress.Buffer.from(source), fileName: 'board.svg', mimeType: 'image/svg+xml' },
       { force: true },
     );
-  cy.contains('.ant-modal-content', 'Choose how to layer the artwork').within(() => {
+  return cy.contains('.ant-modal-content', 'Choose how to layer the artwork');
+};
+
+const importSource = (source: string) => {
+  openLayering(source).within(() => {
     cy.contains('By source layer').click();
-    cy.contains('button', 'OK').click();
+    cy.contains('button', 'Import').click();
   });
 };
 
 describe('Local SVG division and unified Paths', () => {
+  it('previews grouping and outlines, discards a cancelled choice and imports both colors offline', () => {
+    openOffline('svg-preprocessing/worker.mjs');
+    const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="40mm" height="20mm" viewBox="0 0 40 20">
+      <g id="Board" fill="#ff0000">
+        <rect x="2" y="2" width="12" height="16"/>
+        <circle cx="30" cy="10" r="6" fill="#0000ff"/>
+      </g>
+    </svg>`;
+
+    openLayering(artwork).within(() => {
+      cy.contains('label', 'By source layer').should('contain.text', '1 layer');
+      cy.contains('label', 'By color').should('contain.text', '2 colors').click();
+      cy.get('input[value="color"]').should('be.checked').and('have.focus');
+      cy.get<HTMLImageElement>('figure img')
+        .should('be.visible')
+        .should(($images) => expect($images[0].naturalWidth).to.be.greaterThan(0))
+        .then(($images) => {
+          const filled = $images[0].src;
+
+          cy.realPress('ArrowDown');
+          cy.get('input[value="nolayer"]').should('be.checked');
+          cy.get<HTMLImageElement>('figure img').should(($outlines) => {
+            const outline = $outlines[0];
+
+            expect(outline.src).not.to.equal(filled);
+            expect(outline.naturalWidth).to.be.greaterThan(0);
+          });
+        });
+      cy.contains('button', 'Cancel').click();
+    });
+    cy.get('[role="radiogroup"] input[value="nolayer"]').should('not.exist');
+    cy.get('#svgcontent use[data-svg]').should('not.exist');
+
+    openLayering(artwork).within(() => {
+      cy.get('input[value="layer"]').should('be.checked');
+      cy.contains('label', 'By color').click();
+      cy.contains('button', 'Import').click();
+    });
+    cy.get('#svgcontent g.layer > title').should(($titles) => {
+      expect(Array.from($titles, (el) => el.textContent)).to.have.members(['#FF0000', '#0000FF']);
+    });
+  });
+
+  it('reuses color layers but gives every instance and file an independent group', () => {
+    openOffline('svg-preprocessing/worker.mjs');
+    const artwork = `<svg xmlns="http://www.w3.org/2000/svg" width="50mm" height="20mm" viewBox="0 0 50 20">
+      <defs><g id="Badge" data-source-groups="91" data-group-ids="xg_fake">
+        <rect x="1" y="1" width="18" height="16" stroke="red" fill="none"/>
+        <circle cx="10" cy="9" r="6" fill="blue"/>
+      </g></defs>
+      <use href="#Badge"/><use href="#Badge" x="24"/>
+    </svg>`;
+    const check = (files: number) => {
+      cy.get('#svgcontent use[data-svg]').should('have.length', files * 4);
+      cy.get('#svgcontent g.layer').should('have.length', 2);
+      cy.get('#svgcontent [data-source-groups]').should('not.exist');
+      cy.get('#svgcontent use[data-group-ids]').should(($members) => {
+        const counts = new Map<string, number>();
+
+        for (const member of Array.from($members)) {
+          const ids = member.getAttribute('data-group-ids')!.split(' ');
+
+          expect(ids).to.have.length(2);
+          expect(ids[0]).to.match(/^xg_/);
+          expect(ids).not.to.include('xg_fake');
+          counts.set(ids[0], (counts.get(ids[0]) ?? 0) + 1);
+        }
+
+        expect(counts.size).to.equal(files * 2);
+        expect(Array.from(counts.values())).to.deep.equal(Array(files * 2).fill(2));
+      });
+    };
+
+    for (const files of [1, 2]) {
+      openLayering(artwork).within(() => {
+        cy.contains('label', 'By color').click();
+        cy.contains('button', 'Import').click();
+      });
+      check(files);
+    }
+
+    cy.get('[title^="Undo ("]').click();
+    check(1);
+    cy.get('[title^="Redo ("]').click();
+    check(2);
+  });
+
   it('preloads by default, preserves source layers and history, and plays the estimate without a device', () => {
     const workers = openOffline('svg-preprocessing/worker.mjs', true);
 

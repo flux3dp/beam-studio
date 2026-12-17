@@ -9,13 +9,14 @@ export interface GuideSource {
   d: string;
   fill: string;
   fillRule: string;
+  groups?: string[];
   index: number;
   stroke: string;
 }
 
 // The divider assigns an identity only when the painted path and text guide use the
 // same coordinates. Never infer a link from coincident geometry or the original SVG id.
-export function takeGuideSources(parts: Part[], laser: boolean) {
+export function takeGuideSources(parts: Part[], laser: boolean, sourceGroups?: WeakMap<Element, string[]>) {
   const geometry = new Map<number, string>();
   const byPart = new Map<Document, GuideSource[]>();
 
@@ -43,7 +44,7 @@ export function takeGuideSources(parts: Part[], laser: boolean) {
       const fillRule = path.getAttribute('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero';
       const sources = byPart.get(source) ?? [];
 
-      sources.push({ d, fill, fillRule, index, stroke });
+      sources.push({ d, fill, fillRule, groups: sourceGroups?.get(path), index, stroke });
       byPart.set(source, sources);
       geometry.delete(index);
       path.remove();

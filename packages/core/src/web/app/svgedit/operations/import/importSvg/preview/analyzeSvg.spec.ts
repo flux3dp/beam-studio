@@ -1,0 +1,173 @@
+import { analyzeSvg } from './analyzeSvg';
+
+const parse = (xml: string) => new DOMParser().parseFromString(xml, 'image/svg+xml');
+const drawing = (body: string) =>
+  parse(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -10 6000 3000">${body}</svg>`);
+const rect = '<rect width="12" height="10"/>';
+
+it('keeps the input untouched and makes separate filled and outline drawings in the original frame', async () => {
+  const doc = drawing('<g transform="translate(2 3)" fill="blue">' + rect + '<circle r="4" fill="orange"/></g>');
+  const original = doc.documentElement.outerHTML;
+  const result = await analyzeSvg(doc, false);
+
+  expect(doc.documentElement.outerHTML).toBe(original);
+  expect(result).toMatchObject({ colors: 2, hasFill: true, layers: 1 });
+  expect(parse(result.source).querySelector('circle')?.getAttribute('fill')).toBe('orange');
+  expect(parse(result.grouped!).querySelector('rect')?.getAttribute('fill')).toBe('black');
+
+  const outline = parse(result.outline!);
+
+  expect(outline.documentElement.getAttribute('viewBox')).toBe('-20 -10 6000 3000');
+  expect(outline.querySelector('g')?.getAttribute('transform')).toBe('translate(2 3)');
+  expect(outline.querySelectorAll('[fill="none"][stroke="black"][vector-effect="non-scaling-stroke"]')).toHaveLength(2);
+});
+
+it('uses stylesheet, inline and inherited colors across the Board and Tag source layers', async () => {
+  // jsdom supports insertRule, but lacks constructable stylesheet replacement and rule.style.item.
+  const original = CSSStyleSheet.prototype.replaceSync;
+
+  CSSStyleSheet.prototype.replaceSync = function (css) {
+    for (const rule of css.match(/[^}]+}/g) ?? []) {
+      const index = this.insertRule(rule, this.cssRules.length);
+      const { style } = this.cssRules[index] as CSSStyleRule;
+
+      style.item = (i) => style[i];
+    }
+  };
+
+  try {
+    const doc = drawing(
+      '<style>.blue{fill:#0000ff}.cut{fill:none;stroke:#ff0000;stroke-width:.2}</style>' +
+        '<g id="Board"><rect class="blue" width="5" height="5"/><path class="cut" d="M7 1H12V6Z"/></g>' +
+        '<g id="Tag" style="fill:#00ff00"><circle cx="20" cy="4" r="3"/><rect width="4" height="5" fill="blue"/></g>',
+    );
+    const result = await analyzeSvg(doc, false);
+
+    expect(result).toMatchObject({ colors: 3, hasFill: true, layers: 2 });
+    expect(result.outline).not.toContain('<style');
+    expect(result.source).toContain('<style');
+    expect(result.grouped).toBeUndefined();
+  } finally {
+    CSSStyleSheet.prototype.replaceSync = original;
+  }
+});
+
+it('finds the first named group, counts repeated labels separately and combines loose shapes', async () => {
+  const doc = drawing(
+    '<g xmlns:i="http://www.inkscape.org/namespaces/inkscape">' +
+      '<g i:groupmode="layer" i:label="A">' +
+      rect +
+      '<g id="child">' +
+      rect +
+      '</g></g>' +
+      '<g class="layer"><title>A</title>' +
+      rect +
+      '</g>' +
+      '<g id="empty"/><g id="B">' +
+      rect +
+      '</g></g>' +
+      rect +
+      rect,
+  );
+
+  expect(await analyzeSvg(doc, false)).toMatchObject({ colors: 1, layers: 4 });
+});
+
+it('ignores unused definitions and hidden or unpainted shapes, allowing visibility overrides', async () => {
+  const doc = drawing(
+    '<defs><g id="ignored">' +
+      rect +
+      '</g></defs>' +
+      '<g id="off" display="none">' +
+      rect +
+      '</g>' +
+      '<g id="clear" opacity="0">' +
+      rect +
+      '</g>' +
+      '<g id="blank" fill="#FFF">' +
+      rect +
+      '</g>' +
+      '<g id="hidden" visibility="hidden">' +
+      rect +
+      '<circle r="3" visibility="visible" fill="red"/></g>' +
+      '<g fill-opacity="0" stroke="blue" stroke-width="0">' +
+      rect +
+      '</g><line x2="5" fill="green"/>',
+  );
+
+  expect(await analyzeSvg(doc, false)).toMatchObject({ colors: 1, layers: 1 });
+});
+
+it('counts both paints on geometry, normalizes equivalent inks and preserves editable text', async () => {
+  const doc = drawing(
+    '<g fill="blue" stroke="red">' +
+      rect +
+      '</g>' +
+      '<line x2="5" stroke="rgb(255,0,0)"/><text stroke="#f00" fill="orange">ABC</text>',
+  );
+  const result = await analyzeSvg(doc, false);
+
+  expect(result).toMatchObject({ colors: 2, layers: 1 });
+  expect(parse(result.outline!).querySelector('text')?.getAttribute('fill')).toBe('orange');
+});
+
+it('resolves local instances with inherited currentColor without touching clip geometry', async () => {
+  const doc = drawing(
+    '<defs><symbol id="tile"><path d="M0 0H10" stroke="currentColor" fill="none"/></symbol>' +
+      '<clipPath id="c">' +
+      rect +
+      '</clipPath></defs>' +
+      '<use href="#tile" color="blue" clip-path="url(#c)"/><use href="#tile" x="10" color="red"/>',
+  );
+  const result = await analyzeSvg(doc, false);
+
+  expect(result).toMatchObject({ colors: 2, hasFill: false, layers: 1 });
+  expect(parse(result.outline!).querySelector('clipPath rect')?.hasAttribute('stroke')).toBe(false);
+});
+
+it('keeps printing in full color without a wireframe', async () => {
+  const result = await analyzeSvg(drawing('<g fill="red">' + rect + '</g>'), true);
+
+  expect(result).toEqual({ layers: 1, source: expect.stringContaining('fill="red"') });
+});
+
+it('removes active and externally linked content and omits uncertain mixed artwork counts', async () => {
+  const doc = drawing(
+    '<script>alert(1)</script><foreignObject/><g onclick="alert(2)">' +
+      rect +
+      '</g>' +
+      '<image href="https://example.com/image.png"/><use href="file:///drawing.svg#logo"/>',
+  );
+  const result = await analyzeSvg(doc, false);
+
+  expect(result.source).not.toMatch(/script|foreignObject|onclick|https:|file:/);
+  expect(result.colors).toBeUndefined();
+  expect(result.layers).toBeUndefined();
+  expect(doc.querySelector('script')).not.toBeNull();
+});
+
+it('omits the color estimate for paint servers', async () => {
+  const result = await analyzeSvg(drawing('<linearGradient id="g"/><g fill="url(#g)">' + rect + '</g>'), false);
+
+  expect(result.colors).toBeUndefined();
+  expect(result.layers).toBe(1);
+});
+
+it.each(['<use href="#loop" id="loop"/>', '<style>@media print{rect{fill:blue}}</style>'])(
+  'retains only the original artwork for unsupported content %s',
+  async (markup) => {
+    expect(await analyzeSvg(drawing(rect + markup), false)).toEqual({ source: expect.stringContaining('<rect') });
+  },
+);
+
+it('excludes empty geometry and provides a compact color sample for actual painted shapes', async () => {
+  const doc = drawing(
+    '<g id="unused" fill="red"><rect width="0" height="5"/><circle r="0"/><path d=""/></g>' +
+      '<g id="shape" fill="#123456">' +
+      rect +
+      '</g>',
+  );
+  const result = await analyzeSvg(doc, false);
+
+  expect(result).toMatchObject({ colors: 1, layers: 1, swatches: ['#123456'] });
+});

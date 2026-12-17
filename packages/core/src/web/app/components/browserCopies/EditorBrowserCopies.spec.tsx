@@ -122,9 +122,14 @@ describe('EditorBrowserCopies', () => {
 
     await waitFor(() => expect(mockLoadBrowserCopies).toHaveBeenCalled());
     expect(queryByTestId('retention-choice')).toBeNull();
+    expect(queryByTestId('editor-browser-copies')).not.toHaveClass('choosing');
 
     act(() => useBrowserCopiesStore.setState({ askRetention: true }));
     expect(await findByTestId('retention-choice')).toBeInTheDocument();
+    expect(queryByTestId('editor-browser-copies')).toHaveClass('choosing');
+
+    act(() => useBrowserCopiesStore.setState({ retention: 'skip' }));
+    expect(queryByTestId('editor-browser-copies')).not.toHaveClass('choosing');
   });
 
   it('shows the kept time, which opens the manager in place', async () => {

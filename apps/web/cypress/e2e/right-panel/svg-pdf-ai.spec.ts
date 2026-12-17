@@ -42,7 +42,7 @@ const selectModule = (module: 'Laser' | 'Printing') => {
 const selectLayering = (layering: 'By color' | 'By source layer' | 'Single Layer') => {
   cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
   cy.get('@layeringModal').contains(layering).click();
-  cy.get('@layeringModal').contains('OK').click();
+  cy.get('@layeringModal').contains('button', 'Import').click();
 };
 
 /** SVG parsing runs over the FLUXGhost websocket; wait out the nonstop progress overlay. */
@@ -133,7 +133,7 @@ describe('svg / pdf / ai import layering & color', () => {
     cy.get('@layeringModal').contains('Single Layer').should('exist');
     cy.get('@layeringModal').contains('By color').should('not.exist');
     cy.get('@layeringModal').contains('By source layer').click();
-    cy.get('@layeringModal').contains('OK').click();
+    cy.get('@layeringModal').contains('button', 'Import').click();
     waitImportDone();
 
     // By-layer import keeps the source SVG layer names, one full-color printing layer each.
@@ -177,7 +177,7 @@ describe('svg / pdf / ai import layering & color', () => {
     cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('layeringModal');
     cy.get('@layeringModal').contains('By color').should('exist');
     cy.get('@layeringModal').contains('By color').click();
-    cy.get('@layeringModal').contains('OK').click();
+    cy.get('@layeringModal').contains('button', 'Import').click();
     waitImportDone();
 
     // Import splits by source color into two layers named after their hex color.

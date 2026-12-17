@@ -222,6 +222,32 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
   }
 
+  // The first import appears near the top left. Keep the choice clear of the
+  // artwork without moving recovery suggestions or the ongoing draft status.
+  @media screen and (min-width: 601px) {
+    &.choosing {
+      align-self: flex-end;
+      width: min(360px, calc(100% - 40px));
+      margin-inline-end: 20px;
+
+      .region {
+        max-height: 48vh;
+        overflow-y: auto;
+      }
+
+      .actions {
+        max-width: 100%;
+
+        button {
+          max-width: 100%;
+          min-height: 32px;
+          height: auto;
+          white-space: normal;
+        }
+      }
+    }
+  }
+
   // the file name strip sits over the canvas top on phones
   @media screen and (max-width: 600px) {
     width: calc(100% - 16px);

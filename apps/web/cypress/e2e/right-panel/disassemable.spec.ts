@@ -22,7 +22,7 @@ describe('disassemable', () => {
     cy.get('div[class*="src-web-app-components-dialogs-AlertAndProgress-module__nonstop--"').should('exist');
     cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('modal');
     cy.get('@modal').contains('By source layer').click();
-    cy.get('@modal').contains('OK').click();
+    cy.get('@modal').contains('button', 'Import').click();
     cy.get('div[class*="src-web-app-components-dialogs-AlertAndProgress-module__nonstop--"', {
       timeout: 10000,
     }).should('not.exist');

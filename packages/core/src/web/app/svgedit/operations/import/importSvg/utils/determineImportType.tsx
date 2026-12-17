@@ -3,7 +3,8 @@ import React from 'react';
 import { sprintf } from 'sprintf-js';
 
 import dialogCaller from '@core/app/actions/dialog-caller';
-import type { RadioSelectOption } from '@core/app/components/dialogs/RadioSelectDialog';
+import type { RadioSelectOption, RadioSelectPresentation } from '@core/app/components/dialogs/RadioSelectDialog';
+import SvgImportPreview from '@core/app/components/dialogs/SvgImportPreview';
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
 import { printingModules } from '@core/app/constants/layer-module/layer-modules';
 import { useGlobalPreferenceStore } from '@core/app/stores/globalPreferenceStore';
@@ -20,13 +21,13 @@ const softwareNames = {
   inkscape: 'Inkscape',
 } as const;
 
-// TODO: check currentImportType is valid?
 export async function determineImportType(
   currentImportType: ImportType | undefined,
   targetModule: LayerModuleType,
   skipByLayer: boolean,
   lang: ILang,
   source?: SvgSource,
+  preview?: Blob | Document,
 ): Promise<ImportType | undefined> {
   if (currentImportType) return currentImportType;
 
@@ -37,11 +38,17 @@ export async function determineImportType(
     importTypeOptions.push({ description: tImportSvg.by_layer_hint, label: layer_by_layer, value: 'layer' });
   }
 
-  if (!printingModules.has(targetModule)) {
+  const isPrinting = printingModules.has(targetModule);
+
+  if (!isPrinting) {
     importTypeOptions.push({ description: tImportSvg.by_color_hint, label: layer_by_color, value: 'color' });
   }
 
-  importTypeOptions.push({ description: tImportSvg.single_layer_hint, label: nolayer, value: 'nolayer' });
+  importTypeOptions.push({
+    description: isPrinting ? tImportSvg.single_layer_hint : tImportSvg.single_layer_outline_hint,
+    label: nolayer,
+    value: 'nolayer',
+  });
 
   if (importTypeOptions.length === 1) {
     return importTypeOptions[0].value;
@@ -54,8 +61,17 @@ export async function determineImportType(
       ? { name: softwareNames[source], url: lang.beambox.popup.import_svg.export_guide_urls[source] }
       : undefined;
 
-  return dialogCaller.showRadioSelectDialog({
-    defaultValue: useGlobalPreferenceStore.getState()[id as GlobalPreferenceKey] as any,
+  const presentation: RadioSelectPresentation<ImportType> | undefined =
+    preview && !skipByLayer
+      ? {
+          okText: lang.topmenu.file.import,
+          render: (props) => <SvgImportPreview {...props} doc={preview} printing={isPrinting} />,
+          width: 760,
+        }
+      : undefined;
+
+  const choice = await dialogCaller.showRadioSelectDialog<ImportType>({
+    defaultValue: useGlobalPreferenceStore.getState()[id as GlobalPreferenceKey] as ImportType | undefined,
     description: guide ? (
       <a
         href={guide.url}
@@ -71,6 +87,9 @@ export async function determineImportType(
     ) : undefined,
     id,
     options: importTypeOptions,
+    presentation,
     title: lang.beambox.popup.select_import_method,
   });
+
+  return choice ?? undefined;
 }

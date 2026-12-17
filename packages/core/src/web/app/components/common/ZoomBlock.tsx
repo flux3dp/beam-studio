@@ -1,135 +1,20 @@
 import React, { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { type MenuProps } from 'antd';
+import { type MenuProps, Tooltip } from 'antd';
 import classNames from 'classnames';
 
 import constant from '@core/app/actions/beambox/constant';
-import macOSWindowSize from '@core/app/constants/macOS-Window-Size';
 import { useIsMobile } from '@core/app/stores/screenStore';
 import workareaManager from '@core/app/svgedit/workarea';
 import ContextMenu from '@core/app/widgets/ContextMenu';
 import eventEmitterFactory from '@core/helpers/eventEmitterFactory';
-import { getOS } from '@core/helpers/getOS';
 import { toBcp47 } from '@core/helpers/locale-codes';
+import { getScreenDpmm, measureScreenDpmm } from '@core/helpers/screenDpmm';
 import useI18n from '@core/helpers/useI18n';
-import os from '@core/implementations/os';
 
 import styles from './ZoomBlock.module.scss';
 
 const eventEmitter = eventEmitterFactory.createEventEmitter('zoom-block');
-
-/** Assumes the CSS reference resolution, for use until the real screen has been measured. */
-const DEFAULT_DPMM = 96 / 25.4;
-
-let dpmmCache: number | undefined;
-const calculateDpmm = async (): Promise<number> => {
-  if (dpmmCache) {
-    return dpmmCache;
-  }
-
-  try {
-    const osName = getOS();
-
-    if (osName === 'MacOS') {
-      const res = await os.process.exec('/usr/sbin/system_profiler SPHardwareDataType | grep Identifier');
-
-      if (!res.stderr) {
-        const match = res.stdout.match(/Model Identifier: (.+\b)/);
-
-        if (match) {
-          const modelId = match[1] as keyof typeof macOSWindowSize;
-          const monitorSize = macOSWindowSize[modelId];
-
-          if (monitorSize) {
-            const dpi = Math.hypot(window.screen.width, window.screen.height) / monitorSize;
-            const dpmm = dpi / 25.4;
-
-            return dpmm;
-          }
-        }
-      }
-    } else if (osName === 'Windows') {
-      const res = await os.process.exec(
-        'powershell "Get-WmiObject -Namespace root\\wmi -Class WmiMonitorBasicDisplayParams"',
-      );
-
-      if (!res.stderr) {
-        const matchWidth = res.stdout.match(/MaxHorizontalImageSize[ ]*: (\d+)\b/);
-        const matchHeight = res.stdout.match(/MaxVerticalImageSize[ ]*: (\d+)\b/);
-
-        if (matchWidth && matchHeight) {
-          const width = Number(matchWidth[1]);
-          const height = Number(matchHeight[1]);
-
-          if (!Number.isNaN(width) && !Number.isNaN(height)) {
-            const dpmmW = window.screen.width / (width * 10);
-            const dpmmH = window.screen.height / (height * 10);
-            const avgDpmm = (dpmmW + dpmmH) / 2;
-
-            return avgDpmm;
-          }
-        } else if (matchWidth) {
-          const width = Number(matchWidth[1]);
-
-          if (!Number.isNaN(width)) {
-            const dpmm = window.screen.width / (width * 10);
-
-            return dpmm;
-          }
-        } else if (matchHeight) {
-          const height = Number(matchHeight[1]);
-
-          if (!Number.isNaN(height)) {
-            const dpmm = window.screen.height / (height * 10);
-
-            return dpmm;
-          }
-        }
-      }
-    } else if (osName === 'Linux') {
-      const res = await os.process.exec("xrandr | grep ' connected'");
-
-      if (!res.stderr) {
-        const matches = res.stdout.match(/\d+x\d+\+\d+\+\d+ \d+mm x \d+mm\b/g);
-
-        if (matches && matches.length > 0) {
-          for (let i = 0; i < matches.length; i += 1) {
-            const match = matches[i].match(/(\d+)x(\d+)\+\d+\+\d+ (\d+)mm x (\d+)mm\b/);
-
-            if (match) {
-              const [, resW, resH, width, height] = match;
-
-              if (
-                Number(resW) === window.screen.width &&
-                Number(resH) === window.screen.height &&
-                width > 0 &&
-                height > 0
-              ) {
-                const dpmm = (window.screen.width / width + window.screen.height / height) / 2;
-
-                return dpmm;
-              }
-            }
-          }
-        }
-      }
-    }
-  } catch (e) {
-    console.error(e);
-  }
-
-  return DEFAULT_DPMM;
-};
-
-const getDpmm = async (): Promise<number> => {
-  if (dpmmCache) {
-    return dpmmCache;
-  }
-
-  dpmmCache = await calculateDpmm();
-
-  return dpmmCache;
-};
 
 /**
  * On-screen size over real size, or `null` while the canvas cannot say what its zoom is yet.
@@ -146,25 +31,37 @@ const calculateRatio = (getZoom: (() => number) | undefined, dpmm: number): null
   return zoom > 0 ? zoom / dpmm : null;
 };
 
-interface Props {
+interface ZoomBlockProps {
   className?: string;
   /** Opt-in: inside the editor’s dark canvas control */
   compact?: boolean;
   getZoom?: () => number;
+  hasSelection?: boolean;
+  onZoomToSelection?: () => void;
   ratioClassName?: string;
   resetView: () => void;
   setZoom: (zoom: number) => void;
 }
 
-const ZoomBlock = ({ className, compact = false, getZoom, ratioClassName, resetView, setZoom }: Props): ReactNode => {
+const ZoomBlock = ({
+  className,
+  compact = false,
+  getZoom,
+  hasSelection,
+  onZoomToSelection,
+  ratioClassName,
+  resetView,
+  setZoom,
+}: ZoomBlockProps): ReactNode => {
   const {
     beambox: { zoom_block: lang },
     global: { editing },
+    topbar: { menu },
   } = useI18n();
-  const [dpmm, setDpmm] = useState(() => dpmmCache ?? DEFAULT_DPMM);
+  const [dpmm, setDpmm] = useState(getScreenDpmm);
   // seeded from the canvas rather than from a flat 100%, so the first paint already shows the zoom
   // the canvas is actually at instead of a placeholder that corrects itself a frame later
-  const [displayRatio, setDisplayRatio] = useState(() => calculateRatio(getZoom, dpmmCache ?? DEFAULT_DPMM) ?? 1);
+  const [displayRatio, setDisplayRatio] = useState(() => calculateRatio(getZoom, dpmm) ?? 1);
   const isMobile = useIsMobile();
   const ratioButton = useRef<HTMLButtonElement>(null);
   const getMenuAnchor = useCallback(() => {
@@ -176,7 +73,7 @@ const ZoomBlock = ({ className, compact = false, getZoom, ratioClassName, resetV
   }, []);
 
   useEffect(() => {
-    getDpmm().then((res) => setDpmm(res));
+    measureScreenDpmm().then(setDpmm);
   }, []);
 
   const calculateCurrentRatio = useCallback(() => calculateRatio(getZoom, dpmm), [dpmm, getZoom]);
@@ -238,13 +135,16 @@ const ZoomBlock = ({ className, compact = false, getZoom, ratioClassName, resetV
   const zoomMenuItems: MenuProps['items'] = useMemo(
     () => [
       { key: 'fit_to_window', label: lang.fit_to_window },
+      ...(onZoomToSelection
+        ? [{ disabled: !hasSelection, key: 'zoom_to_selection', label: menu.zoom_to_selection }]
+        : []),
       { type: 'divider' as const },
       ...[25, 50, 75, 100, 150, 200].map((ratio) => ({
         key: `ratio_${ratio}`,
         label: <span className={styles.percent}>{percent.format(ratio / 100)}</span>,
       })),
     ],
-    [lang.fit_to_window, percent],
+    [hasSelection, lang.fit_to_window, menu.zoom_to_selection, onZoomToSelection, percent],
   );
 
   const handleMenuClick: MenuProps['onClick'] = useCallback(
@@ -255,15 +155,36 @@ const ZoomBlock = ({ className, compact = false, getZoom, ratioClassName, resetV
         return;
       }
 
+      if (key === 'zoom_to_selection') {
+        onZoomToSelection?.();
+
+        return;
+      }
+
       const ratio = Number.parseInt(key.replace('ratio_', ''), 10);
 
       setRatio(ratio);
     },
-    [resetView, setRatio],
+    [onZoomToSelection, resetView, setRatio],
   );
 
   return (
     <div className={classNames(styles.container, { [styles.compact]: compact, [styles.mobile]: isMobile }, className)}>
+      {onZoomToSelection && (
+        <Tooltip title={menu.zoom_to_selection}>
+          <button
+            aria-label={menu.zoom_to_selection}
+            className={styles.btn}
+            disabled={!hasSelection}
+            onClick={onZoomToSelection}
+            type="button"
+          >
+            <svg aria-hidden="true" fill="none" height="20" stroke="currentColor" viewBox="0 0 20 20" width="20">
+              <path d="M3 7V3h4m6 0h4v4m0 6v4h-4M7 17H3v-4M7 7h6v6H7z" strokeLinejoin="round" />
+            </svg>
+          </button>
+        </Tooltip>
+      )}
       <button aria-label={editing.zoom_out} className={styles.btn} onClick={() => zoomOut(displayRatio)} type="button">
         {compact ? (
           <svg aria-hidden="true" height="16" viewBox="0 0 16 16" width="16">

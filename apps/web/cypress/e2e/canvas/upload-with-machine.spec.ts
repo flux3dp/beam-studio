@@ -16,7 +16,8 @@ function chooseImportOption(module?: string, layering?: string) {
   if (layering) {
     cy.contains('.ant-modal-content', 'Choose how to layer the artwork').as('modal');
     cy.get('@modal').contains(layering).click();
-    cy.get('@modal').contains('OK').click();
+    // SVG uses Import while PDF and AI keep OK.
+    cy.get('@modal').find('.ant-modal-footer .ant-btn-primary').click();
   }
   cy.get(`div[class*="${progressPrefix}nonstop--"`, { timeout: 50000 }).should('not.exist');
 }

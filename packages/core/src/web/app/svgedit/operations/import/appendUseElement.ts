@@ -1,15 +1,17 @@
 import type { LayerModuleType } from '@core/app/constants/layer-module/layer-modules';
-import { printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { laserModules, printingModules } from '@core/app/constants/layer-module/layer-modules';
+import { layerColorPalette } from '@core/app/constants/layerColorPalette';
 import NS from '@core/app/constants/namespaces';
 import { getWorkarea } from '@core/app/constants/workarea-constants';
 import { useDocumentStore } from '@core/app/stores/documentStore';
 import history from '@core/app/svgedit/history/history';
+import type { Layer } from '@core/app/svgedit/layer/layer';
 import layerManager from '@core/app/svgedit/layer/layerManager';
 import { toDisplayLayerName } from '@core/app/svgedit/layer/layerNames';
 import normalizeLayerColor from '@core/helpers/color/normalizeLayerColor';
 import rgbToHex from '@core/helpers/color/rgbToHex';
 import i18n from '@core/helpers/i18n';
-import { getData, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
+import { getData, getDefaultConfig, writeDataLayer } from '@core/helpers/layer/layer-config-helper';
 import { createLayer } from '@core/helpers/layer/layer-helper';
 import { getDefaultModule } from '@core/helpers/layer-module/layer-module-helper';
 import { getSVGAsync } from '@core/helpers/svg-editor-helper';
@@ -36,6 +38,60 @@ const checkLayerModule = (layer: Element, targetModule: LayerModuleType): boolea
   return true;
 };
 
+// The divider emits RGB percentages. Never treat the legacy black fallback for a paint
+// server (e.g. a gradient) as evidence that it belongs on a renamed black layer.
+const normalizePaint = (paint: null | string): null | string => {
+  const value = paint?.trim() ?? '';
+
+  if (/^rgb\(\s*[\d.]+%\s*,\s*[\d.]+%\s*,\s*[\d.]+%\s*\)$/i.test(value)) return rgbToHex(value);
+
+  return normalizeLayerColor(value);
+};
+
+// A fresh canvas starts with an empty grey layer. Give that paint its own palette settings,
+// but keep a layer the user has already configured or drawn on.
+const isPlaceholder = (layer: Layer, hex: string): boolean => {
+  if (hex !== layerColorPalette[0].hex || layer.getDisplayName() !== i18n.lang.beambox.right_panel.layer_panel.layer1) {
+    return false;
+  }
+
+  const group = layer.getGroup();
+  const defaults = getDefaultConfig();
+
+  return (
+    !group.querySelector(':scope > :not(title):not(filter)') &&
+    (['power', 'speed', 'repeat'] as const).every((key) => getData(group, key) === defaults[key])
+  );
+};
+
+// A layer's paint survives a rename. Its old hex name can also survive a change of paint.
+const findColorLayer = (hex: string, targetModule: LayerModuleType, importedName?: string) => {
+  const matches = (layer: Layer): boolean => {
+    if (normalizePaint(layer.getColor()) !== hex || !layer.isVisible() || layer.getFullColor()) return false;
+
+    const group = layer.getGroup();
+
+    return (
+      !group.matches('[data-lock="true"],[data-ref="1"],[data-ref="true"]') &&
+      getData(group, 'module') === targetModule &&
+      !isPlaceholder(layer, hex)
+    );
+  };
+  const assigned = importedName && layerManager.getLayerByName(importedName);
+
+  if (assigned && matches(assigned)) return assigned;
+
+  const named = layerManager.getLayerByDisplayName(hex);
+
+  if (named && matches(named)) return named;
+
+  const current = layerManager.getCurrentLayer();
+
+  if (current && matches(current)) return current;
+
+  return layerManager.getAllLayers().findLast(matches);
+};
+
 export function selectImportLayer(
   batchCmd: IBatchCommand,
   color: null | string,
@@ -55,22 +111,30 @@ export function selectImportLayer(
   let targetLayerName = layerName!;
 
   if ((type === 'layer' && layerName) || (type === 'color' && color) || type === 'image-trace') {
+    const laserColor = type === 'color' && laserModules.has(targetModule) ? normalizePaint(color) : null;
+
     if (type === 'image-trace') {
       targetLayerName = 'Traced Path';
     } else if (type === 'color') {
-      targetLayerName = rgbToHex(color!);
+      targetLayerName = laserColor ?? rgbToHex(color!);
     }
 
     const requestedLayerName = targetLayerName;
     const importedLayerName = layerNames?.get(requestedLayerName);
-    // otherwise a layer showing the requested name on the canvas being edited takes the part
-    const targetLayer = importedLayerName
-      ? layerManager.getLayerElementByName(importedLayerName)
-      : (layerManager.getLayerByDisplayName(requestedLayerName)?.getGroup() ?? null);
+    let targetLayer: Layer | null | undefined;
 
-    targetLayerName = importedLayerName ? toDisplayLayerName(importedLayerName) : requestedLayerName;
+    if (laserColor) {
+      targetLayer = findColorLayer(laserColor, targetModule, importedLayerName);
 
-    if (!targetLayer || !checkLayerModule(targetLayer, targetModule)) {
+      if (targetLayer) layerNames?.set(requestedLayerName, targetLayer.getName());
+    } else {
+      targetLayer = importedLayerName
+        ? layerManager.getLayerByName(importedLayerName)
+        : layerManager.getLayerByDisplayName(requestedLayerName);
+      targetLayerName = importedLayerName ? toDisplayLayerName(importedLayerName) : requestedLayerName;
+    }
+
+    if (!targetLayer || (!laserColor && !checkLayerModule(targetLayer.getGroup(), targetModule))) {
       const { layer: newLayer, name: newLayerName } = createLayer(targetLayerName, {
         initConfig: true,
         parentCmd: batchCmd,
@@ -102,6 +166,10 @@ export function selectImportLayer(
           }
         }
       } else if (type === 'color') {
+        if (laserColor && getData(newLayer, 'module') !== targetModule) {
+          writeDataLayer(newLayer, 'module', targetModule);
+        }
+
         // The dialog reads the saved rows. The legacy index can be absent or point to a different color.
         const rows = storage.get('layer-color-config')?.array;
         const config =
@@ -121,8 +189,8 @@ export function selectImportLayer(
         writeDataLayer(newLayer, 'module', targetModule);
         writeDataLayer(newLayer, 'fullcolor', true);
       }
-    } else if (layerManager.getCurrentLayerElement() !== targetLayer) {
-      layerManager.setCurrentLayer(targetLayer.querySelector('title')?.textContent ?? '');
+    } else if (layerManager.getCurrentLayer() !== targetLayer) {
+      layerManager.setCurrentLayer(targetLayer.getName());
     }
   } else {
     let targetLayer = layerManager.getCurrentLayerElement();
@@ -152,7 +220,7 @@ const appendUseElement = (
     hidden?: boolean;
     layerName?: string;
     /**
-     * Requested layer name → the layer (its logical name) this import created for it: every later
+     * Requested layer name → the layer (its logical name) this import chose for it: every later
      * part of the same import follows it there, even when the name was numbered to stay unique.
      */
     layerNames?: Map<string, string>;

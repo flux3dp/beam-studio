@@ -55,6 +55,7 @@ interface ArrayData {
 }
 
 type ArrayMode = 'circular' | 'rectangular';
+type SpacingMode = 'gap' | 'pitch';
 
 interface CircularData {
   /** Centre in the display unit */
@@ -185,6 +186,16 @@ const subscribeZoom = (refresh: () => void) => {
   };
 };
 
+const spacingLabel = (mode: SpacingMode, label: string) => (
+  <span className={styles['spacing-label']}>
+    <svg aria-hidden fill="none" height="20" stroke="currentColor" viewBox="0 0 44 20" width="44">
+      <path d="M1 9h14v10H1zM29 9h14v10H29z" fill="currentColor" fillOpacity="0.12" />
+      <path d={mode === 'gap' ? 'M15 1v6m0-3h14m0-3v6' : 'M1 1v6m0-3h28m0-3v6'} strokeWidth="1.5" />
+    </svg>
+    {label}
+  </span>
+);
+
 // The selector overlay follows the canvas origin, but its coordinates are in screen pixels.
 const CenterMarker = ({ x, y }: Point) => {
   const zoom = useSyncExternalStore(subscribeZoom, () => workareaManager.zoomRatio);
@@ -243,6 +254,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     };
   });
   const [mode, setMode] = useState<ArrayMode>('rectangular');
+  const [spacing, setSpacing] = useState<SpacingMode>('pitch');
   /** Columns takes focus only when the dialog opens, not each time the user switches back to it */
   const [hasSwitchedMode, setHasSwitchedMode] = useState(false);
   const [circular, setCircular] = useState<CircularData>(() => {
@@ -373,7 +385,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
 
   // Unified state updater
   const updateValue = (key: keyof ArrayData) => (val: null | number) => {
-    setData((prev) => ({ ...prev, [key]: val }));
+    setData((prev) => (prev[key] === val ? prev : { ...prev, [key]: val }));
   };
 
   const updateCircular = (key: 'centerX' | 'centerY' | 'count' | 'endAngle' | 'startAngle') => (val: null | number) => {
@@ -540,6 +552,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
     const errorId = `array-${key}-error`;
     const isCount = precision === 0;
     const isCenter = key === 'center-x' || key === 'center-y';
+    const isSpacing = key === 'dx' || key === 'dy';
     // Validate the raw count before UnitInput clamps to a bound or rounds
     // on blur. A partial count (e.g. the first digit of 12) stays editable.
     const parseCount = (text: string) => {
@@ -563,9 +576,9 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             aria-invalid={error ? true : undefined}
             autoFocus={autoFocus}
             changeOnBlur={!isCenter}
-            className={classNames(styles.input, { [styles.count]: isCount })}
+            className={classNames(styles.input, { [styles.count]: isCount, [styles.spacing]: isSpacing })}
             data-testid={key}
-            displayFractionDigits={isCount ? 0 : undefined}
+            displayFractionDigits={isCount || isSpacing ? precision : undefined}
             fireOnChange
             id={`array-${key}`}
             inputMode={isCount ? 'numeric' : 'decimal'}
@@ -575,7 +588,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
             onInput={(text) => {
               if (isCount && Number.isNaN(parseCount(text))) onChange(null);
 
-              if ((key === 'dx' || key === 'dy') && !text.trim()) onChange(null);
+              if (isSpacing && !Number.isFinite(Number.parseFloat(text.replaceAll(',', '.')))) onChange(null);
             }}
             outOfRange={isCenter ? 'clamp' : undefined}
             precision={precision}
@@ -591,6 +604,22 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
           </div>
         )}
       </div>
+    );
+  };
+
+  // Only edits change the pitch. A negative gap represents overlap, down to a pitch of zero.
+  const spacingField = (axis: 'X' | 'Y', key: 'dx' | 'dy', size: number) => {
+    const offset = spacing === 'gap' ? toDisplayUnit(size) : 0;
+    const pitch = data[key];
+
+    return renderField(
+      axis,
+      key,
+      pitch === null ? null : pitch - offset,
+      (value) => updateValue(key)(value === null ? null : value + offset),
+      -offset,
+      unit === 'inch' ? 4 : 3,
+      { addon: unit, step: config.step },
     );
   };
 
@@ -670,6 +699,7 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
       maskClosable={false}
       onCancel={onCancel}
       open
+      scrollableContent={isMobile}
       styles={{ mask: { background: 'transparent' } }}
       title={fitting ? t.array_fit : t.grid_array}
       width={isMobile ? 280 : 320}
@@ -815,18 +845,20 @@ const ArrayModal = ({ onClose }: { onClose: () => void }): React.JSX.Element => 
                 error: isRowValid ? undefined : t.array_count_invalid,
               })}
 
-              <div className={styles['section-header']}>
-                <span className={styles['section-title']}>{t.array_interval}</span>
-                <div className={styles.line} />
-              </div>
-              {renderField('X', 'dx', data.dx, updateValue('dx'), 0, config.precision, {
-                addon: unit,
-                step: config.step,
-              })}
-              {renderField('Y', 'dy', data.dy, updateValue('dy'), 0, config.precision, {
-                addon: unit,
-                step: config.step,
-              })}
+              <Segmented<SpacingMode>
+                aria-label={t.array_interval}
+                block
+                className={styles.mode}
+                data-testid="array-spacing"
+                onChange={setSpacing}
+                options={[
+                  { label: spacingLabel('pitch', t.array_interval), value: 'pitch' },
+                  { disabled: !isSelectionMeasured, label: spacingLabel('gap', t.array_fit_gap), value: 'gap' },
+                ]}
+                value={spacing}
+              />
+              {spacingField('X', 'dx', selection.width)}
+              {spacingField('Y', 'dy', selection.height)}
               {selection.canFit && (
                 <div className={styles.pick}>
                   <Button

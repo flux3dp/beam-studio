@@ -1,0 +1,175 @@
+diff --git a/src/svg_preprocessor/VERSION b/src/svg_preprocessor/VERSION
+index 37c2961..834f262 100644
+--- a/src/svg_preprocessor/VERSION
++++ b/src/svg_preprocessor/VERSION
+@@ -1 +1 @@
+-2.7.2
++2.8.0
+diff --git a/src/svg_preprocessor/abi.cpp b/src/svg_preprocessor/abi.cpp
+index ea3e141..0d19c03 100644
+--- a/src/svg_preprocessor/abi.cpp
++++ b/src/svg_preprocessor/abi.cpp
+@@ -18,7 +18,7 @@ char* process(const char* data, int size, int flags, bool plan,
+                     !(options->speedLimit >= 0 && std::isfinite(options->speedLimit)))) {
+       svg::reject("range", "layer settings");
+     }
+-    result = svg::Divider().run(QByteArrayView(data, size), flags & 1, plan, options, flags & 2);
++    result = svg::Divider().run(QByteArrayView(data, size), flags & 1, plan, options, flags & 2, flags & 4);
+   } catch (const svg::Reject& ex) {
+     result = {{"ok", false}, {"reason", ex.reason}, {"detail", ex.detail}};
+   } catch (...) {
+diff --git a/src/svg_preprocessor/divider.cpp b/src/svg_preprocessor/divider.cpp
+index fe0fac1..f790ea9 100644
+--- a/src/svg_preprocessor/divider.cpp
++++ b/src/svg_preprocessor/divider.cpp
+@@ -253,6 +253,12 @@ void Divider::visit(int index, State state, int depth, const Node* instance) {
+   }
+   std::optional<QRectF> viewportClip;
+   const int visitId = visits;
++  // Use the expanded occurrence, never an input attribute or definition
++  // index. State is copied per branch, including each use of the same tree.
++  if (colorGroups && (tag == "g" || tag == "use")) {
++    if (!state.sourceGroups.isEmpty()) state.sourceGroups += ' ';
++    state.sourceGroups += QString::number(visitId);
++  }
+   if (index && (tag == "svg" || tag == "symbol")) {
+     auto props = a;
+     if (instance) {
+@@ -417,6 +423,7 @@ void Divider::text(const Node& node, const State& state, double opacity) {
+   const int numericWeight = weight == "bold" ? 700 : (weight == "normal" ? 400 : weight.toInt());
+   if (numericWeight < 1 || numericWeight > 1000) reject("text-composition", "font weight");
+   output += label.size() + family.size() + 512;
++  if (!state.sourceGroups.isEmpty()) output += state.sourceGroups.size() + 18;  // ,"sourceGroups":"..."
+   if (++textCount > 4096 || output > 2 * maxText) reject("range", "text output");
+   const auto& m = state.map;
+   const auto local = QJsonArray{m.m11(), m.m12(), m.m21(), m.m22(), m.dx(), m.dy()};
+@@ -427,6 +434,7 @@ void Divider::text(const Node& node, const State& state, double opacity) {
+       {"opacity", opacity}, {"fill", fill}, {"stroke", stroke},
+       {"fillOpacity", fillOpacity}, {"strokeOpacity", strokeOpacity},
+       {"strokeWidth", units(style.value("stroke-width", "1"), -1)}};
++  if (!state.sourceGroups.isEmpty()) placement.insert("sourceGroups", state.sourceGroups);
+   if (!style.value("text-decoration").isEmpty())
+     placement.insert("decoration", style.value("text-decoration"));
+   if (along) {
+@@ -589,6 +597,7 @@ void Divider::paint(const QString& d, const State& state, const QString& fill,
+       out += attr("data-guide-index", QString::number(guideIndex));
+       visibleGuides.insert(guideIndex, state.map);
+     }
++    if (!state.sourceGroups.isEmpty()) out += attr("data-source-groups", state.sourceGroups);
+     if (!emitted) ++count;
+     emitted = true;
+     out += attr("d", path) + "/>";
+@@ -646,8 +655,9 @@ QJsonObject Divider::planLayer(const QSizeF& size) {
+ }
+
+ QJsonObject Divider::run(QByteArrayView bytes, bool layers, bool plan,
+-                         std::optional<LayerPlan> options, bool editable) {
++                         std::optional<LayerPlan> options, bool editable, bool preserveGroups) {
+   editableText = editable && !plan;
++  colorGroups = preserveGroups && !layers && !plan;
+   layerPlan = options;
+   byLayer = layers;
+   planning = plan;
+diff --git a/src/svg_preprocessor/divider.h b/src/svg_preprocessor/divider.h
+index 47f4647..56b667e 100644
+--- a/src/svg_preprocessor/divider.h
++++ b/src/svg_preprocessor/divider.h
+@@ -28,6 +28,7 @@ struct State {
+   QTransform outerMap;
+   std::optional<QRectF> bitmapClip;
+   bool indirect = false;
++  QString sourceGroups;
+ };
+ struct Part {
+   QString name;
+@@ -66,7 +67,8 @@ struct LayerPlan {
+ class Divider {
+  public:
+   QJsonObject run(QByteArrayView bytes, bool layers, bool plan,
+-                  std::optional<LayerPlan> options = std::nullopt, bool editable = false);
++                  std::optional<LayerPlan> options = std::nullopt, bool editable = false,
++                  bool preserveGroups = false);
+
+  private:
+   void parse(QByteArrayView bytes);
+@@ -103,6 +105,7 @@ class Divider {
+   QVector<QPolygonF> polygons;
+   QJsonArray paths;
+   bool editableText = false;
++  bool colorGroups = false;
+   bool incompleteGeometry = false;
+   int textCount = 0;
+   bool byLayer = false;
+diff --git a/src/svg_preprocessor/test.mjs b/src/svg_preprocessor/test.mjs
+index c18b27e..cae4702 100644
+--- a/src/svg_preprocessor/test.mjs
++++ b/src/svg_preprocessor/test.mjs
+@@ -653,3 +653,68 @@ test('an editable text guide links only to matching direct artwork regardless of
+   }
+   assert.doesNotMatch(run(path, 2).parts[0].svg, /data-guide-index/);
+ });
++
++test('color group markers are opt-in, branch-local and shared by fill and stroke', () => {
++  const forged = '<path data-source-groups="999" data-group-ids="888" d="M0 1H2V3Z" fill="blue" stroke="red"/>';
++  const body = forged + '<g id="999" data-source-groups="999">' + forged + '<g>' + forged +
++    '</g>' + forged + '</g><g opacity=".5">' + forged + '</g>' + forged;
++  const legacy = run(body);
++  const tagged = run(body, 4);
++  for (const [i, part] of tagged.parts.entries()) {
++    const paths = [...part.svg.matchAll(/<path [^>]*>/g)].map(m => m[0]);
++    const chains = paths.map(p => p.match(/data-source-groups="([^"]+)"/)?.[1]);
++    assert.deepEqual(chains, [undefined, '3', '3 5', '3', '8', undefined]);
++    assert.doesNotMatch(part.svg, /999|data-group-ids/);
++    assert.equal(part.svg.replace(/ data-source-groups="[0-9 ]+"/g, ''), legacy.parts[i].svg);
++  }
++  assert.deepEqual(run(body, 5), run(body, 1));
++  assert.deepEqual(invoke(document(body), 4, true), invoke(document(body), 0, true));
++  assert.deepEqual(run(body, 4), tagged);
++});
++
++test('each use expands fresh group identities for artwork and editable labels', () => {
++  const label = '<text data-source-groups="999" sourceGroups="777">A</text>';
++  const defs = '<defs><g id="a">' + shape + label + '</g></defs>';
++  const use = '<use href="#a"/>';
++  const body = defs + '<g>' + use + use + '</g>' + label;
++  const result = run(body, 6);
++  const { svg, texts } = result.parts[1];
++  const chains = [...svg.matchAll(/data-source-groups="([^"]+)"/g)].map(m => m[1]);
++  assert.equal(chains.length, 2);
++  assert.deepEqual(texts.map(t => t.sourceGroups), [...chains, undefined]);
++  const [one, two] = chains.map(chain => chain.split(' '));
++  assert.equal(one.length, 3);
++  assert.equal(two.length, 3);
++  assert.equal(one[0], two[0]);
++  assert.equal(new Set([...one, ...two]).size, 5);
++  assert.equal(run(body, 2).parts[1].texts[0].sourceGroups, undefined);
++  assert.deepEqual(run(body, 7), run(body, 3));
++  assert.equal(invoke(document(body), 4).reason, 'text');
++  const symbol = '<defs><symbol id="a" viewBox="0 0 4 5">' + shape + shape + '</symbol></defs>';
++  const instances = run(symbol + use + use, 4).parts[1].svg;
++  const ids = [...instances.matchAll(/data-source-groups="(\d+)"/g)].map(m => m[1]);
++  assert.equal(ids.length, 4);
++  assert.equal(ids[0], ids[1]);
++  assert.equal(ids[2], ids[3]);
++  assert.notEqual(ids[0], ids[2]);
++  assert.equal(invoke(document('<g id="a">' + use + '</g>'), 4).reason, 'range');
++});
++
++test('color groups leave guide links intact and exclude synthetic viewport wrappers', () => {
++  const path = '<path id="p" stroke="red" fill="blue" d="M1 2L20 2"/>';
++  const label = '<text><textPath href="#p">Hello</textPath></text>';
++  const { parts } = run('<g>' + path + label + '</g><svg width="8" height="8">' + shape + '</svg>', 6);
++  assert.equal(parts[1].texts[0].guide.index, 2);
++  assert.equal(parts[1].texts[0].sourceGroups, '2');
++  assert.match(parts[0].svg, /data-guide-index="2"/);
++  for (const part of parts) assert.deepEqual(part.svg.match(/data-source-groups="[^"]+"/g), ['data-source-groups="2"']);
++});
++
++test('expanded group markers count towards existing output budgets', () => {
++  const repeat = (node, count) => '<defs>' + node + '</defs>' + '<g>'.repeat(75) +
++    '<use href="#batch"/>'.repeat(count) + '</g>'.repeat(75);
++  const paths = '<g id="batch">' + '<rect width="1" height="1" stroke="red"/>'.repeat(500) + '</g>';
++  assert.equal(invoke(document(repeat(paths, 70)), 4).detail, 'output');
++  const label = '<text id="batch">' + 'A'.repeat(5500) + '</text>';
++  assert.equal(invoke(document(repeat(label, 4096)), 6).detail, 'text output');
++});

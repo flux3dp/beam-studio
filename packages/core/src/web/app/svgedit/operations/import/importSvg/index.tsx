@@ -37,6 +37,11 @@ import { processOutputData } from './utils/processOutputData';
 import { uploadAndDivideSvg } from './utils/uploadAndDivideSvg';
 
 const MAX_SVG_FILE_SIZE_BYTES = 3 * 1024 * 1024; // 3MB
+const PREVIEW_BYTE_LIMIT = 100 * 1024 * 1024;
+// Keep the file preview for dense maps, but skip additional DOM copies and style passes.
+const PREVIEW_NODE_LIMIT = 25_000;
+const PREVIEW_PATH_COMMAND_LIMIT = 1_000_000;
+
 const ELEMENT_COUNT_THRESHOLD = 1_000; // 1000 elements
 const PATH_D_COMMAND_COUNT_THRESHOLD = 50_000; // 50,000 commands
 
@@ -106,6 +111,7 @@ export async function performSvgPreChecks(
   byLayer?: string;
   elementCount?: number;
   normalized?: string;
+  preview?: Blob | Document;
   proceed: boolean;
   source?: SvgSource;
   totalPathDCommands?: number;
@@ -192,10 +198,20 @@ export async function performSvgPreChecks(
       prepareLayerTransforms(doc) ??
       (affinity ? new XMLSerializer().serializeToString(doc.documentElement) : undefined);
 
+    let preview: Blob | Document | undefined;
+
+    if (file.size < PREVIEW_BYTE_LIMIT) {
+      const dense =
+        totalPathDCommands > PREVIEW_PATH_COMMAND_LIMIT || doc.getElementsByTagName('*').length > PREVIEW_NODE_LIMIT;
+
+      preview = dense ? new Blob([normalized ?? file], { type: 'image/svg+xml' }) : doc;
+    }
+
     return {
       byLayer,
       elementCount,
       normalized,
+      preview,
       proceed: true,
       source,
       totalPathDCommands,
@@ -287,7 +303,14 @@ const importSvg = async (
 
   if (!targetModule || !isCurrent()) return;
 
-  importType = await determineImportType(importType, targetModule, skipByLayer, lang, preCheckResult.source);
+  importType = await determineImportType(
+    importType,
+    targetModule,
+    skipByLayer,
+    lang,
+    preCheckResult.source,
+    preCheckResult.preview,
+  );
 
   if (!importType || !isCurrent()) return;
 
